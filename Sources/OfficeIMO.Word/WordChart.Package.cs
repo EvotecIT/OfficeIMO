@@ -86,7 +86,7 @@ namespace OfficeIMO.Word {
             (OwnedChartPart ?? throw new InvalidOperationException("The chart has no native drawing part."))
                 .WriteEmbeddedPackage(relationshipId, data);
 
-        /// <summary>Raises the axis id seed above the charts of the document, once per document.</summary>
+        /// <summary>Raises the shared chart writer's axis id seed above the charts of the document, once per document.</summary>
         private static void SeedOwnedAxisIds(WordDocument document) {
             if (document._ownedAxisIdsSeeded) return;
             document._ownedAxisIdsSeeded = true;
@@ -97,7 +97,7 @@ namespace OfficeIMO.Word {
         }
 
         private static void RaiseAxisIdSeedAbove(IEnumerable<OfficeXmlNode> chartSpaces) {
-            uint max = (uint)System.Threading.Volatile.Read(ref _axisIdSeed);
+            uint max = 0U;
             foreach (OfficeXmlNode space in chartSpaces) {
                 OfficeXmlNode chart = space.Child(NsC, "chart");
                 if (chart.IsNone) continue;
@@ -113,7 +113,7 @@ namespace OfficeIMO.Word {
                     }
                 }
             }
-            RaiseAxisIdSeed(max);
+            OfficeOpenXmlChartWriter.AdvanceAxisSeed(max);
         }
     }
 }

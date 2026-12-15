@@ -6,8 +6,6 @@ $types = @(
     'WordBibliographySourceType'
     'WordImageBlackWhiteMode'
     'WordImageCompressionQuality'
-    'WordChartBarDirection'
-    'WordChartBarGrouping'
     'WordTextBoxHorizontalSizeReference'
     'WordBorderStyle'
     'WordCharacterSpacing'

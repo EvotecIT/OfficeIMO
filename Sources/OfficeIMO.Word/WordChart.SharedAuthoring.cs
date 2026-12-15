@@ -47,15 +47,7 @@ public partial class WordChart {
         if (!string.IsNullOrWhiteSpace(options.AltTextTitle)) properties.SetAttribute("title", options.AltTextTitle);
     }
 
-    /// <summary>
-    /// Initializes or updates an editable native chart and its embedded worksheet from shared chart data.
-    /// Existing chart and drawing titles, dimensions, and accessibility text are preserved.
-    /// Use series render kinds and axis groups to describe combinations and secondary value axes.
-    /// </summary>
-    /// <param name="chartKind">The default chart family for series without their own render kind.</param>
-    /// <param name="data">Categories and series, including supported point and marker styles.</param>
-    /// <returns>The current chart.</returns>
-    [PowerForge.Fluent.FluentMutator]
+    /// <summary>Writes shared chart data as <paramref name="chartKind"/>, keeping the chart's title, size and accessibility text.</summary>
     internal WordChart SetData(OfficeChartType chartKind, OfficeChartData data) =>
         TryReplaceChartExData(chartKind, data) ? this
             : ConfigureSharedData(chartKind, data, OfficeOpenXmlChartWriter.BuildWorkbook(data, chartKind));

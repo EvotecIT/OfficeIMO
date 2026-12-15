@@ -7,7 +7,6 @@ namespace OfficeIMO.Word {
     /// <see cref="WordDocument"/>.
     /// </summary>
     public sealed partial class WordChart : WordElement {
-        private static int _axisIdSeed = 148921728;
         private bool _ownsChartDefaults;
 
         /// <summary>
@@ -43,114 +42,6 @@ namespace OfficeIMO.Word {
             InsertChart(paragraph, roundedCorners, frameWidth, frameHeight);
         }
 
-        /// <summary>The next series index: one past the highest <c>c:idx</c> in the plot area.</summary>
-        private uint _index {
-            get {
-                OfficeXmlNode plotArea = PlotAreaOf(ChartNode);
-                if (plotArea.IsNone) return 0U;
-                bool any = false;
-                uint max = 0U;
-                foreach (OfficeXmlNode index in PlotIndexes(plotArea)) {
-                    uint value = index.UIntVal() ?? 0U;
-                    if (!any || value > max) max = value;
-                    any = true;
-                }
-                return any ? max + 1U : 0U;
-            }
-        }
-
-        /// <summary>
-        /// The <c>c:idx</c> elements of a plot area where the chart schema puts them: in the series of its chart groups,
-        /// their data points and data labels, the groups' own data labels and surface band formats. Markup elsewhere,
-        /// such as in vendor elements, is not an index.
-        /// </summary>
-        private static IEnumerable<OfficeXmlNode> PlotIndexes(OfficeXmlNode plotArea) {
-            foreach (OfficeXmlNode group in ChartGroups(plotArea)) {
-                foreach (OfficeXmlNode child in SelectedChildren(group)) {
-                    if (child.Is(NsC, "ser")) {
-                        for (OfficeXmlNode item = child.FirstChild; !item.IsNone; item = item.NextSibling) {
-                            if (item.Is(NsC, "idx")) yield return item;
-                            else if (item.Is(NsC, "dPt") && !item.Child(NsC, "idx").IsNone) yield return item.Child(NsC, "idx");
-                            else if (item.Is(NsC, "dLbls")) foreach (OfficeXmlNode index in LabelIndexes(item)) yield return index;
-                        }
-                    } else if (child.Is(NsC, "dLbls")) {
-                        foreach (OfficeXmlNode index in LabelIndexes(child)) yield return index;
-                    } else if (child.Is(NsC, "bandFmts")) {
-                        foreach (OfficeXmlNode band in child.Children(NsC, "bandFmt")) {
-                            if (!band.Child(NsC, "idx").IsNone) yield return band.Child(NsC, "idx");
-                        }
-                    }
-                }
-            }
-        }
-
-        private static IEnumerable<OfficeXmlNode> LabelIndexes(OfficeXmlNode labels) {
-            foreach (OfficeXmlNode label in labels.Children(NsC, "dLbl")) {
-                if (!label.Child(NsC, "idx").IsNone) yield return label.Child(NsC, "idx");
-            }
-        }
-
-        private OfficeXmlNode AddCategoryAxisInternal(OfficeXmlNode plotArea, uint axisId, uint crossingAxis, string position) {
-            OfficeXmlNode categoryAxis = NewC(plotArea, "catAx");
-            categoryAxis.DeclareNamespace("c", ChartNamespaceUri);
-            AddC(categoryAxis, "axId", axisId);
-            AddC(AddC(categoryAxis, "scaling"), "orientation", "minMax");
-            AddC(categoryAxis, "delete", false);
-            AddC(categoryAxis, "axPos", position);
-            if (!string.IsNullOrEmpty(_xAxisTitle)) {
-                categoryAxis.Append(AddAxisTitle(categoryAxis, _xAxisTitle!));
-            }
-            AddC(categoryAxis, "majorTickMark", "out");
-            AddC(categoryAxis, "minorTickMark", "none");
-            AddC(categoryAxis, "tickLblPos", "nextTo");
-            AddC(categoryAxis, "crossAx", crossingAxis);
-            AddC(categoryAxis, "crosses", "autoZero");
-            AddC(categoryAxis, "auto", true);
-            AddC(categoryAxis, "lblAlgn", "ctr");
-            AddC(categoryAxis, "lblOffset", "100");
-            AddC(categoryAxis, "noMultiLvlLbl", false);
-            return categoryAxis;
-        }
-
-        private OfficeXmlNode AddValueAxisInternal(OfficeXmlNode plotArea, uint axisId, uint crossingAxis, string position) {
-            OfficeXmlNode valueAxis = NewC(plotArea, "valAx");
-            valueAxis.DeclareNamespace("c", ChartNamespaceUri);
-            AddC(valueAxis, "axId", axisId);
-            AddC(AddC(valueAxis, "scaling"), "orientation", "minMax");
-            AddC(valueAxis, "delete", false);
-            AddC(valueAxis, "axPos", position);
-            AddC(valueAxis, "majorGridlines");
-            if (!string.IsNullOrEmpty(_yAxisTitle)) {
-                valueAxis.Append(AddAxisTitle(valueAxis, _yAxisTitle!));
-            }
-            OfficeXmlNode numberFormat = AddC(valueAxis, "numFmt");
-            numberFormat.SetAttribute("formatCode", "General");
-            numberFormat.SetAttribute("sourceLinked", OfficeChartXml.Text(false));
-            AddC(valueAxis, "majorTickMark", "out");
-            AddC(valueAxis, "minorTickMark", "none");
-            AddC(valueAxis, "tickLblPos", "nextTo");
-            AddC(valueAxis, "crossAx", crossingAxis);
-            AddC(valueAxis, "crosses", "autoZero");
-            AddC(valueAxis, "crossBetween", "between");
-            return valueAxis;
-        }
-
-        /// <summary>A detached <c>c:dLbls</c> for a chart group: values and percentages shown, the rest hidden.</summary>
-        private static OfficeXmlNode AddDataLabel(OfficeXmlNode group) {
-            OfficeXmlNode dataLabels = NewC(group, "dLbls");
-            dataLabels.DeclareNamespace("c", ChartNamespaceUri);
-            AddC(dataLabels, "showLegendKey", false);
-            // Show numeric values by default to make charts executive‑friendly
-            AddC(dataLabels, "showVal", true);
-            AddC(dataLabels, "showCatName", false);
-            AddC(dataLabels, "showSerName", false);
-            // For pie charts, percent labels are helpful; harmless on others
-            AddC(dataLabels, "showPercent", true);
-            AddC(dataLabels, "showBubbleSize", false);
-            AddC(dataLabels, "showLeaderLines", false);
-            return dataLabels;
-        }
-
         private void InsertChart(WordParagraph paragraph, bool roundedCorners, OfficeLength width, OfficeLength height) {
             _ownsChartDefaults = true;
             (string id, OfficeXmlNode space) = AddChartPart(paragraph);
@@ -180,40 +71,6 @@ namespace OfficeIMO.Word {
             AddA(properties, "noFill");
             AddA(AddA(properties, "ln"), "noFill");
             chart.InsertAfterSelf(properties);
-        }
-
-        /// <summary>A detached <c>c:chart</c> with an empty plot area and the chart-level defaults.</summary>
-        private OfficeXmlNode GenerateChart(string title = "") {
-            OfficeXmlNode chart = NewC(ChartSpaceNode, "chart");
-
-            // Add elements in the correct OpenXML schema order
-            // 1. Title (optional, but must be first if present)
-            if (!string.IsNullOrEmpty(title)) {
-                chart.Append(AddTitle(chart, title));
-            }
-
-            // 2. AutoTitleDeleted (must come after Title if Title exists)
-            AddC(chart, "autoTitleDeleted", string.IsNullOrEmpty(title));
-
-            // 8. PlotArea (comes after View3D, Floor, SideWall, BackWall if they were present)
-            AddC(AddC(chart, "plotArea"), "layout");
-
-            // 10. PlotVisibleOnly
-            AddC(chart, "plotVisOnly", true);
-
-            // 11. DisplayBlanksAs
-            AddC(chart, "dispBlanksAs", "gap");
-
-            // 12. ShowDataLabelsOverMaximum
-            AddC(chart, "showDLblsOverMax", false);
-
-            return chart;
-        }
-
-        /// <summary>Appends a newly built chart to the chart space and makes it this instance's chart.</summary>
-        private void AttachNewChart(OfficeXmlNode chart) {
-            OfficeXmlNode space = ChartSpaceNode;
-            ChartNode = space.IsNone ? chart : space.Append(chart);
         }
 
         /// <summary>
@@ -314,61 +171,12 @@ namespace OfficeIMO.Word {
             AddA(rich, "lstStyle");
             OfficeXmlNode paragraph = AddA(rich, "p");
             OfficeXmlNode runProperties = AddA(AddA(paragraph, "pPr"), "defRPr");
-            runProperties.SetAttribute("sz", OfficeChartXml.Text(_axisTitleFontSize));
-            runProperties.Append(CreateChartFill(runProperties, _axisTitleColor));
-            AddA(runProperties, "latin").SetAttribute("typeface", _axisTitleFontName);
+            runProperties.SetAttribute("sz", OfficeChartXml.Text(DefaultAxisTitleFontSize));
+            runProperties.Append(CreateChartFill(runProperties, OfficeColor.Black));
+            AddA(runProperties, "latin").SetAttribute("typeface", OfficeTheme.Default.ChartStyle.AxisFont.Family);
             AddText(AddA(paragraph, "r"), NsA, "t", titleText);
             AddC(title, "overlay", false);
             return title;
-        }
-
-        /// <summary>Applies the axis titles set on this instance without discarding titles it has not set.</summary>
-        /// <param name="restyleExisting">Applies the current axis-title font, size and color to saved titles in place.</param>
-        internal void UpdateAxisTitles(bool restyleExisting = false) {
-            OfficeXmlNode plot = PlotAreaOf(ChartNode);
-            if (plot.IsNone) return;
-            OfficeXmlNode categoryAxis = plot.Child(NsC, "catAx");
-            if (!categoryAxis.IsNone) UpdateAxisTitle(categoryAxis, _xAxisTitle, restyleExisting, CCatAxView.Order);
-            OfficeXmlNode valueAxis = plot.Child(NsC, "valAx");
-            if (!valueAxis.IsNone) UpdateAxisTitle(valueAxis, _yAxisTitle, restyleExisting, CValAxView.Order);
-        }
-
-        private void UpdateAxisTitle(OfficeXmlNode axis, string? assignedTitle, bool restyleExisting, OfficeXmlChildOrder order) {
-            OfficeXmlNode existing = axis.Child(NsC, "title");
-            if (assignedTitle == null) {
-                // A title this instance has not assigned belongs to the saved chart: keep its text, paragraphs,
-                // layout and run formatting, and change only the font, size and color when asked to.
-                if (restyleExisting && !existing.IsNone) RestyleAxisTitle(existing);
-                return;
-            }
-            if (!existing.IsNone) existing.Remove();
-            if (assignedTitle.Length == 0) return;
-            // The title goes in schema order, after any major and minor gridlines.
-            OfficeChartXml.SetOrdered(axis, AddAxisTitle(axis, assignedTitle), order);
-        }
-
-        private void RestyleAxisTitle(OfficeXmlNode title) {
-            // Rich text carries its own paragraphs. A title that shows a cell reference or its cache is
-            // formatted through c:txPr, which is created when the saved title has none.
-            OfficeXmlNode chartText = title.Child(NsC, "tx");
-            OfficeXmlNode textBody = chartText.IsNone ? default : chartText.Child(NsC, "rich");
-            if (textBody.IsNone) textBody = GetOrCreateTitleTextProperties(title);
-            if (textBody.Child(NsA, "p").IsNone) {
-                AddA(AddA(textBody, "p"), "endParaRPr");
-            }
-            foreach (OfficeXmlNode paragraph in textBody.Children(NsA, "p").ToList()) {
-                OfficeXmlNode paragraphProperties = paragraph.Child(NsA, "pPr");
-                if (paragraphProperties.IsNone) paragraphProperties = paragraph.InsertBefore(paragraph.CreateElement(NsA, "pPr"), paragraph.FirstChild);
-                OfficeXmlNode defaults = paragraphProperties.Child(NsA, "defRPr");
-                if (defaults.IsNone) defaults = AddA(paragraphProperties, "defRPr");
-                ApplyAxisTitleFormat(defaults);
-                foreach (OfficeXmlNode run in paragraph.Children(NsA, "r").ToList()) {
-                    ApplyAxisTitleFormat(GetOrPrependRunProperties(run));
-                }
-                foreach (OfficeXmlNode field in paragraph.Children(NsA, "fld").ToList()) {
-                    ApplyAxisTitleFormat(GetOrPrependRunProperties(field));
-                }
-            }
         }
 
         /// <summary>The run's <c>a:rPr</c>, created as its first child when it has none.</summary>
@@ -385,70 +193,6 @@ namespace OfficeIMO.Word {
             AddA(properties, "lstStyle");
             return OfficeChartXml.SetOrdered(title, properties, CTitleView.Order);
         }
-
-        private void ApplyAxisTitleFormat(OfficeXmlNode properties) {
-            properties.SetAttribute("sz", OfficeChartXml.Text(_axisTitleFontSize));
-            foreach (string fill in FillNames) properties.RemoveChildren(NsA, fill);
-            OfficeXmlNode existingLatin = properties.Child(NsA, "latin");
-            if (!existingLatin.IsNone) existingLatin.Remove();
-            OfficeXmlChildOrder order = DmlTextCharacterPropertiesView.Order;
-            OfficeChartXml.SetOrdered(properties, CreateChartFill(properties, _axisTitleColor), order);
-            OfficeXmlNode latin = properties.CreateElement(NsA, "latin");
-            latin.SetAttribute("typeface", _axisTitleFontName);
-            OfficeChartXml.SetOrdered(properties, latin, order);
-        }
-
-        /// <summary>A detached <c>c:val</c> of literal numbers, made for <paramref name="series"/>.</summary>
-        internal OfficeXmlNode AddValuesAxisData<T>(OfficeXmlNode series, List<T> dataList) {
-            OfficeXmlNode values = NewC(series, "val");
-            OfficeXmlNode literal = AddC(values, "numLit");
-            AddText(literal, NsC, "formatCode", "General");
-            AddC(literal, "ptCount", (uint)dataList.Count);
-            var index = 0;
-            foreach (var data in dataList) {
-                // Ensure decimal values use invariant culture (period as decimal separator) for OpenXML compatibility
-                string valueText = data is double number ? OfficeIMO.Core.Internal.OfficeRoundTripText.Format(number, System.Globalization.CultureInfo.InvariantCulture)
-                    : data is float single ? OfficeIMO.Core.Internal.OfficeRoundTripText.Format(single, System.Globalization.CultureInfo.InvariantCulture)
-                    : data is System.IFormattable numeric
-                    ? numeric.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
-                    : data?.ToString() ?? "0";
-                AddPoint(literal, Convert.ToUInt32(index), valueText);
-                index++;
-            }
-            return values;
-        }
-
-        /// <summary>A detached <c>c:cat</c> of literal strings, made for <paramref name="series"/>.</summary>
-        internal OfficeXmlNode AddCategoryAxisData(OfficeXmlNode series, List<string> categories) {
-            OfficeXmlNode categoryAxis = NewC(series, "cat");
-            OfficeXmlNode stringLiteral = AddC(categoryAxis, "strLit");
-            AddC(stringLiteral, "ptCount", (uint)categories.Count);
-            int index = 0;
-            foreach (string category in categories) {
-                AddPoint(stringLiteral, Convert.ToUInt32(index), category);
-                index++;
-            }
-            return categoryAxis;
-        }
-
-        /// <summary>Appends a <c>c:pt</c> with its index and <c>c:v</c> text to a literal or cache.</summary>
-        private static OfficeXmlNode AddPoint(OfficeXmlNode literal, uint index, string text) =>
-            literal.Append(NewPoint(literal, index, text));
-
-        /// <summary>A detached <c>c:pt</c> with its index and <c>c:v</c> text, made for <paramref name="literal"/>.</summary>
-        private static OfficeXmlNode NewPoint(OfficeXmlNode literal, uint index, string? text) {
-            OfficeXmlNode point = NewC(literal, "pt");
-            point.SetAttribute("idx", OfficeChartXml.Text(index));
-            // A missing label is written as a blank one, as the category setters do.
-            AddText(point, NsC, "v", text ?? string.Empty);
-            return point;
-        }
-
-        // Literal series names use c:v. A c:strRef needs a formula into an embedded
-        // workbook; Word charts built here have none, and other consumers reject the whole
-        // document when the reference formula is empty.
-        private static void AddSeriesText(OfficeXmlNode series, string name) =>
-            AddText(AddC(series, "tx"), NsC, "v", name);
 
         /// <summary>
         /// A detached inline <c>w:drawing</c> showing the chart <paramref name="id"/>, made for <paramref name="run"/>: a

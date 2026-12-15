@@ -28,6 +28,7 @@
     "word/word-part-constructors-internal",
     "word/word-hyperlink-remove-default",
     "word/word-chart-type-parameter",
+    "word/word-chart-model",
     "word/word-protect-unprotect",
     "word/word-form-field-is-checked",
     "word/word-remove-check-box",

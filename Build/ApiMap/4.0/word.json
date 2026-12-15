@@ -111,7 +111,7 @@
         "WordParagraph.AddChart",
         "WordChartOptions"
       ],
-      "replacement": "The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `Data(type, data)`: `AddPie`, `AddPie3D` and `AddDoughnut` append only to charts without workbook data.",
+      "replacement": "The empty chart that took its categories and series afterwards is gone. Pass the data to `AddChart(type, data, options)`, with the title, size and `RoundedCorners` on `WordChartOptions`. Office 2016 charts such as funnel and waterfall have no rounded corners and throw when the option is set. A combo chart is one chart whose series have their own `renderKind`, and `axisGroup` puts a series on the secondary axis. The 3-D kinds (`Column3DClustered`, `Bar3DClustered`, `Line3D`, `Area3D`, `Pie3D` and their stacked forms) are passed as the chart type too, but all their series share that one kind and stay on the primary axis. Pass all pie and doughnut slices as the values of one series, and change them later with `UpdateData(data)`.",
       "example": {
         "language": "csharp",
         "before": "WordChart chart = document.AddComboChart(\"Sales\");\nchart.AddCategories(new List<string> { \"Q1\", \"Q2\" });\nchart.AddBar(\"Revenue\", new List<int> { 10, 35 }, OfficeColor.Brown);\nchart.AddLine(\"Trend\", new List<int> { 12, 30 }, OfficeColor.Blue);",
@@ -1488,6 +1488,95 @@
         "language": "csharp",
         "before": "document.AddChart(data, chartKind: OfficeChartType.Line);",
         "after": "document.AddChart(data, type: OfficeChartType.Line);"
+      }
+    },
+    {
+      "id": "word-chart-model",
+      "title": "Word charts use the shared chart data and editing members",
+      "action": "remove",
+      "old": [
+        "WordChart.AddBar",
+        "WordChart.AddLine",
+        "WordChart.AddArea",
+        "WordChart.AddPie",
+        "WordChart.AddDoughnut",
+        "WordChart.AddRadar",
+        "WordChart.AddScatter",
+        "WordChart.AddBar3D",
+        "WordChart.AddLine3D",
+        "WordChart.AddArea3D",
+        "WordChart.AddPie3D",
+        "WordChart.AddCategories",
+        "WordChart.AddLegend",
+        "WordChart.ApplyPalette",
+        "WordChart.WordChartPalette",
+        "WordChart.BarGrouping",
+        "WordChart.BarDirection",
+        "WordChartBarGrouping",
+        "WordChartBarDirection",
+        "WordChart.TrySetCategories",
+        "WordChart.TrySetSeriesName",
+        "WordChart.TrySetSeriesValues",
+        "WordChartFluent.Data",
+        "WordChartFluent.XAxisTitle",
+        "WordChartFluent.YAxisTitle",
+        "WordChartFluent.AxisTitleFormat",
+        "WordChartAxis",
+        "WordChartLegend",
+        "WordChartSeries",
+        "WordChart.SetSeriesColor(uint, OfficeColor)",
+        "WordChart.SetPieSliceColor(uint, OfficeColor)",
+        "WordChart.SetDataPointStyle(int, uint, OfficeChartPointStyle?)"
+      ],
+      "new": [
+        "WordDocument.AddChart",
+        "WordParagraph.AddChart",
+        "WordChart.UpdateData",
+        "WordChartFluent.Legend",
+        "WordChart.HideLegend",
+        "WordChartFluent.CategoryAxisTitle",
+        "WordChartFluent.ValueAxisTitle",
+        "WordChartFluent.CategoryAxisTitleTextStyle",
+        "WordChartFluent.ValueAxisTitleTextStyle",
+        "WordChart.SetSeriesColor(int, OfficeColor)",
+        "WordChart.SetPieSliceColor(int, OfficeColor)",
+        "WordChart.SetDataPointStyle(int, int, OfficeChartPointStyle?)"
+      ],
+      "replacement": "A Word chart is created with all of its data by `AddChart(type, data, options)`, as in Excel and PowerPoint. The chart type carries the bar direction, grouping and 3-D shape (`BarStacked`, `ColumnStacked100`, `Column3DClustered`, `Pie3D`, ...), and series and slice colors go on `OfficeSeries.Color` and `PointColors`, so the per-kind `Add...` builders, `AddCategories`, `BarGrouping`, `BarDirection` and `ApplyPalette` are gone. `UpdateData(data)` replaces the categories and series of an existing or loaded chart and keeps its type, title and size; it replaces `TrySetCategories`, `TrySetSeriesName`, `TrySetSeriesValues` and `Data(type, data)`. The legend and axis titles use the PowerPoint names: `Legend(position)`, `HideLegend()`, `CategoryAxisTitle`, `ValueAxisTitle` and their `...TextStyle` methods. Series and point indexes are `int`, zero-based in plot order.",
+      "renames": [
+        {
+          "old": "chart.AddLegend(position)",
+          "new": "chart.Legend(position)"
+        },
+        {
+          "old": "chart.AddLegend(position).Remove()",
+          "new": "chart.HideLegend()"
+        },
+        {
+          "old": "chart.XAxisTitle(title)",
+          "new": "chart.CategoryAxisTitle(title)"
+        },
+        {
+          "old": "chart.YAxisTitle(title)",
+          "new": "chart.ValueAxisTitle(title)"
+        },
+        {
+          "old": "chart.AxisTitleFormat(font, size, color)",
+          "new": "chart.CategoryAxisTitleTextStyle(fontSize: size, color: color, fontFamily: font).ValueAxisTitleTextStyle(fontSize: size, color: color, fontFamily: font)"
+        },
+        {
+          "old": "chart.TrySetSeriesValues(0U, values)",
+          "new": "chart.UpdateData(data)"
+        },
+        {
+          "old": "chart.BarDirection = WordChartBarDirection.Bar",
+          "new": "document.AddChart(OfficeChartType.BarClustered, data)"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "WordChart chart = document.AddChart(OfficeChartType.Pie, data);\nchart.AddLegend(OfficeChartLegendPosition.Right);\nchart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe);\nchart.TrySetSeriesValues(0U, new[] { 20d, 30d, 50d });",
+        "after": "var data = new OfficeChartData(new[] { \"A\", \"B\", \"C\" }, new[] {\n    new OfficeSeries(\"Share\", new[] { 10d, 30d, 60d }) { PointColors = new OfficeColor?[] { blue, orange, green } }\n});\nWordChart chart = document.AddChart(OfficeChartType.Pie, data).Legend(OfficeChartLegendPosition.Right);\nchart.UpdateData(new OfficeChartData(data.Categories, new[] { new OfficeSeries(\"Share\", new[] { 20d, 30d, 50d }) }));"
       }
     },
     {

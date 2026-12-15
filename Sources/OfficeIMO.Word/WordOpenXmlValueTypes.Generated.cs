@@ -83,26 +83,6 @@ public enum WordImageCompressionQuality {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordChartBarDirection {
-    /// <summary>Represents the Open XML value <c>bar</c>.</summary>
-    Bar,
-    /// <summary>Represents the Open XML value <c>col</c>.</summary>
-    Column,
-}
-
-/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordChartBarGrouping {
-    /// <summary>Represents the Open XML value <c>percentStacked</c>.</summary>
-    PercentStacked,
-    /// <summary>Represents the Open XML value <c>clustered</c>.</summary>
-    Clustered,
-    /// <summary>Represents the Open XML value <c>standard</c>.</summary>
-    Standard,
-    /// <summary>Represents the Open XML value <c>stacked</c>.</summary>
-    Stacked,
-}
-
-/// <summary>Defines values used in Open XML wordprocessing markup.</summary>
 public enum WordTextBoxHorizontalSizeReference {
     /// <summary>Represents the Open XML value <c>margin</c>.</summary>
     Margin,
@@ -1101,36 +1081,6 @@ internal static class WordOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this WordImageCompressionQuality value) =>
         (uint)(int)value < (uint)WordImageCompressionQualityTokens.Length ? WordImageCompressionQualityTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] WordChartBarDirectionTokens = {
-        "bar",
-        "col",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out WordChartBarDirection value) {
-        int index = Array.IndexOf(WordChartBarDirectionTokens, token);
-        value = index < 0 ? default : (WordChartBarDirection)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this WordChartBarDirection value) =>
-        (uint)(int)value < (uint)WordChartBarDirectionTokens.Length ? WordChartBarDirectionTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] WordChartBarGroupingTokens = {
-        "percentStacked",
-        "clustered",
-        "standard",
-        "stacked",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out WordChartBarGrouping value) {
-        int index = Array.IndexOf(WordChartBarGroupingTokens, token);
-        value = index < 0 ? default : (WordChartBarGrouping)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this WordChartBarGrouping value) =>
-        (uint)(int)value < (uint)WordChartBarGroupingTokens.Length ? WordChartBarGroupingTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] WordTextBoxHorizontalSizeReferenceTokens = {
         "margin",

@@ -244,19 +244,82 @@
 *REMOVED*OfficeIMO.Word.WordCharacterStyles.Heading7Char = 7 -> OfficeIMO.Word.WordCharacterStyles
 *REMOVED*OfficeIMO.Word.WordCharacterStyles.Heading8Char = 8 -> OfficeIMO.Word.WordCharacterStyles
 *REMOVED*OfficeIMO.Word.WordCharacterStyles.Heading9Char = 9 -> OfficeIMO.Word.WordCharacterStyles
+*REMOVED*OfficeIMO.Word.WordChart.AddArea3D<T>(string! name, System.Collections.Generic.List<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddArea<T>(string! name, System.Collections.Generic.IEnumerable<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddBar3D<T>(string! name, System.Collections.Generic.List<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddBar<T>(string! name, System.Collections.Generic.IEnumerable<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddCategories(System.Collections.Generic.IEnumerable<string!>! categories) -> OfficeIMO.Word.WordChartAxis!
+*REMOVED*OfficeIMO.Word.WordChart.AddDoughnut<T>(string! category, T value) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordChart.AddLegend(OfficeIMO.Drawing.OfficeChartLegendPosition legendPosition) -> OfficeIMO.Word.WordChartLegend!
+*REMOVED*OfficeIMO.Word.WordChart.AddLine3D<T>(string! name, System.Collections.Generic.List<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddLine<T>(string! name, System.Collections.Generic.IEnumerable<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddPie3D<T>(string! category, T value) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChart.AddPie<T>(string! category, T value) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChart.AddRadar<T>(string! name, System.Collections.Generic.List<T>! values, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.AddScatter(string! name, System.Collections.Generic.List<double>! xValues, System.Collections.Generic.List<double>! yValues, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*OfficeIMO.Word.WordChart.ApplyPalette(OfficeIMO.Word.WordChart.WordChartPalette palette, bool semanticOutcomes = true, bool applyToPies = true, bool applyToSeries = true, System.Collections.Generic.Dictionary<string!, OfficeIMO.OfficeColor>? overrides = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChart.BarDirection.get -> OfficeIMO.Word.WordChartBarDirection?
+*REMOVED*OfficeIMO.Word.WordChart.BarDirection.set -> void
+*REMOVED*OfficeIMO.Word.WordChart.BarGrouping.get -> OfficeIMO.Word.WordChartBarGrouping?
+*REMOVED*OfficeIMO.Word.WordChart.BarGrouping.set -> void
 *REMOVED*OfficeIMO.Word.WordChart.RadialLayout.get -> OfficeIMO.Drawing.OfficeChartRadialLayout!
 *REMOVED*OfficeIMO.Word.WordChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Word.WordChart.SaveAsImage(string! path, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 *REMOVED*OfficeIMO.Word.WordChart.SetDataPointStyle(int seriesIndex, uint pointIndex, OfficeIMO.Drawing.OfficeChartPointStyle? style) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChart.SetPieSliceColor(uint index, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChart.SetSeriesColor(uint index, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Word.WordChart.TryGetOfficeSnapshot(out OfficeIMO.Drawing.OfficeChartSnapshot! snapshot) -> bool
+*REMOVED*OfficeIMO.Word.WordChart.TrySetCategories(System.Collections.Generic.IEnumerable<string!>! categories) -> bool
+*REMOVED*OfficeIMO.Word.WordChart.TrySetSeriesName(uint seriesIndex, string! name) -> bool
+*REMOVED*OfficeIMO.Word.WordChart.TrySetSeriesValues(uint seriesIndex, System.Collections.Generic.IEnumerable<double>! values) -> bool
 *REMOVED*OfficeIMO.Word.WordChart.WordChart(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordParagraph! paragraph, string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> void
+*REMOVED*OfficeIMO.Word.WordChart.WordChartPalette
+*REMOVED*OfficeIMO.Word.WordChart.WordChartPalette.ColorBlindSafe = 3 -> OfficeIMO.Word.WordChart.WordChartPalette
+*REMOVED*OfficeIMO.Word.WordChart.WordChartPalette.MonochromeGray = 2 -> OfficeIMO.Word.WordChart.WordChartPalette
+*REMOVED*OfficeIMO.Word.WordChart.WordChartPalette.Professional = 0 -> OfficeIMO.Word.WordChart.WordChartPalette
+*REMOVED*OfficeIMO.Word.WordChart.WordChartPalette.Soft = 1 -> OfficeIMO.Word.WordChart.WordChartPalette
+*REMOVED*OfficeIMO.Word.WordChartAxis
+*REMOVED*OfficeIMO.Word.WordChartAxis.Categories.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Word.WordChartAxis.Categories.set -> void
+*REMOVED*OfficeIMO.Word.WordChartAxis.Chart.get -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChartAxisFluent
+*REMOVED*OfficeIMO.Word.WordChartBarDirection
+*REMOVED*OfficeIMO.Word.WordChartBarDirection.Bar = 0 -> OfficeIMO.Word.WordChartBarDirection
+*REMOVED*OfficeIMO.Word.WordChartBarDirection.Column = 1 -> OfficeIMO.Word.WordChartBarDirection
+*REMOVED*OfficeIMO.Word.WordChartBarGrouping
+*REMOVED*OfficeIMO.Word.WordChartBarGrouping.Clustered = 1 -> OfficeIMO.Word.WordChartBarGrouping
+*REMOVED*OfficeIMO.Word.WordChartBarGrouping.PercentStacked = 0 -> OfficeIMO.Word.WordChartBarGrouping
+*REMOVED*OfficeIMO.Word.WordChartBarGrouping.Stacked = 3 -> OfficeIMO.Word.WordChartBarGrouping
+*REMOVED*OfficeIMO.Word.WordChartBarGrouping.Standard = 2 -> OfficeIMO.Word.WordChartBarGrouping
+*REMOVED*OfficeIMO.Word.WordChartLegend
+*REMOVED*OfficeIMO.Word.WordChartLegend.Chart.get -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordChartLegend.Overlay.get -> bool
+*REMOVED*OfficeIMO.Word.WordChartLegend.Overlay.set -> void
 *REMOVED*OfficeIMO.Word.WordChartLegend.Position.get -> OfficeIMO.Drawing.OfficeChartLegendPosition
+*REMOVED*OfficeIMO.Word.WordChartLegend.Position.set -> void
+*REMOVED*OfficeIMO.Word.WordChartLegend.Remove() -> void
+*REMOVED*OfficeIMO.Word.WordChartLegendFluent
+*REMOVED*OfficeIMO.Word.WordChartScope.AxisTitleFormat(string! fontFamily, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChartScope!
+*REMOVED*OfficeIMO.Word.WordChartScope.BarDirection(OfficeIMO.Word.WordChartBarDirection? value) -> OfficeIMO.Word.WordChartScope!
+*REMOVED*OfficeIMO.Word.WordChartScope.BarGrouping(OfficeIMO.Word.WordChartBarGrouping? value) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartScope.Data(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartScope.RadialLayout(OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChartScope!
+*REMOVED*OfficeIMO.Word.WordChartScope.XAxisTitle(string! title) -> OfficeIMO.Word.WordChartScope!
+*REMOVED*OfficeIMO.Word.WordChartScope.YAxisTitle(string! title) -> OfficeIMO.Word.WordChartScope!
+*REMOVED*OfficeIMO.Word.WordChartSeries
+*REMOVED*OfficeIMO.Word.WordChartSeries.Chart.get -> OfficeIMO.Word.WordChart?
+*REMOVED*OfficeIMO.Word.WordChartSeries.Color.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.WordChartSeries.Name.get -> string!
+*REMOVED*OfficeIMO.Word.WordChartSeries.Name.set -> void
+*REMOVED*OfficeIMO.Word.WordChartSeries.PointColors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeColor?>?
 *REMOVED*OfficeIMO.Word.WordChartSeries.PointStyles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeChartPointStyle?>?
+*REMOVED*OfficeIMO.Word.WordChartSeries.Remove() -> void
+*REMOVED*OfficeIMO.Word.WordChartSeries.ToOfficeSeries() -> OfficeIMO.OfficeSeries!
+*REMOVED*OfficeIMO.Word.WordChartSeries.Values.get -> System.Collections.Generic.IReadOnlyList<double>!
+*REMOVED*OfficeIMO.Word.WordChartSeries.XValues.get -> System.Collections.Generic.IReadOnlyList<double>?
+*REMOVED*OfficeIMO.Word.WordChartSeriesFluent
 *REMOVED*OfficeIMO.Word.WordComment.AddReply(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordComment.DateTime.get -> System.DateTime?
 *REMOVED*OfficeIMO.Word.WordComment.DateTime.set -> void
@@ -1179,10 +1242,21 @@
 *REMOVED*static OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent.Subject(this OfficeIMO.Word.WordBuiltinDocumentProperties! wordBuiltinDocumentProperties, string? value) -> OfficeIMO.Word.WordBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent.Title(this OfficeIMO.Word.WordBuiltinDocumentProperties! wordBuiltinDocumentProperties, string? value) -> OfficeIMO.Word.WordBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent.Version(this OfficeIMO.Word.WordBuiltinDocumentProperties! wordBuiltinDocumentProperties, string? value) -> OfficeIMO.Word.WordBuiltinDocumentProperties!
+*REMOVED*static OfficeIMO.Word.WordChartAxisFluent.Categories(this OfficeIMO.Word.WordChartAxis! wordChartAxis, System.Collections.Generic.IReadOnlyList<string!>! value) -> OfficeIMO.Word.WordChartAxis!
+*REMOVED*static OfficeIMO.Word.WordChartAxisFluent.Chart(this OfficeIMO.Word.WordChartAxis! wordChartAxis, System.Action<OfficeIMO.Word.WordChart!>! configure) -> OfficeIMO.Word.WordChartAxis!
+*REMOVED*static OfficeIMO.Word.WordChartFluent.AxisTitleFormat(this OfficeIMO.Word.WordChart! wordChart, string! fontFamily, OfficeIMO.OfficeLength fontSize, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
+*REMOVED*static OfficeIMO.Word.WordChartFluent.BarDirection(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Word.WordChartBarDirection? value) -> OfficeIMO.Word.WordChart!
+*REMOVED*static OfficeIMO.Word.WordChartFluent.BarGrouping(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Word.WordChartBarGrouping? value) -> OfficeIMO.Word.WordChart!
 *REMOVED*static OfficeIMO.Word.WordChartFluent.Data(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
 *REMOVED*static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChart!
 *REMOVED*static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!
+*REMOVED*static OfficeIMO.Word.WordChartFluent.XAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title) -> OfficeIMO.Word.WordChart!
+*REMOVED*static OfficeIMO.Word.WordChartFluent.YAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title) -> OfficeIMO.Word.WordChart!
+*REMOVED*static OfficeIMO.Word.WordChartLegendFluent.Chart(this OfficeIMO.Word.WordChartLegend! wordChartLegend, System.Action<OfficeIMO.Word.WordChart!>! configure) -> OfficeIMO.Word.WordChartLegend!
+*REMOVED*static OfficeIMO.Word.WordChartLegendFluent.Overlay(this OfficeIMO.Word.WordChartLegend! wordChartLegend, bool value = true) -> OfficeIMO.Word.WordChartLegend!
 *REMOVED*static OfficeIMO.Word.WordChartLegendFluent.Position(this OfficeIMO.Word.WordChartLegend! wordChartLegend, OfficeIMO.Drawing.OfficeChartLegendPosition value) -> OfficeIMO.Word.WordChartLegend!
+*REMOVED*static OfficeIMO.Word.WordChartSeriesFluent.Chart(this OfficeIMO.Word.WordChartSeries! wordChartSeries, System.Action<OfficeIMO.Word.WordChart!>! configure) -> OfficeIMO.Word.WordChartSeries!
+*REMOVED*static OfficeIMO.Word.WordChartSeriesFluent.Name(this OfficeIMO.Word.WordChartSeries! wordChartSeries, string! value) -> OfficeIMO.Word.WordChartSeries!
 *REMOVED*static OfficeIMO.Word.WordComment.Create(OfficeIMO.Word.WordDocument! document, string! author, string! initials, string! comment, OfficeIMO.Word.WordComment? parent = null) -> OfficeIMO.Word.WordComment!
 *REMOVED*static OfficeIMO.Word.WordComment.GetAllComments(OfficeIMO.Word.WordDocument! document) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComment!>!
 *REMOVED*static OfficeIMO.Word.WordCommentFluent.DateTime(this OfficeIMO.Word.WordComment! wordComment, System.DateTime? value) -> OfficeIMO.Word.WordComment!
@@ -1669,18 +1743,23 @@ OfficeIMO.Word.WordCharacterStyle.Heading6Char = 6 -> OfficeIMO.Word.WordCharact
 OfficeIMO.Word.WordCharacterStyle.Heading7Char = 7 -> OfficeIMO.Word.WordCharacterStyle
 OfficeIMO.Word.WordCharacterStyle.Heading8Char = 8 -> OfficeIMO.Word.WordCharacterStyle
 OfficeIMO.Word.WordCharacterStyle.Heading9Char = 9 -> OfficeIMO.Word.WordCharacterStyle
-OfficeIMO.Word.WordChart.AddLegend(OfficeIMO.OfficeChartLegendPosition legendPosition) -> OfficeIMO.Word.WordChartLegend!
+OfficeIMO.Word.WordChart.HideLegend() -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChart.RadialLayout.get -> OfficeIMO.OfficeChartRadialLayout!
 OfficeIMO.Word.WordChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Word.WordChart.SaveAsImage(string! path, OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
-OfficeIMO.Word.WordChart.SetDataPointStyle(int seriesIndex, uint pointIndex, OfficeIMO.OfficeChartPointStyle? style) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetDataPointStyle(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartPointStyle? style) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetPieSliceColor(int index, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChart.SetSeriesColor(int seriesIndex, OfficeIMO.OfficeColor color) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordChart.ToImage(OfficeIMO.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeImageExportResult!
 OfficeIMO.Word.WordChart.TryGetOfficeSnapshot(out OfficeIMO.OfficeChartSnapshot! snapshot) -> bool
-OfficeIMO.Word.WordChartLegend.Position.get -> OfficeIMO.OfficeChartLegendPosition
-OfficeIMO.Word.WordChartScope.Data(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data) -> OfficeIMO.Word.WordChartScope!
+OfficeIMO.Word.WordChart.UpdateData(OfficeIMO.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordChartScope.CategoryAxisTitle(string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
+OfficeIMO.Word.WordChartScope.CategoryAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
+OfficeIMO.Word.WordChartScope.Legend(OfficeIMO.OfficeChartLegendPosition position, bool overlay = false) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.RadialLayout(OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChartScope!
-OfficeIMO.Word.WordChartSeries.PointStyles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeChartPointStyle?>?
+OfficeIMO.Word.WordChartScope.ValueAxisTitle(string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
+OfficeIMO.Word.WordChartScope.ValueAxisTitleTextStyle(OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordComment.AddReply(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordComment.Created.get -> System.DateTime?
 OfficeIMO.Word.WordComment.Created.set -> void
@@ -2598,10 +2677,13 @@ static OfficeIMO.Word.WordCaptionOptionsFluent.Label(this OfficeIMO.Word.WordCap
 static OfficeIMO.Word.WordCaptionOptionsFluent.Position(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, OfficeIMO.Word.WordCaptionPosition? value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordCaptionOptionsFluent.Text(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string? value) -> OfficeIMO.Word.WordCaptionOptions!
 static OfficeIMO.Word.WordCaptionOptionsFluent.TextSeparator(this OfficeIMO.Word.WordCaptionOptions! wordCaptionOptions, string! value) -> OfficeIMO.Word.WordCaptionOptions!
-static OfficeIMO.Word.WordChartFluent.Data(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data) -> OfficeIMO.Word.WordChart!
+static OfficeIMO.Word.WordChartFluent.CategoryAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
+static OfficeIMO.Word.WordChartFluent.CategoryAxisTitleTextStyle(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
+static OfficeIMO.Word.WordChartFluent.Legend(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartLegendPosition position, bool overlay = false) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!
-static OfficeIMO.Word.WordChartLegendFluent.Position(this OfficeIMO.Word.WordChartLegend! wordChartLegend, OfficeIMO.OfficeChartLegendPosition value) -> OfficeIMO.Word.WordChartLegend!
+static OfficeIMO.Word.WordChartFluent.ValueAxisTitle(this OfficeIMO.Word.WordChart! wordChart, string! title, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
+static OfficeIMO.Word.WordChartFluent.ValueAxisTitleTextStyle(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.OfficeLength? fontSize = null, bool? bold = null, bool? italic = null, OfficeIMO.OfficeColor? color = null, string? fontFamily = null, OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Word.WordChart!
 static OfficeIMO.Word.WordChartOptionsFluent.AltText(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
 static OfficeIMO.Word.WordChartOptionsFluent.AltTextTitle(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
 static OfficeIMO.Word.WordChartOptionsFluent.Decorative(this OfficeIMO.Word.WordChartOptions! wordChartOptions, bool value = true) -> OfficeIMO.Word.WordChartOptions!
