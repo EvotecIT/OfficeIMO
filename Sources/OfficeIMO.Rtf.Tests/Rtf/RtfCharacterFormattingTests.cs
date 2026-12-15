@@ -129,7 +129,7 @@ public class RtfCharacterFormattingTests {
         Assert.Equal(OfficeTextDecorationStyle.DotDotDashHeavy, styled.UnderlineStyle);
         Assert.Equal("4472C4", styled.RunXml().RunProperties?.Underline?.Color?.Value);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
-        Assert.Null(plain.Underline);
+        Assert.False(plain.Underline);
         Assert.Null(plain.RunXml().RunProperties?.Underline?.Color?.Value);
     }
 

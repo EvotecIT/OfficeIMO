@@ -131,7 +131,7 @@ public partial class Word {
         var body = package.MainDocumentPart!.Document!.Body!;
         var spacing = body.Elements<Paragraph>().First().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Equal(value.ToString(System.Globalization.CultureInfo.InvariantCulture), spacing.Line!.Value);
-        Assert.Equal(rule.ToString().ToLowerInvariant(), spacing.LineRule!.InnerText!.ToLowerInvariant());
+        Assert.Equal(rule.ToOpenXmlToken(), spacing.LineRule!.InnerText);
         var tables = body.Elements<Table>().ToArray();
         Assert.Equal(TableWidthUnitValues.Pct, tables[0].GetFirstChild<TableProperties>()!.TableWidth!.Type!.Value);
         Assert.Equal("1850", tables[0].GetFirstChild<TableProperties>()!.TableWidth!.Width!.Value);

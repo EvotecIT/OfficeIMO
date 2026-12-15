@@ -631,7 +631,7 @@ namespace OfficeIMO.Tests {
             WordParagraph[] runs = result.Document.Paragraphs.ToArray();
             Assert.Equal(19, runs.Length);
             Assert.Equal("plain ", runs[0].Text);
-            Assert.Null(runs[0].Underline);
+            Assert.False(runs[0].Underline);
             Assert.False(runs[0].Strikethrough);
             Assert.False(runs[0].DoubleStrikethrough);
             Assert.False(runs[0].Outline);
@@ -5877,7 +5877,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] runs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(18, runs.Length);
                 Assert.Equal("plain ", runs[0].Text);
-                Assert.Null(runs[0].Underline);
+                Assert.False(runs[0].Underline);
                 Assert.False(runs[0].Strikethrough);
                 Assert.False(runs[0].DoubleStrikethrough);
                 Assert.False(runs[0].Outline);
