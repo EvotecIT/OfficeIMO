@@ -421,6 +421,17 @@ namespace OfficeIMO.Word.Html {
                     ApplyParagraphBorder(paragraph, BlockBorderSide.Bottom, bottom, fallbackColor);
                 }
             }
+            if (borderGroup) {
+                // The between border belongs to the whole group, so the first paragraph carries it too.
+                WordParagraph? withBetween = paragraphs.FirstOrDefault(_ => _.Borders.Edge("between").Exists);
+                if (withBetween != null) {
+                    foreach (WordParagraph paragraph in paragraphs) {
+                        if (!paragraph.Borders.Edge("between").Exists) {
+                            paragraph.Borders.CopyEdgeFrom(withBetween.Borders, "between");
+                        }
+                    }
+                }
+            }
 
             if (!applyContainerSpacing) {
                 return;

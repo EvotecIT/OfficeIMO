@@ -63,6 +63,18 @@ namespace OfficeIMO.Word {
             _editProperties(false).Child(W, "pBdr").Child(W, "top").Remove();
         }
 
+        /// <summary>Replaces one direct border edge with a copy of the same edge from other borders.</summary>
+        internal void CopyEdgeFrom(WordParagraphBorders source, string side) {
+            OfficeXmlNode edge = source.ReadEdge(side);
+            if (edge.IsNone) {
+                return;
+            }
+            var values = EdgeAttributes.Select(_ => (Name: _, Value: edge.Attribute(W, _))).ToList();
+            foreach (var (name, value) in values) {
+                SetEdgeAttribute(side, name, value);
+            }
+        }
+
         private OfficeXmlNode EditEdge(string side) {
             OfficeXmlNode borders = _editProperties(ReadBorders().IsNone).GetOrAddChild(W, "pBdr", WPPrView.Order);
             return borders.GetOrAddChild(W, side, EdgeOrder);

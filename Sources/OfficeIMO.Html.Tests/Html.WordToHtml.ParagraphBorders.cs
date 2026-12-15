@@ -93,6 +93,33 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        // The between border is a property of the whole group: every paragraph carries it, or Word
+        // and the next export split the group into separate boxes.
+        [Fact]
+        public void Test_WordToHtml_ParagraphBorders_GroupRoundTripKeepsBetweenBorderOnEveryParagraph() {
+            using var source = WordDocument.Create();
+            AddSpacedBoxParagraph(source, "First");
+            AddSpacedBoxParagraph(source, "Second");
+            using var document = WordPackageFixture.Edit(source, package => {
+                foreach (var borders in WordPackageFixture.Body(package).Descendants<DocumentFormat.OpenXml.Wordprocessing.ParagraphBorders>()) {
+                    borders.Append(new DocumentFormat.OpenXml.Wordprocessing.BetweenBorder {
+                        Val = DocumentFormat.OpenXml.Wordprocessing.BorderValues.Single, Size = 8, Space = 2, Color = "000000"
+                    });
+                }
+            });
+
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
+            using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            foreach (string text in new[] { "First", "Second" }) {
+                var paragraph = Assert.Single(roundTrip.Paragraphs, _ => _.Text == text);
+                Assert.True(paragraph.Borders.Edge("between").Exists, $"{text} has no between border.");
+            }
+            var reExported = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(roundTrip.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } }));
+            var group = Assert.Single(reExported.QuerySelectorAll("div.word-border-group"));
+            Assert.Equal(2, group.Children.Length);
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();
