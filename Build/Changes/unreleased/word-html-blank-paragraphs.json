@@ -1,5 +1,8 @@
 {
   "kind": "fixed",
-  "packages": ["OfficeIMO.Word.Html"],
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4549,
   "description": "Blank Word paragraphs keep their line in HTML export, at the paragraph mark's font size, instead of collapsing to nothing in the browser. HTML import reads a block holding only a line break as one blank paragraph, so they round-trip without gaining a line."
 }
