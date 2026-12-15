@@ -67,9 +67,9 @@ public class OpenDocumentOdgOrthogonalRoutingTests {
     public void RoutesInConnectorCoordinatesAroundTransformedObstacle() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var obstacle = page.Shapes.AddRectangle(Rect(20, 20, 20, 40));
-        obstacle.Transform = "scale(2 1) translate(10pt 20pt)";
+        obstacle.NativeTransform = "scale(2 1) translate(10pt 20pt)";
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 40), new OfficePoint(120, 40));
-        connector.Transform = "translate(10pt 20pt)";
+        connector.NativeTransform = "translate(10pt 20pt)";
         connector.RouteOrthogonalAroundShapes(new[] { obstacle }, padding: 0);
         foreach (var read in RoundTrips(document)) {
             var route = read.Pages[0].Shapes[1].ConnectorRouteCommands;

@@ -32,7 +32,7 @@ internal static partial class OpenDocumentInspectionProjection {
                 token.ThrowIfCancellationRequested(); OdpShape shape = pending.Pop();
                 if (shape.Hidden) builder.Add(OfficeDocumentInspectionCategories.Visibility, "Shape", "hidden", "visibility-state",
                     new ReaderLocation { Path = path, Slide = slide, SourceBlockKind = master == null ? "shape" : "master-shape", BlockAnchor = master }, shape.XmlId ?? shape.Name,
-                    ReaderInspectionMetadataBuilder.Attributes(("masterName", master), ("name", shape.Name), ("transform", shape.Transform)));
+                    ReaderInspectionMetadataBuilder.Attributes(("masterName", master), ("name", shape.Name), ("transform", shape.NativeTransform)));
                 if (shape is OdpGroup group) foreach (OdpShape child in group.Shapes.Reverse()) pending.Push(child);
             }
         }

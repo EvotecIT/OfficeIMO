@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Xml.Linq;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.OpenDocument;
@@ -225,7 +226,7 @@ public sealed class WordOdtFieldConversionTests {
     public void OdtFieldUsesTransformedCachedTextAndReportsDynamicTransformLoss() {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Lowercase;
+        paragraph.TextCase = OfficeTextCase.Lowercase;
         paragraph.AddField(OdtFieldKind.Date, "TODAY");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();

@@ -84,7 +84,7 @@ public class OpenDocumentOdgDiagramTests {
     public void AppliesNativeRadianTransformsToShapesAndAttachedConnectors() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var rotated = page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(10)));
-        rotated.Transform = "rotate(-1.5707963267948966) translate(100pt 50pt)";
+        rotated.NativeTransform = "rotate(-1.5707963267948966) translate(100pt 50pt)";
         var target = page.Shapes.AddEllipse(new OfficeRect(OfficeLength.Points(150), OfficeLength.Points(60), OfficeLength.Points(20), OfficeLength.Points(20)));
         var connector = page.Shapes.AddConnector(rotated.AddGluePoint(OdgGluePointAlignment.Right), target.AddGluePoint(OdgGluePointAlignment.Left));
         Assert.Equal(95, connector.X1.ToPoints(), 3); Assert.Equal(70, connector.Y1.ToPoints(), 3);
@@ -95,7 +95,7 @@ public class OpenDocumentOdgDiagramTests {
         var origin = transformed.Transform.TransformPoint(new OfficePoint(painted.X, painted.Y));
         Assert.Equal(100, origin.X, 3); Assert.Equal(50, origin.Y, 3);
         Assert.Contains("matrix", OfficeDrawingSvgExporter.ToSvg(result.Value));
-        rotated.Transform = "unsupported(1)";
+        rotated.NativeTransform = "unsupported(1)";
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Xml.Linq;
 using Xunit;
 
@@ -20,13 +21,13 @@ public sealed class OpenDocumentShapeMutationOwnershipTests {
         byte[] beforeContent = document.GetPackageEntryBytes("content.xml");
         var edited = document.Pages[0].MasterShapes[0];
 
-        edited.Name = "Edited master"; edited.Bounds = Rect(100); edited.Transform = "translate(5pt 6pt)";
+        edited.Name = "Edited master"; edited.Bounds = Rect(100); edited.Transform = OfficeTransform.Translate(5, 6);
         edited.FillColor = OfficeColor.Parse("#0000ff");
         Assert.Equal(beforeContent, document.GetPackageEntryBytes("content.xml"));
 
         var reopened = Reopen(document, flat); var actual = reopened.Pages[0].MasterShapes[0];
         Assert.Equal("Edited master", actual.Name); Assert.Equal(100, actual.Bounds.Left.ToPoints(), 6);
-        Assert.Equal("translate(5pt 6pt)", actual.Transform); Assert.Equal(OfficeColor.Parse("#0000FF"), actual.FillColor);
+        Assert.Equal(OfficeTransform.Translate(5, 6), actual.Transform); Assert.Equal(OfficeColor.Parse("#0000FF"), actual.FillColor);
         Assert.Equal(OfficeColor.Parse("#112233"), actual.StrokeColor); Assert.Equal(2, actual.StrokeWidth!.Value.ToPoints(), 6);
         Assert.Equal(OfficeColor.Parse("#FF0000"), reopened.Pages[1].MasterShapes[0].FillColor);
         Assert.Equal(OfficeColor.Parse("#00FF00"), reopened.Pages[0].Shapes[0].FillColor);

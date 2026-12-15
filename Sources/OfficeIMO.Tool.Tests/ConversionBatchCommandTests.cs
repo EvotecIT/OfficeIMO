@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using OfficeIMO.Workflows;
@@ -108,7 +109,7 @@ public sealed class ConversionBatchCommandTests {
     private static void CreateDraw(string path) {
         var drawing = OdgDocument.Create();
         drawing.AddPage("Native capitalization").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), string.Empty)
-            .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
+            .AddParagraph("native capitalization").TextCase = OfficeTextCase.Capitalize;
         drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
     }
 

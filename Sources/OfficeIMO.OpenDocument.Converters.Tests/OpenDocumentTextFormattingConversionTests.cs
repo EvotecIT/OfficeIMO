@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Globalization;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
@@ -25,10 +26,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         OdtDocument persisted = OdtDocument.Load(new MemoryStream(source.ToOdt().ToBytes()));
         OdtSpan odtRun = Assert.Single(Assert.Single(persisted.Paragraphs).Spans);
-        Assert.Equal(OdfTextDecorationStyle.Wave, odtRun.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, odtRun.UnderlineType);
-        Assert.Equal(OdfTextDecorationStyle.Solid, odtRun.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Double, odtRun.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, odtRun.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, odtRun.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, odtRun.Baseline);
         Assert.True(odtRun.SmallCaps);
 
@@ -72,9 +71,9 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         OdtDocument target = source.ToOdt();
 
-        Assert.Equal(OdfTextTransform.Uppercase, Assert.Single(target.Paragraphs[0].Spans).TextTransform);
-        Assert.Equal(OdfTextTransform.Uppercase, Assert.Single(target.Paragraphs[1].Hyperlinks).TextTransform);
-        Assert.Equal(OdfTextTransform.Uppercase, Assert.Single(target.Paragraphs[2].Spans).TextTransform);
+        Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[0].Spans).TextCase);
+        Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[1].Hyperlinks).TextCase);
+        Assert.Equal(OfficeTextCase.Uppercase, Assert.Single(target.Paragraphs[2].Spans).TextCase);
         Assert.True(Assert.Single(target.Paragraphs[3].Spans).SmallCaps);
     }
 
@@ -91,9 +90,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         OdpDocument persisted = OdpDocument.Load(new MemoryStream(source.ToOdp().ToBytes()));
         OdpRun odpRun = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(persisted.Slides[0].Shapes))
             .Paragraphs[0].Runs);
-        Assert.Equal(OdfTextDecorationStyle.Wave, odpRun.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, odpRun.UnderlineType);
-        Assert.Equal(OdfTextDecorationType.Double, odpRun.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, odpRun.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, odpRun.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Subscript, odpRun.Baseline);
         Assert.True(odpRun.SmallCaps);
 
@@ -116,13 +114,12 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         OdsDocument persisted = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
         OdsCell odsCell = persisted.Sheets.Single().Cell(0, 0);
-        Assert.Equal(OdfTextDecorationStyle.Solid, odsCell.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, odsCell.UnderlineType);
+        Assert.Equal(OfficeTextDecorationStyle.Double, odsCell.UnderlineStyle);
         Assert.True(odsCell.Strikethrough);
         Assert.Equal(OfficeTextBaseline.Superscript, odsCell.Baseline);
 
         odsCell.Text("MiXeD");
-        odsCell.TextTransform = OdfTextTransform.Lowercase;
+        odsCell.TextCase = OfficeTextCase.Lowercase;
         using ExcelDocument roundTrip = OdsDocument.Load(new MemoryStream(persisted.ToBytes())).ToExcel();
         ExcelCellInfo converted = Assert.Single(roundTrip.Inspect().Worksheets.Single().Cells);
         Assert.Equal("mixed", converted.Value);
@@ -173,7 +170,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             Assert.False(authored.Underline);
             Assert.Equal(OfficeTextDecorationStyle.None, authored.UnderlineStyle);
             Assert.NotEqual(true, converted.Underline);
-            Assert.NotEqual(OdfTextDecorationStyle.Solid, converted.UnderlineStyle);
+            Assert.True(converted.UnderlineStyle is null or OfficeTextDecorationStyle.None);
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }
@@ -183,7 +180,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
     public void OdtParagraphCapitalizePreservesWordContextAcrossFormattingBoundaries() {
         OdtDocument odt = OdtDocument.Create();
         OdtParagraph paragraph = odt.AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Capitalize;
+        paragraph.TextCase = OfficeTextCase.Capitalize;
         paragraph.AddRun("he").Bold = true;
         paragraph.AddRun("llo world").Italic = true;
 
@@ -202,7 +199,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         OdtDocument odt = OdtDocument.Create();
         odt.Properties.Language = "el-GR";
         OdtParagraph paragraph = odt.AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Lowercase;
+        paragraph.TextCase = OfficeTextCase.Lowercase;
         paragraph.AddRun("Ο").Bold = true;
         paragraph.AddRun("Σ").Italic = true;
 
@@ -226,9 +223,9 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             OdtDocument odt = OdtDocument.Create();
             odt.Properties.Language = "en-US";
             OdtParagraph lowercase = odt.AddParagraph("I");
-            lowercase.TextTransform = OdfTextTransform.Lowercase;
+            lowercase.TextCase = OfficeTextCase.Lowercase;
             OdtParagraph capitalize = odt.AddParagraph("istanbul");
-            capitalize.TextTransform = OdfTextTransform.Capitalize;
+            capitalize.TextCase = OfficeTextCase.Capitalize;
 
             using WordDocument word = odt.ToWord();
 
@@ -245,7 +242,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         OdpParagraph paragraph = odp.AddSlide("Text")
             .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text")
             .AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Capitalize;
+        paragraph.TextCase = OfficeTextCase.Capitalize;
         paragraph.AddRun("he").Bold = true;
         paragraph.AddRun("llo world").Italic = true;
 
@@ -265,7 +262,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         OdpParagraph paragraph = odp.AddSlide("Text")
             .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text")
             .AddParagraph();
-        paragraph.TextTransform = OdfTextTransform.Lowercase;
+        paragraph.TextCase = OfficeTextCase.Lowercase;
         paragraph.AddRun("Ο").Bold = true;
         paragraph.AddRun("Σ").Italic = true;
 
@@ -290,9 +287,9 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             OdpTextBox textBox = odp.AddSlide("Text")
                 .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text");
             OdpParagraph capitalize = textBox.AddParagraph("istanbul");
-            capitalize.TextTransform = OdfTextTransform.Capitalize;
+            capitalize.TextCase = OfficeTextCase.Capitalize;
             OdpParagraph lowercase = textBox.AddParagraph("I");
-            lowercase.TextTransform = OdfTextTransform.Lowercase;
+            lowercase.TextCase = OfficeTextCase.Lowercase;
 
             using PowerPointDocument powerPoint = odp.ToPowerPoint();
 
@@ -308,14 +305,14 @@ public sealed class OpenDocumentTextFormattingConversionTests {
     public void OdfCapitalizePreservesExistingWordCasingAcrossWordExcelAndPowerPointImports() {
         OdtDocument odt = OdtDocument.Create();
         OdtSpan odtSpan = odt.AddParagraph().AddRun("iPhone eBOOK");
-        odtSpan.TextTransform = OdfTextTransform.Capitalize;
+        odtSpan.TextCase = OfficeTextCase.Capitalize;
         using WordDocument word = odt.ToWord();
         Assert.Equal("IPhone EBOOK", Assert.Single(word.Paragraphs).Text);
 
         OdsDocument ods = OdsDocument.Create();
         OdsCell odsCell = ods.AddSheet("Text").Cell(0, 0);
         odsCell.Text("iPhone eBOOK");
-        odsCell.TextTransform = OdfTextTransform.Capitalize;
+        odsCell.TextCase = OfficeTextCase.Capitalize;
         using ExcelDocument excel = ods.ToExcel();
         Assert.Equal("IPhone EBOOK", Assert.Single(excel.Inspect().Worksheets.Single().Cells).Value);
 
@@ -323,7 +320,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         OdpRun odpRun = odp.AddSlide("Text")
             .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text")
             .AddParagraph().AddRun("iPhone eBOOK");
-        odpRun.TextTransform = OdfTextTransform.Capitalize;
+        odpRun.TextCase = OfficeTextCase.Capitalize;
         using PowerPointDocument powerPoint = odp.ToPowerPoint();
         Assert.Equal("IPhone EBOOK", powerPoint.Slides.Single().TextBoxes.Single().Paragraphs.Single().Text);
     }

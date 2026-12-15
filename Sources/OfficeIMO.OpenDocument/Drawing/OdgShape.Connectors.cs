@@ -125,7 +125,7 @@ public sealed partial class OdgShape {
         parent.Name == OdfNamespaces.Draw + "page" || parent.Name == OdfNamespaces.Style + "master-page");
     internal OfficeTransform PageTransform {
         get {
-            OfficeTransform result = OdfDrawingTransform.Parse(Transform);
+            OfficeTransform result = OdfDrawingTransform.Parse(NativeTransform);
             foreach (XElement parent in Element.Ancestors(OdfNamespaces.Draw + "g")) result = result.Then(OdfDrawingTransform.Parse((string?)parent.Attribute(OdfNamespaces.Draw + "transform")));
             return result;
         }

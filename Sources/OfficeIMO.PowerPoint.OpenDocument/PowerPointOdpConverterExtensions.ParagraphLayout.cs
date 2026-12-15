@@ -25,13 +25,13 @@ public static partial class PowerPointOdpConverterExtensions {
         switch (source.Alignment) {
             case OfficeAlignment.Start:
                 approximatedParagraphAlignments++;
-                target.Alignment = source.IsRightToLeft
+                target.Alignment = source.RightToLeft
                     ? OfficeAlignment.Right
                     : OfficeAlignment.Left;
                 break;
             case OfficeAlignment.End:
                 approximatedParagraphAlignments++;
-                target.Alignment = source.IsRightToLeft
+                target.Alignment = source.RightToLeft
                     ? OfficeAlignment.Left
                     : OfficeAlignment.Right;
                 break;

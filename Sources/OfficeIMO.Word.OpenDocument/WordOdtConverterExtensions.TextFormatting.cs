@@ -15,13 +15,13 @@ public static partial class WordOdtConverterExtensions {
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
         ApplyOdfRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
             source.Baseline ?? paragraph.Baseline,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
@@ -44,13 +44,13 @@ public static partial class WordOdtConverterExtensions {
         target.Strikethrough = source.Strikethrough == true;
         ApplyOdfRunSemantics(
             source.Underline,
-            source.UnderlineStyle,
-            source.UnderlineType,
+            source.NativeUnderlineStyle,
+            source.NativeUnderlineType,
             source.Strikethrough,
-            source.LineThroughStyle,
-            source.LineThroughType,
+            source.NativeLineThroughStyle,
+            source.NativeLineThroughType,
             source.Baseline,
-            source.TextTransform,
+            source.TextCase,
             source.SmallCaps,
             target);
         int unsupported = ApplyOdtFontSize(source.FontSizeValue, target);
@@ -72,13 +72,13 @@ public static partial class WordOdtConverterExtensions {
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
         ApplyOdfRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
             source.Baseline ?? paragraph.Baseline,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
@@ -128,7 +128,7 @@ public static partial class WordOdtConverterExtensions {
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
         OfficeTextBaseline? position,
-        OdfTextTransform? transform,
+        OfficeTextCase? transform,
         bool? smallCaps,
         WordParagraph target) {
         target.UnderlineToken = MapOdfUnderline(underline, underlineStyle, underlineType);
@@ -141,7 +141,7 @@ public static partial class WordOdtConverterExtensions {
             OfficeTextBaseline.Normal => WordVerticalTextPosition.Baseline,
             _ => null
         };
-        target.CapsStyle = transform == OdfTextTransform.Uppercase
+        target.CapsStyle = transform == OfficeTextCase.Uppercase
             ? WordCapsStyle.Caps
             : smallCaps == true
                 ? WordCapsStyle.SmallCaps

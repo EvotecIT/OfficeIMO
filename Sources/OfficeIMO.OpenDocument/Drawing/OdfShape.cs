@@ -36,8 +36,15 @@ public abstract partial class OdfShape {
             Dirty();
         }
     }
-    /// <summary>Raw ODF/SVG transform expression.</summary>
-    public virtual string? Transform {
+    /// <summary>
+    /// Affine shape transform with offsets in points, or null when the shape has no native transform. The getter evaluates the
+    /// native ODF expression (rotate, scale, skew, translate and matrix operations); setting a value writes a native matrix.
+    /// </summary>
+    public virtual OfficeTransform? Transform {
+        get => string.IsNullOrWhiteSpace(NativeTransform) ? null : OdfDrawingTransform.Parse(NativeTransform);
+        set => NativeTransform = value.HasValue ? OdfDrawingTransform.Format(value.Value) : null;
+    }
+    internal string? NativeTransform {
         get => (string?)Element.Attribute(OdfNamespaces.Draw + "transform");
         set { Element.SetAttributeValue(OdfNamespaces.Draw + "transform", value); Dirty(); }
     }
@@ -109,6 +116,19 @@ public abstract partial class OdfShape {
         element.SetAttributeValue(OdfNamespaces.Svg + "y", OdfLength.From(bounds.Top).ToString());
         element.SetAttributeValue(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString());
         element.SetAttributeValue(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString());
+    }
+    /// <summary>
+    /// Removes this shape, including group children. Animations and attached connectors that target the shape must be removed first;
+    /// Draw pages instead detach attached connectors at their current endpoints.
+    /// </summary>
+    public virtual void Remove() {
+        if (Element.Parent == null) throw new InvalidOperationException("The shape has already been removed.");
+        bool referenced = Element.DescendantsAndSelf().SelectMany(ShapeIdentifierAttributes).Select(attribute => attribute.Value)
+            .Any(id => LocalShapeReferences(id).Any(reference => !reference.Parent!.AncestorsAndSelf().Contains(Element)));
+        if (referenced) throw new InvalidOperationException("Remove the animations and connectors that reference this shape before removing it.");
+        string part = PartPath;
+        Element.Remove();
+        Document.MarkPartDirty(part);
     }
     internal void Dirty() => Document.MarkPartDirty(PartPath);
     internal OdfStyle EnsureGraphicStyle() => Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, "ofGr", PartPath);

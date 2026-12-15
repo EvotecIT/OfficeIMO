@@ -34,10 +34,12 @@ public abstract class OdfTextContent {
     public bool? Italic { get => Resolve(s => s.Italic); set => EnsureStyle().Italic = value; }
     /// <summary>Effective underline state.</summary>
     public bool? Underline { get => Resolve(s => s.Underline); set => EnsureStyle().Underline = value; }
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle { get => Resolve(s => s.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
     /// <summary>Effective native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle { get => Resolve(s => s.UnderlineStyle); set => EnsureStyle().UnderlineStyle = value; }
+    internal OdfTextDecorationStyle? NativeUnderlineStyle { get => Resolve(s => s.NativeUnderlineStyle); set => EnsureStyle().NativeUnderlineStyle = value; }
     /// <summary>Effective native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType { get => Resolve(s => s.UnderlineType); set => EnsureStyle().UnderlineType = value; }
+    internal OdfTextDecorationType? NativeUnderlineType { get => Resolve(s => s.NativeUnderlineType); set => EnsureStyle().NativeUnderlineType = value; }
     /// <summary>Effective strike-through state.</summary>
     public bool? Strikethrough { get => Resolve(s => s.Strikethrough); set => EnsureStyle().Strikethrough = value; }
     internal OdfLength? FontSizeValue => Resolve(s => s.FontSizeValue);
@@ -63,7 +65,7 @@ public abstract class OdfTextContent {
     /// <summary>Effective baseline placement.</summary>
     public OfficeTextBaseline? Baseline { get => Resolve(s => s.Baseline); set => EnsureStyle().Baseline = value; }
     /// <summary>Effective display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform { get => Resolve(s => s.TextTransform); set => EnsureStyle().TextTransform = value; }
+    public OfficeTextCase? TextCase { get => Resolve(s => s.TextCase); set => EnsureStyle().TextCase = value; }
     /// <summary>Effective small-cap formatting.</summary>
     public bool? SmallCaps { get => Resolve(s => s.SmallCaps); set => EnsureStyle().SmallCaps = value; }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
@@ -20,12 +21,10 @@ internal static class OpenDocumentMilestones {
             formatted.Color = OfficeColor.Parse("#7030A0");
             formatted.Bold = true;
             formatted.Italic = true;
-            formatted.UnderlineStyle = OdfTextDecorationStyle.Wave;
-            formatted.UnderlineType = OdfTextDecorationType.Double;
-            formatted.LineThroughStyle = OdfTextDecorationStyle.Solid;
-            formatted.LineThroughType = OdfTextDecorationType.Double;
+            formatted.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+            formatted.StrikethroughStyle = OfficeTextDecorationStyle.Double;
             formatted.Baseline = OfficeTextBaseline.Superscript;
-            formatted.TextTransform = OdfTextTransform.Uppercase;
+            formatted.TextCase = OfficeTextCase.Uppercase;
             formatted.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.TitleCase);
             text.Save(Path.Combine(output, "native-text.odt"));
             text.SaveCopy(Path.Combine(output, "native-text.fodt"));

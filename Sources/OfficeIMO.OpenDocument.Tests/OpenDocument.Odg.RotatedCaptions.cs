@@ -18,7 +18,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var shape = line ? page.Shapes.AddLine(OfficeLength.Points(80), OfficeLength.Points(40), OfficeLength.Points(180), OfficeLength.Points(40)) :
             page.Shapes.AddConnector(new OfficePoint(80, 40), new OfficePoint(180, 40));
         AddLabel(document, shape);
-        shape.Transform = "rotate(" + (degrees * Math.PI / 180).ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ") translate(220pt 250pt)";
+        shape.NativeTransform = "rotate(" + (degrees * Math.PI / 180).ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ") translate(220pt 250pt)";
         var transform = OfficeTransform.RotateDegrees(-degrees).Then(OfficeTransform.Translate(220, 250));
         var expected = transform.TransformPoint(new OfficePoint(130, 40));
         string content = document.GetXml("content.xml").ToString();
@@ -49,8 +49,8 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         if (transform == "attached-rotation") {
             shape.AttachStartToShape(page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20),
                 OfficeLength.Points(40), OfficeLength.Points(40))));
-            shape.Transform = "rotate(0.2)";
-        } else shape.Transform = transform;
+            shape.NativeTransform = "rotate(0.2)";
+        } else shape.NativeTransform = transform;
         string content = document.GetXml("content.xml").ToString();
         var projected = page.ProjectDrawing();
         Assert.Empty(Frames(projected.Value));

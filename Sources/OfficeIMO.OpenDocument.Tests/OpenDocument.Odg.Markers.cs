@@ -87,7 +87,7 @@ public class OpenDocumentOdgMarkerTests {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage("Translated", P(200), P(100));
         var line = page.Shapes.AddLine(P(40), P(20), P(160), P(20)); line.StrokeColor = OfficeColor.Parse("#2244BB"); line.StrokeWidth = P(4);
         line.StrokeStartMarkerName = line.StrokeEndMarkerName = "Arrow"; line.StrokeStartMarkerWidth = line.StrokeEndMarkerWidth = P(20);
-        line.Transform = "translate(0pt 30pt)"; var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value);
+        line.NativeTransform = "translate(0pt 30pt)"; var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().Value);
         Assert.True(bitmap.GetPixel(65, 43).A > 0); Assert.True(bitmap.GetPixel(135, 43).A > 0); Assert.True(bitmap.GetPixel(100, 48).A > 0);
         Assert.Equal(0, bitmap.GetPixel(100, 20).A);
     }
@@ -120,7 +120,7 @@ public class OpenDocumentOdgMarkerTests {
     public void ConsumedCurveChordAndParentTransformPlaceMarkers() {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", Arrow()); var page = document.AddPage("Curve", P(250), P(250));
         var path = page.Shapes.AddPath(new OfficeRect(P(40), P(40), P(100), P(100)), new OdfViewBox(0, 0, 100, 100), "M0 0C0 0 100 0 100 100");
-        path.FillColor = null; path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20); path.Transform = "translate(10pt 20pt)";
+        path.FillColor = null; path.StrokeEndMarkerName = "Arrow"; path.StrokeEndMarkerWidth = P(20); path.NativeTransform = "translate(10pt 20pt)";
         var root = Assert.Single(page.ProjectDrawing().Value.Elements.OfType<OfficeDrawingEffectGroup>());
         var end = Assert.Single(root.Drawing.Elements.OfType<OfficeDrawingEffectGroup>());
         OfficePoint tip = end.Transform.Then(root.Transform).TransformPoint(new OfficePoint(10, 0));

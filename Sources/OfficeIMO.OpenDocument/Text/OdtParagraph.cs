@@ -123,18 +123,30 @@ public sealed class OdtParagraph {
         get => ResolveStyleValue(style => style.Underline);
         set => EnsureStyle().Underline = value;
     }
-    /// <summary>Explicit or inherited native underline style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle {
+    /// <summary>Explicit or inherited underline line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle {
         get => ResolveStyleValue(style => style.UnderlineStyle);
         set => EnsureStyle().UnderlineStyle = value;
     }
+
+    /// <summary>Explicit or inherited strike-through line style; null when no style sets one.</summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle {
+        get => ResolveStyleValue(style => style.StrikethroughStyle);
+        set => EnsureStyle().StrikethroughStyle = value;
+    }
+
+    /// <summary>Explicit or inherited native underline style.</summary>
+    internal OdfTextDecorationStyle? NativeUnderlineStyle {
+        get => ResolveStyleValue(style => style.NativeUnderlineStyle);
+        set => EnsureStyle().NativeUnderlineStyle = value;
+    }
     /// <summary>Explicit or inherited native underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType {
-        get => ResolveStyleValue(style => style.UnderlineType);
-        set => EnsureStyle().UnderlineType = value;
+    internal OdfTextDecorationType? NativeUnderlineType {
+        get => ResolveStyleValue(style => style.NativeUnderlineType);
+        set => EnsureStyle().NativeUnderlineType = value;
     }
     /// <summary>Whether the effective underline uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidUnderlineStyle =>
+    internal bool UsesNonSolidUnderlineStyle =>
         ResolveStyleValue(style => style.UsesNonSolidUnderlineStyle) == true;
 
     /// <summary>Explicit or inherited strike-through state.</summary>
@@ -143,17 +155,17 @@ public sealed class OdtParagraph {
         set => EnsureStyle().Strikethrough = value;
     }
     /// <summary>Explicit or inherited native line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle {
-        get => ResolveStyleValue(style => style.LineThroughStyle);
-        set => EnsureStyle().LineThroughStyle = value;
+    internal OdfTextDecorationStyle? NativeLineThroughStyle {
+        get => ResolveStyleValue(style => style.NativeLineThroughStyle);
+        set => EnsureStyle().NativeLineThroughStyle = value;
     }
     /// <summary>Explicit or inherited native line-through line count.</summary>
-    public OdfTextDecorationType? LineThroughType {
-        get => ResolveStyleValue(style => style.LineThroughType);
-        set => EnsureStyle().LineThroughType = value;
+    internal OdfTextDecorationType? NativeLineThroughType {
+        get => ResolveStyleValue(style => style.NativeLineThroughType);
+        set => EnsureStyle().NativeLineThroughType = value;
     }
     /// <summary>Whether the effective line-through uses a non-solid ODF decoration style.</summary>
-    public bool UsesNonSolidLineThroughStyle =>
+    internal bool UsesNonSolidLineThroughStyle =>
         ResolveStyleValue(style => style.UsesNonSolidLineThroughStyle) == true;
 
     internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue);
@@ -168,9 +180,9 @@ public sealed class OdtParagraph {
         set => EnsureStyle().Baseline = value;
     }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform {
-        get => ResolveStyleValue(style => style.TextTransform);
-        set => EnsureStyle().TextTransform = value;
+    public OfficeTextCase? TextCase {
+        get => ResolveStyleValue(style => style.TextCase);
+        set => EnsureStyle().TextCase = value;
     }
 
     /// <summary>Explicit or inherited small-cap display formatting.</summary>
@@ -223,9 +235,15 @@ public sealed class OdtParagraph {
         set => EnsureStyle().WritingMode = value;
     }
 
-    /// <summary>Whether the effective horizontal paragraph writing mode is right-to-left.</summary>
-    public bool IsRightToLeft => string.Equals(WritingMode, "rl", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(WritingMode, "rl-tb", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Whether the effective horizontal paragraph writing mode is right-to-left. Setting it writes <c>rl-tb</c> or <c>lr-tb</c>
+    /// to <see cref="WritingMode"/>.
+    /// </summary>
+    public bool RightToLeft {
+        get => string.Equals(WritingMode, "rl", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(WritingMode, "rl-tb", StringComparison.OrdinalIgnoreCase);
+        set => WritingMode = value ? "rl-tb" : "lr-tb";
+    }
 
     /// <summary>Effective paragraph line spacing.</summary>
     public OfficeLineSpacing? LineSpacing {

@@ -50,7 +50,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         OdtParagraph reopenedParagraph = reopened.Paragraphs.Single();
 
         Assert.Equal("rl-tb", reopenedParagraph.WritingMode);
-        Assert.True(reopenedParagraph.IsRightToLeft);
+        Assert.True(reopenedParagraph.RightToLeft);
         Assert.Equal(OfficeLineSpacing.Multiple(1.75), reopenedParagraph.LineSpacing);
         Assert.Equal("Liberation Sans", Assert.Single(reopenedParagraph.Spans).FontFamily);
     }
@@ -719,8 +719,8 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         Assert.True(span.Underline);
         Assert.True(span.Strikethrough);
-        Assert.True(span.UsesNonSolidUnderlineStyle);
-        Assert.True(span.UsesNonSolidLineThroughStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, span.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Dotted, span.StrikethroughStyle);
     }
 
     private static void WrapFirstRowAsHeader(XElement table) {

@@ -47,19 +47,19 @@ public sealed partial class OdgPage {
 
     private static OfficeRichTextRun CreateDrawingRun(string text, OdfTextContent source, HashSet<string> losses) {
         double size = OdfTextStyleResolver.ResolveFontSize(source.Styles, losses);
-        OfficeTextDecorationStyle underline = source.UnderlineStyle switch {
+        OfficeTextDecorationStyle underline = source.NativeUnderlineStyle switch {
             null => source.Underline == true ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None,
             OdfTextDecorationStyle.None => OfficeTextDecorationStyle.None,
-            OdfTextDecorationStyle.Solid => source.UnderlineType == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single,
+            OdfTextDecorationStyle.Solid => source.NativeUnderlineType == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single,
             OdfTextDecorationStyle.Dotted => OfficeTextDecorationStyle.Dotted,
             OdfTextDecorationStyle.Dash => OfficeTextDecorationStyle.Dashed,
             OdfTextDecorationStyle.Wave => OfficeTextDecorationStyle.Wavy,
             _ => OfficeTextDecorationStyle.Single
         };
         if (source.Underline == false) underline = OfficeTextDecorationStyle.None;
-        if (source.UnderlineType == OdfTextDecorationType.Double && source.UnderlineStyle is not (null or OdfTextDecorationStyle.Solid or OdfTextDecorationStyle.None)) losses.Add("underline-pattern");
-        OdfTextDecorationStyle? strike = source.Resolve(style => style.LineThroughStyle);
-        OdfTextDecorationType? strikeType = source.Resolve(style => style.LineThroughType);
+        if (source.NativeUnderlineType == OdfTextDecorationType.Double && source.NativeUnderlineStyle is not (null or OdfTextDecorationStyle.Solid or OdfTextDecorationStyle.None)) losses.Add("underline-pattern");
+        OdfTextDecorationStyle? strike = source.Resolve(style => style.NativeLineThroughStyle);
+        OdfTextDecorationType? strikeType = source.Resolve(style => style.NativeLineThroughType);
         OfficeTextDecorationStyle strikeStyle = strike switch {
             OdfTextDecorationStyle.Dotted => OfficeTextDecorationStyle.Dotted,
             OdfTextDecorationStyle.Dash => OfficeTextDecorationStyle.Dashed,
@@ -67,16 +67,14 @@ public sealed partial class OdgPage {
             _ => strikeType == OdfTextDecorationType.Double ? OfficeTextDecorationStyle.Double : OfficeTextDecorationStyle.Single
         };
         if (strike is OdfTextDecorationStyle.LongDash or OdfTextDecorationStyle.DotDash or OdfTextDecorationStyle.DotDotDash) losses.Add("line-through-pattern");
-        if (source.UnderlineStyle is OdfTextDecorationStyle.LongDash or OdfTextDecorationStyle.DotDash or OdfTextDecorationStyle.DotDotDash) losses.Add("underline-pattern");
+        if (source.NativeUnderlineStyle is OdfTextDecorationStyle.LongDash or OdfTextDecorationStyle.DotDash or OdfTextDecorationStyle.DotDotDash) losses.Add("underline-pattern");
         if (source.SmallCaps == true) losses.Add("small-caps");
         if (source.Baseline is OfficeTextBaseline.Superscript or OfficeTextBaseline.Subscript) losses.Add("baseline-metrics");
-        OfficeTextCase textCase = source.TextTransform switch {
-            OdfTextTransform.Uppercase => OfficeTextCase.Uppercase,
-            OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
-            _ => OfficeTextCase.None
-        };
-        if (source.TextTransform == OdfTextTransform.Capitalize) losses.Add("capitalization");
-        if (source.TextTransform is OdfTextTransform.Uppercase or OdfTextTransform.Lowercase) losses.Add("case-language-context");
+        OfficeTextCase textCase = source.TextCase is OfficeTextCase.Uppercase or OfficeTextCase.Lowercase
+            ? source.TextCase.Value
+            : OfficeTextCase.None;
+        if (source.TextCase == OfficeTextCase.Capitalize) losses.Add("capitalization");
+        if (source.TextCase is OfficeTextCase.Uppercase or OfficeTextCase.Lowercase) losses.Add("case-language-context");
         var seen = new HashSet<XName>();
         foreach (OdfStyle style in source.Styles) {
             foreach (XAttribute attribute in style.TextProperties?.Attributes() ?? Enumerable.Empty<XAttribute>()) {

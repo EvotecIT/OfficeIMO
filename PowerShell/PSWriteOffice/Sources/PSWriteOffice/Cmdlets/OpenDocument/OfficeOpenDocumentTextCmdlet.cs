@@ -14,7 +14,7 @@ public abstract class OfficeOpenDocumentTextCmdlet : OfficeCmdlet {
     /// <summary>Apply strikethrough; explicit false clears it.</summary>
     [Parameter] public SwitchParameter Strikethrough { get; set; }
     /// <summary>Native ODF underline line style.</summary>
-    [Parameter] public OdfTextDecorationStyle? Underline { get; set; }
+    [Parameter] public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Font family.</summary>
     [Parameter, ValidateNotNullOrEmpty] public string? Font { get; set; }
     /// <summary>Font size; a number means points.</summary>

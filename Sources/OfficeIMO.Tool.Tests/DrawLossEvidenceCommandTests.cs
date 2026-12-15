@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using Xunit;
 
@@ -12,7 +13,7 @@ public sealed class DrawLossEvidenceCommandTests {
             var drawing = OdgDocument.Create();
             drawing.Properties.Title = "Unprojected source metadata";
             drawing.AddPage("First").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), string.Empty)
-                .AddParagraph("native capitalization").TextTransform = OdfTextTransform.Capitalize;
+                .AddParagraph("native capitalization").TextCase = OfficeTextCase.Capitalize;
             drawing.AddPage("Second").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(12), OfficeLength.Centimeters(5)), char.ConvertFromUtf32(0x10FFFF));
             drawing.Save(input, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
             byte[] originalSource = File.ReadAllBytes(input), original = { 1, 2, 3 };

@@ -29,7 +29,7 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         Configure(page.MasterShapes.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Master"));
         var group = page.Shapes.AddGroup("Nested");
         var child = group.Children.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Child");
-        Configure(child); child.Transform = "rotate(0.1)";
+        Configure(child); child.NativeTransform = "rotate(0.1)";
         var fonts = new OfficeFontFaceCollection().Add(OdfTextFittingTestFonts.Family, OdfTextFittingTestFonts.Create(false));
         var provider = new RecordingProvider();
         var profile = new OfficeRenderingProfile("snapshot", fonts, provider, "en-US");

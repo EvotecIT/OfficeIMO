@@ -15,7 +15,7 @@ public sealed partial class OdgShape {
         if (Element.Ancestors(OdfNamespaces.Draw + "g").Any(group =>
             OdfDrawingTransform.Parse((string?)group.Attribute(OdfNamespaces.Draw + "transform")) != OfficeTransform.Identity))
             throw new NotSupportedException("Bake parent transforms with TransformChildren before baking the connector's own transform.");
-        XAttribute[] attributes = PrepareFreeConnectorTransform(OdfDrawingTransform.Parse(Transform));
+        XAttribute[] attributes = PrepareFreeConnectorTransform(OdfDrawingTransform.Parse(NativeTransform));
         ApplyBakedConnectorRoute(attributes);
         Dirty();
     }

@@ -20,7 +20,7 @@ public class OpenDocumentOdgConnectorTransformTests {
         connector.Name = "Retained connector"; connector.StrokeColor = OfficeColor.Parse("BB2233"); connector.StrokeWidth = OfficeLength.Points(2);
         connector.Element.Add(new System.Xml.Linq.XElement(OdfNamespaces.Svg + "title", "Route metadata"));
         connector.Element.SetAttributeValue(OdfNamespaces.Draw + "line-skew", "2cm 3cm");
-        connector.Transform = expression;
+        connector.NativeTransform = expression;
         var transform = new OfficeTransform(m11, m12, m21, m22, x, y);
         var expected = connector.ConnectorRouteCommands.Select(command => Map(command, transform)).ToArray();
         string styles = document.GetXml("styles.xml").ToString();
@@ -43,7 +43,7 @@ public class OpenDocumentOdgConnectorTransformTests {
     public void BakesStraightConnectorWithoutAnExistingRouteCache() {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var connector = page.Shapes.AddConnector(new OfficePoint(10, 20), new OfficePoint(100, 80));
-        connector.Transform = "translate(30pt 40pt)";
+        connector.NativeTransform = "translate(30pt 40pt)";
         connector.BakeConnectorTransform();
         Assert.Equal(OdgConnectorKind.Line, connector.ConnectorKind); Assert.Null(connector.Transform);
         AssertCommands(new[] { OfficePathCommand.MoveTo(40, 60), OfficePathCommand.LineTo(130, 120) }, connector.ConnectorRouteCommands);
@@ -59,15 +59,15 @@ public class OpenDocumentOdgConnectorTransformTests {
     public void UnsupportedBakeLeavesEveryDocumentPartUnchanged(string failure) {
         var document = OdgDocument.Create(); var page = document.AddPage(); var group = page.Shapes.AddGroup();
         var connector = group.Children.AddConnector(new OfficePoint(10, 20), new OfficePoint(100, 80));
-        connector.Transform = "translate(30pt 40pt)";
+        connector.NativeTransform = "translate(30pt 40pt)";
         switch (failure) {
             case "partial-attachment": connector.AttachEndToShape(page.Shapes.AddRectangle(Rect(100, 70, 20, 20))); break;
-            case "transformed-label": connector.Text = "Keep label placement"; connector.Transform = "scale(2 1)"; break;
+            case "transformed-label": connector.Text = "Keep label placement"; connector.NativeTransform = "scale(2 1)"; break;
             case "empty-field-label": connector.Element.Add(new System.Xml.Linq.XElement(OdfNamespaces.Text + "p",
-                new System.Xml.Linq.XElement(OdfNamespaces.Text + "page-number"))); connector.Transform = "scale(2 1)"; break;
+                new System.Xml.Linq.XElement(OdfNamespaces.Text + "page-number"))); connector.NativeTransform = "scale(2 1)"; break;
             case "transformed-parent": group.Element.SetAttributeValue(OdfNamespaces.Draw + "transform", "translate(20pt 30pt)"); break;
             case "missing-cache": connector.ConnectorKind = OdgConnectorKind.Standard; break;
-            case "coordinate-overflow": connector.Transform = "translate(1000000000pt 0pt)"; break;
+            case "coordinate-overflow": connector.NativeTransform = "translate(1000000000pt 0pt)"; break;
         }
         string[] before = Parts(document);
         if (failure == "coordinate-overflow") Assert.Throws<ArgumentOutOfRangeException>(() => connector.BakeConnectorTransform());
@@ -83,13 +83,13 @@ public class OpenDocumentOdgConnectorTransformTests {
         var connector = document.Pages[0].Shapes.First(shape => shape.IsConnector);
         string textBefore = connector.Element.Element(OdfNamespaces.Text + "p")!.ToString();
         if (attached) {
-            connector.Transform = "translate(20pt 30pt)";
+            connector.NativeTransform = "translate(20pt 30pt)";
             connector.RouteOrthogonal(OdgConnectorRouteOrientation.VerticalFirst, 64);
             connector.UseNativeThreeSegmentRouting();
         } else {
             var route = connector.ConnectorRouteCommands;
             connector.AttachStart(null); connector.AttachEnd(null); connector.ConnectorRoute(route);
-            connector.Transform = "translate(20pt 30pt)";
+            connector.NativeTransform = "translate(20pt 30pt)";
             connector.BakeConnectorTransform();
         }
         Assert.Null(connector.Transform);
@@ -105,7 +105,7 @@ public class OpenDocumentOdgConnectorTransformTests {
         var labeled = group.Children.AddGroup().Children.AddConnector(new OfficePoint(20, 30), new OfficePoint(120, 90));
         labeled.Text = "Preserve label transform";
         string[] before = Parts(document);
-        Assert.Throws<NotSupportedException>(() => group.TransformChildren("scale(2 1) translate(10pt 20pt)"));
+        Assert.Throws<NotSupportedException>(() => group.TransformChildren(OdfDrawingTransform.Parse("scale(2 1) translate(10pt 20pt)")));
         Assert.Equal(before, Parts(document));
     }
 

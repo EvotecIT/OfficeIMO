@@ -88,8 +88,8 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var connector = group.Children.AddConnector(new OfficePoint(40, 40), new OfficePoint(160, 80));
         AddLabel(document, connector);
         string styles = document.GetXml("styles.xml").ToString();
-        if (groupOperation) group.TransformChildren("translate(20pt 30pt)");
-        else { connector.Transform = "translate(20pt 30pt)"; connector.BakeConnectorTransform(); }
+        if (groupOperation) group.TransformChildren(OdfDrawingTransform.Parse("translate(20pt 30pt)"));
+        else { connector.NativeTransform = "translate(20pt 30pt)"; connector.BakeConnectorTransform(); }
         Assert.Equal(styles, document.GetXml("styles.xml").ToString());
         foreach (var read in RoundTrips(document)) {
             var frame = Assert.Single(Frames(read.Pages[0].ProjectDrawing().RequireSupported().Value));
@@ -209,7 +209,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
                 connector.ConnectorKind = OdgConnectorKind.Curve;
                 connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(40, 40),
                     OfficePathCommand.CubicBezierTo(40, 100, 160, 100, 160, 80) });
-                connector.Transform = "rotate(0.2) translate(80pt 40pt)"; break;
+                connector.NativeTransform = "rotate(0.2) translate(80pt 40pt)"; break;
             case "invalid-text-area-alignment": Graphic(document, connector).SetProperty(OdfNamespaces.Style + "graphic-properties",
                 OdfNamespaces.Draw + "textarea-horizontal-align", "invalid"); break;
             case "invalid-wrap": Graphic(document, connector).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "invalid"); break;

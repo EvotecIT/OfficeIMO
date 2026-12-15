@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using System.Globalization;
 using System.Xml.Linq;
 using Xunit;
@@ -9,10 +10,8 @@ public class OpenDocumentTextFormattingTests {
     public void DecorationBooleanStateHonorsExplicitNoneLineCounts() {
         OdtDocument document = OdtDocument.Create();
         OdtSpan span = document.AddParagraph().AddRun("Disabled decorations");
-        span.UnderlineStyle = OdfTextDecorationStyle.Solid;
-        span.UnderlineType = OdfTextDecorationType.None;
-        span.LineThroughStyle = OdfTextDecorationStyle.Solid;
-        span.LineThroughType = OdfTextDecorationType.None;
+        span.UnderlineStyle = OfficeTextDecorationStyle.None;
+        span.StrikethroughStyle = OfficeTextDecorationStyle.None;
 
         Assert.False(span.Underline);
         Assert.False(span.Strikethrough);
@@ -21,9 +20,17 @@ public class OpenDocumentTextFormattingTests {
         span.Strikethrough = true;
 
         Assert.True(span.Underline);
-        Assert.Equal(OdfTextDecorationType.Single, span.UnderlineType);
+        Assert.Equal(OfficeTextDecorationStyle.Single, span.UnderlineStyle);
         Assert.True(span.Strikethrough);
-        Assert.Equal(OdfTextDecorationType.Single, span.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Single, span.StrikethroughStyle);
+    }
+
+    [Fact]
+    public void AccountingDecorationsHaveNoOpenDocumentForm() {
+        OdtSpan span = OdtDocument.Create().AddParagraph().AddRun("Total");
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => span.UnderlineStyle = OfficeTextDecorationStyle.DoubleAccounting);
+        Assert.Null(span.UnderlineStyle);
     }
 
     [Fact]
@@ -32,12 +39,10 @@ public class OpenDocumentTextFormattingTests {
         OdtSpan span = document.AddParagraph().AddRun("Styled");
         span.Bold = true;
         span.Italic = true;
-        span.UnderlineStyle = OdfTextDecorationStyle.Wave;
-        span.UnderlineType = OdfTextDecorationType.Double;
-        span.LineThroughStyle = OdfTextDecorationStyle.Dotted;
-        span.LineThroughType = OdfTextDecorationType.Single;
+        span.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        span.StrikethroughStyle = OfficeTextDecorationStyle.Dotted;
         span.Baseline = OfficeTextBaseline.Superscript;
-        span.TextTransform = OdfTextTransform.Uppercase;
+        span.TextCase = OfficeTextCase.Uppercase;
         span.SmallCaps = true;
         span.FontFamily = "Liberation Sans";
         span.FontSize = OfficeLength.Parse("14pt");
@@ -50,13 +55,11 @@ public class OpenDocumentTextFormattingTests {
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
         Assert.True(actual.Underline);
-        Assert.Equal(OdfTextDecorationStyle.Wave, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
         Assert.True(actual.Strikethrough);
-        Assert.Equal(OdfTextDecorationStyle.Dotted, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Dotted, actual.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
-        Assert.Equal(OdfTextTransform.Uppercase, actual.TextTransform);
+        Assert.Equal(OfficeTextCase.Uppercase, actual.TextCase);
         Assert.True(actual.SmallCaps);
         Assert.Equal("Liberation Sans", actual.FontFamily);
         Assert.Equal(OfficeLength.Parse("14pt"), actual.FontSize);
@@ -69,23 +72,19 @@ public class OpenDocumentTextFormattingTests {
         OdpTextBox textBox = document.AddSlide("Text")
             .AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text");
         OdpRun run = textBox.AddParagraph().AddRun("Styled");
-        run.UnderlineStyle = OdfTextDecorationStyle.DotDash;
-        run.UnderlineType = OdfTextDecorationType.Double;
-        run.LineThroughStyle = OdfTextDecorationStyle.Wave;
-        run.LineThroughType = OdfTextDecorationType.Single;
+        run.UnderlineStyle = OfficeTextDecorationStyle.DotDashHeavy;
+        run.StrikethroughStyle = OfficeTextDecorationStyle.Wavy;
         run.Baseline = OfficeTextBaseline.Subscript;
-        run.TextTransform = OdfTextTransform.Lowercase;
+        run.TextCase = OfficeTextCase.Lowercase;
         run.SmallCaps = true;
 
         OdpDocument reopened = OdpDocument.Load(new MemoryStream(document.ToBytes()));
         OdpRun actual = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(reopened.Slides[0].Shapes))
             .Paragraphs.Single().Runs);
-        Assert.Equal(OdfTextDecorationStyle.DotDash, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
-        Assert.Equal(OdfTextDecorationStyle.Wave, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.DotDashHeavy, actual.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Subscript, actual.Baseline);
-        Assert.Equal(OdfTextTransform.Lowercase, actual.TextTransform);
+        Assert.Equal(OfficeTextCase.Lowercase, actual.TextCase);
         Assert.True(actual.SmallCaps);
     }
 
@@ -94,22 +93,18 @@ public class OpenDocumentTextFormattingTests {
         OdsDocument document = OdsDocument.Create();
         OdsCell cell = document.AddSheet("Text").Cell(0, 0);
         cell.Text("Styled");
-        cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
-        cell.UnderlineType = OdfTextDecorationType.Double;
-        cell.LineThroughStyle = OdfTextDecorationStyle.Dash;
-        cell.LineThroughType = OdfTextDecorationType.Single;
+        cell.UnderlineStyle = OfficeTextDecorationStyle.Words;
+        cell.StrikethroughStyle = OfficeTextDecorationStyle.DashedLong;
         cell.Baseline = OfficeTextBaseline.Superscript;
-        cell.TextTransform = OdfTextTransform.Capitalize;
+        cell.TextCase = OfficeTextCase.Capitalize;
         cell.SmallCaps = true;
 
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(document.ToBytes()));
         OdsCell actual = reopened.Sheets.Single().Cell(0, 0);
-        Assert.Equal(OdfTextDecorationStyle.Dotted, actual.UnderlineStyle);
-        Assert.Equal(OdfTextDecorationType.Double, actual.UnderlineType);
-        Assert.Equal(OdfTextDecorationStyle.Dash, actual.LineThroughStyle);
-        Assert.Equal(OdfTextDecorationType.Single, actual.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Words, actual.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.DashedLong, actual.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
-        Assert.Equal(OdfTextTransform.Capitalize, actual.TextTransform);
+        Assert.Equal(OfficeTextCase.Capitalize, actual.TextCase);
         Assert.True(actual.SmallCaps);
     }
 

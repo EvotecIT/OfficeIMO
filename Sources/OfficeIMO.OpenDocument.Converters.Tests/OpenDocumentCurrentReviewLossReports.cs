@@ -89,8 +89,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.True(authored.DoubleStrikethrough);
         Assert.True(converted.Underline);
         Assert.True(converted.Strikethrough);
-        Assert.Equal(OdfTextDecorationType.Double, converted.UnderlineType);
-        Assert.Equal(OdfTextDecorationType.Double, converted.LineThroughType);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.StrikethroughStyle);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "run-formatting"
             && mapping.Status != OdfConversionMappingStatus.Converted);
         conversion.Report.ThrowIfLoss();
@@ -633,7 +633,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
         cell.Text("Styled");
         cell.Underline = true;
-        cell.UnderlineStyle = OdfTextDecorationStyle.Wave;
+        cell.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         cell.SmallCaps = true;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();

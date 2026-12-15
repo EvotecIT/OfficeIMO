@@ -2,20 +2,6 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.OpenDocument;
 
-/// <summary>Chart forms supported by native ODS chart authoring.</summary>
-public enum OdsChartType {
-    /// <summary>Vertical clustered columns.</summary>
-    Column,
-    /// <summary>Horizontal clustered bars.</summary>
-    Bar,
-    /// <summary>Line series.</summary>
-    Line,
-    /// <summary>One circular pie series.</summary>
-    Pie,
-    /// <summary>One or more concentric doughnut rings.</summary>
-    Doughnut
-}
-
 /// <summary>One embedded ODS chart and its source-cell references. Unsupported styling remains preserved package XML.</summary>
 public sealed class OdsChart {
     private const int MaximumImportedChartSeries = 256;

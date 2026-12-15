@@ -32,9 +32,9 @@ public static partial class WordOdtConverterExtensions {
 
     private static int CountNonSolidTextDecorations(OdtParagraph paragraph) {
         int count = RequiresDecorationApproximation(
-            paragraph.UnderlineStyle,
-            paragraph.UnderlineType,
-            paragraph.LineThroughStyle) ? 1 : 0;
+            paragraph.NativeUnderlineStyle,
+            paragraph.NativeUnderlineType,
+            paragraph.NativeLineThroughStyle) ? 1 : 0;
         return count + CountNonSolidTextDecorations(paragraph.InlineNodes);
     }
 
@@ -42,9 +42,9 @@ public static partial class WordOdtConverterExtensions {
         int count = 0;
         foreach (OdtInlineNode node in nodes) {
             if (node.Span is OdtSpan span &&
-                RequiresDecorationApproximation(span.UnderlineStyle, span.UnderlineType, span.LineThroughStyle)) count++;
+                RequiresDecorationApproximation(span.NativeUnderlineStyle, span.NativeUnderlineType, span.NativeLineThroughStyle)) count++;
             if (node.Hyperlink is OdtHyperlink hyperlink &&
-                RequiresDecorationApproximation(hyperlink.UnderlineStyle, hyperlink.UnderlineType, hyperlink.LineThroughStyle)) count++;
+                RequiresDecorationApproximation(hyperlink.NativeUnderlineStyle, hyperlink.NativeUnderlineType, hyperlink.NativeLineThroughStyle)) count++;
             count += CountNonSolidTextDecorations(node.Children);
         }
         return count;

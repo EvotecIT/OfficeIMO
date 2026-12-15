@@ -61,8 +61,8 @@ public sealed class OpenDocumentOdgTransformedImageTextTests {
         var paragraph = image.AddParagraph(caption); paragraph.FontFamily = Family;
         paragraph.FontSize = OfficeLength.Points(10); paragraph.TextAlign = alignment;
         if (translated) {
-            if (group == null) image.Transform = "translate(40pt 0pt)";
-            else group.TransformChildren("translate(40pt 0pt)");
+            if (group == null) image.NativeTransform = "translate(40pt 0pt)";
+            else group.TransformChildren(OdfDrawingTransform.Parse("translate(40pt 0pt)"));
         }
         return document;
     }

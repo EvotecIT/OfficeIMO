@@ -1,7 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Native ODF text-decoration line styles.</summary>
-public enum OdfTextDecorationStyle {
+internal enum OdfTextDecorationStyle {
     /// <summary>No decoration line.</summary>
     None,
     /// <summary>Solid line.</summary>
@@ -21,23 +21,11 @@ public enum OdfTextDecorationStyle {
 }
 
 /// <summary>Native ODF text-decoration line counts.</summary>
-public enum OdfTextDecorationType {
+internal enum OdfTextDecorationType {
     /// <summary>No decoration.</summary>
     None,
     /// <summary>Single decoration line.</summary>
     Single,
     /// <summary>Double decoration line.</summary>
     Double
-}
-
-/// <summary>Native ODF display-time text transformations.</summary>
-public enum OdfTextTransform {
-    /// <summary>No display-time transformation.</summary>
-    None,
-    /// <summary>Uppercase transformation.</summary>
-    Uppercase,
-    /// <summary>Lowercase transformation.</summary>
-    Lowercase,
-    /// <summary>Capitalize words.</summary>
-    Capitalize
 }

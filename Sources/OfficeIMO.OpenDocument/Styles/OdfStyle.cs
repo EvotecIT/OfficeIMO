@@ -77,19 +77,28 @@ public sealed class OdfStyle {
             value);
     }
     /// <summary>Explicit native ODF underline line style.</summary>
-    public OdfTextDecorationStyle? UnderlineStyle {
+    internal OdfTextDecorationStyle? NativeUnderlineStyle {
         get => ReadDecorationStyle(TextProperties, OdfNamespaces.Style + "text-underline-style");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-underline-style", value.HasValue ? DecorationStyleToken(value.Value) : null);
     }
     /// <summary>Explicit native ODF underline line count.</summary>
-    public OdfTextDecorationType? UnderlineType {
+    internal OdfTextDecorationType? NativeUnderlineType {
         get => ReadDecorationType(TextProperties, OdfNamespaces.Style + "text-underline-type");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-underline-type", value.HasValue ? DecorationTypeToken(value.Value) : null);
     }
+    /// <summary>
+    /// Underline line style, read from and written to the native style, line count, width and word-mode attributes.
+    /// <see cref="OfficeTextDecorationStyle.SingleAccounting"/> and <see cref="OfficeTextDecorationStyle.DoubleAccounting"/> have no
+    /// ODF form; setting them throws <see cref="ArgumentOutOfRangeException"/>. Null removes the underline settings from this style.
+    /// </summary>
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => ReadDecoration(TextProperties, "underline");
+        set => WriteDecoration("underline", value);
+    }
     /// <summary>Whether this style explicitly uses an underline variant other than <c>solid</c> or <c>none</c>.</summary>
-    public bool? UsesNonSolidUnderlineStyle => ReadNonSolidDecoration(
+    internal bool? UsesNonSolidUnderlineStyle => ReadNonSolidDecoration(
         TextProperties, OdfNamespaces.Style + "text-underline-style");
     /// <summary>True when text strike-through is explicitly enabled by this style.</summary>
     public bool? Strikethrough {
@@ -102,19 +111,28 @@ public sealed class OdfStyle {
             value);
     }
     /// <summary>Explicit native ODF line-through style.</summary>
-    public OdfTextDecorationStyle? LineThroughStyle {
+    internal OdfTextDecorationStyle? NativeLineThroughStyle {
         get => ReadDecorationStyle(TextProperties, OdfNamespaces.Style + "text-line-through-style");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-line-through-style", value.HasValue ? DecorationStyleToken(value.Value) : null);
     }
     /// <summary>Explicit native ODF line-through count.</summary>
-    public OdfTextDecorationType? LineThroughType {
+    internal OdfTextDecorationType? NativeLineThroughType {
         get => ReadDecorationType(TextProperties, OdfNamespaces.Style + "text-line-through-type");
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
             OdfNamespaces.Style + "text-line-through-type", value.HasValue ? DecorationTypeToken(value.Value) : null);
     }
+    /// <summary>
+    /// Strike-through line style, read from and written to the native line-through style, line count, width and word-mode attributes.
+    /// The accounting styles have no ODF form; setting them throws <see cref="ArgumentOutOfRangeException"/>. Null removes the
+    /// strike-through settings from this style.
+    /// </summary>
+    public OfficeTextDecorationStyle? StrikethroughStyle {
+        get => ReadDecoration(TextProperties, "line-through");
+        set => WriteDecoration("line-through", value);
+    }
     /// <summary>Whether this style explicitly uses a line-through variant other than <c>solid</c> or <c>none</c>.</summary>
-    public bool? UsesNonSolidLineThroughStyle => ReadNonSolidDecoration(
+    internal bool? UsesNonSolidLineThroughStyle => ReadNonSolidDecoration(
         TextProperties, OdfNamespaces.Style + "text-line-through-style");
     /// <summary>Explicit font size.</summary>
     /// <remarks>Relative sizes such as percentages read as null.</remarks>
@@ -148,11 +166,15 @@ public sealed class OdfStyle {
             _ => throw new ArgumentOutOfRangeException(nameof(value))
         };
     }
-    /// <summary>Native ODF display-time case transformation.</summary>
-    public OdfTextTransform? TextTransform {
-        get => ParseTextTransform((string?)TextProperties?.Attribute(OdfNamespaces.Fo + "text-transform"));
+    /// <summary>
+    /// Display-time case transformation, stored as <c>fo:text-transform</c>. <see cref="OfficeTextCase.None"/>,
+    /// <see cref="OfficeTextCase.Uppercase"/>, <see cref="OfficeTextCase.Lowercase"/> and <see cref="OfficeTextCase.Capitalize"/>
+    /// have an ODF form; setting another value throws <see cref="ArgumentOutOfRangeException"/>.
+    /// </summary>
+    public OfficeTextCase? TextCase {
+        get => ParseTextCase((string?)TextProperties?.Attribute(OdfNamespaces.Fo + "text-transform"));
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"),
-            OdfNamespaces.Fo + "text-transform", value.HasValue ? TextTransformToken(value.Value) : null);
+            OdfNamespaces.Fo + "text-transform", value.HasValue ? TextCaseToken(value.Value) : null);
     }
     /// <summary>Native ODF small-cap display formatting.</summary>
     public bool? SmallCaps {
@@ -382,6 +404,56 @@ public sealed class OdfStyle {
         return true;
     }
 
+    private static OfficeTextDecorationStyle? ReadDecoration(XElement? properties, string kind) {
+        string? Attribute(string suffix) => ((string?)properties?.Attribute(OdfNamespaces.Style + ("text-" + kind + "-" + suffix)))?.Trim().ToLowerInvariant();
+        string? style = Attribute("style"), type = Attribute("type"), width = Attribute("width"), mode = Attribute("mode");
+        if (style == null && type == null && width == null && mode == null) return null;
+        if (style == "none" || type == "none") return OfficeTextDecorationStyle.None;
+        bool twoLines = type == "double", bold = width == "bold";
+        return (style ?? "solid") switch {
+            "dotted" => bold ? OfficeTextDecorationStyle.DottedHeavy : OfficeTextDecorationStyle.Dotted,
+            "dash" => bold ? OfficeTextDecorationStyle.DashedHeavy : OfficeTextDecorationStyle.Dashed,
+            "long-dash" => bold ? OfficeTextDecorationStyle.DashedLongHeavy : OfficeTextDecorationStyle.DashedLong,
+            "dot-dash" => bold ? OfficeTextDecorationStyle.DotDashHeavy : OfficeTextDecorationStyle.DotDash,
+            "dot-dot-dash" => bold ? OfficeTextDecorationStyle.DotDotDashHeavy : OfficeTextDecorationStyle.DotDotDash,
+            "wave" => twoLines ? OfficeTextDecorationStyle.WavyDouble : bold ? OfficeTextDecorationStyle.WavyHeavy : OfficeTextDecorationStyle.Wavy,
+            _ => twoLines ? OfficeTextDecorationStyle.Double
+                : bold ? OfficeTextDecorationStyle.Thick
+                : mode == "skip-white-space" ? OfficeTextDecorationStyle.Words
+                : OfficeTextDecorationStyle.Single
+        };
+    }
+
+    private void WriteDecoration(string kind, OfficeTextDecorationStyle? value) {
+        (string Style, string Type, string? Width, string? Mode)? tokens = value switch {
+            null => null,
+            OfficeTextDecorationStyle.None => ("none", "none", null, null),
+            OfficeTextDecorationStyle.Single => ("solid", "single", null, null),
+            OfficeTextDecorationStyle.Double => ("solid", "double", null, null),
+            OfficeTextDecorationStyle.Words => ("solid", "single", null, "skip-white-space"),
+            OfficeTextDecorationStyle.Thick => ("solid", "single", "bold", null),
+            OfficeTextDecorationStyle.Dotted => ("dotted", "single", null, null),
+            OfficeTextDecorationStyle.DottedHeavy => ("dotted", "single", "bold", null),
+            OfficeTextDecorationStyle.Dashed => ("dash", "single", null, null),
+            OfficeTextDecorationStyle.DashedHeavy => ("dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DashedLong => ("long-dash", "single", null, null),
+            OfficeTextDecorationStyle.DashedLongHeavy => ("long-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DotDash => ("dot-dash", "single", null, null),
+            OfficeTextDecorationStyle.DotDashHeavy => ("dot-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.DotDotDash => ("dot-dot-dash", "single", null, null),
+            OfficeTextDecorationStyle.DotDotDashHeavy => ("dot-dot-dash", "single", "bold", null),
+            OfficeTextDecorationStyle.Wavy => ("wave", "single", null, null),
+            OfficeTextDecorationStyle.WavyHeavy => ("wave", "single", "bold", null),
+            OfficeTextDecorationStyle.WavyDouble => ("wave", "double", null, null),
+            _ => throw new ArgumentOutOfRangeException(nameof(value), value, "This decoration style has no OpenDocument form.")
+        };
+        XElement properties = GetProperties(OdfNamespaces.Style + "text-properties");
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-style"), tokens?.Style);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-type"), tokens?.Type);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-width"), tokens?.Width);
+        SetAttribute(properties, OdfNamespaces.Style + ("text-" + kind + "-mode"), tokens?.Mode);
+    }
+
     private static bool? ReadNonSolidDecoration(XElement? element, XName attribute) {
         string? value = (string?)element?.Attribute(attribute);
         if (value == null) return null;
@@ -450,12 +522,12 @@ public sealed class OdfStyle {
         return null;
     }
 
-    private static OdfTextTransform? ParseTextTransform(string? value) => value?.ToLowerInvariant() switch {
+    private static OfficeTextCase? ParseTextCase(string? value) => value?.ToLowerInvariant() switch {
         null => null,
-        "none" => OdfTextTransform.None,
-        "uppercase" => OdfTextTransform.Uppercase,
-        "lowercase" => OdfTextTransform.Lowercase,
-        "capitalize" => OdfTextTransform.Capitalize,
+        "none" => OfficeTextCase.None,
+        "uppercase" => OfficeTextCase.Uppercase,
+        "lowercase" => OfficeTextCase.Lowercase,
+        "capitalize" => OfficeTextCase.Capitalize,
         _ => null
     };
 
@@ -465,11 +537,11 @@ public sealed class OdfStyle {
         _ => null
     };
 
-    private static string TextTransformToken(OdfTextTransform value) => value switch {
-        OdfTextTransform.None => "none",
-        OdfTextTransform.Uppercase => "uppercase",
-        OdfTextTransform.Lowercase => "lowercase",
-        OdfTextTransform.Capitalize => "capitalize",
+    private static string TextCaseToken(OfficeTextCase value) => value switch {
+        OfficeTextCase.None => "none",
+        OfficeTextCase.Uppercase => "uppercase",
+        OfficeTextCase.Lowercase => "lowercase",
+        OfficeTextCase.Capitalize => "capitalize",
         _ => throw new ArgumentOutOfRangeException(nameof(value))
     };
 

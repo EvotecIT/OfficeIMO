@@ -22,13 +22,14 @@ public static partial class ExcelOdsConverterExtensions {
                     out HashSet<(int Row, int Column)>? anchorCells)) continue;
             foreach (ExcelChart chart in charts) {
                 try {
+                    OfficeChartType type = default;
                     if (chart.IsPivotChart || chart.HasAbsoluteAnchor
-                        || !TryGetOdsChartType(chart.ChartType, out OdsChartType type)
+                        || !OdsSheet.IsSupportedChartType(type = chart.ChartType)
                         || chart.GetSourceDataRange(MaximumConvertedChartSeries) is not ExcelChartDataRange range
                         || !range.HasHeaderRow
                         || range.CategoryCount < 1 || range.CategoryCount > MaximumConvertedChartPoints
                         || range.SeriesCount < 1 || range.SeriesCount > MaximumConvertedChartSeries
-                        || type == OdsChartType.Pie && range.SeriesCount != 1
+                        || type == OfficeChartType.Pie && range.SeriesCount != 1
                         || !chart.HasCanonicalWorksheetReferences(range)
                         || source.Sheets.FirstOrDefault(sheet => string.Equals(sheet.Name, range.SheetName,
                             StringComparison.OrdinalIgnoreCase)) is not ExcelSheet dataSourceSheet
@@ -37,16 +38,16 @@ public static partial class ExcelOdsConverterExtensions {
                         || target.GetSheet(dataSourceSheet.Name) is not OdsSheet dataSheet
                         || !HasChartSourceCoordinates(range, dataCells)
                         || !chart.TryGetSnapshot(out ExcelChartInfo snapshot)) continue;
-                    if ((type == OdsChartType.Pie || type == OdsChartType.Doughnut) &&
+                    if ((type == OfficeChartType.Pie || type == OfficeChartType.Doughnut) &&
                         (snapshot.RadialLayout.FirstSliceAngleDegrees != OfficeChartRadialLayout.Default.FirstSliceAngleDegrees ||
-                         type == OdsChartType.Doughnut && snapshot.RadialLayout.DoughnutHolePercent !=
+                         type == OfficeChartType.Doughnut && snapshot.RadialLayout.DoughnutHolePercent !=
                             OfficeChartRadialLayout.Default.DoughnutHolePercent)) {
                         unsupportedRadialGeometry++;
                         continue;
                     }
                     if (snapshot.SourceData.Categories.Count != range.CategoryCount
                         || snapshot.SourceData.Series.Count != range.SeriesCount
-                        || type == OdsChartType.Line && snapshot.SourceData.Series.Any(series =>
+                        || type == OfficeChartType.Line && snapshot.SourceData.Series.Any(series =>
                             series.PointStyles?.Any(style => style != null) == true)
                         || snapshot.SourceData.Series.Any(series =>
                             series.ChartType.HasValue && series.ChartType.Value != chart.ChartType
@@ -102,16 +103,6 @@ public static partial class ExcelOdsConverterExtensions {
         return converted;
     }
 
-    private static bool TryGetOdsChartType(OfficeChartType source, out OdsChartType type) {
-        switch (source) {
-            case OfficeChartType.ColumnClustered: type = OdsChartType.Column; return true;
-            case OfficeChartType.BarClustered: type = OdsChartType.Bar; return true;
-            case OfficeChartType.Line: type = OdsChartType.Line; return true;
-            case OfficeChartType.Pie: type = OdsChartType.Pie; return true;
-            case OfficeChartType.Doughnut: type = OdsChartType.Doughnut; return true;
-            default: type = default; return false;
-        }
-    }
 
     private static bool HasAllChartSourceCells(ExcelChartDataRange range,
         HashSet<(int Row, int Column)> converted, OdsSheet dataSheet, ExcelChartData data) {

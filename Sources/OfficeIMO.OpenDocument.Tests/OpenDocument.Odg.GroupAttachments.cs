@@ -12,7 +12,7 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
         group.Children.AddRectangle(Rect(20, 15, 20, 20));
         var nested = group.Children.AddGroup();
         var child = nested.Children.AddEllipse(Rect(20, 30, 20, 20));
-        child.Transform = "scale(2 1) translate(10pt 5pt)";
+        child.NativeTransform = "scale(2 1) translate(10pt 5pt)";
         var connector = page.Shapes.AddConnector(new OfficePoint(0, 0), new OfficePoint(250, 35));
         connector.AttachStartToShape(group);
         Assert.Equal(90, connector.X1.ToPoints(), 5);

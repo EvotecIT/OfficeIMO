@@ -547,8 +547,7 @@ public sealed class SpreadsheetConditionalFormattingLossTests {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Data");
         OdfStyle applied = source.Styles.CreateNamed("DoubleStrike", OdfStyleFamily.TableCell);
-        applied.Strikethrough = true;
-        applied.LineThroughType = OdfTextDecorationType.Double;
+        applied.StrikethroughStyle = OfficeTextDecorationStyle.Double;
         OdfStyle baseStyle = source.Styles.CreateAutomatic(OdfStyleFamily.TableCell);
         baseStyle.AddConditionalMap("cell-content()>0", applied.Name);
         sheet.Cell(0, 0).StyleName = baseStyle.Name;

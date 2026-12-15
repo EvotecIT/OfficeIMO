@@ -4,6 +4,12 @@ namespace OfficeIMO.OpenDocument;
 [PowerForge.Fluent.Fluent]
 public sealed partial class OdgShape : OdfShape {
     internal OdgShape(OdgDocument document, XElement element) : base(document, element) { }
+    /// <summary>Removes this shape, including group children. Connectors attached to it keep their current endpoints as free points.</summary>
+    public override void Remove() {
+        XElement parent = Element.Parent ?? throw new InvalidOperationException("The shape has already been removed.");
+        var shapes = new OdgShapes((OdgDocument)Document, parent);
+        shapes.RemoveAt(shapes.IndexOf(Element));
+    }
     /// <summary>Native element name, for example rect, ellipse, frame, line, or g.</summary>
     public string ElementName => Element.Name.LocalName;
     /// <summary>Whether this is a shape group.</summary>

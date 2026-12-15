@@ -48,11 +48,11 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             group.Element.Add(new System.Xml.Linq.XElement(original.Element));
             page.Shapes.RemoveAt(0);
             string styles = document.GetXml("styles.xml").ToString();
-            group.TransformChildren("translate(20pt 30pt)");
+            group.TransformChildren(OdfDrawingTransform.Parse("translate(20pt 30pt)"));
             Assert.Equal(styles, document.GetXml("styles.xml").ToString());
         } else {
             string styles = document.GetXml("styles.xml").ToString();
-            original.Transform = "translate(20pt 30pt)";
+            original.NativeTransform = "translate(20pt 30pt)";
             if (operation == "bake") original.BakeConnectorTransform();
             Assert.Equal(styles, document.GetXml("styles.xml").ToString());
         }

@@ -49,7 +49,7 @@ public sealed class OpenDocumentOdgSizedAttachmentTests {
         var connector = page.Shapes.AddConnector(new OfficePoint(140, 54), new OfficePoint(300, 42));
         var group = page.Shapes.AddGroup();
         var target = group.Children.AddTextBox(Rect(20, 30, 120, 48), "", "Child");
-        target.Transform = "translate(1cm 0cm)";
+        target.NativeTransform = "translate(1cm 0cm)";
         target.AutoGrowHeight = false; target.AutoGrowWidth = false;
         target.TextBoxMinimumWidth = OfficeLength.Points(60); target.TextBoxMinimumHeight = OfficeLength.Points(24);
         connector.AttachStart(target.AddGluePoint(OdgGluePointAlignment.Right));

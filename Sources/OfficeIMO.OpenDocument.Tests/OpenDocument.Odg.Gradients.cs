@@ -187,7 +187,7 @@ public class OpenDocumentOdgGradientTests {
     [InlineData("translate(10pt 10pt)", false)]
     [InlineData("scale(.7 .7)", false)]
     public void AffineNativeRefittingLimitsAreReportedWithoutDiscardingTheDeclaredGradient(string transform, bool unsupported) {
-        var (_, page, shape) = Scene(new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue, 45)); shape.Transform = transform;
+        var (_, page, shape) = Scene(new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue, 45)); shape.NativeTransform = transform;
         var result = page.ProjectDrawing(); Assert.Equal(unsupported, result.Report.HasSkippedOrUnsupported);
         if (unsupported) {
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Gradient:fill-gradient-transform" && mapping.Status == OdfConversionMappingStatus.Unsupported);

@@ -20,7 +20,7 @@ public sealed partial class OdgShape {
             foreach (var child in group.Children) {
                 if (--remaining < 0) throw new NotSupportedException("Group attachment exceeds 4096 descendants.");
                 empty = false;
-                var transform = OdfDrawingTransform.Parse(child.Transform).Then(parent);
+                var transform = OdfDrawingTransform.Parse(child.NativeTransform).Then(parent);
                 if (child.IsGroup) {
                     Visit(child, transform, depth + 1);
                     continue;

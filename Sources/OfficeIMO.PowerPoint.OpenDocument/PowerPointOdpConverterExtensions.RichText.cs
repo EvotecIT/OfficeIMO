@@ -169,11 +169,11 @@ public static partial class PowerPointOdpConverterExtensions {
 
             void QueueTextCaseRuns(
                 IReadOnlyList<PowerPointTextRun> targetRuns,
-                OdfTextTransform? transform,
+                OfficeTextCase? transform,
                 bool containsLineBreak) {
                 OfficeTextCase? textCase = transform switch {
-                    OdfTextTransform.Capitalize => OfficeTextCase.Capitalize,
-                    OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
+                    OfficeTextCase.Capitalize => OfficeTextCase.Capitalize,
+                    OfficeTextCase.Lowercase => OfficeTextCase.Lowercase,
                     _ => null
                 };
                 if (!options.IncludeBasicFormatting || !textCase.HasValue) {
@@ -229,13 +229,13 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedMeasurements += ApplyOdpParagraphFormatting(sourceParagraph, run, options,
                         ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
                 }
-                QueueTextCaseRuns(runs, sourceParagraph.TextTransform, containsLineBreak: runs.Count > 1);
+                QueueTextCaseRuns(runs, sourceParagraph.TextCase, containsLineBreak: runs.Count > 1);
             } else {
                 foreach (OdpInlineLeaf leaf in inlineNodes) {
                     OdpInlineNode node = leaf.Node;
                     IReadOnlyList<PowerPointTextRun> targetRuns = AddInlineRuns(node.Text);
-                    OdfTextTransform? effectiveTransform = leaf.Run?.TextTransform
-                        ?? leaf.StyleLink?.TextTransform ?? sourceParagraph.TextTransform;
+                    OfficeTextCase? effectiveTransform = leaf.Run?.TextCase
+                        ?? leaf.StyleLink?.TextCase ?? sourceParagraph.TextCase;
                     if (leaf.Run != null) {
                         foreach (PowerPointTextRun targetRun in targetRuns) {
                             unsupportedMeasurements += ApplyOdpRun(leaf.Run, sourceParagraph, targetRun, options,
@@ -299,13 +299,13 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
         ApplyOdpRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
             source.Baseline ?? paragraph.Baseline,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
@@ -329,13 +329,13 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
         ApplyOdpRunSemantics(
             source.Underline ?? paragraph.Underline,
-            source.UnderlineStyle ?? paragraph.UnderlineStyle,
-            source.UnderlineType ?? paragraph.UnderlineType,
+            source.NativeUnderlineStyle ?? paragraph.NativeUnderlineStyle,
+            source.NativeUnderlineType ?? paragraph.NativeUnderlineType,
             source.Strikethrough ?? paragraph.Strikethrough,
-            source.LineThroughStyle ?? paragraph.LineThroughStyle,
-            source.LineThroughType ?? paragraph.LineThroughType,
+            source.NativeLineThroughStyle ?? paragraph.NativeLineThroughStyle,
+            source.NativeLineThroughType ?? paragraph.NativeLineThroughType,
             source.Baseline ?? paragraph.Baseline,
-            source.TextTransform ?? paragraph.TextTransform,
+            source.TextCase ?? paragraph.TextCase,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
         OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
@@ -359,13 +359,13 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Italic = source.Italic == true;
         ApplyOdpRunSemantics(
             source.Underline,
-            source.UnderlineStyle,
-            source.UnderlineType,
+            source.NativeUnderlineStyle,
+            source.NativeUnderlineType,
             source.Strikethrough,
-            source.LineThroughStyle,
-            source.LineThroughType,
+            source.NativeLineThroughStyle,
+            source.NativeLineThroughType,
             source.Baseline,
-            source.TextTransform,
+            source.TextCase,
             source.SmallCaps,
             target);
         int unsupported = ApplyOdpFontSize(source.FontSizeValue, target);
@@ -402,7 +402,7 @@ public static partial class PowerPointOdpConverterExtensions {
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
         OfficeTextBaseline? position,
-        OdfTextTransform? transform,
+        OfficeTextCase? transform,
         bool? smallCaps,
         PowerPointTextRun target) {
         target.UnderlineStyle = MapOdfUnderline(underline, underlineStyle, underlineType);
@@ -418,7 +418,7 @@ public static partial class PowerPointOdpConverterExtensions {
             OfficeTextBaseline.Normal => 0D,
             _ => null
         };
-        target.Capitalization = transform == OdfTextTransform.Uppercase
+        target.Capitalization = transform == OfficeTextCase.Uppercase
             ? PowerPointCapitalization.AllCaps
             : smallCaps == true
                 ? PowerPointCapitalization.SmallCaps

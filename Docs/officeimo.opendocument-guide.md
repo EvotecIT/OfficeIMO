@@ -532,7 +532,7 @@ Line rendering receives an approximation mapping. Absolute lengths retain their 
 
 Native qualification covers left, center, right and comma alignment, a missing delimiter, mixed font sizes, leading/consecutive/default tabs and an inset paragraph in one LibreOfficeDev Draw sample. Its horizontal field starts agree within 0.2 points with the shared PDF output; vertical font placement differs. A related typed probe qualifies dot, hyphen and underscore leader export and resave: authored ODG and FODG have equal native PDF text and field bounds, and six compared field starts agree with shared PDF within 0.2 points. Typed textual stops include an explicit activating line-style declaration because the tested producer omits text-only leaders when that declaration is absent. The retained native FODG fixtures are exports of OfficeIMO-authored probes, separate from independently authored drawing corpora. An additional explicit-padding probe qualifies zero advance at an overlapping right stop and selection of the following stop. A 33-case line control in LibreOfficeDev 26.8.0.0.alpha0 renders dotted declarations as text dots and other visible patterns as underscores; its resave drops line count, width and color. OfficeIMO preserves and paints those declarations through its own containers and reports approximate appearance. Identical native line-pattern appearance and native declaration retention remain unqualified. Broader producers, native retention of separately styled text leaders, non-left paragraphs, list tabs and exact glyph phase/font metrics also remain unqualified. Literal XML whitespace is handled separately by the [paragraph whitespace profile](#paragraph-whitespace).
 
-ODF groups do not have a native `draw:transform` attribute. Add their children first, then call `group.TransformChildren("scale(1.5 1) translate(2cm 1cm)")` to apply an affine transform to the existing contents. This composes leaf transforms and bakes free connector and line coordinates while retaining nested groups. Attached connectors, rotated/scaled/sheared connector labels, and unknown elements are rejected before any child changes; detach connector ends before transforming that group. Assign `Transform` directly only to leaf shapes.
+ODF groups do not have a native `draw:transform` attribute. Add their children first, then call `group.TransformChildren(OfficeTransform.Scale(1.5, 1).Then(OfficeTransform.Translate(56.69, 28.35)))` (offsets in points) to apply an affine transform to the existing contents. This composes leaf transforms and bakes free connector and line coordinates while retaining nested groups. Attached connectors, rotated/scaled/sheared connector labels, and unknown elements are rejected before any child changes; detach connector ends before transforming that group. Assign `Transform` directly only to leaf shapes.
 
 Attach shapes through persistent glue points:
 
@@ -611,7 +611,7 @@ LibreOffice save/reopen checks retain the tested horizontal, vertical, opposing,
 LibreOffice recalculates attached `Standard` connectors on load and can replace a cached detour with a path through an obstacle. Its handling of a connector's own transform can also invalidate that cache. Bake a free connector's own transform into its endpoints, bends, and curve controls before saving:
 
 ```csharp
-routed.Transform = "scale(1.3 0.7) translate(20pt 30pt)";
+routed.Transform = OfficeTransform.Scale(1.3, 0.7).Then(OfficeTransform.Translate(20, 30));
 routed.BakeConnectorTransform();
 ```
 

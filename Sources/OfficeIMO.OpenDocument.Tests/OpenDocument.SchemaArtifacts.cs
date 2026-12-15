@@ -79,7 +79,7 @@ public class OpenDocumentSchemaArtifactTests {
                 data.Cell(1, 1).Number(10);
                 data.Cell(2, 0).Text("Feb");
                 data.Cell(2, 1).Number(20);
-                data.AddChart(OdsChartType.Column, "ChartData.$A$2:.$A$3",
+                data.AddChart(OfficeChartType.ColumnClustered, "ChartData.$A$2:.$A$3",
                     new[] { new OdsChartSeries("ChartData.$B$2:.$B$3", "ChartData.$B$1") },
                     4, 2, OdfTestGeometry.Cm(1, 1, 10, 6), "Sales");
                 chartDocument.Save(Path.Combine(output, "schema-chart-1.4.ods"));

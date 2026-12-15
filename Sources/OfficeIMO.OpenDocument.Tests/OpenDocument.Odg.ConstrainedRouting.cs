@@ -102,12 +102,12 @@ public class OpenDocumentOdgConstrainedRoutingTests {
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddRectangle(Rect(300, 160, 40, 40));
         var a = start.AddGluePoint(OdgGluePointAlignment.Right); a.EscapeDirection = OdgGluePointEscapeDirection.Down;
         var b = end.AddGluePoint(OdgGluePointAlignment.Left); b.EscapeDirection = OdgGluePointEscapeDirection.Down;
-        var connector = page.Shapes.AddConnector(a, b); connector.Transform = transform;
+        var connector = page.Shapes.AddConnector(a, b); connector.NativeTransform = transform;
         var obstacle = page.Shapes.AddRectangle(Rect(160, 110, 50, 60));
         connector.RouteOrthogonalAroundShapes(new[] { obstacle }, respectEscapeDirections: true, padding: 4);
         foreach (var read in RoundTrips(document)) {
             var saved = read.Pages[0].Shapes[2]; var route = PageRoute(saved);
-            Assert.Equal(transform, saved.Transform); AssertRoute(route, OdgGluePointEscapeDirection.Down, OdgGluePointEscapeDirection.Down);
+            Assert.Equal(transform, saved.NativeTransform); AssertRoute(route, OdgGluePointEscapeDirection.Down, OdgGluePointEscapeDirection.Down);
             AssertClose(new OfficePoint(70, 100), route[0]); AssertClose(new OfficePoint(300, 180), route.Last());
             AssertAvoids(route, 155.9, 105.9, 214.1, 174.1);
             Assert.False(read.Pages[0].ProjectDrawing().Report.HasSkippedOrUnsupported);
@@ -122,7 +122,7 @@ public class OpenDocumentOdgConstrainedRoutingTests {
         var b = end.AddGluePoint(OdgGluePointAlignment.Left); b.EscapeDirection = OdgGluePointEscapeDirection.Down;
         var group = page.Shapes.AddGroup();
         var connector = group.Children.AddConnector(a, b);
-        connector.Transform = "matrix(1 0.3 0.2 1 20pt 30pt)";
+        connector.NativeTransform = "matrix(1 0.3 0.2 1 20pt 30pt)";
         var sibling = group.Children.AddRectangle(Rect(400, 10, 10, 10)); string before = sibling.ToXml().ToString();
         connector.RouteOrthogonalAroundShapes(Array.Empty<OdgShape>(), respectEscapeDirections: true);
         foreach (var read in RoundTrips(document)) {
@@ -165,8 +165,8 @@ public class OpenDocumentOdgConstrainedRoutingTests {
             case "blocked": obstacles = new[] { page.Shapes.AddRectangle(Rect(-100, -100, 700, 600)) }; break;
             case "missing-point": a.Element.Remove(); break;
             case "invalid-direction": a.Element.SetAttributeValue(OdfNamespaces.Draw + "escape-direction", "sideways"); break;
-            case "singular": connector.Transform = "scale(0 1)"; break;
-            case "native-grid": connector.Transform = "scale(1000 1000)"; break;
+            case "singular": connector.NativeTransform = "scale(0 1)"; break;
+            case "native-grid": connector.NativeTransform = "scale(1000 1000)"; break;
         }
         var before = document.Package.Entries.ToDictionary(entry => entry.Name, entry => entry.GetBytesForSave());
         if (failure == "invalid-direction") Assert.Throws<InvalidDataException>(() => connector.RouteOrthogonalAroundShapes(obstacles, true));

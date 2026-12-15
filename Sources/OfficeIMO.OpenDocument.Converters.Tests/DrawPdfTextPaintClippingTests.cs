@@ -22,8 +22,8 @@ public sealed class DrawPdfTextPaintClippingTests {
             if (kind == "background") paragraph.BackgroundColor = OfficeColor.Parse("#FFE080");
             else {
                 paragraph.Underline = true;
-                if (kind == "double") paragraph.UnderlineType = OdfTextDecorationType.Double;
-                if (kind == "wave") paragraph.UnderlineStyle = OdfTextDecorationStyle.Wave;
+                if (kind == "double") paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double;
+                if (kind == "wave") paragraph.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
             }
             if (shrink) shape.TextFitMode = OdfTextFitMode.ShrinkToFit;
             Verify(source, clipped: height == 11 && !shrink, "ABC");

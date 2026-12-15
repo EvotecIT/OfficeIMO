@@ -331,16 +331,16 @@ public static partial class WordOdtConverterExtensions {
         HashSet<System.Xml.Linq.XElement> handledFieldElements, NoteMappingStats notes,
         bool allowNotes = true) {
         OdtInlineLeaf[] leaves = FlattenOdtInlineNodes(source.InlineNodes).ToArray();
-        OdfTextTransform?[] transforms = leaves.Select(leaf =>
-            leaf.Span?.TextTransform ?? leaf.StyleLink?.TextTransform ?? source.TextTransform).ToArray();
+        OfficeTextCase?[] transforms = leaves.Select(leaf =>
+            leaf.Span?.TextCase ?? leaf.StyleLink?.TextCase ?? source.TextCase).ToArray();
         string[] displayTexts = leaves.Select(leaf => leaf.Node.Text).ToArray();
         for (int start = 0; start < transforms.Length;) {
-            OdfTextTransform? transform = transforms[start];
+            OfficeTextCase? transform = transforms[start];
             int end = start + 1;
             while (end < transforms.Length && transforms[end] == transform) end++;
             OfficeTextCase? textCase = transform switch {
-                OdfTextTransform.Capitalize => OfficeTextCase.Capitalize,
-                OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
+                OfficeTextCase.Capitalize => OfficeTextCase.Capitalize,
+                OfficeTextCase.Lowercase => OfficeTextCase.Lowercase,
                 _ => null
             };
             if (textCase.HasValue) {
@@ -460,7 +460,7 @@ public static partial class WordOdtConverterExtensions {
                         mappedFields++;
                         handledFieldElements.Add(field.Element);
                         if (leaf.Span != null || leaf.StyleLink != null) approximatedRuns++;
-                        if (transforms[nodeIndex] is OdfTextTransform.Lowercase or OdfTextTransform.Capitalize)
+                        if (transforms[nodeIndex] is OfficeTextCase.Lowercase or OfficeTextCase.Capitalize)
                             approximatedRuns++;
                     } else {
                         WordParagraph? result = null;
@@ -565,13 +565,13 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static void ApplyWordDecoration(WordRunInfo source, OdfStyle target) {
-        (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
-        target.LineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.LineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
+        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
+        target.NativeLineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
+        target.NativeLineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.Baseline = source.Baseline;
-        target.TextTransform = source.Capitalization == OfficeCapitalization.AllCaps
-            ? OdfTextTransform.Uppercase
-            : OdfTextTransform.None;
+        target.TextCase = source.Capitalization == OfficeCapitalization.AllCaps
+            ? OfficeTextCase.Uppercase
+            : OfficeTextCase.None;
         target.SmallCaps = source.Capitalization == OfficeCapitalization.SmallCaps ? true : (bool?)null;
     }
 

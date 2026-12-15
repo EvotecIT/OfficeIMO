@@ -44,6 +44,10 @@ internal static class OdfDrawingTransform {
         }
         return result;
     }
+    internal static string Format(OfficeTransform transform) {
+        string F(double number) => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture);
+        return $"matrix({F(transform.M11)} {F(transform.M12)} {F(transform.M21)} {F(transform.M22)} {F(transform.OffsetX)}pt {F(transform.OffsetY)}pt)";
+    }
     private static double Number(string value) {
         double result = OfficeIMO.Core.Internal.OfficeRoundTripText.ParseDouble(value, NumberStyles.Float, CultureInfo.InvariantCulture);
         if (double.IsNaN(result) || double.IsInfinity(result)) throw new FormatException("Transform values must be finite.");

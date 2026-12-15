@@ -477,7 +477,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedShapes++;
                 }
                 if (!effective.IncludeBasicFormatting && HasBasicFormatting(shape)) skippedBasicFormatting++;
-                if (!string.IsNullOrWhiteSpace(shape.Transform)) transformedShapes++;
+                if (shape.NativeTransform is { Length: > 0 }) transformedShapes++;
             }
 
             if (sourceSlide.SpeakerNotes != null) {
@@ -694,32 +694,32 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static bool HasBasicFormatting(OdpRun run) =>
         run.Bold.HasValue || run.Italic.HasValue || run.Underline.HasValue || run.Strikethrough.HasValue ||
-        run.UnderlineStyle.HasValue || run.UnderlineType.HasValue || run.LineThroughStyle.HasValue ||
-        run.LineThroughType.HasValue || run.Baseline.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
+        run.NativeUnderlineStyle.HasValue || run.NativeUnderlineType.HasValue || run.NativeLineThroughStyle.HasValue ||
+        run.NativeLineThroughType.HasValue || run.Baseline.HasValue || run.TextCase.HasValue || run.SmallCaps.HasValue ||
         run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
     private static bool HasBasicFormatting(OdpParagraph paragraph) =>
         paragraph.Bold.HasValue || paragraph.Italic.HasValue || paragraph.Underline.HasValue || paragraph.Strikethrough.HasValue ||
-        paragraph.UnderlineStyle.HasValue || paragraph.UnderlineType.HasValue || paragraph.LineThroughStyle.HasValue ||
-        paragraph.LineThroughType.HasValue || paragraph.Baseline.HasValue || paragraph.TextTransform.HasValue || paragraph.SmallCaps.HasValue ||
+        paragraph.NativeUnderlineStyle.HasValue || paragraph.NativeUnderlineType.HasValue || paragraph.NativeLineThroughStyle.HasValue ||
+        paragraph.NativeLineThroughType.HasValue || paragraph.Baseline.HasValue || paragraph.TextCase.HasValue || paragraph.SmallCaps.HasValue ||
         paragraph.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(paragraph.FontFamily) || paragraph.Color.HasValue || paragraph.BackgroundColor.HasValue;
 
     private static bool HasBasicFormatting(OdpHyperlink run) =>
         run.Bold.HasValue || run.Italic.HasValue || run.Underline.HasValue || run.Strikethrough.HasValue ||
-        run.UnderlineStyle.HasValue || run.UnderlineType.HasValue || run.LineThroughStyle.HasValue ||
-        run.LineThroughType.HasValue || run.Baseline.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
+        run.NativeUnderlineStyle.HasValue || run.NativeUnderlineType.HasValue || run.NativeLineThroughStyle.HasValue ||
+        run.NativeLineThroughType.HasValue || run.Baseline.HasValue || run.TextCase.HasValue || run.SmallCaps.HasValue ||
         run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
-        (target.UnderlineStyle, target.UnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
-        target.LineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.LineThroughType = source.StrikethroughStyle == PowerPointStrikeStyle.Double
+        (target.NativeUnderlineStyle, target.NativeUnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
+        target.NativeLineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
+        target.NativeLineThroughType = source.StrikethroughStyle == PowerPointStrikeStyle.Double
             ? OdfTextDecorationType.Double
             : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.Baseline = MapPowerPointTextPosition(source.BaselinePercent);
-        target.TextTransform = source.Capitalization == PowerPointCapitalization.AllCaps
-            ? OdfTextTransform.Uppercase
-            : OdfTextTransform.None;
+        target.TextCase = source.Capitalization == PowerPointCapitalization.AllCaps
+            ? OfficeTextCase.Uppercase
+            : OfficeTextCase.None;
         target.SmallCaps = source.Capitalization == PowerPointCapitalization.SmallCaps ? true : (bool?)null;
     }
 

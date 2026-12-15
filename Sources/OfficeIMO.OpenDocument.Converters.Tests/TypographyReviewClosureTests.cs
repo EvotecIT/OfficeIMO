@@ -1,3 +1,4 @@
+using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
@@ -12,7 +13,7 @@ public sealed class TypographyReviewClosureTests {
         source.Properties.Language = "tr-TR";
         OdsCell cell = source.AddSheet("Text").Cell(0, 0);
         cell.Text("i");
-        cell.TextTransform = OdfTextTransform.Uppercase;
+        cell.TextCase = OfficeTextCase.Uppercase;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
 
@@ -25,7 +26,7 @@ public sealed class TypographyReviewClosureTests {
         source.Properties.Language = "not-a-culture";
         OdsCell cell = source.AddSheet("Text").Cell(0, 0);
         cell.Text("i");
-        cell.TextTransform = OdfTextTransform.Uppercase;
+        cell.TextCase = OfficeTextCase.Uppercase;
 
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
 
@@ -38,7 +39,7 @@ public sealed class TypographyReviewClosureTests {
         OdsCell cell = source.AddSheet("Data").Cell(0, 0);
         cell.Formula = "of:=IF(1=1;\"MiXeD\";\"other\")";
         cell.Text("MiXeD");
-        cell.TextTransform = OdfTextTransform.Uppercase;
+        cell.TextCase = OfficeTextCase.Uppercase;
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;

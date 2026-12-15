@@ -205,10 +205,10 @@ public static partial class WordOdtConverterExtensions {
         paragraph.Bold.HasValue || paragraph.Italic.HasValue || paragraph.Underline.HasValue ||
         paragraph.Strikethrough.HasValue || paragraph.SmallCaps.HasValue ||
         paragraph.FontSizeValue.HasValue || paragraph.Baseline.HasValue ||
-        paragraph.TextTransform.HasValue || paragraph.Color.HasValue ||
+        paragraph.TextCase.HasValue || paragraph.Color.HasValue ||
         paragraph.TextBackgroundColor.HasValue || paragraph.FontFamily != null ||
-        paragraph.UnderlineStyle.HasValue || paragraph.UnderlineType.HasValue ||
-        paragraph.LineThroughStyle.HasValue || paragraph.LineThroughType.HasValue;
+        paragraph.NativeUnderlineStyle.HasValue || paragraph.NativeUnderlineType.HasValue ||
+        paragraph.NativeLineThroughStyle.HasValue || paragraph.NativeLineThroughType.HasValue;
 
     private static void CopyWordNote(IReadOnlyList<WordParagraphInfo> paragraphs, long? referenceId, OdtNoteKind kind,
         OdtParagraph target, NoteMappingStats notes) {

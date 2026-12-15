@@ -44,7 +44,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         var group = page.MasterShapes.AddGroup("Group");
         group.Children.AddPath(R(10, 60, 30, 20), new OdfViewBox(0, 0, 30, 20), "M0 0 L30 0 L15 20 Z", "Path");
         group.Children.AddImage(Image(), R(50, 60, 20, 20), new OdfImageOptions { FileName = "master.png", Name = "Image" });
-        group.TransformChildren("translate(5pt 10pt)");
+        group.TransformChildren(OdfDrawingTransform.Parse("translate(5pt 10pt)"));
         document = Reopen(document); page = document.Pages[0];
         page.MasterShapes.Move(3, 0);
         page.MasterShapes.RemoveAt(1); // Remove Left, retaining the connector's current start coordinate.

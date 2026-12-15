@@ -81,7 +81,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddRectangle(Rect(340, 80, 40, 40));
         var connector = page.Shapes.AddConnector(new OfficePoint(50, 70), new OfficePoint(320, 70));
-        connector.Transform = transform;
+        connector.NativeTransform = transform;
         connector.AttachStartToShape(start); connector.AttachEndToShape(end);
         connector.RouteOrthogonal(orientation, 64);
         connector.UseNativeThreeSegmentRouting();
@@ -145,16 +145,16 @@ public class OpenDocumentOdgNativeRoutingTests {
                 connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(70, 100), OfficePathCommand.CubicBezierTo(70, 164, 340, 164, 340, 100) }); break;
             case "diagonal-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(80, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "zero-departure": connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 100), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
-            case "transformed-end": end.Transform = "translate(10pt 20pt)";
+            case "transformed-end": end.NativeTransform = "translate(10pt 20pt)";
                 connector.ConnectorRoute(Route(new OfficePoint(70, 100), new OfficePoint(70, 164), new OfficePoint(350, 164), new OfficePoint(350, 120))); break;
-            case "transformed-text": connector.Transform = "translate(20pt 30pt)"; connector.Text = "Connector label"; break;
+            case "transformed-text": connector.NativeTransform = "translate(20pt 30pt)"; connector.Text = "Connector label"; break;
             case "offset-overflow": start.Bounds = Rect(70, -1e9, 1e9, 2e9); connector.AttachStart(start.AddGluePoint(OdgGluePointAlignment.Left));
                 connector.ConnectorRoute(Route(new OfficePoint(70, 0), new OfficePoint(70, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
             case "radial-circle": start.Element.Name = OdfNamespaces.Draw + "circle";
                 start.Element.Attribute(OdfNamespaces.Svg + "width")!.Remove(); start.Element.Attribute(OdfNamespaces.Svg + "height")!.Remove();
                 start.Element.SetAttributeValue(OdfNamespaces.Svg + "r", "20pt");
                 connector.ConnectorRoute(Route(new OfficePoint(30, 80), new OfficePoint(30, 164), new OfficePoint(340, 164), new OfficePoint(340, 100))); break;
-            case "grid-zero-departure": connector.Transform = "scale(0.001 0.001)";
+            case "grid-zero-departure": connector.NativeTransform = "scale(0.001 0.001)";
                 connector.RouteOrthogonal(OdgConnectorRouteOrientation.VerticalFirst, offset: 0.05); break;
         }
         var before = Parts(document);

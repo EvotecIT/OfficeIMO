@@ -41,7 +41,7 @@ public sealed class OpenDocumentImageExportContracts {
         OdtSpan textRun = text.AddParagraph().AddRun("Styled ODT");
         textRun.Bold = true;
         textRun.Italic = true;
-        textRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
+        textRun.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         textRun.Baseline = OfficeTextBaseline.Superscript;
 
         OdsDocument spreadsheet = OdsDocument.Create();
@@ -49,7 +49,7 @@ public sealed class OpenDocumentImageExportContracts {
         cell.Text("Styled ODS");
         cell.Bold = true;
         cell.Italic = true;
-        cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
+        cell.UnderlineStyle = OfficeTextDecorationStyle.Dotted;
         cell.Baseline = OfficeTextBaseline.Subscript;
 
         OdpDocument presentation = OdpDocument.Create();
@@ -58,7 +58,7 @@ public sealed class OpenDocumentImageExportContracts {
             .AddParagraph().AddRun("Styled ODP");
         slideRun.Bold = true;
         slideRun.Italic = true;
-        slideRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
+        slideRun.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
         slideRun.Baseline = OfficeTextBaseline.Superscript;
 
         OfficeImageExportResult odt = Assert.Single(text.ToImages(new OdtImageExportOptions { Format = format }));

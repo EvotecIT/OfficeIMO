@@ -114,6 +114,10 @@ public sealed partial class OdgShapes : IReadOnlyList<OdgShape> {
         foreach (Action detach in detachments) detach();
         removed.Remove(); _document.MarkPartDirty(PartPath);
     }
+    internal int IndexOf(XElement element) {
+        int index = Elements.ToList().IndexOf(element);
+        return index >= 0 ? index : throw new InvalidOperationException("The shape is not in this collection.");
+    }
     /// <summary>Changes a shape's paint-order position.</summary>
     public void Move(int index, int newIndex) {
         var elements = Elements.ToList();

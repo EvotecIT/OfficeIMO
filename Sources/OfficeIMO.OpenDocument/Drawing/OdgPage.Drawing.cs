@@ -50,7 +50,7 @@ public sealed partial class OdgPage {
                     if (layer == null) report.Add("layer:" + layerName, OdfConversionMappingStatus.Approximated, message: "Undefined layer is treated as visible.");
                     else if (!layer.IsVisible(forPrint)) continue;
                 }
-                OfficeTransform transform = OdfDrawingTransform.Parse(shape.Transform).Then(parentTransform);
+                OfficeTransform transform = OdfDrawingTransform.Parse(shape.NativeTransform).Then(parentTransform);
                 if (shape.IsGroup) {
                     if (shape.HasOpacityGradient || shape.FillOpacity < 1D || shape.StrokeOpacity < 1D)
                         report.Add(feature + ":group-opacity", OdfConversionMappingStatus.Unsupported,

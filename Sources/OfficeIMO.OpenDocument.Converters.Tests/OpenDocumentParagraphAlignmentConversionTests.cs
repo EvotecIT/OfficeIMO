@@ -29,6 +29,6 @@ public sealed class OpenDocumentParagraphAlignmentConversionTests {
 
         OdtParagraph roundTrip = Assert.Single(target.ConvertToOdtWithEvidence().Value.Paragraphs);
         Assert.Equal(alignment, roundTrip.Alignment);
-        Assert.True(roundTrip.IsRightToLeft);
+        Assert.True(roundTrip.RightToLeft);
     }
 }

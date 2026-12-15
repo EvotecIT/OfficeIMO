@@ -95,12 +95,12 @@ public class OpenDocumentOdgGeometryTests {
             else Assert.Contains(shape.PathCommands, command => command.Kind == OfficePathCommandKind.CubicBezierTo);
         }
         OdgShape curve = document.Pages[2].Shapes[0];
-        string data = curve.PathData, transform = curve.Transform!;
+        string data = curve.PathData, transform = curve.NativeTransform!;
         curve.Bounds = OdfTestGeometry.Cm(0, 0, 7, 3); curve.Name = "Edited curve";
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         var reopened = OdgDocument.Load(flat);
         Assert.Equal(data, reopened.Pages[2].Shapes[0].PathData);
-        Assert.Equal(transform, reopened.Pages[2].Shapes[0].Transform);
+        Assert.Equal(transform, reopened.Pages[2].Shapes[0].NativeTransform);
         Assert.Equal(7, reopened.Pages[2].Shapes[0].Bounds.Width.ToCentimeters(), 3);
     }
 

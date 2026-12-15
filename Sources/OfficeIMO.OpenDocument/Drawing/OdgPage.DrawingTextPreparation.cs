@@ -14,7 +14,7 @@ public sealed partial class OdgPage {
             try {
                 if (shape.Layer is string layerName && layers.Find(layerName) is OdgLayer layer && !layer.IsVisible(forPrint)) continue;
                 // Invalid group transforms omit that subtree in the paint pass.
-                OdfDrawingTransform.Parse(shape.Transform);
+                OdfDrawingTransform.Parse(shape.NativeTransform);
                 if (shape.IsGroup) {
                     PrepareTextFrames(shape.Children, drawing, report, layers, forPrint, cancellationToken, fields, layoutMetrics);
                     continue;

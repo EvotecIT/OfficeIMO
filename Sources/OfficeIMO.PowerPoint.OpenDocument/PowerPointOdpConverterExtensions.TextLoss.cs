@@ -23,9 +23,9 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static int CountNonSolidTextDecorations(OdpParagraph paragraph) {
         int count = RequiresDecorationApproximation(
-            paragraph.UnderlineStyle,
-            paragraph.UnderlineType,
-            paragraph.LineThroughStyle) ? 1 : 0;
+            paragraph.NativeUnderlineStyle,
+            paragraph.NativeUnderlineType,
+            paragraph.NativeLineThroughStyle) ? 1 : 0;
         return count + CountNonSolidTextDecorations(paragraph.InlineNodes);
     }
 
@@ -33,9 +33,9 @@ public static partial class PowerPointOdpConverterExtensions {
         int count = 0;
         foreach (OdpInlineNode node in nodes) {
             if (node.Run is OdpRun run &&
-                RequiresDecorationApproximation(run.UnderlineStyle, run.UnderlineType, run.LineThroughStyle)) count++;
+                RequiresDecorationApproximation(run.NativeUnderlineStyle, run.NativeUnderlineType, run.NativeLineThroughStyle)) count++;
             if (node.Hyperlink is OdpHyperlink hyperlink &&
-                RequiresDecorationApproximation(hyperlink.UnderlineStyle, hyperlink.UnderlineType, hyperlink.LineThroughStyle)) count++;
+                RequiresDecorationApproximation(hyperlink.NativeUnderlineStyle, hyperlink.NativeUnderlineType, hyperlink.NativeLineThroughStyle)) count++;
             count += CountNonSolidTextDecorations(node.Children);
         }
         return count;

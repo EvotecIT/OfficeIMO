@@ -19,7 +19,7 @@ public sealed partial class OdgShape {
         if (Element.Ancestors(OdfNamespaces.Draw + "g").Any(group =>
             OdfDrawingTransform.Parse((string?)group.Attribute(OdfNamespaces.Draw + "transform")) != OfficeTransform.Identity))
             throw new NotSupportedException("Bake parent transforms before encoding native three-segment routing.");
-        OfficeTransform transform = OdfDrawingTransform.Parse(Transform);
+        OfficeTransform transform = OdfDrawingTransform.Parse(NativeTransform);
         if (transform != OfficeTransform.Identity && HasConnectorLabel)
             throw new NotSupportedException("Baking a connector transform with text is outside the native routing profile.");
         var path = ConnectorRouteCommands.Select(command => MapConnectorCommand(command, transform.TransformPoint)).ToArray();

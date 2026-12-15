@@ -63,7 +63,7 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeOpenDocument -Kind Presentation
         try {
             $slide = Add-OfficeOpenDocumentSlide -Document $document -Name Review -PassThru
-            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -X 72 -Y 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wave -Strikethrough -Color Navy -Alignment Center -PassThru
+            $box = Add-OfficeOpenDocumentTextBox -Slide $slide -Text Ready -X 72 -Y 25.4mm -Width 2in -Height 36pt -Font Aptos -Size 12pt -Bold -Italic:$false -Underline Wavy -Strikethrough -Color Navy -Alignment Center -PassThru
             $box.Bounds.X.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Y.ToCentimeters() | Should -Be 2.54
             $box.Bounds.Width.ToCentimeters() | Should -Be 5.08
@@ -73,7 +73,7 @@ Describe 'Secondary format native binding and authoring' {
             $paragraph.FontSize.ToPoints() | Should -Be 12
             $paragraph.Bold | Should -BeTrue
             $paragraph.Italic | Should -BeFalse
-            $paragraph.UnderlineStyle.ToString() | Should -Be Wave
+            $paragraph.UnderlineStyle.ToString() | Should -Be Wavy
             $paragraph.Strikethrough | Should -BeTrue
             $paragraph.Color.ToString() | Should -Be '#000080'
             $paragraph.Alignment.ToString() | Should -Be Center
@@ -87,7 +87,7 @@ Describe 'Secondary format native binding and authoring' {
         $document = New-OfficeOpenDocument -Kind Text
         try {
             $heading = Add-OfficeOpenDocumentHeading -Document $document -Text Results -Level 2 -Font Aptos -Size 14pt -Bold -PassThru
-            $paragraph = Add-OfficeOpenDocumentParagraph -Document $document -Text Approved -Font Calibri -Size 12pt -Bold:$false -Italic -Underline Dash -Strikethrough -Color '#123456' -Alignment Justify -PassThru
+            $paragraph = Add-OfficeOpenDocumentParagraph -Document $document -Text Approved -Font Calibri -Size 12pt -Bold:$false -Italic -Underline Dashed -Strikethrough -Color '#123456' -Alignment Justify -PassThru
             $heading.FontFamily | Should -Be Aptos
             $heading.FontSize.ToPoints() | Should -Be 14
             $heading.Bold | Should -BeTrue
@@ -95,7 +95,7 @@ Describe 'Secondary format native binding and authoring' {
             $paragraph.FontSize.ToPoints() | Should -Be 12
             $paragraph.Bold | Should -BeFalse
             $paragraph.Italic | Should -BeTrue
-            $paragraph.UnderlineStyle.ToString() | Should -Be Dash
+            $paragraph.UnderlineStyle.ToString() | Should -Be Dashed
             $paragraph.Strikethrough | Should -BeTrue
             $paragraph.Color.ToString() | Should -Be '#123456'
             $paragraph.Alignment.ToString() | Should -Be Justify

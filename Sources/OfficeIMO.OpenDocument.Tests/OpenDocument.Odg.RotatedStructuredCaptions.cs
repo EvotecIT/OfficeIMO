@@ -27,7 +27,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var shape = line ? page.Shapes.AddLine(OfficeLength.Points(80), OfficeLength.Points(40), OfficeLength.Points(230), OfficeLength.Points(40)) :
                 page.Shapes.AddConnector(new OfficePoint(80, 40), new OfficePoint(230, 40));
             ConfigureNumberedTabBody(document, shape);
-            shape.Transform = declaration;
+            shape.NativeTransform = declaration;
             foreach (var paragraph in shape.Paragraphs) paragraph.Color = OfficeColor.Parse("#000000");
             document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single()
                 .Descendants(OdfNamespaces.Style + "text-properties").Single().SetAttributeValue(OdfNamespaces.Fo + "color", "#000000");
@@ -48,7 +48,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             string content = document.GetXml("content.xml").ToString(), styles = document.GetXml("styles.xml").ToString();
             foreach (var read in RoundTrips(document)) {
                 var readShape = Assert.Single(read.Pages[0].Shapes);
-                Assert.Equal(declaration, readShape.Transform);
+                Assert.Equal(declaration, readShape.NativeTransform);
                 var drawing = read.Pages[0].ProjectDrawing().RequireSupported().Value;
                 var frame = Assert.Single(Frames(drawing));
                 Assert.Equal(innerWidth + 25, frame.Text.Width, 6);

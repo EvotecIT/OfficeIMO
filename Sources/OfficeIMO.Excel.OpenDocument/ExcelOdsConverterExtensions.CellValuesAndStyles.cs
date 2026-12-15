@@ -74,16 +74,16 @@ public static partial class ExcelOdsConverterExtensions {
             : style.Underline;
         if (underlined) {
             targetStyle.Underline = true;
-            targetStyle.UnderlineStyle = OdfTextDecorationStyle.Solid;
-            targetStyle.UnderlineType = underlineStyle is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting
+            targetStyle.NativeUnderlineStyle = OdfTextDecorationStyle.Solid;
+            targetStyle.NativeUnderlineType = underlineStyle is OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting
                 ? OdfTextDecorationType.Double
                 : OdfTextDecorationType.Single;
             if (underlineStyle is OfficeTextDecorationStyle.SingleAccounting or OfficeTextDecorationStyle.DoubleAccounting) unsupported++;
         }
         if (style.Strikethrough) {
             targetStyle.Strikethrough = true;
-            targetStyle.LineThroughStyle = OdfTextDecorationStyle.Solid;
-            targetStyle.LineThroughType = OdfTextDecorationType.Single;
+            targetStyle.NativeLineThroughStyle = OdfTextDecorationStyle.Solid;
+            targetStyle.NativeLineThroughType = OdfTextDecorationType.Single;
         }
         targetStyle.Baseline = style.Baseline switch {
             OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
@@ -214,17 +214,17 @@ public static partial class ExcelOdsConverterExtensions {
         if (style.Italic.HasValue) target.Italic(style.Italic.Value);
         OfficeTextDecorationStyle? underline = MapOdfUnderline(
             style.Underline,
-            style.UnderlineStyle,
-            style.UnderlineType,
+            style.NativeUnderlineStyle,
+            style.NativeUnderlineType,
             out bool approximatedUnderline);
         if (underline.HasValue) target.UnderlineStyle(underline.Value);
         if (approximatedUnderline) approximatedTextDecorations++;
         bool hasStrike = style.Strikethrough == true &&
-            style.LineThroughStyle != OdfTextDecorationStyle.None &&
-            style.LineThroughType != OdfTextDecorationType.None;
+            style.NativeLineThroughStyle != OdfTextDecorationStyle.None &&
+            style.NativeLineThroughType != OdfTextDecorationType.None;
         if (hasStrike) target.Strikethrough();
-        if (hasStrike && (style.LineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
-                          style.LineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
+        if (hasStrike && (style.NativeLineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
+                          style.NativeLineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
         if (style.Baseline.HasValue) {
             target.Baseline(style.Baseline.Value switch {
                 OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
@@ -232,16 +232,16 @@ public static partial class ExcelOdsConverterExtensions {
                 _ => OfficeTextBaseline.Normal
             });
         }
-        bool hasTextTransform = style.TextTransform is OdfTextTransform.Uppercase
-            or OdfTextTransform.Lowercase
-            or OdfTextTransform.Capitalize;
+        bool hasTextTransform = style.TextCase is OfficeTextCase.Uppercase
+            or OfficeTextCase.Lowercase
+            or OfficeTextCase.Capitalize;
         if (hasTextTransform && target.GetValue().HasFormula) {
             unsupportedCapitalization++;
-        } else if (style.TextTransform == OdfTextTransform.Uppercase) {
+        } else if (style.TextCase == OfficeTextCase.Uppercase) {
             target.TransformTextCase(OfficeTextCase.Uppercase, textCaseCulture);
-        } else if (style.TextTransform == OdfTextTransform.Lowercase) {
+        } else if (style.TextCase == OfficeTextCase.Lowercase) {
             target.TransformTextCase(OfficeTextCase.Lowercase, textCaseCulture);
-        } else if (style.TextTransform == OdfTextTransform.Capitalize) {
+        } else if (style.TextCase == OfficeTextCase.Capitalize) {
             target.TransformTextCase(OfficeTextCase.Capitalize, textCaseCulture);
         }
         if (style.SmallCaps == true) unsupportedCapitalization++;

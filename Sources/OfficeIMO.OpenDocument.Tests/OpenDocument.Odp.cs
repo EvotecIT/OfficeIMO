@@ -57,7 +57,7 @@ public class OpenDocumentOdpTests {
         slide.AddEllipse(OdfTestGeometry.Cm(24, 4, 3, 3)).FillColor = OfficeColor.Parse("#DCFAE6");
         slide.AddLine(OfficeLength.Centimeters(18), OfficeLength.Centimeters(8), OfficeLength.Centimeters(28), OfficeLength.Centimeters(8));
         OdpGroup group = slide.AddGroup("Grouped");
-        group.Transform = "translate(1cm 1cm)";
+        group.NativeTransform = "translate(1cm 1cm)";
         group.AddRectangle(OdfTestGeometry.Cm(18, 9, 2, 1));
         group.AddEllipse(OdfTestGeometry.Cm(21, 9, 1, 1));
         OdpImage image = slide.AddImage(png, OdfTestGeometry.Cm(28, 4, 2, 2), new OdfImageOptions { FileName = "pixel.png" });

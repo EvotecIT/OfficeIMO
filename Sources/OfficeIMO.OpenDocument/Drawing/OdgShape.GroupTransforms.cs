@@ -3,8 +3,8 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.OpenDocument;
 
 public sealed partial class OdgShape {
-    /// <summary>Native transform for a leaf shape. Use TransformChildren to transform a group.</summary>
-    public override string? Transform {
+    /// <summary>Affine transform for a leaf shape, with offsets in points. Use TransformChildren to transform a group.</summary>
+    public override OfficeTransform? Transform {
         get => base.Transform;
         set {
             if (IsGroup) throw new NotSupportedException("ODF groups do not have a native transform attribute. Add children and call TransformChildren instead.");
@@ -18,18 +18,17 @@ public sealed partial class OdgShape {
     /// and unknown elements are rejected before any child changes. Connector labels permit translation only;
     /// baking free connector geometry preserves the declared stroke width rather than scaling it.
     /// </summary>
-    public void TransformChildren(string transform) {
+    public void TransformChildren(OfficeTransform transform) {
         if (!IsGroup) throw new InvalidOperationException("Only groups have child transforms.");
-        OfficeTransform operation = OdfDrawingTransform.Parse(transform);
         var edits = new List<Action>();
-        PrepareGroupTransform(this, OdfDrawingTransform.Parse(base.Transform).Then(operation), edits);
+        PrepareGroupTransform(this, OdfDrawingTransform.Parse(NativeTransform).Then(transform), edits);
         foreach (Action edit in edits) edit();
         Dirty();
     }
 
     private static void PrepareGroupTransform(OdgShape group, OfficeTransform transform, List<Action> edits) {
         foreach (OdgShape child in group.Children) {
-            OfficeTransform combined = OdfDrawingTransform.Parse(child.Transform).Then(transform);
+            OfficeTransform combined = OdfDrawingTransform.Parse(child.NativeTransform).Then(transform);
             if (child.IsGroup) { PrepareGroupTransform(child, combined, edits); continue; }
             if (child.IsConnector) {
                 XAttribute[] attributes = child.PrepareFreeConnectorTransform(combined);
@@ -48,15 +47,11 @@ public sealed partial class OdgShape {
             } else {
                 if (child.ElementName is not ("rect" or "ellipse" or "circle" or "path" or "polygon" or "polyline" or "frame" or "custom-shape"))
                     throw new NotSupportedException("TransformChildren cannot transform native " + child.ElementName + ".");
-                string matrix = FormatNativeMatrix(combined);
+                string matrix = OdfDrawingTransform.Format(combined);
                 edits.Add(() => child.Element.SetAttributeValue(OdfNamespaces.Draw + "transform", matrix));
             }
         }
         edits.Add(() => group.Element.Attribute(OdfNamespaces.Draw + "transform")?.Remove());
     }
 
-    private static string FormatNativeMatrix(OfficeTransform transform) {
-        string F(double number) => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(number, CultureInfo.InvariantCulture);
-        return $"matrix({F(transform.M11)} {F(transform.M12)} {F(transform.M21)} {F(transform.M22)} {F(transform.OffsetX)}pt {F(transform.OffsetY)}pt)";
-    }
 }

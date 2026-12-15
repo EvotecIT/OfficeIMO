@@ -31,7 +31,7 @@ public static partial class WordOdtConverterExtensions {
             case OfficeAlignment.Justify: target.Alignment = OfficeAlignment.Justify; break;
             case OfficeAlignment.Distribute: target.Alignment = OfficeAlignment.Distribute; break;
         }
-        target.RightToLeft = source.IsRightToLeft;
+        target.RightToLeft = source.RightToLeft;
         if (source.IndentStartValue.HasValue) {
             if (source.IndentStartValue.Value.TryToPoints(out double points)) target.IndentStart = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }

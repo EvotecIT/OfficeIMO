@@ -47,7 +47,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void OdsColumnPointStyleIgnoresInheritedRadialOffsetDuringExcelConversion() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Column);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.ColumnClustered);
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/content.xml")));
         XElement point = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"))
@@ -69,9 +69,9 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
     }
 
     [Theory]
-    [InlineData(OdsChartType.Pie, OfficeChartType.Pie)]
-    [InlineData(OdsChartType.Doughnut, OfficeChartType.Doughnut)]
-    public void OdsRadialPointStylesConvertToEditableExcelCharts(OdsChartType sourceType,
+    [InlineData(OfficeChartType.Pie, OfficeChartType.Pie)]
+    [InlineData(OfficeChartType.Doughnut, OfficeChartType.Doughnut)]
+    public void OdsRadialPointStylesConvertToEditableExcelCharts(OfficeChartType sourceType,
         OfficeChartType targetType) {
         OdsDocument source = CreateStyledOdsChart(sourceType);
 
@@ -156,7 +156,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void UnsupportedOdsPointAppearanceReportsTheWholeChartAsLoss() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Pie);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
         XDocument styles = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/styles.xml")));
         Assert.Single(styles.Descendants(OdfNamespaces.Draw + "hatch"))
@@ -174,7 +174,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void OdsImplicitTrailingPointsKeepTheStyledChartConvertible() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Pie);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/content.xml")));
         XElement series = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"));
@@ -200,7 +200,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void PartiallySupportedOdsPointEffectReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Pie);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/content.xml")));
         XElement point = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"))
@@ -223,7 +223,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void ExplodedOdsPointWithSupportedFillReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Pie);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/content.xml")));
         XElement point = Assert.Single(part.Descendants(OdfNamespaces.Chart + "series"))
@@ -252,7 +252,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$3",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
             2L, 4L, OdfTestGeometry.Cm(0, 0, 10, 7));
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
@@ -278,7 +278,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
 
     [Fact]
     public void DefaultOdsPieOffsetReportsWholeChartLoss() {
-        OdsDocument source = CreateStyledOdsChart(OdsChartType.Pie);
+        OdsDocument source = CreateStyledOdsChart(OfficeChartType.Pie);
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
             source.GetPackageEntryBytes("Object 1/content.xml")));
         part.Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
@@ -305,7 +305,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Pie, "Data.$A$1:.$A$2",
+        sheet.AddChart(OfficeChartType.Pie, "Data.$A$1:.$A$2",
             new[] { new OdsChartSeries("Data.$B$1:.$B$2") },
             2L, 4L, OdfTestGeometry.Cm(0, 0, 10, 7));
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
@@ -337,7 +337,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             sheet.Cell(index, 0).Text("Category " + index);
             sheet.Cell(index, 1).Number(index + 1);
         }
-        sheet.AddChart(OdsChartType.Line, "Data.$A$1:.$A$3",
+        sheet.AddChart(OfficeChartType.Line, "Data.$A$1:.$A$3",
             new[] { new OdsChartSeries("Data.$B$1:.$B$3") },
             2L, 4L, OdfTestGeometry.Cm(0, 0, 10, 7));
         XDocument part = XDocument.Parse(Encoding.UTF8.GetString(
@@ -413,7 +413,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             sheet.Cell(index, 1).Number(index + 3);
             sheet.Cell(index, 2).Number(index + 6);
         }
-        sheet.AddChart(OdsChartType.Doughnut, "Data.$A$1:.$A$3", new[] {
+        sheet.AddChart(OfficeChartType.Doughnut, "Data.$A$1:.$A$3", new[] {
             new OdsChartSeries("Data.$B$1:.$B$3").WithPointStyles(CreatePointStyles()),
             new OdsChartSeries("Data.$C$1:.$C$3").WithPointStyles(new OfficeChartPointStyle?[] {
                 new(fillColor: OfficeColor.Parse("#4466AA")), null, null
@@ -481,7 +481,7 @@ public sealed class SpreadsheetChartPointStyleConversionTests {
             mapping.Count == 1);
     }
 
-    private static OdsDocument CreateStyledOdsChart(OdsChartType type) {
+    private static OdsDocument CreateStyledOdsChart(OfficeChartType type) {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
         for (int index = 0; index < 3; index++) {

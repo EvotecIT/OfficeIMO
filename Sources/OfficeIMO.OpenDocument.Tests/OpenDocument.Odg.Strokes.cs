@@ -161,7 +161,7 @@ public class OpenDocumentOdgStrokeTests {
     public void DisabledOdgLineStaysInvisibleInSvgAndRaster(bool transformed) {
         var document = OdgDocument.Create(); var page = document.AddPage("Invisible", OfficeLength.Points(100), OfficeLength.Points(100));
         var line = page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(70), OfficeLength.Points(20)); line.StrokeColor = null;
-        if (transformed) line.Transform = "translate(0pt 10pt)";
+        if (transformed) line.NativeTransform = "translate(0pt 10pt)";
         var scene = page.ProjectDrawing().Value; Assert.Contains("stroke=\"none\"", OfficeDrawingSvgExporter.ToSvg(scene));
         var image = OfficeDrawingRasterRenderer.Render(scene); for (int y = 0; y < image.Height; y++) for (int x = 0; x < image.Width; x++) Assert.Equal(0, image.GetPixel(x, y).A);
     }
