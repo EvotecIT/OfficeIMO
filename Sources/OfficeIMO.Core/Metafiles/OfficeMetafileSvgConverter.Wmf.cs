@@ -6,7 +6,8 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeMetafileSvgConverter {
     private const uint WmfPlaceableKey = 0x9AC6CDD7;
 
-    private static string? ConvertWmf(byte[] data, CancellationToken cancellationToken) {
+    private static string? ConvertWmf(byte[] data, out bool complete, CancellationToken cancellationToken) {
+        complete = false;
         bool placeable = ReadUInt32(data, 0) == WmfPlaceableKey;
         int header = placeable ? 22 : 0;
         double left, top, right, bottom, unitsPerInch;
@@ -52,6 +53,7 @@ internal static partial class OfficeMetafileSvgConverter {
         }
 
         if (!canvas.HasContent) return null;
+        complete = !canvas.SkippedDrawing;
         return canvas.ToSvg(left, top, right - left, bottom - top,
             (right - left) / unitsPerInch * 72D, (bottom - top) / unitsPerInch * 72D);
     }
@@ -249,6 +251,22 @@ internal static partial class OfficeMetafileSvgConverter {
             case 0x0B41: // DIBSTRETCHBLT
             case 0x0F43: // STRETCHDIB
                 PlayWmfBitmap(canvas, data, offset, size, function);
+                break;
+            case 0x0817: // ARC
+            case 0x0830: // CHORD
+            case 0x081A: // PIE
+            case 0x041F: // SETPIXEL
+            case 0x0419: // FLOODFILL
+            case 0x0548: // EXTFLOODFILL
+            case 0x0228: // FILLREGION
+            case 0x0429: // FRAMEREGION
+            case 0x012A: // INVERTREGION
+            case 0x012B: // PAINTREGION
+            case 0x061D: // PATBLT
+            case 0x0922: // BITBLT
+            case 0x0B23: // STRETCHBLT
+            case 0x0D33: // SETDIBTODEV
+                canvas.SkippedDrawing = true;
                 break;
         }
     }

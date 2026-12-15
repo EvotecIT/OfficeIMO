@@ -60,6 +60,23 @@ public partial class DrawingTests {
     }
 
     [Fact]
+    public void MetafileSvgConverterReportsDrawingRecordsItCannotDraw() {
+        var rectangle = EmfRecord(43, 100, 200, 500, 600);              // RECTANGLE
+        var arc = EmfRecord(45, 100, 200, 500, 600, 500, 400, 300, 200); // ARC
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle }), out _, out bool emfComplete));
+        Assert.True(emfComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildEmf(100, 100, new List<byte[]> { rectangle, arc }), out _, out bool emfWithArcComplete));
+        Assert.False(emfWithArcComplete);
+
+        var polygon = WmfRecord(0x0324, 3, 0, 0, 400, 0, 200, 200);      // POLYGON
+        var pie = WmfRecord(0x081A, 0, 0, 0, 400, 200, 400, 0, 0);       // PIE
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon }), out _, out bool wmfComplete));
+        Assert.True(wmfComplete);
+        Assert.True(OfficeMetafileSvgConverter.TryConvert(BuildPlaceableWmf(0, 0, 400, 200, 1440, new List<byte[]> { polygon, pie }), out _, out bool wmfWithPieComplete));
+        Assert.False(wmfWithPieComplete);
+    }
+
+    [Fact]
     public void MetafileSvgConverterSkipsShapesDrawnWithTheNoOperationMix() {
         var records = new List<byte[]> {
             WmfRecord(0x020B, 0, 0),                            // SETWINDOWORG

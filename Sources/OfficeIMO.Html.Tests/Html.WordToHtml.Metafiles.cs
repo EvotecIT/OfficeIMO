@@ -49,6 +49,19 @@ public class HtmlWordToHtmlMetafiles {
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-not-converted");
     }
 
+    [Fact]
+    public void MetafileWithARecordTheConverterCannotDrawKeepsItsBytesAndIsReported() {
+        using var document = WordDocument.Create();
+        // A rectangle the converter draws beside an arc (EMR_ARC) it does not.
+        byte[] emf = BuildEmf(EmfRecord(43, 10, 10, 90, 90), EmfRecord(45, 10, 10, 90, 90, 90, 50, 50, 10));
+        AddPicture(document, emf, "arc.emf");
+        var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
+
+        string source = SingleImageSource(result.RequireValue());
+        Assert.Equal(emf, Convert.FromBase64String(source.Substring(source.IndexOf(',') + 1)));
+        Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "word-image-metafile-not-converted");
+    }
+
     private static void AddPicture(WordDocument document, byte[] bytes, string fileName) {
         using var stream = new MemoryStream(bytes);
         document.AddParagraph().AddImage(stream, fileName, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40));

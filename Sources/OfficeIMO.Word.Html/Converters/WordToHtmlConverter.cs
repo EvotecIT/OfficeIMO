@@ -132,10 +132,12 @@ namespace OfficeIMO.Word.Html {
                 return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
             }
 
+            // A metafile that converts only in part keeps its original bytes, so the full picture is never replaced by a partial one.
             bool TryConvertMetafile(byte[] metafile, out byte[] svg) {
-                if (global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, cancellationToken)) return true;
+                if (global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken) && complete) return true;
+                svg = Array.Empty<byte>();
                 AddExportDiagnostic(options, "word-image-metafile-not-converted",
-                    "An EMF or WMF picture could not be converted to SVG, so it is written as a metafile that browsers do not display.",
+                    "An EMF or WMF picture could not be fully converted to SVG, so it is written as a metafile that browsers do not display.",
                     OfficeConversionLossKind.Omission);
                 return false;
             }
