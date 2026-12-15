@@ -21,13 +21,13 @@ public sealed class ChmConversionReport : OfficeConversionReport {
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("The CHM conversion reported possible fidelity loss.", this);
 }
 
-/// <summary>A CHM conversion value and its source/target fidelity report.</summary>
+/// <summary>A CHM conversion value and its source/target fidelity report, passed between the CHM adapters.</summary>
 /// <typeparam name="T">Target artifact or document type.</typeparam>
-public sealed class ChmConversionResult<T> : OfficeConversionResult<T> where T : class {
+internal sealed class ChmConversionResult<T> : OfficeConversionResult<T> where T : class {
     /// <summary>Gets the typed conversion report.</summary>
-    public new ChmConversionReport Report => (ChmConversionReport)base.Report;
+    internal new ChmConversionReport Report => (ChmConversionReport)base.Report;
 
     internal ChmConversionResult(T value, ChmConversionReport report) : base(value, report) { }
     /// <summary>Gets whether the conversion produced no failure diagnostic.</summary>
-    public bool Succeeded => !Report.Diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Failure);
+    internal bool Succeeded => !Report.Diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Failure);
 }

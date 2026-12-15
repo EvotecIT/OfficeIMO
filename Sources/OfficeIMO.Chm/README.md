@@ -36,23 +36,24 @@ Topics follow contents order, then unlisted HTML topics in ordinal path order. C
 
 | Package | Entry point | Result |
 | --- | --- | --- |
-| `OfficeIMO.Chm` | `ToHtmlDocumentResult()` | Linked canonical HTML book and fidelity report |
+| `OfficeIMO.Chm` | `ToHtmlDocument()` | Linked canonical HTML book; the fidelity report goes to `OnReport` |
 | [OfficeIMO.Chm.Markdown](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Markdown/README.md) | `ToMarkdown()`, `SaveAsMarkdown()` | Linked Markdown book and fidelity report |
 | [OfficeIMO.Chm.Epub](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Epub/README.md) | `ToEpub()`, `SaveAsEpub()` | Reflowable EPUB with contents and embedded resources |
 | [OfficeIMO.Chm.Pdf](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Chm.Pdf/README.md) | `ToPdf()` / `SaveAsPdf()` | Independently rendered topic pages and combined fidelity evidence |
 | [OfficeIMO.Reader.Chm](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reader.Chm/README.md) | `AddChmHandler()` | Reader chunks, tables, links, assets, hashes, and topic citations |
 
 ```csharp
-ChmConversionResult<OfficeIMO.Html.HtmlConversionDocument> htmlBook =
-    book.ToHtmlDocumentResult(new ChmConversionOptions {
-        TopicPaths = new[] { "/introduction.html", "/installation.html" },
-        MaxOutputBytes = 32L * 1024 * 1024
-    });
-foreach (var finding in htmlBook.Report.Diagnostics)
+ChmConversionReport? report = null;
+OfficeIMO.Html.HtmlConversionDocument htmlBook = book.ToHtmlDocument(new ChmConversionOptions {
+    TopicPaths = new[] { "/introduction.html", "/installation.html" },
+    MaxOutputBytes = 32L * 1024 * 1024,
+    OnReport = finished => report = (ChmConversionReport)finished
+});
+foreach (var finding in report!.Diagnostics)
     Console.WriteLine($"{finding.Code}: {finding.Message}");
 ```
 
-Topic selection retains book order and rejects unknown or non-topic paths. `RequireValue()` rejects conversion failure; `Report.ThrowIfLoss()` additionally rejects reported approximations and omissions. Raw archive extraction and converted-document fidelity are separate contracts.
+Topic selection retains book order and rejects unknown or non-topic paths. `LossPolicy = OfficeLossPolicy.Fail` or `report.ThrowIfLoss()` rejects reported approximations and omissions. Raw archive extraction and converted-document fidelity are separate contracts.
 
 ## Bounds and ownership
 

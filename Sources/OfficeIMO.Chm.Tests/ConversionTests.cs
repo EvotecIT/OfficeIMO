@@ -9,7 +9,7 @@ public sealed class ConversionTests {
     [Fact]
     public void LinkedBookRetainsTopicAnchorsTablesAndPortableImages() {
         ChmDocument book = ChmDocument.Load(ChmFixture.Book());
-        var html = book.ToHtmlDocumentResult();
+        var html = book.ProjectHtml();
         Assert.Equal(2, html.Value.Document.QuerySelectorAll("section[data-chm-topic]").Count);
         Assert.NotNull(html.Value.Document.QuerySelector("#chm-topic-2-part"));
         Assert.Equal("#chm-topic-2-part", html.Value.Document.QuerySelector("a")!.GetAttribute("href"));
@@ -27,7 +27,7 @@ public sealed class ConversionTests {
             ["/table.html"] = ChmFixture.Html("<p id='description'>Values</p><table aria-describedby='description'><tr><th id='column'>Name</th></tr>" +
                 "<tr><td headers='column'>Example</td></tr></table>")
         }));
-        var projection = book.ToHtmlDocumentResult();
+        var projection = book.ProjectHtml();
         Assert.Equal("chm-topic-1-column", projection.Value.Document.QuerySelector("td")!.GetAttribute("headers"));
         Assert.Equal("chm-topic-1-description", projection.Value.Document.QuerySelector("table")!.GetAttribute("aria-describedby"));
         var epub = book.ConvertToEpubWithEvidence(); Assert.True(epub.Succeeded);
@@ -41,7 +41,7 @@ public sealed class ConversionTests {
             ["/2.html"] = ChmFixture.Html("<link rel='stylesheet' href='/a.css'><p>Second</p>"),
             ["/3.html"] = ChmFixture.Html("<link rel='stylesheet' href='/b.css'><link rel='stylesheet' href='/a.css'><p>Third</p>")
         }));
-        var projection = book.ToHtmlDocumentResult();
+        var projection = book.ProjectHtml();
         Assert.Equal(new[] { "chm://archive/a.css", "chm://archive/b.css", "chm://archive/a.css" },
             projection.Value.Document.QuerySelectorAll("link[rel=stylesheet]").Select(link => link.GetAttribute("href")));
     }
@@ -127,7 +127,7 @@ public sealed class ConversionTests {
         ChmDocument book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> {
             ["/topic.html"] = ChmFixture.Html("<p onclick='alert(1)'>Visible</p><script>danger()</script><object classid='clsid:example'>Control</object>")
         }));
-        var projection = book.ToHtmlDocumentResult();
+        var projection = book.ProjectHtml();
         Assert.DoesNotContain("danger()", projection.Value.SourceHtml); Assert.DoesNotContain("onclick", projection.Value.SourceHtml);
         Assert.Contains(projection.Report.Diagnostics, item => item.Code == "CHM_ACTIVE_CONTENT_OMITTED");
         Assert.Contains("danger()", book.Topics[0].ReadHtml());

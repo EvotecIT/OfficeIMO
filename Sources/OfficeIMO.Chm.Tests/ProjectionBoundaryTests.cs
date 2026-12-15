@@ -69,7 +69,7 @@ public sealed class ProjectionBoundaryTests {
             ["/first.html"] = ChmFixture.Html("<body><style>#note { color: red; }</style><p id='note'>Text</p></body>")
         };
         if (multiple) files["/second.html"] = ChmFixture.Html("<p>Second</p>");
-        var projected = ChmDocument.Load(ChmFixture.Archive(files)).ToHtmlDocumentResult();
+        var projected = ChmDocument.Load(ChmFixture.Archive(files)).ProjectHtml();
         Assert.Contains("#note", projected.Value.SourceHtml);
         Assert.NotNull(projected.Value.Document.QuerySelector("#chm-topic-1-note"));
         Assert.True(projected.Report.HasLoss);
@@ -82,7 +82,7 @@ public sealed class ProjectionBoundaryTests {
         string html = string.Concat(Enumerable.Range(0, 100).Select(index =>
             "<p>Before " + index + "</p><h2 id='h" + index + "'><b>Heading " + index + "</b></h2>"));
         var book = ChmDocument.Load(ChmFixture.Archive(new Dictionary<string, byte[]> { ["/first.html"] = ChmFixture.Html(html) }));
-        var section = book.ToHtmlDocumentResult().Value.Document.QuerySelector("section[data-chm-topic]")!;
+        var section = book.ProjectHtml().Value.Document.QuerySelector("section[data-chm-topic]")!;
         var children = section.Children.Skip(1).ToArray();
         Assert.Equal(200, children.Length);
         for (int index = 0; index < 100; index++) {
@@ -111,7 +111,7 @@ public sealed class ProjectionBoundaryTests {
 
     [Fact]
     public void OwnedHtmlSnapshotHonorsCancellationWithoutMutatingTheCallerTree() {
-        var source = ChmDocument.Load(TwoTopics()).ToHtmlDocumentResult().Value.Document.CloneAttached();
+        var source = ChmDocument.Load(TwoTopics()).ProjectHtml().Value.Document.CloneAttached();
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() =>
@@ -154,7 +154,7 @@ public sealed class ProjectionBoundaryTests {
             ["/first.html"] = ChmFixture.Html("<style>h1 { color: red; } .article > h2 { color: blue; }</style>" +
                 "<div class='article'><h1 id='title'>Title</h1><h2>Detail</h2></div>")
         }));
-        var html = book.ToHtmlDocumentResult();
+        var html = book.ProjectHtml();
         Assert.Equal("h2", html.Value.Document.QuerySelector("#chm-topic-1-title")!.LocalName);
         Assert.Contains("h1 { color: red; }", html.Value.SourceHtml);
         Assert.Contains(html.Report.Diagnostics, diagnostic => diagnostic.Code == "CHM_HEADING_LEVELS"
