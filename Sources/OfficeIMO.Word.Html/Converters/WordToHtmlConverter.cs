@@ -188,6 +188,9 @@ namespace OfficeIMO.Word.Html {
                     "DocumentFontStyle");
             }
 
+            // The section being written, whose text column sizes its tables.
+            WordSection? currentSection = null;
+
             Stack<IElement> listStack = new Stack<IElement>();
             Stack<IElement> itemStack = new Stack<IElement>();
             Stack<int> listNumberStack = new Stack<int>();
@@ -1206,6 +1209,23 @@ namespace OfficeIMO.Word.Html {
                     AppendHeadingNumber(element, para);
                 }
                 AppendRuns(element, para);
+                if (element.TextContent.IndexOf('\t') >= 0) {
+                    // Tab stops count from the text column's edge; the first line starts at its exported indents.
+                    int lineStart = 0;
+                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentationBefore is OfficeLength indent) {
+                        lineStart += checked((int)indent.ToTwips());
+                    }
+                    if (options.IncludeParagraphIndentationStyles) {
+                        if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
+                        else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
+                    }
+                    long before = MeasureSerializedHtmlCharacters(element);
+                    LayOutParagraphTabs(htmlDoc, element, para, currentSection, lineStart);
+                    long added = MeasureSerializedHtmlCharacters(element) - before;
+                    if (added > 0) {
+                        ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
+                    }
+                }
                 parent.AppendChild(element);
             }
 
@@ -1343,9 +1363,6 @@ namespace OfficeIMO.Word.Html {
                 AppendRuns(caption, captionParagraph);
                 tableElement.AppendChild(caption);
             }
-
-            // The section being written, whose text column sizes its tables.
-            WordSection? currentSection = null;
 
             string FormatPadding(int twips) => twips == 0 ? "0" : FormatTwips(twips);
 

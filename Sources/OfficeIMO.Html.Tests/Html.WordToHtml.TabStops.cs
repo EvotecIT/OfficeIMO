@@ -1,0 +1,175 @@
+using AngleSharp.Dom;
+using AngleSharp.Html.Parser;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Html;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class HtmlWordToHtml {
+        [Fact]
+        public void WordToHtml_RightTabWithDotLeader_EndsTheTextAtTheStop() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Chapter one");
+            paragraph.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right, WordTabLeader.Dot);
+            paragraph.AddTab();
+            paragraph.AddText("5");
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("right", box.GetAttribute("data-word-tab-alignment"));
+            Assert.Equal("9360", box.GetAttribute("data-word-tab-position"));
+            Assert.Equal("dot", box.GetAttribute("data-word-tab-leader"));
+            Assert.Contains("min-width:468pt", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Chapter one5", box.TextContent);
+            IElement filler = box.QuerySelector("span.officeimo-tab")!;
+            Assert.Contains("border-bottom:1pt dotted", filler.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("5", filler.NextSibling!.TextContent);
+        }
+
+        [Fact]
+        public void WordToHtml_LeftTabs_StartTheTextAtEachStopAfterTheIndent() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Name:");
+            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.AddTabStop(OfficeLength.Points(144));
+            paragraph.AddTabStop(OfficeLength.Points(288));
+            paragraph.AddTab();
+            paragraph.AddText("Ada");
+            paragraph.AddTab();
+            paragraph.AddText("Lovelace");
+
+            IElement[] boxes = TabBoxes(document);
+
+            Assert.Equal(2, boxes.Length);
+            Assert.Contains("min-width:108pt", boxes[0].GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Name:", boxes[0].TextContent);
+            Assert.Contains("min-width:144pt", boxes[1].GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Ada", boxes[1].TextContent);
+            Assert.Equal("Lovelace", boxes[1].NextSibling!.TextContent);
+        }
+
+        [Fact]
+        public void WordToHtml_CenterAndDecimalTabs_AlignOnTheStop() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Item");
+            paragraph.AddTabStop(OfficeLength.Points(144), WordTabAlignment.Center);
+            paragraph.AddTabStop(OfficeLength.Points(288), WordTabAlignment.Decimal);
+            paragraph.AddTab();
+            paragraph.AddText("Mid");
+            paragraph.AddTab();
+            paragraph.AddText("12.50");
+
+            IElement[] boxes = TabBoxes(document);
+
+            IElement centre = (IElement)boxes[0].NextSibling!;
+            Assert.Contains("width:0", centre.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Contains("translateX(-50%)", centre.FirstElementChild!.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Mid", centre.TextContent);
+            Assert.Contains("min-width:144pt", boxes[1].GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("12", boxes[1].TextContent);
+            Assert.Equal(".50", boxes[1].NextSibling!.TextContent);
+        }
+
+        [Fact]
+        public void WordToHtml_TabStops_ComeFromTheParagraphStyleUnlessCleared() {
+            using WordDocument source = WordDocument.Create();
+            foreach (bool clear in new[] { false, true }) {
+                WordParagraph paragraph = source.AddParagraph("Left");
+                paragraph.Style = WordParagraphStyles.ListParagraph;
+                if (clear) paragraph.AddTabStop(OfficeLength.Points(468)).Alignment = WordTabAlignment.Clear;
+                paragraph.AddTab();
+                paragraph.AddText("Right");
+            }
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Style style = WordPackageFixture.Styles(package).Elements<Style>().Single(_ => _.StyleId == "ListParagraph");
+                StyleParagraphProperties properties = style.StyleParagraphProperties ??= new StyleParagraphProperties();
+                properties.Tabs = new Tabs(new TabStop { Val = TabStopValues.Right, Position = 9360 });
+            });
+
+            IElement[] paragraphs = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("p").ToArray();
+
+            Assert.Equal("right", paragraphs[0].QuerySelector("span.officeimo-tab-stop")!.GetAttribute("data-word-tab-alignment"));
+            Assert.Null(paragraphs[1].QuerySelector("span.officeimo-tab-stop"));
+            Assert.Contains("tab-size:36pt", paragraphs[1].QuerySelector("span.officeimo-tab")!.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WordToHtml_TabWithoutAStop_KeepsTheDefaultTabWidth() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Before");
+            paragraph.AddTab();
+            paragraph.AddText("After");
+
+            string html = document.ToHtml(new WordHtmlExportOptions());
+
+            IElement tab = new HtmlParser().ParseDocument(html).QuerySelector("p span.officeimo-tab")!;
+            Assert.Equal("\t", tab.TextContent);
+            Assert.Contains("white-space:pre", tab.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Contains("tab-size:36pt", tab.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WordToHtml_TabInsideFormattedText_KeepsTheFormattingOnBothSides() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            paragraph.AddTabStop(OfficeLength.Points(144));
+            WordParagraph run = paragraph.AddText("Bold\tText");
+            run.Bold = true;
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("Bold", box.QuerySelector("strong")!.TextContent);
+            var after = (IElement)box.NextSibling!;
+            Assert.Equal(("strong", "Text"), (after.LocalName, after.TextContent));
+        }
+
+        [Fact]
+        public void WordToHtml_PositionalTab_AlignsToTheTextColumn() {
+            using WordDocument source = WordDocument.Create();
+            source.AddParagraph("Page").AddText("1");
+            using WordDocument document = WordPackageFixture.Edit(source, package => {
+                Run last = WordPackageFixture.Body(package).Descendants<Run>().Last();
+                last.InsertAt(new PositionalTab {
+                    Alignment = AbsolutePositionTabAlignmentValues.Right,
+                    RelativeTo = AbsolutePositionTabPositioningBaseValues.Margin,
+                    Leader = AbsolutePositionTabLeaderCharValues.None
+                }, last.RunProperties == null ? 0 : 1);
+            });
+
+            IElement box = TabBoxes(document).Single();
+
+            Assert.Equal("right", box.GetAttribute("data-word-tab-alignment"));
+            Assert.Equal("9360", box.GetAttribute("data-word-tab-position"));
+            Assert.Equal("Page1", box.TextContent);
+        }
+
+        [Fact]
+        public void WordHtmlRoundTrip_KeepsTabsAndTheirStops() {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph("Chapter one");
+            paragraph.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right, WordTabLeader.Dot);
+            paragraph.AddTab();
+            paragraph.AddText("5");
+            WordParagraph plain = source.AddParagraph("Before");
+            plain.AddTab();
+            plain.AddText("After");
+
+            string html = source.ToHtml(new WordHtmlExportOptions());
+            using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            WordParagraph chapter = roundTrip.Paragraphs.First(_ => _.Text.StartsWith("Chapter", StringComparison.Ordinal));
+            WordParagraph[] chapterParagraphs = roundTrip.Paragraphs.Where(_ => _.ParagraphNode == chapter.ParagraphNode).ToArray();
+            Assert.Equal("Chapter one\t5", string.Concat(chapterParagraphs.Select(_ => _.Text)));
+            WordTabStop stop = Assert.Single(chapter.TabStops);
+            Assert.Equal((OfficeLength.Points(468), WordTabAlignment.Right, WordTabLeader.Dot), (stop.Position, stop.Alignment, stop.Leader));
+            WordParagraph before = roundTrip.Paragraphs.First(_ => _.Text.StartsWith("Before", StringComparison.Ordinal));
+            Assert.Equal("Before\tAfter", string.Concat(roundTrip.Paragraphs.Where(_ => _.ParagraphNode == before.ParagraphNode).Select(_ => _.Text)));
+            Assert.Empty(before.TabStops);
+        }
+
+        private static IElement[] TabBoxes(WordDocument document) =>
+            new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
+    }
+}

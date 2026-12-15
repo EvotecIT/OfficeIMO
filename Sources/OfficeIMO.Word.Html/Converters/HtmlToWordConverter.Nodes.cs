@@ -734,7 +734,16 @@ namespace OfficeIMO.Word.Html {
                             }
                             break;
                         }
+                    case "span" when element.ClassList.Contains(HtmlWordRoundTripMarkers.TabClass): {
+                            currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                            currentParagraph.AddTab();
+                            break;
+                        }
                     case "span": {
+                            if (element.ClassList.Contains(HtmlWordRoundTripMarkers.TabStopClass)) {
+                                currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                                AddExportedTabStop(currentParagraph, element);
+                            }
                             var fmt = formatting;
                             ApplySpanStyles(element, ref fmt);
                             foreach (var child in element.ChildNodes) {
