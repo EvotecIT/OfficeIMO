@@ -339,7 +339,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("1. Three", markdown, StringComparison.Ordinal);
         }
 
-        // A VML text box in a hyperlink beside an equation keeps its text: the paragraph is read in segments there.
+        // A VML text box in a hyperlink beside an equation keeps its visible text, tabs and hyphen controls included and
+        // moved-away text left out: the paragraph is read in segments there.
         [Fact]
         public void WordToMarkdown_Keeps_Vml_TextBox_Text_In_A_Hyperlink_Beside_An_Equation() {
             const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x=1</m:t></m:r></m:oMath>";
@@ -354,13 +355,22 @@ namespace OfficeIMO.Tests {
             var boxRun = hyperlink.Append(paragraphNode.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "r"));
             picture.Remove();
             boxRun.Append(picture);
+            var storyRun = textBox.VmlTextBoxNode.Descendants(OfficeIMO.Word.OpenXml.WordXml.W, "r").First();
+            storyRun.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "noBreakHyphen"));
+            storyRun.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "t")).SetInnerText("Text");
+            var moved = storyRun.Parent.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "moveFrom"));
+            moved.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "id", "1");
+            moved.SetAttribute(OfficeIMO.Word.OpenXml.WordXml.W, "author", "Reviewer");
+            moved.Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "r"))
+                .Append(storyRun.CreateElement(OfficeIMO.Word.OpenXml.WordXml.W, "t")).SetInnerText("Moved");
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
             }).ToMarkdown();
 
             Assert.Contains("x=1", markdown, StringComparison.Ordinal);
-            Assert.Contains("Boxed", markdown, StringComparison.Ordinal);
+            Assert.Contains("Boxed\u2011Text", markdown, StringComparison.Ordinal);
+            Assert.DoesNotContain("Moved", markdown, StringComparison.Ordinal);
         }
 
         [Fact]
