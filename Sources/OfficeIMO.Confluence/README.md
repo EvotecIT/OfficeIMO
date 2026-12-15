@@ -15,8 +15,12 @@ var session = new ConfluenceSession(
 
 using ConfluenceClient client = session.CreateClient();
 ConfluencePage page = await client.GetPageAsync("123", ConfluenceBodyFormat.AtlasDocFormat);
-ConfluenceContentConversionResult<string> markdown = ConfluenceContentConverter.ToMarkdown(page);
+MarkdownDocument markdown = page.ToMarkdown();
+ConfluencePageBody body = MarkdownDocument.Parse("# Status").ToConfluence(
+    new MarkdownConfluenceExportOptions { Format = ConfluenceBodyFormat.AtlasDocFormat });
 ```
+
+`page.ToMarkdown()` and `page.ToHtml()` project a page body; `MarkdownDocument.ToConfluence()` and `HtmlConversionDocument.ToConfluence()` create one. Each options type's `OnReport` receives the `AdfConversionReport` with the fidelity diagnostics.
 
 Use `ConfluenceClient.PlanCreatePage` and `PlanUpdatePage` for non-executing write previews. `ConfluenceManagedSection.Apply` updates only a stable marker pair and returns before/after SHA-256 hashes. Safe reads retry transient failures; creates, updates, and attachment uploads are not automatically retried after an ambiguous write.
 

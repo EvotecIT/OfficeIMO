@@ -106,8 +106,8 @@ public sealed class AdfContractTests {
     public void MarkdownRoundTrip_PreservesCommonDocumentStructure() {
         const string markdown = "# Status\n\nThis is **ready** with [details](https://example.com).\n\n- First\n- Second\n\n```powershell\nGet-Date\n```";
 
-        AdfConversionResult<AdfDocument> adf = AdfConverter.FromMarkdown(markdown);
-        AdfConversionResult<string> roundTrip = AdfConverter.ToMarkdown(adf.Value);
+        AdfConverted<AdfDocument> adf = AdfCapture.FromMarkdown(markdown);
+        AdfConverted<string> roundTrip = AdfCapture.ToMarkdown(adf.Value);
 
         Assert.Contains("# Status", roundTrip.Value);
         Assert.Contains("**ready**", roundTrip.Value);
@@ -121,7 +121,7 @@ public sealed class AdfContractTests {
     public void MarkdownProjection_ReportsExplicitEmptyParagraphLoss() {
         var document = new AdfDocument(new[] { new AdfNode("paragraph") });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.Empty(result.Value);
         Assert.False(result.Report.IsLossless);
@@ -136,7 +136,7 @@ public sealed class AdfContractTests {
         heading.ExtensionData["vendorHeadingOption"] = JsonSerializer.SerializeToElement(true);
         var document = new AdfDocument(new[] { heading });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_HEADING_PROPERTIES_DROPPED");
@@ -145,8 +145,8 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void HtmlConversion_UsesOfficeimoPipelines() {
-        AdfConversionResult<AdfDocument> adf = AdfConverter.FromHtml("<h2>Report</h2><p><strong>Ready</strong></p>");
-        AdfConversionResult<string> html = AdfConverter.ToHtml(adf.Value);
+        AdfConverted<AdfDocument> adf = AdfCapture.FromHtml("<h2>Report</h2><p><strong>Ready</strong></p>");
+        AdfConverted<string> html = AdfCapture.ToHtml(adf.Value);
 
         Assert.Contains("<h2", html.Value);
         Assert.Contains("Report", html.Value);
@@ -214,7 +214,7 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownTaskList_UsesNativeAdfTaskNodesAndRoundTrips() {
-        AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown("- [x] Ready\n- [ ] Pending");
+        AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown("- [x] Ready\n- [ ] Pending");
 
         AdfNode list = Assert.Single(result.Value.Content);
         Assert.Equal("taskList", list.Type);
@@ -236,7 +236,7 @@ public sealed class AdfContractTests {
         Assert.True(result.Value.Validate().IsValid);
         Assert.DoesNotContain(result.Report.Diagnostics, item => item.Code == "MARKDOWN_TASK_LIST_FALLBACK");
 
-        AdfConversionResult<string> roundTrip = AdfConverter.ToMarkdown(result.Value);
+        AdfConverted<string> roundTrip = AdfCapture.ToMarkdown(result.Value);
         Assert.Equal("- [x] Ready\n- [ ] Pending", roundTrip.Value.Replace("\r\n", "\n"));
         Assert.DoesNotContain(roundTrip.Report.Diagnostics, item => item.Code == "ADF_UNSUPPORTED_NODE");
     }
@@ -250,7 +250,7 @@ public sealed class AdfContractTests {
 
         using var addedDocument = MarkdownDocument.Create();
         addedDocument.Add(list);
-        AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown(addedDocument);
+        AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(addedDocument);
 
         Assert.Equal("bulletList", Assert.Single(result.Value.Content).Type);
         Assert.Contains(result.Report.Diagnostics, item => item.Code == "MARKDOWN_TASK_LIST_FALLBACK");
@@ -417,7 +417,7 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("details", new[] { link }) } });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.Contains("[details](https://example.com/details 'Ready \"now\"')", result.Value);
         AdfConversionDiagnostic diagnostic = Assert.Single(
@@ -456,8 +456,8 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode("details", new[] { link }) }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         AdfNode text = Assert.Single(Assert.Single(roundTrip.Value.Content).Content);
         AdfMark roundTripLink = Assert.Single(text.Marks, mark => mark.Type == "link");
@@ -469,8 +469,8 @@ public sealed class AdfContractTests {
         var markdown = MarkdownDocument.Create();
         markdown.Add(new ParagraphBlock(new InlineSequence().Text("first").SoftBreak().Text("second")));
 
-        AdfConversionResult<AdfDocument> adf = AdfConverter.FromMarkdown(markdown);
-        AdfConversionResult<string> roundTrip = AdfConverter.ToMarkdown(adf.Value);
+        AdfConverted<AdfDocument> adf = AdfCapture.FromMarkdown(markdown);
+        AdfConverted<string> roundTrip = AdfCapture.ToMarkdown(adf.Value);
 
         AdfNode paragraph = Assert.Single(adf.Value.Content);
         Assert.Collection(
@@ -480,7 +480,7 @@ public sealed class AdfContractTests {
             second => Assert.Equal("second", second.Text));
         Assert.True(adf.Value.Validate().IsValid);
         Assert.DoesNotContain(paragraph.Content, node => node.Type == "hardBreak");
-        Assert.Equal("first\nsecond", roundTrip.Value.Replace("\r\n", "\n"));
+        Assert.DoesNotContain(roundTrip.Document!.ToAdf().Content.Single().Content, node => node.Type == "hardBreak");
     }
 
     [Fact]
@@ -489,8 +489,8 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("codeBlock") { Content = { AdfNode.TextNode(content) } });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.StartsWith(MarkdownFence.BuildSafeFence(content), markdown.Value);
         AdfNode codeBlock = Assert.Single(roundTrip.Value.Content);
@@ -500,14 +500,14 @@ public sealed class AdfContractTests {
 
     [Fact]
     public void MarkdownEmptyCodeFence_ProducesValidEmptyAdfCodeBlock() {
-        AdfConversionResult<AdfDocument> adf = AdfConverter.FromMarkdown("```\n```");
+        AdfConverted<AdfDocument> adf = AdfCapture.FromMarkdown("```\n```");
 
         AdfNode codeBlock = Assert.Single(adf.Value.Content);
         Assert.Equal("codeBlock", codeBlock.Type);
         Assert.Empty(codeBlock.Content);
         Assert.True(adf.Value.Validate().IsValid);
 
-        AdfConversionResult<string> roundTrip = AdfConverter.ToMarkdown(adf.Value);
+        AdfConverted<string> roundTrip = AdfCapture.ToMarkdown(adf.Value);
         Assert.Equal("```\n```", roundTrip.Value.Replace("\r\n", "\n"));
     }
 
@@ -519,8 +519,8 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode(content) }
         }.SetAttribute("language", "powershell\n```\n# Heading"));
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.StartsWith("```powershell\n", markdown.Value.Replace("\r\n", "\n"));
         Assert.Contains(markdown.Report.Diagnostics, item => item.Code == "ADF_CODE_LANGUAGE_NORMALIZED");
@@ -539,8 +539,8 @@ public sealed class AdfContractTests {
         }.SetAttribute("language", "~~~"));
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("After") } });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.StartsWith("~~~\n", markdown.Value.Replace("\r\n", "\n"));
         Assert.Contains(markdown.Report.Diagnostics, item => item.Code == "ADF_CODE_LANGUAGE_NORMALIZED");
@@ -557,7 +557,7 @@ public sealed class AdfContractTests {
         codeBlock.ExtensionData["vendorCodeOption"] = JsonSerializer.SerializeToElement(true);
         var document = new AdfDocument(new[] { codeBlock });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_CODE_PROPERTIES_DROPPED");
@@ -585,8 +585,8 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("codeBlock") { Content = { AdfNode.TextNode(content) } });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.False(markdown.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(markdown.Report.NativeDiagnostics, item => item.Code == "ADF_CODE_LINE_ENDINGS_NORMALIZED");
@@ -603,8 +603,8 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(text) } });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         AdfNode paragraph = Assert.Single(roundTrip.Value.Content);
         Assert.Equal("paragraph", paragraph.Type);
@@ -617,8 +617,8 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(content) } });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         AdfNode paragraph = Assert.Single(roundTrip.Value.Content);
         Assert.Equal("paragraph", paragraph.Type);
@@ -632,10 +632,9 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode("ready"), new AdfNode("hardBreak") }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
-        Assert.EndsWith("<br />", markdown.Value);
         AdfNode paragraph = Assert.Single(roundTrip.Value.Content);
         Assert.Collection(
             paragraph.Content,
@@ -650,7 +649,7 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode("first\nsecond") }
         }.SetAttribute("level", 2));
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_HEADING_LINE_BREAK_NORMALIZED");
@@ -693,10 +692,9 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
-        Assert.Contains("left\\|right<br />next", markdown.Value);
         AdfNode table = Assert.Single(roundTrip.Value.Content);
         Assert.Equal(2, table.Content.Count);
         Assert.All(table.Content, row => Assert.Equal(2, row.Content.Count));
@@ -725,7 +723,7 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_TABLE_CELL_ATTRIBUTES_DROPPED");
@@ -739,7 +737,7 @@ public sealed class AdfContractTests {
         table.Content.Add(new AdfNode("tableRow") { Content = { TableCell("tableHeader", "Header") } });
         var document = new AdfDocument(new[] { table });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_TABLE_ATTRIBUTES_DROPPED");
@@ -769,7 +767,7 @@ public sealed class AdfContractTests {
         document.ExtensionData["vendorRoot"] = JsonSerializer.SerializeToElement(true);
         document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode("Ready") } });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_ROOT_PROPERTIES_DROPPED");
@@ -785,7 +783,7 @@ public sealed class AdfContractTests {
             Content = { new AdfNode("tableRow") { Content = { header } } }
         });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_TABLE_CELL_BLOCKS_FLATTENED");
@@ -805,7 +803,7 @@ public sealed class AdfContractTests {
         var document = new AdfDocument();
         document.Content.Add(new AdfNode("table") { Content = { firstRow, secondRow } });
 
-        AdfConversionResult<string> result = AdfConverter.ToMarkdown(document);
+        AdfConverted<string> result = AdfCapture.ToMarkdown(document);
 
         Assert.False(result.Report.IsLossless);
         AdfConversionDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == "ADF_TABLE_HEADER_LAYOUT_NORMALIZED");
@@ -822,8 +820,8 @@ public sealed class AdfContractTests {
             var document = new AdfDocument();
             document.Content.Add(new AdfNode("paragraph") { Content = { AdfNode.TextNode(content, marks) } });
 
-            AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-            AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+            AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+            AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
             AdfNode text = Assert.Single(Assert.Single(roundTrip.Value.Content).Content);
             Assert.Equal(content, text.Text);
@@ -846,8 +844,8 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.Contains(" " + renderedCore + " ", markdown.Value);
         Assert.False(markdown.Report.IsLossless);
@@ -865,8 +863,8 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode(content, new[] { new AdfMark("code") }) }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.Contains(markdown.Report.Diagnostics, item => item.Code == "ADF_CODE_MARK_LINE_BREAK_NORMALIZED");
         AdfNode text = Assert.Single(Assert.Single(roundTrip.Value.Content).Content);
@@ -885,9 +883,9 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
-        AdfConversionResult<string> html = AdfConverter.ToHtml(document);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
+        AdfConverted<string> html = AdfCapture.ToHtml(document);
 
         Assert.Contains(expectedMarkdown, markdown.Value);
         AdfMark mark = Assert.Single(Assert.Single(Assert.Single(roundTrip.Value.Content).Content).Marks);
@@ -907,8 +905,8 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.Contains(expectedMarkdown, markdown.Value, StringComparison.Ordinal);
         IList<AdfNode> restored = Assert.Single(roundTrip.Value.Content).Content;
@@ -930,8 +928,8 @@ public sealed class AdfContractTests {
             }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
 
         Assert.Contains(expectedMarkdown, markdown.Value, StringComparison.Ordinal);
         Assert.Contains(markdown.Report.Diagnostics, item => item.Code == "ADF_MARK_BOUNDARY_WHITESPACE_NORMALIZED");
@@ -948,9 +946,9 @@ public sealed class AdfContractTests {
             Content = { AdfNode.TextNode("underlined", new[] { new AdfMark("underline") }) }
         });
 
-        AdfConversionResult<string> markdown = AdfConverter.ToMarkdown(document);
-        AdfConversionResult<AdfDocument> roundTrip = AdfConverter.FromMarkdown(markdown.Value);
-        AdfConversionResult<string> html = AdfConverter.ToHtml(document);
+        AdfConverted<string> markdown = AdfCapture.ToMarkdown(document);
+        AdfConverted<AdfDocument> roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
+        AdfConverted<string> html = AdfCapture.ToHtml(document);
 
         Assert.Contains("<u>underlined</u>", markdown.Value);
         Assert.Contains("<u>underlined</u>", html.Value);

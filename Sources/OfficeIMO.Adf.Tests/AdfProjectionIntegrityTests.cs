@@ -14,9 +14,9 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("code", "code")]
     public void AdjacentMarkedRunsPreserveVisibleTextAndStyling(string first, string second) {
         var document = Paragraph(AdfNode.TextNode("a", new[] { new AdfMark(first) }), AdfNode.TextNode("b", new[] { new AdfMark(second) }));
-        var markdown = AdfConverter.ToMarkdown(document);
+        var markdown = AdfCapture.ToMarkdown(document);
         Assert.False(markdown.Report.HasLoss);
-        var roundTrip = AdfConverter.FromMarkdown(markdown.Value);
+        var roundTrip = AdfCapture.FromMarkdown(markdown.Document!);
         Assert.False(roundTrip.Report.HasLoss);
         AdfNode[] text = roundTrip.Value.Content.Single().Content.ToArray();
         Assert.Equal("ab", string.Concat(text.Select(node => node.Text)));
@@ -32,7 +32,7 @@ public sealed class AdfProjectionIntegrityTests {
     public void ProjectedNodeMetadataIsReportedAsOmission(string type) {
         var node = new AdfNode(type).SetAttribute("localId", "source-id");
         if (type == "paragraph") node.Content.Add(AdfNode.TextNode("Visible"));
-        var result = AdfConverter.ToMarkdown(new AdfDocument(new[] { node }));
+        var result = AdfCapture.ToMarkdown(new AdfDocument(new[] { node }));
         Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "ADF_NODE_PROPERTIES_DROPPED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
@@ -43,7 +43,7 @@ public sealed class AdfProjectionIntegrityTests {
         var document = Paragraph(AdfNode.TextNode("Visible"));
         document.Content[0].Marks.Add(new AdfMark("alignment").SetAttribute("align", "center"));
         Assert.True(document.Validate().IsValid);
-        var result = AdfConverter.ToMarkdown(document);
+        var result = AdfCapture.ToMarkdown(document);
         Assert.Equal("Visible", result.Value);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "ADF_BLOCK_MARKS_DROPPED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -54,8 +54,8 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("emoji", "shortName", ":smile:")]
     [InlineData("inlineCard", "url", "https://example.com/card")]
     public void SemanticInlineFallbackRetainsVisibleContent(string type, string attribute, string value) {
-        var result = AdfConverter.ToMarkdown(Paragraph(new AdfNode(type).SetAttribute(attribute, value)));
-        var roundTrip = AdfConverter.FromMarkdown(result.Value);
+        var result = AdfCapture.ToMarkdown(Paragraph(new AdfNode(type).SetAttribute(attribute, value)));
+        var roundTrip = AdfCapture.FromMarkdown(result.Document!);
         Assert.Equal(value, string.Concat(roundTrip.Value.Content.Single().Content.Select(node => node.Text)));
         string expectedCode = type == "inlineCard" ? "ADF_CARD_PROJECTED" : "ADF_INLINE_PROJECTED";
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == expectedCode && diagnostic.LossKind == OfficeConversionLossKind.Omission);
@@ -63,7 +63,7 @@ public sealed class AdfProjectionIntegrityTests {
 
     [Fact]
     public void InlineWithoutVisibleFallbackReportsActualOmission() {
-        var result = AdfConverter.ToMarkdown(Paragraph(new AdfNode("vendorOpaqueInline")));
+        var result = AdfCapture.ToMarkdown(Paragraph(new AdfNode("vendorOpaqueInline")));
         Assert.Equal(string.Empty, result.Value);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "ADF_UNSUPPORTED_INLINE_OMITTED" && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
@@ -112,11 +112,11 @@ public sealed class AdfProjectionIntegrityTests {
 
     [Fact]
     public void StandaloneMarkdownImageUsesExternalMediaAndRetainsUrlAndAltText() {
-        var adf = AdfConverter.FromMarkdown("![Diagram](https://example.com/a.png)");
+        var adf = AdfCapture.FromMarkdown("![Diagram](https://example.com/a.png)");
         Assert.False(adf.Report.HasLoss);
         Assert.Equal("mediaSingle", adf.Value.Content.Single().Type);
         Assert.True(adf.Value.Validate().IsValid);
-        var result = AdfConverter.ToMarkdown(adf.Value);
+        var result = AdfCapture.ToMarkdown(adf.Value);
         Assert.Equal("![Diagram](https://example.com/a.png)", result.Value);
     }
 
@@ -125,18 +125,18 @@ public sealed class AdfProjectionIntegrityTests {
     [InlineData("[shown **![Alt](https://example.test/image.png)**](https://example.test/target)", "https://example.test/target", true)]
     [InlineData("shown ![Alt](https://example.test/image.png)", "https://example.test/image.png", false)]
     public void InlineImagesRetainOneAuthoredLinkDestination(string markdown, string destination, bool bold) {
-        var result = AdfConverter.FromMarkdown(markdown);
+        var result = AdfCapture.FromMarkdown(markdown);
         AdfNode projected = result.Value.Content.Single().Content.Single(node => node.Text == "Alt");
         AdfMark link = Assert.Single(projected.Marks, mark => mark.Type == "link");
         Assert.Equal(destination, link.GetStringAttribute("href"));
         Assert.Equal(bold, projected.Marks.Any(mark => mark.Type == "strong"));
         Assert.True(result.Value.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema }).IsValid);
-        Assert.DoesNotContain("](", AdfConverter.ToHtml(result.Value).Value);
+        Assert.DoesNotContain("](", AdfCapture.ToHtml(result.Value).Value);
     }
 
     [Fact]
     public void NestedTaskListsRetainHierarchyAndCompletion() {
-        var result = AdfConverter.FromMarkdown("- [x] outer\n  - [ ] inner\n  - [x] ready\n- [ ] next");
+        var result = AdfCapture.FromMarkdown("- [x] outer\n  - [ ] inner\n  - [x] ready\n- [ ] next");
         Assert.True(result.Value.Validate().IsValid);
         Assert.False(result.Report.HasLoss);
         var list = result.Value.Content.Single();
@@ -144,9 +144,10 @@ public sealed class AdfProjectionIntegrityTests {
         Assert.Equal("DONE", list.Content[0].GetStringAttribute("state"));
         Assert.Equal("taskList", list.Content[1].Type);
         Assert.Equal("DONE", list.Content[1].Content[1].GetStringAttribute("state"));
-        string markdown = AdfConverter.ToMarkdown(result.Value).Value;
+        OfficeIMO.Markdown.MarkdownDocument markdownDocument = AdfCapture.ToMarkdownDocument(result.Value).Value;
+        string markdown = markdownDocument.ToMarkdown();
         Assert.Contains("  - [ ] inner", markdown);
-        var back = AdfConverter.FromMarkdown(markdown).Value;
+        var back = AdfCapture.FromMarkdown(markdownDocument).Value;
         Assert.Equal("taskList", back.Content.Single().Content[1].Type);
     }
 

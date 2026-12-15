@@ -52,23 +52,22 @@ public sealed class AdfDestinationPolicyTests {
 
     [Fact]
     public void GeneratedMarkdownAndHtmlReportDestinationFailuresAndRetainInspectableValues() {
-        var options = new AdfConversionOptions {
-            DestinationValidation = new AdfValidationOptions {
-                Profile = AdfValidationProfile.FullSchema,
-                DestinationPolicy = new AdfDestinationPolicy("Paragraph-only target", new[] { "paragraph", "text" }, Array.Empty<string>())
-            }
+        var validation = new AdfValidationOptions {
+            Profile = AdfValidationProfile.FullSchema,
+            DestinationPolicy = new AdfDestinationPolicy("Paragraph-only target", new[] { "paragraph", "text" }, Array.Empty<string>())
         };
-        var markdown = AdfConverter.FromMarkdown("# Heading\n\n**Visible**", options);
+        var options = new MarkdownAdfExportOptions { DestinationValidation = validation };
+        var markdown = AdfCapture.FromMarkdown("# Heading\n\n**Visible**", options);
         Assert.True(markdown.Report.HasErrors);
         Assert.Contains(markdown.Report.Diagnostics, issue => issue.Code == "ADF_DESTINATION_NODE");
         Assert.Contains(markdown.Report.Diagnostics, issue => issue.Code == "ADF_DESTINATION_MARK");
         Assert.ThrowsAny<OfficeConversionException>(() => markdown.Report.ThrowIfLoss());
         Assert.Equal("heading", markdown.Value.Content[0].Type);
-        var html = AdfConverter.FromHtml("<h1>Heading</h1><p>Visible</p>", null, options);
+        var html = AdfCapture.FromHtml("<h1>Heading</h1><p>Visible</p>", new HtmlAdfExportOptions { DestinationValidation = validation });
         Assert.True(html.Report.HasErrors);
         Assert.Contains(html.Report.Diagnostics, issue => issue.Code == "ADF_DESTINATION_NODE");
-        Assert.Contains("Visible", AdfConverter.ToMarkdown(html.Value).Value);
-        Assert.False(AdfConverter.FromMarkdown("Visible", options).Report.HasErrors);
+        Assert.Contains("Visible", AdfCapture.ToMarkdown(html.Value).Value);
+        Assert.False(AdfCapture.FromMarkdown("Visible", options).Report.HasErrors);
     }
 
     [Fact]

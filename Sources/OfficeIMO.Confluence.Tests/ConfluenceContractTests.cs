@@ -1,3 +1,4 @@
+using OfficeIMO.Markdown;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -90,7 +91,7 @@ public sealed class ConfluenceContractTests {
 
     [Fact]
     public void UpdatePlan_IsDryAndCarriesOptimisticVersion() {
-        ConfluencePageBody body = ConfluenceContentConverter.FromMarkdown("# Ready").Value;
+        ConfluencePageBody body = MarkdownDocument.Parse("# Ready").ToConfluence();
 
         ConfluencePageWritePlan plan = ConfluenceClient.PlanUpdatePage(new ConfluencePageUpdateRequest {
             PageId = "123",
@@ -113,7 +114,7 @@ public sealed class ConfluenceContractTests {
         var request = new ConfluencePageCreateRequest {
             SpaceId = "42",
             Title = "Status",
-            Body = ConfluenceContentConverter.FromMarkdown("Ready").Value,
+            Body = MarkdownDocument.Parse("Ready").ToConfluence(),
         };
 
         await Assert.ThrowsAsync<ConfluenceApiException>(() => client.CreatePageAsync(request));

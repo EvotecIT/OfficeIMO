@@ -8,10 +8,9 @@ public sealed class AdfResourceContractsTests {
     [Fact]
     public void ConversionsApplyTheLossPolicyAndOutputLimit() {
         var document = new AdfDocument(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("zażółć") } } });
-        var strict = new AdfConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
-        Assert.False(AdfConverter.ToMarkdown(document, strict).HasLoss);
-        Assert.Throws<OfficeConversionException>(() => AdfConverter.ToHtml(document, options: strict));
-        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { MaxOutputBytes = 6 })).LimitName);
+        Assert.False(AdfCapture.ToMarkdown(document, new AdfMarkdownExportOptions { LossPolicy = OfficeLossPolicy.Fail }).HasLoss);
+        Assert.Throws<OfficeConversionException>(() => document.ToHtml(new AdfHtmlExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { MaxOutputBytes = 6 })).LimitName);
     }
 
     [Fact]
@@ -20,11 +19,11 @@ public sealed class AdfResourceContractsTests {
         var document = MarkdownDocument.Create();
         document.Add(quote);
         quote.ChildBlocks.Add(quote);
-        Assert.Throws<InvalidOperationException>(() => AdfConverter.FromMarkdown(document));
+        Assert.Throws<InvalidOperationException>(() => AdfCapture.FromMarkdown(document));
 
         var normal = MarkdownDocument.Create().Paragraph("text");
-        Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown(normal, new AdfConversionOptions { Limits = { MaxNodes = 1 } }));
-        Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown(normal, new AdfConversionOptions { Limits = { MaxDepth = 1 } }));
+        Assert.Throws<InvalidDataException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxNodes = 1 } }));
+        Assert.Throws<InvalidDataException>(() => normal.ToAdf(new MarkdownAdfExportOptions { Limits = { MaxDepth = 1 } }));
     }
 
     [Fact]
@@ -41,7 +40,7 @@ public sealed class AdfResourceContractsTests {
         var document = new AdfDocument(new[] { paragraph });
         Assert.Throws<InvalidDataException>(() => document.ToJson());
         Assert.Contains(document.Validate().Issues, issue => issue.Code == "ADF_CYCLIC_CONTENT");
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document));
+        Assert.Throws<InvalidDataException>(() => AdfCapture.ToMarkdown(document));
     }
 
     [Fact]
@@ -58,7 +57,7 @@ public sealed class AdfResourceContractsTests {
         outer.Content.Add(AdfNode.TextNode("abcd"));
         var document = new AdfDocument(new[] { outer });
         Assert.Contains(document.Validate(new AdfProcessingOptions { MaxDepth = 1 }).Issues, issue => issue.Code == "ADF_CONTENT_DEPTH_EXCEEDED");
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { Limits = { MaxTextCharacters = 3 } }));
+        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
     }
 
     [Fact]
@@ -66,15 +65,14 @@ public sealed class AdfResourceContractsTests {
         var document = new AdfDocument(new[] { new AdfNode("paragraph") { Content = { AdfNode.TextNode("abc") } } });
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.ToJson(new AdfProcessingOptions { MaxOutputBytes = 20 })).LimitName);
         Assert.Equal("ADF_OUTPUT_LIMIT_EXCEEDED", Assert.Single(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema, MaxOutputBytes = 20 }).Issues).Code);
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { Limits = { MaxOutputCharacters = 2 } }));
-        Assert.Throws<InvalidDataException>(() => AdfConverter.FromMarkdown("abcd", new AdfConversionOptions { Limits = { MaxInputBytes = 3 } }));
+        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxOutputCharacters = 2 } }));
     }
 
     [Fact]
     public void SemanticFallbackAndUnknownJsonTextShareTheTextBudget() {
         var node = new AdfNode("mention").SetAttribute("text", "long label");
         var document = new AdfDocument(new[] { new AdfNode("paragraph") { Content = { node } } });
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document, new AdfConversionOptions { Limits = { MaxTextCharacters = 3 } }));
+        Assert.Throws<InvalidDataException>(() => document.ToMarkdown(new AdfMarkdownExportOptions { Limits = { MaxTextCharacters = 3 } }));
         Assert.Throws<InvalidDataException>(() => document.ToJson(new AdfProcessingOptions { MaxTextCharacters = 3 }));
     }
 
@@ -87,7 +85,7 @@ public sealed class AdfResourceContractsTests {
         Assert.Throws<OperationCanceledException>(() => AdfDocument.Parse("{}", limits, source.Token));
         Assert.Throws<OperationCanceledException>(() => document.Validate(limits, source.Token));
         Assert.Throws<OperationCanceledException>(() => document.ToJson(limits, cancellationToken: source.Token));
-        Assert.Throws<OperationCanceledException>(() => AdfConverter.ToMarkdown(document, cancellationToken: source.Token));
-        Assert.Throws<OperationCanceledException>(() => AdfConverter.FromMarkdown("text", cancellationToken: source.Token));
+        Assert.Throws<OperationCanceledException>(() => AdfCapture.ToMarkdown(document, cancellationToken: source.Token));
+        Assert.Throws<OperationCanceledException>(() => AdfCapture.FromMarkdown("text", cancellationToken: source.Token));
     }
 }

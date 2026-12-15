@@ -47,7 +47,7 @@ public sealed class ConfluencePageBodies {
 }
 
 /// <summary>A Confluence Cloud page.</summary>
-public sealed class ConfluencePage {
+public sealed partial class ConfluencePage {
     /// <summary>Gets or sets the Confluence page identifier.</summary>
     [JsonPropertyName("id")]
     public string Id { get; set; } = string.Empty;
