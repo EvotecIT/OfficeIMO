@@ -118,7 +118,7 @@ its error from the `Read` that reaches it, after the rows before it. Set
 before the first row instead, where a part-way failure cannot be discarded. Smaller worksheets,
 worksheets without a dimension, XLSB and XLS always validate first.
 
-XML Spreadsheet import also limits defined names (10,000 by default). Set `ExcelSpreadsheetXmlOptions.MaxNames` for a larger trusted workbook.
+XML Spreadsheet 2003 loads also limit defined names (10,000 by default). Set `ExcelLoadOptions.MaxDefinedNames` for a larger trusted workbook.
 
 ## Large exports
 
@@ -632,30 +632,30 @@ The importer bounds source bytes, cells, records, and text. Truncated or inconsi
 
 ### XML Spreadsheet 2003 data interchange
 
-Use the explicit XML APIs for standalone XML Spreadsheet 2003 files. They share
-the normal editable workbook model; `Load` and `Save` retain their existing
-XLSX/XLSM, XLS and XLSB routes.
+`Load` and `LoadAsync` recognize a standalone XML Spreadsheet 2003 file by its
+`Workbook` root and read it into the normal editable workbook model;
+`SourceFormat` is `ExcelFileFormat.SpreadsheetMl2003`. `Save` writes the format
+for a `.xml` path, and for a stream or `ToBytes` when `ExcelSaveOptions.Format`
+is `ExcelFileFormat.SpreadsheetMl2003`.
 
 ```csharp
 using OfficeIMO.Excel;
 
-var imported = ExcelDocument.ImportSpreadsheetXml("archive.xml");
-using var workbook = imported.Value;
-foreach (var diagnostic in imported.Report.Diagnostics)
-    Console.WriteLine(diagnostic.Message);
-imported.Report.ThrowIfLoss(); // Optional strict admission, before editing or saving.
+using var workbook = ExcelDocument.Load("archive.xml", new ExcelLoadOptions {
+    OnReport = report => {
+        foreach (var diagnostic in report.Diagnostics) Console.WriteLine(diagnostic.Message);
+    }
+});
 workbook.Save("editable.xlsx");
 
-var exported = workbook.ExportSpreadsheetXml();
-exported.Report.ThrowIfLoss(); // Review omissions before publishing the XML bytes.
-File.WriteAllBytes("exchange.xml", exported.Value);
+// Writing XML refuses content the format can't hold unless the loss is accepted.
+OfficeConversionReport exported = workbook.Save("exchange.xml",
+    new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 ```
 
-Import accepts paths, bytes and caller-owned streams. Stream import starts at
-the current position, advances it and leaves the stream open. Export returns
-UTF-8 XML bytes, supports read-only workbooks and retains the workbook's file
-association. The result's workbook is caller-owned, including when strict
-admission rejects its report.
+A stream load leaves the stream open, and the workbook stays detached from it. A workbook loaded from a
+path saves back to it as XML. `SaveOnDispose` and password protection are not
+available for XML.
 
 The workbook profile carries multiple worksheets, sparse coordinates, typed cells,
 ordinary formulas with cached values, date serials and number formats. It maps
@@ -668,7 +668,7 @@ name, size and colour. The shared syntax owner converts ordinary R1C1 formulas
 to A1 on import and back on export without calculating them. Dates use the
 workbook's 1900 or 1904 epoch.
 
-Review the operation's diagnostics before accepting conversion. Charts, pivots,
+Review the load and save reports before accepting conversion. Charts, pivots,
 modern Excel tables, conditional formatting and other unimplemented metadata
 are reported as omissions. Theme colours are resolved to RGB; theme identity
 is reported as lost. Native Excel can quantize XML font colours to its legacy
@@ -678,7 +678,7 @@ pixel-fidelity or complete XML Spreadsheet feature claim.
 Column dimensions in XML are points; Open XML stores font-dependent character
 widths. Installed default-font metrics drive the conversion. If that font is
 unavailable, the report identifies the seven-pixel approximation. Set
-`ExcelSpreadsheetXmlOptions.DefaultFontMaximumDigitWidth` when the target
+`DefaultFontMaximumDigitWidth` on `ExcelLoadOptions` or `ExcelSaveOptions` when the target
 font's measured maximum digit width at 96 DPI is known. The native fixture
 cohort uses its observed eight-pixel width; that observation is not a universal
 font default.
@@ -686,8 +686,10 @@ font default.
 Native XML Spreadsheet coordinates are limited to 65,536 rows and 256 columns.
 An invalid or overlapping merge is rejected before returning a workbook.
 Export rejects covered merged-cell data that the target format would discard.
-`ExcelSpreadsheetXmlOptions` bounds bytes, stored cells, worksheets, styles,
-XML elements and depth, and accepts cancellation. DTDs and external XML entity
+`ExcelLoadOptions` bounds the bytes (`MaxLegacyInputBytes`), stored cells,
+worksheets, styles, defined names, XML elements and depth; `ExcelSaveOptions`
+bounds the written XML and the workbook snapshot it comes from. Both honour
+cancellation. DTDs and external XML entity
 resolution are disabled. The [fixture corpus](../Sources/OfficeIMO.TestAssets/Documents/SpreadsheetXmlCorpus/README.md)
 distinguishes native producer, native consumer and managed round-trip evidence.
 

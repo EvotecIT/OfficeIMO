@@ -25,7 +25,7 @@ public partial class Excel {
             }
 
             using ExcelDocument workbook = Path.GetExtension(path) == ".xml"
-                ? ExcelDocument.ImportSpreadsheetXml(path, new ExcelSpreadsheetXmlOptions {
+                ? SpreadsheetXmlRoute.Import(path, new ExcelLoadOptions {
                     DefaultFontMaximumDigitWidth = OfficeLength.Pixels(8)
                 }).Value
                 : ExcelDocument.Load(path);

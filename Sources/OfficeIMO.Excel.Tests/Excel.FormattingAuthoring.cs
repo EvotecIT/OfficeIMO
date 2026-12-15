@@ -120,7 +120,7 @@ public sealed class ExcelFormattingAuthoringTests {
         Assert.Equal("FFABCDEF", visual[0].FontColorArgb);
         Assert.Equal("80123456", visual[1].FontColorArgb);
         Assert.Equal("Aptos", visual[0].FontName);
-        using var xmlCopy = ExcelDocument.ImportSpreadsheetXml(reopened.ExportSpreadsheetXml().Value).Value;
+        using var xmlCopy = SpreadsheetXmlRoute.Import(SpreadsheetXmlRoute.Export(reopened).Value).Value;
         ExcelRichTextRun[] xmlRuns = xmlCopy.Sheets[0].Cell(5, 1).GetRichText().ToArray();
         Assert.Equal(OfficeColor.Parse("#ABCDEF"), xmlRuns[0].Color);
         Assert.Equal("Aptos", xmlRuns[0].FontFamily);

@@ -1572,3 +1572,61 @@ OfficeIMO.Excel.ExcelSheet.ApplyNamedStyle(string! name, string! range, int maxC
 OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maxTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
 OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maxRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelMergedRangeInfo!>!
 OfficeIMO.Excel.ExcelSheet.SetInCellImage(int row, int column, byte[]! imageBytes, string! contentType = "image/png", string? altText = null, long maxImageBytes = 32000000) -> OfficeIMO.Excel.ExcelInCellImage!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.ExportSpreadsheetXml(OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<byte[]!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.CancellationToken.get -> System.Threading.CancellationToken
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.CancellationToken.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.DefaultFontMaximumDigitWidth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.ExcelSpreadsheetXmlOptions() -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxCells.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxCells.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxInputBytes.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxNames.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxNames.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxOutputBytes.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxStyles.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxStyles.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxWorksheets.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxWorksheets.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxXmlDepth.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxXmlDepth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxXmlElements.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptions.MaxXmlElements.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent
+*REMOVED*OfficeIMO.Excel.ExcelSpreadsheetXmlReport
+*REMOVED*override OfficeIMO.Excel.ExcelSpreadsheetXmlReport.HasLoss.get -> bool
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(System.IO.Stream! input, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(byte[]! input, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
+*REMOVED*static OfficeIMO.Excel.ExcelDocument.ImportSpreadsheetXml(string! filePath, OfficeIMO.Excel.ExcelSpreadsheetXmlOptions? options = null) -> OfficeIMO.OfficeConversionResult<OfficeIMO.Excel.ExcelDocument!, OfficeIMO.Excel.ExcelSpreadsheetXmlReport!>!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.CancellationToken(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, System.Threading.CancellationToken value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxCells(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxInputBytes(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxNames(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxOutputBytes(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxStyles(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxWorksheets(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelSpreadsheetXmlOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelSpreadsheetXmlOptions! excelSpreadsheetXmlOptions, int value) -> OfficeIMO.Excel.ExcelSpreadsheetXmlOptions!
+OfficeIMO.Excel.ExcelFileFormat.SpreadsheetMl2003 = 3 -> OfficeIMO.Excel.ExcelFileFormat
+OfficeIMO.Excel.ExcelLoadOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelLoadOptions.DefaultFontMaximumDigitWidth.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.MaxDefinedNames.get -> int
+OfficeIMO.Excel.ExcelLoadOptions.MaxDefinedNames.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.MaxStyles.get -> int
+OfficeIMO.Excel.ExcelLoadOptions.MaxStyles.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.MaxXmlDepth.get -> int
+OfficeIMO.Excel.ExcelLoadOptions.MaxXmlDepth.set -> void
+OfficeIMO.Excel.ExcelLoadOptions.MaxXmlElements.get -> int
+OfficeIMO.Excel.ExcelLoadOptions.MaxXmlElements.set -> void
+OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelSaveOptions.DefaultFontMaximumDigitWidth.set -> void
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxDefinedNames(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxStyles(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
+static OfficeIMO.Excel.ExcelSaveOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelSaveOptions!

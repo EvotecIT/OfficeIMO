@@ -16,10 +16,10 @@ public sealed partial class ExcelLoadOptions {
     /// <summary>For XLSB sources, controls the aggregate BIFF12 record limit across one workbook import. The default is 8,000,000.</summary>
     public int MaxRecordCount { get => XlsbImportOptions.MaxRecordCount; set => XlsbImportOptions.MaxRecordCount = value; }
 
-    /// <summary>For XLSB sources, controls the maximum number of worksheets accepted from one workbook.</summary>
+    /// <summary>For XLSB and XML Spreadsheet 2003 sources, controls the maximum number of worksheets accepted from one workbook.</summary>
     public int MaxWorksheets { get => XlsbImportOptions.MaxWorksheets; set => XlsbImportOptions.MaxWorksheets = value; }
 
-    /// <summary>For XLSB sources, controls the maximum number of populated cells projected from one workbook.</summary>
+    /// <summary>For XLSB and XML Spreadsheet 2003 sources, controls the maximum number of populated cells projected from one workbook.</summary>
     public int MaxCells { get => XlsbImportOptions.MaxCells; set => XlsbImportOptions.MaxCells = value; }
 
     /// <summary>For XLSB sources, controls the maximum logical rows emitted across one workbook data-reader operation.</summary>

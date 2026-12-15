@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel.Tests {
                 "<Workbook xmlns='urn:schemas-microsoft-com:office:spreadsheet' xmlns:ss='urn:schemas-microsoft-com:office:spreadsheet'>"
                 + "<Worksheet ss:Name='Data'><Table><Row><Cell><Data ss:Type='Number'>-0</Data></Cell></Row></Table></Worksheet></Workbook>");
 
-            using ExcelDocument document = ExcelDocument.ImportSpreadsheetXml(input).Value;
+            using ExcelDocument document = SpreadsheetXmlRoute.Import(input).Value;
             AssertSameDouble(-0.0D, document.Sheets[0].Cell(1, 1).GetValue<double>());
         }
 #endif
