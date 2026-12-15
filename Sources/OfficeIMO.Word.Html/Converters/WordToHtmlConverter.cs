@@ -214,7 +214,15 @@ namespace OfficeIMO.Word.Html {
             AppendHeadMetadata(document, htmlDoc, head, options, cancellationToken);
 
             var bodyStyles = new List<string>();
-            if (!string.IsNullOrEmpty(options.FontFamily)) bodyStyles.Add($"font-family:{options.FontFamily}");
+            if (!string.IsNullOrEmpty(options.FontFamily)) bodyStyles.Add($"font-family:{FontFamilyCss(options.FontFamily!)}");
+            // A font that most runs repeat directly goes on body once; runs then name only a font that differs.
+            // A fragment is written without body, so there every run keeps its own font.
+            bool bodyCarriesFont = options.DocumentOutput.Shell == OfficeHtmlShell.Document;
+            string? dominantRunFont = bodyCarriesFont && options.IncludeFontStyles && string.IsNullOrEmpty(options.FontFamily)
+                ? FindDominantRunFont(document)
+                : null;
+            string? normalStyleFont = dominantRunFont == null ? null : ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal"));
+            if (dominantRunFont != null) bodyStyles.Add($"font-family:{FontFamilyCss(dominantRunFont)}");
             // The page colour (w:background) fills the canvas behind the drawn pages, as Word shows it.
             if (options.IncludeSectionMetadata && document.Settings.BackgroundColor is { } pageColor) bodyStyles.Add("background-color:#" + pageColor.ToRgbHex().ToLowerInvariant());
             if (bodyStyles.Count > 0) {
@@ -228,6 +236,71 @@ namespace OfficeIMO.Word.Html {
 
             // The section being written, whose text column sizes its tables.
             WordSection? currentSection = null;
+            // Runs with no font of their own still follow Normal when body now carries another font.
+            string? undirectedRunFont = dominantRunFont != null &&
+                normalStyleFont != null &&
+                !string.Equals(normalStyleFont, dominantRunFont, StringComparison.OrdinalIgnoreCase)
+                ? normalStyleFont
+                : null;
+            var ownStyleFonts = new Dictionary<(string StyleId, string Type), string?>();
+
+            string? OwnStyleFont(string? styleId, string type) {
+                if (string.IsNullOrEmpty(styleId)) return null;
+                if (!ownStyleFonts.TryGetValue((styleId!, type), out string? font)) {
+                    font = ResolveOwnStyleFont(document, styleId, type);
+                    ownStyleFonts[(styleId!, type)] = font;
+                }
+                return font;
+            }
+
+            // The font a run's span names, or null when the run renders in the font it inherits from body.
+            // A style font counts as inherited only where its class is written; otherwise the run names it.
+            string? RunFontCss(IElement parent, WordParagraph para, WordParagraph run, bool wrappedInCode, bool characterClassEmitted) {
+                string? direct = run.FontFamily;
+                string? bodyFont = !bodyCarriesFont ? null
+                    : string.IsNullOrEmpty(options.FontFamily) ? dominantRunFont : options.FontFamily;
+                if (bodyFont == null) return direct ?? (string.IsNullOrEmpty(options.FontFamily) ? null : options.FontFamily);
+
+                string? paragraphFont = OwnStyleFont(para.StyleId, "paragraph");
+                string? paragraphClass = paragraphFont != null && options.IncludeParagraphClasses
+                    ? GetSafeStyleClassName(para.StyleId)
+                    : null;
+                bool paragraphClassEmitted = false;
+                bool inheritsBody = !wrappedInCode;
+                for (IElement? ancestor = parent; inheritsBody && ancestor != null; ancestor = ancestor.ParentElement) {
+                    switch (ancestor.LocalName) {
+                        case "h1": case "h2": case "h3": case "h4": case "h5": case "h6":
+                        case "pre": case "code": case "nav":
+                            inheritsBody = false;
+                            break;
+                    }
+                    // List items and definition terms carry no paragraph class.
+                    if (paragraphClass != null && !paragraphClassEmitted && ancestor.ClassList.Contains(paragraphClass)) {
+                        paragraphClassEmitted = true;
+                    }
+                }
+                // A paragraph class that names a font supplies it to runs without one, even when it matches body.
+                if (inheritsBody && paragraphClassEmitted &&
+                    (direct == null || !string.Equals(paragraphFont, direct, StringComparison.OrdinalIgnoreCase))) {
+                    inheritsBody = false;
+                }
+                string? characterFont = OwnStyleFont(run.CharacterStyleId, "character");
+                bool characterClassSuppliesFont = characterClassEmitted && characterFont != null;
+                if (inheritsBody && characterClassSuppliesFont) {
+                    inheritsBody = false;
+                }
+
+                if (direct == null) {
+                    // The export-wide font is forced on every run whose context names another font.
+                    if (!string.IsNullOrEmpty(options.FontFamily)) return inheritsBody ? null : options.FontFamily;
+                    if (!inheritsBody) return null;
+                    // A style font whose class is not written goes on the run, unless body already carries it.
+                    string? styleFont = (characterClassSuppliesFont ? null : characterFont) ?? (paragraphClassEmitted ? null : paragraphFont);
+                    if (styleFont == null) return undirectedRunFont;
+                    return string.Equals(styleFont, bodyFont, StringComparison.OrdinalIgnoreCase) ? null : styleFont;
+                }
+                return inheritsBody && string.Equals(direct, bodyFont, StringComparison.OrdinalIgnoreCase) ? null : direct;
+            }
 
             Stack<IElement> listStack = new Stack<IElement>();
             Stack<IElement> itemStack = new Stack<IElement>();
@@ -493,6 +566,13 @@ namespace OfficeIMO.Word.Html {
                         appendedBreak = true;
                     }
                     if (TryCreateRubyNode(htmlDoc, run, options, out var rubyNode)) {
+                        // Ruby text without a font of its own follows the run's font, as other runs do.
+                        if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode: false, characterClassEmitted: false) is { } rubyFont) {
+                            var rubySpan = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(htmlDoc, rubySpan, "style", $"font-family:{FontFamilyCss(rubyFont)}", "RubyRunFormatting:font");
+                            rubySpan.AppendChild(rubyNode);
+                            rubyNode = rubySpan;
+                        }
                         target.Add(rubyNode);
                         return true;
                     }
@@ -575,6 +655,7 @@ namespace OfficeIMO.Word.Html {
                             options,
                             documentLanguage,
                             runStyles,
+                            options.IncludeFontStyles ? RunFontCss(parent, para, sourceRun, wrappedInCode: false, characterClassEmitted: options.IncludeRunClasses) : null,
                             includeHyperlink: hyperlinkNode == null));
                     }
 
@@ -715,8 +796,9 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     INode node = CreateRunTextNode(run);
-                    if (IsInlineCodeRun(run, documentFontFamily)
-                        && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal)) {
+                    bool wrappedInCode = IsInlineCodeRun(run, documentFontFamily)
+                        && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal);
+                    if (wrappedInCode) {
                         var inlineCode = CreateOutputElement(htmlDoc, "code");
                         inlineCode.AppendChild(node);
                         node = inlineCode;
@@ -782,43 +864,24 @@ namespace OfficeIMO.Word.Html {
                         options.IncludeRunHighlightStyles,
                         out bool handledHtmlStyle);
 
-                    if (options.IncludeFontStyles) {
-                        var font = run.FontFamily ?? options.FontFamily;
-                        if (!string.IsNullOrEmpty(font)) {
-                            var span = CreateOutputElement(htmlDoc, "span");
-                            SetOutputAttribute(
-                                htmlDoc,
-                                span,
-                                "style",
-                                $"font-family:{FontFamilyCss(font!)}",
-                                "RunFontStyle");
-                            span.AppendChild(node);
-                            node = span;
-                        }
+                    // One span carries the run's font, size, capitalisation and colours; its class and language join it.
+                    var runCss = new List<(string Css, string Source)>();
+                    if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode, characterClassEmitted: options.IncludeRunClasses && !handledHtmlStyle) is { } runFont) {
+                        runCss.Add(($"font-family:{FontFamilyCss(runFont)}", "RunFontStyle"));
                     }
 
                     if (run.FontSize != null) {
-                        var span = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(span, "style", $"font-size:{run.FontSize.Value.ToString("pt")}", "RunFormatting:font-size");
-                        span.AppendChild(node);
-                        node = span;
+                        runCss.Add(($"font-size:{run.FontSize.Value.ToString("pt")}", "RunFormatting:font-size"));
                     }
 
                     // Caps / SmallCaps. Direct explicit-off values must reset inherited style CSS.
-                    var capitalizationStyles = new List<string>();
                     if (run.CapsStyle == WordCapsStyle.SmallCaps) {
-                        capitalizationStyles.Add("font-variant:small-caps");
+                        runCss.Add(("font-variant:small-caps", "RunFormatting:caps"));
                     } else if (run.CapsStyle == WordCapsStyle.Caps) {
-                        capitalizationStyles.Add("text-transform:uppercase");
+                        runCss.Add(("text-transform:uppercase", "RunFormatting:caps"));
                     }
-                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) capitalizationStyles.Add("font-variant:normal");
-                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) capitalizationStyles.Add("text-transform:none");
-                    if (capitalizationStyles.Count > 0) {
-                        var span = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(span, "style", string.Join(";", capitalizationStyles), "RunFormatting:caps");
-                        span.AppendChild(node);
-                        node = span;
-                    }
+                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) runCss.Add(("font-variant:normal", "RunFormatting:caps"));
+                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) runCss.Add(("text-transform:none", "RunFormatting:caps"));
 
                     List<string> effectStyles = GetTextEffectStyles(htmlDoc, run, options);
                     if (effectStyles.Count > 0) {
@@ -829,7 +892,7 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     if (options.IncludeRunColorStyles || options.IncludeRunHighlightStyles) {
-                        var inlineStyles = new List<string>();
+                        var inlineStyles = runCss;
                         if (options.IncludeRunColorStyles) {
                             // A theme colour follows the document theme; the stored RGB is only its cached fallback.
                             var colorHex = WordConverterNodes.ResolveColorHex(run.ScopedRunPropertiesNode().WChild("color"), run._document);
@@ -837,7 +900,7 @@ namespace OfficeIMO.Word.Html {
                                 !string.Equals(colorHex, "auto", StringComparison.OrdinalIgnoreCase)) {
                                 string? normalized = NormalizeSixDigitHexColor(colorHex);
                                 if (normalized != null) {
-                                    inlineStyles.Add($"color:#{normalized}");
+                                    inlineStyles.Add(($"color:#{normalized}", "RunFormatting:color-highlight"));
                                 }
                             }
                         }
@@ -848,23 +911,18 @@ namespace OfficeIMO.Word.Html {
                                 WordConverterNodes.ResolveRunHighlightToken(run));
                             if (!string.IsNullOrEmpty(highlightCss) &&
                                 (!isHtmlMarkedText || normalizedRunBackground != null)) {
-                                inlineStyles.Add($"background-color:{highlightCss}");
+                                inlineStyles.Add(($"background-color:{highlightCss}", "RunFormatting:color-highlight"));
                             } else if (normalizedRunBackground != null) {
-                                inlineStyles.Add($"background-color:#{normalizedRunBackground}");
+                                inlineStyles.Add(($"background-color:#{normalizedRunBackground}", "RunFormatting:color-highlight"));
                             }
-                        }
-                        if (inlineStyles.Count > 0) {
-                            var span = CreateOutputElement(htmlDoc, "span");
-                            SetOutputAttribute(span, "style", string.Join(";", inlineStyles), "RunFormatting:color-highlight");
-                            span.AppendChild(node);
-                            node = span;
                         }
                     }
 
+                    IElement? runSpan = CreateRunStyleSpan(htmlDoc, node, runCss);
+                    if (runSpan != null) node = runSpan;
+
                     if (options.IncludeRunClasses && !string.IsNullOrEmpty(run.CharacterStyleId) && !handledHtmlStyle) {
-                        var spanClass = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(spanClass, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
-                        spanClass.AppendChild(ApplyStyleDefinitionTextDecorations(
+                        INode decorated = ApplyStyleDefinitionTextDecorations(
                             document,
                             htmlDoc,
                             run.CharacterStyleId,
@@ -873,17 +931,28 @@ namespace OfficeIMO.Word.Html {
                             suppressUnderline: run.RunPropertiesNode().WChild("u").WVal() == "none",
                             suppressStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("strike")),
                             suppressDoubleStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("dstrike")),
-                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null));
-                        node = spanClass;
+                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
+                        if (runSpan != null && ReferenceEquals(decorated, runSpan)) {
+                            SetOutputAttribute(runSpan, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
+                        } else {
+                            runSpan = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(runSpan, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
+                            runSpan.AppendChild(decorated);
+                            node = runSpan;
+                        }
                         runStyles.Add(run.CharacterStyleId!);
                     }
 
                     var runLanguage = NormalizeRunLanguage(run.Language, documentLanguage);
                     if (!string.IsNullOrEmpty(runLanguage)) {
-                        var spanLanguage = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(spanLanguage, "lang", runLanguage!, "RunFormatting:language");
-                        spanLanguage.AppendChild(node);
-                        node = spanLanguage;
+                        if (runSpan != null && ReferenceEquals(node, runSpan)) {
+                            SetOutputAttribute(runSpan, "lang", runLanguage!, "RunFormatting:language");
+                        } else {
+                            var spanLanguage = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(spanLanguage, "lang", runLanguage!, "RunFormatting:language");
+                            spanLanguage.AppendChild(node);
+                            node = spanLanguage;
+                        }
                     }
 
                     if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId)) {
@@ -915,6 +984,7 @@ namespace OfficeIMO.Word.Html {
                     cancellationToken.ThrowIfCancellationRequested();
                     parent.AppendChild(node);
                 }
+                MergeAdjacentInlineElements(parent);
             }
 
             var tableOfContentsLinks = new List<(IElement Anchor, OfficeXmlNode Heading)>();
@@ -1121,7 +1191,7 @@ namespace OfficeIMO.Word.Html {
                     WordRunFormatting.ResolveRunShadingFillColorHex(para) != null)) {
                     return false;
                 }
-                if (options.IncludeFontStyles && !string.IsNullOrEmpty(options.FontFamily)) {
+                if (options.IncludeFontStyles && (!string.IsNullOrEmpty(options.FontFamily) || undirectedRunFont != null)) {
                     return false;
                 }
                 // Nor does it imply no text effects: styles and docDefaults can set an outline or shadow.
