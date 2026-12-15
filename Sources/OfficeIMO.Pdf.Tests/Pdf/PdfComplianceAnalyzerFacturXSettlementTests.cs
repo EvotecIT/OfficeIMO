@@ -11,17 +11,17 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeInvoiceCurrencyCode: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeInvoiceCurrencyCode: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingTaxOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeApplicableTradeTax: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeApplicableTradeTax: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingTaxTotalsOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeTaxTotals: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeTaxTotals: false), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement missingCurrency = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, missingCurrencyOptions),
@@ -48,17 +48,17 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeInvoiceCurrencyCode: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeInvoiceCurrencyCode: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingAmountCurrencyOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: null), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: null), "application/xml", PdfAssociatedFileRelationship.Data));
         var mismatchedAmountCurrencyOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: "USD"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: "USD"), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement missingInvoiceCurrency = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, missingInvoiceCurrencyOptions),
@@ -85,17 +85,17 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(invoiceCurrencyCodeValue: "EURO", amountCurrencyId: "EURO"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(invoiceCurrencyCodeValue: "EURO", amountCurrencyId: "EURO"), "application/xml", PdfAssociatedFileRelationship.Data));
         var invalidAmountCurrencyOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: "ZZZ"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(amountCurrencyId: "ZZZ"), "application/xml", PdfAssociatedFileRelationship.Data));
         var yenCurrencyOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(invoiceCurrencyCodeValue: "JPY", amountCurrencyId: "JPY"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(invoiceCurrencyCodeValue: "JPY", amountCurrencyId: "JPY"), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement invalidInvoiceCurrency = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, invalidInvoiceCurrencyOptions),
@@ -122,27 +122,27 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentMeans: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentMeans: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingPaymentTypeOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentMeansTypeCode: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includePaymentMeansTypeCode: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingAccountOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeCreditorAccountId: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeCreditorAccountId: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var cashWithoutAccountOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "10", includeCreditorAccount: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "10", includeCreditorAccount: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var transferAccountOnDifferentPaymentMeansOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXmlWithTransferPaymentMeansMissingOwnAccount(), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXmlWithTransferPaymentMeansMissingOwnAccount(), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement missingPaymentMeans = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, missingPaymentMeansOptions),
@@ -178,22 +178,22 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "999"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "999"), "application/xml", PdfAssociatedFileRelationship.Data));
         var creditTransferOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "30"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "30"), "application/xml", PdfAssociatedFileRelationship.Data));
         var mutuallyDefinedOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "ZZZ"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "ZZZ"), "application/xml", PdfAssociatedFileRelationship.Data));
         var secondPaymentMeansMissingTypeOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXmlWithSecondPaymentMeansMissingTypeCode(), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXmlWithSecondPaymentMeansMissingTypeCode(), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement invalidTypeCode = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, invalidTypeCodeOptions),
@@ -232,22 +232,22 @@ public partial class PdfComplianceAnalyzerTests {
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(creditorAccountIban: identifier), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(creditorAccountIban: identifier), "application/xml", PdfAssociatedFileRelationship.Data));
         var proprietaryAccountOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(useCreditorProprietaryAccountId: true, creditorProprietaryAccountId: "ACCOUNT-001"), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(useCreditorProprietaryAccountId: true, creditorProprietaryAccountId: "ACCOUNT-001"), "application/xml", PdfAssociatedFileRelationship.Data));
         var missingAccountOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(includeCreditorAccountId: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(includeCreditorAccountId: false), "application/xml", PdfAssociatedFileRelationship.Data));
         var cashWithoutAccountOptions = new PdfCreateOptions()
             .PdfAIdentification(3, "B")
             .SrgbOutputIntent()
             .ElectronicInvoiceMetadata(PdfElectronicInvoiceMetadata.FacturX("EN 16931"))
-            .AddEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "10", includeCreditorAccount: false), "application/xml", PdfAssociatedFileRelationship.Data);
+            .AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", CreateCiiXml(paymentMeansTypeCodeValue: "10", includeCreditorAccount: false), "application/xml", PdfAssociatedFileRelationship.Data));
 
         PdfComplianceRequirement invalidIban = AssertRequirement(
             PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, invalidIbanOptions),

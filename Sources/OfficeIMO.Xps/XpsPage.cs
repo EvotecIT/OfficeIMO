@@ -108,7 +108,18 @@ public sealed partial class XpsPage {
         }
     }
     /// <summary>Converts the page to self-contained SVG, with explicit diagnostics for unsupported features.</summary>
-    public XpsSvgResult ToSvg(bool allowPartial = false, CancellationToken cancellationToken = default) => new XpsSvgConverter(this, cancellationToken).Convert(allowPartial);
+    /// <param name="options">
+    /// Null fails on any unsupported feature. Options with <see cref="OfficeLossPolicy.Report"/> return a partial
+    /// SVG and list what was left out in <see cref="XpsSvgResult.Diagnostics"/>; <see cref="OfficeLossPolicy.Fail"/> fails.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the conversion.</param>
+    public XpsSvgResult ToSvg(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            XpsSvgResult result = new XpsSvgConverter(this, cancellationToken).Convert(options is { LossPolicy: OfficeLossPolicy.Report });
+            report = new OfficeConversionReport(PartName, "SVG", null, 1, TimeSpan.Zero, result.Diagnostics.Select(message =>
+                new OfficeDiagnostic("XpsSvgLoss", OfficeDiagnosticSeverity.Warning, message, PartName, "XPS", OfficeConversionLossKind.Omission)));
+            return result;
+        });
     /// <summary>Converts through the shared SVG reader. Any SVG import loss fails rather than silently disappearing.</summary>
     public OfficeDrawing ToDrawing(CancellationToken cancellationToken = default) {
         return ImportDrawing(new XpsSvgConverter(this, cancellationToken, nativeDrawing: true).Convert(false), cancellationToken);

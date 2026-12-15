@@ -84,7 +84,7 @@ public sealed class PdfInvoiceContainerTests {
         PdfInvoiceDocument snapshot = Snapshot();
         PdfCreateOptions options = Options().PdfA(archival);
         if (archival == PdfComplianceProfile.PdfA4F) {
-            options.AddEmbeddedFile("evidence.txt", new byte[] { 65 }, "text/plain", PdfAssociatedFileRelationship.Data)
+            options.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", new byte[] { 65 }, "text/plain", PdfAssociatedFileRelationship.Data))
                 .SetEmbeddedFileModificationDate("evidence.txt", DateTimeOffset.UtcNow);
         }
 

@@ -93,7 +93,7 @@ public sealed class XpsAccessibilityTests {
             var extra = new XElement(first); extra.Attribute("Name")!.Remove(); xml.Add(extra);
         }
         page.ReplaceMarkup(xml); doc.AddPage(100, 80);
-        var model = doc.ToOfficeDocumentModel(includeSvgPreviewAssets: true);
+        var model = doc.ToOfficeDocumentModel(new XpsDocumentModelOptions { IncludeSvgPreviewAssets = true });
         Assert.Equal(2, model.Assets.Count(asset => asset.Kind == "page-preview"));
         Assert.Equal(513, model.Assets.Count(asset => asset.Kind == "graphic-description"));
     }

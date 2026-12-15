@@ -797,7 +797,7 @@ public class PdfDocumentCanvasTests {
                 PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)) },
                 CompressContentStreams = false
             })
-            .Canvas(canvas => canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), rotationAngle: 90D))
+            .Canvas(canvas => canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), rotation: 90D))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(bytes);
@@ -1034,7 +1034,7 @@ public class PdfDocumentCanvasTests {
                 PageSetup = { Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(160)) },
                 CompressContentStreams = false
             })
-            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), rotationAngle: 90D))
+            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), rotation: 90D))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(bytes);
@@ -1121,7 +1121,7 @@ public class PdfDocumentCanvasTests {
                     PaddingX = global::OfficeIMO.OfficeLength.Points(0D),
                     PaddingY = global::OfficeIMO.OfficeLength.Points(0D)
                 },
-                rotationAngle: 0D,
+                rotation: 0D,
                 diagnosticHandler: item => diagnostic = item));
 
         Assert.Null(diagnostic);
@@ -1351,7 +1351,7 @@ public class PdfDocumentCanvasTests {
                         [(0, 0)] = new PdfCellPadding { Left = global::OfficeIMO.OfficeLength.Points(2D), Right = global::OfficeIMO.OfficeLength.Points(2D), Top = global::OfficeIMO.OfficeLength.Points(2D), Bottom = global::OfficeIMO.OfficeLength.Points(2D) }
                     }
                 },
-                rotationAngle: 0D,
+                rotation: 0D,
                 diagnosticHandler: diagnostics.Add));
 
         Assert.Empty(diagnostics);
@@ -1377,7 +1377,7 @@ public class PdfDocumentCanvasTests {
             .Canvas(canvas => canvas.Table(new[] {
                 new[] { "Name", "Score" },
                 new[] { "OfficeIMO", "99" }
-            }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(60), PdfTableStyles.Light(), rotationAngle: 90D))
+            }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(60), PdfTableStyles.Light(), rotation: 90D))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -1439,7 +1439,7 @@ public class PdfDocumentCanvasTests {
                 RowMinHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(86D) },
                 CellPaddingX = global::OfficeIMO.OfficeLength.Points(6D),
                 CellPaddingY = global::OfficeIMO.OfficeLength.Points(6D)
-            }, rotationAngle: 90D))
+            }, rotation: 90D))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);
@@ -1721,7 +1721,7 @@ public class PdfDocumentCanvasTests {
                 BorderColor = global::OfficeIMO.OfficeColor.FromRgb(75, 85, 99),
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(1D),
                 FontSize = global::OfficeIMO.OfficeLength.Points(10D)
-            }, rotationAngle: 90D))
+            }, rotation: 90D))
             .ToBytes();
 
         string content = Encoding.ASCII.GetString(bytes);
@@ -1752,19 +1752,19 @@ public class PdfDocumentCanvasTests {
         var shape = OfficeShape.Rectangle(10, 10);
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null })
-                .Canvas(canvas => canvas.TextBox("Bad", global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotationAngle: double.NegativeInfinity)));
+                .Canvas(canvas => canvas.TextBox("Bad", global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotation: double.NegativeInfinity)));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null })
-                .Canvas(canvas => canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), rotationAngle: double.NaN)));
+                .Canvas(canvas => canvas.Shape(shape, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), rotation: double.NaN)));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null })
-                .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotationAngle: double.PositiveInfinity)));
+                .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotation: double.PositiveInfinity)));
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
             PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null })
-                .Canvas(canvas => canvas.Table(new[] { new[] { "Bad" } }, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotationAngle: double.NaN)));
+                .Canvas(canvas => canvas.Table(new[] { new[] { "Bad" } }, global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(10), global::OfficeIMO.OfficeLength.Points(10), rotation: double.NaN)));
     }
 
     [Fact]
@@ -1783,7 +1783,7 @@ public class PdfDocumentCanvasTests {
         byte[] rotatedBytes = PdfDocument.Create(options)
             .Canvas(canvas => canvas.TextBox(new[] {
                 PdfTextRun.Link("Linked", uri)
-            }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(42), style, rotationAngle: 90D))
+            }, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(42), style, rotation: 90D))
             .ToBytes();
 
         PdfLinkAnnotation flatLink = Assert.Single(PdfInspector.Inspect(flatBytes).LinkAnnotations);
@@ -1806,7 +1806,7 @@ public class PdfDocumentCanvasTests {
             .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), linkUri: uri))
             .ToBytes();
         byte[] rotatedBytes = PdfDocument.Create(options)
-            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), linkUri: uri, rotationAngle: 90D))
+            .Canvas(canvas => canvas.Image(CreateMinimalRgbPng(), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), linkUri: uri, rotation: 90D))
             .ToBytes();
 
         PdfLinkAnnotation flatLink = Assert.Single(PdfInspector.Inspect(flatBytes).LinkAnnotations);

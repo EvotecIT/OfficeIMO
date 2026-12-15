@@ -187,7 +187,7 @@ public sealed class PdfGeneratedAccessibilityTests {
             content.Bookmark("target");
             if (surface == "column-image") content.Row(row => row.PercentColumn(100, column => column.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge")));
             else if (surface == "column-field") content.Row(row => row.PercentColumn(100, column => column.TextField("contact", style: fieldStyle)));
-            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), "Status badge");
+            else if (surface == "flow-image") content.Image(image, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), altText: "Status badge");
             else if (surface == "text-field") content.TextField("contact", style: fieldStyle);
             else if (surface == "checkbox") content.CheckBox("contact", style: fieldStyle);
             else if (surface == "choice") content.ChoiceField("contact", new[] { "Email", "Phone" }, style: fieldStyle);

@@ -112,7 +112,7 @@ public partial class PdfFontFamilyTests {
 
         Assert.Contains("Aę▸B", PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
         foreach (PdfStandardFont slot in new[] { PdfStandardFont.Helvetica, PdfStandardFont.TimesRoman, PdfStandardFont.Courier }.Take(occupiedSlots)) {
-            Assert.Equal(primary, options.EmbeddedFonts[slot].Data);
+            Assert.Equal(primary, options.EmbeddedFonts[slot].Bytes);
         }
     }
 

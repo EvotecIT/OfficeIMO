@@ -49,19 +49,6 @@ public sealed partial class PdfCreateOptions {
         return this;
     }
 
-    /// <summary>Adds an embedded file associated with the generated PDF catalog, checking byte limits before copying caller-owned bytes.</summary>
-    /// <exception cref="InvalidDataException">The payload or projected catalog collection exceeds its configured byte limit.</exception>
-    public PdfCreateOptions AddEmbeddedFile(
-        string fileName,
-        byte[] data,
-        string? mimeType = null,
-        PdfAssociatedFileRelationship relationship = PdfAssociatedFileRelationship.Unspecified,
-        string? description = null) {
-        Guard.NotNullOrEmpty(data, nameof(data));
-        PrepareEmbeddedFileAdmission(fileName, data.LongLength);
-        return AddEmbeddedFile(new PdfEmbeddedFile(fileName, data, mimeType, relationship, description));
-    }
-
     /// <summary>Sets the modification date emitted in the embedded-file stream parameters for an existing attachment.</summary>
     public PdfCreateOptions SetEmbeddedFileModificationDate(string fileName, DateTimeOffset modificationDate) {
         Guard.NotNullOrWhiteSpace(fileName, nameof(fileName));

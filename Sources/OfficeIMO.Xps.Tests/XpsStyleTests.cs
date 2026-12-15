@@ -62,7 +62,7 @@ public sealed class XpsStyleTests {
 
     [Fact]
     public void InvalidSimulationIsNotTreatedAsAnUnstyledRun() {
-        Assert.Throws<InvalidDataException>(() => Create("Unknown").Pages[0].ToSvg(true));
+        Assert.Throws<InvalidDataException>(() => Create("Unknown").Pages[0].ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     [Fact]

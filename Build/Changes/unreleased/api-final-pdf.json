@@ -3,6 +3,9 @@
   "kind": "changed",
   "packages": [
     "OfficeIMO.Pdf",
+    "OfficeIMO.Xps",
+    "OfficeIMO.Invoicing",
+    "OfficeIMO.DjVu",
     "OfficeIMO.Html.Pdf",
     "PSWriteOffice"
   ],
@@ -20,6 +23,13 @@
     "pdf/pdfa-save-async-report",
     "pdf/pdf-conversion-proof-loss-policy",
     "pdf/html-pdf-render-request-bytes",
-    "pdf/html-render-capability-gallery"
+    "pdf/html-render-capability-gallery",
+    "pdf/pdf-short-image-overloads",
+    "pdf/pdf-payload-bytes",
+    "pdf/pdf-embedded-file-loose-overload",
+    "pdf/pdf-canvas-rotation",
+    "pdf/xps-document-model-options",
+    "pdf/xps-svg-loss-policy",
+    "pdf/fixed-layout-memory-load"
   ]
 }

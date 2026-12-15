@@ -172,7 +172,7 @@ public sealed class XpsBrushTests {
         for (int i = 0; i < 400; i++) visual.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0L1,1"), new XAttribute("Fill", "#FF000000")));
         for (int i = 0; i < 260; i++) xml.Add(new XElement(path));
         page.ReplaceMarkup(xml);
-        Assert.Throws<InvalidDataException>(() => page.ToSvg(true));
+        Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     private static OfficeRasterImage Raster(XpsPage page) {

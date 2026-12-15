@@ -71,7 +71,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 style: new PdfCore.PdfDrawingStyle {
                     AlternativeText = string.IsNullOrWhiteSpace(snapshot.Title) ? "PowerPoint chart" : snapshot.Title
                 },
-                rotationAngle: chart.Rotation ?? 0D);
+                rotation: chart.Rotation ?? 0D);
         } catch (Exception ex) {
             AddLayoutWarning(
                 options,

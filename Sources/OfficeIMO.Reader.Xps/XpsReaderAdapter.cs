@@ -25,7 +25,7 @@ internal static partial class XpsReaderAdapter {
 
     internal static OfficeDocumentReadResult Project(XpsDocument document, OfficeDocumentSource source, ReaderOptions reader,
         ReaderXpsOptions options, CancellationToken token) {
-        var model = document.ToOfficeDocumentModel(source.Path, options.IncludeSvgPreviewAssets, token);
+        var model = document.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = source.Path, IncludeSvgPreviewAssets = options.IncludeSvgPreviewAssets }, token);
         var chunks = new List<ReaderChunk>();
         foreach (var block in model.Blocks) {
             token.ThrowIfCancellationRequested(); var parts = DocumentReaderEngine.SplitAdapterProjection(block.Text, reader.MaxChars);

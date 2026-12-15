@@ -63,7 +63,7 @@ public sealed class PdfCanvasImageLifecycleTests {
 
         byte[] bytes = CreateDocument()
             .Canvas(canvas => canvas.Clip(global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), triangle, clipped =>
-                clipped.Table(CreateImageRows(), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D), CreateTableStyle(), rotationAngle: 45D)))
+                clipped.Table(CreateImageRows(), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(100D), global::OfficeIMO.OfficeLength.Points(80D), CreateTableStyle(), rotation: 45D)))
             .ToBytes();
 
         string raw = Encoding.ASCII.GetString(bytes);

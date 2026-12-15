@@ -34,7 +34,7 @@ public sealed class PdfEmbeddedFont {
     public string? FontName { get; }
 
     /// <summary>TrueType font file bytes.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     internal byte[] DataSnapshot => _data;
     internal bool SyntheticOblique { get; }

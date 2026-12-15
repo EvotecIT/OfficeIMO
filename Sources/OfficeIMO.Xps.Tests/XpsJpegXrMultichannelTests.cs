@@ -60,7 +60,7 @@ public sealed class XpsJpegXrMultichannelTests {
         string uri = document.AddResource("Images/source.jxr", encoded, "image/jxr");
         var page = document.AddPage(35, 33).AddImage(uri, 0, 0, 35, 33).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        var svg = page.ToSvg(allowPartial: true);
+        var svg = page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Contains(svg.Diagnostics, d => d.Contains("N-channel image requires a usable ICC profile", StringComparison.Ordinal));
     }
 }

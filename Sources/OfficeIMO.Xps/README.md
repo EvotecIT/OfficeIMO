@@ -45,7 +45,7 @@ profile throws rather than silently disappearing. To inspect a partial SVG and
 its losses explicitly:
 
 ```csharp
-XpsSvgResult result = page.ToSvg(allowPartial: true);
+XpsSvgResult result = page.ToSvg(new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Report });
 foreach (string diagnostic in result.Diagnostics)
     Console.WriteLine(diagnostic);
 ```
@@ -139,7 +139,7 @@ foreach (string diagnostic in structure.Diagnostics)
 document model with physical page locations, links, list markers and tables:
 
 ```csharp
-OfficeIMO.OfficeDocumentModel model = document.ToOfficeDocumentModel("report.oxps");
+OfficeIMO.OfficeDocumentModel model = document.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = "report.oxps" });
 foreach (var block in model.Blocks)
     Console.WriteLine($"Page {block.Location.Page}: {block.Text}");
 ```

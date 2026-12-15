@@ -102,7 +102,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers,
             MaxEmbeddedFileBytes = 3,
             MaxTotalEmbeddedFileBytes = 6
-        }.AddEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream");
+        }.AddEmbeddedFile(new PdfEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream"));
         var association = Association("shared.bin", new byte[] { 4, 5, 6 });
         var document = PdfDocument.Create(compose => compose.Content(content => content
             .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula, nested => nested.Text("x", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)), association))
@@ -141,7 +141,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             ObjectSerializationMode = mode,
             MaxEmbeddedFileBytes = 3,
             MaxTotalEmbeddedFileBytes = 5
-        }.AddEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream"))
+        }.AddEmbeddedFile(new PdfEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream")))
         .Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Formula,
             nested => nested.Text("x", global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(20)), Association("structure.bin", new byte[] { 4, 5, 6 })));
 

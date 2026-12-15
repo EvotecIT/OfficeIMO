@@ -47,7 +47,7 @@ public sealed class PdfEmbeddedFile {
     }
 
     /// <summary>Embedded file bytes. The returned array is a defensive copy.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     internal byte[] DataSnapshot => (byte[])_data.Clone();
 

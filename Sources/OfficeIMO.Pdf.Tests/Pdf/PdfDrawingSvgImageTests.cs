@@ -24,7 +24,7 @@ public sealed class PdfDrawingSvgImageTests {
         } }).Canvas(canvas =>
                 canvas.Image(bytes, global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(30), new PdfImageStyle { Fit = fit,
                     SourceCrop = new PdfImageSourceCrop(.25D, 0D, 0D, 0D) },
-                    rotationAngle: rotation, horizontalFlip: flip)).ToBytes();
+                    rotation: rotation, horizontalFlip: flip)).ToBytes();
         byte[] pdf = Export(svg);
         Assert.Empty(PdfDocument.Load(pdf).Reader.Images());
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(pdf).Pages[0].ToDrawing(), background: OfficeColor.White);

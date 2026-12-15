@@ -137,7 +137,7 @@ public sealed class RtfPdfFontWarningTests {
         Assert.Equal(expected.EmbeddedFonts.Keys.OrderBy(key => key), actual.EmbeddedFonts.Keys.OrderBy(key => key));
         foreach (var font in expected.EmbeddedFonts) {
             Assert.Equal(font.Value.FontName, actual.EmbeddedFonts[font.Key].FontName);
-            Assert.Equal(font.Value.Data, actual.EmbeddedFonts[font.Key].Data);
+            Assert.Equal(font.Value.Bytes, actual.EmbeddedFonts[font.Key].Bytes);
         }
         Assert.Equal(expected.FontFamilySubstitutions.Select(substitution =>
                 (substitution.SourceFontFamily, substitution.TargetFontFamily, substitution.Impact)),

@@ -18,7 +18,7 @@ public class PdfInvoiceProfileConsistencyTests {
         const int attachmentLength = 64;
 #endif
         var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
-            .AddEmbeddedFile("support.bin", new byte[attachmentLength], "application/octet-stream", PdfAssociatedFileRelationship.Supplement);
+            .AddEmbeddedFile(new PdfEmbeddedFile("support.bin", new byte[attachmentLength], "application/octet-stream", PdfAssociatedFileRelationship.Supplement));
         options.Validate();
 #if PDF_PERFORMANCE_EVIDENCE
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -61,7 +61,7 @@ public class PdfInvoiceProfileConsistencyTests {
 
     [Fact]
     public void GenericSettersCannotBypassProfileAgreement() {
-        var options = new PdfCreateOptions().AddEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.En16931), "application/xml", PdfAssociatedFileRelationship.Data)
+        var options = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.En16931), "application/xml", PdfAssociatedFileRelationship.Data))
             .ElectronicInvoiceMetadata("BASIC");
         var report = PdfComplianceAnalyzer.Assess(PdfComplianceProfile.FacturX, options);
         Assert.Equal(PdfComplianceRequirementStatus.Missing,
@@ -87,7 +87,7 @@ public class PdfInvoiceProfileConsistencyTests {
     [Fact]
     public void DuplicateCanonicalAttachmentsCannotPassReadiness() {
         var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None);
-        Assert.Throws<ArgumentException>(() => options.AddEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.Basic), "application/xml", PdfAssociatedFileRelationship.Data));
+        Assert.Throws<ArgumentException>(() => options.AddEmbeddedFile(new PdfEmbeddedFile("factur-x.xml", Cii(InvoiceProfile.Basic), "application/xml", PdfAssociatedFileRelationship.Data)));
     }
 
     [Theory]
@@ -95,7 +95,7 @@ public class PdfInvoiceProfileConsistencyTests {
     [InlineData(true)]
     public void UnrelatedAttachmentPayloadAndMimeDoNotChangeInvoiceProfileAgreement(bool emptyPayload) {
         var options = new PdfCreateOptions().FacturX(Cii(InvoiceProfile.En16931), textFallbacks: PdfTextFallbackFeatures.None)
-            .AddEmbeddedFile("support.txt", new byte[] { 88 }, "text/plain", PdfAssociatedFileRelationship.Supplement);
+            .AddEmbeddedFile(new PdfEmbeddedFile("support.txt", new byte[] { 88 }, "text/plain", PdfAssociatedFileRelationship.Supplement));
         byte[] generated = PdfDocument.Create(options).Paragraph(p => p.AddText("Invoice")).ToBytes();
         string original = PdfEncoding.Latin1GetString(generated);
         byte[] pdf;

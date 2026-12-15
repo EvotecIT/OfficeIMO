@@ -90,7 +90,7 @@ public sealed class XpsImageColorTests {
         string source = document.AddResource("Images/source" + Path.GetExtension(file), File.ReadAllBytes(Path.Combine(Images, file)), Type(file));
         var page = document.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
         Assert.Throws<NotSupportedException>(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
     }
 
@@ -103,7 +103,7 @@ public sealed class XpsImageColorTests {
         Source(page, "{ColorConvertedBitmap " + source + " " + profile + "}");
         page.AddPath("M16,0H32V16H16Z", "ContextColor " + profile + " 1,0,0,0");
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unsupported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unsupported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class XpsImageColorTests {
         var page = doc.AddPage(16, 16).AddImage(source, 0, 0, 16, 16).Page;
         Source(page, "{ColorConvertedBitmap " + source + " " + profile + "}");
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unsupported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unsupported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
         doc.ReplaceResource(profile, Profile("littlecms-cmyk-lut.icc"));
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
         doc.ReplaceResource(profile, Profile("icc-dci-p3-matrix.icc"));
@@ -135,7 +135,7 @@ public sealed class XpsImageColorTests {
         var doc = XpsDocument.Create(); string uri = doc.AddResource("Images/source" + Path.GetExtension(file), bytes, Type(file));
         var page = doc.AddPage(16, 16).AddImage(uri, 0, 0, 16, 16).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unusable embedded ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unusable embedded ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Theory]

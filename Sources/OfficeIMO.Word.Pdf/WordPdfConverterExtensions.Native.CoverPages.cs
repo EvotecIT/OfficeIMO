@@ -223,7 +223,7 @@ namespace OfficeIMO.Word.Pdf {
                 new PdfCore.PdfImageStyle {
                     Fit = OfficeImageFit.Stretch
                 },
-                rotationAngle: rotation,
+                rotation: rotation,
                 horizontalFlip: horizontalFlip,
                 verticalFlip: verticalFlip));
             return true;

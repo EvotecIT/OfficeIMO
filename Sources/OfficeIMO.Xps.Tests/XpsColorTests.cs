@@ -63,11 +63,11 @@ public sealed class XpsColorTests {
         string uri = doc.AddResource("Profiles/color.icc", new byte[128], ProfileType);
         var page = doc.AddPage(20, 20).AddPath("M0,0H20V20H0Z", "ContextColor " + uri + " 1,0,0,0").Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Unsupported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Unsupported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
         doc.ReplaceResource(uri, File.ReadAllBytes(Path.Combine(Corpus, "littlecms-cmyk-lut.icc")));
         Assert.Throws<InvalidDataException>(() => page.ToSvg());
         doc.ReplaceResource(uri, new byte[4 * 1024 * 1024 + 1]);
-        Assert.Throws<InvalidDataException>(() => page.ToSvg(true));
+        Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     [Theory]

@@ -155,7 +155,7 @@ public class RtfPdfConverterTests {
         pdfOptions.RegisterFontFamily(PdfCore.PdfStandardFont.Courier, new PdfCore.PdfEmbeddedFontFamily("Caller Mono",
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 900, scalars)));
         var callerFontsBefore = pdfOptions.EmbeddedFonts.ToDictionary(entry => entry.Key,
-            entry => new { entry.Value.Data, entry.Value.FontName });
+            entry => new { entry.Value.Bytes, entry.Value.FontName });
 
         RtfDocument document = RtfDocument.Create();
         document.Settings.DefaultFont(0);
@@ -188,7 +188,7 @@ public class RtfPdfConverterTests {
         Assert.Equal(10D, pdfOptions.DefaultFontSize.ToPoints());
         Assert.Equal(callerFontsBefore.Count, pdfOptions.EmbeddedFonts.Count);
         foreach (var callerFont in callerFontsBefore) {
-            Assert.Equal(callerFont.Value.Data, pdfOptions.EmbeddedFonts[callerFont.Key].Data);
+            Assert.Equal(callerFont.Value.Bytes, pdfOptions.EmbeddedFonts[callerFont.Key].Bytes);
             Assert.Equal(callerFont.Value.FontName, pdfOptions.EmbeddedFonts[callerFont.Key].FontName);
         }
     }

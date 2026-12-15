@@ -96,10 +96,6 @@ public sealed partial class PdfDocument {
         return Shape(shape, alignment, spacingBefore, spacingAfter, style, linkUri, linkContents);
     }
 
-    /// <summary>Appends a meaningful image from supported image bytes with alternative text.</summary>
-    public PdfImage AddImage(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText) =>
-        AddImageCore(imageBytes, width.ToPoints(), height.ToPoints(), null, null, null, null, null, null, null, null, altText);
-
     /// <summary>Appends a raster image supported by OfficeIMO.Drawing at the current flow position.</summary>
     /// <param name="imageBytes">Supported image bytes.</param>
     /// <param name="width">Image frame width.</param>

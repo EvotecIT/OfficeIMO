@@ -113,26 +113,9 @@ public sealed partial class PdfDocument : IDisposable {
         return new PdfDocument(options).Compose(compose);
     }
 
-#pragma warning disable RS0026, RS0027 // Each input type has one overload; byte arrays and memory are distinct inputs.
-    /// <summary>
-    /// Loads a PDF from a byte array without copying it.
-    /// </summary>
-    /// <param name="bytes">The complete PDF file. The document reads it in place, so keep it unchanged while the document is in use.</param>
-    /// <param name="options">Optional password, parsing mode, and read limits.</param>
-    /// <param name="cancellationToken">Cancels the initial read.</param>
-    /// <remarks>
-    /// Objects and page dictionaries are parsed from <paramref name="bytes"/> when they are first read, and saving writes
-    /// from it, so changing the array after loading gives undefined results: reads may return the changed content or
-    /// fail. Use <see cref="Load(Stream, PdfLoadOptions?, CancellationToken)"/> or copy the array first when it must be reused.
-    /// The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.
-    /// </remarks>
-    public static PdfDocument Load(byte[] bytes, PdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        Guard.NotNull(bytes, nameof(bytes));
-        return Load((ReadOnlyMemory<byte>)bytes, options, cancellationToken);
-    }
-
+#pragma warning disable RS0026, RS0027 // Each input type has one overload.
     /// <summary>Loads a PDF from memory without copying it. Keep the memory unchanged while the document is in use.</summary>
-    /// <param name="bytes">The complete PDF file.</param>
+    /// <param name="bytes">The complete PDF file; a byte array converts implicitly.</param>
     /// <param name="options">Optional password, parsing mode, and read limits.</param>
     /// <param name="cancellationToken">Cancels the initial read.</param>
     /// <remarks>The input is already in memory, so <see cref="PdfLoadOptions.InputMode"/> has no effect here.</remarks>
@@ -195,7 +178,7 @@ public sealed partial class PdfDocument : IDisposable {
     /// <remarks>
     /// By default a seekable stream is read from the beginning into a buffer the document owns and its position is
     /// restored, so the stream can be disposed or reused after this call. To avoid that copy when the file is already
-    /// in a byte array, use <see cref="Load(byte[], PdfLoadOptions?, CancellationToken)"/>.
+    /// in a byte array, use <see cref="Load(ReadOnlyMemory{byte}, PdfLoadOptions?, CancellationToken)"/>.
     /// With <see cref="PdfInputMode.Seekable"/>, the PDF starts at the stream's current position and, when
     /// <see cref="PdfLoadOptions.InputLength"/> is set, spans that many bytes, so a PDF embedded in a larger stream can
     /// be read in place. The initial admission scans the whole PDF with bounded reads and encoded streams are fetched

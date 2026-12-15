@@ -34,7 +34,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         Assert.Throws<ArgumentException>(() => AddCatalogFile(options, "first.bin", new byte[1], descriptor));
         PdfEmbeddedFile first = Assert.Single(options.EmbeddedFiles);
         Assert.Equal("first.bin", first.FileName);
-        Assert.Equal(new byte[] { 1, 2, 3 }, first.Data);
+        Assert.Equal(new byte[] { 1, 2, 3 }, first.Bytes);
 
         AddCatalogFile(options, "second.bin", new byte[] { 4, 5, 6 }, descriptor);
         Assert.Equal(new[] { "first.bin", "second.bin" }, options.EmbeddedFiles.Select(file => file.FileName));
@@ -43,37 +43,37 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         AddCatalogFile(options, "whole.bin", new byte[] { 7, 8, 9, 10 }, descriptor);
         AddCatalogFile(options, "remainder.bin", new byte[] { 11, 12 }, descriptor);
         Assert.Equal(2, options.EmbeddedFiles.Count);
-        Assert.Equal(new byte[] { 7, 8, 9, 10 }, options.EmbeddedFiles[0].Data);
+        Assert.Equal(new byte[] { 7, 8, 9, 10 }, options.EmbeddedFiles[0].Bytes);
     }
 
     [Fact]
     public void LowerCatalogLimitsRejectAtomicallyWhenExistingFilesDoNotFit() {
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 4, MaxTotalEmbeddedFileBytes = 6 }
-            .AddEmbeddedFile("first.bin", new byte[] { 1, 2, 3, 4 })
-            .AddEmbeddedFile("second.bin", new byte[] { 5, 6 });
+            .AddEmbeddedFile(new PdfEmbeddedFile("first.bin", new byte[] { 1, 2, 3, 4 }))
+            .AddEmbeddedFile(new PdfEmbeddedFile("second.bin", new byte[] { 5, 6 }));
 
         Assert.Throws<InvalidDataException>(() => options.MaxEmbeddedFileBytes = 3);
         Assert.Throws<InvalidDataException>(() => options.MaxTotalEmbeddedFileBytes = 5);
 
         Assert.Equal(4, options.MaxEmbeddedFileBytes);
         Assert.Equal(6, options.MaxTotalEmbeddedFileBytes);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, options.EmbeddedFiles[0].Data);
-        Assert.Equal(new byte[] { 5, 6 }, options.EmbeddedFiles[1].Data);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, options.EmbeddedFiles[0].Bytes);
+        Assert.Equal(new byte[] { 5, 6 }, options.EmbeddedFiles[1].Bytes);
         Assert.Equal(2, PdfAttachmentExtractor.ExtractAttachments(PdfDocument.Create(options).ToBytes()).Count);
     }
 
     [Fact]
     public void ClonePreservesLimitsAndOccupiedCapacityWithoutSharingCollectionChanges() {
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 4, MaxTotalEmbeddedFileBytes = 6 }
-            .AddEmbeddedFile("first.bin", new byte[] { 1, 2, 3, 4 });
+            .AddEmbeddedFile(new PdfEmbeddedFile("first.bin", new byte[] { 1, 2, 3, 4 }));
 
         PdfCreateOptions clone = options.Clone();
-        options.ClearEmbeddedFiles().AddEmbeddedFile("replacement.bin", new byte[] { 9 });
+        options.ClearEmbeddedFiles().AddEmbeddedFile(new PdfEmbeddedFile("replacement.bin", new byte[] { 9 }));
 
         Assert.Equal(4, clone.MaxEmbeddedFileBytes);
         Assert.Equal(6, clone.MaxTotalEmbeddedFileBytes);
-        Assert.Throws<InvalidDataException>(() => clone.AddEmbeddedFile("over-total.bin", new byte[3]));
-        clone.AddEmbeddedFile("fits.bin", new byte[] { 5, 6 });
+        Assert.Throws<InvalidDataException>(() => clone.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[3])));
+        clone.AddEmbeddedFile(new PdfEmbeddedFile("fits.bin", new byte[] { 5, 6 }));
         Assert.Equal(new[] { "first.bin", "fits.bin" }, clone.EmbeddedFiles.Select(file => file.FileName));
         Assert.Equal("replacement.bin", Assert.Single(options.EmbeddedFiles).FileName);
     }
@@ -82,7 +82,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
     public void DocumentSettingsKeepClonedLimitsAndCapacityAcrossComposedPages() {
         byte[] payload = { 1, 2, 3 };
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 3, MaxTotalEmbeddedFileBytes = 6 }
-            .AddEmbeddedFile("first.bin", payload);
+            .AddEmbeddedFile(new PdfEmbeddedFile("first.bin", payload));
         var document = PdfDocument.Create(options).Compose(compose => compose
             .Page(page => page.Content(content => content.Paragraph("First page")))
             .Page(page => page.Content(content => content.Paragraph("Second page"))));
@@ -94,11 +94,11 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         document.Compose(compose => compose.Settings(settings => {
             Assert.Equal(3, settings.MaxEmbeddedFileBytes);
             Assert.Equal(6, settings.MaxTotalEmbeddedFileBytes);
-            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile("too-large.bin", new byte[4]));
-            settings.AddEmbeddedFile("second.bin", new byte[] { 4, 5, 6 });
+            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("too-large.bin", new byte[4])));
+            settings.AddEmbeddedFile(new PdfEmbeddedFile("second.bin", new byte[] { 4, 5, 6 }));
         }));
         document.Compose(compose => compose.Settings(settings =>
-            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile("over-total.bin", new byte[1]))));
+            Assert.Throws<InvalidDataException>(() => settings.AddEmbeddedFile(new PdfEmbeddedFile("over-total.bin", new byte[1])))));
 
         byte[] bytes = document.ToBytes();
         Assert.Equal(2, PdfInspector.Inspect(bytes).PageCount);
@@ -121,7 +121,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
 
         Assert.Equal(4, structure.MaxAssociatedFileBytes);
         Assert.Equal(6, structure.MaxTotalAssociatedFileBytes);
-        Assert.Equal(new byte[] { 1, 2, 3, 4 }, Assert.Single(structure.AssociatedFiles).Data);
+        Assert.Equal(new byte[] { 1, 2, 3, 4 }, Assert.Single(structure.AssociatedFiles).Bytes);
         structure.AddAssociatedFile(File("second.bin", new byte[] { 5, 6 }));
         Assert.Equal(2, structure.AssociatedFiles.Count);
     }
@@ -132,7 +132,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
         var options = new PdfCreateOptions { MaxEmbeddedFileBytes = 4, MaxTotalEmbeddedFileBytes = 4 };
         Assert.Throws<InvalidDataException>(() => options.AddEmbeddedFile(descriptor));
         Assert.Empty(options.EmbeddedFiles);
-        Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, descriptor.Data);
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5 }, descriptor.Bytes);
 
         options.MaxEmbeddedFileBytes = 5;
         options.MaxTotalEmbeddedFileBytes = 5;
@@ -150,7 +150,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers,
             MaxEmbeddedFileBytes = long.MaxValue,
             MaxTotalEmbeddedFileBytes = long.MaxValue
-        }.AddEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream");
+        }.AddEmbeddedFile(new PdfEmbeddedFile("catalog.bin", new byte[] { 1, 2, 3 }, "application/octet-stream"));
         var structure = new PdfCanvasStructureOptions {
             MaxAssociatedFileBytes = long.MaxValue,
             MaxTotalAssociatedFileBytes = long.MaxValue
@@ -176,14 +176,14 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
             FileVersion = PdfFileVersion.Pdf14,
             IncludeStandardFontToUnicodeMaps = false,
             IncludeXmpMetadata = false
-        }.AddEmbeddedFile("existing.bin", new byte[] { 8, 9 });
+        }.AddEmbeddedFile(new PdfEmbeddedFile("existing.bin", new byte[] { 8, 9 }));
 
         Assert.Throws<InvalidDataException>(() => {
             if (groundwork) options.ConfigureFacturXGroundwork(invoice, PdfTextFallbackFeatures.None);
             else options.AddFacturXInvoiceXml(invoice);
         });
 
-        Assert.Equal(new byte[] { 8, 9 }, Assert.Single(options.EmbeddedFiles).Data);
+        Assert.Equal(new byte[] { 8, 9 }, Assert.Single(options.EmbeddedFiles).Bytes);
         Assert.Equal("BASIC", options.ElectronicInvoiceMetadata!.ConformanceLevel);
         Assert.Equal(PdfFileVersion.Pdf14, options.FileVersion);
         Assert.False(options.IncludeStandardFontToUnicodeMaps);
@@ -194,7 +194,7 @@ public sealed partial class PdfAttachmentAuthoringBudgetTests {
 
     private static void AddCatalogFile(PdfCreateOptions options, string name, byte[] bytes, bool descriptor) {
         if (descriptor) options.AddEmbeddedFile(File(name, bytes));
-        else options.AddEmbeddedFile(name, bytes, "application/octet-stream");
+        else options.AddEmbeddedFile(new PdfEmbeddedFile(name, bytes, "application/octet-stream"));
     }
 
     private static PdfEmbeddedFile File(string name, byte[] bytes) =>

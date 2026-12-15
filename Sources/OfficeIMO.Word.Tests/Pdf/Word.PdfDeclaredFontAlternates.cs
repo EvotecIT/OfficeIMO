@@ -392,7 +392,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
     private static string CallerFontState(PdfCreateOptions options) =>
         options.DefaultFont + "|" + options.PageSetup.Header.StandardFont + "|" + options.PageSetup.Footer.StandardFont + "|" +
         string.Join(";", options.EmbeddedFonts.OrderBy(pair => pair.Key).Select(pair =>
-            pair.Key + ":" + pair.Value.FontName + ":" + Convert.ToBase64String(pair.Value.Data))) + "|" +
+            pair.Key + ":" + pair.Value.FontName + ":" + Convert.ToBase64String(pair.Value.Bytes))) + "|" +
         string.Join(";", options.NamedFontFamilies.OrderBy(pair => pair.Key, StringComparer.Ordinal).Select(pair =>
             pair.Key + ":" + Convert.ToBase64String(pair.Value.Regular))) + "|" +
         string.Join(";", options.FontFamilySubstitutions.Select(substitution =>

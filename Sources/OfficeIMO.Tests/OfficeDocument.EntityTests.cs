@@ -123,8 +123,8 @@ public sealed class OfficeDocumentEntityTests {
                 document.Save();
             }
             if (embedded) {
-                var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("contacts.docx",
-                    File.ReadAllBytes(path), "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+                var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("contacts.docx",
+                    File.ReadAllBytes(path), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")));
                 pdf.AddParagraph("Cover");
                 pdf.Save(path + ".pdf");
             }
@@ -141,8 +141,8 @@ public sealed class OfficeDocumentEntityTests {
     public void UnreadablePdfAttachmentMakesTheScanIncomplete() {
         string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".pdf");
         try {
-            var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile("broken.docx",
-                new byte[] { 0x50, 0x4b, 3, 4, 0 }, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+            var pdf = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile("broken.docx",
+                new byte[] { 0x50, 0x4b, 3, 4, 0 }, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")));
             pdf.AddParagraph("Cover");
             pdf.Save(path);
             var report = OfficeDocument.InspectEntities(path);

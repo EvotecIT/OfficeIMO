@@ -633,12 +633,12 @@ public partial class PdfSanitizerTests {
     [Fact]
     public void Sanitize_QuarantinesAttachmentsAndRemovesAllPayloadReferences() {
         byte[] payload = Encoding.UTF8.GetBytes("quarantined payload");
-        var options = new PdfCreateOptions().AddEmbeddedFile(
+        var options = new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile(
             "payload.txt",
             payload,
             "text/plain",
             PdfAssociatedFileRelationship.Data,
-            "Sanitizer test payload");
+            "Sanitizer test payload"));
         byte[] source = PdfDocument.Create(options)
             .Paragraph(paragraph => paragraph.AddText("Attachment quarantine"))
             .ToBytes();

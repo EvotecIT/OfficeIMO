@@ -260,7 +260,7 @@ internal static partial class PdfComplianceAnalyzer {
     }
 
     private static bool TryParseEmbeddedFont(PdfEmbeddedFont embeddedFont, out string? invalidReason) {
-        return TryParseEmbeddedFont(embeddedFont.Data, embeddedFont.FontName, out invalidReason);
+        return TryParseEmbeddedFont(embeddedFont.Bytes, embeddedFont.FontName, out invalidReason);
     }
 
     private static bool TryParseEmbeddedFont(byte[] data, string? fontName, out string? invalidReason) {

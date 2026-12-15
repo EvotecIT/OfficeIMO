@@ -527,7 +527,7 @@ namespace OfficeIMO.Excel.Pdf {
                     linkUri: image.LinkUri,
                     linkContents: image.LinkUri != null ? image.AlternativeText : null,
                     alternativeText: image.AlternativeText,
-                    rotationAngle: -image.RotationDegrees,
+                    rotation: -image.RotationDegrees,
                     horizontalFlip: image.HorizontalFlip,
                     verticalFlip: image.VerticalFlip);
             }

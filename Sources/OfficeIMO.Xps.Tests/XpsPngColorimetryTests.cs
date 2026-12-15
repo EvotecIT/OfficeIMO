@@ -55,7 +55,7 @@ public sealed class XpsPngColorimetryTests {
         byte[] bytes = RewriteChunk(File.ReadAllBytes(Path.Combine(Fixtures, "p3.png")), "cICP", new byte[] { 1, 16, 0, 1 });
         var page = Create(XpsFormat.Xps, bytes).Pages[0];
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        Assert.Contains("Image color metadata without a supported ICC profile", page.ToSvg(true).Diagnostics);
+        Assert.Contains("Image color metadata without a supported ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
     }
 
     [Theory]

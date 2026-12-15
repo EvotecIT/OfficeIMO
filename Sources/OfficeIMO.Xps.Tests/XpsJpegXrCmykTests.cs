@@ -60,7 +60,7 @@ public sealed class XpsJpegXrCmykTests {
         string uri = document.AddResource("Images/source.jxr", encoded, "image/jxr");
         var page = document.AddPage(19, 13).AddImage(uri, 0, 0, 19, 13).Page;
         Assert.Throws<NotSupportedException>(() => page.ToSvg());
-        var svg = page.ToSvg(allowPartial: true);
+        var svg = page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         Assert.Contains(svg.Diagnostics, d => d.Contains("CMYK image requires a usable ICC profile", StringComparison.Ordinal));
     }
 }

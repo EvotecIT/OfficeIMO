@@ -66,8 +66,8 @@ public sealed class OfficeHiddenDataQuarantineTests {
         byte[] manifest = CreateManifestStore();
         byte[] source;
         using (PdfDocument created = PdfDocument.Create(new PdfCreateOptions()
-            .AddEmbeddedFile("keep.txt", keep, "text/plain", PdfAssociatedFileRelationship.Supplement)
-            .AddEmbeddedFile("content-credential.c2pa", manifest, "application/c2pa", PdfAssociatedFileRelationship.C2paManifest))) {
+            .AddEmbeddedFile(new PdfEmbeddedFile("keep.txt", keep, "text/plain", PdfAssociatedFileRelationship.Supplement))
+            .AddEmbeddedFile(new PdfEmbeddedFile("content-credential.c2pa", manifest, "application/c2pa", PdfAssociatedFileRelationship.C2paManifest)))) {
             source = created.Compose(builder => builder.Content(content => content.Paragraph("PDF provenance"))).ToBytes();
         }
         using PdfDocument pdf = PdfDocument.Load(source);

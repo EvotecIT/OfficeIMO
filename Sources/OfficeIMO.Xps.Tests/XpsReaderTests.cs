@@ -88,7 +88,7 @@ public sealed class XpsReaderTests {
         doc.Pages[0].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "one", Paragraph(ns, "Alpha")));
         doc.Pages[1].ReplaceStoryFragmentsMarkup(Fragments(doc, "body", "two", Paragraph(ns, "Beta")));
         doc.Documents[0].ReplaceDocumentStructureMarkup(Story(doc, "body", (2, "two"), (1, "one")));
-        var native = doc.ToOfficeDocumentModel("ordered.oxps");
+        var native = doc.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = "ordered.oxps" });
         Assert.Equal(OfficeDocumentFormat.Xps, native.Format);
         Assert.Equal(new[] { "Beta", "Alpha", "Extra" }, native.Blocks.Select(b => b.Text));
         var reader = new OfficeDocumentReaderBuilder().AddXpsHandler().Build();

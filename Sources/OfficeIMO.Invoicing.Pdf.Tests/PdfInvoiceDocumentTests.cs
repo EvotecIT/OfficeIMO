@@ -88,11 +88,11 @@ public class PdfInvoiceDocumentTests {
         options.ElectronicInvoiceMetadata = null;
         Assert.Throws<ArgumentException>(() => snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = options, EmbedInvoiceXml = false }).ToBytes());
 
-        PdfCreateOptions genericAttachment = Options().AddEmbeddedFile(
+        PdfCreateOptions genericAttachment = Options().AddEmbeddedFile(new PdfEmbeddedFile(
             "FACTUR-X.XML",
             snapshot.ToXmlBytes(),
             "application/xml",
-            PdfAssociatedFileRelationship.Alternative);
+            PdfAssociatedFileRelationship.Alternative));
         Assert.Throws<ArgumentException>(() => snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = genericAttachment, EmbedInvoiceXml = false }).ToBytes());
     }
 

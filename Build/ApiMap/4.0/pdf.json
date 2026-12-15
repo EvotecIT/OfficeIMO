@@ -5,7 +5,8 @@
   "title": "OfficeIMO.Pdf",
   "packages": [
     "OfficeIMO.Pdf",
-    "OfficeIMO.Html.Pdf"
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Xps"
   ],
   "entries": [
     {
@@ -1470,6 +1471,142 @@
         "HtmlRenderCapabilityGalleryOptions"
       ],
       "replacement": "The render capability gallery is test tooling and is no longer public."
+    },
+    {
+      "id": "pdf-short-image-overloads",
+      "title": "Short PDF image overloads",
+      "action": "remove",
+      "old": [
+        "PdfDocument.AddImage(byte[], OfficeLength, OfficeLength, string)",
+        "PdfContentBuilder.Image(byte[], OfficeLength, OfficeLength, string)"
+      ],
+      "new": [
+        "PdfDocument.AddImage",
+        "PdfContentBuilder.Image"
+      ],
+      "replacement": "The four-argument overloads duplicated the full `AddImage` and `Image` methods. Pass the alternative text by name.",
+      "renames": [
+        {
+          "old": "pdf.AddImage(bytes, width, height, \"Logo\")",
+          "new": "pdf.AddImage(bytes, width, height, altText: \"Logo\")"
+        }
+      ]
+    },
+    {
+      "id": "pdf-payload-bytes",
+      "title": "PDF payload bytes",
+      "action": "rename",
+      "old": [
+        "PdfEmbeddedFile.Data",
+        "PdfEmbeddedFont.Data",
+        "PdfHeaderFooterImage.Data",
+        "PdfTableCellImage.Data"
+      ],
+      "new": [
+        "PdfEmbeddedFile.Bytes",
+        "PdfEmbeddedFont.Bytes",
+        "PdfHeaderFooterImage.Bytes",
+        "PdfTableCellImage.Bytes"
+      ],
+      "replacement": "Payload bytes are `Bytes` across OfficeIMO. Each property still returns a copy.",
+      "renames": [
+        {
+          "old": "file.Data",
+          "new": "file.Bytes"
+        }
+      ]
+    },
+    {
+      "id": "pdf-embedded-file-loose-overload",
+      "title": "Loose `AddEmbeddedFile` overload",
+      "action": "remove",
+      "old": [
+        "PdfCreateOptions.AddEmbeddedFile(string, byte[], string, PdfAssociatedFileRelationship, string)"
+      ],
+      "new": [
+        "PdfCreateOptions.AddEmbeddedFile(PdfEmbeddedFile)"
+      ],
+      "replacement": "Describe the file with `PdfEmbeddedFile`, whose constructor takes the same arguments.",
+      "renames": [
+        {
+          "old": "options.AddEmbeddedFile(\"data.xml\", bytes, \"application/xml\")",
+          "new": "options.AddEmbeddedFile(new PdfEmbeddedFile(\"data.xml\", bytes, \"application/xml\"))"
+        }
+      ]
+    },
+    {
+      "id": "pdf-canvas-rotation",
+      "title": "PDF canvas rotation parameter",
+      "action": "rename",
+      "old": [
+        "PdfPageCanvas.TextBox(..., double rotationAngle)",
+        "PdfPageCanvas.Shape(..., double rotationAngle)",
+        "PdfPageCanvas.Drawing(..., double rotationAngle)",
+        "PdfPageCanvas.Image(..., double rotationAngle)",
+        "PdfPageCanvas.Table(..., double rotationAngle)"
+      ],
+      "replacement": "The rotation parameter of the canvas methods is named `rotation`, in degrees, like other rotation settings. Positional calls compile unchanged.",
+      "renames": [
+        {
+          "old": "rotationAngle: 15",
+          "new": "rotation: 15"
+        }
+      ]
+    },
+    {
+      "id": "xps-document-model-options",
+      "title": "XPS document model options",
+      "action": "change",
+      "old": [
+        "XpsDocument.ToOfficeDocumentModel(string, bool, CancellationToken)"
+      ],
+      "new": [
+        "XpsDocument.ToOfficeDocumentModel(XpsDocumentModelOptions, CancellationToken)",
+        "XpsDocumentModelOptions"
+      ],
+      "replacement": "The source name and preview setting moved into `XpsDocumentModelOptions`.",
+      "renames": [
+        {
+          "old": "xps.ToOfficeDocumentModel(\"input.xps\", includeSvgPreviewAssets: true)",
+          "new": "xps.ToOfficeDocumentModel(new XpsDocumentModelOptions { SourceName = \"input.xps\", IncludeSvgPreviewAssets = true })"
+        }
+      ]
+    },
+    {
+      "id": "xps-svg-loss-policy",
+      "title": "XPS SVG partial output",
+      "action": "change",
+      "old": [
+        "XpsPage.ToSvg(bool, CancellationToken)"
+      ],
+      "new": [
+        "XpsPage.ToSvg(OfficeImageExportOptions, CancellationToken)"
+      ],
+      "replacement": "`ToSvg()` still fails on any unsupported feature. For a partial SVG that lists what was left out, pass options with `LossPolicy = OfficeLossPolicy.Report` instead of `allowPartial: true`.",
+      "renames": [
+        {
+          "old": "page.ToSvg(allowPartial: true)",
+          "new": "page.ToSvg(new OfficeImageExportOptions { LossPolicy = OfficeLossPolicy.Report })"
+        }
+      ]
+    },
+    {
+      "id": "fixed-layout-memory-load",
+      "title": "Loading PDF, XPS, DjVu and invoice XML from memory",
+      "action": "change",
+      "old": [
+        "PdfDocument.Load(byte[], PdfLoadOptions, CancellationToken)",
+        "XpsDocument.Load(byte[], XpsLoadOptions, CancellationToken)",
+        "DjVuDocument.Load(byte[], DjVuLoadOptions, CancellationToken)",
+        "InvoiceSourceDocument.Load(byte[])"
+      ],
+      "new": [
+        "PdfDocument.Load(ReadOnlyMemory<byte>, PdfLoadOptions, CancellationToken)",
+        "XpsDocument.Load(ReadOnlyMemory<byte>, XpsLoadOptions, CancellationToken)",
+        "DjVuDocument.Load(ReadOnlyMemory<byte>, DjVuLoadOptions, CancellationToken)",
+        "InvoiceSourceDocument.Load(ReadOnlyMemory<byte>)"
+      ],
+      "replacement": "Each format has one in-memory `Load` that takes `ReadOnlyMemory<byte>`. A `byte[]` converts implicitly, so C# calls compile unchanged; a `null` array now loads as empty input and fails as an invalid file instead of throwing `ArgumentNullException`."
     }
   ]
 }

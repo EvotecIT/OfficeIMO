@@ -19,7 +19,7 @@ public sealed class XpsTiffUnsigned16Tests {
             document.AddPage(57, 39).AddImage(source, 0, 0, 57, 39);
             var page = XpsDocument.Load(document.ToBytes()).Pages[0];
             if (fields[3] == "5" && fields[5] == "0") {
-                Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(true).Diagnostics);
+                Assert.Contains("CMYK image requires a usable ICC profile", page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }).Diagnostics);
                 Assert.Throws<NotSupportedException>(() => page.ToDrawing());
                 continue;
             }

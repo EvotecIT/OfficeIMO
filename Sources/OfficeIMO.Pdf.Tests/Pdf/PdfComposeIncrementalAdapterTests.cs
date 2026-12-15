@@ -30,7 +30,7 @@ public class PdfDocumentScopeIncrementalAdapterTests {
         PdfDocument document = PdfDocument.Create(_ => { });
 
         document.Compose(compose => compose.Settings(settings =>
-            settings.AddEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("adapter evidence"), "text/plain")));
+            settings.AddEmbeddedFile(new PdfEmbeddedFile("evidence.txt", Encoding.UTF8.GetBytes("adapter evidence"), "text/plain"))));
         document.Compose(compose => compose.Content(content => content
             .Paragraph(paragraph => paragraph.AddText("Attachment report"))));
 

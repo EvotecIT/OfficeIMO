@@ -33,8 +33,8 @@ public sealed class InvoiceSourceDocument {
     /// <summary>Existing remittance reference. Multiple UBL payment-means occurrences are ambiguous and rejected.</summary>
     public string? PaymentReference => _source.Read(InvoiceSourceField.PaymentReference);
 
-    /// <summary>Captures a defensive copy of supported source XML with DTDs/external entities disabled and size, depth, node and attribute limits.</summary>
-    public static InvoiceSourceDocument Load(byte[] xml) => new(InvoicePreservedXml.Load(xml));
+    /// <summary>Captures a defensive copy of supported source XML with DTDs/external entities disabled and size, depth, node and attribute limits; a byte array converts implicitly.</summary>
+    public static InvoiceSourceDocument Load(ReadOnlyMemory<byte> xml) => new(InvoicePreservedXml.Load(xml.ToArray()));
     /// <summary>Reads from the current stream position, leaves the stream open, and consumes at most the byte limit plus one byte.</summary>
     public static InvoiceSourceDocument Load(Stream stream) => new(InvoicePreservedXml.Load(stream));
     /// <summary>Loads a file under the same source limits.</summary>

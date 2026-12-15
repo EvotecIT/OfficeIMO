@@ -15,12 +15,12 @@ public sealed class PdfRunningContentImageOwnershipTests {
         var first = new PdfTableCell("First", images: new[] { image });
         var second = new PdfTableCell("Second", images: new[] { image });
         bytes[0] = 0;
-        byte[] returned = first.Images[0].Data;
+        byte[] returned = first.Images[0].Bytes;
         returned[0] = 0;
         style.RotationAngle = 0;
         image.Style!.RotationAngle = 180;
-        Assert.Equal(original, first.Images[0].Data);
-        Assert.Equal(original, second.Images[0].Data);
+        Assert.Equal(original, first.Images[0].Bytes);
+        Assert.Equal(original, second.Images[0].Bytes);
         Assert.Equal(90, first.Images[0].Style!.RotationAngle);
         Assert.Same(first.Images[0].ToImageBlock(OfficeAlignment.Left).Data,
             second.Images[0].ToImageBlock(OfficeAlignment.Left).Data);

@@ -62,7 +62,7 @@ public sealed class XpsBoundsAndNavigationTests {
         xml.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary", brush)));
         for (int i = 0; i < 256; i++) xml.Add(new XElement(ns + "Path", new XAttribute("Data", "M0,0L10,10"), new XAttribute("Fill", "{StaticResource paint}")));
         page.ReplaceMarkup(xml);
-        Assert.Contains("budget", Assert.Throws<InvalidDataException>(() => page.ToSvg(true)).Message);
+        Assert.Contains("budget", Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).Message);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class XpsBoundsAndNavigationTests {
         xml.Add(new XElement(ns + "FixedPage.Resources", new XElement(ns + "ResourceDictionary", geometry)));
         for (int i = 0; i < 160; i++) xml.Add(new XElement(ns + "Path", new XAttribute("Data", "{StaticResource geometry}"), new XAttribute("Fill", "#FF000000")));
         page.ReplaceMarkup(xml);
-        Assert.Contains("output budget", Assert.Throws<InvalidDataException>(() => page.ToSvg(true)).Message);
+        Assert.Contains("output budget", Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report })).Message);
     }
 
     [Fact]

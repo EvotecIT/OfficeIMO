@@ -48,7 +48,7 @@ public sealed class PdfHeaderFooterImage {
     }
 
     /// <summary>Image payload.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     /// <summary>Requested image box width in PDF points.</summary>
     public global::OfficeIMO.OfficeLength Width { get; }

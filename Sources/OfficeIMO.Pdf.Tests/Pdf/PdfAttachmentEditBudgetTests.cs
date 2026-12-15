@@ -38,7 +38,7 @@ public sealed class PdfAttachmentEditBudgetTests {
                 session.Replace("first.bin", new PdfEmbeddedFile("rejected.bin", new byte[4])));
             Assert.Equal(6, error.Actual);
             Assert.Equal(new[] { "first.bin", "second.bin" }, session.Attachments.Select(file => file.FileName));
-            Assert.Equal(new byte[] { 1, 2, 3 }, session.Attachments[0].Data);
+            Assert.Equal(new byte[] { 1, 2, 3 }, session.Attachments[0].Bytes);
             session.Replace("first.bin", new PdfEmbeddedFile("accepted.bin", new byte[] { 6, 7, 8 }));
         });
 

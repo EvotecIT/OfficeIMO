@@ -191,8 +191,6 @@ public sealed partial class PdfContentBuilder {
     /// <param name="build">Panel content builder.</param>
     /// <param name="style">Panel style (padding, background, border, etc.).</param>
     public PdfContentBuilder Panel(System.Action<PdfContentBuilder> build, PdfPanelStyle? style = null) { _doc.Panel(build, style); return this; }
-    /// <summary>Adds a meaningful image from supported image bytes with alternative text.</summary>
-    public PdfContentBuilder Image(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, string? altText) { _doc.AddImage(imageBytes, width, height, altText); return this; }
 
     /// <summary>Adds a raster image supported by OfficeIMO.Drawing. See <see cref="PdfDocument.AddImage(byte[], OfficeLength, OfficeLength, OfficeAlignment?, OfficeClipPath?, OfficeImageFit?, OfficeLength?, OfficeLength?, PdfImageStyle?, string?, string?, string?)"/>.</summary>
     public PdfContentBuilder Image(byte[] imageBytes, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, OfficeAlignment? alignment = null, OfficeClipPath? clipPath = null, OfficeImageFit? fit = null, global::OfficeIMO.OfficeLength? spacingBefore = null, global::OfficeIMO.OfficeLength? spacingAfter = null, PdfImageStyle? style = null, string? linkUri = null, string? linkContents = null, string? altText = null) {

@@ -512,7 +512,7 @@ public sealed partial class PdfDocument {
         string? mimeType = null,
         PdfAssociatedFileRelationship relationship = PdfAssociatedFileRelationship.Unspecified,
         string? description = null) {
-        _options.AddEmbeddedFile(fileName, data, mimeType, relationship, description);
+        _options.AddEmbeddedFile(new PdfEmbeddedFile(fileName, data, mimeType, relationship, description));
         return this;
     }
 

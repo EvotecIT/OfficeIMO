@@ -27,7 +27,7 @@ public sealed partial class PdfDocumentStamper {
             global::OfficeIMO.OfficeLength y = snapshot.Y ?? (page.Height - height) * 0.5D;
             if (snapshot.ImageBytes is { } image) {
                 canvas.Image(image, x, y, width, height,
-                    rotationAngle: -snapshot.RotationDegrees);
+                    rotation: -snapshot.RotationDegrees);
             } else {
                 canvas.TextBox(snapshot.Text, x, y, width, height,
                     new PdfCanvasTextBoxStyle {

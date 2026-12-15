@@ -39,13 +39,12 @@ public sealed class DjVuDocument {
     /// <summary>Length of the exact primary input snapshot, excluding explicitly resolved components.</summary>
     public long SourceLengthBytes { get; }
 
-    /// <summary>Loads and copies a DjVu file's bytes, applying aggregate document limits.</summary>
-    public static DjVuDocument Load(byte[] bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
-        ArgumentNullException.ThrowIfNull(bytes);
+    /// <summary>Loads and copies a DjVu file from memory, applying aggregate document limits; a byte array converts implicitly.</summary>
+    public static DjVuDocument Load(ReadOnlyMemory<byte> bytes, DjVuLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.DjVu, () => {
         var snapshot = (options ?? new DjVuLoadOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
-        CheckSource(bytes.LongLength, snapshot);
-        return new DjVuDocument((byte[])bytes.Clone(), snapshot, cancellationToken);
+        CheckSource(bytes.Length, snapshot);
+        return new DjVuDocument(bytes.ToArray(), snapshot, cancellationToken);
     });
 
     /// <summary>Loads from the current position of a readable stream, including non-seekable streams. Leaves the stream open.</summary>

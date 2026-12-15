@@ -59,10 +59,11 @@ public sealed partial class XpsDocument {
         document._filePath = fullPath;
         return document;
     });
-    /// <summary>Loads from bytes with bounded package and XML expansion.</summary>
-    public static XpsDocument Load(byte[] bytes, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(bytes);
-        using var stream = new MemoryStream(bytes, false);
+    /// <summary>Loads from memory with bounded package and XML expansion; a byte array converts implicitly.</summary>
+    public static XpsDocument Load(ReadOnlyMemory<byte> bytes, XpsLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        using var stream = System.Runtime.InteropServices.MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment)
+            ? new MemoryStream(segment.Array!, segment.Offset, segment.Count, false)
+            : new MemoryStream(bytes.ToArray(), false);
         return Load(stream, options, cancellationToken);
     }
     /// <summary>Reads from the current position to EOF. The caller's stream remains open; non-seekable streams are supported.</summary>

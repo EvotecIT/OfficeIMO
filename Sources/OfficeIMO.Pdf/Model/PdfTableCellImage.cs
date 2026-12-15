@@ -46,7 +46,7 @@ public sealed class PdfTableCellImage {
     }
 
     /// <summary>Image bytes.</summary>
-    public byte[] Data => (byte[])_data.Clone();
+    public byte[] Bytes => (byte[])_data.Clone();
 
     /// <summary>Target image width in PDF points.</summary>
     public global::OfficeIMO.OfficeLength Width { get; }

@@ -77,7 +77,7 @@ public sealed class XpsSidewaysTests {
         var page = XpsSidewaysFixtures.Create("os2").Pages[0]; var xml = page.GetMarkup();
         xml.Elements().Last().SetAttributeValue("IsSideways", sideways); xml.Elements().Last().SetAttributeValue("BidiLevel", bidi);
         page.ReplaceMarkup(xml);
-        Assert.Throws<InvalidDataException>(() => page.ToSvg(allowPartial: true));
+        Assert.Throws<InvalidDataException>(() => page.ToSvg(new OfficeIMO.OfficeImageExportOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
 
     [Theory]

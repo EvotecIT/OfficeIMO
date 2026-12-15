@@ -149,7 +149,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
     public void MeasurementSnapshotBorrowsAttachmentsAndKeepsGlyphUsageIndependent() {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "OfficeIMOBaselineSans-Regular.ttf"));
         var source = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Snapshot font")
-            .AddEmbeddedFile("attachment.bin", new byte[65536]);
+            .AddEmbeddedFile(new PdfEmbeddedFile("attachment.bin", new byte[65536]));
         Assert.True(source.TryGetEmbeddedStandardFontProgramForGeneration(PdfStandardFont.Helvetica, out _, out var sourceFont));
         var measurement = source.CreateTextMeasurementSnapshot();
         Assert.Same(Assert.Single(source.EmbeddedFilesForInspection), Assert.Single(measurement.EmbeddedFilesForInspection));
@@ -169,7 +169,7 @@ public sealed partial class PdfAuthoringLayoutDiagnosticsTests {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(260), global::OfficeIMO.OfficeLength.Points(180)),
                 Margins = { Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24), Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24) }
             }, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(9) };
-            options.AddEmbeddedFile("attachment.bin", new byte[65536]);
+            options.AddEmbeddedFile(new PdfEmbeddedFile("attachment.bin", new byte[65536]));
             return PdfDocument.Create(options).Canvas(canvas => canvas.Text(new[] {
                 PdfTextRun.Inline(new PdfInlineImage(png, global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40)))
             }, global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(120), global::OfficeIMO.OfficeLength.Points(18))).ToBytes(options:new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
