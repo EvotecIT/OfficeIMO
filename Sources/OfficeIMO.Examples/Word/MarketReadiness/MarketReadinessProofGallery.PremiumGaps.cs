@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Properties.Title = "Unknown Contract Package";
                 document.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
 
-                document.AddParagraph("Unknown Contract Package").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Unknown Contract Package").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("External policy reference: ")
                     .AddHyperlink("incident policy", new Uri("https://example.com/policies/incident-response"));
                 document.AddParagraph("Approver").AddCheckBox(true, "Approval", "ApprovalTag");
@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateReviewReportProof(string scenarioPath) {
             string reviewPath = Path.Combine(scenarioPath, "reviewed-contract.docx");
             using (WordDocument document = WordDocument.Create(reviewPath)) {
-                document.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Service Agreement").Style = WordParagraphStyle.Heading1;
                 WordParagraph scope = document.AddParagraph("The supplier must notify the customer within 48 hours.");
                 scope.AddComment("Please align this notification period with the incident policy.", "Legal Reviewer", "LR");
                 WordComment comment = document.Comments.Last();
@@ -78,7 +78,7 @@ namespace OfficeIMO.Examples.Word {
             string sourcePath = Path.Combine(scenarioPath, "comparison-source.docx");
             using (WordDocument source = WordDocument.Create(sourcePath)) {
                 source.Properties.Title = "Agreement Draft";
-                source.AddParagraph("Agreement Draft").Style = WordParagraphStyles.Heading1;
+                source.AddParagraph("Agreement Draft").Style = WordParagraphStyle.Heading1;
                 source.PageSetup.Header.AddParagraph("Classification: Internal");
                 source.PageSetup.Footer.AddParagraph("Agreement pack: Draft");
                 source.AddParagraph("Payment is due within 30 days.");
@@ -99,7 +99,7 @@ namespace OfficeIMO.Examples.Word {
             string targetPath = Path.Combine(scenarioPath, "comparison-target.docx");
             using (WordDocument target = WordDocument.Create(targetPath)) {
                 target.Properties.Title = "Agreement Draft";
-                target.AddParagraph("Agreement Draft").Style = WordParagraphStyles.Heading1;
+                target.AddParagraph("Agreement Draft").Style = WordParagraphStyle.Heading1;
                 target.PageSetup.Header.AddParagraph("Classification: Customer");
                 target.PageSetup.Footer.AddParagraph("Agreement pack: Approved");
                 target.AddParagraph("Payment is due within 14 days.");
@@ -171,7 +171,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Properties.Title = "Quarterly Controls Report";
                 document.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
 
-                document.AddParagraph("Quarterly Controls Report").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Quarterly Controls Report").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Executive Summary").AddBookmark("ExecutiveSummary");
                 document.AddParagraph("Prepared by: ").AddField(WordFieldType.Author);
                 document.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
@@ -188,7 +188,7 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateSignaturePreflightProof(string scenarioPath) {
             string signaturePath = Path.Combine(scenarioPath, "signature-preflight.docx");
             using (WordDocument document = WordDocument.Create(signaturePath)) {
-                document.AddParagraph("Signed package metadata preflight").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Signed package metadata preflight").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("OfficeIMO can inspect signature package metadata and block accidental saves by default.");
                 document.Save();
             }
@@ -215,7 +215,7 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateTemplatePreflightProof(string scenarioPath) {
             string templatePath = Path.Combine(scenarioPath, "template-preflight.docx");
             using (WordDocument document = WordDocument.Create(templatePath)) {
-                document.AddParagraph("Proposal Template").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Proposal Template").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Client: ")
                     .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"ClientName\"" });
                 document.AddParagraph("{{#ShowDiscount}}");

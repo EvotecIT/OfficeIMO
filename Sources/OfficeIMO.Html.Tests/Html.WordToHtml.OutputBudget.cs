@@ -544,7 +544,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             // Heading CSS names its own font, so every heading run repeats the caller's font.
             WordParagraph paragraph = document.AddParagraph();
-            paragraph.Style = WordParagraphStyles.Heading1;
+            paragraph.Style = WordParagraphStyle.Heading1;
             for (int index = 0; index < 12; index++) {
                 paragraph.Edit(xml => xml.Append(new Run(
                     new RunProperties(new Bold()),

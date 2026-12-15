@@ -50,10 +50,10 @@ public partial class Word {
             var rowProperties = row.AddTableRowProperties();
             if (setting == "header") {
                 rowProperties.Append(WordNodeXml.Node(WithValue(new W.TableHeader(), "off")));
-                row.RepeatHeaderRowAtTheTopOfEachPage = true;
+                row.RepeatHeaderRow = true;
             } else {
                 rowProperties.Append(WordNodeXml.Node(WithValue(new W.CantSplit(), "off")));
-                row.AllowRowToBreakAcrossPages = false;
+                row.AllowRowBreakAcrossPages = false;
             }
         }
         Assert.Equal(setting == "header", ReadTableBoolean(table, setting));
@@ -85,8 +85,8 @@ public partial class Word {
 
     private static bool ReadTableBoolean(WordTable table, string setting) => setting switch {
         "wrap" => table.Rows[0].Cells[0].WrapText,
-        "header" => table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage,
-        "rowBreak" => table.Rows[0].AllowRowToBreakAcrossPages,
+        "header" => table.Rows[0].RepeatHeaderRow,
+        "rowBreak" => table.Rows[0].AllowRowBreakAcrossPages,
         _ => throw new ArgumentOutOfRangeException(nameof(setting))
     };
 }

@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word
                     paragraph4.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(2);
                     paragraph4.IndentStart = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
                     paragraph4.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(((int)(24 * 20)) / 20D);
-                    paragraph4.Style(WordParagraphStyles.Heading2);
+                    paragraph4.Style(WordParagraphStyle.Heading2);
                     var list5 = document.AddList(WordListStyle.Bulleted);
                     int level6 = 0;
                     list5.AddItem("Bullet list item", level6);

@@ -390,11 +390,11 @@ public partial class Word {
     public void DocumentStyles_GetOrAddReturnsTheDocumentsDefinitionOrAddsTheLibraryOne() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading2);
+            WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyle.Heading2);
             heading.ThemeColor = OfficeColorRole.Accent2;
-            Assert.Equal(heading.Node, document.Styles.GetOrAdd(WordParagraphStyles.Heading2).Node);
+            Assert.Equal(heading.Node, document.Styles.GetOrAdd(WordParagraphStyle.Heading2).Node);
             Assert.Equal(WordStyleType.Table, document.Styles.GetOrAdd(WordTableStyle.GridTable1Light).Type);
-            document.AddParagraph("Styled").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Styled").Style = WordParagraphStyle.Heading2;
             document.Save();
         }
 

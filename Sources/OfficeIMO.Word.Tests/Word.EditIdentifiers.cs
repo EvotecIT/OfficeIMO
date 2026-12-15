@@ -206,13 +206,13 @@ namespace OfficeIMO.Tests {
             WordTable first = document.Tables[0];
             WordTable second = document.Tables[0];
 
-            first.AddRow(2);
-            second.AddRow(3);
-            Assert.Equal(3, first.AddRow().CellsCount);
+            first.AddRowWithCells(2);
+            second.AddRowWithCells(3);
+            Assert.Equal(3, first.AddRow().CellCount);
 
-            first.AddRow(4);
+            first.AddRowWithCells(4);
             first.Rows.Last().Remove();
-            Assert.Equal(3, first.AddRow().CellsCount);
+            Assert.Equal(3, first.AddRow().CellCount);
         }
 
         private void AddIdentifiedItems(WordDocument document, string prefix, int count) {

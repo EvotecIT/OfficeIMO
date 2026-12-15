@@ -37,7 +37,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         document.AddSection();
         held.Italic = false;
         body.Bold = true;
-        document.AddParagraph("built-in heading").Style = WordParagraphStyles.Heading2;
+        document.AddParagraph("built-in heading").Style = WordParagraphStyle.Heading2;
         document.AddParagraph("external style").CharacterStyleId = "docDefaults";
         byte[] bytes = document.ToBytes();
 

@@ -169,8 +169,8 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasDocument);
             WordTable table = Assert.Single(result.Document.Tables);
             WordTableRow row = Assert.Single(table.Rows);
-            Assert.False(row.AllowRowToBreakAcrossPages);
-            Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.False(row.AllowRowBreakAcrossPages);
+            Assert.True(row.RepeatHeaderRow);
         }
 
         [Fact]
@@ -946,14 +946,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_LoadLegacyDocWithReport_ProjectsBuiltInStyleLevelParagraphNumbering() {
             byte[] docBytes = LegacyDocTestBuilder.CreateUnicodeDocWithBuiltInStyleLevelParagraphNumbering();
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             using LegacyDocLoadResult result = WordDocument.LoadLegacyDocWithReport(new MemoryStream(docBytes));
 
             result.EnsureNoImportErrors();
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("built-in style numbered", paragraph.Text);
-            Assert.Equal(WordParagraphStyles.Heading1, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, paragraph.Style);
 
             Styles styles = WordPartXml.Styles(result.Document);
             Style style = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == headingStyleId);
@@ -1258,10 +1258,10 @@ namespace OfficeIMO.Tests {
             result.EnsureNoImportErrors();
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("built in heading", paragraph.Text);
-            Assert.Equal(WordParagraphStyles.Heading1.ToStringStyle(), paragraph.StyleId);
+            Assert.Equal(WordParagraphStyle.Heading1.ToStringStyle(), paragraph.StyleId);
 
             Styles styles = WordPartXml.Styles(result.Document);
-            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
+            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyle.Heading1.ToStringStyle());
             StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.StyleParagraphProperties);
             Justification justification = Assert.IsType<Justification>(paragraphProperties.GetFirstChild<Justification>());
             Assert.Equal(JustificationValues.Center, justification.Val!.Value);
@@ -1314,9 +1314,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("LegacyDocInheritedHeading", paragraph.StyleId);
 
             Styles styles = WordPartXml.Styles(result.Document);
-            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyles.Heading1.ToStringStyle());
+            Style headingStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == WordParagraphStyle.Heading1.ToStringStyle());
             BasedOn headingBasedOn = Assert.IsType<BasedOn>(headingStyle.GetFirstChild<BasedOn>());
-            Assert.Equal(WordParagraphStyles.Normal.ToStringStyle(), headingBasedOn.Val!.Value);
+            Assert.Equal(WordParagraphStyle.Normal.ToStringStyle(), headingBasedOn.Val!.Value);
             StyleParagraphProperties headingParagraphProperties = Assert.IsType<StyleParagraphProperties>(headingStyle.StyleParagraphProperties);
             Justification headingJustification = Assert.IsType<Justification>(headingParagraphProperties.GetFirstChild<Justification>());
             Assert.Equal(JustificationValues.Center, headingJustification.Val!.Value);
@@ -1328,7 +1328,7 @@ namespace OfficeIMO.Tests {
 
             Style childStyle = Assert.Single(styles.Elements<Style>(), style => style.StyleId == "LegacyDocInheritedHeading");
             BasedOn childBasedOn = Assert.IsType<BasedOn>(childStyle.GetFirstChild<BasedOn>());
-            Assert.Equal(WordParagraphStyles.Heading1.ToStringStyle(), childBasedOn.Val!.Value);
+            Assert.Equal(WordParagraphStyle.Heading1.ToStringStyle(), childBasedOn.Val!.Value);
             StyleRunProperties childRunProperties = Assert.IsType<StyleRunProperties>(childStyle.StyleRunProperties);
             Assert.NotNull(childRunProperties.GetFirstChild<Italic>());
             Assert.NotNull(childRunProperties.GetFirstChild<ItalicComplexScript>());
@@ -2215,7 +2215,7 @@ namespace OfficeIMO.Tests {
         private static void AddCustomParagraphStyle(Styles styles, string styleId, string styleName, StyleRunProperties runProperties) {
             var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
             style.Append(new StyleName { Val = styleName });
-            style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+            style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
             style.Append(runProperties);
             styles.Append(style);
         }
@@ -7070,7 +7070,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Custom Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(
                         new Justification { Val = JustificationValues.Center },
                         new SpacingBetweenLines { Before = "120", After = "240" },
@@ -7103,7 +7103,7 @@ namespace OfficeIMO.Tests {
                 Style customStyle = Assert.Single(styles.Elements<Style>(), styleDefinition => styleDefinition.StyleId == projectedStyleId);
                 Assert.Equal("Native DOC Custom Style", customStyle.StyleName!.Val!.Value);
                 BasedOn basedOn = Assert.IsType<BasedOn>(customStyle.GetFirstChild<BasedOn>());
-                Assert.Equal(WordParagraphStyles.Normal.ToStringStyle(), basedOn.Val!.Value);
+                Assert.Equal(WordParagraphStyle.Normal.ToStringStyle(), basedOn.Val!.Value);
 
                 StyleParagraphProperties paragraphProperties = Assert.IsType<StyleParagraphProperties>(customStyle.StyleParagraphProperties);
                 Assert.Equal(JustificationValues.Center, paragraphProperties.GetFirstChild<Justification>()!.Val!.Value);
@@ -7139,7 +7139,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Underline Spacing Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleRunProperties(
                         new Spacing { Val = 80 },
                         new Underline { Val = UnderlineValues.Single }));
@@ -7184,7 +7184,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Language Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleRunProperties(
                         new RunFonts { Ascii = "Arial", HighAnsi = "Arial", EastAsia = "Arial", ComplexScript = "Arial" },
                         new Spacing { Val = 40 },
@@ -7329,7 +7329,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Suppress Line Numbers Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressLineNumbers()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress line numbers").StyleId(styleId);
@@ -7363,7 +7363,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Suppress Auto Hyphens Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new SuppressAutoHyphens()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled suppress auto hyphens").StyleId(styleId);
@@ -7397,7 +7397,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Contextual Spacing Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new ContextualSpacing()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled contextual spacing").StyleId(styleId);
@@ -7431,7 +7431,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Mirror Indents Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new MirrorIndents()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled mirror indents").StyleId(styleId);
@@ -7465,7 +7465,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Pagination Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(
                         new KeepLines(),
                         new KeepNext(),
@@ -7521,7 +7521,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC " + label + " Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(CreateParagraphProperty(propertyType)));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled " + text).StyleId(styleId);
@@ -7556,7 +7556,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Text Alignment Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new TextAlignment { Val = VerticalTextAlignmentValues.Bottom }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled text alignment").StyleId(styleId);
@@ -7591,7 +7591,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC Outline Level Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new OutlineLevel { Val = 3 }));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled outline level").StyleId(styleId);
@@ -7631,7 +7631,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     var style = new Style { Type = StyleValues.Paragraph, StyleId = styleId, CustomStyle = true };
                     style.Append(new StyleName { Val = "Native DOC BiDi Style" });
-                    style.Append(new BasedOn { Val = WordParagraphStyles.Normal.ToStringStyle() });
+                    style.Append(new BasedOn { Val = WordParagraphStyle.Normal.ToStringStyle() });
                     style.Append(new StyleParagraphProperties(new BiDi()));
                     WordPartXml.EditStyles(document, styles => styles.Append(style));
                     document.AddParagraph("Styled bidirectional paragraph").StyleId(styleId);
@@ -7658,7 +7658,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleFormattingAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -7682,7 +7682,7 @@ namespace OfficeIMO.Tests {
                             new NoProof());
                     });
 
-                    document.AddParagraph("Styled built-in paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in paragraph").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7722,7 +7722,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_BlocksUnsupportedBuiltInStyleFormattingBeforeCreatingFile() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using WordDocument document = WordDocument.Create();
@@ -7734,7 +7734,7 @@ namespace OfficeIMO.Tests {
                     }
 
                     headingStyle.StyleParagraphProperties = new StyleParagraphProperties(new ParagraphMarkRunProperties(new Bold()));
-                    document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Unsupported built-in style").Style(WordParagraphStyle.Heading1);
                 });
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -7749,7 +7749,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStylePaginationFlagsAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -7767,7 +7767,7 @@ namespace OfficeIMO.Tests {
                             new WidowControl());
                     });
 
-                    document.AddParagraph("Styled built-in pagination paragraph").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in pagination paragraph").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -7808,7 +7808,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocCustomStyleBasedOnFormattedBuiltInStyleAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
             const string customStyleId = "NativeDocBasedOnHeading";
             const string projectedCustomStyleId = "LegacyDocNativeDOCBasedOnHeading";
 
@@ -7873,7 +7873,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_BlocksUnsupportedBuiltInBaseStyleFormattingBeforeCreatingFile() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
             const string customStyleId = "NativeDocUnsupportedBuiltInBaseStyle";
 
             try {
@@ -8366,7 +8366,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
-                    table.GridColumnWidth = new List<int> { 1800, 3600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+                    table.GridColumnWidths = new List<int> { 1800, 3600 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
                     foreach (WordTableCell cell in table.Rows[0].Cells) {
                         cell.Width = null;
                     }
@@ -8470,7 +8470,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                table.GridColumnWidth = new List<int> { short.MaxValue + 1 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+                table.GridColumnWidths = new List<int> { short.MaxValue + 1 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
                 table.Rows[0].Cells[0].Width = null;
                 table.Rows[0].Cells[0].AddParagraph("Too wide", removeExistingParagraphs: true);
 
@@ -8490,8 +8490,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-                    table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-                    table.Rows[0].AllowRowToBreakAcrossPages = false;
+                    table.Rows[0].RepeatHeaderRow = true;
+                    table.Rows[0].AllowRowBreakAcrossPages = false;
                     table.Rows[0].Cells[0].AddParagraph("Header", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -8511,8 +8511,8 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("Header", row.Cells[0].Paragraphs[0].Text);
-                Assert.True(row.RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(row.AllowRowToBreakAcrossPages);
+                Assert.True(row.RepeatHeaderRow);
+                Assert.False(row.AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10073,12 +10073,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloadedTable.Rows.Count);
                 Assert.Equal("Styled header", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
                 Assert.Equal(720, checked((int?)(reloadedTable.Rows[0].Height?.ToTwips())));
-                Assert.True(reloadedTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(reloadedTable.Rows[0].AllowRowToBreakAcrossPages);
+                Assert.True(reloadedTable.Rows[0].RepeatHeaderRow);
+                Assert.False(reloadedTable.Rows[0].AllowRowBreakAcrossPages);
                 Assert.Equal("Styled body", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
                 Assert.Null(checked((int?)(reloadedTable.Rows[1].Height?.ToTwips())));
-                Assert.False(reloadedTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.True(reloadedTable.Rows[1].AllowRowToBreakAcrossPages);
+                Assert.False(reloadedTable.Rows[1].RepeatHeaderRow);
+                Assert.True(reloadedTable.Rows[1].AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10141,12 +10141,12 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, reloadedTable.Rows.Count);
                 Assert.Equal("Inherited header", reloadedTable.Rows[0].Cells[0].Paragraphs[0].Text);
                 Assert.Equal(720, checked((int?)(reloadedTable.Rows[0].Height?.ToTwips())));
-                Assert.True(reloadedTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.False(reloadedTable.Rows[0].AllowRowToBreakAcrossPages);
+                Assert.True(reloadedTable.Rows[0].RepeatHeaderRow);
+                Assert.False(reloadedTable.Rows[0].AllowRowBreakAcrossPages);
                 Assert.Equal("Inherited body", reloadedTable.Rows[1].Cells[0].Paragraphs[0].Text);
                 Assert.Null(checked((int?)(reloadedTable.Rows[1].Height?.ToTwips())));
-                Assert.False(reloadedTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-                Assert.True(reloadedTable.Rows[1].AllowRowToBreakAcrossPages);
+                Assert.False(reloadedTable.Rows[1].RepeatHeaderRow);
+                Assert.True(reloadedTable.Rows[1].AllowRowBreakAcrossPages);
             } finally {
                 DeleteIfExists(docPath);
             }

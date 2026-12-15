@@ -50,8 +50,8 @@ public partial class Word {
     public void LegacyDoc_NoteParagraphStylesUseTheSharedStyleSheet(bool endnote, bool contentControl, bool customStyle) {
         using WordDocument source = WordDocument.Create();
         WordParagraph body = source.AddParagraph("Body reference");
-        body.Style = WordParagraphStyles.ListParagraph;
-        body.Style = WordParagraphStyles.Normal;
+        body.Style = WordParagraphStyle.ListParagraph;
+        body.Style = WordParagraphStyle.Normal;
         if (endnote) body.AddEndNote("Styled note"); else body.AddFootNote("Styled note");
         string targetStyleId = customStyle ? "CustomNoteParagraph" : "ListParagraph";
         string expectedName = string.Empty;

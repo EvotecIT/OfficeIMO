@@ -175,7 +175,7 @@ public partial class Word {
             foreach (WordTableCell cell in row.Cells) cell.MarginBottom = global::OfficeIMO.OfficeLength.Points((bottom) / 20D);
             if (inheritOne) row.Cells[0].MarginBottom= null;
         }
-        if (merge) for (int row = 0; row < 3; row++) table.MergeCells(row, 0, 1, 2, copyParagraphs: false);
+        if (merge) for (int row = 0; row < 3; row++) table.MergeCells(row, 0, 1, 2, keepContent: false);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double[] baseline = Enumerable.Range(0, 3).Select(row => pdf.GetPage(1).GetWords()
             .Single(word => word.Text == $"Frame{row * 2}").Letters[0].StartBaseLine.Y).ToArray();

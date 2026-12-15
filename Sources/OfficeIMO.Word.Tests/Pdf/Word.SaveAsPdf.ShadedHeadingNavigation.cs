@@ -17,7 +17,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         if (columns) source.Sections[0].ColumnCount = 2;
         WordParagraph heading = source.AddParagraph("NavigationMarker ");
-        heading.Style = level == 1 ? WordParagraphStyles.Heading1 : WordParagraphStyles.Heading3;
+        heading.Style = level == 1 ? WordParagraphStyle.Heading1 : WordParagraphStyle.Heading3;
         heading.ParagraphFillColor = OfficeColor.Parse("000080");
         heading.AddHyperlink("LinkMarker", new Uri("https://example.com/heading"), new WordHyperlinkOptions { Tooltip = "Heading target" });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
@@ -44,7 +44,7 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         source.Sections[0].PageSetup.Margins.Left = OfficeLength.Points(40);
         WordParagraph heading = source.AddParagraph("IndentMarker");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         if (shaded) heading.ParagraphFillColor = OfficeColor.Parse("000080");
         heading.IndentStart = OfficeLength.Points(18);
         heading.FirstLineIndent = OfficeLength.Points(9);
@@ -65,7 +65,7 @@ public partial class Word {
         source.Sections[0].PageSetup.Margins.Left = OfficeLength.Points(40);
         source.AddParagraph("BodyBeforeMarker");
         WordParagraph heading = source.AddParagraph("FillMarker");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         heading.ParagraphFillColor = OfficeColor.Parse("FFFF00");
         heading.IndentStart = OfficeLength.Points(18);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(format)));
@@ -92,7 +92,7 @@ public partial class Word {
         filler.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(95));
         filler.SpacingBefore = filler.SpacingAfter = OfficeLength.Zero;
         WordParagraph heading = source.AddParagraph("KeptHeadingMarker");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         heading.ParagraphFillColor = OfficeColor.Parse("000080");
         heading.KeepWithNextOverride = keepWithNext;
         WordParagraph following = source.AddParagraph("FollowingMarker");
@@ -122,7 +122,7 @@ public partial class Word {
             using WordDocument source = WordDocument.Create();
             if (pageBreakBefore) source.AddParagraph("FirstPageMarker").AddBreak(WordBreakType.Page);
             WordParagraph heading = source.AddParagraph("TopHeadingMarker");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.SpacingBefore = OfficeLength.Points(30);
             if (shaded) heading.ParagraphFillColor = OfficeColor.Parse("FFFF00");
             source.AddParagraph("BodyMarker");

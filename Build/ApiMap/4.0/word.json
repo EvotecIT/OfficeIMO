@@ -2038,6 +2038,73 @@
           "new": "document.AddPictureBulletList(stream)"
         }
       ]
+    },
+    {
+      "id": "word-tables",
+      "title": "Word tables use plain names, boolean style flags and one way to add rows, columns and tables",
+      "action": "change",
+      "old": [
+        "WordTable.FirstRow / LastRow (row accessors)",
+        "WordTable.ConditionalFormattingFirstRow / LastRow / FirstColumn / LastColumn / NoHorizontalBand / NoVerticalBand (bool?)",
+        "WordTable.RepeatAsHeaderRowAtTheTopOfEachPage",
+        "WordTable.RepeatHeaderRowAtTheTopOfEachPage / WordTableRow.RepeatHeaderRowAtTheTopOfEachPage",
+        "WordTable.AllowRowToBreakAcrossPages / WordTableRow.AllowRowToBreakAcrossPages",
+        "WordTableRow.CellsCount",
+        "WordTable.GridColumnWidth",
+        "WordTable.CopyRow(row)",
+        "WordTable.MergeCells(rowIndex, columnIndex, rowSpan, colSpan, copyParagraphs) -> void",
+        "WordTable.AddRow(int cellsCount)",
+        "WordTable.Create(document, rows, columns, style)",
+        "WordDocument.AddTable(IEnumerable<string[]>) / AddTable(object?[,]) / AddTable(IEnumerable<object?>)",
+        "WordDocumentScope.Table(Action<WordTableBuilder>) / Table(IEnumerable<object?>), WordTableBuilder, WordTableRowBuilder",
+        "WordTableRow.GetCells(bool)",
+        "WordTable.SetCellText(row, column, text)",
+        "new WordTableRow(document, table)",
+        "WordTableCell.ShadingFillColor",
+        "WordTableCell.MarginTop / MarginBottom / MarginLeft / MarginRight"
+      ],
+      "new": [
+        "WordTable.Rows[0] / Rows[Rows.Count - 1]",
+        "WordTable.FirstRow / LastRow / FirstColumn / LastColumn / BandedRows / BandedColumns (bool)",
+        "WordTable.RepeatHeaderRow / WordTableRow.RepeatHeaderRow",
+        "WordTable.AllowRowBreakAcrossPages / WordTableRow.AllowRowBreakAcrossPages",
+        "WordTableRow.CellCount",
+        "WordTable.GridColumnWidths",
+        "WordTable.AddRowFromTemplate(row)",
+        "WordTable.MergeCells(row, column, rowSpan, columnSpan, keepContent) -> WordTableCell",
+        "WordTable.AddRow(int? index = null), WordTable.AddColumn(int? index = null)",
+        "WordDocument.AddTable(rows, columns, style)",
+        "WordDocument.AddTable(IEnumerable<IReadOnlyList<string>>) / AddTable<T>(IEnumerable<T>)",
+        "WordTableCell.FillColor",
+        "WordTableCell.PaddingTop / PaddingBottom / PaddingLeft / PaddingRight"
+      ],
+      "replacement": "Use `Rows[0]` for the first row. Table style flags are plain `bool` properties named after the Word options: `BandedRows` and `BandedColumns` are `true` when banding is on (the old `ConditionalFormattingNo*Band` values are inverted). `AddRow()` appends a row matching the table columns and `AddRow(index)` inserts one; `AddColumn` works the same way. `MergeCells` returns the anchor cell. Create tables with `AddTable(rows, columns)`, `AddTable<T>(items)` or `AddTable(rows of text)`; arrays of strings still bind to the text overload. Cell padding and fill use the shared names."
+    },
+    {
+      "id": "word-style-enums",
+      "title": "Word style enums use singular names",
+      "action": "rename",
+      "old": [
+        "WordParagraphStyles",
+        "WordCharacterStyles",
+        "WordParagraphStyle (static helper class with ToStringStyle/GetStyle)"
+      ],
+      "new": [
+        "WordParagraphStyle",
+        "WordCharacterStyle",
+        "(internal)"
+      ],
+      "replacement": "Use `WordParagraphStyle.Heading1` and `WordCharacterStyle` values; the conversion helpers are internal. Set a style by id with `StyleId` when you need a custom style.",
+      "renames": [
+        {
+          "old": "WordParagraphStyles",
+          "new": "WordParagraphStyle"
+        },
+        {
+          "old": "WordCharacterStyles",
+          "new": "WordCharacterStyle"
+        }
+      ]
     }
   ]
 }

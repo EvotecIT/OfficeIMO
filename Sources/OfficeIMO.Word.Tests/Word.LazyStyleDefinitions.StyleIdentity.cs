@@ -25,7 +25,7 @@ public partial class Word {
         Assert.True(document.StyleExists(authoredId));
         Assert.False(document.StyleExists(selectedId));
         WordParagraph paragraph = document.AddParagraph("Selected style");
-        paragraph.Style = WordParagraphStyles.Heading1;
+        paragraph.Style = WordParagraphStyle.Heading1;
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

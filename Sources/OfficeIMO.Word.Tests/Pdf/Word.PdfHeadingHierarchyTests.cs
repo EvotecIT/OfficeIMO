@@ -20,7 +20,7 @@ public partial class Word {
         string source = Path.Combine(_directoryWithFiles, $"SparseHeadingHierarchy{columns}{tagged}.{extension}");
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;
-        WordParagraphStyles[] styles = { WordParagraphStyles.Heading1, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 };
+        WordParagraphStyle[] styles = { WordParagraphStyle.Heading1, WordParagraphStyle.Heading7, WordParagraphStyle.Heading9 };
         int[] levels = { 1, 7, 9 };
         for (int index = 0; index < styles.Length; index++) {
             WordParagraph heading = document.AddParagraph("SparseHeading" + levels[index]).Style(styles[index]);
@@ -42,7 +42,7 @@ public partial class Word {
         });
         var logical = PdfDocumentReadResult.Load(File.ReadAllBytes(output));
         using WordDocument imported = PdfDocument.Load(output).ConvertToWordWithEvidence(new PdfWordExportOptions()).Value;
-        WordParagraphStyles[] fallback = { WordParagraphStyles.Heading1, WordParagraphStyles.Heading2, WordParagraphStyles.Heading3 };
+        WordParagraphStyle[] fallback = { WordParagraphStyle.Heading1, WordParagraphStyle.Heading2, WordParagraphStyle.Heading3 };
         for (int index = 0; index < levels.Length; index++) {
             string marker = "SparseHeading" + levels[index];
             Assert.Equal(tagged ? levels[index] : index + 1,
@@ -62,10 +62,10 @@ public partial class Word {
         string path = source + ".pdf";
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;
-        WordParagraphStyles[] styles = {
-            WordParagraphStyles.Heading1, WordParagraphStyles.Heading2, WordParagraphStyles.Heading3,
-            WordParagraphStyles.Heading4, WordParagraphStyles.Heading5, WordParagraphStyles.Heading6,
-            WordParagraphStyles.Heading7, WordParagraphStyles.Heading8, WordParagraphStyles.Heading9
+        WordParagraphStyle[] styles = {
+            WordParagraphStyle.Heading1, WordParagraphStyle.Heading2, WordParagraphStyle.Heading3,
+            WordParagraphStyle.Heading4, WordParagraphStyle.Heading5, WordParagraphStyle.Heading6,
+            WordParagraphStyle.Heading7, WordParagraphStyle.Heading8, WordParagraphStyle.Heading9
         };
         for (int index = 0; index < styles.Length; index++) {
             WordParagraph heading = document.AddParagraph("AuthoredHeading" + (index + 1));

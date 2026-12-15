@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleLayoutFlagsAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
                             new AutoSpaceDN());
                     });
 
-                    document.AddParagraph("Styled built-in layout flags").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in layout flags").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -66,10 +66,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleCapsAndVerticalPositionAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string capsStyleId = WordParagraphStyles.Heading1.ToStringStyle();
-            string smallCapsStyleId = WordParagraphStyles.Heading2.ToStringStyle();
-            string superscriptStyleId = WordParagraphStyles.Heading3.ToStringStyle();
-            string subscriptStyleId = WordParagraphStyles.Heading4.ToStringStyle();
+            string capsStyleId = WordParagraphStyle.Heading1.ToStringStyle();
+            string smallCapsStyleId = WordParagraphStyle.Heading2.ToStringStyle();
+            string superscriptStyleId = WordParagraphStyle.Heading3.ToStringStyle();
+            string subscriptStyleId = WordParagraphStyle.Heading4.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -80,10 +80,10 @@ namespace OfficeIMO.Tests {
                         EnsureParagraphStyle(styles, subscriptStyleId).StyleRunProperties = new StyleRunProperties(new VerticalTextAlignment { Val = VerticalPositionValues.Subscript });
                     });
 
-                    document.AddParagraph("Built-in caps paragraph").Style(WordParagraphStyles.Heading1);
-                    document.AddParagraph("Built-in small caps paragraph").Style(WordParagraphStyles.Heading2);
-                    document.AddParagraph("Built-in superscript paragraph").Style(WordParagraphStyles.Heading3);
-                    document.AddParagraph("Built-in subscript paragraph").Style(WordParagraphStyles.Heading4);
+                    document.AddParagraph("Built-in caps paragraph").Style(WordParagraphStyle.Heading1);
+                    document.AddParagraph("Built-in small caps paragraph").Style(WordParagraphStyle.Heading2);
+                    document.AddParagraph("Built-in superscript paragraph").Style(WordParagraphStyle.Heading3);
+                    document.AddParagraph("Built-in subscript paragraph").Style(WordParagraphStyle.Heading4);
 
                     document.Save(docPath);
                 }
@@ -129,8 +129,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleExplicitOffRunFormattingAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string baseStyleId = WordParagraphStyles.Heading1.ToStringStyle();
-            string childStyleId = WordParagraphStyles.Heading2.ToStringStyle();
+            string baseStyleId = WordParagraphStyle.Heading1.ToStringStyle();
+            string childStyleId = WordParagraphStyle.Heading2.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
                             new VerticalTextAlignment { Val = VerticalPositionValues.Baseline });
                     });
 
-                    document.AddParagraph("Built-in explicit off child").Style(WordParagraphStyles.Heading2);
+                    document.AddParagraph("Built-in explicit off child").Style(WordParagraphStyle.Heading2);
 
                     document.Save(docPath);
                 }
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleShadingAndBordersAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
                                 new RightBorder { Val = BorderValues.Dashed, Color = "FFFF00", Size = 6, Space = 3 }));
                     });
 
-                    document.AddParagraph("Styled built-in borders and shading").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in borders and shading").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }
@@ -273,7 +273,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_SaveDocPath_WritesNativeDocBuiltInStyleTabStopsAndReloadsThroughLegacyReader() {
             string docPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
-            string headingStyleId = WordParagraphStyles.Heading1.ToStringStyle();
+            string headingStyleId = WordParagraphStyle.Heading1.ToStringStyle();
 
             try {
                 using (WordDocument document = WordDocument.Create()) {
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
                                 new TabStop { Val = TabStopValues.Right, Leader = TabStopLeaderCharValues.Underscore, Position = 4320 }));
                     });
 
-                    document.AddParagraph("Styled built-in tabs").Style(WordParagraphStyles.Heading1);
+                    document.AddParagraph("Styled built-in tabs").Style(WordParagraphStyle.Heading1);
 
                     document.Save(docPath);
                 }

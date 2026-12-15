@@ -88,7 +88,7 @@ namespace OfficeIMO.Word {
             }
 
             if (isHeadingList) {
-                newParagraph.Style = WordParagraphStyle.GetStyle(levelIndex);
+                newParagraph.Style = WordParagraphStyleIds.GetStyle(levelIndex);
             }
 
             return newParagraph;

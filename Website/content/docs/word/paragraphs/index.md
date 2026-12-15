@@ -32,9 +32,9 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("report.docx");
 
-document.AddParagraph("Service review").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Service review").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("All services were available during the period.");
-document.AddParagraph("Availability").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("Availability").Style = WordParagraphStyle.Heading2;
 document.AddParagraph("Monthly availability stayed above target.");
 
 document.Save();
@@ -154,7 +154,7 @@ document.AddHyperlink("Project site", new Uri("https://github.com/EvotecIT/Offic
 
 document.AddPageBreak();
 WordParagraph appendix = document.AddParagraph("Appendix");
-appendix.Style = WordParagraphStyles.Heading1;
+appendix.Style = WordParagraphStyle.Heading1;
 appendix.AddBookmark("Appendix");
 
 document.Save();

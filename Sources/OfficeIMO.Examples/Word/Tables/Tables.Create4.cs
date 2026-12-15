@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable = document.AddTable(4, 4, WordTableStyle.TableNormal);
-                wordTable.RepeatHeaderRowAtTheTopOfEachPage = true;
+                wordTable.RepeatHeaderRow = true;
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";
                 wordTable.Rows[1].Cells[0].Paragraphs[0].Text = "Test 2";
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
@@ -66,7 +66,7 @@ namespace OfficeIMO.Examples.Word {
                 wordTable2.Style = WordTableStyle.GridTable7Colorful;
 
 
-                wordTable.AddRow(5);
+                wordTable.AddRow();
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

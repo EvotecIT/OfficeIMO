@@ -63,8 +63,8 @@ public sealed partial class WordStyleCollection : IReadOnlyList<WordStyle> {
     /// Returns the document's definition of a built-in paragraph style, adding OfficeIMO's definition first when
     /// the document has none. A definition the document already has is never replaced.
     /// </summary>
-    public WordStyle GetOrAdd(WordParagraphStyles style) {
-        if (style == WordParagraphStyles.Custom) throw new ArgumentException("Custom is a placeholder, not a style.", nameof(style));
+    public WordStyle GetOrAdd(WordParagraphStyle style) {
+        if (style == WordParagraphStyle.Custom) throw new ArgumentException("Custom is a placeholder, not a style.", nameof(style));
         // A localized template defines built-in styles under translated identifiers and the built-in name.
         return GetOrAddLibraryStyle(_document.UseBuiltInStyle(style.ToStringStyle()));
     }

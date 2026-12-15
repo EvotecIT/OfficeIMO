@@ -28,12 +28,12 @@ public class HtmlWordStructuredResult {
     [Fact]
     public void WordHtml_UsesConversionScopedMissingStyleResolver() {
         var options = new HtmlWordExportOptions {
-            StyleMissingHandler = args => args.Style = WordParagraphStyles.Heading1
+            StyleMissingHandler = args => args.Style = WordParagraphStyle.Heading1
         };
 
         HtmlToWordResult result = OfficeIMO.Html.HtmlConversionDocument.Parse("<p class='custom-heading'>Heading</p>").ConvertToWordWithEvidence(options);
         using WordDocument document = result.Value;
 
-        Assert.Equal(WordParagraphStyles.Heading1, Assert.Single(document.Paragraphs).Style);
+        Assert.Equal(WordParagraphStyle.Heading1, Assert.Single(document.Paragraphs).Style);
     }
 }

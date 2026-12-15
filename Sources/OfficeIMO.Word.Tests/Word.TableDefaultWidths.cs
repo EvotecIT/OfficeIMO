@@ -13,8 +13,8 @@ public partial class Word {
         WordSection section = document.Sections[0];
         long textWidth = (section.PageSetup.Size.Width!.Value - section.PageSetup.Margins.Left!.Value - section.PageSetup.Margins.Right!.Value).ToTwips();
 
-        long total = table.GridColumnWidth.Sum(width => width.ToTwips());
+        long total = table.GridColumnWidths.Sum(width => width.ToTwips());
         Assert.InRange(total, textWidth - columns, textWidth);
-        Assert.All(table.Rows[0].Cells, cell => Assert.Equal(WordTableWidth.Length(table.GridColumnWidth[0]), cell.Width));
+        Assert.All(table.Rows[0].Cells, cell => Assert.Equal(WordTableWidth.Length(table.GridColumnWidths[0]), cell.Width));
     }
 }

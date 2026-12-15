@@ -24,7 +24,7 @@ public sealed class ReaderDocumentReaderTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".docx");
         try {
             using (var doc = WordDocument.Create(path)) {
-                doc.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("This is the body.");
                 doc.Save();
             }

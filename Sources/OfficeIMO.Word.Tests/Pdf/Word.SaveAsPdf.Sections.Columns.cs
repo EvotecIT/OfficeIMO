@@ -205,7 +205,7 @@ public partial class Word {
             section.ColumnsSpace = global::OfficeIMO.OfficeLength.Points(36);
 
             WordParagraph prelude = document.AddParagraph("ColumnKeepPrelude\n" + string.Join("\n", Enumerable.Range(1, 14).Select(index => "Prelude" + index)));
-            WordParagraph heading = document.AddParagraph("ColumnKeepHeading").Style(WordParagraphStyles.Heading2);
+            WordParagraph heading = document.AddParagraph("ColumnKeepHeading").Style(WordParagraphStyle.Heading2);
             WordParagraph body = document.AddParagraph("ColumnKeepBody\nSecond body line\nThird body line");
             foreach (WordParagraph paragraph in new[] { prelude, heading, body }) {
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);

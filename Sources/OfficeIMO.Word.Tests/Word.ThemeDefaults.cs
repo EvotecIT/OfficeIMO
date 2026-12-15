@@ -48,7 +48,7 @@ public partial class Word {
     public void SavedHeadingCharacterStylesAndThemeFontsMatchTheirParagraphStyles(int level) {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Heading text").CharacterStyle(
-            (WordCharacterStyles)Enum.Parse(typeof(WordCharacterStyles), "Heading" + level + "Char"));
+            (WordCharacterStyle)Enum.Parse(typeof(WordCharacterStyle), "Heading" + level + "Char"));
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         Style heading = GetStyleDefinition(document, "Heading" + level);
         Style character = GetStyleDefinition(document, "Heading" + level + "Char");
@@ -138,15 +138,15 @@ public partial class Word {
     public void ModernTableHeaderRepeatCanBeDisabledAndStaysDisabledAfterLoad() {
         using WordDocument source = WordDocument.Create();
         WordTable table = source.AddTable(2, 2, WordTableStyle.OfficeIMOModern);
-        Assert.True(table.RepeatHeaderRowAtTheTopOfEachPage);
-        table.RepeatHeaderRowAtTheTopOfEachPage = false;
-        Assert.False(table.RepeatAsHeaderRowAtTheTopOfEachPage);
+        Assert.True(table.RepeatHeaderRow);
+        table.RepeatHeaderRow = false;
+        Assert.False(table.RepeatHeaderRow);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordTable restored = Assert.Single(loaded.Tables);
         Assert.Equal(WordTableStyle.OfficeIMOModern, restored.Style);
         Assert.True(restored.ConditionalFormattingFirstRow);
-        Assert.False(restored.RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.False(restored.RepeatAsHeaderRowAtTheTopOfEachPage);
+        Assert.False(restored.RepeatHeaderRow);
+        Assert.False(restored.RepeatHeaderRow);
         Assert.Equal("off", restored.Rows[0].RowNode.WChild("trPr").WChild("tblHeader").WVal());
     }
 
@@ -157,14 +157,14 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordTable table = Assert.Single(loaded.Tables);
         Assert.Equal(WordTableStyle.TableGrid, table.Style);
-        Assert.False(table.RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.False(table.RepeatHeaderRow);
     }
 
     [Fact]
     public void Load_KeepsTheDocumentsOwnHeadingStyle() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
-            document.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
             WordPartXml.EditStyles(document, styles => styles.Elements<Style>().Single(style => style.StyleId?.Value == "Heading1")
                 .StyleRunProperties!.FontSize!.Val = "50");
             document.Save(stream);

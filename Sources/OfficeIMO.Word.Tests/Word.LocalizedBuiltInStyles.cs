@@ -46,14 +46,14 @@ namespace OfficeIMO.Tests {
             WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
             document.AddParagraph("Report").StyleId(title);
             document.AddParagraph("Overview").StyleId(heading1);
-            document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Details").Style = WordParagraphStyle.Heading2;
             document.AddParagraph("Quoted").StyleId("Quote");
 
-            Assert.Equal(WordParagraphStyles.Title, document.Paragraphs.Single(paragraph => paragraph.Text == "Report").Style);
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Title, document.Paragraphs.Single(paragraph => paragraph.Text == "Report").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal(heading2, document.Paragraphs.Single(paragraph => paragraph.Text == "Details").StyleId);
             Assert.Equal(quote, document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").StyleId);
-            Assert.Equal(heading1, document.Styles.GetOrAdd(WordParagraphStyles.Heading1).StyleId);
+            Assert.Equal(heading1, document.Styles.GetOrAdd(WordParagraphStyle.Heading1).StyleId);
 
             WordTableOfContentsRefreshReport report = toc.Refresh();
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
             document.Styles.AddTableStyle("HeadingTable", "heading 1");
 
             WordParagraph heading = document.AddParagraph("Overview");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
 
             Assert.Equal("Heading1", heading.StyleId);
             Assert.Equal(WordStyleType.Paragraph, document.Styles["Heading1"].Type);
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             document.Styles.AddParagraphStyle("Citation", "Quote");
             document.Styles.AddParagraphStyle("Quote", "Pull quote");
             WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
-            document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Overview").Style = WordParagraphStyle.Heading1;
             toc.Refresh();
             toc.Edit(block => block.Descendants<ParagraphStyleId>().First().Val = "Quote");
 
@@ -220,7 +220,7 @@ namespace OfficeIMO.Tests {
             using var input = new MemoryStream(package, writable: false);
             using WordDocument document = WordDocument.Load(input, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });
 
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("Quote", document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").BuiltInStyleId);
             Assert.Equal(heading2, document.FindBuiltInStyleId("Heading2"));
             Assert.Null(document.FindBuiltInStyleId("Hyperlink"));
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
             if (loadStyles) _ = WordPartXml.Styles(document);
 
             Assert.Equal("Titre1", document.FindBuiltInStyleId("Heading1"));
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs.Single(paragraph => paragraph.Text == "Overview").Style);
             Assert.Equal("BodyNote", document.Styles.FindParagraphStyleId("Body note"));
             // Titre2 resolves to the earlier table style, so no paragraph style stands for heading 2.
             Assert.Null(document.FindBuiltInStyleId("Heading2"));
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
                 WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
-                document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Overview").Style = WordParagraphStyle.Heading1;
                 toc.Refresh();
                 document.Styles.AddParagraphStyle("TOC1_0", "toc 1_0");
                 toc.Edit(block => {
@@ -287,9 +287,9 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Overview";
-            table.Rows[0].Cells[0].Paragraphs[0].Style = WordParagraphStyles.Heading1;
+            table.Rows[0].Cells[0].Paragraphs[0].Style = WordParagraphStyle.Heading1;
             WordParagraph heading = document.AddParagraph("Overview");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.AddBookmark("BodyOverview");
             document.AddParagraph("See ").AddBookmarkLink("overview", "BodyOverview");
 

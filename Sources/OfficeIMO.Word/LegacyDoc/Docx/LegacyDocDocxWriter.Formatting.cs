@@ -453,7 +453,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
                 else if (!string.IsNullOrWhiteSpace(legacyStyle.StyleId)) styleId = legacyStyle.StyleId!;
             }
 
-            if (styleId == null && TryMapBuiltInParagraphStyle(styleIndex, out WordParagraphStyles style)) styleId = UseBuiltInStyle(style.ToStringStyle());
+            if (styleId == null && TryMapBuiltInParagraphStyle(styleIndex, out WordParagraphStyle style)) styleId = UseBuiltInStyle(style.ToStringStyle());
             if (styleId == null) return;
             int properties = ParagraphProperties(tree, paragraph);
             int styleElement = Child(tree, properties, "pStyle");
@@ -542,18 +542,18 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
 
         // ---- Value tokens ---------------------------------------------------------------------------------------
 
-        private static bool TryMapBuiltInParagraphStyle(ushort styleIndex, out WordParagraphStyles style) {
+        private static bool TryMapBuiltInParagraphStyle(ushort styleIndex, out WordParagraphStyle style) {
             switch (styleIndex) {
-                case 0: style = WordParagraphStyles.Normal; return true;
-                case 1: style = WordParagraphStyles.Heading1; return true;
-                case 2: style = WordParagraphStyles.Heading2; return true;
-                case 3: style = WordParagraphStyles.Heading3; return true;
-                case 4: style = WordParagraphStyles.Heading4; return true;
-                case 5: style = WordParagraphStyles.Heading5; return true;
-                case 6: style = WordParagraphStyles.Heading6; return true;
-                case 7: style = WordParagraphStyles.Heading7; return true;
-                case 8: style = WordParagraphStyles.Heading8; return true;
-                case 9: style = WordParagraphStyles.Heading9; return true;
+                case 0: style = WordParagraphStyle.Normal; return true;
+                case 1: style = WordParagraphStyle.Heading1; return true;
+                case 2: style = WordParagraphStyle.Heading2; return true;
+                case 3: style = WordParagraphStyle.Heading3; return true;
+                case 4: style = WordParagraphStyle.Heading4; return true;
+                case 5: style = WordParagraphStyle.Heading5; return true;
+                case 6: style = WordParagraphStyle.Heading6; return true;
+                case 7: style = WordParagraphStyle.Heading7; return true;
+                case 8: style = WordParagraphStyle.Heading8; return true;
+                case 9: style = WordParagraphStyle.Heading9; return true;
                 default: style = default; return false;
             }
         }

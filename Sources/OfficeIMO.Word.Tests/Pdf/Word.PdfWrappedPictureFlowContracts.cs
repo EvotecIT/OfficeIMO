@@ -54,7 +54,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
             var story = word.Sections[0].PageSetup.Header;
             heading = story.Paragraphs.FirstOrDefault() ?? story.AddParagraph();
         } else heading = word.AddParagraph();
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         Configure(heading, "HEADING");
         heading.KeepWithNextOverride = false;
         AddImage(word, heading, wrapping);

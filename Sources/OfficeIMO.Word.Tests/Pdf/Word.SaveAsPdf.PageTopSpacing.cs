@@ -374,8 +374,8 @@ public partial class Word {
             defaults.Before = defaultBefore;
             defaults.After = "160";
         });
-        document.AddParagraph("Body").Style = WordParagraphStyles.Normal;
-        document.AddParagraph("Target").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Body").Style = WordParagraphStyle.Normal;
+        document.AddParagraph("Target").Style = WordParagraphStyle.Heading1;
         using PdfPigDocument pdf = RenderPageTopPdf(document);
         var words = pdf.GetPage(1).GetWords().ToList();
         // The gap from the body line keeps document-start spacing out of the comparison.
@@ -435,10 +435,10 @@ public partial class Word {
         }
     }
 
-    private static WordParagraphStyles ParsePageTopStyle(string styleId) => styleId switch {
-        "Heading1" => WordParagraphStyles.Heading1,
-        "Heading2" => WordParagraphStyles.Heading2,
-        _ => WordParagraphStyles.Normal
+    private static WordParagraphStyle ParsePageTopStyle(string styleId) => styleId switch {
+        "Heading1" => WordParagraphStyle.Heading1,
+        "Heading2" => WordParagraphStyle.Heading2,
+        _ => WordParagraphStyle.Normal
     };
 
     private static void SetPageTopStyleSpacing(WordDocument document, string styleId, string? before) {

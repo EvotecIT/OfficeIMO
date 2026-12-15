@@ -169,7 +169,7 @@ public partial class Html {
         using WordprocessingDocument docx = WordprocessingDocument.Open(ms, false);
         Paragraph p = docx.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First();
         string? styleId = p.ParagraphProperties?.ParagraphStyleId?.Val;
-        Assert.Equal(WordParagraphStyles.Heading1.ToString(), styleId);
+        Assert.Equal(WordParagraphStyle.Heading1.ToString(), styleId);
     }
 
     [Fact]
@@ -178,9 +178,9 @@ public partial class Html {
 
         var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-        Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
+        Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs[0].Style);
         Assert.Equal("Heading 1", doc.Paragraphs[0].Text);
-        Assert.Equal(WordParagraphStyles.Heading2, doc.Paragraphs[1].Style);
+        Assert.Equal(WordParagraphStyle.Heading2, doc.Paragraphs[1].Style);
     }
 
     [Fact]

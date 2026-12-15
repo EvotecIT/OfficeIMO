@@ -197,7 +197,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(input);
 
-        Assert.Single(document.Paragraphs).Style = WordParagraphStyles.Heading1;
+        Assert.Single(document.Paragraphs).Style = WordParagraphStyle.Heading1;
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);
@@ -236,11 +236,11 @@ public sealed partial class WordLoadDeferredInitializationTests {
         string selectedId;
         string baseId;
         if (kind == "paragraph") {
-            Assert.Single(document.Paragraphs).Style = WordParagraphStyles.Heading1;
+            Assert.Single(document.Paragraphs).Style = WordParagraphStyle.Heading1;
             selectedId = "Heading1";
             baseId = "Normal";
         } else if (kind == "character") {
-            Assert.Single(document.Paragraphs).CharacterStyle = WordCharacterStyles.Heading1Char;
+            Assert.Single(document.Paragraphs).CharacterStyle = WordCharacterStyle.Heading1Char;
             selectedId = "Heading1Char";
             baseId = "DefaultParagraphFont";
         } else {

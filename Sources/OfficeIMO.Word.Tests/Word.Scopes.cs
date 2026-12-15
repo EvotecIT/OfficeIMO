@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
             };
 
             using WordDocument plain = WordDocument.Create(Path.Combine(_directoryWithFiles, "ScopePlain.docx"));
-            plain.PageSetup.Header.AddParagraph("Weekly status").Style = WordParagraphStyles.Heading2;
+            plain.PageSetup.Header.AddParagraph("Weekly status").Style = WordParagraphStyle.Heading2;
             plain.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
             plain.AddHeading("Northwind migration", 1);
             WordParagraph status = plain.AddParagraph();
@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             plain.AddParagraph("Appendix");
 
             using WordDocument scoped = WordDocument.Create(Path.Combine(_directoryWithFiles, "ScopeDsl.docx"), d => d
-                .Header(h => h.Paragraph("Weekly status", p => p.Style(WordParagraphStyles.Heading2)))
+                .Header(h => h.Paragraph("Weekly status", p => p.Style(WordParagraphStyle.Heading2)))
                 .Footer(f => f.PageNumber(new WordPageNumberOptions { IncludeTotalPages = true }))
                 .Heading("Northwind migration", 1)
                 .Paragraph(p => p.Text("Overall status: ").Text("On track", t => t.Bold()))
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
                     if (texts[r][c].Length > 0) table.Rows[r].Cells[c].Paragraphs[0].Text = texts[r][c];
                 }
             }
-            table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.Rows[0].RepeatHeaderRow = true;
             table.ConditionalFormattingFirstRow = true;
             table.Rows[1].Cells[2].ShadingFillColor = OfficeColor.Parse("#FEE2E2");
             table.Rows[2].Cells[2].AddParagraph("Planned").Italic = true;

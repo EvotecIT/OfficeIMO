@@ -60,9 +60,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AddNumberedMarkdownHeadings(WordList headings) {
-            headings.AddItem("Introduction", 0).Style = WordParagraphStyles.Heading1;
-            headings.AddItem("Scope", 1).Style = WordParagraphStyles.Heading2;
-            headings.AddItem("Design", 0).Style = WordParagraphStyles.Heading1;
+            headings.AddItem("Introduction", 0).Style = WordParagraphStyle.Heading1;
+            headings.AddItem("Scope", 1).Style = WordParagraphStyle.Heading2;
+            headings.AddItem("Design", 0).Style = WordParagraphStyle.Heading1;
         }
 
         private static string[] MarkdownLines(string markdown) =>

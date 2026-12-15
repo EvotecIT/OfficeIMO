@@ -20,11 +20,11 @@ internal static class Styles {
             template.Theme.MajorFont = "Georgia";
             template.Theme.MinorFont = "Verdana";
 
-            WordStyle normal = template.Styles.GetOrAdd(WordParagraphStyles.Normal);
+            WordStyle normal = template.Styles.GetOrAdd(WordParagraphStyle.Normal);
             normal.ThemeFont = WordThemeFont.Minor;
             normal.SpacingAfter = OfficeLength.Points(6);
 
-            WordStyle heading = template.Styles.GetOrAdd(WordParagraphStyles.Heading1);
+            WordStyle heading = template.Styles.GetOrAdd(WordParagraphStyle.Heading1);
             heading.ThemeFont = WordThemeFont.Major;
             heading.ThemeColor = OfficeColorRole.Accent1;
             heading.Borders.BottomStyle = WordBorderStyle.Single;

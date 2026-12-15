@@ -64,18 +64,18 @@ namespace OfficeIMO.Examples.Word.Converters {
             var toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
             toc.Text = "Contents";
 
-            document.AddParagraph("Advanced Markdown Conversion").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Advanced Markdown Conversion").Style = WordParagraphStyle.Heading1;
             var intro = document.AddParagraph("This sample exports a Word report to Markdown while preserving ");
             intro.AddText("layout cues").Bold = true;
             intro.AddText(", tables, lists, page breaks, headers, footers, and a chart rendered as an SVG image fallback.");
 
-            document.AddParagraph("What the exporter is configured to do").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("What the exporter is configured to do").Style = WordParagraphStyle.Heading2;
             var list = document.AddList(WordListStyle.Bulleted);
             list.AddItem("Keep page breaks as semantic fenced blocks so Markdown can round-trip them back to Word.");
             list.AddItem("Render supported Word charts as SVG data URI images when visual fidelity is preferred.");
             list.AddItem("Emit placeholders for unsupported content instead of silently dropping it.");
 
-            document.AddParagraph("Quarterly summary").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Quarterly summary").Style = WordParagraphStyle.Heading2;
             var table = document.AddTable(4, 4);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Region";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Q1";
@@ -94,7 +94,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             table.Rows[3].Cells[2].Paragraphs[0].Text = "17";
             table.Rows[3].Cells[3].Paragraphs[0].Text = "24";
 
-            document.AddParagraph("Chart visual fallback").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Chart visual fallback").Style = WordParagraphStyle.Heading2;
             WordChart chart = document.AddChart(OfficeChartType.BarClustered, new OfficeChartData(new List<string> { "Q1", "Q2", "Q3" }, new[] {
                 new OfficeSeries("EMEA", new double[] { 11, 16, 21 }) { Color = OfficeColor.CornflowerBlue },
                 new OfficeSeries("APAC", new double[] { 9, 14, 19 }) { Color = OfficeColor.SeaGreen },
@@ -103,7 +103,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             chart.ApplyPalette(WordChart.WordChartPalette.ColorBlindSafe)
                 .WidthToPageContent(1.0,OfficeIMO.OfficeLength.Pixels(320));
 
-            document.AddParagraph("Pie point-color fallback").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Pie point-color fallback").Style = WordParagraphStyle.Heading2;
             WordChart pie = document.AddChart(OfficeChartType.Pie,
                 new OfficeChartData(new[] { "Passed", "Failed", "Skipped" }, new[] { new OfficeSeries("Values", new double[] { 42, 30, 5 }) }),
                 new OfficeChartOptions { Title = "Rules outcome", Width = OfficeIMO.OfficeLength.Pixels(480), Height = OfficeIMO.OfficeLength.Pixels(260) });
@@ -111,7 +111,7 @@ namespace OfficeIMO.Examples.Word.Converters {
                 .WidthToPageContent(0.8,OfficeIMO.OfficeLength.Pixels(260));
 
             document.AddPageBreak();
-            document.AddParagraph("Second Page").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Second Page").Style = WordParagraphStyle.Heading1;
             var details = document.AddParagraph("The page break above is emitted as an ");
             details.AddText("officeimo-word-page-break").FontFamily("Consolas");
             details.AddText(" semantic block in Markdown, then restored as a real Word page break on import.");

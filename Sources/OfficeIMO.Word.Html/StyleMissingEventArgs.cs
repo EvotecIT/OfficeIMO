@@ -26,7 +26,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Optional mapping to a built-in paragraph style.
         /// </summary>
-        public WordParagraphStyles? Style { get; set; }
+        public WordParagraphStyle? Style { get; set; }
 
         /// <summary>
         /// Optional mapping to a style ID.

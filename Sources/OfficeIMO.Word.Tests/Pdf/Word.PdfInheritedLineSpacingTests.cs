@@ -28,11 +28,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, OfficeLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading2, OfficeLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading6, OfficeLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading1, OfficeLineSpacingRule.Multiple)]
-    public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyles heading, OfficeLineSpacingRule rule) {
+    [InlineData(WordParagraphStyle.Heading1, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyle.Heading2, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyle.Heading6, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyle.Heading1, OfficeLineSpacingRule.Multiple)]
+    public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyle heading, OfficeLineSpacingRule rule) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditStyles(source, styles => styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines =
             new SpacingBetweenLines { Line = rule == OfficeLineSpacingRule.Exact ? "440" : "360", LineRule = LineRule(rule) });

@@ -732,14 +732,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Intro");
                 document.AddTableOfContents();
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Intro");
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 document.Save();
             }
 
@@ -2078,7 +2078,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Shared opening");
                 WordParagraph red = document.AddParagraph("red");
-                if (form == "styled") red.Style = WordParagraphStyles.Heading1;
+                if (form == "styled") red.Style = WordParagraphStyle.Heading1;
                 if (form == "beforeTable") document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Kept cell";
                 document.AddParagraph("blue green gold");
                 document.AddParagraph("Shared closing");

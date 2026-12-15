@@ -90,8 +90,8 @@ namespace OfficeIMO.Tests {
             document.AddTableOfContents();
             document.AddPageBreak();
             for (int index = 1; index <= 4; index++) {
-                document.AddParagraph("Chapter " + index).Style = WordParagraphStyles.Heading1;
-                document.AddParagraph("Section " + index).Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Chapter " + index).Style = WordParagraphStyle.Heading1;
+                document.AddParagraph("Section " + index).Style = WordParagraphStyle.Heading2;
             }
             return document;
         }

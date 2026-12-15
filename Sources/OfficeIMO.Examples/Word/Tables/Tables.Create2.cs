@@ -33,7 +33,6 @@ namespace OfficeIMO.Examples.Word {
 
                 Console.WriteLine(wordTable.Rows.Count);
                 wordTable.AddRow();
-                wordTable.AddRow(7);
                 wordTable.AddRow();
                 wordTable.AddRows(5, 5);
                 Console.WriteLine(wordTable.Rows.Count);

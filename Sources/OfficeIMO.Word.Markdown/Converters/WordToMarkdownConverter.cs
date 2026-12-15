@@ -10,8 +10,8 @@ namespace OfficeIMO.Word.Markdown {
     ///    - document.Lists for bullet/numbered lists
     ///    - document.Tables for tables
     /// 2. Convert OfficeIMO.Word elements to Markdown syntax:
-    ///    - WordParagraphStyles.Heading1 -> # Heading
-    ///    - WordParagraphStyles.Heading2 -> ## Heading
+    ///    - WordParagraphStyle.Heading1 -> # Heading
+    ///    - WordParagraphStyle.Heading2 -> ## Heading
     ///    - Bold text -> **text**
     ///    - Italic text -> *text*
     ///    - Lists -> - item or 1. item

@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddPageBreak();
 
                 var paragraph = document.AddParagraph("Test");
-                paragraph.Style = WordParagraphStyles.Heading1;
+                paragraph.Style = WordParagraphStyle.Heading1;
 
                 Console.WriteLine(wordTableContent.Text);
                 Console.WriteLine(wordTableContent.TextNoContent);

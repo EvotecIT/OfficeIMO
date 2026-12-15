@@ -17,7 +17,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Properties.Title = "Rich policy";
             document.Properties.Author = "OfficeIMO";
-            document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
             WordParagraph footnoteReference = noteReference.AddFootNote("Footnote detail ").Paragraph;
@@ -27,7 +27,7 @@ public sealed class ReaderOfficeRichMappingTests {
             noteReference.AddEndNote("Endnote detail");
             WordTable table = document.AddTable(2, 2);
             table.Title = "Inventory";
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Qty";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Bandage";
@@ -68,7 +68,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordTable table = document.AddTable(4, 2);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Qty";
             for (int row = 1; row < 4; row++) {
@@ -149,7 +149,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordTable table = document.AddTable(2, 1);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "First value";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Second value";
             document.Save();

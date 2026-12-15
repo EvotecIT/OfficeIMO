@@ -16,7 +16,7 @@ internal static class WordWorkloads {
         for (int index = 0; index < Content.ReportParagraphs; index++) {
             if (index % 20 == 0) {
                 WordParagraph heading = document.AddParagraph("Section " + (index / 20).ToString(CultureInfo.InvariantCulture));
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
             }
 
             string text = edited && index % 10 == 3 ? Content.Sentence(index) + " Revised." : Content.Sentence(index);
@@ -50,7 +50,7 @@ internal static class WordWorkloads {
         int tableEvery = Content.LargeParagraphs / Content.LargeTables;
         for (int index = 0; index < Content.LargeParagraphs; index++) {
             if (index % 250 == 0) {
-                document.AddParagraph("Chapter " + (index / 250).ToString(CultureInfo.InvariantCulture)).Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter " + (index / 250).ToString(CultureInfo.InvariantCulture)).Style = WordParagraphStyle.Heading1;
             }
             WordParagraph paragraph = document.AddParagraph(Content.Sentence(index));
             if (index % 4 == 0) paragraph.Bold = true;
@@ -162,7 +162,7 @@ internal static class WordWorkloads {
 
     internal static byte[] CreateFillTemplate() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Invoice {{Number}} for {{Customer}}").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Invoice {{Number}} for {{Customer}}").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("Issued {{Date}} by {{Seller}}. Payment is due within {{Terms}} days.");
         WordTable table = document.AddTable(2, 4);
         string[] header = { "Item", "Quantity", "Price", "Total" };

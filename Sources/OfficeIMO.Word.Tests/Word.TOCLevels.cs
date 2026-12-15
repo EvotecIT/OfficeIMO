@@ -11,11 +11,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var toc = document.AddTableOfContents(minLevel: 1, maxLevel: 5);
 
-                document.AddParagraph("Heading 1").Style(WordParagraphStyles.Heading1);
-                document.AddParagraph("Heading 2").Style(WordParagraphStyles.Heading2);
-                document.AddParagraph("Heading 3").Style(WordParagraphStyles.Heading3);
-                document.AddParagraph("Heading 4").Style(WordParagraphStyles.Heading4);
-                document.AddParagraph("Heading 5").Style(WordParagraphStyles.Heading5);
+                document.AddParagraph("Heading 1").Style(WordParagraphStyle.Heading1);
+                document.AddParagraph("Heading 2").Style(WordParagraphStyle.Heading2);
+                document.AddParagraph("Heading 3").Style(WordParagraphStyle.Heading3);
+                document.AddParagraph("Heading 4").Style(WordParagraphStyle.Heading4);
+                document.AddParagraph("Heading 5").Style(WordParagraphStyle.Heading5);
 
                 var instruction = toc.Xml()
                     .Descendants<SimpleField>()

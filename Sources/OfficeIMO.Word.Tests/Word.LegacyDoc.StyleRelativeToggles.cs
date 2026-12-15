@@ -18,16 +18,16 @@ public partial class Word {
         string source = Path.Combine(_directoryWithFiles, $"TextboxRelative{operand}.doc");
         using (var document = WordDocument.Create()) {
             document.AddParagraph(body.TrimEnd('\r'));
-            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").Style(WordParagraphStyles.Heading4);
+            WordParagraph styled = document.AddParagraph("StyledTextboxMarker").Style(WordParagraphStyle.Heading4);
             styled.Bold = true;
             styled.Italic = true;
-            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").Style(WordParagraphStyles.Normal);
+            WordParagraph normalParagraph = document.AddParagraph("NormalTextboxMarker").Style(WordParagraphStyle.Normal);
             normalParagraph.Bold = true;
             normalParagraph.Italic = true;
             WordPartXml.EditStyles(document, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
                 normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = false }, new Italic { Val = false });
-                EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
+                EnsureParagraphStyle(styles, WordParagraphStyle.Heading4.ToStringStyle()).StyleRunProperties = new StyleRunProperties(new Bold(), new Italic());
             });
             document.Save(source);
         }
@@ -64,7 +64,7 @@ public partial class Word {
             Assert.Equal(expectedStyled, styledRun.Italic);
             Assert.Equal(expectedNormal, normalRun.Bold);
             Assert.Equal(expectedNormal, normalRun.Italic);
-            Assert.Equal(WordParagraphStyles.Heading4, styled.Style);
+            Assert.Equal(WordParagraphStyle.Heading4, styled.Style);
         }
     }
 
@@ -96,14 +96,14 @@ public partial class Word {
             WordPartXml.EditStyles(document, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");
                 normal.StyleRunProperties = new StyleRunProperties(new Bold { Val = inherited }, new Italic { Val = inherited });
-                Style heading = EnsureParagraphStyle(styles, WordParagraphStyles.Heading4.ToStringStyle());
+                Style heading = EnsureParagraphStyle(styles, WordParagraphStyle.Heading4.ToStringStyle());
                 heading.BasedOn = new BasedOn { Val = "Normal" };
                 heading.StyleRunProperties = new StyleRunProperties();
             });
             document.Save(source);
 
             static void Seed(WordParagraph paragraph) {
-                paragraph.Style(WordParagraphStyles.Heading4);
+                paragraph.Style(WordParagraphStyle.Heading4);
                 paragraph.Bold = true;
                 paragraph.Italic = true;
             }

@@ -9,7 +9,7 @@ internal static partial class Paragraphs {
         Console.WriteLine("[*] Creating standard document with Paragraph Styles");
         string filePath = System.IO.Path.Combine(folderPath, "Document with Paragraph Styles.docx");
         using (WordDocument document = WordDocument.Create(filePath)) {
-            var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+            var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
             foreach (var style in listOfStyles) {
                 var paragraph = document.AddParagraph(style.ToString());
                 paragraph.Alignment = OfficeAlignment.Center;

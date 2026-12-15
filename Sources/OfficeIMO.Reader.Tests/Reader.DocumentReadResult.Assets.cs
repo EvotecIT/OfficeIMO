@@ -16,7 +16,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "EvotecLogo.png");
         try {
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Logo:").AddImage(imagePath);
                 document.Save();
             }
@@ -65,7 +65,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "EvotecLogo.png");
         try {
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 WordImage image = document.AddParagraph("Logo:").AddImage(imagePath);
                 image.AltText = "Company logo alt text";
                 image.AltTextTitle = "Company logo title";

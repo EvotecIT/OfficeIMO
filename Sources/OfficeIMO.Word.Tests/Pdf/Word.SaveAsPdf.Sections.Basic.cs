@@ -577,7 +577,7 @@ public partial class Word {
             headerTable.Rows[0].Cells[0].AddParagraph("ClearanceHeaderTwo");
             headerTable.Rows[0].Cells[1].AddParagraph("ClearanceHeaderRight");
 
-            document.AddParagraph("ClearanceBodyHeading").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("ClearanceBodyHeading").Style(WordParagraphStyle.Heading1);
             document.AddParagraph("Body text after a multiline Word header.");
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -629,7 +629,7 @@ public partial class Word {
                 }
             }
 
-            document.AddParagraph(bodyText).Style(WordParagraphStyles.Heading1);
+            document.AddParagraph(bodyText).Style(WordParagraphStyle.Heading1);
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                 IncludePageNumbers = false,

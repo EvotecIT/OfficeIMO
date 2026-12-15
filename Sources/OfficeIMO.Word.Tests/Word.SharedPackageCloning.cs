@@ -29,7 +29,7 @@ public partial class Word {
         table.ColumnWidth = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
-        if (authored) table.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
+        if (authored) table.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
         // Leave the physical grid stale: the clone must retain whether normalization may derive it.
         table.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(90));
         table.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(150));

@@ -39,7 +39,7 @@ public partial class Word {
                 body.GetFirstChild<SectionProperties>()));
             document.AddTableOfContents();
             document.AddPageBreak();
-            document.AddParagraph("Native heading after cover").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Native heading after cover").Style(WordParagraphStyle.Heading1);
             document.AddParagraph("Native body after cover");
 
             document.Save();
@@ -68,7 +68,7 @@ public partial class Word {
         document.AddPageBreak();
         document.AddTableOfContents();
         document.AddPageBreak();
-        document.AddParagraph("Native heading after explicit cover break").Style(WordParagraphStyles.Heading1);
+        document.AddParagraph("Native heading after explicit cover break").Style(WordParagraphStyle.Heading1);
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         var pages = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Reader.TextByPage();
@@ -1188,7 +1188,7 @@ public partial class Word {
         };
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddParagraph("Chart section").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Chart section").Style(WordParagraphStyle.Heading1);
             WordChart chart = document.AddEmptyChart("Word PDF Chart",false,OfficeIMO.OfficeLength.Pixels(360),OfficeIMO.OfficeLength.Pixels(220));
             chart.AddPie("Passed", 3);
             chart.AddPie("Failed", 1);

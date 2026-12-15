@@ -72,10 +72,10 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(document);
         foreach (WordParagraph paragraph in document.Paragraphs) {
             paragraph.FontFamily = FontFamily;
-            int level = paragraph.Style == WordParagraphStyles.Heading1 ? 1
-                : paragraph.Style == WordParagraphStyles.Heading2 ? 2
-                : paragraph.Style == WordParagraphStyles.Heading3 ? 3
-                : paragraph.Style == WordParagraphStyles.Heading4 ? 4 : 0;
+            int level = paragraph.Style == WordParagraphStyle.Heading1 ? 1
+                : paragraph.Style == WordParagraphStyle.Heading2 ? 2
+                : paragraph.Style == WordParagraphStyle.Heading3 ? 3
+                : paragraph.Style == WordParagraphStyle.Heading4 ? 4 : 0;
             if (level == 0) continue;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(level == 1 ? 18 : level == 2 ? 14 : level == 3 ? 11 : 10);
             paragraph.RunColorValue = Ink.ToRgbHex();
@@ -118,10 +118,10 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = tint;
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Points(7.5D);
-        cell.MarginBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(8.5D);
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Points(8.5D);
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Points(7.5D);
+        cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(8.5D);
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(8.5D);
         cell.Borders.TopStyle = WordBorderStyle.Single;
         cell.Borders.TopColorValue = tone;
         cell.Borders.TopSize = global::OfficeIMO.OfficeLength.Points(2.5);
@@ -140,10 +140,10 @@ public sealed partial class WordPaperStyle {
     public void ApplySpacerCell(WordTableCell cell, string background = "FFFFFF") {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = background;
-        cell.MarginTop = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginLeft = global::OfficeIMO.OfficeLength.Zero;
-        cell.MarginRight = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingTop = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingBottom = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingLeft = global::OfficeIMO.OfficeLength.Zero;
+        cell.PaddingRight = global::OfficeIMO.OfficeLength.Zero;
         cell.AddParagraph(string.Empty, true);
     }
 

@@ -22,8 +22,8 @@ namespace OfficeIMO.Tests {
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord();
             var table = Assert.Single(document.Tables);
             Assert.Equal(WordTableStyle.TableNormal, table.Style);
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
+            Assert.False(table.Rows[1].RepeatHeaderRow);
             foreach (var cell in table.Rows.SelectMany(row => row.Cells)) {
                 Assert.Null(cell.ShadingFillColor);
                 Assert.True(cell.Borders.BottomStyle is null or WordBorderStyle.None);
@@ -50,14 +50,14 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Equal(2, document.Tables.Count);
-            Assert.True(document.Tables[0].Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(document.Tables[0].Rows[0].RepeatHeaderRow);
             Assert.True(document.Tables[0].ConditionalFormattingFirstRow);
-            Assert.False(document.Tables[0].Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.False(document.Tables[0].Rows[1].RepeatHeaderRow);
             if (!fromOfficeTheme)
                 Assert.Equal(emphasizeHeader, document.Tables[0].Rows[0].Cells[0].Paragraphs[0].GetRuns().Single(run => run.Text == "Header").Bold);
             Assert.False(document.Tables[0].Rows[1].Cells[0].Paragraphs[0].GetRuns().Single(run => run.Text == "A").Bold);
             var headerlessRow = Assert.Single(document.Tables[1].Rows);
-            Assert.False(headerlessRow.RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.False(headerlessRow.RepeatHeaderRow);
             Assert.False(document.Tables[1].ConditionalFormattingFirstRow);
             Assert.Equal("B", string.Concat(headerlessRow.Cells[0].Paragraphs[0].GetRuns().Select(run => run.Text)));
             Assert.All(document.Tables[1].Rows.SelectMany(row => row.Cells).SelectMany(cell => cell.Paragraphs).SelectMany(paragraph => paragraph.GetRuns()),

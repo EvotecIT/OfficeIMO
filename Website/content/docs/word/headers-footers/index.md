@@ -43,9 +43,9 @@ header.FontSize = OfficeLength.Points(9);
 
 document.PageSetup.Footer.AddParagraph("Facilities, version 2.1");
 
-document.AddParagraph("Visitor policy").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Visitor policy").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("Visitors sign in at reception and wear a badge for the whole visit. The host meets them at the desk and stays with them in restricted areas.");
-document.AddParagraph("After the visit").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("After the visit").Style = WordParagraphStyle.Heading2;
 document.AddParagraph("Return the badge and sign out. Report a lost badge to Facilities the same day.");
 document.Save();
 ```
@@ -79,7 +79,7 @@ footer.Alignment = OfficeAlignment.Center;
 footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
 for (int i = 1; i <= 3; i++) {
-    document.AddParagraph($"Chapter {i}").Style = WordParagraphStyles.Heading1;
+    document.AddParagraph($"Chapter {i}").Style = WordParagraphStyle.Heading1;
     document.AddPageBreak();
 }
 document.Save();
@@ -110,7 +110,7 @@ using WordDocument document = WordDocument.Create("cover.docx");
 document.PageSetup.FirstPageHeader.AddParagraph(string.Empty);
 document.PageSetup.Header.AddParagraph("Annual report 2026");
 
-document.AddParagraph("Annual report").Style = WordParagraphStyles.Title;
+document.AddParagraph("Annual report").Style = WordParagraphStyle.Title;
 document.AddPageBreak();
 document.AddParagraph("The header appears from page two.");
 

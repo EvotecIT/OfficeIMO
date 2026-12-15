@@ -28,7 +28,7 @@ public partial class Word {
 
         using WordDocument source = WordDocument.Create();
         source.AddTableOfContents();
-        source.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
+        source.AddParagraph("Chapter").Style(WordParagraphStyle.Heading1);
 
         destination.AppendDocument(source);
 

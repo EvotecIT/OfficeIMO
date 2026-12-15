@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
 
             string documentPath = Path.Combine(folderPath, "SignaturePreflightWorkflow.docx");
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddParagraph("Signed package metadata preflight").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Signed package metadata preflight").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("OfficeIMO can inspect signature package metadata and block accidental saves by default.");
                 document.Save();
                 if (openWord) document.OpenInApplication();

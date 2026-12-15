@@ -131,7 +131,7 @@ public class WordCreationThemeTables {
         using var document = WordDocument.Create(custom ? new WordCreateOptions { Theme = theme } : null);
         WordTable table = AddRows(document, route);
         Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
-        Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.True(table.Rows[0].RepeatHeaderRow);
         Assert.Equal(custom ? OfficeAlignment.Center : OfficeAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
         byte[] bytes = document.ToBytes();
         AssertNativeTheme(bytes, theme);
@@ -158,7 +158,7 @@ public class WordCreationThemeTables {
         using var document = WordDocument.Create();
         WordTable table = AddRows(document, route, new WordTableOptions { Style = WordTableStyle.OfficeIMOModern, IncludeHeaders = false });
         Assert.False(table.ConditionalFormattingFirstRow);
-        Assert.False(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.False(table.Rows[0].RepeatHeaderRow);
         var native = ReadNative(document.ToBytes());
         XElement look = native.Body.Descendants(WordNs + "tblLook").Single();
         string? expanded = (string?)look.Attribute(WordNs + "firstRow");

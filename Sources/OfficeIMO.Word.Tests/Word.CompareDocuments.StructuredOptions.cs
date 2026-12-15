@@ -100,13 +100,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureOptionsCanDisableParagraphStyleIdFindings() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_options_paragraph_style_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Same styled text").Style = WordParagraphStyles.Normal;
+                document.AddParagraph("Same styled text").Style = WordParagraphStyle.Normal;
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_options_paragraph_style_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Same styled text").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Same styled text").Style = WordParagraphStyle.Heading1;
                 document.Save();
             }
 

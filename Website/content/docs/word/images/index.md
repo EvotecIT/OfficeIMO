@@ -79,7 +79,7 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("wrapped.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
-document.AddParagraph("Revenue by quarter").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Revenue by quarter").Style = WordParagraphStyle.Heading1;
 WordParagraph paragraph = document.AddParagraph();
 WordImage chart = paragraph.AddImage("chart.png", OfficeLength.Centimeters(8), OfficeLength.Centimeters(6),
     new WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = "Revenue by quarter" });

@@ -27,7 +27,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Character style to apply.</summary>
     [Parameter]
-    public WordCharacterStyles? Style { get; set; }
+    public WordCharacterStyle? Style { get; set; }
 
     /// <summary>Character style id to apply.</summary>
     [Parameter]

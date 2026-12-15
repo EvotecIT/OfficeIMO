@@ -43,7 +43,7 @@ Describe 'PDF reverse conversion workflows' {
         $wordText | Should -Match 'Quarterly results'
         $wordText | Should -Match 'Revenue improved'
         $wordDocument = [OfficeIMO.Word.WordDocument]::Load($wordPath)
-        try { $wordDocument.Tables[0].Rows[0].RepeatHeaderRowAtTheTopOfEachPage | Should -BeTrue }
+        try { $wordDocument.Tables[0].Rows[0].RepeatHeaderRow | Should -BeTrue }
         finally { $wordDocument.Dispose() }
 
         $excelReport.ItemsWritten | Should -BeGreaterThan 0

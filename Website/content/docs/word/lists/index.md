@@ -32,12 +32,12 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("lists.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
 
-document.AddParagraph("Highlights").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Highlights").Style = WordParagraphStyle.Heading1;
 WordList bullets = document.AddList(WordListStyle.Bulleted);
 bullets.AddItem("Release completed on schedule");
 bullets.AddItem("Customer guide updated");
 
-document.AddParagraph("Next steps").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Next steps").Style = WordParagraphStyle.Heading1;
 WordList steps = document.AddList(WordListStyle.Numbered);
 steps.AddItem("Review adoption metrics");
 steps.AddItem("Plan the next milestone");

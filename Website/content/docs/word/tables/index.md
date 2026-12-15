@@ -40,7 +40,7 @@ Employee[] employees = [
 ];
 
 using WordDocument document = WordDocument.Create("employees.docx", new WordCreateOptions { Theme = OfficeTheme.Modern });
-document.AddParagraph("Team directory").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Team directory").Style = WordParagraphStyle.Heading1;
 document.AddTable(employees, new WordTableOptions {
     Style = WordTableStyle.ListTable6ColorfulAccent1,
     Caption = "Table 1. Employees by department"
@@ -88,7 +88,7 @@ for (int r = 0; r < 3; r++) {
 }
 foreach (WordTableCell header in table.Rows[0].Cells) header.Paragraphs[0].Bold = true;
 
-WordTableRow row = table.AddRow(3);
+WordTableRow row = table.AddRow();
 row.Cells[0].Paragraphs[0].Text = "Carol";
 row.Cells[1].Paragraphs[0].Text = "Operations";
 row.Cells[2].Paragraphs[0].Text = "2026-06-10";
@@ -109,10 +109,10 @@ using WordDocument document = WordDocument.Create("merged.docx");
 WordTable table = document.AddTable(4, 4, WordTableStyle.TableGrid);
 
 table.Rows[0].Cells[0].Paragraphs[0].Text = "2026 sales by quarter";
-table.MergeCells(0, 0, rowSpan: 1, colSpan: 4);
+table.MergeCells(0, 0, rowSpan: 1, columnSpan: 4);
 
 table.Rows[1].Cells[0].Paragraphs[0].Text = "Hardware";
-table.MergeCells(1, 0, rowSpan: 3, colSpan: 1);
+table.MergeCells(1, 0, rowSpan: 3, columnSpan: 1);
 
 document.Save();
 ```
@@ -131,8 +131,8 @@ WordTable table = document.AddTable(Enumerable.Range(1, 200)
     .Select(i => new[] { $"Item {i}", (i * 3).ToString() })
     .Prepend(new[] { "Item", "Quantity" }));
 
-table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
-table.AllowRowToBreakAcrossPages = false;
+table.RepeatHeaderRow = true;
+table.AllowRowBreakAcrossPages = false;
 table.Style = WordTableStyle.ListTable3Accent2;
 
 document.Save();

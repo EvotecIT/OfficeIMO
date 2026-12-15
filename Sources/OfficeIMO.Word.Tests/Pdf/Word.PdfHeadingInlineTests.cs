@@ -7,12 +7,12 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading9, true, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "doc")]
-    [InlineData(WordParagraphStyles.Heading9, true, "doc")]
-    public void SaveAsPdf_HeadingPreservesInlineStylesAndLinks(WordParagraphStyles style, bool columns, string extension) {
+    [InlineData(WordParagraphStyle.Heading1, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading9, true, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "doc")]
+    [InlineData(WordParagraphStyle.Heading9, true, "doc")]
+    public void SaveAsPdf_HeadingPreservesInlineStylesAndLinks(WordParagraphStyle style, bool columns, string extension) {
         string source = Path.Combine(_directoryWithFiles, $"InlineHeading{style}{columns}.{extension}");
         const string uri = "https://example.com/heading-reference";
         using var document = WordDocument.Create(source);
@@ -36,12 +36,12 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "docx")]
-    [InlineData(WordParagraphStyles.Heading9, true, "docx")]
-    [InlineData(WordParagraphStyles.Heading7, false, "doc")]
-    [InlineData(WordParagraphStyles.Heading9, true, "doc")]
-    public void SaveAsPdf_HeadingPreservesNoteReferences(WordParagraphStyles style, bool columns, string extension) {
+    [InlineData(WordParagraphStyle.Heading1, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "docx")]
+    [InlineData(WordParagraphStyle.Heading9, true, "docx")]
+    [InlineData(WordParagraphStyle.Heading7, false, "doc")]
+    [InlineData(WordParagraphStyle.Heading9, true, "doc")]
+    public void SaveAsPdf_HeadingPreservesNoteReferences(WordParagraphStyle style, bool columns, string extension) {
         string source = Path.Combine(_directoryWithFiles, $"NoteHeading{style}{columns}.{extension}");
         using var document = WordDocument.Create(source);
         if (columns) document.Sections[0].ColumnCount = 2;

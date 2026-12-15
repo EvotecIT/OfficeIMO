@@ -29,7 +29,7 @@ public partial class Word {
             footerTable.Rows[0].Cells[0].Paragraphs[0].Text = "F1";
 
             WordParagraph heading = document.AddParagraph("Heading One");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
 
             WordParagraph formatted = document.AddParagraph("Centered Bold Italic Underlined");
             formatted.Bold = true;

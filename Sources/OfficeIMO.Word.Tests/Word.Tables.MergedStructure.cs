@@ -53,7 +53,7 @@ public sealed class WordTableMergedStructureTests {
 
         WordTableRow added = table.AddRow();
 
-        Assert.Equal(3, added.CellsCount);
+        Assert.Equal(3, added.CellCount);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class WordTableMergedStructureTests {
         WordTable table = CreateTable(document, 1, 1);
         table.Rows[0].Cells[0].Paragraphs[0].AddBookmark("Target");
 
-        table.CopyRow(table.Rows[0]);
+        table.AddRowFromTemplate(table.Rows[0]);
         for (int copy = 1; copy < copies; copy++) table.Clone();
 
         using var package = WordprocessingDocument.Open(new MemoryStream(Save(document)), false);

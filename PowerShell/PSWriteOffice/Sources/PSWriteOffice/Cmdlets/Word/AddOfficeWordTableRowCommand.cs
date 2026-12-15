@@ -59,7 +59,7 @@ public sealed class AddOfficeWordTableRowCommand : PSCmdlet
 
         var values = ExpandValues(InputObject);
         var existingColumnCount = Table.RowCount > 0
-            ? Table.Rows.Max(row => row.CellsCount)
+            ? Table.Rows.Max(row => row.CellCount)
             : 0;
         var cellCount = Math.Max(existingColumnCount, values.Count);
         if (cellCount == 0)
@@ -67,8 +67,8 @@ public sealed class AddOfficeWordTableRowCommand : PSCmdlet
             cellCount = 1;
         }
 
-        var row = Table.AddRow(cellCount);
-        for (var index = 0; index < row.CellsCount; index++)
+        var row = Table.AddRowWithCells(cellCount);
+        for (var index = 0; index < row.CellCount; index++)
         {
             var text = index < values.Count
                 ? ConvertValue(values[index])

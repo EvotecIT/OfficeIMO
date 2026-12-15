@@ -18,11 +18,11 @@ namespace OfficeIMO.Examples.Word {
                 document.AddPageBreak();
 
                 WordList wordList = document.AddList(WordListStyle.Numbered);
-                wordList.AddItem("Text 1").Style = WordParagraphStyles.Heading1;
+                wordList.AddItem("Text 1").Style = WordParagraphStyle.Heading1;
 
                 document.AddPageBreak();
 
-                wordList.AddItem("Text 2.1", 1).Color(Color.Brown).Style = WordParagraphStyles.Heading2;
+                wordList.AddItem("Text 2.1", 1).Color(Color.Brown).Style = WordParagraphStyle.Heading2;
 
                 document.Save();
             }

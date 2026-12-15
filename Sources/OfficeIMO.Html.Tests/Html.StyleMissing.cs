@@ -11,13 +11,13 @@ namespace OfficeIMO.Tests {
             var options = new HtmlWordExportOptions {
                 StyleMissingHandler = e => {
                     invoked = true;
-                    e.Style = WordParagraphStyles.Heading1;
+                    e.Style = WordParagraphStyle.Heading1;
                 }
             };
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(options);
 
             Assert.True(invoked);
-            Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs[0].Style);
         }
 
         [Fact]

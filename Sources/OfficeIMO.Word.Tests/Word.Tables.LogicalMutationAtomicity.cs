@@ -15,7 +15,7 @@ public sealed class WordLogicalTableMutationAtomicityTests {
         WrapBeyondLimit(table.Rows[1].Cells[1].CellNode);
         string before = table.Xml().OuterXml;
 
-        Assert.Throws<InvalidDataException>(() => table.MergeCells(0, 0, 2, 2, copyParagraphs: true));
+        Assert.Throws<InvalidDataException>(() => table.MergeCells(0, 0, 2, 2, keepContent: true));
 
         Assert.Equal(before, table.Xml().OuterXml);
     }

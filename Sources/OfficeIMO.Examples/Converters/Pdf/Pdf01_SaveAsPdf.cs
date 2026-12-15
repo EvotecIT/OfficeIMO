@@ -10,10 +10,10 @@ namespace OfficeIMO.Examples.Word.Converters {
             using var doc = WordDocument.Create();
             
             // Add content
-            doc.AddParagraph("PDF Export Example").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("PDF Export Example").Style = WordParagraphStyle.Heading1;
             doc.AddParagraph("This document demonstrates PDF export functionality.");
             
-            doc.AddParagraph("Features").Style = WordParagraphStyles.Heading2;
+            doc.AddParagraph("Features").Style = WordParagraphStyle.Heading2;
             
             var paragraph = doc.AddParagraph("Text can be ");
             paragraph.AddText("bold").Bold = true;
@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             list.AddItem("Second numbered item");
             list.AddItem("Third numbered item");
             
-            doc.AddParagraph("Table Example").Style = WordParagraphStyles.Heading3;
+            doc.AddParagraph("Table Example").Style = WordParagraphStyle.Heading3;
             
             var table = doc.AddTable(3, 3, WordTableStyle.GridTable4Accent1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Column A";

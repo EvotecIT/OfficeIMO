@@ -333,12 +333,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets the character style applied to the run.
         /// </summary>
-        public WordCharacterStyles? CharacterStyle {
+        public WordCharacterStyle? CharacterStyle {
             get {
                 string? styleId = ChildValue(RunPropertiesNode, "rStyle");
-                return string.IsNullOrEmpty(styleId) ? null : WordCharacterStyle.GetStyle(styleId!);
+                return string.IsNullOrEmpty(styleId) ? null : WordCharacterStyleIds.GetStyle(styleId!);
             }
-            set => ApplyCharacterStyleId(value == null ? null : WordCharacterStyle.ToStringStyle(value.Value));
+            set => ApplyCharacterStyleId(value == null ? null : WordCharacterStyleIds.ToStringStyle(value.Value));
         }
 
         /// <summary>

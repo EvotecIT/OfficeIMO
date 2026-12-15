@@ -5,9 +5,9 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(WordParagraphStyles.Title, "Title")]
-    [InlineData(WordParagraphStyles.Subtitle, "Subtitle")]
-    public void BuiltInTitleStylesCanBeSelectedAndReadBackThroughTheTypedApi(WordParagraphStyles style, string styleId) {
+    [InlineData(WordParagraphStyle.Title, "Title")]
+    [InlineData(WordParagraphStyle.Subtitle, "Subtitle")]
+    public void BuiltInTitleStylesCanBeSelectedAndReadBackThroughTheTypedApi(WordParagraphStyle style, string styleId) {
         using var document = WordDocument.Create();
         document.AddParagraph("Quarterly results").Style = style;
         Assert.Equal(styleId, document.Styles.GetOrAdd(style).StyleId);

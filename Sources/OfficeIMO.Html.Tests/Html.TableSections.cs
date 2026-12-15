@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             string html = "<table><colgroup><col style=\"width:20%\"><col style=\"width:80%\"></colgroup><thead><tr style=\"background-color:#ff0000\"><th>H1</th><th>H2</th></tr></thead><tbody><tr><td>B1</td><td>B2</td></tr></tbody><tfoot><tr><td>F1</td><td>F2</td></tr></tfoot></table>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var table = doc.Tables[0];
-            Assert.True(table.RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.RepeatHeaderRow);
             Assert.Equal(OfficeColor.Parse("FF0000"), table.Rows[0].Cells[0].ShadingFillColor);
             Assert.Equal(new List<int> { 1000, 4000 }, table.ColumnWidth.Select(width => width?.ToNativeValue() ?? 0).ToList());
             Assert.All(table.ColumnWidth, width => Assert.Equal(WordTableWidthKind.Percent, width?.Kind));
@@ -24,9 +24,9 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var table = doc.Tables[0];
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.True(table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(table.Rows[2].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
+            Assert.True(table.Rows[1].RepeatHeaderRow);
+            Assert.False(table.Rows[2].RepeatHeaderRow);
         }
 
         [Fact]

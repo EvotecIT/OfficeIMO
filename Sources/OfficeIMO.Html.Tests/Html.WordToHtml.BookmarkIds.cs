@@ -121,7 +121,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddTableOfContents();
             WordParagraph heading = document.AddParagraph("Introduction");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             WordBookmark.AddBookmark(heading, "fn1");
             document.AddParagraph("Noted").AddFootNote("Footnote text");
 

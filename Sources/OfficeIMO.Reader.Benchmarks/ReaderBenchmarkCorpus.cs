@@ -106,7 +106,7 @@ internal static class ReaderBenchmarkCorpus {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             for (int section = 1; section <= 80; section++) {
-                document.AddParagraph("Section " + section).Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Section " + section).Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Representative Word content for Reader extraction, citations, and normalized output.");
             }
             document.Save();

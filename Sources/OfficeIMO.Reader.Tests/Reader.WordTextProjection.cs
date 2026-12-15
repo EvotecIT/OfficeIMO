@@ -168,7 +168,7 @@ public sealed class ReaderWordTextProjectionTests {
     public void WordHeadingsUseInheritedOutlineLevelsForBlocksAndChunks() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Operations").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Operations").Style(WordParagraphStyle.Heading1);
             document.AddParagraph("Monthly review").StyleId("ReportSection");
             document.AddParagraph("First review item");
             document.Save();
@@ -201,13 +201,13 @@ public sealed class ReaderWordTextProjectionTests {
     public void WordBodyHeadingHierarchyCrossesPhysicalSectionsAndKeepsRunningStoriesSeparate(ReaderProjection projection) {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Maintenance").Style(WordParagraphStyles.Heading1);
-            document.PageSetup.Header.AddParagraph("Status legend").Style(WordParagraphStyles.Heading2);
-            document.PageSetup.Footer.AddParagraph("Reporting period").Style(WordParagraphStyles.Heading2);
+            document.AddParagraph("Maintenance").Style(WordParagraphStyle.Heading1);
+            document.PageSetup.Header.AddParagraph("Status legend").Style(WordParagraphStyle.Heading2);
+            document.PageSetup.Footer.AddParagraph("Reporting period").Style(WordParagraphStyle.Heading2);
             WordSection landscape = document.AddSection();
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
             document.AddParagraph("Checks continue here");
-            document.AddParagraph("Filter checks").Style(WordParagraphStyles.Heading2);
+            document.AddParagraph("Filter checks").Style(WordParagraphStyle.Heading2);
             WordTable table = document.AddTable(1, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Check differential pressure";
             document.Save();
@@ -380,7 +380,7 @@ public sealed class ReaderWordTextProjectionTests {
             table.Rows[1].Cells[0].Paragraphs[0].Text = "North";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "1,200";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "South";
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             document.AddParagraph("Closing note");
             if (withTextBox) {
                 document.AddTextBox("Boxed note");

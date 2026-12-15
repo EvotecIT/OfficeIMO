@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Html {
             Console.WriteLine("[*] HTML Options + Async: head tags, classes, async round-trip");
 
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Async and Options").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Async and Options").Style = WordParagraphStyle.Heading1;
             var p = doc.AddParagraph("Styled text ");
             p.AddText("bold").Bold = true;
 

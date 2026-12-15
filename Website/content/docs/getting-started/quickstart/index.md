@@ -48,7 +48,7 @@ using var document = WordDocument.Create("report.docx");
 document.Properties.Title = "My Report";
 document.Properties.Author = "OfficeIMO";
 var introduction = document.AddParagraph("Introduction");
-introduction.Style = WordParagraphStyles.Heading1;
+introduction.Style = WordParagraphStyle.Heading1;
 introduction.Bold = true;
 document.AddParagraph("This report was generated programmatically.");
 document.Save();

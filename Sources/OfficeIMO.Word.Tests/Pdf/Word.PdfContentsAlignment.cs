@@ -11,9 +11,9 @@ public sealed class WordPdfContentsAlignmentTests {
         using WordDocument document = WordDocument.Create();
         document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 3);
         document.AddPageBreak();
-        document.AddParagraph("Root entry").Style = WordParagraphStyles.Heading1;
-        document.AddParagraph("Child entry").Style = WordParagraphStyles.Heading2;
-        document.AddParagraph("Leaf entry").Style = WordParagraphStyles.Heading3;
+        document.AddParagraph("Root entry").Style = WordParagraphStyle.Heading1;
+        document.AddParagraph("Child entry").Style = WordParagraphStyle.Heading2;
+        document.AddParagraph("Leaf entry").Style = WordParagraphStyle.Heading3;
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);
         var lines = pdf.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y, 2))

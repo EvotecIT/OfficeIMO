@@ -96,12 +96,12 @@ public partial class Word {
     public void HeaderFooterMixedTextBoxesKeepSourceOrderAndRepeatedTextIdentity(bool footer) {
         using WordDocument document = CreateJoinedParagraphDocument(); document.AddParagraph("Body");
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
-        WordParagraph outer = story.AddParagraph("MMMMX"); outer.Style = WordParagraphStyles.Normal;
+        WordParagraph outer = story.AddParagraph("MMMMX"); outer.Style = WordParagraphStyle.Normal;
         WordParagraph firstBox = outer.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
-        firstBox.Style = WordParagraphStyles.Normal; firstBox.CharacterScale = 200; firstBox.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
+        firstBox.Style = WordParagraphStyle.Normal; firstBox.CharacterScale = 200; firstBox.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph suffix = outer.AddText("MMMMX");
         WordParagraph secondBox = suffix.AddTextBox("MMMMX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
-        secondBox.Style = WordParagraphStyles.Normal; secondBox.CharacterScale = 50; secondBox.CharacterSpacing = OfficeLength.Emus((long)(-10) * 635);
+        secondBox.Style = WordParagraphStyle.Normal; secondBox.CharacterScale = 50; secondBox.CharacterSpacing = OfficeLength.Emus((long)(-10) * 635);
         // Imported boxes commonly end with the paragraph rather than a hard break.
         // Identical surrounding text must still keep its own run formatting.
         firstBox.Edit(p => p.Descendants<W.Break>().ToList().ForEach(lineBreak => lineBreak.Remove()));

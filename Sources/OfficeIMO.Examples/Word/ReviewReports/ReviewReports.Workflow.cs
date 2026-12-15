@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
 
             string documentPath = Path.Combine(folderPath, "ReviewReportWorkflow.docx");
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddParagraph("Service Agreement Review").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Service Agreement Review").Style = WordParagraphStyle.Heading1;
 
                 WordParagraph commentTarget = document.AddParagraph("The supplier must notify the customer within 48 hours.");
                 commentTarget.AddComment("Please align this notification period with the incident policy.", "Legal Reviewer", "LR");

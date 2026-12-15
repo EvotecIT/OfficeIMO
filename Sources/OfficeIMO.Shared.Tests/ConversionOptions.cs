@@ -129,7 +129,7 @@ public class ConversionOptionsTests {
         options.PreformattedTextAsTable = true;
         options.TableCaptionPosition = WordHtmlTableCaptionPosition.Below;
         options.SectionTagHandling = WordHtmlSectionTagHandling.Block;
-        options.ClassStyles["lead"] = WordParagraphStyles.Heading2;
+        options.ClassStyles["lead"] = WordParagraphStyle.Heading2;
         options.StylesheetPaths.Add("site.css");
         options.StylesheetContents.Add("p{color:red}");
         options.AllowedImageContentTypes.Clear();
@@ -191,12 +191,12 @@ public class ConversionOptionsTests {
         Assert.Equal(options.AllowedStylesheetUriSchemes, clone.AllowedStylesheetUriSchemes);
         Assert.Equal(options.AllowedStylesheetHosts, clone.AllowedStylesheetHosts);
         Assert.Equal(options.AllowedStylesheetContentTypes, clone.AllowedStylesheetContentTypes);
-        clone.ClassStyles["lead"] = WordParagraphStyles.Heading3;
+        clone.ClassStyles["lead"] = WordParagraphStyle.Heading3;
         clone.StylesheetPaths.Add("other.css");
         clone.HyperlinkUrlPolicy.AllowedUrlSchemes.Add("mailto");
         clone.AllowedImageUriSchemes.Add("https");
 
-        Assert.Equal(WordParagraphStyles.Heading2, options.ClassStyles["lead"]);
+        Assert.Equal(WordParagraphStyle.Heading2, options.ClassStyles["lead"]);
         Assert.DoesNotContain("other.css", options.StylesheetPaths);
         Assert.DoesNotContain("mailto", options.HyperlinkUrlPolicy.AllowedUrlSchemes);
         Assert.DoesNotContain("https", options.AllowedImageUriSchemes);

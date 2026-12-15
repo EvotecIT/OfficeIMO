@@ -278,7 +278,7 @@ public sealed class WordRunTableBackgroundTests {
     public void NativePdfRefreshesConditionalTablePositionsBetweenConversions() {
         using WordDocument document = CreateTableBackground("first-row", highlight: true);
         WordTable table = document.Tables[0];
-        table.AddRow(1).Cells[0].Paragraphs[0].Text = "SECOND";
+        table.AddRow().Cells[0].Paragraphs[0].Text = "SECOND";
         var options = new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } };
         using (var before = PdfPigDocument.Open(document.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }))) {
             Assert.Equal((0D, 0D, 1D), PaintAt(before.GetPage(1), "BACKGROUND"));

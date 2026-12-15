@@ -16,7 +16,7 @@ public partial class Word {
 
         static double ReadGapToNextLine(string styleId) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("Placeholder").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Placeholder").Style = WordParagraphStyle.Heading1;
             // The heading style asks for 24 pt text; both runs of the paragraph are 10 pt.
             WordPartXml.EditStyles(document, styles => {
                 var heading = styles.Elements<W.Style>().Single(item => item.StyleId == "Heading1");

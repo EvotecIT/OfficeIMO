@@ -109,7 +109,7 @@ public partial class Word {
             paragraph = source.AddParagraph("HeadingColorMarker");
             paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         }
-        paragraph.Style = WordParagraphStyles.Heading1;
+        paragraph.Style = WordParagraphStyle.Heading1;
         WordPartXml.EditStyles(source, styles => {
             Style heading = styles.Elements<Style>().Single(style => style.StyleId?.Value == "Heading1");
             heading.StyleRunProperties ??= new StyleRunProperties();
@@ -176,7 +176,7 @@ public partial class Word {
     public void SaveAsPdf_NumberedShadedHeadingPaintsFillBehindAutomaticText() {
         using WordDocument source = WordDocument.Create();
         WordParagraph item = source.AddList(WordListStyle.Numbered).AddItem("HeadingListMarker");
-        item.Style = WordParagraphStyles.Heading1;
+        item.Style = WordParagraphStyle.Heading1;
         item.ParagraphFillColor = OfficeColor.Parse("010203");
         item.RunColorValue = "auto";
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "1.HeadingListMarker", true, "010203");

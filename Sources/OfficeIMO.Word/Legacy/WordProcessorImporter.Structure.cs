@@ -96,7 +96,7 @@ public static partial class WordProcessorImporter {
         for (int row = 0; row < source.Rows.Count; row++) {
             cancellation.ThrowIfCancellationRequested();
             WordTableRow tableRow = tableRows[row];
-            tableRow.RepeatHeaderRowAtTheTopOfEachPage = source.Rows[row].IsHeader;
+            tableRow.RepeatHeaderRow = source.Rows[row].IsHeader;
             IReadOnlyList<WordTableCell> cells = tableRow.Cells;
             for (int column = 0; column < source.Rows[row].Cells.Count; column++) {
                 LegacyWordTableCell sourceCell = source.Rows[row].Cells[column];

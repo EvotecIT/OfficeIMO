@@ -37,13 +37,13 @@ internal static class ReaderComparisonCorpus {
     private static ReaderComparisonCase CreateWord() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Evidence policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Evidence policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Policy portal: ")
                 .AddHyperlink("Open policy portal", new Uri("https://example.com/policy"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
             document.AddParagraph("Footnote anchor")
                 .AddFootNote("Footnote retention marker");
             WordTable table = document.AddTable(2, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Control";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Status";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Retention marker";

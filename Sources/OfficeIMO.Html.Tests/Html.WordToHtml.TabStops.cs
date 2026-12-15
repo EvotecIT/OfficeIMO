@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (bool clear in new[] { false, true }) {
                 WordParagraph paragraph = source.AddParagraph("Left");
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 if (clear) paragraph.AddTabStop(OfficeLength.Points(468)).Alignment = WordTabAlignment.Clear;
                 paragraph.AddTab();
                 paragraph.AddText("Right");

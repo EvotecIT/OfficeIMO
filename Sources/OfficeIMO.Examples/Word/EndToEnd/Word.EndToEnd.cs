@@ -29,12 +29,12 @@ namespace OfficeIMO.Examples.Word.EndToEnd
                 for (int ch = 1; ch <= 6; ch++)
                 {
                     var h1 = doc.AddParagraph($"Chapter {ch}");
-                    h1.Style = WordParagraphStyles.Heading1;
+                    h1.Style = WordParagraphStyle.Heading1;
                     if (ch > 1)
                         h1.PageBreakBefore = true;
                     for (int sec = 1; sec <= 3; sec++)
                     {
-                        doc.AddParagraph($"Topic {ch}.{sec}").Style = WordParagraphStyles.Heading2;
+                        doc.AddParagraph($"Topic {ch}.{sec}").Style = WordParagraphStyle.Heading2;
                         // a few paragraphs per topic
                         for (int p = 0; p < 4; p++)
                             doc.AddParagraph(lorem);

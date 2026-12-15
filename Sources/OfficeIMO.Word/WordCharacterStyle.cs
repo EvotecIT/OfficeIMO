@@ -2,7 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Predefined character styles available in Word documents.
     /// </summary>
-    public enum WordCharacterStyles {
+    public enum WordCharacterStyle {
         /// <summary>
         /// Default character formatting used for paragraphs.
         /// </summary>
@@ -46,48 +46,48 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>
-    /// Helper methods for working with <see cref="WordCharacterStyles"/> values.
+    /// Helper methods for working with <see cref="WordCharacterStyle"/> values.
     /// </summary>
-    internal static class WordCharacterStyle {
+    internal static class WordCharacterStyleIds {
         /// <summary>
         /// Converts the style enumeration to its XML string representation.
         /// </summary>
         /// <param name="style">Style to convert.</param>
         /// <returns>String identifier used in the document.</returns>
-        public static string ToStringStyle(this WordCharacterStyles style) {
+        public static string ToStringStyle(this WordCharacterStyle style) {
             switch (style) {
-                case WordCharacterStyles.DefaultParagraphFont: return "DefaultParagraphFont";
-                case WordCharacterStyles.Heading1Char: return "Heading1Char";
-                case WordCharacterStyles.Heading2Char: return "Heading2Char";
-                case WordCharacterStyles.Heading3Char: return "Heading3Char";
-                case WordCharacterStyles.Heading4Char: return "Heading4Char";
-                case WordCharacterStyles.Heading5Char: return "Heading5Char";
-                case WordCharacterStyles.Heading6Char: return "Heading6Char";
-                case WordCharacterStyles.Heading7Char: return "Heading7Char";
-                case WordCharacterStyles.Heading8Char: return "Heading8Char";
-                case WordCharacterStyles.Heading9Char: return "Heading9Char";
+                case WordCharacterStyle.DefaultParagraphFont: return "DefaultParagraphFont";
+                case WordCharacterStyle.Heading1Char: return "Heading1Char";
+                case WordCharacterStyle.Heading2Char: return "Heading2Char";
+                case WordCharacterStyle.Heading3Char: return "Heading3Char";
+                case WordCharacterStyle.Heading4Char: return "Heading4Char";
+                case WordCharacterStyle.Heading5Char: return "Heading5Char";
+                case WordCharacterStyle.Heading6Char: return "Heading6Char";
+                case WordCharacterStyle.Heading7Char: return "Heading7Char";
+                case WordCharacterStyle.Heading8Char: return "Heading8Char";
+                case WordCharacterStyle.Heading9Char: return "Heading9Char";
             }
 
             throw new ArgumentOutOfRangeException(nameof(style));
         }
 
         /// <summary>
-        /// Converts the XML string identifier to its corresponding <see cref="WordCharacterStyles"/> value.
+        /// Converts the XML string identifier to its corresponding <see cref="WordCharacterStyle"/> value.
         /// </summary>
         /// <param name="style">String identifier.</param>
         /// <returns>The matching enumeration value.</returns>
-        public static WordCharacterStyles GetStyle(string style) {
+        public static WordCharacterStyle GetStyle(string style) {
             switch (style) {
-                case "DefaultParagraphFont": return WordCharacterStyles.DefaultParagraphFont;
-                case "Heading1Char": return WordCharacterStyles.Heading1Char;
-                case "Heading2Char": return WordCharacterStyles.Heading2Char;
-                case "Heading3Char": return WordCharacterStyles.Heading3Char;
-                case "Heading4Char": return WordCharacterStyles.Heading4Char;
-                case "Heading5Char": return WordCharacterStyles.Heading5Char;
-                case "Heading6Char": return WordCharacterStyles.Heading6Char;
-                case "Heading7Char": return WordCharacterStyles.Heading7Char;
-                case "Heading8Char": return WordCharacterStyles.Heading8Char;
-                case "Heading9Char": return WordCharacterStyles.Heading9Char;
+                case "DefaultParagraphFont": return WordCharacterStyle.DefaultParagraphFont;
+                case "Heading1Char": return WordCharacterStyle.Heading1Char;
+                case "Heading2Char": return WordCharacterStyle.Heading2Char;
+                case "Heading3Char": return WordCharacterStyle.Heading3Char;
+                case "Heading4Char": return WordCharacterStyle.Heading4Char;
+                case "Heading5Char": return WordCharacterStyle.Heading5Char;
+                case "Heading6Char": return WordCharacterStyle.Heading6Char;
+                case "Heading7Char": return WordCharacterStyle.Heading7Char;
+                case "Heading8Char": return WordCharacterStyle.Heading8Char;
+                case "Heading9Char": return WordCharacterStyle.Heading9Char;
             }
             throw new ArgumentOutOfRangeException(nameof(style));
         }

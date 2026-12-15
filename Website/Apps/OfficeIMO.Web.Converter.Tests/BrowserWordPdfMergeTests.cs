@@ -55,10 +55,10 @@ public sealed class BrowserWordPdfMergeTests {
     internal static WorkflowArtifacts CreateWorkflow(bool convertedFirst) {
         using WordDocument word = WordDocument.Create();
         word.Settings.Language = "en-US";
-        word.AddParagraph("Delivery status").Style = WordParagraphStyles.Heading1;
+        word.AddParagraph("Delivery status").Style = WordParagraphStyle.Heading1;
         word.AddParagraph("The review is ready for acceptance.");
         word.AddPageBreak();
-        word.AddParagraph("Acceptance checklist").Style = WordParagraphStyles.Heading2;
+        word.AddParagraph("Acceptance checklist").Style = WordParagraphStyle.Heading2;
         word.AddParagraph("The owner confirms the delivery.");
         byte[] docx = word.ToBytes();
         ConversionResult conversion = new BrowserConversionService().ConvertFile(

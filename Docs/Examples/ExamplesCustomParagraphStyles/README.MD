@@ -16,5 +16,5 @@ Built-in styles may also be replaced:
 
 ```csharp
 var normal = new Style { Type = StyleValues.Paragraph, StyleId = "Normal" };
-WordParagraphStyle.OverrideBuiltInStyle(WordParagraphStyles.Normal, normal);
+WordParagraphStyle.OverrideBuiltInStyle(WordParagraphStyle.Normal, normal);
 ```

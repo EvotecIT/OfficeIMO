@@ -821,26 +821,26 @@ namespace OfficeIMO.Pdf.Word {
                 : fontSize;
         }
 
-        private static WordParagraphStyles MapHeadingStyle(int level) {
+        private static WordParagraphStyle MapHeadingStyle(int level) {
             switch (Math.Max(1, Math.Min(9, level))) {
                 case 1:
-                    return WordParagraphStyles.Heading1;
+                    return WordParagraphStyle.Heading1;
                 case 2:
-                    return WordParagraphStyles.Heading2;
+                    return WordParagraphStyle.Heading2;
                 case 3:
-                    return WordParagraphStyles.Heading3;
+                    return WordParagraphStyle.Heading3;
                 case 4:
-                    return WordParagraphStyles.Heading4;
+                    return WordParagraphStyle.Heading4;
                 case 5:
-                    return WordParagraphStyles.Heading5;
+                    return WordParagraphStyle.Heading5;
                 case 6:
-                    return WordParagraphStyles.Heading6;
+                    return WordParagraphStyle.Heading6;
                 case 7:
-                    return WordParagraphStyles.Heading7;
+                    return WordParagraphStyle.Heading7;
                 case 8:
-                    return WordParagraphStyles.Heading8;
+                    return WordParagraphStyle.Heading8;
                 default:
-                    return WordParagraphStyles.Heading9;
+                    return WordParagraphStyle.Heading9;
             }
         }
 
@@ -933,7 +933,7 @@ namespace OfficeIMO.Pdf.Word {
             PdfWordExportOptions options,
             double typographyScale) {
             IReadOnlyList<WordTableRow> rows = table.Rows;
-            table.RepeatHeaderRowAtTheTopOfEachPage = headerRowIncluded && options.RepeatHeaderRows;
+            table.RepeatHeaderRow = headerRowIncluded && options.RepeatHeaderRows;
             int rowOffset = headerRowIncluded ? 1 : 0;
 
             IReadOnlyList<IReadOnlyList<PdfCore.PdfLogicalTableCellStyle?>>? styles = sourceTable.CellStyles;

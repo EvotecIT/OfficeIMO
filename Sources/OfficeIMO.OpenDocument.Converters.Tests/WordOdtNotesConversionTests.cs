@@ -873,7 +873,7 @@ public sealed class WordOdtNotesConversionTests {
         source.AddParagraph("Anchor").AddFootNote("Styled note body");
         var noteParagraphs = source.FootNotes[0].Paragraphs;
         Assert.NotNull(noteParagraphs);
-        noteParagraphs![0].Style = WordParagraphStyles.Heading1;
+        noteParagraphs![0].Style = WordParagraphStyle.Heading1;
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "note-body-formatting" &&

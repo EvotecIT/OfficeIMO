@@ -84,8 +84,8 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("Quote").IndentStart = OfficeLength.Points(48);
             var options = new HtmlWordExportOptions();
-            options.ClassStyles["term"] = WordParagraphStyles.Heading4;
-            options.ClassStyles["detail"] = WordParagraphStyles.ListParagraph;
+            options.ClassStyles["term"] = WordParagraphStyle.Heading4;
+            options.ClassStyles["detail"] = WordParagraphStyle.ListParagraph;
 
             document.AddHtml("<blockquote><p>Quoted</p></blockquote><dl><dt class=\"term\">Term</dt><dd class=\"detail\">Detail</dd><dt>Plain</dt><dd>Plain detail</dd></dl>", options);
 
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void HtmlToWord_KeepsTheDescriptionRoleWhenTheClassUsesNormal() {
             var options = new HtmlWordExportOptions();
-            options.ClassStyles["description"] = WordParagraphStyles.Normal;
+            options.ClassStyles["description"] = WordParagraphStyle.Normal;
             using WordDocument document = OfficeIMO.Html.HtmlConversionDocument
                 .Parse("<dd class=\"description\">Definition text</dd>").ToWord(options);
             Assert.Contains("<dd>Definition text</dd>", document.ToHtml(), StringComparison.Ordinal);
@@ -187,7 +187,7 @@ namespace OfficeIMO.Tests {
         public void AddHtml_ClassMappedBlockquoteKeepsItsAuthoredMargin() {
             using WordDocument document = WordDocument.Create();
             var options = new HtmlWordExportOptions();
-            options.ClassStyles["pull"] = WordParagraphStyles.ListParagraph;
+            options.ClassStyles["pull"] = WordParagraphStyle.ListParagraph;
 
             document.AddHtml("<blockquote class=\"pull\" style=\"margin-left: 36pt\"><p>Pulled</p></blockquote><blockquote class=\"pull\"><p>Plain</p></blockquote>", options);
 

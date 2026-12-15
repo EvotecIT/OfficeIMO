@@ -894,8 +894,8 @@ public partial class WordRtfConverterTests {
         WordTable table = word.AddTable(2, 3);
         table.Alignment = WordTableAlignment.Center;
         table.Width = WordTableWidth.Percent((4250) / 50d);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-        table.Rows[0].AllowRowToBreakAcrossPages = false;
+        table.Rows[0].RepeatHeaderRow = true;
+        table.Rows[0].AllowRowBreakAcrossPages = false;
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(32D);
         table.Rows[0].Cells[0].HorizontalMerge = WordCellMerge.Restart;
         table.Rows[0].Cells[1].HorizontalMerge = WordCellMerge.Continue;
@@ -1013,8 +1013,8 @@ public partial class WordRtfConverterTests {
         Assert.Equal(WordTableAlignment.Center, roundTripTable.Alignment);
         Assert.Equal(WordTableWidthKind.Percent, roundTripTable.Width?.Kind);
         Assert.Equal(4250, roundTripTable.Width?.ToNativeValue());
-        Assert.True(roundTripTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.False(roundTripTable.Rows[0].AllowRowToBreakAcrossPages);
+        Assert.True(roundTripTable.Rows[0].RepeatHeaderRow);
+        Assert.False(roundTripTable.Rows[0].AllowRowBreakAcrossPages);
         Assert.Equal(640, checked((int?)(roundTripTable.Rows[0].Height?.ToTwips())));
         Assert.Equal(WordCellMerge.Restart, roundTripTable.Rows[0].Cells[0].HorizontalMerge);
         Assert.Equal(WordCellMerge.Continue, roundTripTable.Rows[0].Cells[1].HorizontalMerge);

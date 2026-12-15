@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
             doc.Properties.Title = "Test Document";
 
             var h1 = doc.AddParagraph("Heading 1");
-            h1.Style = WordParagraphStyles.Heading1;
+            h1.Style = WordParagraphStyle.Heading1;
 
             var p = doc.AddParagraph();
             p.AddText("bold").Bold = true;
@@ -370,7 +370,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_BookmarkedHeading_ExportsId() {
             using var doc = WordDocument.Create();
             var heading = doc.AddParagraph("Bookmarked heading");
-            heading.Style = WordParagraphStyles.Heading2;
+            heading.Style = WordParagraphStyle.Heading2;
             heading.AddBookmark("heading-anchor");
 
             string html = doc.ToHtml();
@@ -442,7 +442,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ListsInsideTable_PreserveStructureAndNesting() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
 
             var bulletCell = table.Rows[0].Cells[0];
             bulletCell.Paragraphs[0].Remove();
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ExplicitModernTable_ExportsTheadAndTh() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(2, 2, WordTableStyle.OfficeIMOModern);
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Score";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Ada";
@@ -499,8 +499,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableHeaderRows_RoundTripMultipleRepeatedRows() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(3, 1);
-            table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
-            table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.Rows[0].RepeatHeaderRow = true;
+            table.Rows[1].RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Header 1";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Header 2";
             table.Rows[2].Cells[0].Paragraphs[0].Text = "Body";
@@ -510,9 +510,9 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             var roundTripTable = roundTrip.Tables[0];
-            Assert.True(roundTripTable.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.True(roundTripTable.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(roundTripTable.Rows[2].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(roundTripTable.Rows[0].RepeatHeaderRow);
+            Assert.True(roundTripTable.Rows[1].RepeatHeaderRow);
+            Assert.False(roundTripTable.Rows[2].RepeatHeaderRow);
         }
 
         [Fact]
@@ -598,7 +598,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableWithoutHeaderRows_KeepsFlatRows() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell";
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeTableColumnGroups = false });
@@ -622,7 +622,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableColumnGroups_ExportWhenEnabled() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Width = WordTableWidth.Percent(100);
             table.Rows[0].Cells[0].Width = WordTableWidth.Percent(13.5);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "A";
@@ -653,7 +653,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableColumnGroups_FallBackToGridWidths() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 2);
-            table.GridColumnWidth = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             table.Rows[0].Cells[0].Width = null;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "A";
             table.Rows[0].Cells[1].Width = null;
@@ -1223,7 +1223,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableCellStyles() {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Width = WordTableWidth.Percent(100);
 
             var cell = table.Rows[0].Cells[0];
@@ -1385,7 +1385,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_IndentedParagraphsAndHeadingsStayParagraphsWithMargins() {
             using var doc = WordDocument.Create();
             var heading = doc.AddParagraph("Monthly review");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.IndentStart = OfficeLength.Points(24.0);
             heading.IndentEnd = OfficeLength.Points(24.0);
             var body = doc.AddParagraph("Indented body");
@@ -1505,14 +1505,14 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             var paragraph = Assert.Single(doc.Paragraphs, paragraph => string.Equals(paragraph.Text, "Title", StringComparison.Ordinal));
-            Assert.Equal(WordParagraphStyles.Heading2, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Heading2, paragraph.Style);
         }
 
         [Fact]
         public void Test_WordToHtml_StyleClasses() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Heading with style");
-            p.Style = WordParagraphStyles.Heading1;
+            p.Style = WordParagraphStyle.Heading1;
             p.AddText(" run").CharacterStyleId = "Heading1Char";
 
             var options = new WordHtmlExportOptions { IncludeParagraphClasses = true, IncludeRunClasses = true };

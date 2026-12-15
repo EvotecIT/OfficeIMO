@@ -131,15 +131,15 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             return paragraph.Style.Value switch {
-                WordParagraphStyles.Heading1 => 1,
-                WordParagraphStyles.Heading2 => 2,
-                WordParagraphStyles.Heading3 => 3,
-                WordParagraphStyles.Heading4 => 4,
-                WordParagraphStyles.Heading5 => 5,
-                WordParagraphStyles.Heading6 => 6,
-                WordParagraphStyles.Heading7 => 7,
-                WordParagraphStyles.Heading8 => 8,
-                WordParagraphStyles.Heading9 => 9,
+                WordParagraphStyle.Heading1 => 1,
+                WordParagraphStyle.Heading2 => 2,
+                WordParagraphStyle.Heading3 => 3,
+                WordParagraphStyle.Heading4 => 4,
+                WordParagraphStyle.Heading5 => 5,
+                WordParagraphStyle.Heading6 => 6,
+                WordParagraphStyle.Heading7 => 7,
+                WordParagraphStyle.Heading8 => 8,
+                WordParagraphStyle.Heading9 => 9,
                 _ => 0
             };
         }

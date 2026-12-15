@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "DocumentTOCRemoveRegenerate.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var toc = document.AddTableOfContents();
-                document.AddParagraph("Heading 1").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Heading 1").Style = WordParagraphStyle.Heading1;
                 toc.Remove();
                 document.TableOfContents!.Refresh();
                 document.Save();

@@ -17,9 +17,9 @@ public sealed class WordFieldUpdateWorkflowTests {
         using WordDocument document = WordDocument.Create();
         document.AddTableOfContents();
         document.AddPageBreak();
-        document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Overview").Style = WordParagraphStyle.Heading1;
         document.AddPageBreak();
-        document.AddParagraph("Details").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Details").Style = WordParagraphStyle.Heading1;
 
         using Runspace runspace = Open();
         using var shell = PowerShell.Create();

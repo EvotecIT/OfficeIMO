@@ -63,7 +63,7 @@ namespace OfficeIMO.Tests {
             }
             document.AddParagraph().AddText("Serif").FontFamily = "Georgia";
             var heading = document.AddParagraph();
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             heading.AddText("Heading").FontFamily = "Arial";
 
             var html = ParseWordHtml(document);

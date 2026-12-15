@@ -101,8 +101,8 @@ namespace OfficeIMO.Tests {
                     properties.SpacingBetweenLines = new SpacingBetweenLines { Before = "120", After = "360" };
                     properties.ContextualSpacing = new ContextualSpacing();
                 });
-                foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyles.Heading3)) {
-                    paragraph.Style = WordParagraphStyles.Heading2;
+                foreach (WordParagraph paragraph in document.Paragraphs.Where(paragraph => paragraph.Style == WordParagraphStyle.Heading3)) {
+                    paragraph.Style = WordParagraphStyle.Heading2;
                 }
             }
             stored.UpdateFields(new WordFieldUpdateOptions { UpdateTablesOfContents = true }.WithPdfLayoutPagination());
@@ -260,10 +260,10 @@ namespace OfficeIMO.Tests {
             document.AddTableOfContents();
             document.AddPageBreak();
             for (int index = 1; index <= 12; index++) {
-                WordParagraphStyles style = (index % 3) switch {
-                    1 => WordParagraphStyles.Heading1,
-                    2 => WordParagraphStyles.Heading2,
-                    _ => WordParagraphStyles.Heading3
+                WordParagraphStyle style = (index % 3) switch {
+                    1 => WordParagraphStyle.Heading1,
+                    2 => WordParagraphStyle.Heading2,
+                    _ => WordParagraphStyle.Heading3
                 };
                 document.AddParagraph("Entry " + index).Style = style;
                 document.AddParagraph("Body " + index);

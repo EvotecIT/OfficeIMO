@@ -228,7 +228,7 @@ namespace OfficeIMO.Tests {
             string outputPath = Path.ChangeExtension(targetPath, ".compared.docx");
             WordDocumentComparer.Compare(sourcePath, targetPath, outputPath);
             using WordDocument result = WordDocument.Load(outputPath);
-            Assert.Equal(2, result.Tables[0].Rows[0].CellsCount);
+            Assert.Equal(2, result.Tables[0].Rows[0].CellCount);
 
             Body body = WordPartXml.Body(result);
             InsertedRun? ins = body.Descendants<InsertedRun>().FirstOrDefault(r => r.InnerText == "Right");
@@ -355,7 +355,7 @@ namespace OfficeIMO.Tests {
         public void CompareStructureAlignsParagraphInsertionsWithoutFalseShiftChanges() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_source_paragraph_alignment.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Service Agreement").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Payment is due within 30 days.");
                 doc.AddParagraph("Audit logs must be retained for 90 days.");
                 doc.AddParagraph("Both parties accept the terms.");
@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_target_paragraph_alignment.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Service Agreement").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Payment is due within 14 days.");
                 doc.AddParagraph("Late payment requires written escalation.");
                 doc.AddParagraph("Audit logs must be retained for 90 days.");
@@ -1244,7 +1244,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_deleted_heading.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 doc.AddParagraph("Intro");
-                doc.AddParagraph("Old heading").Style = WordParagraphStyles.Heading1;
+                doc.AddParagraph("Old heading").Style = WordParagraphStyle.Heading1;
                 doc.AddParagraph("Body text");
                 doc.Save();
             }
@@ -1262,7 +1262,7 @@ namespace OfficeIMO.Tests {
             using WordDocument rejected = WordDocument.Load(outputPath);
             rejected.RejectRevisions();
             WordParagraph heading = Assert.Single(rejected.Paragraphs, paragraph => paragraph.Text == "Old heading");
-            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, heading.Style);
         }
 
         private static void AssertResolvedParagraph(string comparedPath, bool accept, string text, string hyperlinkAddress, Func<Run, bool> formattedRun) {

@@ -4,7 +4,7 @@ namespace OfficeIMO.Word;
 /// Collects the header and rows of a table, so the <c>Table(t => ...)</c> keyword can create the table at its final
 /// size and then configure each cell through its scope.
 /// </summary>
-public sealed class WordTableBuilder {
+internal sealed class WordTableBuilder {
     private readonly List<WordTableRowBuilder> _rows = new();
     private readonly List<Action<WordTableScope>> _configure = new();
     private WordTableRowBuilder? _header;
@@ -95,7 +95,7 @@ public sealed class WordTableBuilder {
         int rowIndex = 0;
         if (_header != null) {
             Fill(tableRows[0], _header);
-            tableRows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+            tableRows[0].RepeatHeaderRow = true;
             rowIndex = 1;
         }
         table.ConditionalFormattingFirstRow = _header != null;
@@ -134,7 +134,7 @@ public sealed class WordTableBuilder {
 }
 
 /// <summary>Collects the cells of one row for <see cref="WordTableBuilder"/>.</summary>
-public sealed class WordTableRowBuilder {
+internal sealed class WordTableRowBuilder {
     internal List<(string Text, Action<WordTableCellScope>? Configure)> Cells { get; } = new();
     private bool _sealed;
 

@@ -3,9 +3,9 @@ using OfficeIMO.Word;
 internal static class MergeSplitSmoke {
     internal static void Run() {
         using WordDocument destination = WordDocument.Create();
-        destination.AddParagraph("Cover").Style = WordParagraphStyles.Heading1;
+        destination.AddParagraph("Cover").Style = WordParagraphStyle.Heading1;
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Appendix").Style = WordParagraphStyles.Heading1;
+        source.AddParagraph("Appendix").Style = WordParagraphStyle.Heading1;
         source.AddParagraph("Appendix text").AddFootNote("Appendix note");
 
         destination.AppendDocument(source);

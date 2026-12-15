@@ -9,10 +9,10 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_TableOfContentsIsRegeneratedFromHeadings() {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContents();
-            document.AddParagraph("Installation").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Installation").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Body text.");
-            document.AddParagraph("Configuration").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Environment variables").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Configuration").Style = WordParagraphStyle.Heading1;
+            document.AddParagraph("Environment variables").Style = WordParagraphStyle.Heading2;
 
             var result = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions());
             var html = new HtmlParser().ParseDocument(result.RequireValue());
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_DefaultCssPreservesSourceTableFormatting(bool includeCss) {
             using WordDocument document = WordDocument.Create();
             var table = document.AddTable(3, 2, WordTableStyle.TableNormal);
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Region";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Revenue";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "EMEA";
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddText("lumen.json").FontFamily("Consolas");
             paragraph.AddText(" at the root.");
             var table = document.AddTable(1, 2);
-            table.RepeatHeaderRowAtTheTopOfEachPage = false;
+            table.RepeatHeaderRow = false;
             table.Rows[0].Cells[0].Paragraphs[0].AddText("title").FontFamily("Consolas");
             table.Rows[0].Cells[1].Paragraphs[0].AddText("string");
             var block = document.AddParagraph(string.Empty);

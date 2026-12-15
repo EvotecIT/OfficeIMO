@@ -34,7 +34,7 @@ public sealed class WordObjectExportWorkflowTests : IDisposable {
         Assert.Equal("Services", Assert.Single(saved.Paragraphs).Text);
         WordTable table = Assert.Single(saved.Tables);
         Assert.Equal(modern ? WordTableStyle.OfficeIMOModern : WordTableStyle.TableGrid, table.Style);
-        Assert.Equal(header, table.RepeatHeaderRowAtTheTopOfEachPage);
+        Assert.Equal(header, table.RepeatHeaderRow);
         Assert.Equal(header ? 3 : 2, table.Rows.Count);
         int firstDataRow = header ? 1 : 0;
         if (header) {

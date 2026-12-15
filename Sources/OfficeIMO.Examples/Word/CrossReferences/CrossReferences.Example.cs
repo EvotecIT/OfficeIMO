@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var heading = document.AddParagraph("Introduction");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
                 heading.AddBookmark("Intro");
 
                 document.AddParagraph("See chapter: ").AddCrossReference("Intro", WordCrossReferenceType.Heading).Paragraph.AddText(" for more information.");

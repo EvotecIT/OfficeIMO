@@ -434,8 +434,8 @@ namespace OfficeIMO.Word {
         private static string? ResolveParagraphStyleName(
             WordParagraph paragraph,
             IReadOnlyDictionary<string, string?> paragraphStyleNames) {
-            WordParagraphStyles? style = paragraph.Style;
-            if (style != WordParagraphStyles.Custom) return style?.ToString();
+            WordParagraphStyle? style = paragraph.Style;
+            if (style != WordParagraphStyle.Custom) return style?.ToString();
             string? styleId = paragraph.StyleId;
             if (string.IsNullOrWhiteSpace(styleId)) return style?.ToString();
             return paragraphStyleNames.TryGetValue(styleId!, out string? styleName)
@@ -458,11 +458,11 @@ namespace OfficeIMO.Word {
                 StyleName = table.Style?.ToString(),
                 Title = table.Title,
                 Description = table.Description,
-                RepeatHeaderRow = rows.Count > 0 && table.RepeatAsHeaderRowAtTheTopOfEachPage,
+                RepeatHeaderRow = rows.Count > 0 && table.RepeatHeaderRow,
             };
 
             if (!expansionContext.TextStructureOnly) {
-                var gridColumnWidths = table.GridColumnWidth;
+                var gridColumnWidths = table.GridColumnWidths;
                 if (gridColumnWidths.Count > 0) {
                     foreach (var width in gridColumnWidths) {
                         snapshot.AddColumnWidth(width);
@@ -498,7 +498,7 @@ namespace OfficeIMO.Word {
                     if (!expansionContext.TextStructureOnly) {
                         cellSnapshot.ColumnSpan = cell.ColumnSpan;
                         cellSnapshot.RowSpan = cell.RowSpan;
-                        cellSnapshot.ShadingFillColor = cell.ShadingFillColor;
+                        cellSnapshot.ShadingFillColor = cell.FillColor;
                         cellSnapshot.LeftBorder = BuildBorderSnapshot(
                             NormalizeInspectionToken(cell.Borders.LeftStyle?.ToString()),
                             cell.Borders.LeftColorValue,

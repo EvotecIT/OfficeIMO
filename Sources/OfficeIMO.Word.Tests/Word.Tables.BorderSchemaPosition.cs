@@ -72,8 +72,8 @@ public partial class Word {
     public void RemovingAVerticalMergeAnchorTransfersItsCompatibilityMarkup() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(2, 1);
-        WordTableCell anchor = table.FirstRow.FirstCell;
-        WordTableCell continuation = table.LastRow.FirstCell;
+        WordTableCell anchor = table.Rows[0].FirstCell;
+        WordTableCell continuation = table.Rows[table.Rows.Count - 1].FirstCell;
         anchor.VerticalMerge = WordCellMerge.Restart;
         continuation.VerticalMerge = WordCellMerge.Continue;
         anchor.Paragraphs[0].Text = "Anchor";
@@ -91,7 +91,7 @@ public partial class Word {
             cells[1].Append(Extension("Placeholder payload"));
         });
 
-        Assert.Single(edited.Tables).FirstRow.Remove();
+        Assert.Single(edited.Tables).Rows[0].Remove();
 
         XNamespace w = TableExtensionWordNamespace;
         XNamespace mc = TableExtensionCompatibilityNamespace;
@@ -205,11 +205,11 @@ public partial class Word {
     public void CellTextAndMergeIgnoreCellsAndRunsInsideExtensionLists() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 2);
-        WordTableCell first = table.FirstRow.FirstCell;
-        WordTableCell second = table.FirstRow.LastCell;
+        WordTableCell first = table.Rows[0].FirstCell;
+        WordTableCell second = table.Rows[0].LastCell;
         var extension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         extension.InnerXml = $"<w:tc xmlns:w=\"{TableExtensionWordNamespace}\"><w:p><w:r><w:t>opaque</w:t></w:r></w:p></w:tc>";
-        table.FirstRow.RowNode.InsertBefore(WordNodeXml.Node(extension), first.CellNode.NextSibling);
+        table.Rows[0].RowNode.InsertBefore(WordNodeXml.Node(extension), first.CellNode.NextSibling);
         var paragraphExtension = new OpenXmlUnknownElement("x", "extLst", "urn:officeimo:test");
         paragraphExtension.InnerXml = $"<w:r xmlns:w=\"{TableExtensionWordNamespace}\"><w:t>opaque</w:t></w:r>";
         first.Paragraphs[0].Edit(markup => markup.Append(paragraphExtension));

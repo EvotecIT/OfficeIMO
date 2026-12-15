@@ -144,7 +144,7 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     public void LineBreaksInsideARunStayWhereTheyAre(bool bold, string expected) {
         using WordDocument word = WordDocument.Create();
         word.AddParagraph("A ").AddText("LINES").Bold = bold;
-        word.AddParagraph("LINES").Style = WordParagraphStyles.Heading1;
+        word.AddParagraph("LINES").Style = WordParagraphStyle.Heading1;
         word.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddText("LINES").Bold = bold;
         using WordDocument saved = LoadWithText(word, "LINES", "<w:t>L1</w:t><w:br/><w:t>L2</w:t><w:br/><w:t>L3</w:t>");
 

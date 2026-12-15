@@ -54,10 +54,10 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CaptionsChapters.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordList chapters = document.AddList(WordListStyle.Headings111);
-                chapters.AddItem("Introduction").Style = WordParagraphStyles.Heading1;
+                chapters.AddItem("Introduction").Style = WordParagraphStyle.Heading1;
                 WordImage first = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 WordImage second = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
-                chapters.AddItem("Results").Style = WordParagraphStyles.Heading1;
+                chapters.AddItem("Results").Style = WordParagraphStyle.Heading1;
                 WordImage third = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
                 var options = new WordCaptionOptions { ChapterHeadingLevel = 1 };

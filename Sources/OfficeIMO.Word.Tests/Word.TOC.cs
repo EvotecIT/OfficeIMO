@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_GeneratedTableOfContentKeepsOwnedPackageThroughSave() {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph("First heading").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("First heading").Style = WordParagraphStyle.Heading1;
             WordTableOfContents toc = document.AddTableOfContents(title: "Contents", insertAtTop: true);
             toc.TextNoContent = "No headings";
-            document.AddParagraph("Second heading").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Second heading").Style = WordParagraphStyle.Heading2;
 
 #if NET
 #endif
@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
         public void Test_ReadingStoredTableOfContentLeavesFieldUpdatesDisabled() {
             byte[] bytes;
             using (WordDocument document = WordDocument.Create()) {
-                document.AddParagraph("Stored heading").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Stored heading").Style = WordParagraphStyle.Heading1;
                 document.AddTableOfContents();
                 bytes = document.ToBytes();
             }
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
 
                 var paragraph = document.AddParagraph("Test Heading 1");
-                paragraph.Style = WordParagraphStyles.Heading1;
+                paragraph.Style = WordParagraphStyle.Heading1;
 
                 Assert.True(document.Settings.UpdateFieldsOnOpen == true, "UpdateFieldsOnOpen should be set");
                 Assert.True(document.TableOfContents != null, "TableOfContent Should be set");
@@ -255,7 +255,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "DocumentTOCRemove.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddTableOfContents();
-                document.AddParagraph("Heading 1").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Heading 1").Style = WordParagraphStyle.Heading1;
                 document.TableOfContents!.Remove();
                 Assert.True(document.TableOfContents == null);
                 document.AddTableOfContents();
@@ -280,8 +280,8 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Load(filePath)) {
                 var list = document.Lists[0];
                 Assert.Equal(2, list.ListItems.Count);
-                Assert.Equal(WordParagraphStyles.Heading1, list.ListItems[0].Style);
-                Assert.Equal(WordParagraphStyles.Heading9, list.ListItems[1].Style);
+                Assert.Equal(WordParagraphStyle.Heading1, list.ListItems[0].Style);
+                Assert.Equal(WordParagraphStyle.Heading9, list.ListItems[1].Style);
             }
         }
 
@@ -306,7 +306,7 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Create(filePath)) {
                 var toc = document.AddTableOfContents();
                 var heading = document.AddParagraph("Heading 1");
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
 
                 toc.Refresh();
                 document.Save();
@@ -381,16 +381,16 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Create(filePath)) {
                 document.AddTableOfContents();
 
-                document.AddParagraph("Heading 1").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Heading 1").Style = WordParagraphStyle.Heading1;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
                 document.Settings.UpdateFieldsOnOpen = false;
                 Assert.False(document.Settings.UpdateFieldsOnOpen);
 
-                document.AddParagraph("Heading 2").Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Heading 2").Style = WordParagraphStyle.Heading2;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
 
-                document.AddParagraph("Heading 3").Style = WordParagraphStyles.Heading3;
+                document.AddParagraph("Heading 3").Style = WordParagraphStyle.Heading3;
                 Assert.True(document.Settings.UpdateFieldsOnOpen);
             }
         }

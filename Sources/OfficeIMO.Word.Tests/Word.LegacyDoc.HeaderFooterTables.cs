@@ -246,7 +246,7 @@ public partial class Word {
         WordTable outer = storyKind == 0 ? source.AddTable(1, 1, WordTableStyle.TableNormal)
             : (storyKind == 1 ? (WordHeaderFooter)source.PageSetup.GetHeader(OfficeHeaderFooterKind.Default) : source.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)).AddTable(1, 1, WordTableStyle.TableNormal);
         WordTable nested = outer.Rows[0].Cells[0].AddTable(2, 2, WordTableStyle.TableNormal);
-        nested.GridColumnWidth = new List<int> { 1800, 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        nested.GridColumnWidths = new List<int> { 1800, 3000 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         nested.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(36D);
         for (int row = 0; row < 2; row++) for (int column = 0; column < 2; column++) {
             WordTableCell cell = nested.Rows[row].Cells[column];

@@ -456,7 +456,7 @@ public sealed class WordPdfBarTabTests {
             case "footer": document.AddParagraph("BODY"); return document.PageSetup.Footer.AddParagraph();
             case "heading":
                 WordParagraph heading = document.AddParagraph();
-                heading.Style = WordParagraphStyles.Heading1;
+                heading.Style = WordParagraphStyle.Heading1;
                 return heading;
             default:
                 WordParagraph reference = document.AddParagraph("REFERENCE");

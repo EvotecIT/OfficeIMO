@@ -30,7 +30,7 @@ public sealed class OpenDocumentConversionContracts {
     [Fact]
     public void WordAndOdtRoundTripSemanticBlocksAndReportFidelity() {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Native OpenDocument conversion").Style = WordParagraphStyles.Heading1;
+        source.AddParagraph("Native OpenDocument conversion").Style = WordParagraphStyle.Heading1;
         source.AddParagraph("Paragraph with structured content.").Bold = true;
         source.AddList(WordListStyle.Numbered).AddItem("First item");
         WordTable sourceTable = source.AddTable(2, 2);

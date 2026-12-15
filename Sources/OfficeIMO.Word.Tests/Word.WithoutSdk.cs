@@ -280,9 +280,9 @@ public sealed class WordWithoutSdkTests {
             documentRelationships: "<Relationship Id=\"rStyles\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>"
                 + "<Relationship Id=\"rSettings\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings\" Target=\"settings.xml\"/>");
         void Edit(WordDocument document) {
-            Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs[0].Style);
-            document.AddParagraph("Weiter").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Text").Style = WordParagraphStyles.Normal;
+            Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs[0].Style);
+            document.AddParagraph("Weiter").Style = WordParagraphStyle.Heading1;
+            document.AddParagraph("Text").Style = WordParagraphStyle.Normal;
         }
         byte[] saved = EditAndSave(source, Edit);
         Assert.Equal(new[] { "berschrift1", "berschrift1", "Standard" },
@@ -301,10 +301,10 @@ public sealed class WordWithoutSdkTests {
             documentRelationships: "<Relationship Id=\"rStyles\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles\" Target=\"styles.xml\"/>");
 
         byte[] saved = EditAndSave(source, document => {
-            Assert.Equal(WordCharacterStyles.Heading1Char, document.Paragraphs[0].CharacterStyle);
+            Assert.Equal(WordCharacterStyle.Heading1Char, document.Paragraphs[0].CharacterStyle);
             document.AddParagraph("More").CharacterStyleId = "Heading1Char";
             document.Paragraphs[0].CharacterStyle = null;
-            document.AddParagraph("Heading").CharacterStyle = WordCharacterStyles.Heading2Char;
+            document.AddParagraph("Heading").CharacterStyle = WordCharacterStyle.Heading2Char;
         });
 
         Assert.Equal(new[] { "Heading1Char", "Heading2Char" },

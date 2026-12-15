@@ -18,11 +18,11 @@ internal static class BusinessCase {
         document.Properties.Title = "Business case: service intake";
         AddFooter("Business case: service intake");
 
-        document.AddParagraph("Business case: service intake").Style = WordParagraphStyles.Title;
-        document.AddParagraph("Northwind investment review, September 2026").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("Business case: service intake").Style = WordParagraphStyle.Title;
+        document.AddParagraph("Northwind investment review, September 2026").Style = WordParagraphStyle.Subtitle;
         document.AddParagraph("Decide whether a shared intake form is worth a six-week pilot. The baseline is 240 requests per month, and 70 of them need manual reassignment.");
 
-        document.AddParagraph("Compare the options").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Compare the options").Style = WordParagraphStyle.Heading1;
         AddTable(options);
         document.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(["Month 3", "Month 6", "Month 9", "Month 12"], [
@@ -30,10 +30,10 @@ internal static class BusinessCase {
                 new OfficeSeries("Shared intake", [3600, 7200, 10800, 14400])
             ]), new OfficeChartOptions { Title = "Cumulative saving (EUR)", Height = OfficeLength.Centimeters(6) });
 
-        document.AddParagraph("Recommendation").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Recommendation").Style = WordParagraphStyle.Heading1;
         document.AddParagraph("Pilot the existing-form improvement first. At the estimated saving it pays back in about seven months; at half the saving, in about fourteen.");
 
-        document.AddParagraph("Next actions").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Next actions").Style = WordParagraphStyle.Heading1;
         WordList list = document.AddList(WordListStyle.Bulleted);
         list.AddItem("Finance: replace estimates with a full cost model.");
         list.AddItem("Operations: measure triage time before and during the pilot.");

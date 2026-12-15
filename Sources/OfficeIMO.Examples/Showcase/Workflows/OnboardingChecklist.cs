@@ -29,17 +29,17 @@ internal static class OnboardingChecklist {
         document.Properties.Title = "A good first week";
         AddFooter("A good first week");
 
-        document.AddParagraph("A good first week").Style = WordParagraphStyles.Title;
-        document.AddParagraph("Onboarding plan for Customer Operations").Style = WordParagraphStyles.Subtitle;
+        document.AddParagraph("A good first week").Style = WordParagraphStyle.Title;
+        document.AddParagraph("Onboarding plan for Customer Operations").Style = WordParagraphStyle.Subtitle;
         document.AddParagraph("Welcome to the team, Leon. Morgan Chen is your buddy for the first month. This plan shows who prepares each step and where it stands.");
 
-        document.AddParagraph("Before arrival").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Before arrival").Style = WordParagraphStyle.Heading1;
         AddTable(before);
 
-        document.AddParagraph("Day one").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("Day one").Style = WordParagraphStyle.Heading1;
         AddTable(dayOne);
 
-        document.AddParagraph("By the end of week one").Style = WordParagraphStyles.Heading1;
+        document.AddParagraph("By the end of week one").Style = WordParagraphStyle.Heading1;
         AddTable(weekOne);
         document.Save();
 

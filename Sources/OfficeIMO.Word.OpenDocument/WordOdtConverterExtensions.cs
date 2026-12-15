@@ -663,17 +663,17 @@ public static partial class WordOdtConverterExtensions {
         return WordBuiltInStyleNames.GetHeadingLevel(builtInId);
     }
 
-    private static WordParagraphStyles HeadingStyle(int level) {
+    private static WordParagraphStyle HeadingStyle(int level) {
         switch (Math.Max(1, Math.Min(9, level))) {
-            case 1: return WordParagraphStyles.Heading1;
-            case 2: return WordParagraphStyles.Heading2;
-            case 3: return WordParagraphStyles.Heading3;
-            case 4: return WordParagraphStyles.Heading4;
-            case 5: return WordParagraphStyles.Heading5;
-            case 6: return WordParagraphStyles.Heading6;
-            case 7: return WordParagraphStyles.Heading7;
-            case 8: return WordParagraphStyles.Heading8;
-            default: return WordParagraphStyles.Heading9;
+            case 1: return WordParagraphStyle.Heading1;
+            case 2: return WordParagraphStyle.Heading2;
+            case 3: return WordParagraphStyle.Heading3;
+            case 4: return WordParagraphStyle.Heading4;
+            case 5: return WordParagraphStyle.Heading5;
+            case 6: return WordParagraphStyle.Heading6;
+            case 7: return WordParagraphStyle.Heading7;
+            case 8: return WordParagraphStyle.Heading8;
+            default: return WordParagraphStyle.Heading9;
         }
     }
 

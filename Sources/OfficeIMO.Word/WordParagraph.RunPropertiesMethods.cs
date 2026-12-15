@@ -255,7 +255,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">The style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetStyle(WordParagraphStyles style) {
+        internal WordParagraph SetStyle(WordParagraphStyle style) {
             this.Style = style;
             return this;
         }
@@ -307,7 +307,7 @@ namespace OfficeIMO.Word {
         /// <param name="style">Character style to apply.</param>
         /// <returns>The current paragraph instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordParagraph SetCharacterStyle(WordCharacterStyles style) {
+        internal WordParagraph SetCharacterStyle(WordCharacterStyle style) {
             CharacterStyle = style;
             return this;
         }

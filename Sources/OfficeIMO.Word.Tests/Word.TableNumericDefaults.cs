@@ -39,7 +39,7 @@ public partial class Word {
         rich.AddText("Label ");
         rich.AddText("1250");
         var styled = modern.Rows[2].Cells[0].Paragraphs[0];
-        styled.Style = WordParagraphStyles.Heading1;
+        styled.Style = WordParagraphStyle.Heading1;
         styled.Text = "1250";
         var plain = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0];
         plain.Text = "1250";

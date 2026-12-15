@@ -109,7 +109,7 @@ internal static class Corpus {
         var random = new Random(20261117);
         using (WordDocument document = WordDocument.Create(path)) {
             for (int section = 1; section <= 240; section++) {
-                document.AddParagraph($"Section {section} {Vocabulary[section % Vocabulary.Length]}").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph($"Section {section} {Vocabulary[section % Vocabulary.Length]}").Style = WordParagraphStyle.Heading1;
                 for (int paragraph = 0; paragraph < 5; paragraph++) document.AddParagraph(Words(random, 40 + random.Next(40)));
                 if (section % 8 == 0) {
                     WordTable table = document.AddTable(10, 5);

@@ -18,7 +18,7 @@ public partial class Word {
                 new FontSize { Val = (sizePoints * 2).ToString() },
                 new FontSizeComplexScript { Val = (sizePoints * 2).ToString() },
                 new Color { Val = "009977" }));
-        foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
+        foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4, WordParagraphStyle.Heading7, WordParagraphStyle.Heading9 }) {
             document.AddParagraph("InheritedFontMarker" + heading).Style(heading);
             WordPartXml.EditStyles(document, styles => {
                 Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
@@ -28,7 +28,7 @@ public partial class Word {
         }
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         Styles importedStyles = WordPartXml.Styles(reopened);
-        foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
+        foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4, WordParagraphStyle.Heading7, WordParagraphStyle.Heading9 }) {
             Style style = importedStyles.Elements<Style>().Single(style => style.StyleId == heading.ToStringStyle());
             Assert.Null(style.StyleRunProperties?.GetFirstChild<FontSize>());
             Assert.Null(style.StyleRunProperties?.GetFirstChild<RunFonts>());
@@ -37,7 +37,7 @@ public partial class Word {
         string output = Path.Combine(_directoryWithFiles, "InheritedHeadingTypography" + sizePoints + ".pdf");
         reopened.SaveAsPdf(output, new WordPdfExportOptions { IncludePageNumbers = false });
         PdfTextSpan[] spans = PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output))).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
-        foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4, WordParagraphStyles.Heading7, WordParagraphStyles.Heading9 }) {
+        foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4, WordParagraphStyle.Heading7, WordParagraphStyle.Heading9 }) {
             PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("InheritedFontMarker" + heading));
             Assert.Equal((double)sizePoints, marker.FontSize);
         }
@@ -54,7 +54,7 @@ public partial class Word {
             normal.StyleRunProperties = new StyleRunProperties();
             if (inheritedEmphasis) normal.StyleRunProperties.Append(new Bold(), new Italic());
         });
-        foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4 }) {
+        foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4 }) {
             document.AddParagraph("SourceMarker" + heading).Style(heading);
             WordPartXml.EditStyles(document, styles => {
                 Style style = EnsureParagraphStyle(styles, heading.ToStringStyle());
@@ -67,7 +67,7 @@ public partial class Word {
         string output = source + ".pdf";
         reopened.SaveAsPdf(output, new WordPdfExportOptions { IncludePageNumbers = false });
         PdfTextSpan[] spans = PdfDocument.Load(new System.IO.MemoryStream(File.ReadAllBytes(output))).Pages.SelectMany(page => page.GetTextSpans()).ToArray();
-        foreach (WordParagraphStyles heading in new[] { WordParagraphStyles.Heading1, WordParagraphStyles.Heading4 }) {
+        foreach (WordParagraphStyle heading in new[] { WordParagraphStyle.Heading1, WordParagraphStyle.Heading4 }) {
             PdfTextSpan marker = Assert.Single(spans, span => span.Text.Contains("SourceMarker" + heading));
             Assert.Equal(inheritedEmphasis, marker.IsBold);
             Assert.Equal(inheritedEmphasis, marker.IsItalic);

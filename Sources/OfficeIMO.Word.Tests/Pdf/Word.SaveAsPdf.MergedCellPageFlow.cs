@@ -37,7 +37,7 @@ public partial class Word {
         first.KeepLinesTogetherOverride = rule == "together";
         first.KeepWithNextOverride = rule == "next";
         first.AvoidWidowAndOrphanOverride = rule == "widow";
-        table.MergeCells(0, 0, 3, 1, copyParagraphs: true);
+        table.MergeCells(0, 0, 3, 1, keepContent: true);
         Assert.Empty(document.ValidateDocument());
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(140)),
@@ -75,7 +75,7 @@ public partial class Word {
                 }
             }
         }
-        table.MergeCells(0, 0, 3, 1, copyParagraphs: true);
+        table.MergeCells(0, 0, 3, 1, keepContent: true);
         Assert.Empty(document.ValidateDocument());
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(120)),

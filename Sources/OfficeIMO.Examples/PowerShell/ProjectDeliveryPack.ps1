@@ -114,8 +114,8 @@ New-OfficeWord -Path $docx {
     $table = WordTable -InputObject $reviewRows -Style GridTable4Accent1 -Layout AutoFitToWindow -PassThru {
         WordTableCondition -FilterScript { $_.Status -eq 'Overdue' } -BackgroundColor '#FFF4D6'
     }
-    $table.RepeatHeaderRowAtTheTopOfEachPage = $true
-    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowToBreakAcrossPages = $false }
+    $table.RepeatHeaderRow = $true
+    foreach ($tableRow in $table.Rows) { $tableRow.AllowRowBreakAcrossPages = $false }
     $table | Get-OfficeWordTableCell | ForEach-Object {
         $_.MarginTop = [OfficeIMO.OfficeLength]::Centimeters(0.12); $_.MarginBottom = [OfficeIMO.OfficeLength]::Centimeters(0.12)
         $_.MarginLeft = [OfficeIMO.OfficeLength]::Centimeters(0.16); $_.MarginRight = [OfficeIMO.OfficeLength]::Centimeters(0.16)

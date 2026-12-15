@@ -246,17 +246,17 @@ namespace OfficeIMO.Word {
             return true;
         }
 
-        private bool TryGetOwnedStyle(out WordParagraphStyles? style) {
+        private bool TryGetOwnedStyle(out WordParagraphStyle? style) {
             style = null;
             if (!TryGetOwnedStyleId(out string? styleId)) return false;
-            if (styleId != null) style = WordParagraphStyle.GetStyle(OwnedModel!.Styles.GetBuiltInStyleId(styleId) ?? styleId);
+            if (styleId != null) style = WordParagraphStyleIds.GetStyle(OwnedModel!.Styles.GetBuiltInStyleId(styleId) ?? styleId);
             return true;
         }
 
         /// <summary>
         /// Applies a built-in style and prepares any table-of-contents refresh on the owned package.
         /// </summary>
-        private bool TrySetOwnedStyle(WordParagraphStyles? value) {
+        private bool TrySetOwnedStyle(WordParagraphStyle? value) {
             WordPackageModel? model = OwnedModel;
             if (model == null) return false;
             if (value == null) return true;
@@ -264,7 +264,7 @@ namespace OfficeIMO.Word {
             if (!TryEditOwnedParagraphProperties(out OfficeXmlTree tree, out int properties)) return false;
             int style = tree.GetOrInsertChild(properties, W, "pStyle", WPPrView.Order);
             tree.SetAttribute(style, W, "val", styleId);
-            bool heading = value.Value >= WordParagraphStyles.Heading1 && value.Value <= WordParagraphStyles.Heading9;
+            bool heading = value.Value >= WordParagraphStyle.Heading1 && value.Value <= WordParagraphStyle.Heading9;
             if (heading && !_document.TryHeadingModifiedWithoutScan(model)) _document.HeadingModified();
             return true;
         }

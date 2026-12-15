@@ -96,7 +96,7 @@ public partial class WordTable {
             }
             preferences ??= fallback ?? Enumerable.Repeat<WordTableWidth?>(null, count).ToList();
             int target = Math.Max(0, EstimateTableWidthInDxa());
-            var previous = GridColumnWidth;
+            var previous = GridColumnWidths;
             bool allPercent = preferences.All(width => width?.Kind == WordTableWidthKind.Percent);
             bool allLength = preferences.All(width => width?.Kind == WordTableWidthKind.Length);
             bool explicitTable = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
@@ -117,7 +117,7 @@ public partial class WordTable {
                 allocated = checked(allocated + twips);
                 columns.Add(global::OfficeIMO.OfficeLength.Emus((long)twips * 635));
             }
-            GridColumnWidth = columns;
+            GridColumnWidths = columns;
             SetDerivedGridState(TableNode, true);
             // Save refreshes a derived grid from the cell preferences edited after it.
             _document.MarkTableNormalizationRequired();

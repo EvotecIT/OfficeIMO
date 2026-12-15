@@ -39,10 +39,10 @@ toc.Text = "Contents";
 document.Settings.UpdateFieldsOnOpen = true;
 document.AddPageBreak();
 
-document.AddParagraph("Executive summary").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Executive summary").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("Summary text.");
-document.AddParagraph("Findings").Style = WordParagraphStyles.Heading1;
-document.AddParagraph("Availability").Style = WordParagraphStyles.Heading2;
+document.AddParagraph("Findings").Style = WordParagraphStyle.Heading1;
+document.AddParagraph("Availability").Style = WordParagraphStyle.Heading2;
 
 document.Save();
 ```

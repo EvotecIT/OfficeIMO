@@ -31,9 +31,9 @@ public partial class Word {
 
         WordList list = cell.AddList(WordListStyle.Headings111);
         WordParagraph first = list.AddItem("First", 0);
-        first.Style = WordParagraphStyles.Heading1;
+        first.Style = WordParagraphStyle.Heading1;
         WordParagraph second = list.AddItem("Second", 1);
-        second.Style = WordParagraphStyles.Heading2;
+        second.Style = WordParagraphStyle.Heading2;
 
         Assert.Equal(new[] { "Existing", "First", "Second" }, cell.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
         Assert.Equal(cell.CellNode, first.ParagraphNode.Parent);

@@ -215,7 +215,7 @@ public partial class Word {
         string path = Path.Combine(_directoryWithFiles, "DefaultSection-" + heading + ".doc");
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph("Default section properties");
-            if (heading) paragraph.Style = WordParagraphStyles.Heading1;
+            if (heading) paragraph.Style = WordParagraphStyle.Heading1;
             document.Save(path);
         }
         byte[] data = File.ReadAllBytes(path);

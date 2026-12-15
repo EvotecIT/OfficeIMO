@@ -54,9 +54,9 @@ public sealed class GetOfficeWordTableCellCommand : PSCmdlet
             var row = Table.Rows[Row.Value - 1];
             if (Column.HasValue)
             {
-                if (Column.Value > row.CellsCount)
+                if (Column.Value > row.CellCount)
                 {
-                    throw new PSArgumentOutOfRangeException(nameof(Column), Column.Value, $"Row {Row.Value} contains {row.CellsCount} cells.");
+                    throw new PSArgumentOutOfRangeException(nameof(Column), Column.Value, $"Row {Row.Value} contains {row.CellCount} cells.");
                 }
 
                 yield return row.Cells[Column.Value - 1];
@@ -74,7 +74,7 @@ public sealed class GetOfficeWordTableCellCommand : PSCmdlet
         {
             if (Column.HasValue)
             {
-                if (Column.Value <= row.CellsCount)
+                if (Column.Value <= row.CellCount)
                 {
                     yield return row.Cells[Column.Value - 1];
                 }

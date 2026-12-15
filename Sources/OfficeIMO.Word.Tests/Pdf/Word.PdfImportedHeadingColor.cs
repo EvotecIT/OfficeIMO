@@ -86,7 +86,7 @@ public sealed class WordPdfImportedHeadingColorTests {
     [Fact]
     public void SaveAsPdf_AuthoredHeadingOneRetainsItsDeclaredDefaultColor() {
         using WordDocument document = CreateDocument();
-        WordParagraph heading = document.AddParagraph("AUTHORED").Style(WordParagraphStyles.Heading1);
+        WordParagraph heading = document.AddParagraph("AUTHORED").Style(WordParagraphStyle.Heading1);
         heading.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         W.Style sourceStyle = Assert.Single(WordPartXml.Styles(document).Elements<W.Style>(), style => style.StyleId?.Value == "Heading1");

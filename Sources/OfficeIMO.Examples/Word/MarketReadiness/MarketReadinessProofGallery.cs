@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Word {
 
             string templatePath = Path.Combine(scenarioPath, "status-report-template.docx");
             using (WordDocument template = WordDocument.Create(templatePath)) {
-                template.AddParagraph("Project Status Report").Style = WordParagraphStyles.Heading1;
+                template.AddParagraph("Project Status Report").Style = WordParagraphStyle.Heading1;
                 template.AddParagraph("Project: ")
                     .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"ProjectName\"" });
                 template.AddParagraph("Owner: ")
@@ -79,7 +79,7 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateInvoiceRowProof(string scenarioPath) {
             string templatePath = Path.Combine(scenarioPath, "invoice-lines-template.docx");
             using (WordDocument template = WordDocument.Create(templatePath)) {
-                template.AddParagraph("Invoice").Style = WordParagraphStyles.Heading1;
+                template.AddParagraph("Invoice").Style = WordParagraphStyle.Heading1;
                 template.AddParagraph("Customer: ")
                     .AddField(WordFieldType.MergeField, parameters: new List<string> { "\"Customer\"" });
                 template.AddParagraph("Invoice number: ")
@@ -136,7 +136,7 @@ namespace OfficeIMO.Examples.Word {
             string logoReplacementPath = Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png");
 
             using WordDocument document = WordDocument.Create(filePath);
-            document.AddParagraph("Client Intake").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Client Intake").Style = WordParagraphStyle.Heading1;
             document.AddStructuredDocumentTag("Client placeholder", "Client Alias", "ClientName");
             document.AddParagraph("Accepted:").AddCheckBox(false, "Accepted Alias", "Accepted");
             document.AddParagraph("Due:").AddDatePicker(new DateTime(2026, 1, 1), "Due Alias", "DueDate");
@@ -168,7 +168,7 @@ namespace OfficeIMO.Examples.Word {
 
             string sourcePath = Path.Combine(scenarioPath, "policy-source.docx");
             using (WordDocument source = WordDocument.Create(sourcePath)) {
-                source.AddParagraph("Acceptable Use Policy").Style = WordParagraphStyles.Heading1;
+                source.AddParagraph("Acceptable Use Policy").Style = WordParagraphStyle.Heading1;
                 source.AddParagraph("Remote access requires quarterly approval.");
                 source.AddParagraph("Audit logs must be retained for 90 days.");
                 source.AddParagraph("Both parties accept the control language.");
@@ -186,7 +186,7 @@ namespace OfficeIMO.Examples.Word {
 
             string targetPath = Path.Combine(scenarioPath, "policy-target.docx");
             using (WordDocument target = WordDocument.Create(targetPath)) {
-                target.AddParagraph("Acceptable Use Policy").Style = WordParagraphStyles.Heading1;
+                target.AddParagraph("Acceptable Use Policy").Style = WordParagraphStyle.Heading1;
                 target.AddParagraph("Remote access requires monthly approval.");
                 target.AddParagraph("Privileged access requires manager attestation.");
                 target.AddParagraph("Audit logs must be retained for 90 days.");

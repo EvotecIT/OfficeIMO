@@ -76,7 +76,7 @@ namespace OfficeIMO.Examples.Word {
 
                 var secondRow = wordTable.Rows[1];
 
-                var thirdRow = wordTable.CopyRow(secondRow);
+                var thirdRow = wordTable.AddRowFromTemplate(secondRow);
                 thirdRow.Cells[0].Paragraphs[0].Text = $"R3C1";
 
                 Console.WriteLine(wordTable.Style);

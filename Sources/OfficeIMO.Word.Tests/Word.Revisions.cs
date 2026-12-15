@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
                 second.AddInsertedText("ParagraphTwo", "Alice");
 
                 WordTable table = document.AddTable(1, 1);
-                table.FirstRow.FirstCell.Paragraphs[0].AddInsertedText("TableInsertion", "Alice");
+                table.Rows[0].FirstCell.Paragraphs[0].AddInsertedText("TableInsertion", "Alice");
                 document.Save();
             }
 
@@ -339,7 +339,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 WordTable table = document.AddTable(1, 1);
-                table.FirstRow.FirstCell.Paragraphs[0].Edit(paragraph => {
+                table.Rows[0].FirstCell.Paragraphs[0].Edit(paragraph => {
                     paragraph.RemoveAllChildren<Run>();
                     paragraph.Append(new InsertedRun(
                         new Run(new Text("Outer ") { Space = SpaceProcessingModeValues.Preserve }),

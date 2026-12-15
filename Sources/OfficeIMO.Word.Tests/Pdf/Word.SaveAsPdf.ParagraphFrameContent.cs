@@ -152,7 +152,7 @@ public partial class Word {
     public void SaveAsPdf_FramedHeadingKeepsItsOutlineEntry() {
         using WordDocument document = CreateFrameDocument();
         WordParagraph heading = document.AddParagraph("FRAMEDHEADING");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         AddFrameParagraph(heading, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph("Body text.");
 

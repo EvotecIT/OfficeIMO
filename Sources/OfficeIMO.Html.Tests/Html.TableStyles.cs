@@ -14,8 +14,8 @@ namespace OfficeIMO.Tests {
             var table = Assert.Single(document.Tables);
 
             Assert.Equal(WordTableStyle.TableNormal, table.Style);
-            Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-            Assert.False(table.Rows[1].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.True(table.Rows[0].RepeatHeaderRow);
+            Assert.False(table.Rows[1].RepeatHeaderRow);
             Assert.True(table.Rows[0].Cells[0].Paragraphs[0].GetRuns().Single(run => run.Text == "Qty").Bold);
             Assert.Equal(OfficeAlignment.Center, table.Rows[0].Cells[0].Paragraphs[0].Alignment);
             Assert.False(table.Rows[0].Cells[1].Paragraphs[0].GetRuns().Single(run => run.Text == "Label").Bold);

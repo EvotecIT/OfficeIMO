@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Demonstrating unified conversion methods");
             
             using (WordDocument document = WordDocument.Create()) {
-                document.AddParagraph("# Heading 1").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("# Heading 1").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("This is **bold** and *italic* text with some content.");
                 
                 var list = document.AddList(WordListStyle.Bulleted);

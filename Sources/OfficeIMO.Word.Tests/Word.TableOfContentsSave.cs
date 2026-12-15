@@ -10,9 +10,9 @@ public partial class Word {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create()) {
             document.AddTableOfContents();
-            document.AddParagraph("Introduction").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Introduction").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Body");
-            document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Details").Style = WordParagraphStyle.Heading2;
             document.Save(stream);
         }
 

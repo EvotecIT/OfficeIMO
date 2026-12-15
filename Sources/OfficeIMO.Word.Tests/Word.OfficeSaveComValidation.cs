@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
             term.Bold = true;
             term.Color = OfficeColor.Parse("#C00000");
 
-            document.AddParagraph("Styles").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Styles").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Body text in a custom paragraph style with ").Style(body)
                 .AddText("a custom character style").CharacterStyle(term)
                 .AddText(" inside it.");
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteLists(WordDocument document) {
-            document.AddParagraph("Lists").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Lists").Style = WordParagraphStyle.Heading1;
             WordList bullets = document.AddList(WordListStyle.Bulleted);
             bullets.AddItem("First bullet");
             bullets.AddItem("Second bullet");
@@ -276,9 +276,9 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteTables(WordDocument document) {
-            document.AddParagraph("Tables").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Tables").Style = WordParagraphStyle.Heading1;
             WordTable table = document.AddTable(5, 4, WordTableStyle.TableGrid);
-            table.RepeatHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             string[] headers = { "Region", "Q1", "Q2", "Notes" };
             for (int column = 0; column < headers.Length; column++) {
                 table.Rows[0].Cells[column].Paragraphs[0].Text = headers[column];
@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteComments(WordDocument document) {
-            document.AddParagraph("Comments").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Comments").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Paragraph with a comment thread").AddComment("Top-level comment", "Author One", "AO");
             WordComment parent = document.Comments.Last();
             WordComment reply = parent.AddReply("First reply", "Author Two", "AT");
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteTrackedChanges(WordDocument document) {
-            document.AddParagraph("Tracked changes").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Tracked changes").Style = WordParagraphStyle.Heading1;
             WordParagraph paragraph = document.AddParagraph("Original text. ");
             paragraph.AddInsertedText("Inserted text. ", "Reviewer", new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
             paragraph.AddDeletedText("Deleted text. ", "Reviewer", new DateTime(2026, 1, 2, 3, 4, 6, DateTimeKind.Utc));
@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
         }
 
         private void WriteImages(WordDocument document) {
-            document.AddParagraph("Images").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Images").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Inline image: ")
                 .AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(80), OfficeLength.Pixels(40));
             WordParagraph floating = document.AddParagraph("Floating image anchored to this paragraph with square wrapping.");
@@ -364,8 +364,8 @@ namespace OfficeIMO.Tests {
 
         private static void WriteFields(WordDocument document) {
             document.AddTableOfContents();
-            document.AddParagraph("Fields").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Field heading two").Style = WordParagraphStyles.Heading2;
+            document.AddParagraph("Fields").Style = WordParagraphStyle.Heading1;
+            document.AddParagraph("Field heading two").Style = WordParagraphStyle.Heading2;
             document.AddParagraph("Page ").AddField(WordFieldType.Page);
             document.AddParagraph("Pages ").AddField(WordFieldType.NumPages);
             document.AddParagraph("Date ").AddField(WordFieldType.Date);
@@ -393,7 +393,7 @@ namespace OfficeIMO.Tests {
 
         private static void WriteComparisonInputs(string sourcePath, string targetPath) {
             using (WordDocument source = WordDocument.Create(sourcePath)) {
-                source.AddParagraph("Comparison heading").Style = WordParagraphStyles.Heading1;
+                source.AddParagraph("Comparison heading").Style = WordParagraphStyle.Heading1;
                 source.AddParagraph("This sentence stays the same.");
                 source.AddParagraph("This sentence will be removed.");
                 source.AddParagraph("Plain words become bold.");
@@ -405,7 +405,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument target = WordDocument.Create(targetPath)) {
-                target.AddParagraph("Comparison heading").Style = WordParagraphStyles.Heading1;
+                target.AddParagraph("Comparison heading").Style = WordParagraphStyle.Heading1;
                 target.AddParagraph("This sentence stays the same.");
                 target.AddParagraph("Plain words become bold.").Bold = true;
                 target.AddParagraph("The quick red fox leaps.");

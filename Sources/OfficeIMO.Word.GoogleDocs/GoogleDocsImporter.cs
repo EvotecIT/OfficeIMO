@@ -83,7 +83,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 foreach (GoogleDocsApiTabResponse tab in tabs) {
                     if (addHeadings) {
                         WordParagraph heading = document.AddParagraph(tab.Properties.Title ?? "Tab");
-                        heading.Style = WordParagraphStyles.Heading1;
+                        heading.Style = WordParagraphStyle.Heading1;
                     }
                     ProjectContent(document, tab.DocumentTab?.Body?.Content, report, tab.Properties.TabId);
                     ProjectSegments(document, tab, report);
@@ -161,14 +161,14 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static void ApplyParagraphStyle(WordParagraph paragraph, GoogleDocsApiParagraphStylePayload? style) {
             if (style == null) return;
             paragraph.Style = style.NamedStyleType switch {
-                "TITLE" => WordParagraphStyles.Heading1,
-                "SUBTITLE" => WordParagraphStyles.Heading2,
-                "HEADING_1" => WordParagraphStyles.Heading1,
-                "HEADING_2" => WordParagraphStyles.Heading2,
-                "HEADING_3" => WordParagraphStyles.Heading3,
-                "HEADING_4" => WordParagraphStyles.Heading4,
-                "HEADING_5" => WordParagraphStyles.Heading5,
-                "HEADING_6" => WordParagraphStyles.Heading6,
+                "TITLE" => WordParagraphStyle.Heading1,
+                "SUBTITLE" => WordParagraphStyle.Heading2,
+                "HEADING_1" => WordParagraphStyle.Heading1,
+                "HEADING_2" => WordParagraphStyle.Heading2,
+                "HEADING_3" => WordParagraphStyle.Heading3,
+                "HEADING_4" => WordParagraphStyle.Heading4,
+                "HEADING_5" => WordParagraphStyle.Heading5,
+                "HEADING_6" => WordParagraphStyle.Heading6,
                 _ => paragraph.Style,
             };
             paragraph.Alignment = style.Alignment switch {

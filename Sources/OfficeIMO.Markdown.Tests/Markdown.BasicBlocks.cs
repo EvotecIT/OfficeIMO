@@ -32,7 +32,7 @@ code
 ";
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { FontFamily = "Calibri" });
 
-            Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
+            Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs[0].Style);
             var quoteParagraph = doc.Paragraphs.First(p => p.Text.Contains("Quote line"));
             Assert.True(checked((int?)(quoteParagraph.IndentStart?.ToTwips())) > 0);
 

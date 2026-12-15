@@ -64,9 +64,9 @@ public sealed class AddOfficeWordTableCellCommand : PSCmdlet
         }
 
         var row = table.Rows[Row - 1];
-        if (Column > row.CellsCount)
+        if (Column > row.CellCount)
         {
-            throw new PSArgumentOutOfRangeException(nameof(Column), Column, $"Row {Row} contains {row.CellsCount} cells.");
+            throw new PSArgumentOutOfRangeException(nameof(Column), Column, $"Row {Row} contains {row.CellCount} cells.");
         }
 
         var cell = row.Cells[Column - 1];

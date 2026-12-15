@@ -19,7 +19,7 @@ public sealed class WordTocFieldResultBoundaryTests {
             var contents = document.AddTableOfContents();
             retained = document.TableOfContents!;
             for (int index = 0; index < headings; index++) {
-                document.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
+                document.AddParagraph("Chapter").Style(WordParagraphStyle.Heading1);
                 if (kind == "figures") document.AddParagraph("Figure ").Edit(markup => markup.Append(
                     new SimpleField(new Run(new Text("1"))) { Instruction = " SEQ Figure " }, new Run(new Text(" Chapter"))));
                 if (kind == "index") document.AddParagraph("Chapter ").Edit(markup => markup.Append(
@@ -61,7 +61,7 @@ public sealed class WordTocFieldResultBoundaryTests {
         using var document = WordDocument.Create();
         var contents = document.AddTableOfContents();
         for (int index = 0; index < headings; index++) {
-            document.AddParagraph("Chapter " + index).Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Chapter " + index).Style(WordParagraphStyle.Heading1);
         }
         contents.Refresh();
         string instruction = Assert.Single(document.InspectFields(), field => field.FieldType == WordFieldType.TOC).InstructionText;
@@ -88,9 +88,9 @@ public sealed class WordTocFieldResultBoundaryTests {
         using (WordDocument document = WordDocument.Create()) {
             WordTableOfContents contents = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
             contents.Text = "Contents";
-            document.AddParagraph("Summary").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Summary").Style(WordParagraphStyle.Heading1);
             document.AddPageBreak();
-            document.AddParagraph("Evidence").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph("Evidence").Style(WordParagraphStyle.Heading1);
             if (kind == "headings") { contents.Refresh(); }
             if (kind == "figures") {
                 document.AddParagraph("Figure ").Edit(markup => markup.Append(

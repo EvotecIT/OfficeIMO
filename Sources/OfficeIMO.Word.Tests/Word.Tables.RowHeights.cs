@@ -11,7 +11,7 @@ public partial class Word {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordTableRow row = document.AddTable(1, 1).Rows[0];
-            row.AllowRowToBreakAcrossPages = false;
+            row.AllowRowBreakAcrossPages = false;
             row.Height = global::OfficeIMO.OfficeLength.Points(10D);
             row.MinimumHeight= null;
             Assert.Equal(200, checked((int?)(row.Height?.ToTwips())));
@@ -27,7 +27,7 @@ public partial class Word {
         using WordDocument reopened = WordDocument.Load(stream);
         WordTableRow saved = reopened.Tables[0].Rows[0];
         Assert.Equal(400, checked((int?)(saved.MinimumHeight?.ToTwips())));
-        Assert.False(saved.AllowRowToBreakAcrossPages);
+        Assert.False(saved.AllowRowBreakAcrossPages);
         Assert.Equal("atLeast", saved.RowNode.WChild("trPr").WChild("trHeight").WAttr("hRule"));
         saved.Height = global::OfficeIMO.OfficeLength.Points(15D);
         Assert.Null(checked((int?)(saved.MinimumHeight?.ToTwips())));
@@ -35,6 +35,6 @@ public partial class Word {
         saved.MinimumHeight = global::OfficeIMO.OfficeLength.Points(25D);
         saved.MinimumHeight= null;
         Assert.Null(checked((int?)(saved.Height?.ToTwips())));
-        Assert.False(saved.AllowRowToBreakAcrossPages);
+        Assert.False(saved.AllowRowBreakAcrossPages);
     }
 }

@@ -62,15 +62,15 @@ public class WordAllSeverityBatch18SecurityTests {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(0, 3);
 
-        Assert.False(table.RepeatAsHeaderRowAtTheTopOfEachPage);
-        Assert.False(table.RepeatHeaderRowAtTheTopOfEachPage);
-        table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
-        table.RepeatHeaderRowAtTheTopOfEachPage = true;
+        Assert.False(table.RepeatHeaderRow);
+        Assert.False(table.RepeatHeaderRow);
+        table.RepeatHeaderRow = true;
+        table.RepeatHeaderRow = true;
         Assert.Throws<InvalidOperationException>(
             () => table.AddComment("No range exists", "Reviewer", "R"));
         WordTableRow row = table.AddRow();
 
-        Assert.Equal(3, row.CellsCount);
+        Assert.Equal(3, row.CellCount);
     }
 
     [Fact]

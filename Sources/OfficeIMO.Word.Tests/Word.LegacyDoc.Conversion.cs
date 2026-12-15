@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContents();
             var heading = document.AddParagraph("Assessment heading");
-            heading.Style = WordParagraphStyles.Heading1;
+            heading.Style = WordParagraphStyle.Heading1;
             document.AutoUpdateToc = true;
 
             DocWriteAssessment assessment = document.AssessLegacyDocWrite();

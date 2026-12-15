@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ConvertsElements() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
 
             var paragraph = doc.AddParagraph("This is ");
             paragraph.AddText("bold").Bold = true;
@@ -259,9 +259,9 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 5);
             toc.Text = "Contents";
-            doc.AddParagraph("Report").Style = WordParagraphStyles.Heading1;
-            doc.AddParagraph("Region").Style = WordParagraphStyles.Heading2;
-            doc.AddParagraph("Pipeline").Style = WordParagraphStyles.Heading3;
+            doc.AddParagraph("Report").Style = WordParagraphStyle.Heading1;
+            doc.AddParagraph("Region").Style = WordParagraphStyle.Heading2;
+            doc.AddParagraph("Pipeline").Style = WordParagraphStyle.Heading3;
 
             MarkdownDocument markdownDocument = doc.ToMarkdown(new WordMarkdownExportOptions());
             var marker = Assert.IsType<TocMarkerBlock>(markdownDocument.Blocks[0]);
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 9);
             toc.Text = string.Empty;
-            doc.AddParagraph("Deep heading").Style = WordParagraphStyles.Heading9;
+            doc.AddParagraph("Deep heading").Style = WordParagraphStyle.Heading9;
 
             MarkdownDocument markdownDocument = doc.ToMarkdown(new WordMarkdownExportOptions());
             var marker = Assert.IsType<TocMarkerBlock>(markdownDocument.Blocks[0]);
@@ -1009,7 +1009,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(paragraphTexts, text => text.Contains("title: Hidden metadata", StringComparison.Ordinal));
                 Assert.True(Array.IndexOf(paragraphTexts, "Before template content") < Array.IndexOf(paragraphTexts, "Inserted heading"));
                 Assert.True(Array.IndexOf(paragraphTexts, "Inserted body.") < Array.IndexOf(paragraphTexts, "After template content"));
-                Assert.Contains(document.Paragraphs, paragraph => paragraph.Style == WordParagraphStyles.Heading1 && paragraph.Text.Trim() == "Inserted heading");
+                Assert.Contains(document.Paragraphs, paragraph => paragraph.Style == WordParagraphStyle.Heading1 && paragraph.Text.Trim() == "Inserted heading");
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Trim() == "First" && paragraph.IsListItem);
             } finally {
                 if (File.Exists(templatePath)) {

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
 
             var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
-            Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs.First(p => p.Style == WordParagraphStyles.Heading1).Style);
+            Assert.Equal(WordParagraphStyle.Heading1, doc.Paragraphs.First(p => p.Style == WordParagraphStyle.Heading1).Style);
             var bodyParagraph = doc.Paragraphs.First(p => p.Text.Contains("bold"));
             var boldRun = bodyParagraph.GetRuns().First(r => r.Bold);
             Assert.Equal("bold", boldRun.Text);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions());
 
             var heading = doc.Paragraphs.First();
-            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, heading.Style);
             var runs = heading.GetRuns();
 
             Assert.Contains(runs, r => string.Equals(r.Text, "Bold", StringComparison.Ordinal) && r.Bold);

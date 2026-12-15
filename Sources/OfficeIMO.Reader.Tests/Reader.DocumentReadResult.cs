@@ -337,9 +337,9 @@ public sealed class ReaderDocumentReadResultTests {
         var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".docx");
         try {
             using (var document = WordDocument.Create(path)) {
-                document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("This is the body.");
-                document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
+                document.AddParagraph("Details").Style = WordParagraphStyle.Heading2;
                 document.AddParagraph("Nested body.");
                 document.Save();
             }

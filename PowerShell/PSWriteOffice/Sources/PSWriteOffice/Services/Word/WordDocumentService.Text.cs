@@ -7,7 +7,7 @@ public static partial class WordDocumentService
     /// <summary>Adds text runs to the specified paragraph.</summary>
     public static WordParagraph AddText(WordDocument? document, WordParagraph? paragraph, string[] text, bool?[]? bold,
         bool?[]? italic, OfficeTextDecorationStyle?[]? underline, string[]? color, OfficeAlignment? alignment,
-        WordParagraphStyles? style)
+        WordParagraphStyle? style)
     {
         if (bold != null && bold.Length != text.Length)
         {

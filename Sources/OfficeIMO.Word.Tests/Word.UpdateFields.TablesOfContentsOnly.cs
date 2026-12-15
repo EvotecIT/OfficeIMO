@@ -10,12 +10,12 @@ namespace OfficeIMO.Tests {
             destination.Properties.Title = "Brief A";
             destination.CustomProperties.Set("Classification", new OfficeCustomProperty("OFFICIAL"));
             destination.AddTableOfContents();
-            destination.AddParagraph("Brief A heading").Style = WordParagraphStyles.Heading1;
+            destination.AddParagraph("Brief A heading").Style = WordParagraphStyle.Heading1;
 
             using WordDocument source = WordDocument.Create();
             source.Properties.Title = "Brief B";
             source.CustomProperties.Set("Classification", new OfficeCustomProperty("PROTECTED"));
-            source.AddParagraph("Brief B heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Brief B heading").Style = WordParagraphStyle.Heading1;
             source.AddParagraph("Fields: ").Edit(fields => {
                 fields.Append(new SimpleField(new Run(new Text("PROTECTED"))) { Instruction = " DOCPROPERTY Classification " });
                 fields.Append(new SimpleField(new Run(new Text("Brief B"))) { Instruction = " TITLE " });
@@ -54,7 +54,7 @@ namespace OfficeIMO.Tests {
         public void Test_TablesOfContentsOnlyCannotBeCombinedWithDateTimeFieldsOnly() {
             using WordDocument document = WordDocument.Create();
             document.AddTableOfContents();
-            document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
             string before = WordPartXml.Document(document).OuterXml;
 
             Assert.Throws<InvalidOperationException>(() => document.UpdateFields(new WordFieldUpdateOptions {

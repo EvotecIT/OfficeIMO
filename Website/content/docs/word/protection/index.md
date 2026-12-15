@@ -30,7 +30,7 @@ Word has two kinds of protection, and they solve different problems. **Editing r
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("policy.docx");
-document.AddParagraph("Acceptable use policy").Style = WordParagraphStyles.Heading1;
+document.AddParagraph("Acceptable use policy").Style = WordParagraphStyle.Heading1;
 document.AddParagraph("This policy applies to every employee.");
 
 document.Settings.Protect(new WordProtectionOptions {

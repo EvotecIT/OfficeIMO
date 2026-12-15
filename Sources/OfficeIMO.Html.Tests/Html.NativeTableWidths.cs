@@ -17,7 +17,7 @@ public class HtmlNativeTableWidths {
         WordTable table = Assert.Single(reopened.Tables);
         WordSection section = reopened.Sections[0];
         int textWidth = (int)checked((uint?)(section.PageSetup.Size.Width?.ToTwips()))!.Value - (int)checked((uint)(section.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())) - (int)checked((uint)(section.PageSetup.Margins.Right.GetValueOrDefault().ToTwips()));
-        Assert.InRange(table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum(), 1, textWidth);
+        Assert.InRange(table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum(), 1, textWidth);
         Assert.Equal(5, table.Rows[0].Cells.Count);
         Assert.Contains("Fifth column is visible", table.Rows[0].Cells[4].Paragraphs.Select(p => p.Text));
     }
@@ -28,7 +28,7 @@ public class HtmlNativeTableWidths {
     public void HtmlToWord_AuthoredTableAndColumnWidthsArePreserved(string attributes, string columns, int width) {
         using WordDocument word = HtmlConversionDocument.Parse("<table " + attributes + ">" + columns + FiveColumns + "</table>").ToWord();
         WordTable table = Assert.Single(word.Tables);
-        Assert.Equal(width, table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
+        Assert.Equal(width, table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public class HtmlNativeTableWidths {
         WordTable outer = Assert.Single(word.Tables);
         WordTableCell containingCell = outer.Rows[0].Cells[1];
         WordTable nested = Assert.Single(containingCell.NestedTables);
-        Assert.InRange(nested.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum(), 1, containingCell.Width!.Value.ToNativeValue());
+        Assert.InRange(nested.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum(), 1, containingCell.Width!.Value.ToNativeValue());
     }
     [Theory]
     [InlineData("", "")]
@@ -171,7 +171,7 @@ public class HtmlNativeTableWidths {
         first.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(50D);
         word.AddHtml(HtmlConversionDocument.Parse("<table style='width:100%'>" + FiveColumns + "</table>"));
         WordTable table = Assert.Single(word.Tables);
-        Assert.Equal(5000, table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
+        Assert.Equal(5000, table.GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
         WordSection last = word.AddSection();
         last.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points(600D);
         last.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(75D);
@@ -181,7 +181,7 @@ public class HtmlNativeTableWidths {
         word.InsertTableAfter(anchor, table);
         using MemoryStream saved = new System.IO.MemoryStream(word.ToBytes());
         using WordDocument reopened = WordDocument.Load(saved);
-        Assert.Equal(9000, Assert.Single(reopened.Tables).GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum());
+        Assert.Equal(9000, Assert.Single(reopened.Tables).GridColumnWidths.Select(width => checked((int)width.ToTwips())).ToList().Sum());
     }
 
     /// <summary>The story part's root markup, read from a copy of the package so the document stays as it is.</summary>

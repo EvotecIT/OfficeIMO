@@ -787,7 +787,7 @@ public sealed class BrowserConversionServiceTests {
     private static byte[] CreateBusinessDocument() {
         using WordDocument source = WordDocument.Create();
         WordParagraph heading = source.AddParagraph("Delivery status");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         source.AddParagraph("The current review is ready for customer acceptance.");
         WordList list = source.AddList(WordListStyle.Bulleted);
         list.AddItem("Review owner");

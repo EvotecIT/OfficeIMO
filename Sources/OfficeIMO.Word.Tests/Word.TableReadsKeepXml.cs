@@ -24,10 +24,10 @@ namespace OfficeIMO.Tests {
 
             WordTable table = Assert.Single(document.Tables);
             Assert.Equal(2, table.RowCount);
-            Assert.Equal("A1", table.FirstRow.FirstCell.Paragraphs[0].Text);
-            Assert.Equal("B2", table.LastRow.LastCell.Paragraphs[0].Text);
+            Assert.Equal("A1", table.Rows[0].FirstCell.Paragraphs[0].Text);
+            Assert.Equal("B2", table.Rows[table.Rows.Count - 1].LastCell.Paragraphs[0].Text);
             foreach (WordTableRow row in table.Rows) {
-                Assert.Equal(2, row.CellsCount);
+                Assert.Equal(2, row.CellCount);
                 foreach (WordTableCell cell in row.Cells) {
                     Assert.Null(cell.Width);
                     Assert.Null(cell.ShadingFillColor);

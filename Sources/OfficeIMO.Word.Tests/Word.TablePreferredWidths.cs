@@ -21,7 +21,7 @@ public partial class Word {
         sourceTable.ColumnWidth = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
-        if (origin != "derived") sourceTable.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(100), OfficeLength.Points(200) };
+        if (origin != "derived") sourceTable.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(100), OfficeLength.Points(200) };
         using WordDocument? loaded = origin == "source" ? WordDocument.Load(new MemoryStream(source.ToBytes())) : null;
         WordDocument document = loaded ?? source;
         WordTable table = Assert.Single(document.Tables);
@@ -49,7 +49,7 @@ public partial class Word {
         sourceTable.ColumnWidth = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Length(OfficeLength.Points(144))
         };
-        if (authored) sourceTable.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
+        if (authored) sourceTable.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
         copy.AddTable(1, 2);
         W.Table sourceMarkup = sourceTable.Xml();
         WordPartXml.EditBody(copy, body => body.ReplaceChild((W.Table)sourceMarkup.CloneNode(true), body.Elements<W.Table>().Single()));
@@ -85,13 +85,13 @@ public partial class Word {
         WordTable nested = outer.Rows[0].Cells[0].AddTable(1, 2);
         nested.Rows[0].Cells[0].Width = WordTableWidth.Length(OfficeLength.Points(72));
         nested.Rows[0].Cells[1].Width = WordTableWidth.Length(OfficeLength.Points(144));
-        if (authored) nested.GridColumnWidth = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
+        if (authored) nested.GridColumnWidths = new List<OfficeLength> { OfficeLength.Points(105), OfficeLength.Points(135) };
         if (boundary == "template") source.AddParagraph("{{/each Items}}");
         WordTable clone;
         WordDocument result = source;
         switch (boundary) {
             case "table": clone = Assert.Single(outer.CloneAfterSelf().Rows[0].Cells[0].NestedTables); break;
-            case "row": clone = Assert.Single(outer.CopyRow(outer.Rows[0]).Cells[0].NestedTables); break;
+            case "row": clone = Assert.Single(outer.AddRowFromTemplate(outer.Rows[0]).Cells[0].NestedTables); break;
             case "section":
                 source.Sections[0].Duplicate();
                 clone = Assert.Single(source.Tables.Last().Rows[0].Cells[0].NestedTables);
@@ -251,7 +251,7 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(2, 5);
         table.Width = WordTableWidth.Length(OfficeLength.Points(500));
-        table.GridColumnWidth = Enumerable.Repeat(OfficeLength.Points(100), 5).ToList();
+        table.GridColumnWidths = Enumerable.Repeat(OfficeLength.Points(100), 5).ToList();
         var expected = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(40)), null, WordTableWidth.Percent(37.02),
             WordTableWidth.Auto, WordTableWidth.Nil
@@ -276,13 +276,13 @@ public partial class Word {
         WordTable table = document.AddTable(1, 2);
         table.ColumnWidth = new List<WordTableWidth?> { WordTableWidth.Percent(30), WordTableWidth.Percent(70) };
         table.Width = WordTableWidth.Length(OfficeLength.Points(200));
-        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidth);
+        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidths);
         string preferences = string.Concat(table.Rows[0].Cells.Select(cell => cell.Xml().TableCellProperties!.TableCellWidth!.OuterXml));
         table.Width = WordTableWidth.Percent(50);
         Assert.Equal(preferences, string.Concat(table.Rows[0].Cells.Select(cell => cell.Xml().TableCellProperties!.TableCellWidth!.OuterXml)));
-        Assert.Equal(table.EstimateTableWidthInDxa(), table.GridColumnWidth.Sum(width => width.ToTwips()));
+        Assert.Equal(table.EstimateTableWidthInDxa(), table.GridColumnWidths.Sum(width => width.ToTwips()));
         table.Width = WordTableWidth.Length(OfficeLength.Points(200));
-        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidth);
+        Assert.Equal(new[] { OfficeLength.Points(60), OfficeLength.Points(140) }, table.GridColumnWidths);
     }
 
     [Fact]
@@ -297,15 +297,15 @@ public partial class Word {
         Assert.Equal(WordTableLayoutMode.Fixed, table.LayoutMode);
         Assert.Equal(new WordTableWidth?[] { WordTableWidth.Percent(10), WordTableWidth.Percent(30), WordTableWidth.Percent(60) }, table.ColumnWidth);
         int fullWidth = table.EstimateTableWidthInDxa();
-        Assert.Equal(fullWidth, table.GridColumnWidth.Sum(width => width.ToTwips()));
-        Assert.InRange(table.GridColumnWidth[1].ToTwips() / (double)table.GridColumnWidth[0].ToTwips(), 2.99, 3.01);
+        Assert.Equal(fullWidth, table.GridColumnWidths.Sum(width => width.ToTwips()));
+        Assert.InRange(table.GridColumnWidths[1].ToTwips() / (double)table.GridColumnWidths[0].ToTwips(), 2.99, 3.01);
         table.FixedWidth(50);
-        Assert.InRange(table.GridColumnWidth.Sum(width => width.ToTwips()), fullWidth / 2 - 1, fullWidth / 2 + 1);
+        Assert.InRange(table.GridColumnWidths.Sum(width => width.ToTwips()), fullWidth / 2 - 1, fullWidth / 2 + 1);
         table.AutoFitToWindow();
-        Assert.Equal(fullWidth, table.GridColumnWidth.Sum(width => width.ToTwips()));
-        Assert.InRange(table.GridColumnWidth.Max(width => width.ToTwips()) - table.GridColumnWidth.Min(width => width.ToTwips()), 0, 4);
+        Assert.Equal(fullWidth, table.GridColumnWidths.Sum(width => width.ToTwips()));
+        Assert.InRange(table.GridColumnWidths.Max(width => width.ToTwips()) - table.GridColumnWidths.Min(width => width.ToTwips()), 0, 4);
         using (WordDocument reopened = WordDocument.Load(new MemoryStream(document.ToBytes()))) {
-            Assert.Equal(table.GridColumnWidth, reopened.Tables[0].GridColumnWidth);
+            Assert.Equal(table.GridColumnWidths, reopened.Tables[0].GridColumnWidths);
         }
         Assert.Throws<ArgumentException>(() => table.ColumnWidthsPercentage(1, 2));
         Assert.Throws<ArgumentException>(() => table.ColumnWidthsPercentage(0, 0, 0));
@@ -324,7 +324,7 @@ public partial class Word {
         table.ColumnWidth = new List<WordTableWidth?> {
             WordTableWidth.Length(OfficeLength.Points(72)), WordTableWidth.Percent(37.02), null
         };
-        table.GridColumnWidth = new List<OfficeLength>();
+        table.GridColumnWidths = new List<OfficeLength>();
         WordTableInfo snapshot = Assert.Single(document.Inspect().Sections.SelectMany(section => section.Elements).OfType<WordTableInfo>());
         Assert.Equal(new[] { 72D, 0D, 0D }, snapshot.ColumnWidths.Select(width => width.ToPoints()));
         Assert.Equal(WordTableWidth.Percent(37.02), table.Rows[0].Cells[1].Width);

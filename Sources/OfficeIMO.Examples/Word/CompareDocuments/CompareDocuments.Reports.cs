@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
             string inPlaceRedlinePath = Path.Combine(folderPath, "ComparisonReportWorkflow.InPlaceRedline.docx");
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Contract comparison").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Contract comparison").Style = WordParagraphStyle.Heading1;
                 document.PageSetup.Header.AddParagraph("Classification: Internal");
                 document.PageSetup.Footer.AddParagraph("Contract pack: Draft");
                 document.AddParagraph("Service tier: Standard");
@@ -32,7 +32,7 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Contract comparison").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Contract comparison").Style = WordParagraphStyle.Heading1;
                 document.PageSetup.Header.AddParagraph("Classification: Customer");
                 document.PageSetup.Footer.AddParagraph("Contract pack: Approved");
                 document.AddParagraph("Service tier: Premium");

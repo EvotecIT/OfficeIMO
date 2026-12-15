@@ -100,7 +100,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream targetFixture = CopyFixture("DocumentWithFootNotes.docx");
         using WordDocument target = WordDocument.Load(targetFixture);
         WordTableOfContents toc = target.AddTableOfContents();
-        target.AddParagraph("Chapter for redline").Style = WordParagraphStyles.Heading1;
+        target.AddParagraph("Chapter for redline").Style = WordParagraphStyle.Heading1;
         using WordDocument source = WordDocument.Load(new MemoryStream(target.ToBytes()));
         var style = toc.SdtNode.ModelDescendants("pStyle").Single(node => node.WVal() == "TOC1");
         style.SetAttribute(WordXml.W, "val", "TOC2");

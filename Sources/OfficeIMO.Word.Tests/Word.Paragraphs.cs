@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
 
                 document.AddPageBreak();
 
-                paragraph = document.AddParagraph().Style(WordParagraphStyles.Heading4).Text("Style with Heading4").Color(OfficeColor.Parse("#FFFF00"));
+                paragraph = document.AddParagraph().Style(WordParagraphStyle.Heading4).Text("Style with Heading4").Color(OfficeColor.Parse("#FFFF00"));
 
                 Assert.True(document.Sections.Count() == 1, "Sections count doesn't match. Provided: " + document.Sections.Count);
                 Assert.True(document.Paragraphs.Count == 5, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Tables.Count == 0, "Tables count matches");
                 Assert.True(document.Lists.Count == 0, "List count matches");
 
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 foreach (var style in listOfStyles) {
                     var paragraph = document.AddParagraph(style.ToString());
                     paragraph.Alignment = OfficeAlignment.Center;
@@ -302,7 +302,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithAllParagraphStyles.docx"))) {
 
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
@@ -315,7 +315,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "CreatedDocumentWithAllParagraphStyles.docx"))) {
-                var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
+                var listOfStyles = (WordParagraphStyle[])Enum.GetValues(typeof(WordParagraphStyle));
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
@@ -440,8 +440,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryDocuments, "ParagraphStyle.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(2, document.Paragraphs.Count);
-                Assert.Equal(WordParagraphStyles.Heading1, document.Paragraphs[0].Style);
-                Assert.Equal(WordParagraphStyles.Custom, document.Paragraphs[1].Style);
+                Assert.Equal(WordParagraphStyle.Heading1, document.Paragraphs[0].Style);
+                Assert.Equal(WordParagraphStyle.Custom, document.Paragraphs[1].Style);
             }
         }
 
@@ -483,18 +483,18 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "RunCharacterStyle.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Styled text");
-                paragraph.CharacterStyle(WordCharacterStyles.Heading1Char);
+                paragraph.CharacterStyle(WordCharacterStyle.Heading1Char);
                 var run = paragraph.AddText(" link");
                 run.CharacterStyleId("Hyperlink");
 
-                Assert.Equal(WordCharacterStyles.Heading1Char, paragraph.CharacterStyle);
+                Assert.Equal(WordCharacterStyle.Heading1Char, paragraph.CharacterStyle);
                 Assert.Equal("Hyperlink", run.CharacterStyleId);
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var para = document.Paragraphs[0];
-                Assert.Equal(WordCharacterStyles.Heading1Char, para.CharacterStyle);
+                Assert.Equal(WordCharacterStyle.Heading1Char, para.CharacterStyle);
                 document.Save();
             }
         }

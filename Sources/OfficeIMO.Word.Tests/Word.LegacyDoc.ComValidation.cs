@@ -152,13 +152,13 @@ namespace OfficeIMO.Tests {
             WordParagraph paragraph = result.Document.Paragraphs
                 .First(item => item.Text == "Custom style Word COM paragraph");
 
-            Assert.Equal(WordParagraphStyles.Custom, paragraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, paragraph.Style);
             Assert.Equal("LegacyDocOfficeIMOCustomBody", paragraph.StyleId);
 
             using WordDocument converted = WordDocument.Load(new MemoryStream(result.Document.ToBytes()));
             WordParagraph convertedParagraph = converted.Paragraphs
                 .First(item => item.Text == "Custom style Word COM paragraph");
-            Assert.Equal(WordParagraphStyles.Custom, convertedParagraph.Style);
+            Assert.Equal(WordParagraphStyle.Custom, convertedParagraph.Style);
             Assert.Equal("LegacyDocOfficeIMOCustomBody", convertedParagraph.StyleId);
             Assert.Contains(
                 WordPartXml.Styles(converted).OfType<Style>(),

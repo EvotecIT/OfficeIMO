@@ -23,8 +23,7 @@ public partial class WordDocument {
     }
 
     /// <summary>Adds an editable table from an existing rectangular matrix.</summary>
-    [PowerForge.Fluent.FluentScope]
-    public WordTable AddTable(object?[,] values, OfficeTableOptions? options = null) {
+    internal WordTable AddTable(object?[,] values, OfficeTableOptions? options = null) {
         ArgumentNullException.ThrowIfNull(values);
         ObjectDataHelpers.ValidateTableAlignments(options);
         int rows = values.GetLength(0), columns = values.GetLength(1);
@@ -35,11 +34,6 @@ public partial class WordDocument {
         ApplyTableAlignments(table, options);
         return table;
     }
-
-    /// <summary>Adds existing array rows as table cells. The first row is the header when headers are enabled.</summary>
-    [PowerForge.Fluent.FluentScope]
-    public WordTable AddTable(IEnumerable<string[]> rows, OfficeTableOptions? options = null) =>
-        AddTable((IEnumerable<IReadOnlyList<string>>)rows, options);
 
     /// <summary>Adds existing rows of text. The first row is the header when headers are enabled.</summary>
     [PowerForge.Fluent.FluentScope]
@@ -63,7 +57,7 @@ public partial class WordDocument {
         table.Title = options?.Name;
         bool headers = options?.IncludeHeaders ?? true;
         table.ConditionalFormattingFirstRow = headers;
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = headers;
+        table.Rows[0].RepeatHeaderRow = headers;
         return table;
     }
 }

@@ -53,7 +53,7 @@ namespace OfficeIMO.Word.Html {
         private readonly Dictionary<OfficeXmlNode, int> _tableContainerHorizontalSpacing = new();
         private readonly ConcurrentDictionary<string, byte[]> _remoteImageBytesCache = new(StringComparer.Ordinal);
         private readonly ConcurrentDictionary<string, Exception> _remoteImageFailureCache = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, WordParagraphStyles> _cssClassStyles = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, WordParagraphStyle> _cssClassStyles = new(StringComparer.OrdinalIgnoreCase);
         // A converter instance is scoped to one conversion. Keeping parsed sheets here avoids
         // retaining attacker-controlled stylesheet identities for the lifetime of the process.
         private readonly Dictionary<string, ICssStyleRule[]> _stylesheetCache = new(StringComparer.OrdinalIgnoreCase);

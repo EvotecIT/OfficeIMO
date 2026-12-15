@@ -127,10 +127,10 @@ namespace OfficeIMO.Tests {
         public void Test_SplitByHeadingStartsAtLevelAndTrimsMarkersCrossingPieces() {
             using var source = WordDocument.Create();
             source.AddParagraph("Report title");
-            source.AddParagraph("Chapter A").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Chapter A").Style = WordParagraphStyle.Heading1;
             WordParagraph opening = source.AddParagraph("Opening text");
-            source.AddParagraph("Detail A.1").Style = WordParagraphStyles.Heading2;
-            source.AddParagraph("Chapter B").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Detail A.1").Style = WordParagraphStyle.Heading2;
+            source.AddParagraph("Chapter B").Style = WordParagraphStyle.Heading1;
             WordParagraph closing = source.AddParagraph("Closing text");
 
             // A bookmark and a complex field that start in chapter A and end in chapter B.
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                 string chunkId = WordPartXml.MainPart(document).AddAlternativeFormatPart(WordAlternativeFormatImportPartType.Html,
                     System.Text.Encoding.UTF8.GetBytes("<html><body><p>Imported</p></body></html>"));
                 WordPartXml.EditBody(document, body => body.PrependChild(new AltChunk { Id = chunkId }));
-                document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
+                document.AddParagraph("Chapter").Style = WordParagraphStyle.Heading1;
                 package = document.ToBytes(encrypted ? new WordSaveOptions { Password = password } : null);
             }
 
@@ -305,14 +305,14 @@ namespace OfficeIMO.Tests {
         public void RegeneratingAndSplittingKeepsTheOwnedTableOfContentsAndPendingChanges() {
             using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
             using WordDocument source = WordDocument.Load(fixture);
-            source.AddParagraph("First new heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("First new heading").Style = WordParagraphStyle.Heading1;
             source.AddTableOfContents();
             WordParagraph held = source.AddParagraph("Pending edit");
             WordTableOfContents regenerated = source.TableOfContents!;
             regenerated.Refresh();
             regenerated.Text = "Contents for the fixture";
             source.AddSection();
-            source.AddParagraph("Second new heading").Style = WordParagraphStyles.Heading1;
+            source.AddParagraph("Second new heading").Style = WordParagraphStyle.Heading1;
             held.Text = "Retained body edit";
             source.DocumentVariables["SplitDraft"] = "Pending";
             source.AutoUpdateToc = true;

@@ -61,8 +61,8 @@ public static partial class WordRtfConverterExtensions {
         int? tableWidth = ToRtfPreferredWidthValue(tableWidthNode);
         foreach (WordTableRow wordRow in source.Rows) {
             RtfTableRow row = destination.AddRow();
-            row.RepeatHeader = wordRow.RepeatHeaderRowAtTheTopOfEachPage;
-            row.KeepTogether = !wordRow.AllowRowToBreakAcrossPages;
+            row.RepeatHeader = wordRow.RepeatHeaderRow;
+            row.KeepTogether = !wordRow.AllowRowBreakAcrossPages;
             row.HeightTwips = checked((int?)(wordRow.Height?.ToTwips()));
             row.CellGapTwips = cellGap;
             row.LeftIndentTwips = tableLeftIndent;
@@ -207,8 +207,8 @@ public static partial class WordRtfConverterExtensions {
         for (int rowIndex = 0; rowIndex < source.Rows.Count; rowIndex++) {
             RtfTableRow sourceRow = source.Rows[rowIndex];
             WordTableRow destinationRow = destination.Rows[rowIndex];
-            destinationRow.RepeatHeaderRowAtTheTopOfEachPage = sourceRow.RepeatHeader;
-            destinationRow.AllowRowToBreakAcrossPages = !sourceRow.KeepTogether;
+            destinationRow.RepeatHeaderRow = sourceRow.RepeatHeader;
+            destinationRow.AllowRowBreakAcrossPages = !sourceRow.KeepTogether;
             destinationRow.Height= ((sourceRow.HeightTwips) is { } wordLength11622 ? global::OfficeIMO.OfficeLength.Points((wordLength11622) / 20D) : (global::OfficeIMO.OfficeLength?)null);
             int previousBoundary = 0;
             for (int cellIndex = 0; cellIndex < sourceRow.Cells.Count && cellIndex < destinationRow.Cells.Count; cellIndex++) {

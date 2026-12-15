@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TitleFallsBackToFirstHeading() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph("Quarterly report").Style = WordParagraphStyles.Heading1;
+            doc.AddParagraph("Quarterly report").Style = WordParagraphStyle.Heading1;
 
             string html = doc.ToHtml();
 

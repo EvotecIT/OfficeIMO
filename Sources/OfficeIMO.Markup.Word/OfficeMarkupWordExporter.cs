@@ -193,7 +193,7 @@ internal sealed class OfficeMarkupWordExporter {
                 wordTable.Rows[rowIndex].Cells[column].Paragraphs[0].Text = table.Headers[column];
             }
 
-            wordTable.RepeatHeaderRowAtTheTopOfEachPage = true;
+            wordTable.RepeatHeaderRow = true;
             rowIndex++;
         }
 
@@ -215,7 +215,7 @@ internal sealed class OfficeMarkupWordExporter {
         var wordSection = context.Document.AddSection(ParseSectionMark(section.Attributes));
         context.CurrentSection = wordSection;
         if (!string.IsNullOrWhiteSpace(section.Name)) {
-            wordSection.AddParagraph(section.Name!).Style = WordParagraphStyles.Heading1;
+            wordSection.AddParagraph(section.Name!).Style = WordParagraphStyle.Heading1;
         }
 
         foreach (var block in section.Blocks) {
@@ -274,17 +274,17 @@ internal sealed class OfficeMarkupWordExporter {
         });
     }
 
-    private static WordParagraphStyles HeadingStyle(int level) =>
+    private static WordParagraphStyle HeadingStyle(int level) =>
         level switch {
-            <= 1 => WordParagraphStyles.Heading1,
-            2 => WordParagraphStyles.Heading2,
-            3 => WordParagraphStyles.Heading3,
-            4 => WordParagraphStyles.Heading4,
-            5 => WordParagraphStyles.Heading5,
-            6 => WordParagraphStyles.Heading6,
-            7 => WordParagraphStyles.Heading7,
-            8 => WordParagraphStyles.Heading8,
-            _ => WordParagraphStyles.Heading9
+            <= 1 => WordParagraphStyle.Heading1,
+            2 => WordParagraphStyle.Heading2,
+            3 => WordParagraphStyle.Heading3,
+            4 => WordParagraphStyle.Heading4,
+            5 => WordParagraphStyle.Heading5,
+            6 => WordParagraphStyle.Heading6,
+            7 => WordParagraphStyle.Heading7,
+            8 => WordParagraphStyle.Heading8,
+            _ => WordParagraphStyle.Heading9
         };
 
     private static WordSectionBreakType ParseSectionMark(IDictionary<string, string> attributes) {

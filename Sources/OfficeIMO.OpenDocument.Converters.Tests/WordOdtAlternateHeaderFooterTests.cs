@@ -348,7 +348,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
-        Assert.Equal(WordParagraphStyles.Heading2,
+        Assert.Equal(WordParagraphStyle.Heading2,
             target.Sections[0].PageSetup.FirstPageHeader.Paragraphs.Single().Style);
     }
 
@@ -360,7 +360,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
         using WordDocument target = conversion.Value;
-        Assert.Equal(WordParagraphStyles.Heading9,
+        Assert.Equal(WordParagraphStyle.Heading9,
             target.Sections[0].PageSetup.FirstPageHeader.Paragraphs.Single().Style);
         Assert.Contains(conversion.Report.ForFeature("heading-levels"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 2);
@@ -376,7 +376,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         _ = section.PageSetup.Header;
         section.PageSetup.DifferentFirstPage = true;
         WordParagraph heading = section.PageSetup.FirstPageHeader.AddParagraph("Heading");
-        heading.Style = WordParagraphStyles.Heading2;
+        heading.Style = WordParagraphStyle.Heading2;
 
         OdtDocument target = source.ToOdt();
         Assert.Equal(2, target.PageLayout.FirstHeader!.Paragraphs.Single().HeadingLevel);

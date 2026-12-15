@@ -9,7 +9,7 @@ public partial class Word {
     public void SaveAsPdf_IndentedHeadingLinesUpWithIndentedBody() {
         using WordDocument document = WordDocument.Create();
         var heading = document.AddParagraph("Headline");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         heading.IndentStart = OfficeLength.Points((720) / 20d);
         var body = document.AddParagraph("Bodytext");
         body.IndentStart = OfficeLength.Points((720) / 20d);

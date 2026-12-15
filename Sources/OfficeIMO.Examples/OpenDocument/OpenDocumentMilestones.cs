@@ -51,7 +51,7 @@ internal static class OpenDocumentMilestones {
         }
 
         using (WordDocument word = WordDocument.Create()) {
-            word.AddParagraph("Explicit Word to ODT conversion").Style = WordParagraphStyles.Heading1;
+            word.AddParagraph("Explicit Word to ODT conversion").Style = WordParagraphStyle.Heading1;
             OfficeConversionReport report = null!;
             using OdtDocument converted = word.ToOdt(new() { OnReport = r => report = r });
             converted.Save(Path.Combine(output, "converted-from-word.odt"));

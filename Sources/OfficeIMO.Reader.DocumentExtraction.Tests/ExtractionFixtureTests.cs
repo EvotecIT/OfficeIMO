@@ -21,7 +21,7 @@ public sealed class ExtractionFixtureTests {
     public async Task WordDocumentKeepsHeadingsListsTablesAndImages() {
         byte[] bytes;
         using (WordDocument document = WordDocument.Create()) {
-            document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Policy").Style = WordParagraphStyle.Heading1;
             document.AddParagraph("Applies to all staff.");
             WordList list = document.AddList(WordListStyle.Bulleted);
             list.AddItem("First rule");

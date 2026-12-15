@@ -3668,7 +3668,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Snapshot";
 
             var intro = document.AddParagraph("Intro ");
-            intro.Style = WordParagraphStyles.Heading1;
+            intro.Style = WordParagraphStyle.Heading1;
             intro.Alignment = OfficeAlignment.Center;
             intro.AddFormattedText("Bold", bold: true);
             intro.AddHyperlink(" Portal", new Uri("https://example.com"));
@@ -3680,7 +3680,7 @@ namespace OfficeIMO.Tests {
             var table = document.AddTable(2, 2, WordTableStyle.TableGrid);
             table.Title = "Summary";
             table.Description = "Demo table";
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Value";
             table.Rows[1].Cells[0].Paragraphs[0].Text = "Alpha";
@@ -3983,7 +3983,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Styled Table";
 
             var table = document.AddTable(2, 2, WordTableStyle.TableGrid);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.ColumnWidth = new List<WordTableWidth?> {
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(72)),
                 WordTableWidth.Length(global::OfficeIMO.OfficeLength.Points(144))

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
                 : document.AddParagraph("SameNumberMarker");
             paragraph.AddFootNote("FootnoteBody");
             paragraph.AddEndNote("EndnoteBody");
-            if (context == "heading") paragraph.Style = WordParagraphStyles.Heading7;
+            if (context == "heading") paragraph.Style = WordParagraphStyle.Heading7;
             paragraph.Edit(p => {
                 foreach (var run in p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Run>()) {
                     int size = run.Elements<DocumentFormat.OpenXml.Wordprocessing.FootnoteReference>().Any() ? 14 :

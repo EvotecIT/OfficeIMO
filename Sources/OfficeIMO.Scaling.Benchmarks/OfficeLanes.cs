@@ -45,7 +45,7 @@ internal sealed class WordTableRowsLane : WordEditLane {
     protected override void Begin(WordDocument document) => _table = document.AddTable(1, 3);
 
     protected override void AddUnit(WordDocument document, int index) {
-        WordTableRow row = _table.AddRow(3);
+        WordTableRow row = _table.AddRow();
         row.Cells[0].Paragraphs[0].Text = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 

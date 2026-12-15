@@ -89,7 +89,7 @@ internal static class RealWorldWorkflowShowcase {
     // Small layout helpers for the delivery summary; every call inside them is the public OfficeIMO.Word API.
     private static WordParagraph AddHeading(WordDocument document, string text, int size = 14, int before = 8) {
         WordParagraph heading = document.AddParagraph(text);
-        heading.Style = size > 20 ? WordParagraphStyles.Heading1 : WordParagraphStyles.Heading2;
+        heading.Style = size > 20 ? WordParagraphStyle.Heading1 : WordParagraphStyle.Heading2;
         heading.FontSize = global::OfficeIMO.OfficeLength.Points(size);
         heading.Bold = true;
         heading.Color(OfficeColor.Parse("17365D"));

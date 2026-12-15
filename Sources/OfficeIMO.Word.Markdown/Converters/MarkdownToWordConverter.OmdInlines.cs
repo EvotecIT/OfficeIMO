@@ -65,8 +65,8 @@ namespace OfficeIMO.Word.Markdown {
 
         private static void ApplyInlineCodeSize(WordParagraph run, WordParagraph paragraph, WordDocument document, OfficeXmlNode nativeDefaults = default) {
             if (run.FontSize.HasValue && nativeDefaults.IsNone) return;
-            WordParagraphStyles? style = paragraph.Style;
-            if (style.HasValue && style.Value != WordParagraphStyles.Normal && style.Value != WordParagraphStyles.ListParagraph) return;
+            WordParagraphStyle? style = paragraph.Style;
+            if (style.HasValue && style.Value != WordParagraphStyle.Normal && style.Value != WordParagraphStyle.ListParagraph) return;
             double bodySize = nativeDefaults.Exists && run.FontSize.HasValue
                 ? run.FontSize.Value.ToPoints() : document.Settings.FontSize?.ToPoints() ?? DefaultBodyFontSize;
             run.FontSize = OfficeLength.Points(Math.Max(1, (int)Math.Round(bodySize * InlineCodeSizeRatio, MidpointRounding.AwayFromZero)));

@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             foreach (string text in new[] { "First", "Second", "Third" }) {
                 WordParagraph paragraph = document.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 paragraph.SpacingBefore = OfficeLength.Points(12);
                 paragraph.SpacingAfter = OfficeLength.Points(6);
                 paragraph.ContextualSpacing = true;
@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordParagraph[] paragraphs = new[] { "A", "B", "C", "D" }.Select(text => {
                 WordParagraph paragraph = document.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 paragraph.ContextualSpacing = true;
                 return paragraph;
             }).ToArray();
@@ -56,11 +56,11 @@ namespace OfficeIMO.Tests {
         public void WordToHtml_ContextualSpacing_KeepsSpacingNextToAnotherStyle() {
             using WordDocument document = WordDocument.Create();
             WordParagraph contextual = document.AddParagraph("Contextual");
-            contextual.Style = WordParagraphStyles.ListParagraph;
+            contextual.Style = WordParagraphStyle.ListParagraph;
             contextual.SpacingAfter = OfficeLength.Points(6);
             contextual.ContextualSpacing = true;
             WordParagraph other = document.AddParagraph("Other");
-            other.Style = WordParagraphStyles.Heading2;
+            other.Style = WordParagraphStyle.Heading2;
             other.SpacingBefore = OfficeLength.Points(12);
 
             string[] styles = ParagraphStyles(document.ToHtml(new WordHtmlExportOptions()), "p, h2");
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             foreach (string text in new[] { "First", "Second" }) {
                 WordParagraph paragraph = source.AddParagraph(text);
-                paragraph.Style = WordParagraphStyles.ListParagraph;
+                paragraph.Style = WordParagraphStyle.ListParagraph;
                 paragraph.SpacingAfter = OfficeLength.Points(6);
             }
             using WordDocument document = WordPackageFixture.Edit(source, package => {

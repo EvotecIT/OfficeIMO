@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument reopened = WordDocument.Load(destination);
             WordParagraph heading = Assert.Single(reopened.Paragraphs, paragraph => paragraph.Text == "Heading");
-            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, heading.Style);
             Assert.True(heading.Bold);
             Assert.Equal(150, heading.FontSize?.ToPoints());
             WordTableRow row = Assert.Single(Assert.Single(reopened.Tables).Rows);
@@ -50,7 +50,7 @@ namespace OfficeIMO.Tests {
             output.Position = 0;
             using WordDocument reopened = WordDocument.Load(output);
             WordParagraph heading = Assert.Single(reopened.Paragraphs, paragraph => paragraph.Text == "Heading");
-            Assert.Equal(WordParagraphStyles.Heading1, heading.Style);
+            Assert.Equal(WordParagraphStyle.Heading1, heading.Style);
             Assert.True(heading.Bold);
             WordTableRow row = Assert.Single(Assert.Single(reopened.Tables).Rows);
             Assert.Equal(new[] { "Left", "Right" }, row.Cells.Select(cell => Assert.Single(cell.Paragraphs).Text));

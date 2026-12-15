@@ -62,7 +62,7 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
 
     /// <summary>Paragraph style.</summary>
     [Parameter]
-    public WordParagraphStyles? Style { get; set; }
+    public WordParagraphStyle? Style { get; set; }
 
     /// <summary>Paragraph style id, including custom style ids from a template document.</summary>
     [Parameter]

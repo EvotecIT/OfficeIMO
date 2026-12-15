@@ -13,12 +13,12 @@ public sealed class WordContentsTitleParagraphTests {
         WordTableOfContents contents = document.AddTableOfContents();
         contents.Text = "Contents";
         WordParagraph title = Assert.IsType<WordParagraph>(contents.TitleParagraph);
-        title.Style = WordParagraphStyles.Heading2;
+        title.Style = WordParagraphStyle.Heading2;
         title.PageBreakBefore = true;
         title.FontSize = global::OfficeIMO.OfficeLength.Points(14);
         title.Color = OfficeColor.Parse("202428");
         WordParagraph heading = document.AddParagraph("Evidence");
-        heading.Style = WordParagraphStyles.Heading1;
+        heading.Style = WordParagraphStyle.Heading1;
         heading.PageBreakBefore = true;
         contents.Refresh();
         contents.Refresh();
@@ -28,7 +28,7 @@ public sealed class WordContentsTitleParagraphTests {
         using WordDocument reopened = WordDocument.Load(serialized);
         WordTableOfContents restored = Assert.IsType<WordTableOfContents>(reopened.TableOfContents);
         Assert.Equal("Contents", restored.Text);
-        Assert.Equal(WordParagraphStyles.Heading2, restored.TitleParagraph!.Style);
+        Assert.Equal(WordParagraphStyle.Heading2, restored.TitleParagraph!.Style);
         Assert.True(restored.TitleParagraph.PageBreakBefore);
         Assert.Equal(14, restored.TitleParagraph.FontSize?.ToPoints());
         Assert.Equal(OfficeColor.Parse("202428"), restored.TitleParagraph.Color);

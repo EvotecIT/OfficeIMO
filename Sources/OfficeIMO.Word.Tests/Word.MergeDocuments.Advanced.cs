@@ -208,7 +208,7 @@ namespace OfficeIMO.Tests {
             removed.Rows[0].Cells[0].Paragraphs[0].Text = "REMOVED";
             WordTable authored = story.AddTable(1, 2);
             authored.ColumnWidth = Widths(72, 144);
-            authored.GridColumnWidth = new List<global::OfficeIMO.OfficeLength> {
+            authored.GridColumnWidths = new List<global::OfficeIMO.OfficeLength> {
                 global::OfficeIMO.OfficeLength.Points(105), global::OfficeIMO.OfficeLength.Points(135)
             };
             authored.Rows[0].Cells[0].Paragraphs[0].Text = "AUTHORED";
@@ -672,7 +672,7 @@ namespace OfficeIMO.Tests {
 
         private static void CreateHeadingDocument(string path, string headingText, string color) {
             using (var document = WordDocument.Create(path)) {
-                document.AddParagraph(headingText).Style = WordParagraphStyles.Heading1;
+                document.AddParagraph(headingText).Style = WordParagraphStyle.Heading1;
                 document.AddParagraph("Body text under " + headingText);
                 document.Save();
             }

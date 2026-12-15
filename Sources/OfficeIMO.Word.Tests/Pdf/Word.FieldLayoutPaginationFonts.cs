@@ -91,7 +91,7 @@ public sealed class WordFieldLayoutPaginationFontsTests {
         document.Settings.FontFamily = fontFamily;
         document.AddTableOfContents();
         for (int chapter = 1; chapter <= 12; chapter++) {
-            document.AddParagraph("Chapter " + chapter).Style = WordParagraphStyles.Heading1;
+            document.AddParagraph("Chapter " + chapter).Style = WordParagraphStyle.Heading1;
             for (int line = 0; line < 2 + chapter % 3; line++) {
                 document.AddParagraph("Chapter " + chapter + " paragraph " + line + " " + string.Join(" ", Enumerable.Repeat("measured text", 30)));
             }

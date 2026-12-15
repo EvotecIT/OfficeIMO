@@ -83,7 +83,7 @@ public class PdfOfficeDocumentScalingBenchmarks {
         document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark header");
         document.PageSetup.GetFooter(OfficeHeaderFooterKind.Default)!.AddParagraph("Office scaling benchmark footer");
         for (int page = 1; page <= pages; page++) {
-            document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyles.Heading1);
+            document.AddParagraph(CreateMarker(page) + " section heading").Style(WordParagraphStyle.Heading1);
             WordParagraph body = document.AddParagraph("Body text with ");
             body.AddText("bold").Bold();
             body.AddText(" and ");

@@ -141,8 +141,8 @@ public partial class Word {
     public void SaveAsPdf_BreakingRowAfterAMergedCellKeepsEachCellsFittingLines() {
         using WordDocument document = CreateBreakingRowDocument(fillerLines: 10, widowControl: true, spacingAfter: 10D);
         WordTable table = document.Tables[0];
-        table.AddRow(2);
-        table.AddRow(2);
+        table.AddRowWithCells(2);
+        table.AddRowWithCells(2);
         WordTableRow breaking = table.Rows[0];
         breaking.RowNode.Remove();
         table.TableNode.Append(breaking.RowNode);

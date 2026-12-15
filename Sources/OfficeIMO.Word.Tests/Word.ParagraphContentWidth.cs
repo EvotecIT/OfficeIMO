@@ -67,7 +67,7 @@ public sealed class WordParagraphContentWidthTests {
         using var document = WordDocument.Create();
         SetPage(document.Sections[0], 18000);
         WordTable table = document.AddTable(1, 2);
-        table.GridColumnWidth = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+        table.GridColumnWidths = new List<int> { 2400, 4800 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0];
         cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(10D);
         cell.MarginRight = global::OfficeIMO.OfficeLength.Points(10D);
@@ -81,7 +81,7 @@ public sealed class WordParagraphContentWidthTests {
             cell.Edit(cellXml => cellXml.TableCellProperties!.GridSpan = new DocumentFormat.OpenXml.Wordprocessing.GridSpan { Val = 2 });
             table.Rows[0].Cells[1].Remove();
         } else {
-            table.MergeCells(0, 0, 1, 2, copyParagraphs: true);
+            table.MergeCells(0, 0, 1, 2, keepContent: true);
         }
         Assert.Equal(2, cell.ColumnSpan);
         Assert.InRange(paragraph.GetContentWidth().ToPoints(), 320D, 350D);
@@ -99,7 +99,7 @@ public sealed class WordParagraphContentWidthTests {
         WordParagraph paragraph;
         if (inCell) {
             WordTable table = document.AddTable(1, 1);
-            table.GridColumnWidth = new List<int> { 7200 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
+            table.GridColumnWidths = new List<int> { 7200 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(10D);
             cell.MarginRight = global::OfficeIMO.OfficeLength.Points(10D);

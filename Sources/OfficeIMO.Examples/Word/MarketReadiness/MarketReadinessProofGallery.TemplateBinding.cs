@@ -6,7 +6,7 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateModelTemplateBindingProof(string scenarioPath) {
             string templatePath = Path.Combine(scenarioPath, "service-summary-template.docx");
             using (WordDocument template = WordDocument.Create(templatePath)) {
-                template.AddParagraph("Service summary for {{Client.Name}}").Style = WordParagraphStyles.Heading1;
+                template.AddParagraph("Service summary for {{Client.Name}}").Style = WordParagraphStyle.Heading1;
                 template.AddParagraph("{{#each Services}}");
                 WordTable service = template.AddTable(1, 2, WordTableStyle.TableGrid);
                 service.Rows[0].Cells[0].Paragraphs[0].Text = "{{Name}}";

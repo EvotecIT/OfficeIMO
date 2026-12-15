@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(2, 2);
 
-            table.AddRow(2);
+            table.AddRow();
             table.SetCellText(2, 1, "Added");
             Assert.Equal("Added", table.Rows[2].Cells[1].Paragraphs[0].Text);
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Tests {
             WordTable otherView = Assert.Single(document.Tables);
             Assert.NotSame(firstView, otherView);
 
-            otherView.FirstRow.Remove();
+            otherView.Rows[0].Remove();
             firstView.SetCellText(0, 0, "Updated");
 
             Assert.Equal("Updated", Assert.Single(Assert.Single(otherView.Rows).Cells).Paragraphs[0].Text);
@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
         public void SetCellTextClearsTheSelectedCompatibilityBranchAndKeepsOpaqueContent() {
             using WordDocument document = WordDocument.Create();
             WordTable table = document.AddTable(1, 1);
-            OfficeXmlNode paragraph = table.FirstRow.Cells[0].CellNode.WChild("p");
+            OfficeXmlNode paragraph = table.Rows[0].Cells[0].CellNode.WChild("p");
             var choice = new AlternateContentChoice(new SdkWord.Run(new SdkWord.Text("Selected old text"))) { Requires = "w14" };
             choice.AddNamespaceDeclaration("w14", W14);
             var fallback = new AlternateContentFallback(new SdkWord.Run(new SdkWord.Text("Inactive text")));

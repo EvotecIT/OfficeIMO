@@ -47,7 +47,7 @@ public partial class Word {
     [InlineData(" STYLEREF \"Heading 1\" ", "Heading")]
     public void LegacyDoc_FieldTextReferences_SurviveNativeSaveAndEditableMigration(string instruction, string cachedText) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph("Heading").Style = WordParagraphStyles.Heading1;
+        source.AddParagraph("Heading").Style = WordParagraphStyle.Heading1;
         source.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
         source.PageSetup.Header.AddParagraph().Edit(paragraphXml => paragraphXml.Append(new W.SimpleField(new W.Run(new W.Text(cachedText))) { Instruction = instruction }));
         using var native = new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));

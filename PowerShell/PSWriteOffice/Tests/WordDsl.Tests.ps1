@@ -558,8 +558,8 @@ Describe 'Word DSL surface' {
         $document = Open-OfficeWord -Path $path -ReadOnly
         try {
             $table = $document.Tables[0]
-            $table.Rows[0].CellsCount | Should -Be 3
-            $table.Rows[1].CellsCount | Should -Be 1
+            $table.Rows[0].CellCount | Should -Be 3
+            $table.Rows[1].CellCount | Should -Be 1
             $table.Rows[1].Cells[0].Paragraphs[0].Text | Should -Be 'Identity systems'
             $table.Rows[1].Cells[0].ColumnSpan | Should -Be 3
             $table.Rows[3].Cells[0].Paragraphs[0].Text | Should -Be 'Shared owner'
@@ -763,7 +763,7 @@ Describe 'Word DSL surface' {
         try {
             $table = $document.Tables[0]
             $table.RowCount | Should -Be 2
-            $table.Rows[0].CellsCount | Should -Be 6
+            $table.Rows[0].CellCount | Should -Be 6
             $table.Rows[0].Cells[1].Paragraphs[0].Text | Should -Be 'Rows'
             $table.Rows[0].Cells[2].Paragraphs[0].Text | Should -Be 'Columns'
             $table.Rows[0].Cells[3].Paragraphs[0].Text | Should -Be 'Span'
@@ -1868,11 +1868,11 @@ Describe 'Word DSL surface' {
         try {
             $table = Get-OfficeWordTable -Document $document -Pattern 'Risk register' -SimpleMatch | Select-Object -First 1
             $table | Should -Not -BeNullOrEmpty
-            $table.Rows[0].CellsCount | Should -Be 1
-            $table.Rows[1].CellsCount | Should -Be 2
+            $table.Rows[0].CellCount | Should -Be 1
+            $table.Rows[1].CellCount | Should -Be 2
 
             $row = $table | Add-OfficeWordTableRow -InputObject 'Mitigation plan' -PassThru
-            $row.CellsCount | Should -Be 2
+            $row.CellCount | Should -Be 2
             $row.Cells[0].Paragraphs[0].Text | Should -Be 'Mitigation plan'
             $row.Cells[1].Paragraphs[0].Text | Should -Be ''
 
@@ -1888,7 +1888,7 @@ Describe 'Word DSL surface' {
         try {
             $savedTable = Get-OfficeWordTable -Document $saved -Pattern 'Mitigation plan' -SimpleMatch | Select-Object -First 1
             $savedTable | Should -Not -BeNullOrEmpty
-            $savedTable.Rows[2].CellsCount | Should -Be 2
+            $savedTable.Rows[2].CellCount | Should -Be 2
         } finally {
             $saved.Dispose()
         }

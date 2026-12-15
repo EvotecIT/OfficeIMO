@@ -28,7 +28,7 @@ public static partial class ProjectReportExtensions {
                 table.ColumnWidthsPercentage(ColumnWeights(part.Headers));
                 table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(0.5), OfficeColor.Parse("#E3EAF0"));
                 var tableRows = table.Rows;
-                tableRows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+                tableRows[0].RepeatHeaderRow = true;
                 for (int r = 0; r < tableRows.Count; r++) {
                     cancellationToken.ThrowIfCancellationRequested();
                     var cells = tableRows[r].Cells;

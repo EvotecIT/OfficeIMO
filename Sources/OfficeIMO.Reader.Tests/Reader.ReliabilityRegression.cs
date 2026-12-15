@@ -74,7 +74,7 @@ public sealed class ReaderReliabilityRegressionTests {
         using var stream = new MemoryStream();
         using (var document = WordDocument.Create(stream)) {
             var table = document.AddTable(2, 1);
-            table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
+            table.RepeatHeaderRow = true;
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Header";
             table.Rows[1].Cells[0].Paragraphs[0].Text = new string('a', 1000) + "TAIL_SENTINEL";
             document.Save();

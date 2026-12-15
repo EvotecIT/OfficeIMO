@@ -48,6 +48,8 @@
     "word/word-image-crop",
     "word/word-image-appearance",
     "word/word-watermarks",
-    "word/word-embedded-objects"
+    "word/word-embedded-objects",
+    "word/word-tables",
+    "word/word-style-enums"
   ]
 }

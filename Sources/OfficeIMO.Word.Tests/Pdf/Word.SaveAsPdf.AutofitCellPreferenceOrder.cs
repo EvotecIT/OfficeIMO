@@ -91,7 +91,7 @@ public partial class Word {
         automatic.Width = WordTableWidth.Auto;
         automatic.Paragraphs[0].Text = "Alpha Bravo Charlie Delta";
         table.AddRow();
-        table.MergeCells(2, 0, 1, 2, copyParagraphs: false);
+        table.MergeCells(2, 0, 1, 2, keepContent: false);
         WordTableCell merged = table.Rows[2].Cells[0];
         merged.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(table.GridColumnWidth.Select(width => checked((int)width.ToTwips())).ToList().Sum()) * 635)));
         merged.Paragraphs[0].Text = "MERGED";

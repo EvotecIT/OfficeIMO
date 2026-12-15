@@ -8,19 +8,19 @@ internal static class ServiceIntake {
         string templatePath = Path.Combine(folder, "template.docx");
         using (WordDocument template = WordDocument.Create(templatePath, new WordCreateOptions { Theme = OfficeTheme.Modern })) {
             template.PageSetup.Size.PageSize = WordPageSize.A4;
-            template.AddParagraph("Service request").Style = WordParagraphStyles.Title;
-            template.AddParagraph("Northwind intake form, reply within one working day").Style = WordParagraphStyles.Subtitle;
+            template.AddParagraph("Service request").Style = WordParagraphStyle.Title;
+            template.AddParagraph("Northwind intake form, reply within one working day").Style = WordParagraphStyle.Subtitle;
             AddField("Request identifier", "request-id");
             AddField("Requested by", "requester");
             AddField("Service", "service");
             AddField("Business need", "need");
             AddField("Required outcome", "outcome");
-            template.AddParagraph("Triage guidance").Style = WordParagraphStyles.Heading1;
+            template.AddParagraph("Triage guidance").Style = WordParagraphStyle.Heading1;
             template.AddParagraph("Confirm the owner, clarify acceptance criteria and agree the next update before scheduling work.");
             template.Save();
 
             void AddField(string label, string tag) {
-                template.AddParagraph(label).Style = WordParagraphStyles.Heading2;
+                template.AddParagraph(label).Style = WordParagraphStyle.Heading2;
                 template.AddStructuredDocumentTag("Enter " + label.ToLowerInvariant(), alias: label, tag: tag);
             }
         }

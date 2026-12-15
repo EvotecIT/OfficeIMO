@@ -13,7 +13,7 @@ public class WordHtmlTablePaintTests {
     public void NativeHeaderSemanticsAndZeroSpacingDoNotDependOnDefaultCss(bool includeCss) {
         using var document = WordDocument.Create();
         var table = document.AddTable(2, 2, WordTableStyle.TableNormal);
-        table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage = true;
+        table.Rows[0].RepeatHeaderRow = true;
         table.Rows[0].Cells[0].Paragraphs[0].Text = "Item";
         table.Rows[0].Cells[1].Paragraphs[0].Text = "Count";
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Source";
@@ -147,7 +147,7 @@ public class WordHtmlTablePaintTests {
         table.ConditionalFormattingFirstColumn = true;
         table.ConditionalFormattingNoHorizontalBand = false;
         table.ConditionalFormattingNoVerticalBand = true;
-        table.RepeatHeaderRowAtTheTopOfEachPage = false;
+        table.RepeatHeaderRow = false;
         foreach (var cell in table.Rows.SelectMany(row => row.Cells)) cell.Paragraphs[0].Text = "Source";
 
         var baseStyle = new Style(new StyleTableCellProperties(

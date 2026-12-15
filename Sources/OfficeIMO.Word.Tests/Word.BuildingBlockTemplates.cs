@@ -87,8 +87,8 @@ namespace OfficeIMO.Tests {
             input.Position = 0;
             byte[] output;
             using (WordDocument document = WordDocument.Load(input)) {
-                foreach (WordParagraphStyles style in Enum.GetValues(typeof(WordParagraphStyles))) {
-                    if (style == WordParagraphStyles.Custom) continue;
+                foreach (WordParagraphStyle style in Enum.GetValues(typeof(WordParagraphStyle))) {
+                    if (style == WordParagraphStyle.Custom) continue;
                     document.AddParagraph(style.ToString()).Style(style);
                 }
                 document.AddParagraph("Note").AddFootNote("Footnote");

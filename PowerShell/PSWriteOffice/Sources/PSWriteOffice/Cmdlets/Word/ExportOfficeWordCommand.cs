@@ -87,7 +87,7 @@ public sealed class ExportOfficeWordCommand : OfficeCmdlet {
 
             using WordDocument document = WordDocument.Create(new WordCreateOptions { Theme = Theme?.Resolve(OfficeTheme.FromDocument) });
             if (Title != null) {
-                document.AddParagraph(Title).Style = WordParagraphStyles.Title;
+                document.AddParagraph(Title).Style = WordParagraphStyle.Title;
             }
             WordTable table = document.AddTable(rows, new WordTableOptions { Style = Style, IncludeHeaders = !NoHeader });
             table.AutoFitToContents();

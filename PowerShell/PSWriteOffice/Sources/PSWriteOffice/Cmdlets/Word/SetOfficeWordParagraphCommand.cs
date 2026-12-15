@@ -23,7 +23,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
 
     /// <summary>Paragraph style to apply.</summary>
     [Parameter]
-    public WordParagraphStyles? Style { get; set; }
+    public WordParagraphStyle? Style { get; set; }
 
     /// <summary>Paragraph style id to apply.</summary>
     [Parameter]

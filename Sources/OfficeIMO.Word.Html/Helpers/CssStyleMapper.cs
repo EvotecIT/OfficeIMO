@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.Html {
             internal WhiteSpaceMode? WhiteSpace { get; set; }
         }
 
-        public static WordParagraphStyles? MapParagraphStyle(string? style) {
+        public static WordParagraphStyle? MapParagraphStyle(string? style) {
             if (string.IsNullOrWhiteSpace(style)) {
                 return null;
             }
@@ -42,22 +42,22 @@ namespace OfficeIMO.Word.Html {
             if (properties.TryGetValue("font-weight", out string? weight) && weight.Equals("bold", StringComparison.OrdinalIgnoreCase)) {
                 if (properties.TryGetValue("font-size", out string? sizeValue) && TryParseFontSize(sizeValue, out double size)) {
                     if (size >= 32) {
-                        return WordParagraphStyles.Heading1;
+                        return WordParagraphStyle.Heading1;
                     }
                     if (size >= 24) {
-                        return WordParagraphStyles.Heading2;
+                        return WordParagraphStyle.Heading2;
                     }
                     if (size >= 18) {
-                        return WordParagraphStyles.Heading3;
+                        return WordParagraphStyle.Heading3;
                     }
                     if (size >= 16) {
-                        return WordParagraphStyles.Heading4;
+                        return WordParagraphStyle.Heading4;
                     }
                     if (size >= 13) {
-                        return WordParagraphStyles.Heading5;
+                        return WordParagraphStyle.Heading5;
                     }
                     if (size >= 12) {
-                        return WordParagraphStyles.Heading6;
+                        return WordParagraphStyle.Heading6;
                     }
                 }
             }

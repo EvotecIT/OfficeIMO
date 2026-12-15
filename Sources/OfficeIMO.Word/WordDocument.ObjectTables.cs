@@ -10,10 +10,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Common column selection, ordering, header, formatting, alignment, name and caption options. Pass <see cref="WordTableOptions"/> to choose the table style and layout mode.</param>
         /// <returns>The created <see cref="WordTable"/>.</returns>
         [RequiresUnreferencedCode("Uses reflection over arbitrary object graphs. For AOT-safe usage, use AddTable<T> with declared rows or pre-flatten items.")]
-#pragma warning disable RS0026 // Same shape as MarkdownDocument.AddTable(object?, OfficeTableOptions?); a required options parameter would instead break RS0027 for the shipped typed overloads.
-        [PowerForge.Fluent.FluentScope]
-        public WordTable AddTable(IEnumerable<object?> items, OfficeTableOptions? options = null) {
-#pragma warning restore RS0026
+        internal WordTable AddTable(IEnumerable<object?> items, OfficeTableOptions? options = null) {
             ArgumentNullException.ThrowIfNull(items);
 
             ObjectDataHelpers.ValidateTableAlignments(options);

@@ -15,8 +15,8 @@ public sealed partial class WordPaperStyle {
         ArgumentNullException.ThrowIfNull(table);
         table.Style = WordTableStyle.TableNormal;
         table.Width = WordTableWidth.Percent(100);
-        table.RepeatHeaderRowAtTheTopOfEachPage = hasHeader;
-        table.AllowRowToBreakAcrossPages = allowRowSplit;
+        table.RepeatHeaderRow = hasHeader;
+        table.AllowRowBreakAcrossPages = allowRowSplit;
         table.StyleDetails!.SetCustomBorders(topStyle: WordBorderStyle.Nil, bottomStyle: WordBorderStyle.Nil,
             leftStyle: WordBorderStyle.Nil, rightStyle: WordBorderStyle.Nil,
             insideHStyle: WordBorderStyle.Single, insideHSize: RuleSize,

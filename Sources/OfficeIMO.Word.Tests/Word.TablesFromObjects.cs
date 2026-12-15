@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             WordTable native = Assert.Single(restored.Tables);
             Assert.Equal(includeHeader ? 3 : 2, native.Rows.Count);
             Assert.Equal(includeHeader ? "Name" : "North", native.Rows[0].Cells[0].Paragraphs[0].Text);
-            Assert.Equal(includeHeader, native.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
+            Assert.Equal(includeHeader, native.Rows[0].RepeatHeaderRow);
             if (format == WordFileFormat.Docx) Assert.Equal(includeHeader, native.ConditionalFormattingFirstRow);
             Assert.False(native.Rows[includeHeader ? 1 : 0].Cells[0].Paragraphs[0].Bold);
         }
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                 var table = document.AddTable(items, new WordTableOptions { Style = WordTableStyle.TableGrid });
 
                 Assert.Equal(3, table.RowCount);
-                Assert.Equal(2, table.Rows[0].CellsCount);
+                Assert.Equal(2, table.Rows[0].CellCount);
                 Assert.Equal("Name", table.Rows[0].Cells[0].Paragraphs[0].Text);
                 Assert.Equal("Value", table.Rows[0].Cells[1].Paragraphs[0].Text);
 

@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 cells[0].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "4200" };
                 cells[1].TableCellProperties.TableCellWidth = new TableCellWidth { Type = TableWidthUnitValues.Dxa, Width = "3000" };
             });
-            table.GridColumnWidth = new[] { 1800, 2400, 3000 }
+            table.GridColumnWidths = new[] { 1800, 2400, 3000 }
                 .Select(width => global::OfficeIMO.OfficeLength.Emus((long)width * 635)).ToList();
             table.Edit(raw => {
                 if (geometry == "missing") raw.GetFirstChild<TableGrid>().Remove();
