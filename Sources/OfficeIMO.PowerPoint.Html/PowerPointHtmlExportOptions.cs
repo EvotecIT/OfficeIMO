@@ -24,7 +24,7 @@ public sealed class PowerPointHtmlExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
-    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.WordLike;
+    public OfficeHtmlStyle Style { get; set; } = OfficeHtmlStyle.WordLike;
 
     /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
     public OfficeTheme? Theme { get; set; }
@@ -109,7 +109,7 @@ public sealed class PowerPointHtmlExportOptions : OfficeOutputOptions {
         RejectCulture("PowerPoint to HTML");
         if (Progress != null) throw new ArgumentException("PowerPoint to HTML reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(PowerPointHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
-        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
         if (!Enum.IsDefined(typeof(OfficeHeadingMode), Heading)) throw new ArgumentOutOfRangeException(nameof(Heading));
         if (!Enum.IsDefined(typeof(OfficeHeadingMode), SlideHeadings)) throw new ArgumentOutOfRangeException(nameof(SlideHeadings));
         DocumentOutput.Validate();

@@ -248,7 +248,7 @@ replaced public DOM signatures.
 ## Shared Office HTML document shell
 
 
-Office adapters use `OfficeHtmlDocumentShell` and `OfficeVisualThemeKind` for consistent semantic, editable round-trip, positioned-review, and print-review output. The embedded stylesheet supplies explicit palettes, readable typography, responsive page regions, tables, forms, figures, code, adapter panels, and print rules without making each adapter maintain a separate CSS implementation.
+Office adapters use `OfficeHtmlDocumentShell` and `OfficeHtmlStyle` for consistent semantic, editable round-trip, positioned-review, and print-review output. The embedded stylesheet supplies explicit palettes, readable typography, responsive page regions, tables, forms, figures, code, adapter panels, and print rules without making each adapter maintain a separate CSS implementation.
 
 ```csharp
 using OfficeIMO;
@@ -262,7 +262,7 @@ string review = OfficeHtmlDocumentShell.WrapBody(
         Language = "en-GB",
         BodyClass = "customer-review"
     },
-    OfficeVisualThemeKind.Report);
+    OfficeHtmlStyle.Report);
 ```
 
 Pass an `OfficeTheme` as the last argument to use your own colors and fonts. Export options hold the same object as `DocumentOutput`, next to their own `Style` and `Theme`. Set `Shell = OfficeHtmlShell.Fragment` to return a fragment. `DefaultStyles` decides how the stylesheet reaches the page: `Inline`, `Link` to `StylesheetHref`, `ExternalFile` written beside an HTML file saved to a path, or `None`. Adapter-required body classes are retained and `BodyClass` values are appended with stable de-duplication. The shell is presentation only. Parsing, resource policy, layout interpretation, conversion diagnostics, and static execution boundaries remain owned by the managed HTML engine and the destination adapter.

@@ -75,7 +75,7 @@ The existing `OfficeColor` becomes the only public color type. It accepts `#RRGG
 
 Built-in themes: `Modern` (the default), `Classic`, `Minimal`, `Boardroom`, `Dark`. `OfficeTheme.FromDocument(path)` reads a corporate theme from an existing `.potx`, `.pptx`, `.dotx`, `.docx`, `.xltx` or `.xlsx`, so a company template drives generated output.
 
-Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables. The HTML-only `OfficeVisualThemeKind` is replaced by `OfficeTheme`.
+Each format maps the theme to its native constructs: Word styles and theme part; Excel cell styles, table styles and chart formats; PowerPoint master, layouts and theme part; PDF builder defaults; HTML CSS variables. HTML output keeps a second, separate axis: `Style` (`OfficeHtmlStyle`) picks the built-in stylesheet preset, and `Theme` (`OfficeTheme`) supplies the colors and fonts it uses.
 
 A theme applies when a document is created. Loading or opening an existing document never restyles it; `ApplyTheme` does that on request.
 

@@ -2,8 +2,8 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO;
 
-/// <summary>Built-in visual profiles shared by OfficeIMO document renderers and converters.</summary>
-public enum OfficeVisualThemeKind {
+/// <summary>Built-in stylesheet presets for HTML output. The colors and fonts come separately from an <see cref="OfficeTheme"/>.</summary>
+public enum OfficeHtmlStyle {
     /// <summary>No opinionated document styling beyond each renderer's defaults.</summary>
     Plain,
 

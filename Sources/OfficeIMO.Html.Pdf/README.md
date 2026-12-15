@@ -39,7 +39,7 @@ using OfficeIMO.Pdf;
 
 PdfDocument sourcePdf = PdfDocument.Load("quarterly-update.pdf");
 var semanticOptions = new PdfHtmlExportOptions {
-    Style = OfficeVisualThemeKind.TechnicalDocument,
+    Style = OfficeHtmlStyle.TechnicalDocument,
     ReadOptions = new PdfLoadOptions {
         PageSelector = OfficePageSelector.Parse("1-20"),
         Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 20 }
@@ -48,7 +48,7 @@ var semanticOptions = new PdfHtmlExportOptions {
 string semantic = sourcePdf.ToHtml(semanticOptions);
 
 PdfHtmlExportOptions reviewOptions = PdfHtmlExportOptions.CreatePositionedReviewProfile(
-    OfficeVisualThemeKind.Report);
+    OfficeHtmlStyle.Report);
 reviewOptions.ImageExportMode = OfficeImageExportMode.Embedded;
 OfficeIMO.OfficeConversionReport saveReport = sourcePdf.SaveAsHtml("quarterly-review.html", reviewOptions);
 OfficeIMO.OfficeConversionReport report = null!;

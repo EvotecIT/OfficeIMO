@@ -27,7 +27,7 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     /// Creates positioned PDF review HTML with page geometry, images, links, and form widgets enabled.
     /// The output remains inert review HTML and never executes PDF actions or JavaScript.
     /// </summary>
-    public static PdfHtmlExportOptions CreatePositionedReviewProfile(OfficeVisualThemeKind style = OfficeVisualThemeKind.Report) =>
+    public static PdfHtmlExportOptions CreatePositionedReviewProfile(OfficeHtmlStyle style = OfficeHtmlStyle.Report) =>
         new() {
             Profile = PdfHtmlProfile.PositionedReview,
             Style = style,
@@ -65,7 +65,7 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Built-in stylesheet written when <see cref="OfficeHtmlDocumentOptions.DefaultStyles"/> is on.</summary>
-    public OfficeVisualThemeKind Style { get; set; } = OfficeVisualThemeKind.Report;
+    public OfficeHtmlStyle Style { get; set; } = OfficeHtmlStyle.Report;
 
     /// <summary>Colors and fonts that replace the ones of <see cref="Style"/>. Null keeps the stylesheet's own.</summary>
     public OfficeTheme? Theme { get; set; }
@@ -184,7 +184,7 @@ public sealed class PdfHtmlExportOptions : OfficeOutputOptions {
         if (!Enum.IsDefined(typeof(PdfHtmlProfile), Profile)) {
             throw new ArgumentOutOfRangeException(nameof(Profile), Profile, "PDF HTML profile is not supported.");
         }
-        if (!Enum.IsDefined(typeof(OfficeVisualThemeKind), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
+        if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));
         if (!Enum.IsDefined(typeof(OfficeImageExportMode), ImageExportMode) || ImageExportMode == OfficeImageExportMode.Files)
             throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "PDF to HTML writes images as Auto, Embedded, Placeholder or None.");
         DocumentOutput.Validate();

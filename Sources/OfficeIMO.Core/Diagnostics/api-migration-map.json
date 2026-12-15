@@ -24,7 +24,6 @@
     {
       "target": "OfficeIMO.OfficeAlignment",
       "replace": [
-        "OfficeIMO.Drawing.OfficeTextAlignment",
         "OfficeIMO.Word.WordParagraphAlignment",
         "OfficeIMO.Excel.ExcelHorizontalAlignment",
         "OfficeIMO.PowerPoint.PowerPointTextAlignment",
@@ -61,8 +60,8 @@
   ],
   "themeMigration": {
     "replace": "OfficeIMO.OfficeVisualThemeKind",
-    "target": "OfficeIMO.OfficeTheme",
-    "notes": "The legacy enum is used by HTML and Markdown-facing render options with different profiles; replacement requires consumer migration. OfficeThemeChartStyle contains authoring tokens; OfficeChartStyle remains the existing renderer override model. M2/M6 map authoring tokens to renderer/native settings. Theme roles with native slots retain their identity until the format writer; status roles resolve to literal colors. ThemeSlot uses accent1-6, dk1 for Text, dk2 for TextMuted, lt1 for Background. Themes populate these identities even in dark palettes. OfficeTheme.FromDocument and per-format application are not implemented in Core."
+    "target": "OfficeIMO.OfficeHtmlStyle",
+    "notes": "The enum is renamed OfficeHtmlStyle and stays the HTML stylesheet preset (Style); OfficeTheme is the separate colors-and-fonts axis (Theme). OfficeThemeChartStyle contains authoring tokens; OfficeChartStyle remains the existing renderer override model. M2/M6 map authoring tokens to renderer/native settings. Theme roles with native slots retain their identity until the format writer; status roles resolve to literal colors. ThemeSlot uses accent1-6, dk1 for Text, dk2 for TextMuted, lt1 for Background. Themes populate these identities even in dark palettes. OfficeTheme.FromDocument and per-format application are not implemented in Core."
   },
   "deleteAfterConsumerMigration": [
     "OfficeIMO.IOfficeConversionReport",

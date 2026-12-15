@@ -39,7 +39,7 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
     public SwitchParameter IncludeFormWidgets { get; set; }
     /// <summary>Layout style of the built-in stylesheet; Report is the default.</summary>
     [Parameter]
-    public OfficeVisualThemeKind Style { get; set; }
+    public OfficeHtmlStyle Style { get; set; }
     /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
     [Parameter]
     public OfficeHtmlShell Shell { get; set; }

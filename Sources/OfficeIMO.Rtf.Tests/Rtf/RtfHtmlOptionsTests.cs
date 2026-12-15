@@ -47,7 +47,7 @@ public class RtfHtmlOptionsTests {
     public void RtfToHtmlOptions_Clone_Copies_Configuration() {
         var options = new RtfHtmlExportOptions {
             ExportProfile = RtfHtmlExportProfile.PrintReview,
-            Style = OfficeVisualThemeKind.Report,
+            Style = OfficeHtmlStyle.Report,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline, Shell = OfficeHtmlShell.Document, Title = "Clinical note", NewLine = "\n" },
             IncludeMetadata = false,
             UrlPolicy = HtmlUrlPolicy.CreateHyperlinkProfile(),
@@ -80,7 +80,7 @@ public class RtfHtmlOptionsTests {
         RtfDocument document = RtfDocument.Create();
         document.AddParagraph("Premium RTF review");
 
-        RtfHtmlExportOptions options = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.GitHubLike };
+        RtfHtmlExportOptions options = new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeHtmlStyle.GitHubLike };
         string html = document.ToHtml(options);
 
         Assert.Contains("class=\"officeimo-html officeimo-rtf-html\"", html, StringComparison.Ordinal);
@@ -95,7 +95,7 @@ public class RtfHtmlOptionsTests {
         const string sourceHtml = "<h1>Review</h1><ul><li>Ready</li><li>Verified</li></ul><table><thead><tr><th>State</th><th>Count</th></tr></thead><tbody><tr><td>Open</td><td>2</td></tr></tbody></table>";
         HtmlToRtfResult import = HtmlConversionDocument.Parse(sourceHtml).ConvertToRtfWithEvidence(new HtmlRtfExportOptions());
 
-        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeVisualThemeKind.Report });
+        RtfToHtmlResult export = import.Value.ConvertToHtmlWithEvidence(new RtfHtmlExportOptions { ExportProfile = RtfHtmlExportProfile.PrintReview, Style = OfficeHtmlStyle.Report });
         string html = export.RequireValue();
 
         Assert.Contains("<h1", html, StringComparison.Ordinal);

@@ -41,7 +41,7 @@ public partial class HtmlOfficeAdapters {
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables,
-            Style = OfficeVisualThemeKind.Report,
+            Style = OfficeHtmlStyle.Report,
             DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.Inline },
             HeaderMode = ExcelHtmlHeaderMode.FirstRow
         });
@@ -232,7 +232,7 @@ public partial class HtmlOfficeAdapters {
 
         string html = workbook.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables,
-            Style = OfficeVisualThemeKind.Report
+            Style = OfficeHtmlStyle.Report
         });
 
         var exportedHtml = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html);
@@ -274,7 +274,7 @@ public partial class HtmlOfficeAdapters {
 
         string roundTripHtml = imported.ToHtml(new ExcelHtmlExportOptions {
             ExportProfile = ExcelHtmlExportProfile.SemanticTables,
-            Style = OfficeVisualThemeKind.Report
+            Style = OfficeHtmlStyle.Report
         });
 
         Assert.Contains("data-officeimo-profile=\"ExcelSemanticTables\"", roundTripHtml, StringComparison.Ordinal);
@@ -1669,7 +1669,7 @@ public partial class HtmlOfficeAdapters {
             slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(60));
         }
 
-        string html = presentation.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeVisualThemeKind.Report });
+        string html = presentation.ToHtml(new PowerPointHtmlExportOptions { ExportProfile = PowerPointHtmlExportProfile.VisualReview, Style = OfficeHtmlStyle.Report });
 
         Assert.Matches(
             @"(?s)\.officeimo-shape-picture img,.*?display:\s*block;.*?width:\s*100%;.*?height:\s*100%;.*?\.officeimo-shape-picture img\s*\{\s*object-fit:\s*fill;",
@@ -1946,7 +1946,7 @@ public partial class HtmlOfficeAdapters {
             "<main class=\"officeimo-document\"><p>Styled</p></main>",
             new OfficeHtmlDocumentOptions {
                 Title = "Theme"
-            }, OfficeVisualThemeKind.TechnicalDocument);
+            }, OfficeHtmlStyle.TechnicalDocument);
 
         Assert.Contains("<title>Theme</title>", html, StringComparison.Ordinal);
         Assert.Contains("--officeimo-accent:#047857", html, StringComparison.Ordinal);
@@ -1957,8 +1957,8 @@ public partial class HtmlOfficeAdapters {
         Assert.Contains("body.officeimo-html input", html, StringComparison.Ordinal);
         Assert.Contains("Styled", html, StringComparison.Ordinal);
 
-        string githubCss = OfficeHtmlDocumentShell.GetThemeCss(OfficeVisualThemeKind.GitHubLike);
+        string githubCss = OfficeHtmlDocumentShell.GetThemeCss(OfficeHtmlStyle.GitHubLike);
         Assert.Contains("--officeimo-accent:#0969DA", githubCss, StringComparison.Ordinal);
-        Assert.Throws<ArgumentOutOfRangeException>(() => OfficeHtmlDocumentShell.GetThemeCss((OfficeVisualThemeKind)999));
+        Assert.Throws<ArgumentOutOfRangeException>(() => OfficeHtmlDocumentShell.GetThemeCss((OfficeHtmlStyle)999));
     }
 }

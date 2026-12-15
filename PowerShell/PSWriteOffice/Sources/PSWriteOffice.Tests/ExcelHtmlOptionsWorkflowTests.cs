@@ -21,7 +21,7 @@ public sealed class ExcelHtmlOptionsWorkflowTests {
         Assert.False(shell.HadErrors, string.Join(Environment.NewLine, shell.Streams.Error));
         Assert.Equal(ExcelHtmlExportProfile.VisualReview, options.ExportProfile);
         Assert.Same(theme, options.Theme);
-        Assert.Equal(OfficeVisualThemeKind.Report, options.Style);
+        Assert.Equal(OfficeHtmlStyle.Report, options.Style);
         Assert.Equal("Operations", options.DocumentOutput.Title);
         Assert.Equal(OfficeHtmlStyleDelivery.Link, options.DocumentOutput.DefaultStyles);
         Assert.Equal("site.css", options.DocumentOutput.StylesheetHref);

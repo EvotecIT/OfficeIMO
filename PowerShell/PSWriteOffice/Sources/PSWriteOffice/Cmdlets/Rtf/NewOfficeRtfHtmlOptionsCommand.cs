@@ -18,7 +18,7 @@ namespace PSWriteOffice.Cmdlets.Rtf;
 public sealed class NewOfficeRtfHtmlOptionsCommand : OfficeCmdlet {
     /// <summary>Layout style of the built-in stylesheet; WordLike is the default.</summary>
     [Parameter]
-    public OfficeVisualThemeKind Style { get; set; }
+    public OfficeHtmlStyle Style { get; set; }
 
     /// <summary>Colors and fonts that replace those of -Style: a built-in theme name, an OfficeTheme, or a Word, Excel or PowerPoint document or template to take them from.</summary>
     [Parameter, OfficeThemeTransformation]

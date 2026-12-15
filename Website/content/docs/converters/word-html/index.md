@@ -69,7 +69,7 @@ using WordDocument document = WordDocument.Load("report.docx");
 
 document.SaveAsHtml("report.html", new WordHtmlExportOptions {
     DocumentOutput = { Title = "Quarterly report" },
-    Style = OfficeVisualThemeKind.Report,
+    Style = OfficeHtmlStyle.Report,
     ImageExportMode = OfficeImageExportMode.Files
 });
 ```

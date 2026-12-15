@@ -1373,17 +1373,17 @@ public sealed class HtmlPdfTests {
 
     [Fact]
     public void PdfHtml_NamedProfiles_ApplyCoherentReviewDefaults() {
-        PdfHtmlExportOptions semantic = new PdfHtmlExportOptions { Style = OfficeVisualThemeKind.TechnicalDocument };
-        PdfHtmlExportOptions positioned = PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeVisualThemeKind.Report);
+        PdfHtmlExportOptions semantic = new PdfHtmlExportOptions { Style = OfficeHtmlStyle.TechnicalDocument };
+        PdfHtmlExportOptions positioned = PdfHtmlExportOptions.CreatePositionedReviewProfile(OfficeHtmlStyle.Report);
 
         Assert.Equal(PdfHtmlProfile.Semantic, semantic.Profile);
-        Assert.Equal(OfficeVisualThemeKind.TechnicalDocument, semantic.Style);
+        Assert.Equal(OfficeHtmlStyle.TechnicalDocument, semantic.Style);
         Assert.Equal(OfficeHtmlStyleDelivery.Inline, semantic.DocumentOutput.DefaultStyles);
         Assert.False(semantic.IncludeLinkAnnotations);
         Assert.False(semantic.IncludeFormWidgets);
 
         Assert.Equal(PdfHtmlProfile.PositionedReview, positioned.Profile);
-        Assert.Equal(OfficeVisualThemeKind.Report, positioned.Style);
+        Assert.Equal(OfficeHtmlStyle.Report, positioned.Style);
         Assert.Equal(OfficeHtmlStyleDelivery.Inline, positioned.DocumentOutput.DefaultStyles);
         Assert.True(positioned.IncludeLinkAnnotations);
         Assert.True(positioned.IncludeFormWidgets);
@@ -1395,7 +1395,7 @@ public sealed class HtmlPdfTests {
         var layoutOptions = new PdfCore.PdfTextLayoutOptions {
             ForceSingleColumn = true
         };
-        PdfHtmlExportOptions options = new PdfHtmlExportOptions { Style = OfficeVisualThemeKind.TechnicalDocument };
+        PdfHtmlExportOptions options = new PdfHtmlExportOptions { Style = OfficeHtmlStyle.TechnicalDocument };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf, layoutOptions).ToHtml(options);
 
@@ -1564,7 +1564,7 @@ public sealed class HtmlPdfTests {
         Assert.Equal(result.Report.Warnings.Count, result.Summary.WarningCount);
         Assert.True(result.Summary.EmitsDocumentShell);
         Assert.True(result.Summary.UsesSharedDocumentStyles);
-        Assert.Equal(OfficeVisualThemeKind.Report, result.Summary.Style);
+        Assert.Equal(OfficeHtmlStyle.Report, result.Summary.Style);
         Assert.Equal(OfficeImageExportMode.Auto, result.Summary.ImageExportMode);
         Assert.Contains("positioned", result.Summary.FidelityContract, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("not a full PDF renderer", result.Summary.UnsupportedScope, StringComparison.Ordinal);
@@ -1753,7 +1753,7 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtml_RejectsInvalidStyle() {
         byte[] pdf = CreateLogicalSamplePdf();
         var options = new PdfHtmlExportOptions {
-            Style = (OfficeVisualThemeKind)999
+            Style = (OfficeHtmlStyle)999
         };
 
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options));

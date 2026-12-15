@@ -911,7 +911,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Premium review");
 
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             string html = doc.ToHtml(options);
 
             Assert.Contains("class=\"officeimo-html officeimo-word-html\"", html, StringComparison.OrdinalIgnoreCase);
@@ -1655,7 +1655,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_SectionMetadata_ShellLetsSectionsShrinkInPrintAndOnNarrowScreens() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Only section");
-            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeVisualThemeKind.Report);
+            WordHtmlExportOptions options = WordHtmlExportOptions.CreatePrintReviewProfile(OfficeHtmlStyle.Report);
             options.IncludeSectionMetadata = true;
 
             var page = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(doc.ToHtml(options));

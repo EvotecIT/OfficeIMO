@@ -409,7 +409,7 @@ OfficeIMO.Markdown.MarkdownDoc.Load("README.md").SaveAsPdf("README.pdf");
         }
     }
 
-    private static byte[] CreateMarkdownThemeGallery(OfficeVisualThemeKind themeKind) {
+    private static byte[] CreateMarkdownThemeGallery(OfficeHtmlStyle themeKind) {
         string markdown = CreateMarkdownThemeGallerySource(themeKind);
         var options = new MarkdownPdfExportOptions {
             Style = MarkdownPdfStyle.Create(themeKind)
@@ -423,7 +423,7 @@ OfficeIMO.Markdown.MarkdownDoc.Load("README.md").SaveAsPdf("README.pdf");
         return pdf;
     }
 
-    private static string CreateMarkdownThemeGallerySource(OfficeVisualThemeKind themeKind) {
+    private static string CreateMarkdownThemeGallerySource(OfficeHtmlStyle themeKind) {
         string themeName = themeKind.ToString();
         return """
 # Markdown Theme Gallery
