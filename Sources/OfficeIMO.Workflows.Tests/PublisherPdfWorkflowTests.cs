@@ -62,7 +62,7 @@ public sealed class PublisherPdfWorkflowTests {
             PdfReadDocument pdf = PdfReadDocument.Open(File.ReadAllBytes(output));
             Assert.Equal(source.Pages.Count, pdf.Pages.Count);
             var size = pdf.Pages[0].GetPageSize();
-            Assert.Equal(source.Pages[0].Width, size.Width, 3); Assert.Equal(source.Pages[0].Height, size.Height, 3);
+            Assert.Equal(source.Pages[0].Width.ToPoints(), size.Width, 3); Assert.Equal(source.Pages[0].Height.ToPoints(), size.Height, 3);
             Assert.Contains("This is some text", pdf.ExtractText());
             OfficeWorkflowConversionEvidence evidence = Assert.IsType<OfficeWorkflowConversionEvidence>(result.ConversionEvidence);
             Assert.Equal("PUB", evidence.Facts["sourceFormat"]); Assert.Equal("2", evidence.Facts["sourcePages"]);
