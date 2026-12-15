@@ -16,8 +16,8 @@ byte[] eml = Encoding.ASCII.GetBytes(
     "Content-Transfer-Encoding: quoted-printable\r\n\r\n" +
     "Caf=E9\r\n");
 
-EmailReadResult result = new EmailDocumentReader().ReadDocument(eml);
-if (!string.Equals(result.Document.Body.Text?.Trim(), "Café", StringComparison.Ordinal)) {
+using EmailDocument loaded = EmailDocument.Load(eml);
+if (!string.Equals(loaded.Body.Text?.Trim(), "Café", StringComparison.Ordinal)) {
     throw new InvalidOperationException("The packed OfficeIMO.Email dependency graph could not decode Windows-1252 text.");
 }
 
@@ -31,7 +31,7 @@ Buffer.BlockCopy(storePrefix, 0, emlx, 0, storePrefix.Length);
 Buffer.BlockCopy(storeMessage, 0, emlx, storePrefix.Length, storeMessage.Length);
 
 using (var stream = new MemoryStream(emlx, writable: false)) {
-    EmailStoreReadResult storeResult = new EmailStoreReader().Read(stream, "package-smoke.emlx");
+    EmailStoreReadResult storeResult = new EmailStoreReader(new EmailStoreReaderOptions { SourceName = "package-smoke.emlx" }).Read(stream);
     EmailDocument storeDocument = storeResult.Store.Folders.Single().Items.Single().Document;
     if (!string.Equals(storeDocument.Subject, "Packed EMLX", StringComparison.Ordinal) ||
         !string.Equals(storeDocument.Body.Text?.Trim(), "Store body", StringComparison.Ordinal)) {
@@ -61,7 +61,7 @@ try {
 
 byte[] oab = CreateAddressBook();
 using (var stream = new MemoryStream(oab, writable: false))
-using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "package-smoke.oab")) {
+using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, new OfflineAddressBookReaderOptions { SourceName = "package-smoke.oab" })) {
     OfflineAddressBookEntry entry = session.EnumerateEntries().Single();
     if (!string.Equals(entry.SmtpAddress, "package@example.test", StringComparison.Ordinal) ||
         !session.Validate().IsValid) {

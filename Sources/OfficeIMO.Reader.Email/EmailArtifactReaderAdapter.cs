@@ -5,15 +5,16 @@ namespace OfficeIMO.Reader.Email;
 internal static partial class EmailArtifactReaderAdapter {
     internal static ReaderEmailOptions Clone(ReaderEmailOptions? source) {
         EmailConcealedTextPolicy concealedPolicy = source?.ConcealedTextPolicy ?? EmailConcealedTextPolicy.Preserve;
-        EmailLoadOptions message = CloneMessage(source?.MessageOptions ?? EmailLoadOptions.Default,
+        EmailLoadOptions message = CloneMessage(source?.MessageOptions ?? EmailLoadOptions.Defaults,
             source?.IncludeAttachmentContent ?? true);
-        EmailMailboxLoadOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxLoadOptions.Default;
-        EmailMailboxLoadOptions mailbox = new EmailMailboxLoadOptions(
-            mailboxSource.MaxMailboxBytes,
-            CloneMessage(mailboxSource.MessageOptions, source?.IncludeAttachmentContent ?? true),
-            mailboxSource.Variant,
-            mailboxSource.MaxMessageCount);
-        ContentLineLoadOptions lines = CloneContentLines(source?.ContentLineOptions ?? ContentLineLoadOptions.Default);
+        EmailMailboxLoadOptions mailboxSource = source?.MailboxOptions ?? EmailMailboxLoadOptions.Defaults;
+        EmailMailboxLoadOptions mailbox = new EmailMailboxLoadOptions {
+            MaxInputBytes = mailboxSource.MaxInputBytes,
+            MessageOptions = CloneMessage(mailboxSource.MessageOptions, source?.IncludeAttachmentContent ?? true),
+            Variant = mailboxSource.Variant,
+            MaxMessageCount = mailboxSource.MaxMessageCount
+        };
+        ContentLineLoadOptions lines = CloneContentLines(source?.ContentLineOptions ?? ContentLineLoadOptions.Defaults);
         return new ReaderEmailOptions {
             ConcealedTextPolicy = concealedPolicy,
             MessageOptions = message,
@@ -111,7 +112,7 @@ internal static partial class EmailArtifactReaderAdapter {
     }
 
     private static EmailLoadOptions EffectiveMessageOptions(ReaderEmailOptions options, ReaderOptions readerOptions) =>
-        EffectiveMessageOptions(options.MessageOptions ?? EmailLoadOptions.Default, options.IncludeAttachmentContent, readerOptions);
+        EffectiveMessageOptions(options.MessageOptions ?? EmailLoadOptions.Defaults, options.IncludeAttachmentContent, readerOptions);
 
     private static EmailLoadOptions EffectiveMessageOptions(EmailLoadOptions source, bool includeAttachmentContent, ReaderOptions readerOptions) {
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
@@ -119,28 +120,49 @@ internal static partial class EmailArtifactReaderAdapter {
     }
 
     private static EmailMailboxLoadOptions EffectiveMailboxOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
-        EmailMailboxLoadOptions source = options.MailboxOptions ?? EmailMailboxLoadOptions.Default;
-        long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxMailboxBytes, readerOptions.MaxInputBytes.Value) : source.MaxMailboxBytes;
-        return new EmailMailboxLoadOptions(max,
-            EffectiveMessageOptions(source.MessageOptions, options.IncludeAttachmentContent, readerOptions), source.Variant, source.MaxMessageCount);
+        EmailMailboxLoadOptions source = options.MailboxOptions ?? EmailMailboxLoadOptions.Defaults;
+        long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
+        return new EmailMailboxLoadOptions {
+            MaxInputBytes = max,
+            MessageOptions = EffectiveMessageOptions(source.MessageOptions, options.IncludeAttachmentContent, readerOptions),
+            Variant = source.Variant,
+            MaxMessageCount = source.MaxMessageCount
+        };
     }
 
     private static ContentLineLoadOptions EffectiveContentLineOptions(ReaderEmailOptions options, ReaderOptions readerOptions) {
-        ContentLineLoadOptions source = options.ContentLineOptions ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions source = options.ContentLineOptions ?? ContentLineLoadOptions.Defaults;
         long max = readerOptions.MaxInputBytes.HasValue ? Math.Min(source.MaxInputBytes, readerOptions.MaxInputBytes.Value) : source.MaxInputBytes;
-        return new ContentLineLoadOptions(max, source.MaxUnfoldedLineBytes, source.MaxComponents, source.MaxProperties, source.MaxNestingDepth, source.Encoding);
+        return new ContentLineLoadOptions { MaxInputBytes = max, MaxUnfoldedLineBytes = source.MaxUnfoldedLineBytes, MaxComponents = source.MaxComponents, MaxProperties = source.MaxProperties, MaxNestingDepth = source.MaxNestingDepth, Encoding = source.Encoding };
     }
 
-    private static EmailLoadOptions CloneMessage(EmailLoadOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailLoadOptions(
-        maxInputBytes ?? source.MaxInputBytes, source.MaxHeaderBytes, source.MaxHeaderCount, source.MaxPartCount,
-        source.MaxMimeDepth, source.MaxAttachmentBytes, source.MaxTotalAttachmentBytes, source.MaxNestedMessageDepth,
-        includeAttachmentContent, source.PreserveRawSource, source.MaxCompoundDirectoryEntries, source.MaxMapiPropertyCount,
-        source.MaxDecodedPropertyBytes, source.MaxTnefAttributeCount, source.MaxAttachmentCount,
-        source.IncludeEmbeddedMessages);
+    private static EmailLoadOptions CloneMessage(EmailLoadOptions source, bool includeAttachmentContent, long? maxInputBytes = null) => new EmailLoadOptions {
+        MaxInputBytes = maxInputBytes ?? source.MaxInputBytes,
+        MaxHeaderBytes = source.MaxHeaderBytes,
+        MaxHeaderCount = source.MaxHeaderCount,
+        MaxPartCount = source.MaxPartCount,
+        MaxMimeDepth = source.MaxMimeDepth,
+        MaxAttachmentBytes = source.MaxAttachmentBytes,
+        MaxTotalAttachmentBytes = source.MaxTotalAttachmentBytes,
+        MaxNestedMessageDepth = source.MaxNestedMessageDepth,
+        IncludeAttachmentContent = includeAttachmentContent,
+        PreserveRawSource = source.PreserveRawSource,
+        MaxCompoundDirectoryEntries = source.MaxCompoundDirectoryEntries,
+        MaxMapiPropertyCount = source.MaxMapiPropertyCount,
+        MaxDecodedPropertyBytes = source.MaxDecodedPropertyBytes,
+        MaxTnefAttributeCount = source.MaxTnefAttributeCount,
+        MaxAttachmentCount = source.MaxAttachmentCount,
+        IncludeEmbeddedMessages = source.IncludeEmbeddedMessages
+    };
 
-    private static ContentLineLoadOptions CloneContentLines(ContentLineLoadOptions source) => new ContentLineLoadOptions(
-        source.MaxInputBytes, source.MaxUnfoldedLineBytes, source.MaxComponents, source.MaxProperties,
-        source.MaxNestingDepth, source.Encoding);
+    private static ContentLineLoadOptions CloneContentLines(ContentLineLoadOptions source) => new ContentLineLoadOptions {
+        MaxInputBytes = source.MaxInputBytes,
+        MaxUnfoldedLineBytes = source.MaxUnfoldedLineBytes,
+        MaxComponents = source.MaxComponents,
+        MaxProperties = source.MaxProperties,
+        MaxNestingDepth = source.MaxNestingDepth,
+        Encoding = source.Encoding
+    };
 
     private static bool IsMailbox(string extension) => extension is ".mbox" or ".mbx";
     private static bool IsCalendar(string extension) => extension is ".ics" or ".ical" or ".ifb" or ".vcs";

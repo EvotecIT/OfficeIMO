@@ -55,7 +55,7 @@ internal sealed record MailboxArguments(MailboxOperation Operation, string? Sour
         }
 
         return new MailboxArguments(operation, Path.GetFullPath(args[1]), Path.GetFullPath(args[2]),
-            new EmailStoreMailboxMigrationOptions(lossPolicy, maxItems, resume, checkpointInterval));
+            new EmailStoreMailboxMigrationOptions { LossPolicy = lossPolicy, MaxItems = maxItems, Resume = resume, CheckpointInterval = checkpointInterval });
     }
 
     private static string ReadValue(string[] args, ref int index) {

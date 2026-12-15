@@ -594,7 +594,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_ParentOnlyPolicySurvivesContentSafetyOptionIntersection() {
         byte[] input = BuildMhtmlWithProtectedNestedMessage();
         var report = MhtmlDocument.InspectContentSafety(input,
-            mimeOptions: new EmailLoadOptions(maxNestedMessageDepth: 0, includeEmbeddedMessages: false));
+            mimeOptions: new EmailLoadOptions { MaxNestedMessageDepth = 0, IncludeEmbeddedMessages = false });
         Assert.Contains(report.Findings, finding => finding.TextPreview.Contains("Nested payload preservation", StringComparison.Ordinal));
     }
 
@@ -602,7 +602,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_CleanupPreservesProtectedNestedMessagePayload() {
         byte[] input = BuildMhtmlWithProtectedNestedMessage();
         EmailAttachment originalNested = Assert.Single(
-            new EmailDocumentReader().ReadDocument(input).Document.Attachments,
+            EmailDocument.Load(input).Attachments,
             attachment => attachment.EmbeddedDocument != null);
         byte[] originalPayload = Assert.IsType<byte[]>(originalNested.Content);
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings,
@@ -613,7 +613,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
             new OfficeContentCleanupSelection(new[] { finding.Id }));
 
         EmailAttachment reopenedNested = Assert.Single(
-            new EmailDocumentReader().ReadDocument(cleaned.Output).Document.Attachments,
+            EmailDocument.Load(cleaned.Output).Attachments,
             attachment => attachment.EmbeddedDocument != null);
         Assert.Equal(originalPayload, Assert.IsType<byte[]>(reopenedNested.Content));
         Assert.Contains("DKIM-Signature:", Encoding.ASCII.GetString(reopenedNested.Content!),
@@ -624,7 +624,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     public void Mhtml_CleanupPreservesUnsupportedTransferEncodedUnrelatedAttachment() {
         byte[] input = BuildMhtmlWithUnsupportedUnrelatedAttachment();
         EmailAttachment originalAttachment = Assert.Single(
-            new EmailDocumentReader().ReadDocument(input).Document.Attachments,
+            EmailDocument.Load(input).Attachments,
             attachment => attachment.FileName == "payload.bin");
         byte[] originalPayload = Assert.IsType<byte[]>(originalAttachment.Content);
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings,
@@ -637,7 +637,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         string serialized = Encoding.ASCII.GetString(cleaned.Output);
         Assert.Contains("Content-Transfer-Encoding: x-uuencode", serialized, StringComparison.OrdinalIgnoreCase);
         EmailAttachment reopenedAttachment = Assert.Single(
-            new EmailDocumentReader().ReadDocument(cleaned.Output).Document.Attachments,
+            EmailDocument.Load(cleaned.Output).Attachments,
             attachment => attachment.FileName == "payload.bin");
         Assert.Equal(originalPayload, Assert.IsType<byte[]>(reopenedAttachment.Content));
     }
@@ -776,7 +776,7 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
         OfficeContentCleanupResult cleaned = MhtmlDocument.RemoveSelectedContent(
             input,
             new OfficeContentCleanupSelection(new[] { finding.Id }));
-        EmailDocument reopened = new EmailDocumentReader().ReadDocument(cleaned.Output).Document;
+        EmailDocument reopened = EmailDocument.Load(cleaned.Output);
 
         Assert.Equal("archive-123@example.test", reopened.MessageId);
         Assert.Equal("sender@example.test", reopened.From?.Address);

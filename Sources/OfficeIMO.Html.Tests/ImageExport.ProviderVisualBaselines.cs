@@ -166,7 +166,7 @@ public sealed class ImageExportProviderVisualBaselineTests {
             From = new EmailAddress("studio@example.com", "Studio"),
             Date = new DateTimeOffset(2026, 8, 9, 9, 30, 0, TimeSpan.Zero)
         };
-        email.Recipients.Add(new EmailRecipient(
+        email.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader")));
         email.Body.Html = "<div style='font-family:Carlito,sans-serif'><h2 style='color:#1d4ed8'>Approved</h2><p>The image export review is ready for delivery.</p></div>";

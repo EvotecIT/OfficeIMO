@@ -8,10 +8,9 @@ namespace PSWriteOffice.Cmdlets.Email;
 
 /// <summary>Creates bounded email-store reader settings without requiring .NET constructor syntax.</summary>
 /// <example>
-///   <summary>Read an EMLX message without retaining attachment payloads.</summary>
+///   <summary>Create store reader settings that skip attachment payloads.</summary>
 ///   <prefix>PS&gt; </prefix>
-///   <code>$options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100
-/// Open-OfficeEmail -Path .\Message.emlx -StoreOptions $options -AsResult</code>
+///   <code>$options = New-OfficeEmailStoreReaderOptions -NoAttachmentContent -MaxAttachmentsPerItem 100</code>
 /// </example>
 [Cmdlet(VerbsCommon.New, "OfficeEmailStoreReaderOptions", DefaultParameterSetName = "Options")]
 [OutputType(typeof(EmailStoreReaderOptions))]
@@ -72,31 +71,32 @@ public sealed class NewOfficeEmailStoreReaderOptionsCommand : PSCmdlet {
     /// <inheritdoc />
     protected override void ProcessRecord() {
         Encoding encoding = PasswordEncoding ?? Encoding.ASCII;
-        WriteObject(new EmailStoreReaderOptions(
-            MaxInputBytes,
-            MaxNodeCount,
-            MaxBTreeDepth,
-            MaxCachedBTreePages,
-            MaxFolderCount,
-            MaxItemCount,
-            MaxPropertiesPerItem,
-            MaxDecodedPropertyBytesPerItem,
-            MaxAttachmentsPerItem,
-            MaxAttachmentBytes,
-            MaxTotalAttachmentBytes,
-            !NoAttachmentContent.IsPresent,
-            Password.ToPlainText(),
-            encoding,
-            IncludeAssociatedItems.IsPresent,
-            IncludeOrphanedItems.IsPresent,
-            MaxNestedMessageDepth,
-            MaxArchiveEntries,
-            MaxArchiveEntryBytes,
-            MaxArchiveDecodedBytes,
-            MaxXmlCharactersPerItem,
-            MaxMessageBytes,
-            MaxDirectoryDepth,
-            MaxDirectoryFileCount,
-            MaxDecodedTableBytes));
+        WriteObject(new EmailStoreReaderOptions {
+            MaxInputBytes = MaxInputBytes,
+            MaxNodeCount = MaxNodeCount,
+            MaxBTreeDepth = MaxBTreeDepth,
+            MaxCachedBTreePages = MaxCachedBTreePages,
+            MaxFolderCount = MaxFolderCount,
+            MaxItemCount = MaxItemCount,
+            MaxPropertiesPerItem = MaxPropertiesPerItem,
+            MaxDecodedPropertyBytesPerItem = MaxDecodedPropertyBytesPerItem,
+            MaxAttachmentsPerItem = MaxAttachmentsPerItem,
+            MaxAttachmentBytes = MaxAttachmentBytes,
+            MaxTotalAttachmentBytes = MaxTotalAttachmentBytes,
+            RetainAttachmentContent = !NoAttachmentContent.IsPresent,
+            PstPassword = Password.ToPlainText(),
+            PstPasswordEncoding = encoding,
+            IncludeAssociatedItems = IncludeAssociatedItems.IsPresent,
+            IncludeOrphanedItems = IncludeOrphanedItems.IsPresent,
+            MaxNestedMessageDepth = MaxNestedMessageDepth,
+            MaxArchiveEntries = MaxArchiveEntries,
+            MaxArchiveEntryBytes = MaxArchiveEntryBytes,
+            MaxArchiveDecodedBytes = MaxArchiveDecodedBytes,
+            MaxXmlCharactersPerItem = MaxXmlCharactersPerItem,
+            MaxMessageBytes = MaxMessageBytes,
+            MaxDirectoryDepth = MaxDirectoryDepth,
+            MaxDirectoryFileCount = MaxDirectoryFileCount,
+            MaxDecodedTableBytes = MaxDecodedTableBytes
+        });
     }
 }

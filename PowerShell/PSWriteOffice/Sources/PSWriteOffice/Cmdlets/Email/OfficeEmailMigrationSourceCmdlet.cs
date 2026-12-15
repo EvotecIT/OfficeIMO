@@ -63,7 +63,7 @@ public abstract class OfficeEmailMigrationSourceCmdlet : OfficeCmdlet, IDisposab
         }
 
         string destination = ResolveOutputDirectory(OutputDirectory);
-        var options = new EmailStoreMailboxMigrationOptions(LossPolicy, MaxItems, Resume.IsPresent, CheckpointInterval);
+        var options = new EmailStoreMailboxMigrationOptions { LossPolicy = LossPolicy, MaxItems = MaxItems, Resume = Resume.IsPresent, CheckpointInterval = CheckpointInterval };
         ProcessSource(sources[0], destination, options, _stop.Token);
     }
 

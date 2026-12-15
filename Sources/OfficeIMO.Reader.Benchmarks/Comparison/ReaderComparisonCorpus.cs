@@ -303,16 +303,16 @@ internal static class ReaderComparisonCorpus {
             Date = new DateTimeOffset(2026, 7, 15, 12, 0, 0, TimeSpan.Zero)
         };
         message.Body.Text = "MSG body retention marker";
-        message.Recipients.Add(new EmailRecipient(
+        message.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.com", "Reader Recipient")));
-        message.Attachments.Add(new EmailAttachment {
+        message.AddAttachment(new EmailAttachment {
             FileName = "evidence.txt",
             ContentType = "text/plain",
             Content = Encoding.UTF8.GetBytes("MSG attachment retention marker"),
             Length = "MSG attachment retention marker".Length
         });
-        byte[] bytes = new EmailDocumentWriter().ToBytes(message, EmailFileFormat.OutlookMsg);
+        byte[] bytes = message.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
 
         return Case("msg", "evidence-message.msg", bytes,
             Probe("subject", ReaderComparisonProbeKind.ContainsText, "MSG evidence subject"),

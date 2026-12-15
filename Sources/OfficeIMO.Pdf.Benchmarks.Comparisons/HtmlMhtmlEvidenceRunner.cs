@@ -35,7 +35,7 @@ internal static class HtmlMhtmlEvidenceRunner {
         bool worktreeDirty = !sourceState.IsClean;
         var ownerVersions = new Dictionary<string, string?> {
             ["Core"] = InformationalVersion(typeof(OfficeFontFaceCollection).Assembly),
-            ["Email"] = InformationalVersion(typeof(OfficeIMO.Email.EmailDocumentReader).Assembly),
+            ["Email"] = InformationalVersion(typeof(OfficeIMO.Email.EmailDocument).Assembly),
             ["HTML Core"] = InformationalVersion(typeof(OfficeIMO.Html.Dom.HtmlDocument).Assembly),
             ["HTML AngleSharp"] = InformationalVersion(typeof(OfficeIMO.Html.Providers.AngleSharpHtmlParser).Assembly),
             ["HTML"] = InformationalVersion(typeof(HtmlRenderEngine).Assembly),

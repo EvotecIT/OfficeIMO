@@ -18,7 +18,7 @@ public sealed class EmailEvidenceWorkflowTests {
         using var session = EmailStoreSession.Open(scope.Root);
         var exceeded = Assert.Throws<ArgumentException>(() => EmailEvidenceWorkflow.CreateConversation(session, session.EnumerateItems().First().Key,
             new EmailEvidenceOptions { IncludePdf = false, MaxBodySourceCharacters = 4,
-                ReaderOptions = new EmailLoadOptions(maxDecodedPropertyBytes: 10) }));
+                ReaderOptions = new EmailLoadOptions { MaxDecodedPropertyBytes = 10 } }));
         Assert.Contains("MaxSourceChars", exceeded.Message);
     }
 
@@ -28,7 +28,7 @@ public sealed class EmailEvidenceWorkflowTests {
         string path = Path.Combine(scope.Root, "source.pst");
         var message = Message("parent@example.test", 1);
         var embedded = Message("embedded@example.test", 2);
-        message.Attachments.Add(new EmailAttachment { FileName = "forwarded.msg", EmbeddedDocument = embedded });
+        message.AddAttachment(new EmailAttachment { FileName = "forwarded.msg", EmbeddedDocument = embedded });
         using (var writer = EmailStorePstWriter.Create(path)) {
             var folder = writer.AddFolder("Inbox");
             writer.AddItem(folder, message);
@@ -36,7 +36,7 @@ public sealed class EmailEvidenceWorkflowTests {
         }
         using var session = EmailStoreSession.Open(path);
         var reference = Assert.Single(session.EnumerateItems());
-        var metadata = session.ReadItem(reference, new EmailStoreItemReadOptions(EmailStoreItemReadParts.AttachmentMetadata));
+        var metadata = session.ReadItem(reference, new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata });
         Assert.Null(Assert.Single(metadata.Document.Attachments).EmbeddedDocument);
         var result = EmailEvidenceWorkflow.CreateConversation(session, reference.Key, new EmailEvidenceOptions { IncludePdf = false });
         Assert.True(Assert.Single(result.Manifest.Messages[0].Attachments).EmbeddedMessage);
@@ -49,7 +49,7 @@ public sealed class EmailEvidenceWorkflowTests {
         var message = new EmailDocument { Subject = "Evidence <script>bad()</script>", From = new EmailAddress("sender@example.test") };
         message.Body.Html = "<p>Readable evidence text</p><script>bad()</script><img src='https://outside.example.test/tracker.png'>";
         byte[] attachment = Encoding.UTF8.GetBytes("attachment bytes");
-        message.Attachments.Add(new EmailAttachment { FileName = "../notes.txt", Content = attachment, ContentType = "text/plain" });
+        message.AddAttachment(new EmailAttachment { FileName = "../notes.txt", Content = attachment, ContentType = "text/plain" });
         string path = scope.Write("source.eml", message);
         byte[] original = File.ReadAllBytes(path);
         var result = EmailEvidenceWorkflow.Create(path);

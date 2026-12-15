@@ -24,9 +24,10 @@ public sealed class NewOfficeEmailMailboxLoadOptionsCommand : PSCmdlet {
     [Parameter] [ValidateRange(1, long.MaxValue)] public long MaxMailboxBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailMailboxLoadOptions(
-        MaxMailboxBytes,
-        MessageOptions,
-        Variant,
-        MaxMessageCount));
+    protected override void ProcessRecord() => WriteObject(new EmailMailboxLoadOptions {
+        MaxInputBytes = MaxMailboxBytes,
+        MessageOptions = MessageOptions ?? new EmailLoadOptions(),
+        Variant = Variant,
+        MaxMessageCount = MaxMessageCount
+    });
 }

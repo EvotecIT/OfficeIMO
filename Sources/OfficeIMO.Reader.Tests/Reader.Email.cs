@@ -55,7 +55,7 @@ public sealed class ReaderEmailTests {
         forwarded.Body.Text = "Forwarded searchable body";
         byte[] forwardedBytes = new EmailDocumentWriter().ToBytes(forwarded, EmailFileFormat.Eml);
         var parent = new EmailDocument { Subject = "Parent" };
-        parent.Attachments.Add(new EmailAttachment {
+        parent.AddAttachment(new EmailAttachment {
             FileName = "forwarded.eml",
             ContentType = "application/octet-stream",
             Content = forwardedBytes,
@@ -115,7 +115,7 @@ public sealed class ReaderEmailTests {
             MessageClass = "IPM.Appointment",
             Subject = "Planning"
         };
-        appointment.Attachments.Add(new EmailAttachment {
+        appointment.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             Content = new byte[128 * 1024],
             Length = 128 * 1024
@@ -155,13 +155,13 @@ public sealed class ReaderEmailTests {
     [Fact]
     public void MboxRead_EmitsEveryMessageAndEnvelopeMetadata() {
         var mailbox = new EmailMailbox();
-        mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
             Format = EmailFileFormat.Eml,
             Subject = "First",
             From = new EmailAddress("first@example.test"),
             Date = new DateTimeOffset(2026, 7, 10, 10, 0, 0, TimeSpan.Zero)
         }) { EnvelopeSender = "first@example.test" });
-        mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument {
+        mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument {
             Format = EmailFileFormat.Eml,
             Subject = "Second",
             From = new EmailAddress("second@example.test"),
@@ -194,7 +194,7 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void DefaultEmailSnapshotLimitRejectsOversizedSeekableStreamsBeforeReading() {
-        using var stream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
+        using var stream = new LengthOnlySeekableStream(EmailLoadOptions.Defaults.MaxInputBytes + 1);
 
         IOException exception = Assert.Throws<IOException>(() =>
             OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(stream, "oversized.eml"));
@@ -205,8 +205,8 @@ public sealed class ReaderEmailTests {
 
     [Fact]
     public void OversizedUnknownSeekableStreamsFallBackWithoutEmailProbeFailure() {
-        using var chunkStream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
-        using var documentStream = new LengthOnlySeekableStream(EmailLoadOptions.Default.MaxInputBytes + 1);
+        using var chunkStream = new LengthOnlySeekableStream(EmailLoadOptions.Defaults.MaxInputBytes + 1);
+        using var documentStream = new LengthOnlySeekableStream(EmailLoadOptions.Defaults.MaxInputBytes + 1);
 
         ReaderChunk[] chunks = OfficeIMO.Reader.Tests.ReaderTestReaders.All.Enumerate(chunkStream, "oversized.bin").ToArray();
         OfficeDocumentReadResult document = OfficeIMO.Reader.Tests.ReaderTestReaders.All.ReadDocument(documentStream, "oversized.bin");
@@ -267,7 +267,7 @@ public sealed class ReaderEmailTests {
     public void AttachmentNamesRemainLogicalWhenInvalidAsWindowsPaths() {
         Assert.Equal(ReaderInputKind.Text, OfficeIMO.Reader.Tests.ReaderTestReaders.All.DetectKind("report|draft.txt"));
         var document = new EmailDocument { Subject = "Logical attachment name" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "report|draft.txt",
             ContentType = "text/plain",
             Content = Encoding.UTF8.GetBytes("content"),
@@ -291,7 +291,7 @@ public sealed class ReaderEmailTests {
             pdf.Save(pdfPath);
             byte[] payload = File.ReadAllBytes(pdfPath);
             var document = new EmailDocument { Subject = "invoice" };
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "invoice",
                 ContentType = "application/pdf",
                 Content = payload,
@@ -313,7 +313,7 @@ public sealed class ReaderEmailTests {
     public void DeferredAttachmentContentProducesSearchableChildChunksWithoutResidentPayload() {
         var source = new CountingContentSource(Encoding.UTF8.GetBytes("deferred attachment text"));
         var document = new EmailDocument { Subject = "Deferred attachment" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "deferred.txt",
             ContentType = "text/plain",
             ContentSource = source,
@@ -345,11 +345,11 @@ public sealed class ReaderEmailTests {
             From = new EmailAddress("sender@example.test", "Sender"),
             Date = new DateTimeOffset(2026, 7, 10, 9, 30, 0, TimeSpan.Zero)
         };
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));
         document.Body.Text = "Body for retrieval";
         document.Body.Html = "<p>Body for retrieval</p>";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "notes.txt",
             ContentType = "text/plain",
             Length = Encoding.UTF8.GetByteCount("attachment text"),

@@ -131,9 +131,10 @@ internal sealed partial class OfficeImoAgentService {
             new ReaderEmailStoreOptions {
                 ConcealedTextPolicy = EmailConcealedTextPolicy.ExcludeRemovable,
                 StoreOptions = CreateEmailStoreOptions(),
-                ItemReadOptions = new EmailStoreItemReadOptions(
-                    AgentEmailParts,
-                    preferStreamingAttachmentContent: true),
+                ItemReadOptions = new EmailStoreItemReadOptions {
+                    Parts = AgentEmailParts,
+                    PreferStreamingAttachmentContent = true
+                },
                 MaxItems = 1,
                 StreamAttachmentContent = true,
                 ComputeSourceHash = false
@@ -174,11 +175,12 @@ internal sealed partial class OfficeImoAgentService {
     }
 
     internal static EmailStoreReaderOptions CreateEmailStoreOptions(long maxDecodedPropertyBytes = 128L * 1024 * 1024) =>
-        new(
-            retainAttachmentContent: false,
-            maxDecodedPropertyBytesPerItem: maxDecodedPropertyBytes,
-            maxItemCount: 1_000_000,
-            maxTotalAttachmentBytes: 64L * 1024 * 1024);
+        new() {
+            RetainAttachmentContent = false,
+            MaxDecodedPropertyBytesPerItem = maxDecodedPropertyBytes,
+            MaxItemCount = 1_000_000,
+            MaxTotalAttachmentBytes = 64L * 1024 * 1024
+        };
 
     private static string CreateEmailSummary(EmailStoreItemSummary summary) {
         var parts = new List<string>();

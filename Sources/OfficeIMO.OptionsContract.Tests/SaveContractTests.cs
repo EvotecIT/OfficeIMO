@@ -16,8 +16,6 @@ public sealed class SaveContractTests {
         "OfficeIMO.Word.WordEmbeddedDocument",
         "OfficeIMO.Word.WordImage",
         "OfficeIMO.Word.WordVbaProject",
-        // A read-only view of a message in a store; saving exports it through EmailDocument.
-        "OfficeIMO.Email.EmailMessage",
         // Settings, a run log and a stencil index, stored as JSON.
         "OfficeIMO.OfficeBatchOptions",
         "OfficeIMO.OfficeBatchReport",

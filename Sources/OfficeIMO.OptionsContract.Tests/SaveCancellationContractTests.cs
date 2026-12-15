@@ -41,7 +41,7 @@ public sealed class SaveCancellationContractTests {
         ["Csv"] = () => CsvDocument.Parse("Name,Value\nReopened,1\n"),
         ["DocBook"] = () => With(DocBookDocument.CreateArticle(), article => article.AddParagraph("Reopened")),
         ["Email"] = () => new EmailDocument { Subject = "Reopened" },
-        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
+        ["EmailMailbox"] = () => With(new EmailMailbox(), mailbox => mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument { Subject = "Reopened" }))),
         ["Ics"] = () => With(new IcsDocument(), calendar => calendar.AddCalendar().SetProperty("X-WR-CALNAME", "Reopened")),
         ["VCard"] = () => With(new VCardDocument(), cards => cards.AddCard().SetProperty("FN", "Reopened")),
         ["Epub"] = () => With(EpubPublication.Create("Title"), book => book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Reopened</p>")),

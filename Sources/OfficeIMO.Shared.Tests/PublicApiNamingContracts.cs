@@ -80,8 +80,8 @@ public sealed class PublicApiNamingContracts {
     }
 
     [Theory]
-    [InlineData(typeof(EmailDocumentWriter))]
-    [InlineData(typeof(EmailMailboxWriter))]
+    [InlineData(typeof(EmailDocument))]
+    [InlineData(typeof(EmailMailbox))]
     public void EmailWriterMemoryOutputUsesToBytesVocabulary(Type writerType) {
         string[] methodNames = writerType
             .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)

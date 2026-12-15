@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// Open-OfficeEmailMailbox -Path .\Archive.mbox -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmailMailbox", DefaultParameterSetName = "Path")]
-[OutputType(typeof(EmailMailbox), typeof(EmailMailboxReadResult))]
+[OutputType(typeof(EmailMailbox), typeof(EmailLoadReport))]
 public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
 {
     /// <summary>Path to an mbox or mbx file.</summary>
@@ -30,7 +30,7 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
     [Parameter]
     public EmailMailboxLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Return the mailbox read result with diagnostics.</summary>
+    /// <summary>Return the load report with diagnostics instead of the mailbox.</summary>
     [Parameter]
     public SwitchParameter AsResult { get; set; }
 
@@ -39,8 +39,10 @@ public sealed class OpenOfficeEmailMailboxCommand : PSCmdlet
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var result = new EmailMailboxReader(LoadOptions ?? EmailMailboxLoadOptions.Default).Read(
-            inputPath);
-        WriteObject(AsResult.IsPresent ? result : result.Mailbox);
+        EmailMailboxLoadOptions options = LoadOptions?.Clone() ?? new EmailMailboxLoadOptions();
+        EmailLoadReport? report = null;
+        options.OnReport = delivered => report = (EmailLoadReport)delivered;
+        EmailMailbox mailbox = EmailMailbox.Load(inputPath, options);
+        WriteObject(AsResult.IsPresent ? report : mailbox);
     }
 }

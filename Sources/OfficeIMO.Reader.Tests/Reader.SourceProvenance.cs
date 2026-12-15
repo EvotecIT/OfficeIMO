@@ -55,7 +55,7 @@ public sealed class ReaderSourceProvenanceTests {
         byte[] source;
         if (email) {
             var message = new EmailDocument { Subject = "Archive evidence" };
-            message.Attachments.Add(new EmailAttachment { FileName = archiveName, Content = archive, ContentType = "application/zip" });
+            message.AddAttachment(new EmailAttachment { FileName = archiveName, Content = archive, ContentType = "application/zip" });
             source = message.ToBytes();
         } else {
             using PdfDocument document = PdfDocument.Create(new PdfCreateOptions().AddEmbeddedFile(new PdfEmbeddedFile(archiveName, archive, "application/zip")));

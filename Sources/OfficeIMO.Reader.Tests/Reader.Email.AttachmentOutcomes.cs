@@ -13,8 +13,8 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
     public void UnsupportedPayloadIsNotOpenedAndUnavailablePayloadHasItsOwnOutcome() {
         var source = new RefusingContentSource();
         var document = new EmailDocument();
-        document.Attachments.Add(new EmailAttachment { FileName = "opaque.unsupported", ContentSource = source });
-        document.Attachments.Add(new EmailAttachment { FileName = "unavailable.txt" });
+        document.AddAttachment(new EmailAttachment { FileName = "opaque.unsupported", ContentSource = source });
+        document.AddAttachment(new EmailAttachment { FileName = "unavailable.txt" });
         using var input = new MemoryStream();
         var result = EmailReaderProjection.ProjectEmailDocumentsToStreamResult(new[] { document }, new string?[] { "source.eml" },
             Array.Empty<EmailDiagnostic>(), EmailFileFormat.Eml, "source.eml", input, new ReaderOptions(), CancellationToken.None);
@@ -37,7 +37,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
         }).Build();
         var document = new EmailDocument { Subject = "Outcome evidence" };
         foreach (string name in new[] { "succeeded", "failed", "empty" })
-            document.Attachments.Add(new EmailAttachment { FileName = name + ".outcome", Content = new byte[] { 1 }, ContentType = "application/octet-stream" });
+            document.AddAttachment(new EmailAttachment { FileName = name + ".outcome", Content = new byte[] { 1 }, ContentType = "application/octet-stream" });
         byte[] bytes = document.ToBytes();
         using var input = new MemoryStream(bytes);
         var result = reader.ReadDocument(input, "source.eml");
@@ -86,7 +86,7 @@ public sealed class ReaderEmailAttachmentOutcomeTests {
             ReadStream = (stream, name, options, token) => throw new OperationCanceledException()
         }).Build();
         var document = new EmailDocument();
-        document.Attachments.Add(new EmailAttachment { FileName = "attachment.cancel", Content = new byte[] { 1 } });
+        document.AddAttachment(new EmailAttachment { FileName = "attachment.cancel", Content = new byte[] { 1 } });
         using var input = new MemoryStream(document.ToBytes());
         Assert.Throws<OperationCanceledException>(() => reader.ReadDocument(input, "source.eml"));
     }

@@ -114,7 +114,7 @@ internal static class MhtmlReaderAdapter {
     }
 
     private static MhtmlLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
-        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options)) };
+        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions { MaxInputBytes = GetMaxInputBytes(options) } };
     }
 
     private static long GetMaxInputBytes(ReaderOptions options) =>

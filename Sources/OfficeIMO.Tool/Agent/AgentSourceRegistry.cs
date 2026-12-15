@@ -39,7 +39,7 @@ internal sealed partial class AgentSourceRegistry {
 
     internal AgentSourceRegistration RegisterEmailStore(string path, EmailStoreReaderOptions storeOptions,
         CancellationToken cancellationToken = default) {
-        var options = new EmailDataOpenOptions(store: storeOptions, expectedKind: EmailDataArtifactKind.Store);
+        var options = new EmailDataOpenOptions { Store = storeOptions, ExpectedKind = EmailDataArtifactKind.Store };
         AgentSourceRegistration registration = Create(path, cancellationToken, options, emailContentSearch: true);
         _sources[registration.SourceId] = registration;
         return registration;
@@ -76,7 +76,7 @@ internal sealed partial class AgentSourceRegistry {
         bool contentSearch = sourceId.StartsWith(EmailStorePrefix, StringComparison.Ordinal);
         EmailDataOpenOptions? dataOptions = _sources.TryGetValue(sourceId, out var registered)
             ? registered.EmailDataOptions : contentSearch
-                ? new EmailDataOpenOptions(store: OfficeImoAgentService.CreateEmailStoreOptions(), expectedKind: EmailDataArtifactKind.Store)
+                ? new EmailDataOpenOptions { Store = OfficeImoAgentService.CreateEmailStoreOptions(), ExpectedKind = EmailDataArtifactKind.Store }
                 : sourceId.StartsWith(EmailDataPrefix, StringComparison.Ordinal) ? new EmailDataInspectionOptions().OpenOptions : null;
         AgentSourceRegistration current = Create(path, cancellationToken, dataOptions, contentSearch,
             registered?.IWorkMaximumPackageBytes, registered?.Path);

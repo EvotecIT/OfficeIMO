@@ -107,10 +107,11 @@ public static class EmailAddressBookEntryReader {
             new Dictionary<string, OfflineAddressBookEntrySummary>(StringComparer.Ordinal);
         if (adapterOptions.Query == null) {
             references = session.EnumerateEntryReferences(
-                new OfflineAddressBookEnumerationOptions(
-                    adapterOptions.AddressListId,
-                    adapterOptions.MaxEntries,
-                    adapterOptions.ContinueOnEntryError),
+                new OfflineAddressBookEnumerationOptions {
+                    AddressListId = adapterOptions.AddressListId,
+                    MaxEntries = adapterOptions.MaxEntries,
+                    ContinueOnEntryError = adapterOptions.ContinueOnEntryError
+                },
                 cancellationToken);
         } else {
             OfflineAddressBookSearchReport report = session.Search(

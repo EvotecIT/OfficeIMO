@@ -736,7 +736,7 @@ public sealed class MhtmlDocumentTests {
         MhtmlDocument document = MhtmlDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(archive)));
         OfficeConversionReport? delivered = null;
 
-        byte[] bytes = document.ToBytes(new OfficeIMO.Email.EmailSaveOptions { OnReport = report => delivered = report });
+        byte[] bytes = document.ToBytes(new MhtmlSaveOptions { OnReport = report => delivered = report });
 
         Assert.NotEmpty(bytes);
         Assert.NotNull(delivered);

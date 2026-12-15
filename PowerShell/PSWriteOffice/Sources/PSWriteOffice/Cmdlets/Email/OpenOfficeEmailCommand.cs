@@ -2,7 +2,6 @@ using PSWriteOffice.Foundation;
 using PSWriteOffice.Services;
 using System.Management.Automation;
 using OfficeIMO.Email;
-using OfficeIMO.Email.Store;
 
 namespace PSWriteOffice.Cmdlets.Email;
 
@@ -14,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Email;
 /// Open-OfficeEmail -Path .\Message.msg -LoadOptions $options -AsResult</code>
 /// </example>
 [Cmdlet(VerbsCommon.Open, "OfficeEmail", DefaultParameterSetName = "Path")]
-[OutputType(typeof(EmailDocument), typeof(EmailReadResult), typeof(EmailStoreReadResult))]
+[OutputType(typeof(EmailDocument), typeof(EmailLoadReport))]
 public sealed class OpenOfficeEmailCommand : PSCmdlet
 {
     /// <summary>Path to an EML, EMLX, MSG, TNEF, or winmail.dat file.</summary>
@@ -31,11 +30,7 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
     [Parameter]
     public EmailLoadOptions? LoadOptions { get; set; }
 
-    /// <summary>Optional Apple Mail EMLX envelope, metadata, attachment, and size limits.</summary>
-    [Parameter]
-    public EmailStoreReaderOptions? StoreOptions { get; set; }
-
-    /// <summary>Return the read result with diagnostics and consumed byte count.</summary>
+    /// <summary>Return the load report with diagnostics and consumed byte count instead of the message.</summary>
     [Parameter]
     public SwitchParameter AsResult { get; set; }
 
@@ -44,48 +39,10 @@ public sealed class OpenOfficeEmailCommand : PSCmdlet
         foreach (var path in OfficePath.ResolveInput(SessionState, ParameterSetName == "LiteralPath" ? LiteralPath : Path, ParameterSetName == "LiteralPath", allowDirectory: false)) ReadPath(path);
     }
     private void ReadPath(string inputPath) {
-        var input = inputPath;
-        if (string.Equals(System.IO.Path.GetExtension(input), ".emlx", StringComparison.OrdinalIgnoreCase))
-        {
-            var storeResult = new EmailStoreReader(StoreOptions ?? CreateStoreOptions()).Read(input);
-            if (AsResult.IsPresent)
-            {
-                WriteObject(storeResult);
-                return;
-            }
-
-            var documents = storeResult.Store.Folders.SelectMany(folder => folder.Items).Select(item => item.Document).ToArray();
-            if (documents.Length != 1)
-            {
-                throw new InvalidDataException($"The EMLX artifact contained {documents.Length} messages; exactly one was expected.");
-            }
-
-            WriteObject(documents[0]);
-            return;
-        }
-
-        if (StoreOptions != null)
-        {
-            throw new PSArgumentException("-StoreOptions is supported only for Apple Mail .emlx artifacts.", nameof(StoreOptions));
-        }
-
-        var result = new EmailDocumentReader(LoadOptions ?? EmailLoadOptions.Default).ReadDocument(input);
-        WriteObject(AsResult.IsPresent ? result : result.Document);
-    }
-
-    private EmailStoreReaderOptions CreateStoreOptions()
-    {
-        var options = LoadOptions ?? EmailLoadOptions.Default;
-        return new EmailStoreReaderOptions(
-            maxInputBytes: options.MaxInputBytes,
-            maxItemCount: 1,
-            maxPropertiesPerItem: options.MaxMapiPropertyCount,
-            maxDecodedPropertyBytesPerItem: options.MaxDecodedPropertyBytes,
-            maxAttachmentsPerItem: options.MaxAttachmentCount,
-            maxAttachmentBytes: options.MaxAttachmentBytes,
-            maxTotalAttachmentBytes: options.MaxTotalAttachmentBytes,
-            retainAttachmentContent: options.IncludeAttachmentContent,
-            maxNestedMessageDepth: options.MaxNestedMessageDepth,
-            maxMessageBytes: options.MaxInputBytes);
+        EmailLoadOptions options = LoadOptions?.Clone() ?? new EmailLoadOptions();
+        EmailLoadReport? report = null;
+        options.OnReport = delivered => report = (EmailLoadReport)delivered;
+        EmailDocument document = EmailDocument.Load(inputPath, options);
+        WriteObject(AsResult.IsPresent ? report : document);
     }
 }

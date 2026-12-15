@@ -584,8 +584,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             case ".eml":
             case ".msg": {
                 using FileStream stream = OpenStagedArtifact(stagingPath);
-                var reader = new EmailDocumentReader(new EmailLoadOptions(
-                    maxInputBytes: request.Limits.MaxOutputBytes, includeAttachmentContent: false));
+                var reader = new EmailDocumentReader(new EmailLoadOptions {
+                    MaxInputBytes = request.Limits.MaxOutputBytes,
+                    IncludeAttachmentContent = false
+                });
                 using EmailReadResult email = await reader.ReadDocumentAsync(stream, outputPath, cancellationToken)
                     .ConfigureAwait(false);
                 EmailFileFormat expected = extension == ".eml" ? EmailFileFormat.Eml : EmailFileFormat.OutlookMsg;

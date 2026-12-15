@@ -16,9 +16,9 @@ internal static class SeedGenerator {
     private const int MaxSourceMessages = 12;
 
     public static IEnumerable<(string Name, byte[] Data)> Msg() {
-        var writer = new EmailDocumentWriter();
+        var options = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg };
         foreach ((string name, EmailDocument document) in SourceMessages()) {
-            byte[]? data = TryWrite(() => writer.ToBytes(document, EmailFileFormat.OutlookMsg));
+            byte[]? data = TryWrite(() => document.ToBytes(options));
             if (data is not null) yield return (Path.ChangeExtension(name, ".msg"), data);
         }
     }

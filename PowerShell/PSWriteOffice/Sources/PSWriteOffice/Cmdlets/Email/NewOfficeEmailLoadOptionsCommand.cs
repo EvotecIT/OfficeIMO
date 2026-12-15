@@ -45,20 +45,21 @@ public sealed class NewOfficeEmailLoadOptionsCommand : PSCmdlet {
     [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxAttachmentCount { get; set; } = 10000;
 
     /// <inheritdoc />
-    protected override void ProcessRecord() => WriteObject(new EmailLoadOptions(
-        MaxInputBytes,
-        MaxHeaderBytes,
-        MaxHeaderCount,
-        MaxPartCount,
-        MaxMimeDepth,
-        MaxAttachmentBytes,
-        MaxTotalAttachmentBytes,
-        MaxNestedMessageDepth,
-        !NoAttachmentContent.IsPresent,
-        PreserveRawSource.IsPresent,
-        MaxCompoundDirectoryEntries,
-        MaxMapiPropertyCount,
-        MaxDecodedPropertyBytes,
-        MaxTnefAttributeCount,
-        MaxAttachmentCount));
+    protected override void ProcessRecord() => WriteObject(new EmailLoadOptions {
+        MaxInputBytes = MaxInputBytes,
+        MaxHeaderBytes = MaxHeaderBytes,
+        MaxHeaderCount = MaxHeaderCount,
+        MaxPartCount = MaxPartCount,
+        MaxMimeDepth = MaxMimeDepth,
+        MaxAttachmentBytes = MaxAttachmentBytes,
+        MaxTotalAttachmentBytes = MaxTotalAttachmentBytes,
+        MaxNestedMessageDepth = MaxNestedMessageDepth,
+        IncludeAttachmentContent = !NoAttachmentContent.IsPresent,
+        PreserveRawSource = PreserveRawSource.IsPresent,
+        MaxCompoundDirectoryEntries = MaxCompoundDirectoryEntries,
+        MaxMapiPropertyCount = MaxMapiPropertyCount,
+        MaxDecodedPropertyBytes = MaxDecodedPropertyBytes,
+        MaxTnefAttributeCount = MaxTnefAttributeCount,
+        MaxAttachmentCount = MaxAttachmentCount
+    });
 }

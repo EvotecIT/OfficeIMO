@@ -9,7 +9,7 @@ internal static class ReaderEmailStoreOptionsCloner {
         if (!Enum.IsDefined(typeof(OfficeIMO.Email.EmailConcealedTextPolicy), policy)) throw new ArgumentOutOfRangeException(nameof(options.ConcealedTextPolicy));
         return new ReaderEmailStoreOptions {
             ConcealedTextPolicy = policy,
-            StoreOptions = CloneStoreOptions(options?.StoreOptions ?? EmailStoreReaderOptions.Default),
+            StoreOptions = CloneStoreOptions(options?.StoreOptions ?? EmailStoreReaderOptions.Defaults),
             Query = CloneQuery(options?.Query),
             ItemReadOptions = CloneItemReadOptions(options?.ItemReadOptions),
             StreamAttachmentContent = options?.StreamAttachmentContent ?? true,
@@ -24,7 +24,7 @@ internal static class ReaderEmailStoreOptionsCloner {
         ReaderOptions readerOptions) {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(readerOptions);
-        EmailStoreReaderOptions source = options.StoreOptions ?? EmailStoreReaderOptions.Default;
+        EmailStoreReaderOptions source = options.StoreOptions ?? EmailStoreReaderOptions.Defaults;
         long maxInputBytes = source.MaxInputBytes;
         if (readerOptions.MaxInputBytes.HasValue && readerOptions.MaxInputBytes.Value > 0) {
             maxInputBytes = Math.Min(maxInputBytes, readerOptions.MaxInputBytes.Value);
@@ -36,40 +36,44 @@ internal static class ReaderEmailStoreOptionsCloner {
         EmailStoreReaderOptions source,
         long? maxInputBytes = null) {
         Encoding passwordEncoding = (Encoding)source.PstPasswordEncoding.Clone();
-        return new EmailStoreReaderOptions(
-            maxInputBytes: maxInputBytes ?? source.MaxInputBytes,
-            maxNodeCount: source.MaxNodeCount,
-            maxBTreeDepth: source.MaxBTreeDepth,
-            maxCachedBTreePages: source.MaxCachedBTreePages,
-            maxFolderCount: source.MaxFolderCount,
-            maxItemCount: source.MaxItemCount,
-            maxPropertiesPerItem: source.MaxPropertiesPerItem,
-            maxDecodedPropertyBytesPerItem: source.MaxDecodedPropertyBytesPerItem,
-            maxAttachmentsPerItem: source.MaxAttachmentsPerItem,
-            maxAttachmentBytes: source.MaxAttachmentBytes,
-            maxTotalAttachmentBytes: source.MaxTotalAttachmentBytes,
-            retainAttachmentContent: source.RetainAttachmentContent,
-            pstPassword: source.PstPassword,
-            pstPasswordEncoding: passwordEncoding,
-            includeAssociatedItems: source.IncludeAssociatedItems,
-            includeOrphanedItems: source.IncludeOrphanedItems,
-            maxNestedMessageDepth: source.MaxNestedMessageDepth,
-            maxArchiveEntries: source.MaxArchiveEntries,
-            maxArchiveEntryBytes: source.MaxArchiveEntryBytes,
-            maxArchiveDecodedBytes: source.MaxArchiveDecodedBytes,
-            maxXmlCharactersPerItem: source.MaxXmlCharactersPerItem,
-            maxMessageBytes: source.MaxMessageBytes,
-            maxDirectoryDepth: source.MaxDirectoryDepth,
-            maxDirectoryFileCount: source.MaxDirectoryFileCount,
-            maxDecodedTableBytes: source.MaxDecodedTableBytes,
-            maxDirectoryEntryCount: source.MaxDirectoryEntryCount);
+        return new EmailStoreReaderOptions {
+            MaxInputBytes = maxInputBytes ?? source.MaxInputBytes,
+            MaxNodeCount = source.MaxNodeCount,
+            MaxBTreeDepth = source.MaxBTreeDepth,
+            MaxCachedBTreePages = source.MaxCachedBTreePages,
+            MaxFolderCount = source.MaxFolderCount,
+            MaxItemCount = source.MaxItemCount,
+            MaxPropertiesPerItem = source.MaxPropertiesPerItem,
+            MaxDecodedPropertyBytesPerItem = source.MaxDecodedPropertyBytesPerItem,
+            MaxAttachmentsPerItem = source.MaxAttachmentsPerItem,
+            MaxAttachmentBytes = source.MaxAttachmentBytes,
+            MaxTotalAttachmentBytes = source.MaxTotalAttachmentBytes,
+            RetainAttachmentContent = source.RetainAttachmentContent,
+            PstPassword = source.PstPassword,
+            PstPasswordEncoding = passwordEncoding,
+            IncludeAssociatedItems = source.IncludeAssociatedItems,
+            IncludeOrphanedItems = source.IncludeOrphanedItems,
+            MaxNestedMessageDepth = source.MaxNestedMessageDepth,
+            MaxArchiveEntries = source.MaxArchiveEntries,
+            MaxArchiveEntryBytes = source.MaxArchiveEntryBytes,
+            MaxArchiveDecodedBytes = source.MaxArchiveDecodedBytes,
+            MaxXmlCharactersPerItem = source.MaxXmlCharactersPerItem,
+            MaxMessageBytes = source.MaxMessageBytes,
+            MaxDirectoryDepth = source.MaxDirectoryDepth,
+            MaxDirectoryFileCount = source.MaxDirectoryFileCount,
+            MaxDecodedTableBytes = source.MaxDecodedTableBytes,
+            MaxDirectoryEntryCount = source.MaxDirectoryEntryCount
+        };
     }
 
     private static EmailStoreItemReadOptions? CloneItemReadOptions(
         EmailStoreItemReadOptions? options) => options == null
         ? null
-        : new EmailStoreItemReadOptions(options.Parts, options.MaxDecodedPropertyBytes,
-            options.PreferStreamingAttachmentContent);
+        : new EmailStoreItemReadOptions {
+            Parts = options.Parts,
+            MaxDecodedPropertyBytes = options.MaxDecodedPropertyBytes,
+            PreferStreamingAttachmentContent = options.PreferStreamingAttachmentContent
+        };
 
     private static EmailStoreQuery? CloneQuery(EmailStoreQuery? query) => query == null
         ? null

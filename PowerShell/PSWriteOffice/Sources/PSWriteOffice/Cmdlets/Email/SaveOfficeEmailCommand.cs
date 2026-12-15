@@ -1,6 +1,5 @@
 using System.Management.Automation;
 using OfficeIMO.Email;
-using OfficeIMO.Email.Store;
 using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.Email;
@@ -46,20 +45,7 @@ public sealed class SaveOfficeEmailCommand : OfficeSaveCmdlet {
         EmailSaveOptions options = SaveOptions?.Clone() ?? new EmailSaveOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(AllowLoss))) options.LossPolicy = AllowLoss.IsPresent ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail;
         if (Format.HasValue) options.Format = Format;
-        if (options.Format != EmailFileFormat.Emlx &&
-            (options.Format.HasValue || !string.Equals(System.IO.Path.GetExtension(output), ".emlx", StringComparison.OrdinalIgnoreCase))) {
-            return Document.Save(output, options);
-        }
-        options.Format = null;
-        EmailSaveReport result = new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions {
-            LossPolicy = options.LossPolicy,
-            FileConflict = options.FileConflict,
-            MaxOutputBytes = options.MaxOutputBytes,
-            Progress = options.Progress,
-            MessageOptions = options
-        }).Write(Document, output);
-        if (result.HasErrors) result.ThrowIfLoss();
-        return result;
+        return Document.Save(output, options);
     }
 
     /// <inheritdoc />

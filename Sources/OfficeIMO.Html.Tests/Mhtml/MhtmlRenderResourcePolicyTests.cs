@@ -16,7 +16,7 @@ public sealed class MhtmlRenderResourcePolicyTests {
             "https://example.test/page.html");
         HtmlPdfExportOptions conversion = CreateOptions();
         var image = new MhtmlImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = conversion };
-        OfficeImageExportResult result = Assert.Single(await document.ToImagesAsync(image));
+        OfficeImageExportResult result = Assert.Single((await document.ToImagesAsync(image)).Value);
         Assert.Equal((160, 120), (result.Width, result.Height));
         Assert.Contains("#336699", Encoding.UTF8.GetString(result.Bytes), StringComparison.OrdinalIgnoreCase);
         string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-mhtml-images-" + Guid.NewGuid().ToString("N"));
