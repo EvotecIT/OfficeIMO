@@ -70,15 +70,20 @@ public sealed class AdfHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Optional caller-owned projection for extension nodes. Returning null uses the normal fallback.</summary>
     public Func<AdfNode, MarkdownDocument?>? ExtensionResolver { get; set; }
 
-    /// <summary>Options for rendering the intermediate Markdown model as HTML. Null uses the defaults.</summary>
-    public MarkdownHtmlExportOptions? Html { get; set; }
+    private MarkdownHtmlExportOptions _html = new MarkdownHtmlExportOptions();
+
+    /// <summary>Options for rendering the intermediate Markdown model as HTML. Never null.</summary>
+    public MarkdownHtmlExportOptions Html {
+        get => _html;
+        set => _html = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Creates an independent copy.</summary>
     public AdfHtmlExportOptions Clone() => (AdfHtmlExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new AdfHtmlExportOptions { Limits = Limits.Clone(), UnsupportedContent = UnsupportedContent, ExtensionResolver = ExtensionResolver, Html = Html };
+        var copy = new AdfHtmlExportOptions { Limits = Limits.Clone(), UnsupportedContent = UnsupportedContent, ExtensionResolver = ExtensionResolver, Html = Html.Clone() };
         CopyOutputOptionsTo(copy);
         return copy;
     }
@@ -162,15 +167,20 @@ public sealed class HtmlAdfExportOptions : OfficeOutputOptions {
     /// <summary>Optional validation of generated ADF. Null skips it.</summary>
     public AdfValidationOptions? DestinationValidation { get; set; }
 
-    /// <summary>Options for the intermediate HTML to Markdown conversion. Null uses the defaults.</summary>
-    public OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions? Markdown { get; set; }
+    private OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions _markdown = new OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions();
+
+    /// <summary>Options for the intermediate HTML to Markdown conversion. Never null.</summary>
+    public OfficeIMO.Markdown.Html.HtmlMarkdownExportOptions Markdown {
+        get => _markdown;
+        set => _markdown = value ?? throw new ArgumentNullException(nameof(value));
+    }
 
     /// <summary>Creates an independent copy.</summary>
     public HtmlAdfExportOptions Clone() => (HtmlAdfExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new HtmlAdfExportOptions { Limits = Limits.Clone(), LocalIdFactory = LocalIdFactory, DestinationValidation = DestinationValidation?.Clone(), Markdown = Markdown };
+        var copy = new HtmlAdfExportOptions { Limits = Limits.Clone(), LocalIdFactory = LocalIdFactory, DestinationValidation = DestinationValidation?.Clone(), Markdown = Markdown.Clone() };
         CopyOutputOptionsTo(copy);
         return copy;
     }
