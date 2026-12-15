@@ -1968,6 +1968,7 @@ OfficeIMO.OfficeChartErrorBars.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.OfficeChartErrorBars.DashStyle.get -> OfficeIMO.Drawing.OfficeStrokeDashStyle?
 OfficeIMO.OfficeChartErrorBars.Direction.get -> OfficeIMO.OfficeChartErrorBarDirection
 OfficeIMO.OfficeChartErrorBars.EndCap.get -> bool
+OfficeIMO.OfficeChartErrorBars.OfficeChartErrorBars(OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, bool endCap = true, string? plusReference = null, string? minusReference = null, OfficeIMO.OfficeColor? color = null, OfficeIMO.OfficeLength? width = null) -> void
 OfficeIMO.OfficeChartErrorBars.MinusReference.get -> string?
 OfficeIMO.OfficeChartErrorBars.MinusValues.get -> System.Collections.Generic.IReadOnlyList<double>?
 OfficeIMO.OfficeChartErrorBars.PlusReference.get -> string?

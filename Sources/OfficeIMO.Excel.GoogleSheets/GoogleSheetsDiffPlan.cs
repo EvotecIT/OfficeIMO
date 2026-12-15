@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/cell/{cell.Row}:{cell.Column}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{cell.Value}|{cell.Formula}|{StyleFingerprint(cell.Style)}|{HyperlinkFingerprint(cell.Hyperlink)}|{RichTextFingerprint(document, cell.RichTextRuns)}|{cell.Comment?.Author}|{cell.Comment?.Text}"));
                 }
                 foreach (ExcelRowInfo row in sheet.Rows) {
-                    result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/row/{row.Index}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{(row.Height?.PhysicalLength?.ToPoints())}|{row.Hidden}|{row.OutlineLevel}"));
+                    result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/row/{row.Index}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{(row.Height?.ToPoints())}|{row.Hidden}|{row.OutlineLevel}"));
                 }
                 foreach (ExcelColumnInfo column in sheet.Columns) {
                     result[GoogleWorkspaceCheckpointFormat.Format($"sheet/{sheet.Name}/column/{column.StartIndex}:{column.EndIndex}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{(column.Width?.CharacterCount)}|{column.Hidden}|{column.OutlineLevel}"));

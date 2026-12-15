@@ -602,7 +602,7 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Row height in points, when explicitly set.
         /// </summary>
-        public ExcelColumnWidth? Height => StoredHeight is double value ? ExcelColumnWidth.Length(OfficeLength.Points(value)) : (ExcelColumnWidth?)null;
+        public OfficeLength? Height => StoredHeight is double value ? OfficeLength.Points(value) : null;
 
         /// <summary>Native point height retained exactly for format codecs.</summary>
         internal double? StoredHeight { get; set; }

@@ -87,7 +87,7 @@ namespace OfficeIMO.Excel {
                     "The worksheet keeps the default name '" + sheetName + "', which does not say what it contains.", null);
             }
 
-            if (options.RequireAlternativeText) InspectDrawingAccessibility(part, Add);
+            if (options.RequireAltText) InspectDrawingAccessibility(part, Add);
 
             if (options.RequireTableHeaders) {
                 foreach (ExcelPartRef tablePart in part.PartsOfKind(ExcelPartKind.Table)) {

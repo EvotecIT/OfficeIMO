@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
             return reference;
         }
 
-        private static OfficeXmlNode CreateNumberLiteral(OfficeXmlNode parent, IReadOnlyList<double> values) {
+        internal static OfficeXmlNode CreateNumberLiteral(OfficeXmlNode parent, IReadOnlyList<double> values) {
             OfficeXmlNode literal = parent.New(C, "numLit");
             AppendNumberPoints(literal, values);
             return literal;

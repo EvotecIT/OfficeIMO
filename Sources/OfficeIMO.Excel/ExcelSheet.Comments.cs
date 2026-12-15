@@ -92,13 +92,13 @@ namespace OfficeIMO.Excel {
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public ExcelCommentInfo AddComment(int row, int column, string text, string? author = null, string? initials = null) {
+        public ExcelComment AddComment(int row, int column, string text, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
             if (row <= 0) throw new ArgumentOutOfRangeException(nameof(row), "Row and column are 1-based and must be positive.");
             if (column <= 0) throw new ArgumentOutOfRangeException(nameof(column), "Row and column are 1-based and must be positive.");
             ArgumentException.ThrowIfNullOrEmpty(text);
             SetCommentInternal(row, column, BuildCommentText(text), author ?? DefaultCommentAuthor, initials, visible: false);
-            return ReadComment(row, column);
+            return new ExcelComment(this, row, column);
         }
 
         /// <summary>
@@ -110,12 +110,12 @@ namespace OfficeIMO.Excel {
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public ExcelCommentInfo AddComment(int row, int column, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
+        public ExcelComment AddComment(int row, int column, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
             if (row <= 0) throw new ArgumentOutOfRangeException(nameof(row), "Row and column are 1-based and must be positive.");
             if (column <= 0) throw new ArgumentOutOfRangeException(nameof(column), "Row and column are 1-based and must be positive.");
             SetCommentInternal(row, column, BuildCommentText(runs), author ?? DefaultCommentAuthor, initials, visible: false);
-            return ReadComment(row, column);
+            return new ExcelComment(this, row, column);
         }
 
         internal void SetLegacyComment(int row, int column, string text, string author, bool visible, ExcelCommentAnchor? anchor = null) {
@@ -184,7 +184,7 @@ namespace OfficeIMO.Excel {
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public ExcelCommentInfo AddComment(string a1, string text, string? author = null, string? initials = null) {
+        public ExcelComment AddComment(string a1, string text, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
             var (row, col) = ExcelA1.ParseCellRef(a1);
             if (row <= 0 || col <= 0) throw new ArgumentException($"Address '{a1}' is not a valid A1 reference.", nameof(a1));
@@ -199,7 +199,7 @@ namespace OfficeIMO.Excel {
         /// <param name="author">Author name; null writes "OfficeIMO".</param>
         /// <param name="initials">Author initials (optional).</param>
         #pragma warning disable RS0026, RS0027 // 4.0 replaces the earlier overloads; optional parameters stay last.
-        public ExcelCommentInfo AddComment(string a1, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
+        public ExcelComment AddComment(string a1, IEnumerable<ExcelRichTextRun> runs, string? author = null, string? initials = null) {
         #pragma warning restore RS0026, RS0027
             var (row, col) = ExcelA1.ParseCellRef(a1);
             if (row <= 0 || col <= 0) throw new ArgumentException($"Address '{a1}' is not a valid A1 reference.", nameof(a1));
@@ -208,11 +208,43 @@ namespace OfficeIMO.Excel {
 
         private const string DefaultCommentAuthor = "OfficeIMO";
 
-        private ExcelCommentInfo ReadComment(int row, int column) {
+        internal ExcelCommentInfo ReadComment(int row, int column) {
             foreach (ExcelCommentInfo comment in GetComments()) {
                 if (comment.Row == row && comment.Column == column) return comment;
             }
-            throw new InvalidOperationException($"The comment on {ExcelA1.CellReference(row, column)} could not be read back.");
+            throw new InvalidOperationException($"{Name}!{ExcelA1.CellReference(row, column)} has no comment.");
+        }
+
+        // Edits the text or author of an existing legacy comment in place, keeping its note shape.
+        internal void UpdateComment(int row, int column, IEnumerable<ExcelRichTextRun>? runs, string? author) {
+            OfficeXmlNode? text = runs == null ? null : BuildCommentText(runs);
+            WriteLock(() => {
+                string reference = ExcelA1.CellReference(row, column);
+                ExcelPartRef commentsPart = GetCommentsPart();
+                OfficeXmlNode comments = commentsPart.Root;
+                OfficeXmlNode list = comments.Child(WorksheetMarkup, "commentList");
+                OfficeXmlNode comment = default;
+                if (!list.IsNone) {
+                    foreach (OfficeXmlNode candidate in list.Children(WorksheetMarkup, "comment")) {
+                        if (string.Equals(candidate.Attribute("ref"), reference, StringComparison.OrdinalIgnoreCase)) {
+                            comment = candidate;
+                            break;
+                        }
+                    }
+                }
+                if (comment.IsNone) throw new InvalidOperationException($"{Name}!{reference} has no comment.");
+                if (text.HasValue) {
+                    OfficeXmlNode previous = comment.Child(WorksheetMarkup, "text");
+                    // The text comes first in a comment; any comment properties follow it.
+                    comment.InsertBefore(text.Value, previous.IsNone ? comment.FirstChild : previous);
+                    if (!previous.IsNone) previous.Remove();
+                }
+                if (author != null) {
+                    uint authorId = EnsureAuthorId(GetOrCreateCommentAuthors(comments), NormalizeAuthor(author, null));
+                    comment.SetUInt32Attribute("authorId", authorId);
+                }
+                DeferPartSave(commentsPart);
+            });
         }
 
         /// <summary>

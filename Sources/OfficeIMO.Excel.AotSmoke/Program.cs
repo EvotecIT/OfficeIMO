@@ -101,7 +101,7 @@ try
     }
 
     if ((reopened.Sheets[0].GetColumnDefinitions().First().Width?.CharacterCount) != 20
-        || (reopened.Sheets[0].GetRowDefinitions().First().Height?.PhysicalLength?.ToPoints()) != 24)
+        || (reopened.Sheets[0].GetRowDefinitions().First().Height?.ToPoints()) != 24)
     {
         throw new InvalidOperationException("Typed worksheet dimensions did not survive NativeAOT saving.");
     }

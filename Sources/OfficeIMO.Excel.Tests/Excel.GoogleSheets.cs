@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(20, column.Width?.CharacterCount);
 
                 var row = Assert.Single(summarySheet.Rows, r => r.Index == 4);
-                Assert.True(row.Height?.PhysicalLength?.ToPoints() > 15);
+                Assert.True(row.Height?.ToPoints() > 15);
 
                 var hiddenSheet = Assert.Single(snapshot.Worksheets, w => w.Name == "Hidden");
                 Assert.True(hiddenSheet.Hidden);

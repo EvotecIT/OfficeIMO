@@ -1542,8 +1542,6 @@ OfficeIMO.Excel.ExcelChart.AltText.set -> void
 OfficeIMO.Excel.ExcelChart.AltTextTitle.set -> void
 OfficeIMO.Excel.ExcelChart.ApplyStylePreset(OfficeIMO.Excel.ExcelChartStylePreset? preset = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ChartSheet.get -> OfficeIMO.Excel.ExcelChartSheet?
-OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBarDirection? direction = null) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.ClearSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBarDirection? direction = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.ClearValueAxisDisplayUnits(OfficeIMO.OfficeChartAxisGroup axisGroup = OfficeIMO.OfficeChartAxisGroup.Primary) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.Decorative.get -> bool
 OfficeIMO.Excel.ExcelChart.Decorative.set -> void
@@ -1562,8 +1560,6 @@ OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, OfficeIMO.Office
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(int seriesIndex, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesDataLabels(string! seriesName, int pointIndex, OfficeIMO.OfficeChartDataLabelTemplate! template, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBarValueType valueType, double value = 1, OfficeIMO.OfficeChartErrorBarType type = OfficeIMO.OfficeChartErrorBarType.Both, OfficeIMO.OfficeChartErrorBarDirection direction = OfficeIMO.OfficeChartErrorBarDirection.Y, string? plusRange = null, string? minusRange = null, bool endCap = true, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesMarker(int seriesIndex, OfficeIMO.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesMarker(string! seriesName, OfficeIMO.OfficeChartMarkerShape? style = null, OfficeIMO.OfficeLength? size = null, OfficeIMO.OfficeColor? fillColor = null, OfficeIMO.OfficeColor? lineColor = null, OfficeIMO.OfficeLength? lineWidth = null, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
 OfficeIMO.Excel.ExcelChart.SetSeriesTrendline(int seriesIndex, OfficeIMO.OfficeChartTrendline? trendline) -> OfficeIMO.Excel.ExcelChart!
@@ -2141,10 +2137,10 @@ OfficeIMO.Excel.ExcelShapeOptions.Width.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Excel.ExcelShapeOptions.Width.set -> void
 OfficeIMO.Excel.ExcelShapeOptionsFluent
 OfficeIMO.Excel.ExcelSheet.AddChart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Excel.ExcelChart!
-OfficeIMO.Excel.ExcelSheet.AddComment(int row, int column, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! runs, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelCommentInfo!
-OfficeIMO.Excel.ExcelSheet.AddComment(int row, int column, string! text, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelCommentInfo!
-OfficeIMO.Excel.ExcelSheet.AddComment(string! a1, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! runs, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelCommentInfo!
-OfficeIMO.Excel.ExcelSheet.AddComment(string! a1, string! text, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelCommentInfo!
+OfficeIMO.Excel.ExcelSheet.AddComment(int row, int column, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! runs, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelComment!
+OfficeIMO.Excel.ExcelSheet.AddComment(int row, int column, string! text, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelComment!
+OfficeIMO.Excel.ExcelSheet.AddComment(string! a1, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! runs, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelComment!
+OfficeIMO.Excel.ExcelSheet.AddComment(string! a1, string! text, string? author = null, string? initials = null) -> OfficeIMO.Excel.ExcelComment!
 OfficeIMO.Excel.ExcelSheet.AddConnector(OfficeIMO.Excel.ExcelShape! from, OfficeIMO.Excel.ExcelShape! to, OfficeIMO.Excel.ExcelConnectorOptions? options = null) -> OfficeIMO.Excel.ExcelConnector!
 OfficeIMO.Excel.ExcelSheet.AddConnector(OfficeIMO.OfficeLength startX, OfficeIMO.OfficeLength startY, OfficeIMO.OfficeLength endX, OfficeIMO.OfficeLength endY, OfficeIMO.Excel.ExcelConnectorOptions? options = null) -> OfficeIMO.Excel.ExcelConnector!
 OfficeIMO.Excel.ExcelSheet.AddShape(OfficeIMO.OfficeLength x, OfficeIMO.OfficeLength y, OfficeIMO.Excel.ExcelShapeOptions? options = null) -> OfficeIMO.Excel.ExcelShape!
@@ -2997,3 +2993,25 @@ static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.AltTextTitle(thi
 static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.Decorative(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
 static OfficeIMO.Excel.Reports.ExcelDashboardChartOptionsFluent.IncludeDataSummary(this OfficeIMO.Excel.Reports.ExcelDashboardChartOptions! excelDashboardChartOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardChartOptions!
 static OfficeIMO.Excel.Reports.ExcelDashboardOptionsFluent.IncludeChart(this OfficeIMO.Excel.Reports.ExcelDashboardOptions! excelDashboardOptions, bool value = true) -> OfficeIMO.Excel.Reports.ExcelDashboardOptions!
+OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(int seriesIndex, OfficeIMO.OfficeChartErrorBars? errorBars) -> OfficeIMO.Excel.ExcelChart!
+OfficeIMO.Excel.ExcelChart.SetSeriesErrorBars(string! seriesName, OfficeIMO.OfficeChartErrorBars? errorBars, bool ignoreCase = true) -> OfficeIMO.Excel.ExcelChart!
+*REMOVED*OfficeIMO.Excel.ExcelRowInfo.Height.get -> OfficeIMO.Excel.ExcelColumnWidth?
+OfficeIMO.Excel.ExcelRowInfo.Height.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Excel.ExcelComment
+OfficeIMO.Excel.ExcelComment.Author.get -> string?
+OfficeIMO.Excel.ExcelComment.Author.set -> void
+OfficeIMO.Excel.ExcelComment.CellReference.get -> string!
+OfficeIMO.Excel.ExcelComment.Column.get -> int
+OfficeIMO.Excel.ExcelComment.Remove() -> void
+OfficeIMO.Excel.ExcelComment.RichTextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
+OfficeIMO.Excel.ExcelComment.RichTextRuns.set -> void
+OfficeIMO.Excel.ExcelComment.Row.get -> int
+OfficeIMO.Excel.ExcelComment.Sheet.get -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelComment.Text.get -> string!
+OfficeIMO.Excel.ExcelComment.Text.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAlternativeText.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAlternativeText.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.RequireAlternativeText(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, bool value = true) -> OfficeIMO.Excel.ExcelAccessibilityOptions!
+OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAltText.get -> bool
+OfficeIMO.Excel.ExcelAccessibilityOptions.RequireAltText.set -> void
+static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.RequireAltText(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, bool value = true) -> OfficeIMO.Excel.ExcelAccessibilityOptions!

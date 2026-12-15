@@ -1318,7 +1318,7 @@ namespace OfficeIMO.Tests {
 
             ExcelRowInfo projectedRow = Assert.Single(projected.GetRowDefinitions());
             Assert.Equal(2, projectedRow.Index);
-            Assert.Equal(18d, (projectedRow.Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(18d, (projectedRow.Height?.ToPoints()));
             Assert.True(projectedRow.Hidden);
             Assert.Equal((byte?)1, projectedRow.OutlineLevel);
             Assert.True(projectedRow.Collapsed);

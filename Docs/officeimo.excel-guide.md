@@ -1528,14 +1528,14 @@ can be fixed, a percentage, standard deviations, the standard error, or custom a
 from worksheet ranges, with both, plus or minus sides, end caps and a line colour and width:
 
 ```csharp
-chart.SetSeriesErrorBars("Latency", OfficeChartErrorBarValueType.Custom,
-    plusRange: "C2:C8", minusRange: "D2:D8", lineColor: OfficeColor.Parse("7F7F7F"));
+chart.SetSeriesErrorBars("Latency", new OfficeChartErrorBars(OfficeChartErrorBarValueType.Custom,
+    plusReference: "C2:C8", minusReference: "D2:D8", color: OfficeColor.Parse("7F7F7F")));
 ```
 
 Bar, column, line, area, scatter and bubble series take error bars. Scatter and bubble series
 keep one set per direction (`OfficeChartErrorBarDirection.X` and `Y`); the other types have
 value-axis bars only. `GetSeriesErrorBars` reads them back as stored, including range formulas
-and cached amounts, and `ClearSeriesErrorBars` removes one direction or all of them.
+and cached amounts, and setting `null` removes them.
 
 ### Chart sheets
 

@@ -107,7 +107,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                         DimensionKind = GoogleSheetsDimensionKind.Rows,
                         StartIndex = row.Index - 1,
                         EndIndexExclusive = row.Index,
-                        PixelSize = (row.Height?.PhysicalLength?.ToPoints()) is double height ? ConvertPointsToPixels(height) : null,
+                        PixelSize = (row.Height?.ToPoints()) is double height ? ConvertPointsToPixels(height) : null,
                         Hidden = row.Hidden,
                         OutlineLevel = row.OutlineLevel,
                     });

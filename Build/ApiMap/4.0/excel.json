@@ -1704,12 +1704,13 @@
       "action": "change",
       "old": [
         "ExcelSheet.RowHeight(int, ExcelColumnWidth)",
-        "ExcelSheet.DefaultRowHeight"
+        "ExcelSheet.DefaultRowHeight",
+        "ExcelRowInfo.Height"
       ],
       "new": [
         "ExcelSheet.RowHeight(int, OfficeLength)"
       ],
-      "replacement": "`RowHeight`, `DefaultRowHeight` and `ExcelRowLayoutOptions.Height` take `OfficeLength` (points) instead of `ExcelColumnWidth`. `ExcelSheet.DefaultRowHeight` reads back an `OfficeLength?`.",
+      "replacement": "`RowHeight`, `DefaultRowHeight` and `ExcelRowLayoutOptions.Height` take `OfficeLength` (points) instead of `ExcelColumnWidth`. `ExcelSheet.DefaultRowHeight` and `ExcelRowInfo.Height` read back an `OfficeLength?`.",
       "example": {
         "language": "csharp",
         "before": "sheet.RowHeight(1, ExcelColumnWidth.Points(30));",
@@ -1817,9 +1818,10 @@
         "ExcelSheet.SetCommentRichText"
       ],
       "new": [
-        "ExcelSheet.AddComment"
+        "ExcelSheet.AddComment",
+        "ExcelComment"
       ],
-      "replacement": "`AddComment(cell, text, author, initials)` and `AddComment(cell, runs, author, initials)` replace `SetComment` and `SetCommentRichText` and return the comment they wrote. The author defaults to `OfficeIMO` when omitted."
+      "replacement": "`AddComment(cell, text, author, initials)` and `AddComment(cell, runs, author, initials)` replace `SetComment` and `SetCommentRichText` and return the live `ExcelComment`, whose `Text`, `RichTextRuns` and `Author` can be changed and whose `Remove()` deletes it. The author defaults to `OfficeIMO` when omitted. `GetComments` and `FindComments` still list `ExcelCommentInfo` records."
     },
     {
       "id": "excel-header-footer-names",
@@ -1926,6 +1928,24 @@
         "before": "OfficeImageExportResult image = await sheet.ToImageAsync();",
         "after": "OfficeImageExportResult image = (await sheet.ToImageAsync()).Value;"
       }
+    },
+    {
+      "id": "excel-accessibility-alt-text-option",
+      "title": "`RequireAlternativeText` is `RequireAltText`",
+      "action": "rename",
+      "old": [
+        "ExcelAccessibilityOptions.RequireAlternativeText"
+      ],
+      "new": [
+        "ExcelAccessibilityOptions.RequireAltText"
+      ],
+      "replacement": "The accessibility option matches the `AltText` name used by pictures, charts and shapes, and PowerPoint's option of the same name.",
+      "renames": [
+        {
+          "old": "new ExcelAccessibilityOptions { RequireAlternativeText = false }",
+          "new": "new ExcelAccessibilityOptions { RequireAltText = false }"
+        }
+      ]
     }
   ]
 }

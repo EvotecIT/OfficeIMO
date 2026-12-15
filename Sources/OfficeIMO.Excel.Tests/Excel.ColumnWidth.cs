@@ -23,7 +23,7 @@ public sealed class ExcelColumnWidthTests {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         ExcelSheet saved = loaded.Sheets[0];
         Assert.Equal(new double?[] { 12.25, 10 }, saved.GetColumnDefinitions().Select(column => (column.Width?.CharacterCount)));
-        Assert.Equal(new double?[] { 24.5, 31 }, saved.GetRowDefinitions().Select(row => (row.Height?.PhysicalLength?.ToPoints())));
+        Assert.Equal(new double?[] { 24.5, 31 }, saved.GetRowDefinitions().Select(row => (row.Height?.ToPoints())));
         Assert.Equal(12, saved.DefaultColumnWidth!.Value.ToCharacters(saved));
         Assert.Equal(OfficeLength.Points(18.25), saved.DefaultRowHeight!.Value);
         Assert.Equal(70, saved.Range("B1:B2").CreateVisualSnapshot().Columns.Single().Width);
@@ -70,8 +70,7 @@ public sealed class ExcelColumnWidthTests {
         Assert.Equal(ExcelColumnWidth.Characters(19.75), width);
         Assert.Equal(19.75, width.CharacterCount);
         Assert.Null(width.PhysicalLength);
-        Assert.Equal(OfficeLength.Points(23.5), height.PhysicalLength);
-        Assert.Null(height.CharacterCount);
+        Assert.Equal(OfficeLength.Points(23.5), height);
     }
 
     [Theory]

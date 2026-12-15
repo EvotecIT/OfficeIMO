@@ -43,8 +43,8 @@ internal static class NativeNumbersBorderSmoke {
                 Require(side.HasValue && side.Value.Width.ToPoints() == width && side.Value.Color.ToRgbHex() == rgb, "Recovered border changed.");
                 Require((target?.Style ?? "none") == (width == 0 ? "none" : width == 1 ? "thin" : "medium"), "Saved border width changed.");
                 Require((nativeSide?.Style ?? "none") == (target?.Style ?? "none"), "Native border style changed.");
-                if (width > 0) Require(target!.ColorArgb == "FF" + rgb, "Saved border color changed.");
-                if (width > 0) Require(nativeSide!.ColorArgb == "FF" + rgb, "Native indexed palette changed.");
+                if (width > 0) Require(target!.Color?.ToArgbHex() == "FF" + rgb, "Saved border color changed.");
+                if (width > 0) Require(nativeSide!.Color?.ToArgbHex() == "FF" + rgb, "Native indexed palette changed.");
                 edges++;
             }
         }

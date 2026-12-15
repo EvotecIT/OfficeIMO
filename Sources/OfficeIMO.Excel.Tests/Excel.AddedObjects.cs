@@ -72,6 +72,29 @@ public partial class Excel {
     }
 
     [Fact]
+    public void AddedComment_EditsTextAndAuthorInPlaceAndRemovesItself() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        ExcelComment comment = sheet.AddComment("B2", "Draft", "Alice");
+        ExcelComment other = sheet.AddComment("C3", "Keep");
+        Assert.Equal(("B2", 2, 2, "Draft", "Alice"), (comment.CellReference, comment.Row, comment.Column, comment.Text, comment.Author));
+
+        comment.Text = "Checked";
+        comment.Author = "Bob";
+        using (var reopened = ExcelDocument.Load(new MemoryStream(document.ToBytes()))) {
+            ExcelCommentInfo saved = Assert.Single(reopened["Data"].GetComments(), item => item.CellReference == "B2");
+            Assert.Equal(("Checked", "Bob"), (saved.Text, saved.Author));
+        }
+
+        comment.Remove();
+        Assert.Throws<InvalidOperationException>(() => comment.Text);
+        Assert.Throws<InvalidOperationException>(() => comment.Text = "Gone");
+        using var final = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { "C3" }, final["Data"].GetComments().Select(item => item.CellReference));
+        Assert.Equal("Keep", other.Text);
+    }
+
+    [Fact]
     public void DeferredPageBreakHandleRemovesTheShiftedBreakAfterAnUncachedWorksheetEdit() {
         using var document = ExcelDocument.Create();
         document.SheetCachingEnabled = false;

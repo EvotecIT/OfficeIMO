@@ -325,7 +325,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(hiddenColumn.Hidden);
 
                 ExcelRowInfo heightRow = Assert.Single(loadedSheet.GetRowDefinitions(), row => row.Index == 2);
-                Assert.Equal(21d, (heightRow.Height?.PhysicalLength?.ToPoints()));
+                Assert.Equal(21d, (heightRow.Height?.ToPoints()));
                 Assert.True(heightRow.CustomHeight);
                 Assert.Equal((byte?)1, heightRow.OutlineLevel);
                 Assert.True(heightRow.Collapsed);

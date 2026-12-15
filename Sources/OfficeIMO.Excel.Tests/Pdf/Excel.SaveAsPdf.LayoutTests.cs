@@ -75,7 +75,7 @@ public partial class Excel {
 
             ExcelRowInfo row = Assert.Single(sheet.GetRowDefinitions());
             Assert.Equal(2, row.Index);
-            Assert.Equal(60, (row.Height?.PhysicalLength?.ToPoints()));
+            Assert.Equal(60, (row.Height?.ToPoints()));
             Assert.True(row.CustomHeight);
 
             document.Save();

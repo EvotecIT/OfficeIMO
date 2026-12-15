@@ -34,7 +34,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         using var loaded = ExcelDocument.Load(new MemoryStream(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
         var result = loaded.GetSheet("Layout only");
         Assert.Equal(12.5, Assert.Single(result.GetColumnDefinitions()).Width?.CharacterCount);
-        Assert.Equal(21, Assert.Single(result.GetRowDefinitions()).Height?.PhysicalLength?.ToPoints());
+        Assert.Equal(21, Assert.Single(result.GetRowDefinitions()).Height?.ToPoints());
         var native = LegacyXlsWorkbook.Load(edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
         var layout = native.Worksheets.Single(sheet => sheet.Name == "Layout only");
         Assert.Empty(layout.Cells);
