@@ -23,7 +23,7 @@ internal sealed class EpubChapterResources {
         Uri baseUri = CreateChapterUri(chapter);
         options.BaseUri = baseUri;
         if (allowEmbeddedResources) Configure(options);
-        var documentOptions = new HtmlConversionDocumentOptions {
+        var documentOptions = new HtmlLoadOptions {
             BaseUri = baseUri,
             UrlPolicy = options.UrlPolicy.Clone(),
             ResourceUrlPolicy = options.GetResourceUrlPolicy().Clone(),

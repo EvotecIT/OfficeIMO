@@ -171,8 +171,8 @@ public sealed class ProjectReportExtensionsTests {
             var saves = new Dictionary<string, Func<string, OfficeConversionReport>> {
                 ["plan.pdf"] = path => view.SaveAsPdf(path, new ProjectPdfExportOptions { FileConflict = fail }),
                 ["plan.html"] = path => view.SaveAsHtml(path, new ProjectHtmlExportOptions { FileConflict = fail }),
-                ["plan.docx"] = path => view.SaveAsWord(path, new ProjectOfficeExportOptions { FileConflict = fail }),
-                ["plan.pptx"] = path => view.SaveAsPowerPoint(path, new ProjectOfficeExportOptions { FileConflict = fail }),
+                ["plan.docx"] = path => view.SaveAsWord(path, new ProjectWordExportOptions { FileConflict = fail }),
+                ["plan.pptx"] = path => view.SaveAsPowerPoint(path, new ProjectPowerPointExportOptions { FileConflict = fail }),
                 ["plan.xlsx"] = path => view.SaveAsExcel(path, new ProjectExcelExportOptions { FileConflict = fail })
             };
             foreach (var save in saves) {
@@ -191,13 +191,14 @@ public sealed class ProjectReportExtensionsTests {
     public void ReducedChartPicturesFollowTheLossPolicyOfTheReport() {
         using var project = Create(1);
         var view = project.CreateView(schedule: project.CalculateSchedule());
-        var options = new ProjectOfficeExportOptions();
+        var options = new ProjectWordExportOptions();
         options.Images.MaxRasterPixels = 10_000;
+        var slideOptions = new ProjectPowerPointExportOptions { Images = options.Images };
         using (view.ToWord(options, out var word)) Assert.Contains(word.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation);
-        using (view.ToPowerPoint(options, out var slides)) Assert.Contains(slides.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation);
-        options.LossPolicy = OfficeLossPolicy.Fail;
+        using (view.ToPowerPoint(slideOptions, out var slides)) Assert.Contains(slides.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Approximation);
+        options.LossPolicy = slideOptions.LossPolicy = OfficeLossPolicy.Fail;
         Assert.ThrowsAny<OfficeConversionException>(() => view.ToWord(options));
-        Assert.ThrowsAny<OfficeConversionException>(() => view.ToPowerPoint(options));
+        Assert.ThrowsAny<OfficeConversionException>(() => view.ToPowerPoint(slideOptions));
     }
 
     [Fact]

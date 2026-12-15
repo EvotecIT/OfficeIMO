@@ -50,7 +50,7 @@ HtmlConversionDocument fromText = HtmlConversionDocument.Parse(
 Console.WriteLine(fromText.NormalizedHtml);
 
 File.WriteAllText("report.html", "<html><body><h1>Report</h1></body></html>");
-HtmlConversionDocument fromFile = HtmlConversionDocument.Load("report.html", new HtmlConversionDocumentOptions {
+HtmlConversionDocument fromFile = HtmlConversionDocument.Load("report.html", new HtmlLoadOptions {
     Trust = HtmlInputTrust.Trusted,
     BaseUri = new Uri(Path.GetFullPath(".") + Path.DirectorySeparatorChar)
 });

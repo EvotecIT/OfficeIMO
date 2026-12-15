@@ -50,7 +50,7 @@ public sealed partial class HtmlRenderingTests {
         documentPolicy.ResolvedUrlTransform = value => new Uri(value).Host == "assets.example.test" ? value : null;
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/site.css'>",
-            new HtmlConversionDocumentOptions { ResourceUrlPolicy = documentPolicy });
+            new HtmlLoadOptions { ResourceUrlPolicy = documentPolicy });
         var operationPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
         operationPolicy.ResolvedUrlTransform = value => value.Replace("assets.example.test", "blocked.example.test");
         int requests = 0;
@@ -97,7 +97,7 @@ public sealed partial class HtmlRenderingTests {
         policy.ResolvedUrlTransform = value => value + "&auth=1";
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/site.css?asset=1'><p>Text</p>",
-            new HtmlConversionDocumentOptions { ResourceUrlPolicy = policy });
+            new HtmlLoadOptions { ResourceUrlPolicy = policy });
         var operationPolicy = reuseSigner ? policy.Clone() : HtmlUrlPolicy.CreateWebOnlyProfile();
         if (!reuseSigner) operationPolicy.ResolvedUrlTransform = value => new Uri(value).Host == "assets.example.test" ? value : null;
         var requested = new List<Uri>();

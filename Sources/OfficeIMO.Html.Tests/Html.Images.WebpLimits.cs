@@ -45,14 +45,14 @@ namespace OfficeIMO.Tests {
                 string source = route == "data" ? "data:image/" + extension + ";base64," + Convert.ToBase64String(bytes)
                     : route == "file" ? new Uri(path).AbsoluteUri : "https://example.test/image." + extension;
                 var conversion = await HtmlConversionDocument.Parse("<img src='" + source + "' alt='Retained description'>",
-                    HtmlConversionDocumentOptions.CreateTrustedProfile()).ConvertToWordWithEvidenceAsync(options);
+                    HtmlLoadOptions.CreateTrustedProfile()).ConvertToWordWithEvidenceAsync(options);
                 using var doc = conversion.Value;
                 Assert.Empty(doc.Images);
                 Assert.Contains(doc.Paragraphs, p => p.Text.Contains("Retained description"));
                 Assert.Contains(conversion.Report.NativeDiagnostics, d => (d.Detail ?? "").Contains("decoded-pixel"));
                 options.MaxDecodedImagePixels = pixels;
                 using var accepted = (await HtmlConversionDocument.Parse("<img src='" + source + "'>",
-                    HtmlConversionDocumentOptions.CreateTrustedProfile()).ToWordAsync(options)).Value;
+                    HtmlLoadOptions.CreateTrustedProfile()).ToWordAsync(options)).Value;
                 Assert.Single(accepted.Images);
             } finally { File.Delete(path); }
         }

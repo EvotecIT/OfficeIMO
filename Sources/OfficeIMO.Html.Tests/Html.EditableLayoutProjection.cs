@@ -81,7 +81,7 @@ public sealed class HtmlEditableLayoutProjectionTests {
             + "<div style='position:absolute;width:160px;height:40px'>Projected</div>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             html,
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri("https://example.test/root/page.html"),
                 UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
                 ResourceUrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()

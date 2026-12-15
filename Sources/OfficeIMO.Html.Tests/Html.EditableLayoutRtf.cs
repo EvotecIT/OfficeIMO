@@ -72,7 +72,7 @@ public sealed class HtmlEditableLayoutRtfTests {
     public void PrintRegionsStaySemanticWhenRenderedPageOwnershipCannotBeMapped() {
         const string html = "<div style='position:absolute;width:160px;height:40px'>Print anchor</div>" +
             "<section style='break-before:page'><p>Later page</p></section>";
-        HtmlConversionDocument document = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument document = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.HighFidelityPrint
         });
 

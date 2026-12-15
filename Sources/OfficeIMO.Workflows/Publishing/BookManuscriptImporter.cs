@@ -10,11 +10,11 @@ namespace OfficeIMO.Workflows;
 public static partial class BookManuscriptImporter {
     /// <summary>Imports a Word document using its semantic HTML projection and retains the projection's fidelity report.</summary>
     public static Task<EpubManuscriptResult> ImportWordAsync(WordDocument document, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
+        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
         ImportWordCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken);
 
     private static async Task<EpubManuscriptResult> ImportWordCoreAsync(WordDocument document, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken,
+        HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken,
         bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
@@ -40,11 +40,11 @@ public static partial class BookManuscriptImporter {
 
     /// <summary>Imports typed Markdown as static semantic HTML, with no script or network execution.</summary>
     public static Task<EpubManuscriptResult> ImportMarkdownAsync(MarkdownDocument document, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
+        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) =>
         ImportMarkdownCoreAsync(document, options, htmlOptions, fallbackTitle: null, cancellationToken);
 
     private static Task<EpubManuscriptResult> ImportMarkdownCoreAsync(MarkdownDocument document, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
+        HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
         options = options.Snapshot();

@@ -40,7 +40,7 @@ internal static class ProjectMilestoneTimeline {
         File.WriteAllBytes(Path.Combine(folder, "preview.png"), view.ToImages(options: images).Single().Bytes);
         File.WriteAllBytes(Path.Combine(folder, "preview.svg"), view.ToImages(options: new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg }.RenderingProfile(typography)).Single().Bytes);
         view.SaveAsPdf(Path.Combine(folder, "preview.pdf"), new ProjectPdfExportOptions { Typography = typography });
-        view.SaveAsPowerPoint(Path.Combine(folder, "report.pptx"), new ProjectOfficeExportOptions { Images = images });
+        view.SaveAsPowerPoint(Path.Combine(folder, "report.pptx"), new ProjectPowerPointExportOptions { Images = images });
         view.SaveAsExcel(Path.Combine(folder, "report.xlsx"));
     }
 }

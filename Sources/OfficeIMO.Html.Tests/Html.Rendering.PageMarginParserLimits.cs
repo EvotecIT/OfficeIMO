@@ -9,7 +9,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPageMarginParserLimits_TrustedInputDoesNotAcquireAnIndependentEightMegabyteCap() {
         string declarations = "/*" + new string(' ', 8 * 1024 * 1024) + "*/font:16px/10cqw Pinned";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(PageMarginTypographySource(declarations),
-            HtmlConversionDocumentOptions.CreateTrustedProfile());
+            HtmlLoadOptions.CreateTrustedProfile());
         var options = PageMarginTypographyOptions();
         options.PageSize = new OfficeIMO.Drawing.OfficePageSize(global::OfficeIMO.OfficeLength.Inches(360D / 96D), global::OfficeIMO.OfficeLength.Inches(480D / 96D));
 

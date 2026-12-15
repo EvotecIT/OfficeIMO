@@ -19,7 +19,7 @@ public static partial class BookManuscriptImporter {
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static async Task<EpubManuscriptResult> ImportOtherManuscriptAsync(Stream input, string extension,
-        EpubManuscriptOptions options, HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, bool forWrite,
+        EpubManuscriptOptions options, HtmlLoadOptions? htmlOptions, string? fallbackTitle, bool forWrite,
         long maximumXmlCharacters, OfficeWorkflowRouteOptions? settings, string? sourcePassword, CancellationToken token) {
         if (extension == ".txt") {
             ReaderChunk[] chunks = PlainTextReader.Enumerate(input, "manuscript.txt", new ReaderOptions { ComputeHashes = false }, token).ToArray();
@@ -68,7 +68,7 @@ public static partial class BookManuscriptImporter {
         return imported.WithSourceReports(projected.Report);
     }
 
-    private static HtmlConversionDocument ProjectText(TextReader reader, HtmlConversionDocumentOptions? options, CancellationToken token) {
+    private static HtmlConversionDocument ProjectText(TextReader reader, HtmlLoadOptions? options, CancellationToken token) {
         var html = new StringBuilder("<!doctype html><html><body>");
         bool inParagraph = false;
         int maximumCharacters = options?.Limits.MaxInputCharacters ?? HtmlConversionLimits.UntrustedDefaults.MaxInputCharacters ?? int.MaxValue;

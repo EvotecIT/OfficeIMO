@@ -26,7 +26,7 @@ internal sealed class OfficeDocumentImageOptions {
     public PowerPointLoadOptions PowerPointLoad { get; set; } = new();
     public PdfLoadOptions PdfLoad { get; set; } = new();
     public VisioLoadOptions VisioLoad { get; set; } = new();
-    public HtmlConversionDocumentOptions HtmlLoad { get; set; } = new();
+    public HtmlLoadOptions HtmlLoad { get; set; } = new();
 
     internal static OfficeDocumentImageOptions Capture(EngineIntrinsics engine, object[]? values, IReadOnlyCollection<OfficeDocumentFormat> formats) {
         var result = new OfficeDocumentImageOptions();

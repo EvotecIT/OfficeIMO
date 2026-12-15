@@ -50,9 +50,9 @@ public sealed class ExportOfficeProjectReportCommand : PSCmdlet {
         OfficeConversionReport report = System.IO.Path.GetExtension(path).ToLowerInvariant() switch {
             ".pdf" => View.SaveAsPdf(path, Configure(new ProjectPdfExportOptions())),
             ".html" or ".htm" => View.SaveAsHtml(path, Configure(new ProjectHtmlExportOptions())),
-            ".docx" => View.SaveAsWord(path, Configure(new ProjectOfficeExportOptions())),
+            ".docx" => View.SaveAsWord(path, Configure(new ProjectWordExportOptions())),
             ".xlsx" => View.SaveAsExcel(path, Configure(new ProjectExcelExportOptions())),
-            ".pptx" => View.SaveAsPowerPoint(path, Configure(new ProjectOfficeExportOptions())),
+            ".pptx" => View.SaveAsPowerPoint(path, Configure(new ProjectPowerPointExportOptions())),
             _ => throw new PSArgumentException("Choose a .pdf, .html, .docx, .xlsx or .pptx report destination.", nameof(Path))
         };
         if (!string.IsNullOrWhiteSpace(ReportVariable)) SessionState.PSVariable.Set(ReportVariable, report);

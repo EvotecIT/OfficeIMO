@@ -26,7 +26,7 @@ public sealed class HtmlPolicyNormalizationCancellationTests {
         };
         var source = HtmlConversionDocument.Parse("<input value='authored'>" + html).Document.CloneAttached();
         source.QuerySelector("input")!.FormState = new HtmlFormControlState(HtmlFormControlStateKind.Input, "live");
-        var document = HtmlConversionDocument.FromDocument(source, new HtmlConversionDocumentOptions {
+        var document = HtmlConversionDocument.FromDocument(source, new HtmlLoadOptions {
             BaseUri = new Uri("https://example.invalid/"), UrlPolicy = policy, ResourceUrlPolicy = policy
         });
         OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() => {

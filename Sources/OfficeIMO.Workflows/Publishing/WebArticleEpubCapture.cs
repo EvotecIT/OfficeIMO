@@ -69,7 +69,7 @@ public static partial class WebArticleEpubCapture {
                     if (!string.IsNullOrWhiteSpace(type.CharSet))
                         encoding = HtmlTextEncodingResolver.Default.ResolveHtmlTransportEncoding(page.Content, type.CharSet!);
                 }
-                htmlOptions.InputEncoding = encoding;
+                htmlOptions.Encoding = encoding;
                 document = await HtmlConversionDocument.LoadAsync(page.Content, htmlOptions, token).ConfigureAwait(false);
             }
 
@@ -128,7 +128,7 @@ public static partial class WebArticleEpubCapture {
         return new WebArticleEpubResult(imported.Publication, articles.AsReadOnly(), report);
     }
 
-    private static HtmlConversionDocumentOptions CreateHtmlOptions() => new HtmlConversionDocumentOptions {
+    private static HtmlLoadOptions CreateHtmlOptions() => new HtmlLoadOptions {
         IncludeNormalizedHtml = false,
         UrlPolicy = ArticleLinkPolicy.Clone(),
         ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile()

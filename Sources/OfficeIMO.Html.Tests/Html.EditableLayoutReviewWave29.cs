@@ -82,7 +82,7 @@ public sealed class HtmlEditableLayoutReviewWave29Tests {
             "<link rel='stylesheet' href='https://assets.example.test/a.css'>" +
             "<link rel='stylesheet' href='https://assets.example.test/b.css'>" +
             "<p class='target'>Aliased stylesheet</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) =>
                 Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(
@@ -114,7 +114,7 @@ public sealed class HtmlEditableLayoutReviewWave29Tests {
             "<link rel='stylesheet' href='https://assets.example.test/a.css'>" +
             "<link rel='stylesheet' href='https://assets.example.test/b.css'>" +
             "<p class='target'>Aliased stylesheet</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) =>
                 Task.FromResult<HtmlResolvedResource?>(new HtmlResolvedResource(

@@ -261,9 +261,9 @@ public sealed class HtmlSiteBundleTests {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => HtmlSiteBundle.LoadAsync(zip, cancellationToken: cancelled.Token));
         Assert.Equal(7, zip.Position);
         Assert.True(zip.CanRead);
-        var htmlOptions = new HtmlConversionDocumentOptions();
+        var htmlOptions = new HtmlLoadOptions();
         htmlOptions.Limits.MaxInputCharacters = 1;
-        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => HtmlSiteBundle.LoadAsync(zip, htmlOptions: htmlOptions));
+        await Assert.ThrowsAsync<OfficeLimitExceededException>(() => HtmlSiteBundle.LoadAsync(zip, new HtmlSiteBundleOptions { HtmlOptions = htmlOptions }));
         Assert.Equal(7, zip.Position);
     }
 

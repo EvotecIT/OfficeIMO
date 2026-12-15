@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
             }));
             OfficeIMO.Html.HtmlConversionDocument source = OfficeIMO.Html.HtmlConversionDocument.Parse(
                 "<p>Base-aware append</p>",
-                new OfficeIMO.Html.HtmlConversionDocumentOptions {
+                new OfficeIMO.Html.HtmlLoadOptions {
                     BaseUri = new Uri("https://styles.example.test/reports/2026/page.html")
                 });
             var options = new HtmlWordExportOptions { HttpClient = httpClient };
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
             }));
             OfficeIMO.Html.HtmlConversionDocument source = OfficeIMO.Html.HtmlConversionDocument.Parse(
                 "<html><head><base href='../../shared/'></head><body><p>Relative base append</p></body></html>",
-                new OfficeIMO.Html.HtmlConversionDocumentOptions {
+                new OfficeIMO.Html.HtmlLoadOptions {
                     BaseUri = new Uri("https://styles.example.test/reports/2026/page.html")
                 });
             var options = new HtmlWordExportOptions { HttpClient = httpClient };

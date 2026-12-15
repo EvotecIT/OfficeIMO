@@ -288,7 +288,7 @@ public sealed partial class HtmlRenderingTests {
         string Source(string margins) => "<style>" + registrations
             + "html{font:12px/1.5 Pinned}body,p{margin:0}@page{size:300px 240px;margin:60px;"
             + margins + "}</style><p>BodyOnly</p>";
-        var parsing = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Untrusted };
+        var parsing = new HtmlLoadOptions { Trust = HtmlInputTrust.Untrusted };
         parsing.Limits.MaxCssDeclarations = 300;
 
         Assert.Single(HtmlRenderEngine.Render(HtmlConversionDocument.Parse(Source(string.Empty), parsing),

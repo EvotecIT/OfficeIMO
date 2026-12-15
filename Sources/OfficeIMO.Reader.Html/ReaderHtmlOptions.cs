@@ -15,7 +15,7 @@ public sealed class ReaderHtmlOptions {
     /// <summary>
     /// Explicit byte encoding for stream and file input. When null, the reader detects a BOM or HTML meta charset and otherwise uses UTF-8.
     /// </summary>
-    public Encoding? InputEncoding { get; set; }
+    public Encoding? Encoding { get; set; }
 
     /// <summary>
     /// Creates the default OfficeIMO HTML reader profile.
@@ -45,7 +45,7 @@ public sealed class ReaderHtmlOptions {
 
         var options = HtmlMarkdownExportOptions.CreatePortableProfile();
         options.MaxInputCharacters = maxInputCharacters;
-        HtmlConversionDocumentOptions conversionOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+        HtmlLoadOptions conversionOptions = HtmlLoadOptions.UntrustedDefaults;
         conversionOptions.Limits.MaxInputCharacters = maxInputCharacters;
 
         return new ReaderHtmlOptions {
@@ -57,7 +57,7 @@ public sealed class ReaderHtmlOptions {
     /// <summary>
     /// Shared parsing, trust, URL-policy, and complexity options applied before the reader projects HTML.
     /// </summary>
-    public HtmlConversionDocumentOptions? ConversionOptions { get; set; }
+    public HtmlLoadOptions? ConversionOptions { get; set; }
 
     /// <summary>
     /// Options passed to HTML-to-Markdown conversion stage.
@@ -72,6 +72,6 @@ public sealed class ReaderHtmlOptions {
         ConversionOptions = ConversionOptions?.Clone(),
         HtmlToMarkdownOptions = HtmlToMarkdownOptions?.Clone(),
         ChunkByHeadings = ChunkByHeadings,
-        InputEncoding = InputEncoding
+        Encoding = Encoding
     };
 }

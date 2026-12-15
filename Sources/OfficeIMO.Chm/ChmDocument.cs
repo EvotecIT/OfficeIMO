@@ -127,9 +127,9 @@ public sealed partial class ChmDocument {
         while ((read = reader.Read(buffer, 0, buffer.Length)) > 0) { token.ThrowIfCancellationRequested(); text.Append(buffer, 0, read); }
         return text.ToString();
     }
-    internal HtmlConversionDocumentOptions CreateHtmlOptions(string path, HtmlConversionDocumentOptions? requested = null) {
-        var options = requested?.Clone() ?? new HtmlConversionDocumentOptions {
-            ParserProvider = _options.ParserProvider, InputEncodingProvider = _options.EncodingProvider
+    internal HtmlLoadOptions CreateHtmlOptions(string path, HtmlLoadOptions? requested = null) {
+        var options = requested?.Clone() ?? new HtmlLoadOptions {
+            ParserProvider = _options.ParserProvider, EncodingProvider = _options.EncodingProvider
         };
         options.BaseUri = GetTopicUri(path);
         if (options.NormalizationOptions != null) {

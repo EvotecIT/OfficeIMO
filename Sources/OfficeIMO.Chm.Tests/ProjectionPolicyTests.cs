@@ -16,7 +16,7 @@ public sealed class ProjectionPolicyTests {
         var conversionBase = new Uri("https://other.invalid/unrelated/");
         var htmlOptions = ReaderHtmlOptions.CreateOfficeIMOProfile();
         htmlOptions.HtmlToMarkdownOptions!.BaseUri = callerBase == "markdown" ? projectionBase : null;
-        htmlOptions.ConversionOptions = new HtmlConversionDocumentOptions { BaseUri = conversionBase };
+        htmlOptions.ConversionOptions = new HtmlLoadOptions { BaseUri = conversionBase };
         if (callerBase == "normalization") htmlOptions.ConversionOptions.NormalizationOptions = new HtmlNormalizationOptions {
             BaseUri = projectionBase, BaseElementBaseUri = projectionBase
         };
@@ -48,7 +48,7 @@ public sealed class ProjectionPolicyTests {
         using var cancelled = new CancellationTokenSource();
         int calls = 0;
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
-        options.ConversionOptions = new HtmlConversionDocumentOptions();
+        options.ConversionOptions = new HtmlLoadOptions();
         options.ConversionOptions.UrlPolicy.ResolvedUrlTransform = value => {
             calls++;
             cancelled.Cancel();
@@ -96,7 +96,7 @@ public sealed class ProjectionPolicyTests {
     public void ReaderAppliesDocumentAndProjectionTransformsOnceToLinksAndImages(bool chm, bool filtered) {
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
         options.HtmlToMarkdownOptions!.BaseUri = new Uri("https://example.invalid/guide/topic.html");
-        options.ConversionOptions = new HtmlConversionDocumentOptions();
+        options.ConversionOptions = new HtmlLoadOptions();
         options.ConversionOptions.UrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
         options.ConversionOptions.ResourceUrlPolicy.ResolvedUrlTransform = uri => uri + "?document=1";
         options.HtmlToMarkdownOptions.UrlPolicy.ResolvedUrlTransform = uri => uri + "&projection=1";
@@ -118,7 +118,7 @@ public sealed class ProjectionPolicyTests {
     [InlineData(true)]
     public void ReaderPreparedProjectionKeepsDocumentRestrictionsOnProjectionTransforms(bool chm) {
         var options = ReaderHtmlOptions.CreateOfficeIMOProfile();
-        options.ConversionOptions = new HtmlConversionDocumentOptions();
+        options.ConversionOptions = new HtmlLoadOptions();
         options.ConversionOptions.UrlPolicy.DisallowFileUrls = true;
         options.ConversionOptions.ResourceUrlPolicy.DisallowFileUrls = true;
         options.HtmlToMarkdownOptions!.UrlPolicy.ResolvedUrlTransform = uri => "file:///private/link";

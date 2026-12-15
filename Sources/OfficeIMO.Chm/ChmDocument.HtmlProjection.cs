@@ -100,7 +100,7 @@ public sealed partial class ChmDocument {
         if (styles && topics.Count > 1) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_COMBINED_STYLE_SCOPE", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Independent topic styles share one cascade in the reflowable book projection.", null, "OfficeIMO.Chm", OfficeConversionLossKind.Approximation));
         if (styles) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_STYLE_IDENTIFIERS", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "Topic anchor identifiers are prefixed for book-wide uniqueness; authored CSS identifier selectors are not rewritten.", null, "OfficeIMO.Chm", OfficeConversionLossKind.Approximation));
         if (Index.Count != 0) diagnostics.Add(new global::OfficeIMO.OfficeDiagnostic("CHM_INDEX_METADATA", global::OfficeIMO.OfficeDiagnosticSeverity.Warning, "The compiled keyword index remains in ChmDocument.Index; it is not a help-viewer index in this projection.", null, "OfficeIMO.Chm", OfficeConversionLossKind.Omission));
-        HtmlConversionDocumentOptions conversion = CreateHtmlOptions("/book.html");
+        HtmlLoadOptions conversion = CreateHtmlOptions("/book.html");
         conversion.UseBodyContentsOnly = false;
         conversion.Limits.MaxInputCharacters = checked((int)Math.Min(configured.MaxOutputBytes, int.MaxValue));
         conversion.Limits.MaxHtmlNodes = configured.MaxHtmlNodes;

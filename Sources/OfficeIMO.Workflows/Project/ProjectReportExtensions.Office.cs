@@ -8,7 +8,7 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
-    private static WordDocument CreateWord(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
+    private static WordDocument CreateWord(ProjectView view, ProjectWordExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var document = WordDocument.Create();
         try {
             document.PageSetup.Orientation = view.PageWidth.ToPoints() >= view.PageHeight.ToPoints() ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
@@ -47,7 +47,7 @@ public static partial class ProjectReportExtensions {
         } catch { document.Dispose(); throw; }
     }
 
-    private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectOfficeExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
+    private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectPowerPointExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
         var presentation = PowerPointDocument.Create();
         try {
             if (view.PageWidth.ToPoints() > 4032 || view.PageHeight.ToPoints() > 4032) throw new ArgumentOutOfRangeException(nameof(view), "PowerPoint pages cannot exceed 56 inches.");

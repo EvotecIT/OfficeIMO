@@ -205,7 +205,7 @@ public static class EmailHtmlExportExtensions {
                 "A resource reference has no saved local resource.", EmailDiagnosticSeverity.Warning, reference));
             return null;
         };
-        var htmlOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+        var htmlOptions = HtmlLoadOptions.UntrustedDefaults;
         htmlOptions.ResourceUrlPolicy = resources;
         HtmlConversionDocument html = HtmlConversionDocument.Parse(projection.Html, htmlOptions, cancellationToken);
         return EmailBodyProjection.CreateSafeEmailHtml(html);

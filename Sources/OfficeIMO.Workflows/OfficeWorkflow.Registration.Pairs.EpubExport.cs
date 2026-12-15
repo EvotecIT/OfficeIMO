@@ -31,7 +31,7 @@ public static partial class OfficeWorkflow {
 
         private async Task<OfficeConversionReport> ExportPublicationAsync(EpubDocument book, Stream output,
             OfficeConversionOptions options, CancellationToken token, OfficeConversionReport? importReport = null) {
-            var parseOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+            var parseOptions = HtmlLoadOptions.UntrustedDefaults;
             if (importReport != null) parseOptions.Limits.MaxHtmlNodes = EpubImportedPublication.MaximumHtmlNodes;
             OfficeConversionResult<string> html = EpubSemanticHtml.Convert(book, parseOptions, token);
             if (options.LossPolicy == OfficeLossPolicy.Fail) html.Report.ThrowIfLoss();

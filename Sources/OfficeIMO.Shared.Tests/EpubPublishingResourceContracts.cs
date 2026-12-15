@@ -19,7 +19,7 @@ public sealed class EpubPublishingResourceContracts {
             : "@import 'parent.css';p{background:url('dot.png')}h1{background:url('dot.png')}" + (excess ? "h2{background:url('extra.png')}" : "");
         var source = HtmlConversionDocument.Parse("<title>Resources</title>" +
             (svg ? "<img alt='Diagram' src='parent.svg'>" : "<link rel='stylesheet' href='parent.css'>") + "<h1>Resources</h1>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             MaxResourceCount = 2,
             ResourceResolver = (request, _) => {
@@ -46,7 +46,7 @@ public sealed class EpubPublishingResourceContracts {
         var requested = new HashSet<string>();
         var source = HtmlConversionDocument.Parse("<title>Images</title><h1>Images</h1>" +
             string.Concat(Enumerable.Range(0, count).Select(index => "<img alt='A dot' src='image-" + index + ".png'>")),
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             MaxResourceCount = count,
             ResourceResolver = (request, _) => {
@@ -74,7 +74,7 @@ public sealed class EpubPublishingResourceContracts {
     public async Task ResponsivePictureRetainsBothSelectedSourceAndFallbackImage() {
         var requested = new HashSet<string>();
         var source = HtmlConversionDocument.Parse("<title>Picture</title><h1>Picture</h1><picture><source media='(min-width:1px)' srcset='wide.png 1x'><img alt='A dot' src='fallback.png' srcset='fallback-large.png 2x'></picture>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             ResourceResolver = (request, _) => {
                 requested.Add(request.Uri.AbsolutePath);
@@ -95,7 +95,7 @@ public sealed class EpubPublishingResourceContracts {
     public async Task SharedResolverObjectsRetainEachResourceBaseAndItsDistinctImage(bool svg) {
         string references = svg ? "<img alt='First diagram' src='one/parent.svg'><img alt='Second diagram' src='two/parent.svg'>" : "<link rel='stylesheet' href='one/parent.css'><link rel='stylesheet' href='two/parent.css'>";
         var source = HtmlConversionDocument.Parse("<title>Resources</title>" + references + "<h1>One</h1><p>Text</p>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book.html") });
         var shared = new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes(svg
             ? "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'><image width='1' height='1' href='dot.svg'/></svg>"
             : "p{background:url('dot.svg')}"), svg ? "image/svg+xml" : "text/css");
@@ -153,7 +153,7 @@ public sealed class EpubPublishingResourceContracts {
     public async Task ImportedSvgDependenciesUseTheirOwnBaseAndRemainDeclared() {
         const string png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=";
         var source = HtmlConversionDocument.Parse("<title>Diagram</title><h1>Diagram</h1><img alt='Diagram with a dot' src='figures/diagram.svg'>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/book/manuscript.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/book/manuscript.html") });
         var result = await EpubManuscript.ImportHtmlAsync(source, new EpubManuscriptOptions {
             ResourceResolver = (request, _) => Task.FromResult<HtmlResolvedResource?>(request.Uri.AbsolutePath.EndsWith("diagram.svg", StringComparison.Ordinal)
                 ? new HtmlResolvedResource(System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' viewBox='0 0 10 10'><image width='10' height='10' xlink:href='../images/dot.png'/></svg>"), "image/svg+xml")
@@ -168,7 +168,7 @@ public sealed class EpubPublishingResourceContracts {
     [Fact]
     public void AbsoluteAndRelativeSourceDocumentAnchorsBecomeBookLinks() {
         var source = HtmlConversionDocument.Parse("<title>Links</title><h1 id='one'>One</h1><a href='manuscript.html#two'>Relative</a><a href='https://example.test/manuscript.html#two'>Absolute</a><h1 id='two'>Two</h1>",
-            new HtmlConversionDocumentOptions { BaseUri = new Uri("https://example.test/manuscript.html") });
+            new HtmlLoadOptions { BaseUri = new Uri("https://example.test/manuscript.html") });
         var result = EpubManuscript.ImportHtml(source);
         result.Report.ThrowIfLoss();
         var links = result.Publication.GetContentXml("chapter-1").Descendants(System.Xml.Linq.XName.Get("a", "http://www.w3.org/1999/xhtml"));

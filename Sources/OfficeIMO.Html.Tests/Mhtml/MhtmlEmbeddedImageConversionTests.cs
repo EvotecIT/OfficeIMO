@@ -252,7 +252,7 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void RepeatedImagesStayWithinTheEditableHtmlSourceLimit() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var options = new HtmlConversionDocumentOptions {
+        var options = new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = 1200 }
         };
         var archive = new MhtmlDocument(
@@ -277,7 +277,7 @@ public sealed class MhtmlEmbeddedImageConversionTests {
             new[] { new MhtmlResource(new byte[4096], "image/png", contentLocation:"https://example.test/large.png"),
                 new MhtmlResource(png, "image/png", contentLocation:"https://example.test/small.png") },
             contentLocation:"https://example.test/index.html",
-            htmlOptions:new HtmlConversionDocumentOptions {Limits=new HtmlConversionLimits {MaxInputCharacters=1200}});
+            htmlOptions:new HtmlLoadOptions {Limits=new HtmlConversionLimits {MaxInputCharacters=1200}});
         var result = archive.CreateEmbeddedImageDocumentResult(new HtmlRenderOptions {
             MaxResourceCount=1, MaxTotalResourceBytes=4096 });
         Assert.Equal(1, result.EmbeddedResourceCount);
@@ -297,7 +297,7 @@ public sealed class MhtmlEmbeddedImageConversionTests {
         var archive = new MhtmlDocument(html,
             new[] { new MhtmlResource(png, "image/png", contentLocation: absolute) },
             contentLocation: absolute.Replace("a.png", "index.html"),
-            htmlOptions: new HtmlConversionDocumentOptions {
+            htmlOptions: new HtmlLoadOptions {
                 Limits = new HtmlConversionLimits { MaxInputCharacters = limit }
             });
 

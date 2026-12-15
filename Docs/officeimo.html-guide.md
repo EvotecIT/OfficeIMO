@@ -146,9 +146,9 @@ only HTML inspection can use those two packages. The conversion/rendering packag
 still uses AngleSharp and AngleSharp.Css internally; selecting another parser does
 not remove those runtime dependencies.
 
-Set `HtmlConversionDocumentOptions.ParserProvider` for an alternative inert parser
-and `InputEncodingProvider` for source-byte charset resolution. An explicit
-`InputEncoding` on the options overrides sniffing when `Load` reads bytes. Resource decoding is configured separately:
+Set `HtmlLoadOptions.ParserProvider` for an alternative inert parser
+and `EncodingProvider` for source-byte charset resolution. An explicit
+`Encoding` on the options overrides sniffing when `Load` reads bytes. Resource decoding is configured separately:
 `HtmlResourcePipeline.TryDecodeStylesheet` and `HtmlDataUri.DecodeText` accept a charset
 provider. The default provider retains legacy code-page support and its existing
 process-wide .NET code-page registration. HarfBuzz remains an optional typography
@@ -827,7 +827,7 @@ string href = HtmlUrlPolicyEvaluator.ResolveUrl(
 ```csharp
 HtmlConversionDocument document = HtmlConversionDocument.Parse(
     html,
-    new HtmlConversionDocumentOptions {
+    new HtmlLoadOptions {
         BaseUri = new Uri("https://example.com/articles/")
     });
 Uri? baseUri = document.BaseUri;
@@ -839,7 +839,7 @@ Uri? baseUri = document.BaseUri;
 
 
 ```csharp
-var options = HtmlConversionDocumentOptions.UntrustedDefaults;
+var options = HtmlLoadOptions.UntrustedDefaults;
 options.Limits.MaxInputCharacters = 2_000_000;
 options.Limits.MaxHtmlNodes = 50_000;
 options.Limits.MaxSelectorEvaluations = 1_000_000;
@@ -885,7 +885,7 @@ Native adapters use `HtmlConversionResult<TArtifact>` when callers need conversi
 
 
 ```csharp
-var conversion = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+var conversion = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
     Profile = HtmlConversionProfile.Document,
     Trust = HtmlInputTrust.Untrusted,
     BaseUri = new Uri("https://example.com/reports/"),

@@ -204,7 +204,7 @@ public sealed class HtmlImportTests {
         Assert.Contains("<ol data-level=\"0\" start=\"4\"><li>Four</li><li>Five</li><li value=\"9\">Nine</li></ol>", html, StringComparison.Ordinal);
 
         OneNoteParagraph[] imported = Assert.Single(Assert.Single(HtmlConversionDocument.Parse(
-                    html, HtmlConversionDocumentOptions.CreateTrustedProfile()).ConvertToOneNoteSectionWithEvidence().RequireValue().Pages).Outlines)
+                    html, HtmlLoadOptions.CreateTrustedProfile()).ConvertToOneNoteSectionWithEvidence().RequireValue().Pages).Outlines)
             .Children.OfType<OneNoteParagraph>().Where(item => item.List != null).ToArray();
         Assert.Equal(new int?[] { 4, null, 9 }, imported.Select(item => item.List?.DisplayIndex));
         Assert.Equal(new bool?[] { true, false, true }, imported.Select(item => item.List?.Restart));
@@ -243,7 +243,7 @@ public sealed class HtmlImportTests {
         Assert.Contains("#33669900", html, StringComparison.OrdinalIgnoreCase);
 
         OneNoteSection imported = HtmlConversionDocument.Parse(
-                html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+                html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToOneNoteSectionWithEvidence()
             .RequireValue();
         OneNoteOutline outline = Assert.Single(Assert.Single(imported.Pages).Outlines);

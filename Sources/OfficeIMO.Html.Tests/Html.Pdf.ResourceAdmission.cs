@@ -19,7 +19,7 @@ public sealed class HtmlPdfResourceAdmissionTests {
         try {
             File.WriteAllBytes(Path.Combine(root, "pixel.png"), Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="));
             var source = HtmlConversionDocument.Parse("<html><body><img src=\"pixel.png\" alt=\"pixel\"></body></html>",
-                new HtmlConversionDocumentOptions {
+                new HtmlLoadOptions {
                     BaseUri = new Uri(Path.Combine(root, "source.html")),
                     ResourceUrlPolicy = new HtmlUrlPolicy { DisallowFileUrls = false }
                 });
@@ -56,7 +56,7 @@ public sealed class HtmlPdfResourceAdmissionTests {
             byte[] pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             File.WriteAllBytes(Path.Combine(root, "pixel.png"), pixel);
             var document = HtmlConversionDocument.Parse("<html><body><img src=\"pixel.png\" alt=\"pixel\"></body></html>",
-                new HtmlConversionDocumentOptions {
+                new HtmlLoadOptions {
                     BaseUri = new Uri(Path.Combine(root, "source.html")),
                     ResourceUrlPolicy = new HtmlUrlPolicy { DisallowFileUrls = false }
                 });

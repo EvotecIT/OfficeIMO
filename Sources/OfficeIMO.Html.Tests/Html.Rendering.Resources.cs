@@ -413,7 +413,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<img src='" + source + "' width='2' height='2'>",
-            HtmlConversionDocumentOptions.CreateTrustedProfile());
+            HtmlLoadOptions.CreateTrustedProfile());
         var resourcePolicy = HtmlUrlPolicy.CreateOfficeIMOProfile();
         resourcePolicy.DisallowFileUrls = false;
         var options = new HtmlRenderOptions {

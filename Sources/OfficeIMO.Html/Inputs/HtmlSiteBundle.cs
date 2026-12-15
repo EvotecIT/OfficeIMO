@@ -36,19 +36,19 @@ public sealed partial class HtmlSiteBundle {
 
     /// <summary>Loads a ZIP site bundle from a file, without extracting it.</summary>
     public static HtmlSiteBundle Load(string path, HtmlSiteBundleOptions? options = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        return Load(source, options, htmlOptions, cancellationToken);
+        return Load(source, options, cancellationToken);
     }
 
     /// <summary>Loads a ZIP site bundle from a caller-owned stream. Seekable input is read from the
     /// beginning and its original position is restored; nonseekable input is read forward.</summary>
     public static HtmlSiteBundle Load(Stream stream, HtmlSiteBundleOptions? options = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) {
         HtmlSiteBundleOptions resolved = (options ?? new HtmlSiteBundleOptions()).Snapshot();
-        HtmlConversionDocumentOptions parsing = (htmlOptions ?? new HtmlConversionDocumentOptions()).Clone();
+        HtmlLoadOptions parsing = resolved.HtmlOptions;
         parsing.Validate();
         byte[] bytes = OfficeStreamReader.ReadAllBytes(stream, cancellationToken, resolved.MaxArchiveBytes);
         return ReadArchiveAsync(bytes, resolved, parsing, asynchronous: false, cancellationToken)
@@ -57,19 +57,19 @@ public sealed partial class HtmlSiteBundle {
 
     /// <summary>Asynchronously loads a ZIP site bundle from a file, without extracting it.</summary>
     public static async Task<HtmlSiteBundle> LoadAsync(string path, HtmlSiteBundleOptions? options = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-        return await LoadAsync(source, options, htmlOptions, cancellationToken).ConfigureAwait(false);
+        return await LoadAsync(source, options, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Asynchronously loads a ZIP site bundle while leaving the caller's stream open and
     /// restoring its original position when seekable.</summary>
     public static async Task<HtmlSiteBundle> LoadAsync(Stream stream, HtmlSiteBundleOptions? options = null,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        CancellationToken cancellationToken = default) {
         HtmlSiteBundleOptions resolved = (options ?? new HtmlSiteBundleOptions()).Snapshot();
-        HtmlConversionDocumentOptions parsing = (htmlOptions ?? new HtmlConversionDocumentOptions()).Clone();
+        HtmlLoadOptions parsing = resolved.HtmlOptions;
         parsing.Validate();
         byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken,
             resolved.MaxArchiveBytes).ConfigureAwait(false);

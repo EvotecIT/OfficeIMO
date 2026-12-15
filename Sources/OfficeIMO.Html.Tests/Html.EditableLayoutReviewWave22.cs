@@ -49,7 +49,7 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
             .Select(index => "<span>" + index + "</span>"));
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<div style='position:absolute;width:180px;height:50px'>" + children + "</div>",
-            new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
+            new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
         options.Limits.MaxHtmlNodes = 12;
 
@@ -67,7 +67,7 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<div style='position:absolute;width:180px;height:50px'>"
             + "<span><span><span><span>Deep</span></span></span></span></div>",
-            new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
+            new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
         options.Limits.MaxHtmlDepth = 5;
 
@@ -85,7 +85,7 @@ public sealed class HtmlEditableLayoutReviewWave22Tests {
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<style>.bounded { position:absolute; width:180px; height:50px }</style>"
             + "<div class='bounded'>Bounded</div>",
-            new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted });
+            new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted });
         HtmlWordExportOptions options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
         options.Limits.MaxCssDeclarations = 1;
 

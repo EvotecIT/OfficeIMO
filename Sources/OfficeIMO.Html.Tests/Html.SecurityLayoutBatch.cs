@@ -41,7 +41,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string family = new string('a', 262145);
         string html = "<style>p{--family:" + family + ";font-family:var(--family)}</style><p>x</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
-            html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+            html, HtmlLoadOptions.CreateTrustedProfile());
 
         Assert.Equal(family, HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("p")!]
             .GetValue("font-family"));
@@ -56,7 +56,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
         string html = "<style>@container style(--x:var(--y)){#target{color:red}}</style>" +
             "<section style='--x:" + large + ";--y:" + large + "'><p id='target'>x</p></section>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
-            html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+            html, HtmlLoadOptions.CreateTrustedProfile());
 
         Assert.Equal("rgba(255, 0, 0, 1)", HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("#target")!]
             .GetValue("color"));
@@ -157,7 +157,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
 
     [Fact]
     public void PropertyDescriptorsConsumeTheCssDeclarationBudget() {
-        var options = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Untrusted };
+        var options = new HtmlLoadOptions { Trust = HtmlInputTrust.Untrusted };
         options.Limits.MaxCssDeclarations = 4;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>@property --tone { syntax:'<color>'; inherits:false; initial-value:red;"
@@ -169,7 +169,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
 
     [Fact]
     public void PropertyDescriptorsAtTheExactCssDeclarationBudgetRemainValid() {
-        var options = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Untrusted };
+        var options = new HtmlLoadOptions { Trust = HtmlInputTrust.Untrusted };
         options.Limits.MaxCssDeclarations = 5;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>@property --tone { syntax:'<color>'; inherits:false; initial-value:red; unknown:1; unknown:2; }</style><p>x</p>", options);
@@ -183,7 +183,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
             $"@property --p{index} {{ syntax:'<color>'; inherits:false; initial-value:red; }}"));
         string html = "<style>" + registrations + "p{color:var(--p256)}</style><p>Text</p>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
-            html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+            html, HtmlLoadOptions.CreateTrustedProfile());
 
         Assert.Equal("red", HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("p")!].GetValue("color"));
     }
@@ -195,7 +195,7 @@ public sealed class HtmlSecurityLayoutBatchTests {
             "';inherits:false;initial-value:red}div{--tone:blue}p{color:var(--tone)}</style>" +
             "<div><p>Text</p></div>";
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
-            html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+            html, HtmlLoadOptions.CreateTrustedProfile());
 
         Assert.Equal("red", HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("p")!].GetValue("color"));
     }

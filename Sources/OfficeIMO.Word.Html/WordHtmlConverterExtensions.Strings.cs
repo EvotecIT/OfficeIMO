@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Html;
 public static partial class WordHtmlConverterExtensions {
     // Parse strings through the existing bounded, untrusted HTML source contract.
     private static HtmlConversionDocument ParseWordHtml(string html, HtmlWordExportOptions options, CancellationToken cancellationToken = default) {
-        var sourceOptions = new HtmlConversionDocumentOptions {
+        var sourceOptions = new HtmlLoadOptions {
             IncludeNormalizedHtml = false
         };
         sourceOptions.Limits = HtmlConversionLimits.Intersect(sourceOptions.Limits, options.Limits);

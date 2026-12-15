@@ -79,7 +79,7 @@ public sealed class HtmlResponsiveImageTests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse($"""
             <img srcset="https://example.test/small.svg 400w, https://example.test/large.svg 800w"
                  sizes="{sizes}" width="20" height="20">
-            """, new HtmlConversionDocumentOptions { Limits = limits });
+            """, new HtmlLoadOptions { Limits = limits });
         var requested = new List<string>();
         var options = new HtmlRenderOptions {
             ViewportWidth = 800D,

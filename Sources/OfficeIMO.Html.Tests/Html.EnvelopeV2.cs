@@ -48,7 +48,7 @@ public partial class Html {
 
         HtmlConversionDocument trustedSource = HtmlConversionDocument.Parse(
             html,
-            HtmlConversionDocumentOptions.CreateTrustedProfile());
+            HtmlLoadOptions.CreateTrustedProfile());
         using OfficeIMO.Excel.ExcelDocument trusted = trustedSource.ConvertToExcelWithEvidence().RequireValue();
         Assert.Equal("Data", Assert.Single(trusted.Sheets).Name);
     }

@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
                 var baseHref = new Uri(new Uri(Path.Combine(dir, "dummy"), UriKind.Absolute), ".").AbsoluteUri;
                 Assert.EndsWith("/", baseHref);
                 string html = $"<base href=\"{baseHref}\"><img src=\"logo.png\" alt=\"Logo\" />";
-                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+                var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                     .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
                 Assert.Single(doc.Images);
                 Assert.Equal("Logo", doc.Images[0].AltText);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             var path = Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png");
             string html = $"<img src=\"{path}\" alt=\"Company logo\" title=\"Quarterly report logo\" width=\"32\" height=\"32\" />";
 
-            using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
 
             var image = Assert.Single(doc.Images);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             string html = "<img src=\"http://localhost:1/missing.png\" alt=\"Missing\" />";
             var options = new HtmlWordExportOptions();
 
-            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ConvertToWordWithEvidence(options);
             var doc = conversion.Value;
 
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             string html = "<img src=\"http://localhost:1/missing.png\" />";
             var options = new HtmlWordExportOptions();
 
-            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ConvertToWordWithEvidence(options);
             var doc = conversion.Value;
 
@@ -771,7 +771,7 @@ namespace OfficeIMO.Tests {
                 var options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
                 options.MaxTotalImageBytes = 70;
 
-                HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+                HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                     .ConvertToWordWithEvidence(options);
                 var doc = conversion.Value;
 
@@ -810,7 +810,7 @@ namespace OfficeIMO.Tests {
                 var options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
                 options.MaxTotalImageBytes = 100;
 
-                HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+                HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                     .ConvertToWordWithEvidence(options);
                 var doc = conversion.Value;
 
@@ -979,7 +979,7 @@ namespace OfficeIMO.Tests {
         public void DuplicateImageFileSrcSharesPart() {
             var path = Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png");
             string html = $"<p><img src=\"{path}\"/><img src=\"{path}\"/></p>";
-            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
             Assert.Equal(2, doc.Images.Count);
             Assert.Equal(doc.Images[0].RelationshipId, doc.Images[1].RelationshipId);
@@ -1054,7 +1054,7 @@ namespace OfficeIMO.Tests {
             var path = Path.Combine(AppContext.BaseDirectory, "Images", "EvotecLogo.png");
             string html = $"<img src=\"{path}\" width=\"64\" height=\"32\" alt=\"Logo\" />";
 
-            using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
 
             var img = Assert.Single(doc.Images);
@@ -1079,7 +1079,7 @@ namespace OfficeIMO.Tests {
             string html = $"<img src=\"{uri}\" width=\"64\" height=\"64\" alt=\"Logo\" />";
             var options = HtmlWordExportOptions.CreateTrustedDocumentProfile();
             options.ImageProcessing = WordHtmlImageProcessingMode.LinkExternal;
-            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ConvertToWordWithEvidence(options);
             var doc = conversion.Value;
             var img = Assert.Single(doc.Images);
@@ -1636,7 +1636,7 @@ namespace OfficeIMO.Tests {
             string html = $"<img src=\"{uri}\" alt=\"Logo\" />";
             var options = new HtmlWordExportOptions { ImageProcessing = WordHtmlImageProcessingMode.EmbedDataUriOnly };
 
-            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            HtmlToWordResult conversion = OfficeIMO.Html.HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
                 .ConvertToWordWithEvidence(options);
             var doc = conversion.Value;
 

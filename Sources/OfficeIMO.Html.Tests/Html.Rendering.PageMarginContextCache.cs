@@ -42,7 +42,7 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlPageMarginContextCache_RepeatedPagesDoNotConsumeFreshRegisteredPropertyFanout() {
         string html = PageMarginContextCacheSource("white-space:pre;line-height:12px", "counter(page)")
             + "<p>" + string.Join("\n", Enumerable.Repeat("Body", 120)) + "</p>";
-        var parsing = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Untrusted };
+        var parsing = new HtmlLoadOptions { Trust = HtmlInputTrust.Untrusted };
         parsing.Limits.MaxCssDeclarations = 300;
 
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html, parsing),

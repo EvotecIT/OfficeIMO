@@ -216,7 +216,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("font-variant:small-caps", export.Value, StringComparison.OrdinalIgnoreCase);
 
         using WordDocument imported = HtmlConversionDocument
-            .Parse(export.Value, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(export.Value, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToWordWithEvidence()
             .RequireValue();
         WordParagraph actual = Assert.Single(imported.Paragraphs);
@@ -259,7 +259,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("text-decoration-line:line-through;text-decoration-style:solid", html, StringComparison.Ordinal);
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet actualSheet = Assert.Single(imported.Sheets);
@@ -295,7 +295,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("data-officeimo-empty=\"true\"", html, StringComparison.Ordinal);
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet actualSheet = Assert.Single(imported.Sheets);
@@ -317,7 +317,7 @@ public class HtmlTextFormattingConversionTests {
         const string html = "<section class=\"officeimo-sheet\" data-officeimo-sheet=\"Alpha\"><table><tr><td style=\"color:#33669980\"><span style=\"color:#CC330040\">Alpha</span></td></tr></table></section>";
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet sheet = Assert.Single(imported.Sheets);
@@ -346,7 +346,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains(">plain <span", html, StringComparison.Ordinal);
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet importedSheet = Assert.Single(imported.Sheets);
@@ -395,7 +395,7 @@ public class HtmlTextFormattingConversionTests {
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
 
@@ -439,7 +439,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("<sub>Plain script</sub>", html, StringComparison.Ordinal);
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet actual = Assert.Single(imported.Sheets);
@@ -468,7 +468,7 @@ public class HtmlTextFormattingConversionTests {
             """;
 
         using ExcelDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence()
             .RequireValue();
         ExcelSheet sheet = Assert.Single(imported.Sheets);
@@ -511,7 +511,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("data-officeimo-powerpoint-strike=\"Double\"", html, StringComparison.Ordinal);
         Assert.Contains("data-officeimo-powerpoint-capitalization=\"SmallCaps\"", html, StringComparison.Ordinal);
 
-        HtmlConversionDocument prepared = HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+        HtmlConversionDocument prepared = HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile());
         HtmlSemanticRun semanticRun = Assert.Single(prepared.CreateSemanticDocumentForConversion(HtmlCssMediaContext.Screen)
             .Sections.SelectMany(section => section.Blocks).SelectMany(block => block.Runs), run => run.Text == "Styled");
         Assert.True(semanticRun.Bold);
@@ -564,7 +564,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("<a href=\"https://example.com/styled\">", html, StringComparison.Ordinal);
 
         HtmlConversionDocument prepared = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile());
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile());
         HtmlSemanticTableCell semanticCell = Assert.Single(Assert.Single(Assert.Single(
             prepared.CreateSemanticDocumentForConversion(HtmlCssMediaContext.Screen)
                 .Sections.SelectMany(section => section.Blocks),
@@ -630,7 +630,7 @@ public class HtmlTextFormattingConversionTests {
             """;
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextRun[] runs = imported.Slides.Single().Tables.Single().GetCell(0, 0)
@@ -655,7 +655,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("data-officeimo-powerpoint-language=\"pl-PL\"", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointTextRun actual = imported.Slides.Single().Tables.Single().GetCell(0, 0)
@@ -674,7 +674,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("data-officeimo-powerpoint-field=\"true\"", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         IReadOnlyList<PowerPointParagraphInline> nodes = imported.Slides.Single().TextBoxes.Single()
@@ -706,7 +706,7 @@ public class HtmlTextFormattingConversionTests {
         Assert.Contains("<a href=\"https://example.com/field\">", html, StringComparison.Ordinal);
 
         using PowerPointDocument imported = HtmlConversionDocument
-            .Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            .Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence()
             .RequireValue();
         PowerPointParagraphInline field = Assert.Single(imported.Slides.Single().TextBoxes.Single()
@@ -734,7 +734,7 @@ public class HtmlTextFormattingConversionTests {
             new ExcelRichTextRun("cel") { Italic = true });
         string excelHtml = excelSource.ToHtml(new ExcelHtmlExportOptions())
             .Replace("<span", "<span data-officeimo-excel-underline=\"999\"");
-        using ExcelDocument excel = HtmlConversionDocument.Parse(excelHtml, HtmlConversionDocumentOptions.CreateTrustedProfile())
+        using ExcelDocument excel = HtmlConversionDocument.Parse(excelHtml, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence().RequireValue();
         Assert.All(Assert.Single(excel.Sheets).Cell(1, 1).GetRichText(), run => Assert.Null(run.UnderlineStyle));
 
@@ -743,7 +743,7 @@ public class HtmlTextFormattingConversionTests {
         string powerPointHtml = powerPointSource.ToHtml(new PowerPointHtmlExportOptions())
             .Replace("<span", "<span data-officeimo-powerpoint-underline=\"999\" data-officeimo-powerpoint-strike=\"999\" data-officeimo-powerpoint-capitalization=\"999\"");
         using PowerPointDocument powerPoint = HtmlConversionDocument.Parse(
-            powerPointHtml, HtmlConversionDocumentOptions.CreateTrustedProfile())
+            powerPointHtml, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToPowerPointWithEvidence().RequireValue();
         PowerPointTextRun run = powerPoint.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
         Assert.Null(run.UnderlineStyle);

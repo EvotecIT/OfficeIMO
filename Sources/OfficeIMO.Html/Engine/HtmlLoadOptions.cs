@@ -4,16 +4,16 @@ namespace OfficeIMO.Html;
 /// Options for building the shared OfficeIMO HTML conversion document.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed class HtmlConversionDocumentOptions {
+public sealed class HtmlLoadOptions {
     /// <summary>Inert parser supplying the document contract. The current provider is retained by default.</summary>
     public Dom.IHtmlParserProvider ParserProvider { get; set; } = HtmlDocumentEngine.Default.ParserProvider;
     /// <summary>Charset labels used when loading source HTML bytes. Explicit encodings override sniffing.
     /// External resource decoders use their own configured/default provider.</summary>
-    public Dom.IHtmlEncodingProvider InputEncodingProvider { get; set; } = Providers.AngleSharpEncodingProvider.Instance;
+    public Dom.IHtmlEncodingProvider EncodingProvider { get; set; } = Providers.AngleSharpEncodingProvider.Instance;
     /// <summary>Encoding used to decode source bytes when loading from a file or stream. When <see langword="null"/>
     /// (the default), the encoding is detected from the byte order mark and the document's charset declaration
-    /// through <see cref="InputEncodingProvider"/>. Ignored when parsing a string.</summary>
-    public Encoding? InputEncoding { get; set; }
+    /// through <see cref="EncodingProvider"/>. Ignored when parsing a string.</summary>
+    public Encoding? Encoding { get; set; }
     private HtmlInputTrust _trust = HtmlInputTrust.Untrusted;
     private HtmlUrlPolicy _urlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
     private HtmlUrlPolicy _resourceUrlPolicy = CreateResourcePolicy(HtmlUrlPolicy.CreateWebOnlyProfile());
@@ -23,10 +23,10 @@ public sealed class HtmlConversionDocumentOptions {
     private bool _limitsExplicit;
 
     /// <summary>Creates bounded, web-only options for untrusted HTML. They match the defaults.</summary>
-    public static HtmlConversionDocumentOptions UntrustedDefaults => new HtmlConversionDocumentOptions();
+    public static HtmlLoadOptions UntrustedDefaults => new HtmlLoadOptions();
 
     /// <summary>Creates compatibility-oriented defaults for caller-trusted HTML.</summary>
-    public static HtmlConversionDocumentOptions CreateTrustedProfile() => new HtmlConversionDocumentOptions {
+    public static HtmlLoadOptions CreateTrustedProfile() => new HtmlLoadOptions {
         Trust = HtmlInputTrust.Trusted,
         UrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile(),
         Limits = new HtmlConversionLimits()
@@ -107,12 +107,12 @@ public sealed class HtmlConversionDocumentOptions {
     }
 
     /// <summary>Creates an independent options snapshot that can be safely adjusted for one load operation.</summary>
-    public HtmlConversionDocumentOptions Clone() {
+    public HtmlLoadOptions Clone() {
         HtmlNormalizationOptions normalization = NormalizationOptions ?? new HtmlNormalizationOptions();
-        var clone = new HtmlConversionDocumentOptions {
+        var clone = new HtmlLoadOptions {
             ParserProvider = ParserProvider,
-            InputEncodingProvider = InputEncodingProvider,
-            InputEncoding = InputEncoding,
+            EncodingProvider = EncodingProvider,
+            Encoding = Encoding,
             Profile = Profile,
             Trust = Trust,
             BaseUri = BaseUri,
@@ -149,7 +149,7 @@ public sealed class HtmlConversionDocumentOptions {
 
     internal void Validate() {
         ArgumentNullException.ThrowIfNull(ParserProvider);
-        ArgumentNullException.ThrowIfNull(InputEncodingProvider);
+        ArgumentNullException.ThrowIfNull(EncodingProvider);
         if (!Enum.IsDefined(typeof(HtmlInputTrust), Trust)) throw new ArgumentOutOfRangeException(nameof(Trust));
         if (!Enum.IsDefined(typeof(HtmlConversionProfile), Profile)) throw new ArgumentOutOfRangeException(nameof(Profile));
         (Limits ?? ResolveDefaultLimits(Trust)).Validate();

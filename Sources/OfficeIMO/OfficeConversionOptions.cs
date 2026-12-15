@@ -94,7 +94,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Notebook content selection and media limits for standalone Markdown.</summary>
     public Jupyter.Markdown.JupyterMarkdownExportOptions? JupyterMarkdown { get; set; }
     /// <summary>HTML source decoding, base URI and parsing limits.</summary>
-    public HtmlConversionDocumentOptions? HtmlLoad { get; set; }
+    public HtmlLoadOptions? HtmlLoad { get; set; }
     /// <summary>Source-neutral Reader extraction limits and policies.</summary>
     public ReaderOptions? Reader { get; set; }
     /// <summary>Email parsing, attachments and concealed-text policy.</summary>

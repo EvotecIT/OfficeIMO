@@ -58,7 +58,7 @@ public partial class Html {
         string manifestPath = Path.Combine(artifactDirectory, "quarterly-report.manifest.md");
         string manifestJsonPath = Path.Combine(artifactDirectory, "quarterly-report.manifest.json");
 
-        HtmlCapabilityGalleryManifest manifest = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlCapabilityGalleryManifest manifest = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.Document,
             Trust = HtmlInputTrust.Trusted
         }).SaveHtmlCapabilityGallery(artifactDirectory, new WordHtmlCapabilityGalleryOptions {
@@ -135,7 +135,7 @@ public partial class Html {
         string html = "<html><body><h1>Gallery</h1><img src=\"" + new Uri(localImagePath).AbsoluteUri + "\" alt=\"Local secret\"></body></html>";
 
         try {
-            HtmlCapabilityGalleryManifest manifest = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+            HtmlCapabilityGalleryManifest manifest = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
                 Profile = HtmlConversionProfile.Document,
                 Trust = HtmlInputTrust.Trusted
             }).SaveHtmlCapabilityGallery(artifactDirectory, new WordHtmlCapabilityGalleryOptions {

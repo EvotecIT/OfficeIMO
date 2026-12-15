@@ -110,7 +110,7 @@ public sealed partial class OfficeWorkflowRunnerTests {
         });
 
         Assert.True(result.Status == OfficeWorkflowStatus.Completed, result.Summary);
-        var published = HtmlConversionDocument.Parse(File.ReadAllText(output), HtmlConversionDocumentOptions.CreateTrustedProfile()).Document;
+        var published = HtmlConversionDocument.Parse(File.ReadAllText(output), HtmlLoadOptions.CreateTrustedProfile()).Document;
         Assert.True(published.QuerySelectorAll("p").Count > 40_000);
     }
 
