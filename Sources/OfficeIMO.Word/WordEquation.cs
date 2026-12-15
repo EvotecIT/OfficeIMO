@@ -244,7 +244,11 @@ namespace OfficeIMO.Word {
                     return;
                 }
                 if (IsSupportedRunArtifactElement(element) && source.Is(W, "r")) {
-                    AddSegment(WordEquationContentSegment.FromRunArtifact(source, element));
+                    // A VML text box's frame is the artifact; its story text stays readable for readers that only take text.
+                    string? boxText = element.NamespaceId == OfficeXmlNamespaces.Vml && element.Elements(OfficeXmlNamespaces.Vml, "textbox").Any()
+                        ? string.Concat(element.ContentDescendants(W, "t").Select(node => node.InnerText))
+                        : null;
+                    AddSegment(WordEquationContentSegment.FromRunArtifact(source, element, string.IsNullOrEmpty(boxText) ? null : boxText));
                     return;
                 }
 
