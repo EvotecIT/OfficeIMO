@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
+  "pr": 4530,
   "description": "Word to HTML honours contextual spacing (\"Don't add space between paragraphs of the same style\"), set directly, by the paragraph style or by the document defaults."
 }

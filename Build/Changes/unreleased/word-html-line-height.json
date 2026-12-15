@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
+  "pr": 4530,
   "description": "Word line spacing in HTML is now a multiple of the font's own single line height, as in Word (single spacing in Calibri is `line-height:1.2207`), and HTML to Word divides a unitless `line-height` by that height, so line spacing survives a round trip."
 }
