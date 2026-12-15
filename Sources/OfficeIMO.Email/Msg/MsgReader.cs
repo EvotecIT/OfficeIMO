@@ -21,7 +21,7 @@ internal static class MsgReader {
         try {
             if (!OfficeCompoundFileReader.TryRead(data, compoundOptions, out compound, out error) || compound == null) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_COMPOUND_INVALID", error ?? "The MSG compound file is invalid.",
-                    EmailDiagnosticSeverity.Error));
+                    OfficeDiagnosticSeverity.Error));
                 document = new EmailDocument { Format = EmailFileFormat.Unknown, OutlookItemKind = OutlookItemKind.Unknown };
                 return false;
             }
@@ -160,7 +160,7 @@ internal static class MsgReader {
                     state.Options.IncludeAttachmentContent
                         ? "The embedded MSG was retained as opaque storage but not projected because the nested-message limit was reached."
                         : "The embedded MSG was not projected because the nested-message limit was reached and attachment content retention is disabled.",
-                    EmailDiagnosticSeverity.Warning, objectStorage));
+                    OfficeDiagnosticSeverity.Warning, objectStorage));
             } else if (!compound.Streams.ContainsKey(
                 MsgBinary.CombinePath(objectStorage, "__properties_version1.0"))) {
                 RetainStorageStreams(compound, objectStorage, attachment, state);
@@ -168,7 +168,7 @@ internal static class MsgReader {
                     state.Options.IncludeAttachmentContent
                         ? "The embedded MSG storage was retained but not projected because its property stream is missing."
                         : "The embedded MSG storage was not projected because its property stream is missing and attachment content retention is disabled.",
-                    EmailDiagnosticSeverity.Warning, objectStorage));
+                    OfficeDiagnosticSeverity.Warning, objectStorage));
             } else {
                 attachment.EmbeddedDocument = ReadMessage(compound, objectStorage, MsgPropertyStreamKind.EmbeddedMessage,
                     names, state, nestedDepth + 1, inheritedEncoding, externalContent);
@@ -197,7 +197,7 @@ internal static class MsgReader {
             } else if (state.Options.IncludeEmbeddedMessages && content != null && IsTnef(content)) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_TNEF_NESTED_MESSAGE_LIMIT",
                     "The encapsulated TNEF attachment was retained but not projected because the nested-message limit was reached.",
-                    EmailDiagnosticSeverity.Warning, path));
+                    OfficeDiagnosticSeverity.Warning, path));
             }
         }
 

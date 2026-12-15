@@ -24,7 +24,7 @@ public static partial class HtmlExcelConverterExtensions {
                 if (!budget.TryReserveSemanticContainerWithTable(out string tableContainerLimit)) {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                         "Additional HTML tables were omitted because the shared worksheet or table limit was reached.",
-                        HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: tableContainerLimit);
+                        OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: tableContainerLimit);
                     break;
                 }
 
@@ -74,7 +74,7 @@ public static partial class HtmlExcelConverterExtensions {
             if (!budget.TryReserveSemanticContainer(out string textContainerLimit)) {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "HTML text could not be imported because the shared worksheet limit was reached.",
-                    HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: textContainerLimit);
+                    OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: textContainerLimit);
             } else {
                 narrativeSheet = workbook.AddSheet(GetUniqueSheetName("Imported", usedNames));
                 narrativeSheet.ColumnWidth(1, OfficeIMO.Excel.ExcelColumnWidth.Characters(75D));
@@ -173,7 +173,7 @@ public static partial class HtmlExcelConverterExtensions {
             } else {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "Table-unowned editable HTML layout regions were omitted because their narrative worksheet could not be created.",
-                    HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission,
+                    OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission,
                     detail: narrativeContainerLimit);
             }
         }
@@ -186,7 +186,7 @@ public static partial class HtmlExcelConverterExtensions {
             if (sheet == null) {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "An editable HTML layout region was omitted because its owning worksheet was not created.",
-                    HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, region.Source,
+                    OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, region.Source,
                     "semanticTable=" + region.SemanticTableNumber + "; worksheets=" + workbook.Sheets.Count);
                 continue;
             }
@@ -241,7 +241,7 @@ public static partial class HtmlExcelConverterExtensions {
                 if (nextRow > ExcelA1.MaxRows || rowSpan > ExcelA1.MaxRows - nextRow) {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                         "An editable HTML layout region was omitted because no non-overlapping native cell anchor remained.",
-                        HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, region.Source,
+                        OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, region.Source,
                         "MaxRows=" + ExcelA1.MaxRows);
                     bounds = default;
                     break;
@@ -314,7 +314,7 @@ public static partial class HtmlExcelConverterExtensions {
             if (region.BackgroundLayerCount > 0) {
                 AddImportDiagnostic(result, HtmlEditableLayoutDiagnosticCodes.BackgroundLayersFlattened,
                     "Excel omitted region background-image drawings so they could not cover editable cell text; the solid region background remains an editable cell fill.",
-                    HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation, source: region.Source,
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation, source: region.Source,
                     detail: "backgroundLayers=" + region.BackgroundLayerCount + "; backgroundPictures=omitted");
             }
             if (region.BoxShadowLayerCount > 0) {

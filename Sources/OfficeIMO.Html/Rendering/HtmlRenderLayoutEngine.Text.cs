@@ -239,7 +239,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             diagnosticCode,
             message,
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source ?? HtmlRenderStyleResolver.DescribeSource(element!),
             "provider-declined",
             OfficeConversionLossKind.Approximation);
@@ -358,7 +358,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && _reportedHyphenationLanguages.Add(style.Language ?? string.Empty)) {
             _diagnostics.Add(ComponentName, "HyphenationLanguageUnsupported",
                 "Automatic hyphenation has no embedded patterns for the effective language; only authored soft hyphens remain available.",
-                HtmlDiagnosticSeverity.Warning, style.Language ?? string.Empty, null,
+                OfficeDiagnosticSeverity.Warning, style.Language ?? string.Empty, null,
                 OfficeConversionLossKind.Approximation);
         }
         if (paintToken.IndexOf('\u00AD') < 0
@@ -515,7 +515,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(rawHref, _baseUri, _options.UrlPolicy);
         if (resolved.Length > 0) return resolved;
-        _diagnostics.Add(ComponentName, "HyperlinkRejectedByPolicy", "A hyperlink target was rejected before entering the rendered document.", HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), rawHref);
+        _diagnostics.Add(ComponentName, "HyperlinkRejectedByPolicy", "A hyperlink target was rejected before entering the rendered document.", OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element), rawHref);
         return null;
     }
 
@@ -524,7 +524,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.HyperlinkTargetUnavailable,
             "A document-internal hyperlink target was not found and the link annotation was omitted.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             candidate,
             OfficeConversionLossKind.Omission);

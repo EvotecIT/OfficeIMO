@@ -81,7 +81,7 @@ internal static class SubtitleReaderAdapter {
         if (parsed.Warnings.Count > 0) {
             result.Diagnostics = result.Diagnostics.Concat(parsed.Warnings.Select((warning, index) =>
                 new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Category = warning.Contains("MaxCues", StringComparison.Ordinal)
                         ? OfficeDocumentDiagnosticCategory.Limit
                         : OfficeDocumentDiagnosticCategory.Parsing,

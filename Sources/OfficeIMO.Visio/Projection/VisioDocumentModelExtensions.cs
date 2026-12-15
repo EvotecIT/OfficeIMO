@@ -263,10 +263,10 @@ public static class VisioDocumentModelExtensions {
         foreach (OfficeDiagnostic diagnostic in result.Diagnostics) {
             diagnostics.Add(new OfficeDocumentModelDiagnostic {
                 Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
-                    ? OfficeDocumentModelDiagnosticSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
                     : diagnostic.Severity == OfficeDiagnosticSeverity.Information
-                        ? OfficeDocumentModelDiagnosticSeverity.Information
-                        : OfficeDocumentModelDiagnosticSeverity.Warning,
+                        ? OfficeDiagnosticSeverity.Information
+                        : OfficeDiagnosticSeverity.Warning,
                 Category = OfficeDocumentModelDiagnosticCategory.Content,
                 Code = diagnostic.Code,
                 Message = diagnostic.Message,

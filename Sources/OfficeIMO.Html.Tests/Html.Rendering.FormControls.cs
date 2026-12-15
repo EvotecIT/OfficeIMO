@@ -81,7 +81,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(
             visuals.OfType<HtmlRenderText>().Where(value => value.Source != null && value.Source.Contains('#')),
             value => Assert.Equal("form-control", value.SemanticRole));
-        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

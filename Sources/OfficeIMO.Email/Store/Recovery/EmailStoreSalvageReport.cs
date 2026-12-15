@@ -66,7 +66,7 @@ public sealed class EmailStoreSalvageReport : OfficeConversionReport {
     public bool IsComplete => DiscoveryCompleted && !StoppedAtLimit && Entries.All(static entry => entry.Status == EmailStoreSalvageStatus.Recovered);
     /// <summary>Whether any item failed or an error diagnostic was reported.</summary>
     public bool HasErrors => NotRecoveredCount > 0 || NativeDiagnostics.Any(static diagnostic =>
-        diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+        diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Source damage, partial items, failed items, and truncation as fidelity diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => _fidelityDiagnostics;

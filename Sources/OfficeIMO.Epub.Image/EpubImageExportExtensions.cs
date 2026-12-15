@@ -195,9 +195,9 @@ public static partial class EpubImageExportExtensions {
         if (options.IncludePackageDiagnostics) {
             foreach (EpubDiagnostic diagnostic in source.Diagnostics) {
                 OfficeDiagnosticSeverity severity =
-                    diagnostic.Severity == EpubDiagnosticSeverity.Error
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error
                         ? OfficeDiagnosticSeverity.Error
-                        : diagnostic.Severity == EpubDiagnosticSeverity.Warning
+                        : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                             ? OfficeDiagnosticSeverity.Warning
                             : OfficeDiagnosticSeverity.Information;
                 diagnostics.Add(OfficeImageExportDiagnostics.Create(

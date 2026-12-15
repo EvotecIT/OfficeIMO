@@ -57,7 +57,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             foreach (ExcelConditionalFormattingInfo rule in sheet.GetConditionalFormattingRules().OrderBy(rule => rule.Priority)) {
                 if (!TryMapConditionalRule(rule, out string conditionType, out IReadOnlyList<string> values)) {
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "ConditionalFormatting",
                         $"Conditional-formatting rule '{rule.Type}' on '{sheet.Name}!{rule.Range}' has no Google Sheets equivalent and was skipped.",
                         code: "SHEETS.CONDITIONAL_FORMAT.UNSUPPORTED",
@@ -163,7 +163,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 || rule.DifferentialFontSize.HasValue
                 || rule.DifferentialBorder != null) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "ConditionalFormatting",
                     $"Conditional-formatting rule on '{sheetName}!{rule.Range}' contains underline, font family/size, or border styling that Google Sheets boolean rules cannot accept; those attributes were omitted.",
                     code: "SHEETS.CONDITIONAL_FORMAT.STYLE_REDUCED",
@@ -442,7 +442,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         }
 
         private static void HandleAdvancedUnsupported(TranslationReport report, string feature, string code, string target, UnsupportedFeatureMode mode) {
-            TranslationSeverity severity = mode == UnsupportedFeatureMode.WarnAndSkip ? TranslationSeverity.Warning : TranslationSeverity.Error;
+            OfficeDiagnosticSeverity severity = mode == UnsupportedFeatureMode.WarnAndSkip ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Error;
             report.Add(severity, feature, $"'{target}' uses {feature} features outside the native Google Sheets matrix.", code: code,
                 action: mode == UnsupportedFeatureMode.WarnAndSkip ? TranslationAction.Skip : TranslationAction.Fail, targetId: target);
         }

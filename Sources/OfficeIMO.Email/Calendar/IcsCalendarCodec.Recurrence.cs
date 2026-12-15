@@ -14,14 +14,14 @@ internal static partial class IcsCalendarCodec {
             if (rules.Length != 1) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RRULE_CARDINALITY_INVALID",
                     "A component must contain exactly one RRULE for Outlook recurrence projection.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 document.MimeSemanticProjectionIsIncomplete = true;
                 return;
             }
             IcsTemporalValue? start = master.GetTemporalValue("DTSTART");
             if (!start.HasValue) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RECURRENCE_START_REQUIRED",
-                    "A recurring component requires a supported DTSTART.", EmailDiagnosticSeverity.Warning,
+                    "A recurring component requires a supported DTSTART.", OfficeDiagnosticSeverity.Warning,
                     location));
                 document.MimeSemanticProjectionIsIncomplete = true;
                 return;
@@ -31,7 +31,7 @@ internal static partial class IcsCalendarCodec {
                 RequiresUtcRecurrenceConversion(master, components)) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RECURRENCE_TIMEZONE_REQUIRED",
                     "UTC recurrence limits or exceptions cannot be projected without the matching embedded VTIMEZONE rules.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 document.MimeSemanticProjectionIsIncomplete = true;
                 return;
             }
@@ -45,7 +45,7 @@ internal static partial class IcsCalendarCodec {
             if (master.GetFirstProperty("RDATE") != null) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RDATE_UNSUPPORTED",
                     "RDATE values are retained in the source calendar but are not part of Outlook recurrence projection.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 document.MimeSemanticProjectionIsIncomplete = true;
             }
 
@@ -65,7 +65,7 @@ internal static partial class IcsCalendarCodec {
         } catch (Exception exception) when (exception is InvalidDataException || exception is FormatException ||
             exception is ArgumentException || exception is InvalidOperationException || exception is OverflowException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RECURRENCE_PROJECTION_INVALID", exception.Message,
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
         }
     }
@@ -126,7 +126,7 @@ internal static partial class IcsCalendarCodec {
                 } else {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_EXDATE_INVALID",
                         "An EXDATE value could not be projected to Outlook recurrence.",
-                        EmailDiagnosticSeverity.Warning, location));
+                        OfficeDiagnosticSeverity.Warning, location));
                     document.MimeSemanticProjectionIsIncomplete = true;
                 }
             }
@@ -143,7 +143,7 @@ internal static partial class IcsCalendarCodec {
         if (string.IsNullOrWhiteSpace(masterUid)) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_EXCEPTION_UID_REQUIRED",
                 "A recurring component without UID cannot safely associate recurrence exceptions; they were retained but not projected.",
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             document.MimeSemanticProjectionIsIncomplete = true;
             return;
         }
@@ -157,7 +157,7 @@ internal static partial class IcsCalendarCodec {
                         StringComparison.OrdinalIgnoreCase)))) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_RECURRENCE_RANGE_UNSUPPORTED",
                     "RECURRENCE-ID;RANGE=THISANDFUTURE cannot be represented by one Outlook recurrence exception.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 document.MimeSemanticProjectionIsIncomplete = true;
                 continue;
             }
@@ -173,7 +173,7 @@ internal static partial class IcsCalendarCodec {
             if (!original.HasValue || !start.HasValue) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_ICALENDAR_EXCEPTION_TIME_INVALID",
                     "A recurrence exception requires supported RECURRENCE-ID and DTSTART values.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 document.MimeSemanticProjectionIsIncomplete = true;
                 continue;
             }
@@ -206,9 +206,9 @@ internal static partial class IcsCalendarCodec {
         IList<EmailDiagnostic> diagnostics, string location, EmailDocument document) {
         foreach (OutlookRecurrenceIcsIssue issue in report.Issues) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_" + issue.Code, issue.Message,
-                issue.Severity == OutlookRecurrenceIcsIssueSeverity.Information
-                    ? EmailDiagnosticSeverity.Information
-                    : EmailDiagnosticSeverity.Warning, location));
+                issue.Severity == OfficeDiagnosticSeverity.Information
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning, location));
         }
         if (!report.IsLossless) document.MimeSemanticProjectionIsIncomplete = true;
     }

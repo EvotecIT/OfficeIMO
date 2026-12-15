@@ -71,7 +71,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     ? loss.Message + " (" + loss.Count.ToString(CultureInfo.InvariantCulture) + " occurrences)"
                     : loss.Message;
                 diagnostics!.Add(new HtmlDiagnostic("OfficeIMO.PowerPoint.Html", "powerpoint-table-border-approximated", message,
-                    HtmlDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Approximation));
+                    OfficeDiagnosticSeverity.Warning, source, lossKind: OfficeConversionLossKind.Approximation));
             }
         }
     }

@@ -73,7 +73,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (plan.CommentCount > 0) {
                 if (options.Comments == GoogleDocsCommentMode.UnanchoredDriveComments) {
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         "Comments",
                         $"{plan.CommentCount} Word comment(s) will be created as unanchored Drive comments because Google editors do not honor Drive API anchors.",
                         code: "DOCS.COMMENT.UNANCHORED",
@@ -90,7 +90,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             if (plan.ImageCount > 0) {
                 report.Add(
-                    options.InlineImageMode == GoogleDocsInlineImageMode.Placeholder ? TranslationSeverity.Warning : TranslationSeverity.Info,
+                    options.InlineImageMode == GoogleDocsInlineImageMode.Placeholder ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
                     "InlineImages",
                     options.InlineImageMode == GoogleDocsInlineImageMode.Placeholder
                         ? "Inline images will remain readable placeholders because temporary public Drive staging was not explicitly enabled."
@@ -105,7 +105,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.NestedTableCount > 0) {
-                report.Add(TranslationSeverity.Info, "NestedTables", "Nested tables are present and may require staged insertion logic in Google Docs.");
+                report.Add(OfficeDiagnosticSeverity.Information, "NestedTables", "Nested tables are present and may require staged insertion logic in Google Docs.");
             }
 
             return plan;
@@ -132,7 +132,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             switch (mode) {
                 case UnsupportedFeatureMode.Error:
                     report.Add(
-                        TranslationSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         feature,
                         $"The document contains {count} {description}, and the selected policy requires native preservation.",
                         code: codePrefix + ".UNSUPPORTED",
@@ -141,7 +141,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     break;
                 case UnsupportedFeatureMode.WarnAndSkip:
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         feature,
                         $"The document contains {count} {description}; the current Google Docs exporter will skip them.",
                         code: codePrefix + ".SKIPPED",
@@ -150,7 +150,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     break;
                 case UnsupportedFeatureMode.Flatten:
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         feature,
                         $"The document contains {count} {description}; a readable fallback notice will be inserted in the Google document.",
                         code: codePrefix + ".FLATTENED",
@@ -159,7 +159,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     break;
                 case UnsupportedFeatureMode.Rasterize when rasterizeUnavailable == null:
                     report.Add(
-                        TranslationSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         feature,
                         $"The document contains {count} {description}; PNG images of the document's pages will be added through a temporary Drive lease.",
                         code: codePrefix + ".RASTERIZED",
@@ -168,7 +168,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     break;
                 case UnsupportedFeatureMode.Rasterize:
                     report.Add(
-                        TranslationSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         feature,
                         string.Format(System.Globalization.CultureInfo.InvariantCulture, rasterizeUnavailable, description),
                         code: codePrefix + ".FALLBACK_UNAVAILABLE",

@@ -78,19 +78,19 @@ internal static partial class MimeParser {
             if (boundary == null) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BOUNDARY_MISSING",
                     string.Concat("Multipart entity '", contentType.Value, "' has no boundary."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return;
             }
             if (boundary.Length == 0) {
                 state.Diagnostics.Add(new EmailDiagnostic(EmptyBoundaryDiagnosticCode,
                     string.Concat("Multipart entity '", contentType.Value,
                         "' declares an empty boundary; compatible recovery was attempted."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             } else if (!IsValidBoundary(boundary)) {
                 state.Diagnostics.Add(new EmailDiagnostic(InvalidBoundaryDiagnosticCode,
                     string.Concat("Multipart entity '", contentType.Value,
                         "' declares a boundary outside the RFC 2046 syntax and length limits."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             }
 
             List<ArraySegment<byte>> parts = SplitMultipart(data, offset, count, boundary!, state, location);
@@ -180,7 +180,7 @@ internal static partial class MimeParser {
                         state.Diagnostics.Add(new EmailDiagnostic(
                             RelatedRootTypeMismatchDiagnosticCode,
                             "The multipart/related type parameter does not match the selected root content type.",
-                            EmailDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             partLocation));
                     }
                 }
@@ -198,7 +198,7 @@ internal static partial class MimeParser {
                     state.Diagnostics.Add(new EmailDiagnostic(
                         RelatedRootNotHtmlDiagnosticCode,
                         "The multipart/related root does not select an HTML-preferred body representation.",
-                        EmailDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         partLocation));
                 }
                 string? partPreferredBodyContentId = childPreferredBodyContentId;
@@ -224,7 +224,7 @@ internal static partial class MimeParser {
                 state.Diagnostics.Add(new EmailDiagnostic(
                     RelatedRootMissingDiagnosticCode,
                     "The multipart/related start parameter does not identify any child part.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
             }
             return;
@@ -250,7 +250,7 @@ internal static partial class MimeParser {
             state.Diagnostics.Add(new EmailDiagnostic(
                 MultipleHtmlBodyDiagnosticCode,
                 "The MIME body contains more than one viable HTML representation.",
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         }
         bool embeddedMessage = string.Equals(contentType.Value, "message/rfc822", StringComparison.OrdinalIgnoreCase) ||
@@ -341,7 +341,7 @@ internal static partial class MimeParser {
             } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_NESTED_MESSAGE_LIMIT",
                     "The embedded message was retained but not parsed because the nested-message limit was reached.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
             } else {
                 embedded.EmbeddedDocument = ParseMessage(decoded, 0, decoded.Length, state,
                     nestedMessageDepth + 1, string.Concat(location, "/message"));
@@ -500,7 +500,7 @@ internal static partial class MimeParser {
         }
         if (reportInvalid) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_DATE_INVALID",
-                string.Concat("Date value '", value, "' could not be parsed."), EmailDiagnosticSeverity.Warning, location));
+                string.Concat("Date value '", value, "' could not be parsed."), OfficeDiagnosticSeverity.Warning, location));
         }
         return null;
     }
@@ -656,7 +656,7 @@ internal static partial class MimeParser {
                 state.Diagnostics.Add(new EmailDiagnostic(
                     UnmodeledAlternativeDiagnosticCode,
                     "A preferred multipart/alternative representation cannot be modeled safely.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     childLocation));
                 return kind;
             }

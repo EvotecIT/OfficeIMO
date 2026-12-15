@@ -35,9 +35,9 @@ public sealed partial class IWorkSourceDocument {
             cancellationToken).ToArray());
         Diagnostics = Array.AsReadOnly(new[] {
             legacyXml == null
-                ? new IWorkDiagnostic(IWorkDiagnosticSeverity.Information, "IWORK_SOURCE_READ",
+                ? new IWorkDiagnostic(OfficeDiagnosticSeverity.Information, "IWORK_SOURCE_READ",
                     $"Read {records.Count} IWA payload records from {package.Entries.Count} package entries.")
-                : new IWorkDiagnostic(IWorkDiagnosticSeverity.Information, "IWORK_LEGACY_XML_SOURCE_READ",
+                : new IWorkDiagnostic(OfficeDiagnosticSeverity.Information, "IWORK_LEGACY_XML_SOURCE_READ",
                     "Read an iWork ’09 XML source package.", legacyXml.EntryPath)
         });
     }

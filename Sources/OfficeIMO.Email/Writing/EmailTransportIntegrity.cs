@@ -44,7 +44,7 @@ internal static class EmailTransportIntegrity {
                     blocked ? "Regeneration would invalidate retained transport signatures; writing was blocked." :
                     removed ? "Transport signature headers are removed from regenerated output." :
                     "Transport signature markup is retained by explicit policy; its validity is not preserved by regeneration.",
-                    blocked ? EmailDiagnosticSeverity.Error : EmailDiagnosticSeverity.Warning, item.Path,
+                    blocked ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning, item.Path,
                     lossKind: OfficeConversionLossKind.Omission));
             }
             ReportPayloadHeaders(item.Document.Headers, item.Path);
@@ -65,7 +65,7 @@ internal static class EmailTransportIntegrity {
             if (headers.Any(header => IsPayloadDependent(header.Name)))
                 diagnostics.Add(new EmailDiagnostic("EMAIL_PAYLOAD_METADATA_REMOVED",
                     "Retained length and digest headers are omitted because they describe the original serialized payload.",
-                    EmailDiagnosticSeverity.Warning, location, lossKind: OfficeConversionLossKind.Omission));
+                    OfficeDiagnosticSeverity.Warning, location, lossKind: OfficeConversionLossKind.Omission));
         }
     }
 }

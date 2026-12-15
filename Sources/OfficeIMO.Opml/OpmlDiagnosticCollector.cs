@@ -11,5 +11,5 @@ internal sealed class OpmlDiagnosticCollector : OfficeDiagnosticCollector<OpmlDi
     protected override int SeverityOf(OpmlDiagnostic diagnostic) => (int)diagnostic.Severity;
     protected override OfficeConversionLossKind LossKindOf(OpmlDiagnostic diagnostic) => diagnostic.LossKind;
     protected override OpmlDiagnostic CreateSummary(string code, int severity, string message, OfficeConversionLossKind lossKind) =>
-        new OpmlDiagnostic(code, (OpmlDiagnosticSeverity)severity, message, path: null, lossKind: lossKind);
+        new OpmlDiagnostic(code, (OfficeDiagnosticSeverity)severity, message, path: null, lossKind: lossKind);
 }

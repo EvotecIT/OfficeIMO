@@ -23,7 +23,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         } catch (Exception exception) when (exception is XmlException || exception is ArgumentException || exception is InvalidDataException) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MathMlSourceUnavailable,
                 "The formula was painted, but its DOM could not be retained as bounded MathML XML.",
-                HtmlDiagnosticSeverity.Warning, source, exception.GetType().Name, OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, source, exception.GetType().Name, OfficeConversionLossKind.Approximation);
         }
         OfficeMathExpression expression;
         var tokenPaint = new Dictionary<OfficeMathExpression, string>(MathTokenIdentityComparer.Instance);
@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.MathMlContentUnsupported,
                 "MathML content used its text-content fallback because it could not be represented by the shared mathematical expression model.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 exception.GetType().Name,
                 OfficeConversionLossKind.Approximation);
@@ -57,7 +57,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.MathMlContentUnsupported,
                 "MathML presentation outside the bounded subset used a deterministic approximation.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 unsupportedElement,
                 OfficeConversionLossKind.Approximation);
@@ -106,7 +106,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // formula, so this is informational: nothing is lost, only the lexical form differs.
         if (mathMlSource != null && !mathMlSource.IsOriginalMarkup) _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MathMlSourceNormalized,
                 "The formula was rendered completely. Its retained MathML source is serialized from the current DOM because the original markup is HTML syntax or no longer matches the document.",
-                HtmlDiagnosticSeverity.Info, source, "Retained MathML is namespace-aware XML equivalent to the rendered formula.", OfficeConversionLossKind.None);
+                OfficeDiagnosticSeverity.Information, source, "Retained MathML is namespace-aware XML equivalent to the rendered formula.", OfficeConversionLossKind.None);
         string logicalText = expression.ToPlainText();
         string alternativeText = ResolveMathAlternativeText(element, logicalText);
         string? link = inheritedLink ?? (element.ParentElement != null && string.Equals(element.ParentElement.TagName, "a", StringComparison.OrdinalIgnoreCase)

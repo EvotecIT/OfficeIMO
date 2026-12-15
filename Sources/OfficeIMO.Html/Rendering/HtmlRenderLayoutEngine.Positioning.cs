@@ -77,7 +77,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ComponentName,
                     HtmlRenderDiagnosticCodes.PositionStickyStatic,
                     "CSS sticky positioning was captured at its stable static document position.",
-                    HtmlDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     source,
                     "position=sticky");
             }
@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.PositioningModeUnsupported,
                 "CSS " + style.Position + " positioning is not yet active; the element used normal flow.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 "position=" + style.Position);
             return;
@@ -106,7 +106,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.PositionZIndexPending,
             "A positioned z-index was not an integer and used the auto stacking level.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             "z-index=" + style.ZIndex);
         return 0;
@@ -170,7 +170,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.PositionInsetUnsupported,
             "A relative-position inset used zero offset because " + reason + ".",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             property + "=" + value);
     }

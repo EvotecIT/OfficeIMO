@@ -354,7 +354,7 @@ public sealed class HtmlPdfTests {
                 "Late",
                 "PDF to HTML",
                 "late",
-                PdfCore.PdfConversionWarningSeverity.Warning)));
+                OfficeDiagnosticSeverity.Warning)));
     }
 
     [Fact]
@@ -1637,7 +1637,7 @@ public sealed class HtmlPdfTests {
         Assert.Equal(1, result.Summary.WarningCount);
         PdfCore.PdfConversionWarning warning = Assert.Single(result.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.AcroFormXfaDetected);
         Assert.Equal("OfficeIMO.Html.Pdf", warning.Converter);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Contains("does not render or fill XFA", warning.Message, StringComparison.Ordinal);
         Assert.True(result.HasLoss);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
@@ -1687,7 +1687,7 @@ public sealed class HtmlPdfTests {
         PdfHtmlConversionResult imageResult = PdfCore.PdfDocumentReadResult.Load(imagePdf).ToHtmlResult(options);
         PdfCore.PdfConversionWarning warning = Assert.Single(imageResult.Report.Warnings, item => item.Code == OfficeDiagnosticCodes.ImageDataTooLarge);
         Assert.Equal("OfficeIMO.Html.Pdf", warning.Converter);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.True(imageResult.HasLoss);
         Assert.ThrowsAny<OfficeConversionException>(() => imageResult.ThrowIfLoss());
 

@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
                     _current.SetUInt32Attribute("count", actual);
                     if (_unresolved) {
                         foreach (Model.XlsbTable table in _owner.Sheet.Tables.Values) table.IsProjected = false;
-                        _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", XlsbImportDiagnosticSeverity.Warning,
+                        _owner.Workbook.AddDiagnostic(new XlsbImportDiagnostic("xlsb-table-partial", OfficeDiagnosticSeverity.Warning,
                             $"Kept the tables of worksheet '{_owner.Sheet.Name}' native because a listed part is not a readable table.", _owner.PartName));
                     } else if (actual != 0) {
                         _owner.Sheet.AddFeatureElement(_current);

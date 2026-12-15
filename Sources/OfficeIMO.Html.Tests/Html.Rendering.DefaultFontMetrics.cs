@@ -26,7 +26,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(estimates, item => item.Source == body.Source && item.Detail!.Contains("weight=700", StringComparison.Ordinal));
         Assert.Contains(estimates, item => item.Source == "@page @top-left");
         Assert.All(estimates, item => {
-            Assert.Equal(HtmlDiagnosticSeverity.Warning, item.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, item.Severity);
             Assert.Equal(OfficeConversionLossKind.Approximation, item.LossKind);
             Assert.Contains("estimator=OfficeTextMeasurer;axes=width;family=Unselected", item.Detail, StringComparison.Ordinal);
         });

@@ -329,7 +329,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     "OfficeIMO.PowerPoint.Html",
                     HtmlConversionDiagnosticCodes.ContentOmitted,
                     "Picture bytes for '" + label + "' were unavailable and the picture preview was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "powerpoint:picture:" + picture.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Omission));
             }
@@ -375,7 +375,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                     "OfficeIMO.PowerPoint.Html",
                     HtmlConversionDiagnosticCodes.ContentOmitted,
                     "Chart snapshot for '" + GetShapeLabel(chart) + "' was unavailable; semantic chart data was omitted.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "powerpoint:chart:" + chart.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                     lossKind: OfficeConversionLossKind.Omission));
             }

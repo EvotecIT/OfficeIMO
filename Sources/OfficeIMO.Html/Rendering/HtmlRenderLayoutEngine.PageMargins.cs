@@ -24,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!box.Content.IsEmpty && box.UnsupportedVerticalAlignment.Length > 0
                     && _reportedMarginTextOverflow.Add(marginBoxSource + " vertical-align")) {
                     _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
-                        "A page-margin vertical alignment used the position default.", HtmlDiagnosticSeverity.Warning,
+                        "A page-margin vertical alignment used the position default.", OfficeDiagnosticSeverity.Warning,
                         marginBoxSource, "vertical-align=" + box.UnsupportedVerticalAlignment, OfficeConversionLossKind.Approximation);
                 }
                 if (box.Content.TryGetRunningElement(out string runningElementName, out HtmlCssRunningStringPosition runningElementPosition)) {
@@ -37,7 +37,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             ComponentName,
                             HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                             "A margin-box content expression mixed element() with other generated content and was omitted.",
-                            HtmlDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             marginBoxSource,
                             "mixed-element-content",
                             OfficeConversionLossKind.Omission);
@@ -97,7 +97,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
                             clipWidth ? "Generated page-margin text had no available content width and was clipped."
                                 : "Generated page-margin text exceeded the reserved margin height and was clipped.",
-                            HtmlDiagnosticSeverity.Warning, marginBoxSource, clipWidth ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
+                            OfficeDiagnosticSeverity.Warning, marginBoxSource, clipWidth ? "margin-width" : "margin-height", OfficeConversionLossKind.Omission);
                     }
                 }
                 AppendPageMarginVisuals(visuals, page, box, axisBounds,

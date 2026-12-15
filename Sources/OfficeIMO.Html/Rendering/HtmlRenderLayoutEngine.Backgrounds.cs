@@ -185,7 +185,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.GradientStopLimitExceeded,
                 "CSS gradients exceeded the configured color-stop limit and were omitted.",
-                HtmlDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 diagnosticSourceDescription,
                 "gradients=" + style.GradientStopLimitExceededCount.ToString(CultureInfo.InvariantCulture)
                     + ";limit=" + _options.MaxGradientStops.ToString(CultureInfo.InvariantCulture),
@@ -420,7 +420,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.BorderRadiusValueUnsupported,
                 "A CSS border radius used square-corner fallback.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 HtmlRenderStyleResolver.DescribeSource(source),
                 detail);
         }

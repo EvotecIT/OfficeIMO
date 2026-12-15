@@ -3,7 +3,7 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Describes a package, XML, compatibility, or preservation finding.</summary>
 public sealed class OdfDiagnostic {
     /// <summary>Creates a diagnostic.</summary>
-    public OdfDiagnostic(string id, OdfDiagnosticSeverity severity, string message, string? partPath = null, int? lineNumber = null, int? linePosition = null) {
+    public OdfDiagnostic(string id, OfficeDiagnosticSeverity severity, string message, string? partPath = null, int? lineNumber = null, int? linePosition = null) {
         Id = id ?? throw new ArgumentNullException(nameof(id));
         Severity = severity;
         Message = message ?? throw new ArgumentNullException(nameof(message));
@@ -15,7 +15,7 @@ public sealed class OdfDiagnostic {
     /// <summary>Stable diagnostic identifier.</summary>
     public string Id { get; }
     /// <summary>Diagnostic severity.</summary>
-    public OdfDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
     /// <summary>Human-readable explanation.</summary>
     public string Message { get; }
     /// <summary>Package part associated with the finding.</summary>

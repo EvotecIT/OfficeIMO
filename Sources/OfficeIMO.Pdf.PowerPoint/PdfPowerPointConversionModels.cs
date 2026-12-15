@@ -258,7 +258,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
         Warnings = Array.AsReadOnly((warnings ?? throw new ArgumentNullException(nameof(warnings))).ToArray());
         _hasOmittedPageContent = EditablePages.Any(static page => page.HasOmittedContent)
             || Warnings.Any(static warning =>
-                warning.Severity != OfficeIMO.Pdf.PdfConversionWarningSeverity.Information
+                warning.Severity != OfficeDiagnosticSeverity.Information
                 && warning.Details.TryGetValue("Disposition", out string? disposition)
                 && string.Equals(disposition, "Omitted", StringComparison.Ordinal));
     }
@@ -335,7 +335,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                 "PdfVisualPageSlidesNotEditable",
                 "Slide content",
                 "Each PDF page is retained as one page-sized image. Text, shapes, charts, and tables are not editable PowerPoint objects in this mode.",
-                OfficeIMO.Pdf.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 OfficeConversionLossKind.Approximation,
                 details: new Dictionary<string, string> {
                     ["Disposition"] = "VisualOnly",
@@ -374,7 +374,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                 "pdf-optional-content-usage-inspection-inconclusive",
                 "Optional content",
                 "Optional-content usage could not be fully inspected for the selected PDF pages. Any selected layer controls are flattened into visual PowerPoint page images.",
-                OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Approximation));
         }
         var selectedPageNumberSet = new HashSet<int>(selectedPageNumbers);
@@ -442,8 +442,8 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                     "PDF page " + page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     diagnostic.Message,
                     diagnostic.SupportLevel == OfficeIMO.Pdf.PdfRenderSupportLevel.Unsupported
-                        ? OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning
-                        : OfficeIMO.Pdf.PdfConversionWarningSeverity.Information,
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information,
                     diagnostic.LossKind,
                     details: new Dictionary<string, string> {
                         ["pageNumber"] = page.PageNumber.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -484,7 +484,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                 "pdf-document-actions-not-reconstructed",
                 "Document actions",
                 "PDF catalog and document-open actions are not reconstructed in PowerPoint output.",
-                OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission,
                 details: new Dictionary<string, string> {
                     ["Count"] = scope.DocumentActionCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -536,8 +536,8 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                     ? "The bounded source-content analysis stopped before every text block could be classified; the unclassified content remains in the visual page layer."
                     : "The bounded source-content analysis stopped on content that is not retained in a visual page layer.",
                 disposition == ProjectionDisposition.VisualOnly
-                    ? OfficeIMO.Pdf.PdfConversionWarningSeverity.Information
-                    : OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning,
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning,
                 GetProjectionLossKind(disposition, OfficeConversionLossKind.Approximation),
                 details: new Dictionary<string, string> {
                     ["Disposition"] = GetDispositionValue(disposition)
@@ -576,8 +576,8 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
                     ? " The page image does not retain their interaction, metadata, alternate states, or time-dependent behavior."
                     : string.Empty),
             disposition == ProjectionDisposition.VisualOnly
-                ? OfficeIMO.Pdf.PdfConversionWarningSeverity.Information
-                : OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning,
+                ? OfficeDiagnosticSeverity.Information
+                : OfficeDiagnosticSeverity.Warning,
             GetProjectionLossKind(disposition, visualOnlyLossKind),
             details: new Dictionary<string, string> {
                 ["Count"] = count.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -597,7 +597,7 @@ public sealed class PdfPowerPointConversionReport : OfficeConversionReport {
             code,
             source,
             "PDF " + description + " are not reconstructed in PowerPoint output.",
-            OfficeIMO.Pdf.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission,
             details: new Dictionary<string, string> {
                 ["Count"] = count.ToString(System.Globalization.CultureInfo.InvariantCulture),

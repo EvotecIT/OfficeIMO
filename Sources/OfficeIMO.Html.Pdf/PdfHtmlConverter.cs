@@ -441,7 +441,7 @@ public static partial class PdfHtmlConverterExtensions {
             options,
             OfficeDiagnosticCodes.AcroFormXfaDetected,
             "AcroForm XFA packets are represented as inert review metadata; OfficeIMO.Html.Pdf does not render or fill XFA.",
-            PdfCore.PdfConversionWarningSeverity.Warning);
+            OfficeDiagnosticSeverity.Warning);
         PdfCore.PdfAcroFormXfaInfo xfa = document.AcroFormXfa;
         builder.Append("<aside class=\"pdf-xfa-notice\" role=\"note\" data-xfa-object-kind=\"");
         builder.Append(HtmlAttribute(xfa.ObjectKind));
@@ -893,7 +893,7 @@ public static partial class PdfHtmlConverterExtensions {
         AddWarning(options, OfficeDiagnosticCodes.ImagePageRotationNotSafelyEditable,
             "Page " + image.PageNumber.ToString(CultureInfo.InvariantCulture) + "/Image",
             "The raw PDF image was not embedded because the rotated page would display its pixels in a different orientation in HTML.",
-            PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission,
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
             new Dictionary<string, string> { ["ResourceName"] = image.ResourceName });
     }
 
@@ -923,52 +923,52 @@ public static partial class PdfHtmlConverterExtensions {
             case PdfCore.PdfImagePlacementImportDisposition.SuppressInvisible:
                 AddWarning(options, OfficeDiagnosticCodes.InvisibleImagePlacementSuppressed, source,
                     "A fully transparent PDF image placement was suppressed instead of exposing its raw image pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information, OfficeConversionLossKind.None, details);
+                    OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.SuppressOutsideVisibleArea:
                 AddWarning(options, OfficeDiagnosticCodes.NonVisibleImagePlacementSuppressed, source,
                     "A PDF image placement with no visible page intersection was suppressed instead of exposing its raw image pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information, OfficeConversionLossKind.None, details);
+                    OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.SuppressUnplaced:
                 AddWarning(options, OfficeDiagnosticCodes.UnplacedImageResourceNotEmbedded, source,
                     "An extracted image resource without a visible page placement was not embedded as raw pixels.",
-                    PdfCore.PdfConversionWarningSeverity.Information, OfficeConversionLossKind.None, details);
+                    OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitClippedPixels:
                 AddWarning(options, OfficeDiagnosticCodes.ImageClipNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its clip hides source pixels that HTML could reveal.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitSoftMask:
                 AddWarning(options, OfficeDiagnosticCodes.ImagePlacementSoftMaskNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its placement soft mask cannot be reproduced safely in editable HTML.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitUnsupportedBlendMode:
                 AddWarning(options, OfficeDiagnosticCodes.ImageUnsupportedBlendModeNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its unsupported blend mode cannot be reproduced safely in editable HTML.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitUnsupportedPaintEffect:
                 AddWarning(options, OfficeDiagnosticCodes.ImagePaintEffectNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its PDF paint effect cannot be reproduced safely in editable HTML.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitUnsupportedTransform:
                 AddWarning(options, OfficeDiagnosticCodes.ImageTransformNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its rotation or shear cannot be reproduced safely in editable HTML.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitUnappliedDecode:
                 AddWarning(options, OfficeDiagnosticCodes.ImageDecodeNotSafelyEditable, source,
                     "The raw PDF image was not embedded because its PDF decode mapping is not represented by the extracted JPEG 2000 payload.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
             case PdfCore.PdfImagePlacementImportDisposition.OmitUnresolvedTransparencyMask:
                 AddWarning(options, OfficeDiagnosticCodes.ImageTransparencyMaskNotResolved, source,
                     "The raw PDF image was not embedded because its unresolved transparency mask could hide pixels that HTML would reveal.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission, details);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, details);
                 return;
         }
 
@@ -976,12 +976,12 @@ public static partial class PdfHtmlConverterExtensions {
         if (assessment.HasNonDefaultOpacity) {
             AddWarning(options, OfficeDiagnosticCodes.ImageOpacityMapped, source,
                 "PDF image opacity was mapped to CSS opacity.",
-                PdfCore.PdfConversionWarningSeverity.Information, OfficeConversionLossKind.None, details);
+                OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.None, details);
         }
         if (assessment.HasNonNormalBlendMode) {
             AddWarning(options, OfficeDiagnosticCodes.ImageBlendModeApproximated, source,
                 "The PDF image blend mode was mapped to CSS mix-blend-mode; browser compositing can differ from PDF compositing.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Approximation, details);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation, details);
         }
     }
 
@@ -1008,7 +1008,7 @@ public static partial class PdfHtmlConverterExtensions {
                 options,
                 OfficeDiagnosticCodes.ImageDataUnavailable,
                 "An extracted PDF image was represented as a placeholder because it is not available in a browser-embeddable image file format.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
             return false;
         }
@@ -1018,7 +1018,7 @@ public static partial class PdfHtmlConverterExtensions {
                 options,
                 OfficeDiagnosticCodes.ImageDataTooLarge,
                 "An extracted PDF image was represented as a placeholder because it exceeds MaxEmbeddedImageBytes.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
             return false;
         }
@@ -1030,7 +1030,7 @@ public static partial class PdfHtmlConverterExtensions {
             if (source == null) {
                 AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
                     "An extracted PDF image was omitted because it exceeds the destination image resource budget.",
-                    PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                    OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
                 return false;
             }
             if (source.Length <= sourceBudget) {
@@ -1051,7 +1051,7 @@ public static partial class PdfHtmlConverterExtensions {
 
         AddWarning(options, OfficeDiagnosticCodes.ImageDataTooLarge,
             "An extracted PDF image was omitted because its source does not fit within MaxOutputCharacters.",
-            PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
         return false;
     }
 
@@ -1443,7 +1443,7 @@ public static partial class PdfHtmlConverterExtensions {
         PdfHtmlExportOptions options,
         string code,
         string message,
-        PdfCore.PdfConversionWarningSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind? lossKind = null) =>
         AddWarning(options, code, "PDF to HTML", message, severity, lossKind, details: null);
 
@@ -1452,7 +1452,7 @@ public static partial class PdfHtmlConverterExtensions {
         string code,
         string source,
         string message,
-        PdfCore.PdfConversionWarningSeverity severity,
+        OfficeDiagnosticSeverity severity,
         OfficeConversionLossKind? lossKind,
         IReadOnlyDictionary<string, string>? details) {
         options.Report.Add(new PdfCore.PdfConversionWarning(
@@ -1461,9 +1461,9 @@ public static partial class PdfHtmlConverterExtensions {
             source,
             message,
             severity,
-            lossKind ?? (severity == PdfCore.PdfConversionWarningSeverity.Error
+            lossKind ?? (severity == OfficeDiagnosticSeverity.Error
                 ? OfficeConversionLossKind.Failure
-                : severity == PdfCore.PdfConversionWarningSeverity.Information
+                : severity == OfficeDiagnosticSeverity.Information
                     ? OfficeConversionLossKind.None
                     : OfficeConversionLossKind.Approximation),
             details: details));

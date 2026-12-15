@@ -101,7 +101,7 @@ public static class EmailDataArtifact {
             : reader.ReadDocument(path, cancellationToken);
         if (result.Document.Format != EmailFileFormat.Unknown) return new EmailDataOpenResult(path, result);
         string detail = result.Diagnostics.FirstOrDefault(diagnostic =>
-            diagnostic.Severity == EmailDiagnosticSeverity.Error)?.Message ?? "The artifact format is unknown.";
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error)?.Message ?? "The artifact format is unknown.";
         result.Dispose();
         throw new InvalidDataException(detail);
     }

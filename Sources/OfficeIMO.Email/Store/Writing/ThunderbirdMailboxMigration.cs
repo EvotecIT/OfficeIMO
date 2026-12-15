@@ -76,7 +76,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             retained.TrimUncommittedTail(state);
             if (state.HasLoss) Add("EMAIL_STORE_MAILBOX_MIGRATION_PRIOR_LOSS",
                 "The resumed checkpoint includes reported loss. Earlier item diagnostic codes are in its manifest.",
-                EmailStoreDiagnosticSeverity.Warning);
+                OfficeDiagnosticSeverity.Warning);
         } else {
             Initialize(folders, sourceFingerprint, initialCatalogLoss, state, cancellationToken);
         }
@@ -88,7 +88,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             state.WrittenItems == 0 && state.SkippedItems > 0) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",
                 "The migration did not publish because the loss policy rejected the result or every selected item was skipped.",
-                EmailStoreDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
             return Result(state, committed: false, resumed, verification: null);
         }
 
@@ -111,7 +111,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         if (session.Format != EmailStoreFormat.Pst) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_FORMAT",
                 "Verified Thunderbird mailbox migration expects an Outlook PST source.",
-                EmailStoreDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
             return Array.Empty<ThunderbirdMailboxFolder>();
         }
         IReadOnlyList<EmailStoreFolderInfo> folders = session.Folders;
@@ -119,13 +119,13 @@ internal sealed partial class ThunderbirdMailboxMigration {
         if (folders.Any(static folder => folder.IsSearchFolder || folder.AssociatedItemCount > 0))
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SEARCH_FOLDERS_EXCLUDED",
             "The mailbox scope excludes virtual Outlook search folders and folder-associated records.",
-            EmailStoreDiagnosticSeverity.Information);
+            OfficeDiagnosticSeverity.Information);
         if (EmailStorePathIdentity.IsSameOrDescendant(_destination, _source) ||
             EmailStorePathIdentity.IsSameOrDescendant(_workspace, _source) ||
             EmailStorePathIdentity.IsSameOrDescendant(_source, _workspace)) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_SOURCE_OVERLAP",
                 "The destination and checkpoint workspace must be separate from the source PST.",
-                EmailStoreDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
         }
         return ThunderbirdMailboxLayout.Plan(folders);
     }
@@ -136,12 +136,12 @@ internal sealed partial class ThunderbirdMailboxMigration {
             if (!folder.IsRenamed) continue;
             hasRenames = true;
             Add(FolderRenamed, "A folder needs a distinct portable name. The manifest retains its original name and destination path.",
-                EmailStoreDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
+                OfficeDiagnosticSeverity.Warning, "folder/" + folder.Info.Id);
         }
         if (hasRenames && _options.LossPolicy == OfficeLossPolicy.Fail) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_LOSS_BLOCKED",
                 "The loss policy blocks migration because one or more folder names need to change.",
-                EmailStoreDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
         }
         return hasRenames;
     }
@@ -154,16 +154,16 @@ internal sealed partial class ThunderbirdMailboxMigration {
         } else if (workspace.HasValue && !_options.Resume) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_EXISTS",
                 "A checkpoint exists for this destination. Use resume to continue its migration.",
-                EmailStoreDiagnosticSeverity.Error);
+                OfficeDiagnosticSeverity.Error);
         } else if (!destination.HasValue && _options.Resume) {
             if (workspace is not FileAttributes checkpoint) {
                 Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_MISSING",
                     "No checkpoint or published mailbox exists for this destination.",
-                    EmailStoreDiagnosticSeverity.Error);
+                    OfficeDiagnosticSeverity.Error);
             } else if (!ThunderbirdMigrationPaths.IsRegularDirectory(checkpoint)) {
                 Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_INVALID",
                     "The checkpoint workspace must be a regular directory.",
-                    EmailStoreDiagnosticSeverity.Error, _workspace);
+                    OfficeDiagnosticSeverity.Error, _workspace);
             }
         }
         return (destination.HasValue, workspace.HasValue);
@@ -171,9 +171,9 @@ internal sealed partial class ThunderbirdMailboxMigration {
 
     private void AddDestinationConflict() => Add("EMAIL_STORE_MAILBOX_MIGRATION_DESTINATION_EXISTS",
         "Choose a new destination directory. Migration does not replace existing entries.",
-        EmailStoreDiagnosticSeverity.Error);
+        OfficeDiagnosticSeverity.Error);
 
-    private bool HasErrors() => _diagnostics.Any(static diagnostic => diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+    private bool HasErrors() => _diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     private void Initialize(IReadOnlyList<ThunderbirdMailboxFolder> folders, string sourceFingerprint, bool initialCatalogLoss,
         ThunderbirdMigrationCheckpoint state, CancellationToken cancellationToken) {
@@ -221,7 +221,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {
                     Add("EMAIL_STORE_MAILBOX_MIGRATION_PREPARATION_RETAINED",
                         "The incomplete preparation directory could not be removed.",
-                        EmailStoreDiagnosticSeverity.Warning, preparing);
+                        OfficeDiagnosticSeverity.Warning, preparing);
                 }
             }
         }
@@ -272,7 +272,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
         } catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException) {
             Add("EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_RETAINED",
                 "The mailbox was published, but its remaining checkpoint workspace could not be removed.",
-                EmailStoreDiagnosticSeverity.Warning);
+                OfficeDiagnosticSeverity.Warning);
         }
     }
 
@@ -291,7 +291,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
             verified = null;
             return new EmailStoreMailboxMigrationVerification(0, 0, 0, new[] {
                 new EmailStoreDiagnostic("EMAIL_STORE_MAILBOX_MIGRATION_VERIFICATION_FAILED",
-                    exception.Message, EmailStoreDiagnosticSeverity.Error, bundle)
+                    exception.Message, OfficeDiagnosticSeverity.Error, bundle)
             });
         }
     }
@@ -302,15 +302,15 @@ internal sealed partial class ThunderbirdMailboxMigration {
             bool reportFull = _diagnostics.Count >= ReportDiagnosticLimit;
             if (reportFull && _reportedSourceError) return;
             EmailStoreDiagnostic diagnostic = diagnostics[_nextSourceDiagnostic];
-            bool isError = diagnostic.Severity == EmailStoreDiagnosticSeverity.Error;
+            bool isError = diagnostic.Severity == OfficeDiagnosticSeverity.Error;
             if (reportFull && !isError) continue;
             _diagnostics.Add(diagnostic);
             _reportedSourceError |= isError;
         }
     }
 
-    private void Add(string code, string message, EmailStoreDiagnosticSeverity severity, string? location = null) {
-        if (_diagnostics.Count < ReportDiagnosticLimit || severity == EmailStoreDiagnosticSeverity.Error)
+    private void Add(string code, string message, OfficeDiagnosticSeverity severity, string? location = null) {
+        if (_diagnostics.Count < ReportDiagnosticLimit || severity == OfficeDiagnosticSeverity.Error)
             _diagnostics.Add(new EmailStoreDiagnostic(code, message, severity, location));
     }
 

@@ -302,13 +302,13 @@ public sealed partial class BrowserConversionService {
             $"page {pageNumber}",
             diagnostic.Message,
             diagnostic.Severity switch {
-                OfficeDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
-                OfficeDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
-                _ => PdfConversionWarningSeverity.Information
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                _ => OfficeDiagnosticSeverity.Information
             })).ToArray();
 
     private static bool HasMaterialImageLoss(IReadOnlyList<PdfConversionWarning> warnings) =>
-        warnings.Any(static warning => warning.Severity != PdfConversionWarningSeverity.Information);
+        warnings.Any(static warning => warning.Severity != OfficeDiagnosticSeverity.Information);
 
     private static string DescribePdfProjection(string projection) => projection switch {
         "pdf-html-positioned-review" => "positioned PDF review reconstruction",

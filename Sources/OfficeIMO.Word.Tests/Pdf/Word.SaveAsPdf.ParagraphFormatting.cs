@@ -1389,7 +1389,7 @@ namespace OfficeIMO.Tests {
                 item.Code == "font-family-substitution" &&
                 item.Details.TryGetValue("fontFamily", out string? family) &&
                 family == sourceFamily);
-            Assert.Equal(PdfConversionWarningSeverity.Information, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
             Assert.Equal(targetFamily, diagnostic.Details["resolvedFontFamily"]);
             Assert.Equal(bool.TrueString, diagnostic.Details["plannedSubstitution"]);
             Assert.False(diagnostic.Details.ContainsKey("fallbackSlot"));

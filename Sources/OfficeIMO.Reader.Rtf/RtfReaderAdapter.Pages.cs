@@ -172,7 +172,7 @@ internal static partial class RtfReaderAdapter {
         IReadOnlyList<OfficeDocumentPage> pages,
         string sourcePath) {
         yield return new OfficeDocumentDiagnostic {
-            Severity = OfficeDocumentDiagnosticSeverity.Information,
+            Severity = OfficeDiagnosticSeverity.Information,
             Category = OfficeDocumentDiagnosticCategory.Adapter,
             Code = "ReaderRtfExplicitPageLocations",
             Message = "RTF page locations were reconstructed from explicit page, soft-page, page-break-before, and page-starting section controls. Automatic text overflow was not calculated.",

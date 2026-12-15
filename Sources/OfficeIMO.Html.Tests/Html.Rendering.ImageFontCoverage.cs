@@ -156,7 +156,7 @@ public sealed class HtmlImageFontCoverageTests {
 
         foreach (HtmlConversionException failure in new[] { pdf, png }) {
             Assert.Contains(failure.Diagnostics, diagnostic => diagnostic.Code == "unsupported-text-glyph"
-                && diagnostic.Severity == HtmlDiagnosticSeverity.Error
+                && diagnostic.Severity == OfficeDiagnosticSeverity.Error
                 && diagnostic.LossKind == OfficeConversionLossKind.Failure
                 && diagnostic.Message.Contains("U+" + ((int)separator).ToString("X4"), StringComparison.Ordinal));
         }

@@ -20,7 +20,7 @@ internal static partial class IWorkKeynoteReader {
         }
         if (!declared) return;
         complete = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_BUILDS_UNSUPPORTED",
             "A selected Keynote slide declares builds or animation chunks that are not reconstructed; editable conversion is incomplete.",
             slide.EntryPath, slide.Identifier));

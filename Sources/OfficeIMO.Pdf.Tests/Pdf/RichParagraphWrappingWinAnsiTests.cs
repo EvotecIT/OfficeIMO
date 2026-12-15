@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests.Pdf {
 
             Assert.Equal("OfficeIMO.Tests", warning.Converter);
             Assert.Equal("unsupported-text-glyph", warning.Code);
-            Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
             Assert.Equal(PdfLayoutDiagnosticKind.SimplifiedContent, warning.LayoutDiagnostic!.Kind);
             Assert.Equal("U+2603", warning.Details["codePoint"]);
             Assert.Equal("8", warning.Details["index"]);

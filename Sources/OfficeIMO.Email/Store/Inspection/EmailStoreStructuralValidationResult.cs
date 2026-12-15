@@ -29,7 +29,7 @@ internal sealed class EmailStoreStructuralValidationResult {
                 new EmailStoreDiagnostic(
                     "EMAIL_STORE_STRUCTURAL_VALIDATION_UNSUPPORTED",
                     "Trailer-level structural validation is currently available for PST and OST sources.",
-                    EmailStoreDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "structure")
             });
 }

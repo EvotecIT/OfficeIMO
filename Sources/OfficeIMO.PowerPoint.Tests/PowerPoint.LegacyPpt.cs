@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(report.HasConversionLoss, commonReport.HasLoss);
             Assert.Equal(
                 legacy.Diagnostics.Count(diagnostic =>
-                    diagnostic.Severity != PptDiagnosticSeverity.Information)
+                    diagnostic.Severity != OfficeDiagnosticSeverity.Information)
                     + (report.UnsupportedShapeCount > 0 ? 1 : 0),
                 commonReport.Diagnostics.Count(diagnostic =>
                     diagnostic.LossKind != OfficeConversionLossKind.None));

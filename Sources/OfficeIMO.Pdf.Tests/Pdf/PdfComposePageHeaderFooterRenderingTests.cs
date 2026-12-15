@@ -458,12 +458,12 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Header" &&
-                warning.Severity == PdfConversionWarningSeverity.Information &&
+                warning.Severity == OfficeDiagnosticSeverity.Information &&
                 warning.LayoutDiagnostic?.Kind == PdfLayoutDiagnosticKind.Overflow);
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Footer" &&
-                warning.Severity == PdfConversionWarningSeverity.Information &&
+                warning.Severity == OfficeDiagnosticSeverity.Information &&
                 warning.LayoutDiagnostic?.Kind == PdfLayoutDiagnosticKind.Overflow);
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-zone-overlap" &&
@@ -499,11 +499,11 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Header" &&
-                warning.Severity == PdfConversionWarningSeverity.Information);
+                warning.Severity == OfficeDiagnosticSeverity.Information);
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Footer" &&
-                warning.Severity == PdfConversionWarningSeverity.Information);
+                warning.Severity == OfficeDiagnosticSeverity.Information);
             Assert.False(report.HasLoss);
         }
 
@@ -791,12 +791,12 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Header" &&
-                warning.Severity == PdfConversionWarningSeverity.Information &&
+                warning.Severity == OfficeDiagnosticSeverity.Information &&
                 warning.LayoutDiagnostic?.Kind == PdfLayoutDiagnosticKind.Overflow);
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-content-overflow" &&
                 warning.Source == "Footer" &&
-                warning.Severity == PdfConversionWarningSeverity.Information &&
+                warning.Severity == OfficeDiagnosticSeverity.Information &&
                 warning.LayoutDiagnostic?.Kind == PdfLayoutDiagnosticKind.Overflow);
             Assert.DoesNotContain(report.Warnings, warning => warning.Code == "header-footer-page-bounds-clipped");
             Assert.False(report.HasLoss);
@@ -1076,7 +1076,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains(report.Warnings, warning =>
                 warning.Code == "header-footer-zone-overlap" &&
                 warning.Source == "Header" &&
-                warning.Severity == PdfConversionWarningSeverity.Information);
+                warning.Severity == OfficeDiagnosticSeverity.Information);
             Assert.False(report.HasLoss);
         }
 

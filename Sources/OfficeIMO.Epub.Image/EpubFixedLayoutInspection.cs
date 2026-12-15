@@ -49,9 +49,9 @@ public sealed class EpubFixedLayoutInspection {
     public bool HasCanvasOverflow => CanvasQuality.Issues.Any(issue => issue.Kind == OfficeDrawingQualityIssueKind.ElementOutsideBounds);
     /// <summary>Whether package, preparation, rendering, clipping or text-ink inspection reports a warning/error or diagnosed rendering loss.
     /// False does not establish native-reader or pixel-level fidelity.</summary>
-    public bool HasRenderingWarnings => Rendering.HasLoss || PackageDiagnostics.Any(d => d.Severity != EpubDiagnosticSeverity.Info) ||
+    public bool HasRenderingWarnings => Rendering.HasLoss || PackageDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
         PreparationDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
-        ClippingDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info) ||
-        TextInkDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info) ||
-        Regions.Any(region => region.TextInkDiagnostics.Any(d => d.Severity != HtmlDiagnosticSeverity.Info));
+        ClippingDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        TextInkDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information) ||
+        Regions.Any(region => region.TextInkDiagnostics.Any(d => d.Severity != OfficeDiagnosticSeverity.Information));
 }

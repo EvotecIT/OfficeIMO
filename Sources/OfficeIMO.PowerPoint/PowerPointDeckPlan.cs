@@ -68,16 +68,6 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>
-    ///     Severity of a planned slide diagnostic.
-    /// </summary>
-    public enum PowerPointDeckPlanDiagnosticSeverity {
-        /// <summary>The plan can render, but content may be dense, hidden, or better split across slides.</summary>
-        Warning,
-        /// <summary>The plan contains content that the semantic renderer rejects.</summary>
-        Error
-    }
-
-    /// <summary>
     ///     Semantic sequence of designer slides that can be applied to a deck composer.
     /// </summary>
     [PowerForge.Fluent.Fluent]

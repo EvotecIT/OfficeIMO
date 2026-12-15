@@ -72,7 +72,7 @@ public class InvoiceSpecificationContractTests {
         InvoiceXmlOptions options = InvoiceTestContracts.For(syntax, profile);
 
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options),
-            item => item.Location == "BusinessProcessId" && item.Severity == InvoiceDiagnosticSeverity.Error);
+            item => item.Location == "BusinessProcessId" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
 
@@ -145,7 +145,7 @@ public class InvoiceSpecificationContractTests {
 
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Code == "INV-TARGET-PROJECTION" && item.Location == location);
-        Assert.Equal(InvoiceDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
 
@@ -199,7 +199,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
-            item => item.Location == "Seller.Identifiers" && item.Severity == InvoiceDiagnosticSeverity.Error);
+            item => item.Location == "Seller.Identifiers" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("only qualifying business identity", diagnostic.Message, StringComparison.Ordinal);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
@@ -213,7 +213,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
-            item => item.Location == "Delivery" && item.Severity == InvoiceDiagnosticSeverity.Error);
+            item => item.Location == "Delivery" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("VAT category K", diagnostic.Message, StringComparison.Ordinal);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
@@ -245,7 +245,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
-            item => item.Location == "TaxRepresentative" && item.Severity == InvoiceDiagnosticSeverity.Error);
+            item => item.Location == "TaxRepresentative" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains("required by a retained VAT category", diagnostic.Message, StringComparison.Ordinal);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
@@ -261,7 +261,7 @@ public class InvoiceSpecificationContractTests {
 
         InvoiceDiagnostic diagnostic = Assert.Single(InvoiceSerializer.InspectTarget(invoice, options),
             item => item.Location == "Seller.TaxRegistrations[1]");
-        Assert.Equal(InvoiceDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
         InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options));
         Assert.True(read.HasCompleteMapping);
         Assert.DoesNotContain(read.Invoice.Seller.TaxRegistrations, item => item.SchemeId == "PL-KRS");
@@ -280,7 +280,7 @@ public class InvoiceSpecificationContractTests {
 
         Assert.True(InvoiceModelValidator.Validate(invoice).IsValid);
         Assert.Contains(InvoiceSerializer.InspectTarget(invoice, options), item =>
-            item.Location == "Seller.TaxRegistrations" && item.Severity == InvoiceDiagnosticSeverity.Error);
+            item.Location == "Seller.TaxRegistrations" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Throws<InvalidDataException>(() => InvoiceSerializer.Write(invoice, options));
     }
 
@@ -300,8 +300,8 @@ public class InvoiceSpecificationContractTests {
         InvoiceXmlOptions options = InvoiceTestContracts.FacturX(profile, InvoiceProjectionPolicy.AllowProfileDefinedDataLoss);
 
         IReadOnlyList<InvoiceDiagnostic> diagnostics = InvoiceSerializer.InspectTarget(invoice, options);
-        Assert.DoesNotContain(diagnostics, item => item.Severity == InvoiceDiagnosticSeverity.Error);
-        Assert.Contains(diagnostics, item => item.Location == "Payments" && item.Severity == InvoiceDiagnosticSeverity.Warning);
+        Assert.DoesNotContain(diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.Contains(diagnostics, item => item.Location == "Payments" && item.Severity == OfficeDiagnosticSeverity.Warning);
         InvoiceReadResult read = InvoiceParser.Read(InvoiceSerializer.Write(invoice, options));
         Assert.Empty(read.Invoice.Payments);
         Assert.True(InvoiceModelValidator.ValidateForTarget(read.Invoice, options).IsValid);

@@ -1440,7 +1440,7 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasImportErrors);
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-worddocument-missing", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         }
 
         [Fact]
@@ -1453,7 +1453,7 @@ namespace OfficeIMO.Tests {
             Assert.True(result.HasImportErrors);
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-fib-invalid", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Error, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
             Assert.Contains("Unsupported Word FIB version 0x0065", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.ErrorCount);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-fib-invalid"]);
@@ -1606,7 +1606,7 @@ namespace OfficeIMO.Tests {
             Assert.False(result.ImportReport.UnsupportedFeaturesByKind.ContainsKey(DocUnsupportedFeatureKind.FastSave));
             DocImportDiagnostic diagnostic = Assert.Single(result.NativeDiagnostics);
             Assert.Equal("doc-quick-save-history-present", diagnostic.Code);
-            Assert.Equal(DocDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Contains("3 quick-save revision", diagnostic.Message);
             Assert.Equal(1, result.ImportReport.DiagnosticsByCode["doc-quick-save-history-present"]);
 

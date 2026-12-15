@@ -132,6 +132,6 @@ internal static partial class HtmlPdfRenderedConverter {
 
         void Report(string code, string detail) => diagnostics.Add("OfficeIMO.Html.Renderer", code,
             "A selected default font could not be retained for shared layout and painting.",
-            HtmlDiagnosticSeverity.Warning, family, detail);
+            OfficeDiagnosticSeverity.Warning, family, detail);
     }
 }

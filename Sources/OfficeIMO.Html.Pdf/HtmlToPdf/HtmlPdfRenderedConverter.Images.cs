@@ -112,7 +112,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (image.FrameLoss != null && _reportedLosses.Add(image)) {
                 _conversionReport!.Add(new PdfCore.PdfConversionWarning(
                     "OfficeIMO.Html.Pdf", HtmlPdfDiagnosticCodes.ImageStaticFrameSelected, "html-image-resource",
-                    image.FrameLoss, PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                    image.FrameLoss, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
             }
             return image.Resource;
         }

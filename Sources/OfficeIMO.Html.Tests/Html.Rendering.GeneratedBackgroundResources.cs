@@ -171,7 +171,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { "https://example.test/main.css?signed=1", "https://example.test/missing.png?signed=1" }, requests);
         Assert.Contains(rendered.NativeDiagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.ResourceUnavailable
-            && diagnostic.Source == "missing.png" && diagnostic.Severity == HtmlDiagnosticSeverity.Warning
+            && diagnostic.Source == "missing.png" && diagnostic.Severity == OfficeDiagnosticSeverity.Warning
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
         Assert.Throws<HtmlConversionException>(() => rendered.ThrowIfLoss());
     }

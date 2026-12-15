@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord record,
             string message) {
             diagnostics.Add(new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "xls-biff-dconname-invalid",
                 "The DConName named consolidation source record could not be decoded. " + message,
                 recordOffset: record.Offset,

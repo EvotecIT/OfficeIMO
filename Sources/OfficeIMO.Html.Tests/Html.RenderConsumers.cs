@@ -301,7 +301,7 @@ public sealed class HtmlRenderConsumerTests {
                     "ArchiveBoundary",
                     "ARCHIVE_SOURCE",
                     "Container evidence was retained.",
-                    HtmlDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "archive.mhtml",
                     "boundary detail",
                     OfficeConversionLossKind.None,

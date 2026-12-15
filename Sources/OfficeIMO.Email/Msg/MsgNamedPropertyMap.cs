@@ -22,7 +22,7 @@ internal sealed class MsgNamedPropertyMap {
         stringBytes = stringBytes ?? Array.Empty<byte>();
         if (guidBytes.Length % 16 != 0 || entries.Length % 8 != 0) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_NAMEID_MALFORMED",
-                "The named-property mapping streams have invalid lengths.", EmailDiagnosticSeverity.Error, prefix));
+                "The named-property mapping streams have invalid lengths.", OfficeDiagnosticSeverity.Error, prefix));
         }
 
         int count = entries.Length / 8;
@@ -36,7 +36,7 @@ internal sealed class MsgNamedPropertyMap {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_NAMEID_PROPERTY_INDEX_INVALID",
                     string.Concat("Named-property index ", propertyIndex.ToString(CultureInfo.InvariantCulture),
                         " exceeds the 0x7FFF mapping range and was ignored."),
-                    EmailDiagnosticSeverity.Warning, prefix));
+                    OfficeDiagnosticSeverity.Warning, prefix));
                 continue;
             }
             int guidIndex = guidAndKind >> 1;
@@ -46,7 +46,7 @@ internal sealed class MsgNamedPropertyMap {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_NAMEID_GUID_INVALID",
                     string.Concat("Named property 0x", (0x8000 + propertyIndex).ToString("X4", CultureInfo.InvariantCulture),
                         " references an unavailable property-set GUID."),
-                    EmailDiagnosticSeverity.Warning, prefix));
+                    OfficeDiagnosticSeverity.Warning, prefix));
                 continue;
             }
 
@@ -56,7 +56,7 @@ internal sealed class MsgNamedPropertyMap {
                 if (text == null) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_NAMEID_STRING_INVALID",
                         "A string-named property references an invalid string-stream offset.",
-                        EmailDiagnosticSeverity.Warning, prefix));
+                        OfficeDiagnosticSeverity.Warning, prefix));
                     continue;
                 }
                 name = new MapiNamedProperty(propertySet.Value, text);

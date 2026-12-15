@@ -247,7 +247,7 @@ public class RtfPdfImportTests {
         PdfCore.PdfConversionWarning warning = Assert.Single(
             result.Warnings,
             item => item.Code == "TABLES_NOT_IMPORTED");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal(OfficeConversionLossKind.Omission, warning.LossKind);
         Assert.Equal(logical.Tables.Count.ToString(), warning.Details["count"]);
 

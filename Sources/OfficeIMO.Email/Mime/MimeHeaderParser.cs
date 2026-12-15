@@ -208,13 +208,13 @@ internal static class MimeHeaderParser {
                     LegacyCharsetHeaderDiagnosticCode,
                     string.Concat("A MIME header block contains raw 8-bit text that is not UTF-8; it was decoded with the message charset ",
                         charset, "."),
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
             } else {
                 diagnostics.Add(new EmailDiagnostic(
                     InvalidUtf8HeaderDiagnosticCode,
                     "A MIME header block contains an invalid UTF-8 byte sequence.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
                 block = Encoding.UTF8.GetString(data, offset, headerBytes);
             }
@@ -236,7 +236,7 @@ internal static class MimeHeaderParser {
                     EncodedWordInStructuredHeaderDiagnosticCode,
                     string.Concat("Structured MIME header '", currentName,
                         "' contains an RFC 2047 encoded word, which is not valid in this field."),
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     location));
             }
             headers.Add(new EmailHeader(currentName, MimeTextCodec.DecodeHeader(rawValue, diagnostics, location), rawValue));
@@ -256,7 +256,7 @@ internal static class MimeHeaderParser {
             if (colon <= 0 || string.IsNullOrWhiteSpace(line.Substring(0, colon))) {
                 if (line.Length > 0) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_HEADER_MALFORMED",
-                        "A header line without a valid field name was ignored.", EmailDiagnosticSeverity.Warning,
+                        "A header line without a valid field name was ignored.", OfficeDiagnosticSeverity.Warning,
                         string.Concat(location, "/header[", malformedIndex.ToString(CultureInfo.InvariantCulture), "]")));
                     malformedIndex++;
                 }
@@ -267,7 +267,7 @@ internal static class MimeHeaderParser {
                 diagnostics.Add(new EmailDiagnostic(
                     InvalidFieldNameDiagnosticCode,
                     "A MIME header field name contains whitespace, non-ASCII text, or another invalid character.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     string.Concat(location, "/header[", malformedIndex.ToString(CultureInfo.InvariantCulture), "]")));
                 malformedIndex++;
             }
@@ -336,7 +336,7 @@ internal static class MimeHeaderParser {
             diagnostics.Add(new EmailDiagnostic(
                 DuplicateSingletonHeaderDiagnosticCode,
                 string.Concat("MIME entity declares singleton header '", name, "' more than once."),
-                EmailDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 location));
         }
     }

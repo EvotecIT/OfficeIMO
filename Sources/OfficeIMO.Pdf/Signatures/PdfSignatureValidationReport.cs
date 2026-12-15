@@ -42,15 +42,15 @@ public sealed class PdfSignatureValidationReport {
     public int SignatureCount => Signatures.Count;
 
     /// <summary>True when any validation finding is an error.</summary>
-    public bool HasErrors => Findings.Any(static finding => finding.Severity == PdfDiagnosticSeverity.Error);
+    public bool HasErrors => Findings.Any(static finding => finding.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when any validation finding is a warning.</summary>
-    public bool HasWarnings => Findings.Any(static finding => finding.Severity == PdfDiagnosticSeverity.Warning);
+    public bool HasWarnings => Findings.Any(static finding => finding.Severity == OfficeDiagnosticSeverity.Warning);
 
     /// <summary>True when no structural validation errors were found.</summary>
     public bool IsStructurallyValid =>
         ObjectGraphParsed &&
-        Findings.All(static finding => finding.IsCryptographic || finding.Severity != PdfDiagnosticSeverity.Error);
+        Findings.All(static finding => finding.IsCryptographic || finding.Severity != OfficeDiagnosticSeverity.Error);
 
     /// <summary>True when the file exposes DSS/VRI evidence used by long-term validation workflows.</summary>
     public bool HasLongTermValidationEvidence => Security.HasLongTermValidationEvidence;

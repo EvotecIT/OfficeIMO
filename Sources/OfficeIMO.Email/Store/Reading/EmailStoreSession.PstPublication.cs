@@ -57,7 +57,7 @@ public sealed partial class EmailStoreSession {
                 installedFileMatchesExpected: IsInstalledManifest,
                 beforeCommitFinalized: _ => PublishPst(), backupCleanupFailed: (backup, exception) =>
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_PST_MANIFEST_BACKUP_RETAINED",
-                        exception.Message, EmailStoreDiagnosticSeverity.Information, backup)));
+                        exception.Message, OfficeDiagnosticSeverity.Information, backup)));
             if (!published) throw new IOException("The verification manifest changed during PST publication.");
             return;
         }

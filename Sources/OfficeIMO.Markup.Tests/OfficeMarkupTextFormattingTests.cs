@@ -14,7 +14,7 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void SharedConversionResult_PreservesTypedMarkupFailure() {
         var diagnostic = new OfficeMarkupDiagnostic(
-            OfficeMarkupDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "Invalid markup contract.");
         var result = new OfficeMarkupConversionResult<object>(new object(), new[] { diagnostic });
 
@@ -27,12 +27,12 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void SharedConversionReport_PreservesExplicitOmissionWithoutChangingLegacyWarningDefaults() {
         var omitted = new OfficeMarkupDiagnostic(
-            OfficeMarkupDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "Source block omitted.",
             node: null,
             lossKind: OfficeConversionLossKind.Omission);
         var legacyWarning = new OfficeMarkupDiagnostic(
-            OfficeMarkupDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "Source block approximated.");
         var report = new OfficeMarkupConversionReport(new[] { omitted, legacyWarning });
 
@@ -48,7 +48,7 @@ public class OfficeMarkupTextFormattingTests {
     [Fact]
     public void SharedConversionReport_FailsClosedWhenAnExplicitErrorClaimsNoLoss() {
         var diagnostic = new OfficeMarkupDiagnostic(
-            OfficeMarkupDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Error,
             "The target could not be produced.",
             node: null,
             lossKind: OfficeConversionLossKind.None);
@@ -102,7 +102,7 @@ public class OfficeMarkupTextFormattingTests {
             source.ToPowerPoint(new MarkupPowerPointExportOptions { MermaidDiagramsAsImages = false }));
         OfficeMarkupPowerPointConversionReport report = Assert.IsType<OfficeMarkupPowerPointConversionReport>(exception.Report);
         Assert.Contains(report.NativeDiagnostics, diagnostic =>
-            diagnostic.Severity == OfficeMarkupDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

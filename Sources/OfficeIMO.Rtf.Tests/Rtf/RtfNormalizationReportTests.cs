@@ -46,7 +46,7 @@ public sealed class RtfNormalizationReportTests {
         document.AddParagraph("First");
         var first = document.ToRtfResult();
         first.ThrowIfLoss();
-        first.Report.Add(RtfConversionSeverity.Warning, "Caller", "Caller loss", RtfConversionAction.Omitted);
+        first.Report.Add(OfficeDiagnosticSeverity.Warning, "Caller", "Caller loss", RtfConversionAction.Omitted);
         var second = document.ToRtfResult();
         second.ThrowIfLoss();
         Assert.False(second.HasLoss);

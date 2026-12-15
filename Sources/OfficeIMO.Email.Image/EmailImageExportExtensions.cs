@@ -396,7 +396,7 @@ public static partial class EmailImageExportExtensions {
                 break;
         }
         return OfficeImageExportDiagnostics.Create(
-            diagnostic.Severity == EmailDiagnosticSeverity.Error
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error
                 ? OfficeDiagnosticSeverity.Error
                 : OfficeDiagnosticSeverity.Warning,
             code,

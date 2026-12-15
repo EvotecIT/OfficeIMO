@@ -94,7 +94,7 @@ internal sealed partial class IWorkReadProjection {
             });
             if (slide.HasBackgroundFill) {
                 _diagnostics.Add(new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Category = OfficeDocumentDiagnosticCategory.Content,
                     Source = "OfficeIMO.Reader.IWork",
                     Code = "IWORK_READER_SLIDE_BACKGROUND_OMITTED",
@@ -127,8 +127,8 @@ internal sealed partial class IWorkReadProjection {
     internal void Complete(IWorkSourceDocument source) {
         AddDiagnostics(source.Diagnostics);
         string[] warnings = _diagnostics
-            .Where(diagnostic => diagnostic.Severity is OfficeDocumentDiagnosticSeverity.Warning
-                or OfficeDocumentDiagnosticSeverity.Error)
+            .Where(diagnostic => diagnostic.Severity is OfficeDiagnosticSeverity.Warning
+                or OfficeDiagnosticSeverity.Error)
             .Select(diagnostic => diagnostic.Code + ": " + diagnostic.Message)
             .Distinct(StringComparer.Ordinal).ToArray();
         if (warnings.Length > 0) {
@@ -442,11 +442,11 @@ internal sealed partial class IWorkReadProjection {
         foreach (IWorkDiagnostic diagnostic in diagnostics) {
             _diagnostics.Add(new OfficeDocumentDiagnostic {
                 Severity = diagnostic.Severity switch {
-                    IWorkDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                    IWorkDiagnosticSeverity.Warning => OfficeDocumentDiagnosticSeverity.Warning,
-                    _ => OfficeDocumentDiagnosticSeverity.Information
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 },
-                Category = diagnostic.Severity == IWorkDiagnosticSeverity.Information
+                Category = diagnostic.Severity == OfficeDiagnosticSeverity.Information
                     ? OfficeDocumentDiagnosticCategory.Adapter
                     : OfficeDocumentDiagnosticCategory.Content,
                 Code = diagnostic.Code,

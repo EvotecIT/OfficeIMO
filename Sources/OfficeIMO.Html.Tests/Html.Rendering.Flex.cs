@@ -1377,7 +1377,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.White, svgRaster.GetPixel(10, 33));
         Assert.Equal(OfficeColor.Blue, svgRaster.GetPixel(10, 40));
         Assert.Contains("ColumnFlexPdfMarker", pdfText, StringComparison.Ordinal);
-        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -1534,7 +1534,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.White, svgRaster.GetPixel(33, 10));
         Assert.Equal(OfficeColor.Blue, svgRaster.GetPixel(40, 10));
         Assert.Contains("FlexPdfMarker", pdfText, StringComparison.Ordinal);
-        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

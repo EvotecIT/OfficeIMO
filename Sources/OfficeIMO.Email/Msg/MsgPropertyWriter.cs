@@ -62,7 +62,7 @@ internal static class MsgPropertyWriter {
                 ex is FormatException || ex is NotSupportedException || ex is OverflowException) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_WRITE_INVALID",
                     string.Concat("Property 0x", resolvedProperty.Tag.ToString("X8", CultureInfo.InvariantCulture),
-                        " could not be serialized: ", ex.Message), EmailDiagnosticSeverity.Error, prefix));
+                        " could not be serialized: ", ex.Message), OfficeDiagnosticSeverity.Error, prefix));
             }
         }
         streams.Add(new OfficeCompoundStream(MsgBinary.CombinePath(prefix, "__properties_version1.0"), propertyStream));

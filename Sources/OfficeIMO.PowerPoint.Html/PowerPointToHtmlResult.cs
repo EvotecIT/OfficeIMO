@@ -24,10 +24,10 @@ internal sealed class PowerPointToHtmlResult : HtmlConversionResult<string> {
     public bool HasImageDiagnostics => ImageDiagnostics.Count > 0;
 
     private static HtmlDiagnostic ToHtmlDiagnostic(OfficeDiagnostic diagnostic) {
-        HtmlDiagnosticSeverity severity = diagnostic.Severity switch {
-            OfficeDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
-            OfficeDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
-            _ => HtmlDiagnosticSeverity.Info
+        OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            _ => OfficeDiagnosticSeverity.Information
         };
         OfficeConversionLossKind lossKind = diagnostic.LossKind != OfficeConversionLossKind.None
             ? diagnostic.LossKind

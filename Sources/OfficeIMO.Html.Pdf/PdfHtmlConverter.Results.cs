@@ -77,7 +77,7 @@ public static partial class PdfHtmlConverterExtensions {
                 options,
                 OfficeDiagnosticCodes.PdfSemanticLayoutReflowed,
                 "Semantic HTML reconstructs readable document structure; fixed PDF coordinates, pagination, and authoring layout are not preserved.",
-                PdfCore.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 OfficeConversionLossKind.Approximation);
         }
 
@@ -87,7 +87,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfVectorAppearanceOmitted,
                 unrepresentedVectorCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " vector primitives were not represented by HTML content or detected table structure.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -97,7 +97,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfImagesOmitted,
                 imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF images were omitted because image output is disabled.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         } else if (options.ImageExportMode == OfficeImageExportMode.Placeholder &&
                    imageCount > 0) {
@@ -106,7 +106,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfImagePixelsOmitted,
                 imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF images were represented by readable placeholders without their source pixels.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -117,7 +117,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfLinkAnnotationsOmitted,
                 skippedLinkCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF link annotations were omitted because link output is disabled or the target is unsupported.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -128,7 +128,7 @@ public static partial class PdfHtmlConverterExtensions {
                     OfficeDiagnosticCodes.PdfFormWidgetsFlattened,
                     formWidgetCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                     " PDF form widgets were represented as static text; field editing and interactive behavior were not preserved.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Approximation);
             } else {
                 AddWarning(
@@ -136,7 +136,7 @@ public static partial class PdfHtmlConverterExtensions {
                     OfficeDiagnosticCodes.PdfFormWidgetsOmitted,
                     formWidgetCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                     " PDF form widgets were omitted because form output is disabled.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Omission);
             }
         }
@@ -148,7 +148,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfFormDefinitionsOmitted,
                 unplacedFormFieldCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " unplaced PDF form definitions were not represented in HTML.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -158,7 +158,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfAnnotationsOmitted,
                 annotationCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " non-link PDF annotations are not represented by the HTML profiles.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -169,7 +169,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfOptionalContentGroupsFlattened,
                 optionalContentPageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " selected PDF pages use optional content that was flattened to the current visible projection; layer controls and alternate visibility states were not preserved.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Approximation);
         }
 
@@ -184,7 +184,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfOutlinesOmitted,
                 omittedOutlineCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF outline entries or navigation targets were omitted because outline output is disabled or their destination is outside the selected pages.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -194,20 +194,20 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfAttachmentsOmitted,
                 document.SourceFidelityFacts.AttachmentCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF embedded files were not represented in HTML output.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
         if (document.HasSecurityState) {
             AddWarning(options, OfficeDiagnosticCodes.PdfSourceSecurityNotReconstructed,
                 "PDF encryption, signature, permission, or revision state was not carried into HTML output.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
         }
         if (document.PageLabels.Count > 0 &&
             document.PageLabels.Any(label => pages.Any(page => page.PageNumber >= label.StartPageNumber))) {
             AddWarning(options, OfficeDiagnosticCodes.PdfPageLabelsNotReconstructed,
                 "PDF page-label rules were not carried into HTML output.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
         }
 
         if (document.SourceFidelityFacts.HasTaggedContent) {
@@ -215,7 +215,7 @@ public static partial class PdfHtmlConverterExtensions {
                 options,
                 OfficeDiagnosticCodes.PdfTaggedStructureOmitted,
                 "The source PDF's tagged accessibility structure tree was not recreated in HTML output.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
 
@@ -232,7 +232,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeDiagnosticCodes.PdfDocumentActionsOmitted,
                 omittedDocumentActionCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
                 " PDF open, catalog, selected-page, or annotation actions were stripped from HTML output.",
-                PdfCore.PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 OfficeConversionLossKind.Omission);
         }
     }
@@ -261,7 +261,7 @@ public static partial class PdfHtmlConverterExtensions {
         AddWarning(options, OfficeDiagnosticCodes.PdfMetadataOmitted,
             omittedCount.ToString(System.Globalization.CultureInfo.InvariantCulture) +
             " PDF metadata fields or XMP packets were omitted from HTML output.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission);
     }
 

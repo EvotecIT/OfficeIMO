@@ -28,7 +28,7 @@ public static partial class OfficeWorkflow {
         };
         EpubDocument publication = await EpubDocument.LoadAsync(output, reading, token).ConfigureAwait(false);
         if (publication.Chapters.Count == 0 || !publication.ReadSummary.IsComplete ||
-            publication.Diagnostics.Any(d => d.Severity == EpubDiagnosticSeverity.Error))
+            publication.Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("The converted EPUB could not be reopened with readable chapters.");
     }
 

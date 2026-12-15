@@ -120,7 +120,7 @@ public sealed partial class HtmlRenderingTests {
                 Assert.All(losses, diagnostic => {
                     Assert.Equal(HtmlRenderDiagnosticCodes.FormFieldTypographyStaticFallback, diagnostic.Code);
                     Assert.Equal(kind + "#control", diagnostic.Source);
-                    Assert.Equal(HtmlDiagnosticSeverity.Warning, diagnostic.Severity);
+                    Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
                     Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
                 });
             } else {

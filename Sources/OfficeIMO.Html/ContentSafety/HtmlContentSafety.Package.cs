@@ -322,7 +322,7 @@ public static partial class HtmlContentSafety {
 
         HtmlRenderStylesheetApplier.Apply(document, resources, renderOptions, limits, cssBudget, diagnostics);
         HtmlDiagnostic? unsafeDiagnostic = diagnostics.FirstOrDefault(item =>
-            item.Severity == HtmlDiagnosticSeverity.Error
+            item.Severity == OfficeDiagnosticSeverity.Error
             || item.Code == global::OfficeIMO.OfficeDiagnosticCodes.StylesheetResourceRejectedByPolicy
             || item.Code == HtmlRenderDiagnosticCodes.StylesheetEncodingUnsupported
             || item.Code == HtmlRenderDiagnosticCodes.StylesheetImportCycle

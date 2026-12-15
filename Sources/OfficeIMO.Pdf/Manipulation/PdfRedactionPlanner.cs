@@ -12,7 +12,7 @@ internal static partial class PdfRedactionPlanner {
     private static PdfRedactionPlan CreateUnsupportedTextMappingPlan(byte[] pdf, PdfUnsupportedTextMappingException error,
         PdfLoadOptions? options, string code, PdfRedactionEntitySearch? entitySearch, CancellationToken cancellationToken) =>
         new(PdfInspector.Preflight(pdf, options, cancellationToken), Array.Empty<PdfRedactionArea>(),
-            Array.Empty<PdfRedactionMatch>(), new[] { new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, code,
+            Array.Empty<PdfRedactionMatch>(), new[] { new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, code,
                 entitySearch == null ? error.Message : "Text cannot be searched safely because a font mapping is unsupported.") },
             Array.Empty<string>(), PdfRedactionPlan.ComputeSourceSha256(pdf), entitySearch: entitySearch);
 
@@ -60,7 +60,7 @@ internal static partial class PdfRedactionPlanner {
         var findings = new List<PdfDiagnosticFinding>();
         if (!preflight.CanReadLogicalObjects) {
             foreach (string message in preflight.GetCapabilityDiagnostics(PdfPreflightCapability.ReadLogicalObjects)) {
-                findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-plan-blocked", message));
+                findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-plan-blocked", message));
             }
 
             return new PdfRedactionPlan(
@@ -105,7 +105,7 @@ internal static partial class PdfRedactionPlanner {
                 bool resolved = AddSelectedGlyphMatches(area, selection, glyphSpans, matches, cancellationToken);
                 // Verification plans run on the rewritten output, where selected glyphs are expected to be gone.
                 if (!resolved && !excludeGeneratedRedactionMarks && staleSelectionPages.Add(area.PageNumber)) {
-                    findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-search-selection-stale",
+                    findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-selection-stale",
                         "This search mark no longer matches the document. Search again before applying it.",
                         pageNumber: area.PageNumber));
                 }
@@ -117,7 +117,7 @@ internal static partial class PdfRedactionPlanner {
                 if (residualPage.HasUnsupportedOptionalContentViewUsageApplications()) {
                     if (inconclusiveOptionalContentPages.Add(area.PageNumber)) {
                         findings.Add(new PdfDiagnosticFinding(
-                            PdfDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             "redaction-plan-optional-content-inspection-inconclusive",
                             "Residual redaction inspection cannot determine optional-content visibility because the PDF uses unsupported View usage applications.",
                             pageNumber: area.PageNumber));
@@ -170,12 +170,12 @@ internal static partial class PdfRedactionPlanner {
             matches.Add(new PdfRedactionMatch(PdfRedactionMatchKind.FormField, areaArray.FirstOrDefault(area => area.PageNumber == pageNumber) ?? areaArray[0],
                 pageNumber, x, y, width, height, field.Name, "Field", null));
         }
-        if (forms.Fields.Any(static field => field.NameHoldsSearch)) findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error,
+        if (forms.Fields.Any(static field => field.NameHoldsSearch)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-search-field-name-unsupported", "A form field name holds searched text and cannot be changed safely."));
         if (forms.XfaHoldsSearch) {
             matches.Add(new PdfRedactionMatch(PdfRedactionMatchKind.FormField, areaArray[0], areaArray[0].PageNumber, 0D, 0D, 0D, 0D, "XFA form data", "XFA", null));
             if (!forms.XfaCanBeRemoved && !excludeGeneratedRedactionMarks) {
-                findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error, "redaction-search-form-xfa-unsupported",
+                findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error, "redaction-search-form-xfa-unsupported",
                     "This form's content is defined by XFA data that holds the searched text, and removing that data would remove the form. It can't be redacted by search."));
             }
         }
@@ -189,13 +189,13 @@ internal static partial class PdfRedactionPlanner {
             matches.Add(new PdfRedactionMatch(PdfRedactionMatchKind.BookmarkTitle, anchor, anchor.PageNumber,
                 0D, 0D, 0D, 0D, null, "BookmarkTitle", null));
         }
-        if (navigation.Titles.Count > 0) findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Info,
+        if (navigation.Titles.Count > 0) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Information,
             "redaction-search-outline-titles", "Matching bookmark titles will be cleared while their navigation links are retained."));
-        if (navigation.DestinationMatch) findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error,
+        if (navigation.DestinationMatch) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-search-destination-unsupported", "A navigation destination identifier holds searched text and cannot be renamed safely."));
-        if ((preflight.Probe.HasOutlines || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Error,
+        if ((preflight.Probe.HasOutlines || preflight.Probe.HasOpenActions) && !PdfRedactionNavigation.CanPlanNavigation(readDocument, cancellationToken)) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Error,
             "redaction-navigation-unsupported", "PDF navigation contains an unsupported action or destination and cannot be preserved safely."));
-        if (searchedMetadata.Owners.Count > 0 || searchedMetadata.Info) findings.Add(new PdfDiagnosticFinding(PdfDiagnosticSeverity.Info,
+        if (searchedMetadata.Owners.Count > 0 || searchedMetadata.Info) findings.Add(new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Information,
             "redaction-search-metadata", "Metadata holding searched text will be removed, including matching catalog or page XMP and the Info dictionary."));
 
         var imageFingerprints = new Dictionary<int, IReadOnlyList<string>>();
@@ -210,7 +210,7 @@ internal static partial class PdfRedactionPlanner {
         }
 
         findings.Add(new PdfDiagnosticFinding(
-            PdfDiagnosticSeverity.Info,
+            OfficeDiagnosticSeverity.Information,
             "redaction-plan-only",
             "This plan reports intersections with the exact reviewed geometry. It does not remove or rewrite PDF content."));
         cancellationToken.ThrowIfCancellationRequested();
@@ -420,7 +420,7 @@ internal static partial class PdfRedactionPlanner {
             placement));
 
         findings.Add(new PdfDiagnosticFinding(
-            area.ContentScope == PdfRedactionContentScope.TextOnly ? PdfDiagnosticSeverity.Info : PdfDiagnosticSeverity.Warning,
+            area.ContentScope == PdfRedactionContentScope.TextOnly ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
             "redaction-plan-image-intersection",
             area.ContentScope == PdfRedactionContentScope.TextOnly
                 ? "Redaction area intersects an image placement retained by the TextOnly policy."
@@ -480,7 +480,7 @@ internal static partial class PdfRedactionPlanner {
                 primitive.Kind.ToString(),
                 null));
             findings.Add(new PdfDiagnosticFinding(
-                area.ContentScope == PdfRedactionContentScope.TextOnly ? PdfDiagnosticSeverity.Info : PdfDiagnosticSeverity.Warning,
+                area.ContentScope == PdfRedactionContentScope.TextOnly ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning,
                 primitive.ContentOrderKey?.Depth > 1
                     ? "redaction-plan-nested-vector-intersection"
                     : "redaction-plan-vector-intersection",

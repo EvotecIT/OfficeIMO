@@ -536,7 +536,7 @@ public sealed partial class ReaderMediaAdapterTests {
 
         Assert.Equal("retained", Assert.Single(result.Chunks).Text);
         OfficeDocumentDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == code);
-        Assert.Equal(OfficeDocumentDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
         Assert.Equal(OfficeDocumentDiagnosticCategory.Parsing, diagnostic.Category);
         Assert.Equal("read-findings.ipynb", diagnostic.Location?.Path);
         Assert.Equal(lossKind, diagnostic.Attributes["lossKind"]);

@@ -35,7 +35,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 || !startsAtStableEdge)) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
                     "Multi-column pagination retains its source layout inside a container whose vertical alignment can move when column height changes.",
-                    HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
+                    OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(element));
                 return false;
             }
             childStyle = ancestor;
@@ -157,7 +157,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Supported = false;
                 _engine._diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.PagePseudoGeometryPending,
                     "Multi-column pagination retains its source layout because subsequent page geometry or reserved body space differs.",
-                    HtmlDiagnosticSeverity.Warning, _source);
+                    OfficeDiagnosticSeverity.Warning, _source);
             }
         }
     }

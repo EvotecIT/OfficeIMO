@@ -7,10 +7,10 @@ namespace OfficeIMO.Adf.Tests;
 public sealed class AdfFidelityClosureTests {
     [Fact]
     public void ReportDiagnosticsCannotDivergeFromItsCapturedFidelityEvidence() {
-        var error = new AdfConversionDiagnostic("failure", "$", "Failed conversion", AdfConversionSeverity.Error);
+        var error = new AdfConversionDiagnostic("failure", "$", "Failed conversion", OfficeDiagnosticSeverity.Error);
         var source = new[] { error };
         var report = new AdfConversionReport(source);
-        source[0] = new AdfConversionDiagnostic("info", "$", "Information", AdfConversionSeverity.Information);
+        source[0] = new AdfConversionDiagnostic("info", "$", "Information", OfficeDiagnosticSeverity.Information);
 
         Assert.Same(error, Assert.Single(report.NativeDiagnostics));
         Assert.Throws<NotSupportedException>(() => ((IList<AdfConversionDiagnostic>)report.NativeDiagnostics)[0] = source[0]);

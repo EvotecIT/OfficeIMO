@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("DocumentProperty:Custom:PropertyId:0x0002:Type:0x0048", feature.DetailCode);
             Assert.Contains("UnsupportedBlob", feature.Description);
             Assert.Contains(result.NativeDiagnostics, diagnostic =>
-                diagnostic.Severity == XlsDiagnosticSeverity.Info
+                diagnostic.Severity == OfficeDiagnosticSeverity.Information
                 && diagnostic.Code == "xls-ole-custom-document-property-unsupported"
                 && diagnostic.DetailCode == "DocumentProperty:Custom:PropertyId:0x0002:Type:0x0048");
             Assert.Equal(1, result.ImportReport.UnsupportedFeaturesByKind[XlsUnsupportedFeatureKind.DocumentProperty]);

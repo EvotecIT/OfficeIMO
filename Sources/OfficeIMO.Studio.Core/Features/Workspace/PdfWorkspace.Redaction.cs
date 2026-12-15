@@ -57,7 +57,7 @@ internal sealed partial class PdfWorkspace {
             PdfRedactionPlan plan = snapshot.Redactions.Search(search, cancellationToken: cancellationToken);
             if (!plan.IsReviewable) {
                 throw new InvalidOperationException(string.Join(" ", plan.Findings
-                    .Where(finding => finding.Severity == PdfDiagnosticSeverity.Error)
+                    .Where(finding => finding.Severity == OfficeDiagnosticSeverity.Error)
                     .Select(finding => finding.Message)));
             }
             PdfDocumentReadResult logical = snapshot.Read(new PdfLoadOptions { Profile = PdfReadProfile.Fast });

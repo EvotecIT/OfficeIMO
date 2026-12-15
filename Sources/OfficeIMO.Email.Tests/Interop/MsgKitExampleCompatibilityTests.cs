@@ -17,7 +17,7 @@ public sealed class MsgKitExampleCompatibilityTests {
         foreach (MsgKitArtifact artifact in artifacts) {
             EmailReadResult source = reader.ReadDocument(artifact.Bytes);
             Assert.DoesNotContain(source.Diagnostics,
-                diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Equal(artifact.Kind, source.Document.OutlookItemKind);
             Assert.Equal(artifact.Subject, source.Document.Subject);
 
@@ -27,7 +27,7 @@ public sealed class MsgKitExampleCompatibilityTests {
                 byte[] rewritten = writer.ToBytes(source.Document, format);
                 EmailReadResult reopened = reader.ReadDocument(rewritten);
                 Assert.DoesNotContain(reopened.Diagnostics,
-                    diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error);
+                    diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
                 Assert.Equal(format, reopened.Document.Format);
                 Assert.Equal(artifact.Kind, reopened.Document.OutlookItemKind);
                 Assert.Equal(artifact.Subject, reopened.Document.Subject);

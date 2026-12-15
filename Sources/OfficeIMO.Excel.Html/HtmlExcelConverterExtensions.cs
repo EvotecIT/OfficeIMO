@@ -61,7 +61,7 @@ public static partial class HtmlExcelConverterExtensions {
         if (useSemantic && !envelope.IsSupported) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticSchemaUnsupported,
                 "The semantic HTML envelope does not use a supported Excel source and schema version.",
-                HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Failure,
+                OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure,
                 detail: "source=" + envelope.ActualSource + "; version=" + envelope.SchemaVersion);
             workbook.AddSheet("Imported");
             return result;
@@ -69,7 +69,7 @@ public static partial class HtmlExcelConverterExtensions {
         if (useSemantic && !envelope.CanRestoreTargetSpecific(trust)) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticRestorationTrustRequired,
                 "Target-specific Excel restoration was not applied because the v2 envelope requires caller-trusted input.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Approximation,
                 detail: "restoration=" + envelope.RestorationMode);
             options.ImportTypedCellValues = false;
             ImportGenericDocument(semanticDocument, workbook, result, options, budget, editableLayout);
@@ -84,12 +84,12 @@ public static partial class HtmlExcelConverterExtensions {
         if (envelope.IsPresent && envelope.IsLegacy) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticSchemaLegacy,
                 "Legacy Excel semantic HTML without an explicit schema version was imported using version 1 compatibility rules.",
-                HtmlDiagnosticSeverity.Info);
+                OfficeDiagnosticSeverity.Information);
         }
 
         if (sheetSections.Count == 0) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticContentMissing,
-                "No semantic Excel sheet sections were found.", HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Failure);
+                "No semantic Excel sheet sections were found.", OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Failure);
             workbook.AddSheet("Imported");
             return result;
         }
@@ -101,7 +101,7 @@ public static partial class HtmlExcelConverterExtensions {
             if (!budget.TryReserveSemanticContainer(out string containerLimit)) {
                 AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                     "Additional semantic worksheets were omitted because the shared import limit was reached.",
-                    HtmlDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: containerLimit);
+                    OfficeDiagnosticSeverity.Error, OfficeConversionLossKind.Omission, detail: containerLimit);
                 break;
             }
 
@@ -151,7 +151,7 @@ public static partial class HtmlExcelConverterExtensions {
 
         AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.SemanticRestorationTrustRequired,
             "Excel formulas were imported as visible text because formula restoration requires caller-trusted input or an explicit AllowUntrustedFormulas opt-in.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Approximation);
     }
 

@@ -6,7 +6,7 @@ public sealed class EpubDiagnostic {
     public string Code { get; internal set; } = string.Empty;
 
     /// <summary>Diagnostic severity.</summary>
-    public EpubDiagnosticSeverity Severity { get; internal set; }
+    public OfficeDiagnosticSeverity Severity { get; internal set; }
 
     /// <summary>Human-readable diagnostic message.</summary>
     public string Message { get; internal set; } = string.Empty;

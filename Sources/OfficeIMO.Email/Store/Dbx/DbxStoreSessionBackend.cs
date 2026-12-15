@@ -191,17 +191,17 @@ internal sealed class DbxStoreSessionBackend : IEmailStoreSessionBackend {
             return new DateTimeOffset(DateTime.FromFileTimeUtc((long)value.Value));
         _diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_DBX_RECEIVED_TIME_INVALID",
             "The indexed DBX received time is outside the supported date range.",
-            EmailStoreDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             MessageIdPrefix + address.ToString("x8", CultureInfo.InvariantCulture)));
         return null;
     }
 
     private void CopyDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
         foreach (EmailDiagnostic diagnostic in diagnostics) {
-            EmailStoreDiagnosticSeverity severity = diagnostic.Severity switch {
-                EmailDiagnosticSeverity.Error => EmailStoreDiagnosticSeverity.Error,
-                EmailDiagnosticSeverity.Warning => EmailStoreDiagnosticSeverity.Warning,
-                _ => EmailStoreDiagnosticSeverity.Information
+            OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+                OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                _ => OfficeDiagnosticSeverity.Information
             };
             string location = diagnostic.Location == null ? itemId : itemId + "/" + diagnostic.Location;
             _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, severity, location,

@@ -207,7 +207,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             }
         }
         return new[] { new OfficeMarkupDiagnostic(
-            OfficeMarkupDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             options.IncludeUnsupportedBlocksAsText
                 ? "Diagram image was not rendered; source text fallback is used."
                 : "Diagram content is omitted because its image was not rendered.",

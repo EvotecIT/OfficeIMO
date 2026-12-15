@@ -263,7 +263,7 @@ claim conformance without passing external validator evidence.
             await standardError.WriteLineAsync(
                 diagnostic.Severity + " " + diagnostic.Code + " [OfficeIMO.Html.Image]: " + diagnostic.Message).ConfigureAwait(false);
         }
-        return retained.Diagnostics.Any(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error)
+        return retained.Diagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                || archive.Manifest.Pages.SelectMany(page => page.EncodingDiagnostics)
                    .Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
             ? (int)OfficeImoToolExitCode.OutputFailed
@@ -295,16 +295,16 @@ claim conformance without passing external validator evidence.
         if (diagnostic.MaximumValue.HasValue) details.Add("maximum=" + diagnostic.MaximumValue.Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         if (!string.IsNullOrWhiteSpace(diagnostic.SuggestedAction)) details.Add("suggestedAction=" + diagnostic.SuggestedAction);
 
-        HtmlDiagnosticSeverity severity = diagnostic.Severity == EmailDiagnosticSeverity.Error
-            ? HtmlDiagnosticSeverity.Error
-            : diagnostic.Severity == EmailDiagnosticSeverity.Warning
-                ? HtmlDiagnosticSeverity.Warning
-                : HtmlDiagnosticSeverity.Info;
-        OfficeConversionLossKind lossKind = severity == HtmlDiagnosticSeverity.Error
+        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+            ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information;
+        OfficeConversionLossKind lossKind = severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
             : diagnostic.DataLossRisk == EmailDataLossRisk.Confirmed
                 ? OfficeConversionLossKind.Omission
-                : severity == HtmlDiagnosticSeverity.Warning || diagnostic.DataLossRisk != EmailDataLossRisk.None
+                : severity == OfficeDiagnosticSeverity.Warning || diagnostic.DataLossRisk != EmailDataLossRisk.None
                     ? OfficeConversionLossKind.Approximation
                     : OfficeConversionLossKind.None;
         return new HtmlDiagnostic(

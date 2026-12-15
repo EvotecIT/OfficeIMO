@@ -21,7 +21,7 @@ public static class InvoiceEditor {
         try {
             InvoiceCalculation calculation = InvoiceCalculator.UpdateDeclaredAmounts(invoice, taxExchangeRate);
             IReadOnlyList<InvoiceDiagnostic> diagnostics = invoice.TaxCurrency != null && !invoice.TaxAmountInAccountingCurrency.HasValue
-                ? new[] { new InvoiceDiagnostic("INV-ACCOUNTING-VAT-REFRESH", "Invoice VAT changed or had no retained baseline. Supply a refreshed accounting-currency VAT amount or recalculate with an explicit tax-point exchange rate before writing.", "TaxAmountInAccountingCurrency", InvoiceDiagnosticSeverity.Warning) }
+                ? new[] { new InvoiceDiagnostic("INV-ACCOUNTING-VAT-REFRESH", "Invoice VAT changed or had no retained baseline. Supply a refreshed accounting-currency VAT amount or recalculate with an explicit tax-point exchange rate before writing.", "TaxAmountInAccountingCurrency", OfficeDiagnosticSeverity.Warning) }
                 : Array.Empty<InvoiceDiagnostic>();
             return new InvoiceEditResult(calculation, diagnostics);
         } catch (Exception exception) when (exception is ArgumentException || exception is OverflowException) {

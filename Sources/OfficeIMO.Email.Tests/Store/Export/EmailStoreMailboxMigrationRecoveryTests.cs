@@ -55,7 +55,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         Assert.Equal(256, result.Diagnostics.Count(diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_CONTENTS_ITEM_MISSING"));
         var sourceError = Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_TABLE_CONTEXT" &&
-            diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal("folder/pst:00000602/contents", sourceError.Location);
     }
 
@@ -154,7 +154,7 @@ public sealed class EmailStoreMailboxMigrationRecoveryTests {
         const string invalidCheckpoint = "EMAIL_STORE_MAILBOX_MIGRATION_CHECKPOINT_INVALID";
         Assert.False(plan.CanMigrate);
         Assert.Contains(plan.Diagnostics, diagnostic => diagnostic.Code == invalidCheckpoint &&
-            diagnostic.Severity == EmailStoreDiagnosticSeverity.Error && diagnostic.Location == workspace);
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error && diagnostic.Location == workspace);
         Assert.False(report.IsCommitted);
         Assert.False(report.WasResumed);
         Assert.Equal(0, report.InspectedItems);

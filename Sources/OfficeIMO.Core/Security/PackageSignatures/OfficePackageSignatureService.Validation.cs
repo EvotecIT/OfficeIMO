@@ -23,7 +23,7 @@ internal static partial class OfficePackageSignatureService {
         var timestamps = new List<Rfc3161TimestampVerificationResult>();
         bool revocationRequired = IsRevocationRequired(options);
         if (part.HasParseError) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
+            findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error,
                 "OpcSignatureMalformed", part.ParseError ?? "The XML signature part is malformed."));
             return Result(part, OfficePackageSignatureValidationState.Failed,
                 OfficePackageSignatureValidationState.NotChecked, OfficePackageSignatureValidationState.NotChecked,
@@ -35,7 +35,7 @@ internal static partial class OfficePackageSignatureService {
             foreach (byte[] encoded in part.CertificateBytes) certificates.Add(OfficePackageCertificateLoader.Load(encoded));
             AddCallerCertificateCandidates(options, certificates);
             if (certificates.Count == 0) {
-                findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
+                findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error,
                     "OpcSignerCertificateMissing", "No embedded, related, or caller-supplied X.509 signer certificate was found."));
                 return Result(part, OfficePackageSignatureValidationState.Failed,
                     OfficePackageSignatureValidationState.NotPresent, OfficePackageSignatureValidationState.NotPresent,
@@ -78,7 +78,7 @@ internal static partial class OfficePackageSignatureService {
                 timestampStatus, options, revocationRequired, trust.Validation, timestamps, findings);
         } catch (Exception exception) when (exception is InvalidDataException or IOException or CryptographicException
             or NotSupportedException or XmlException or FormatException) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error,
+            findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error,
                 "OpcSignatureValidationFailed", exception.Message));
             return Result(part, OfficePackageSignatureValidationState.Failed,
                 OfficePackageSignatureValidationState.NotChecked, OfficePackageSignatureValidationState.NotChecked,
@@ -203,13 +203,13 @@ internal static partial class OfficePackageSignatureService {
         if (tokens.Count == 0) {
             if (document.GetElementsByTagName("SignatureTime", "*").Count > 0 ||
                 document.GetElementsByTagName("SigningTime", "*").Count > 0) {
-                findings.Add(new SecurityFinding(SecurityFindingSeverity.Info, "OpcClaimedSigningTimeNotTrusted",
+                findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Information, "OpcClaimedSigningTimeNotTrusted",
                     "The signature in " + signaturePartUri + " claims a signing time but has no RFC 3161 timestamp-authority token."));
             }
             return OfficePackageSignatureValidationState.NotPresent;
         }
         if (signatureValue == null) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampValidationFailed",
+            findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "OpcTimestampValidationFailed",
                 "The signature in " + signaturePartUri + " has timestamp tokens but no SignatureValue to bind them to."));
             return OfficePackageSignatureValidationState.Failed;
         }
@@ -228,7 +228,7 @@ internal static partial class OfficePackageSignatureService {
                 try {
                     encoded = OfficeBase64.FromBase64String(token.InnerText);
                 } catch (FormatException exception) {
-                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampMalformed",
+                    findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "OpcTimestampMalformed",
                         "An embedded RFC 3161 timestamp token is not valid base64: " + exception.Message));
                     return OfficePackageSignatureValidationState.Failed;
                 }
@@ -241,11 +241,11 @@ internal static partial class OfficePackageSignatureService {
                 try {
                     timestampedData = CanonicalizeTimestampedSignatureValue(signatureValue, token, provider, options.Inspection.MaxSignatureBytes);
                 } catch (NotSupportedException exception) {
-                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Warning, "OpcTimestampCanonicalizationUnsupported", exception.Message));
+                    findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Warning, "OpcTimestampCanonicalizationUnsupported", exception.Message));
                     unsupported = true;
                     continue;
                 } catch (FormatException exception) {
-                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampMalformed", exception.Message));
+                    findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "OpcTimestampMalformed", exception.Message));
                     return OfficePackageSignatureValidationState.Failed;
                 }
                 Rfc3161TimestampVerificationResult result;
@@ -254,7 +254,7 @@ internal static partial class OfficePackageSignatureService {
                         encoded, timestampedData, options.TimestampCertificateValidation,
                         options.MaxTimestampBytes, options.Inspection.MaxCertificates);
                 } catch (NotSupportedException exception) {
-                    findings.Add(new SecurityFinding(SecurityFindingSeverity.Warning, "OpcTimestampVerificationUnsupported", exception.Message));
+                    findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Warning, "OpcTimestampVerificationUnsupported", exception.Message));
                     unsupported = true;
                     continue;
                 }
@@ -267,7 +267,7 @@ internal static partial class OfficePackageSignatureService {
             }
             return OfficePackageSignatureValidationState.Passed;
         } catch (InvalidDataException exception) {
-            findings.Add(new SecurityFinding(SecurityFindingSeverity.Error, "OpcTimestampResourceLimitExceeded",
+            findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Error, "OpcTimestampResourceLimitExceeded",
                 "Timestamp validation exceeds the configured resource limits: " + exception.Message));
             return OfficePackageSignatureValidationState.Failed;
         }

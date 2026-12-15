@@ -32,7 +32,7 @@ public sealed class RtfPdfFontWarningTests {
                 warning.Details.TryGetValue("fontFamily", out string? family) && family == unavailableFamily);
         Assert.Equal("Font/" + unavailableFamily, warning.Source);
         Assert.Equal(Target, warning.Details["resolvedFontFamily"]);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Warning, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, warning.Severity);
         Assert.Equal(OfficeConversionLossKind.Approximation, warning.LossKind);
         Assert.False(warning.Details.ContainsKey("plannedSubstitution"));
         Assert.True(result.HasLoss);
@@ -82,7 +82,7 @@ public sealed class RtfPdfFontWarningTests {
         Assert.Equal(Source, warning.Details["fontFamily"]);
         Assert.Equal(Target, warning.Details["resolvedFontFamily"]);
         Assert.Equal(bool.TrueString, warning.Details["plannedSubstitution"]);
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
         Assert.Equal(OfficeConversionLossKind.None, warning.LossKind);
         Assert.False(result.HasLoss);
         result.ThrowIfLoss();

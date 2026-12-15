@@ -67,7 +67,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             topCaptionHeight = caption != null && caption.Side == "top" ? caption.Height : 0D;
             bottomCaptionHeight = caption != null && caption.Side == "bottom" ? caption.Height : 0D;
             tableY = style.MarginTop + topCaptionHeight;
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.EmptyTable, "A table contained no renderable rows or cells.", HtmlDiagnosticSeverity.Info, source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.EmptyTable, "A table contained no renderable rows or cells.", OfficeDiagnosticSeverity.Information, source);
             double emptyTableHeight = ResolveTableMinimumHeight(style);
             var emptyVisuals = new List<HtmlRenderVisual>();
             if (caption != null && caption.Side == "top") AppendTableCaption(emptyVisuals, caption, style.MarginLeft, style.MarginTop);
@@ -707,7 +707,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.TableValueUnsupported,
             "An unsupported table formatting value used its documented fallback.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             string.Join(";", details));
     }

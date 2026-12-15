@@ -48,8 +48,8 @@ public static class HtmlRenderResultArchiveExtensions {
         var sourceDiagnostics = new HashSet<(OfficeDiagnosticSeverity, string, string, string?, OfficeConversionLossKind)>(
             result.Diagnostics.Select(diagnostic => (
                 diagnostic.Severity switch {
-                    HtmlDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    HtmlDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 },
                 diagnostic.Code, diagnostic.Message,

@@ -19,7 +19,7 @@ internal static partial class MimeParser {
         diagnostics.Add(new EmailDiagnostic(
             InvalidContentIdentifierDiagnosticCode,
             "The multipart/related start parameter is not a valid Content-ID identifier.",
-            EmailDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             location));
     }
 

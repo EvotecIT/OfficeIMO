@@ -62,7 +62,7 @@ public sealed class MarkdownAsciiDocExportOptions : OfficeOutputOptions {
 public sealed class MarkdownAsciiDocConversionDiagnostic {
     internal MarkdownAsciiDocConversionDiagnostic(
         string code,
-        AsciiDocMarkdownDiagnosticSeverity severity,
+        OfficeDiagnosticSeverity severity,
         AsciiDocMarkdownConversionOutcome outcome,
         string feature,
         string message,
@@ -79,7 +79,7 @@ public sealed class MarkdownAsciiDocConversionDiagnostic {
     public string Code { get; }
 
     /// <summary>Severity.</summary>
-    public AsciiDocMarkdownDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Conversion outcome.</summary>
     public AsciiDocMarkdownConversionOutcome Outcome { get; }

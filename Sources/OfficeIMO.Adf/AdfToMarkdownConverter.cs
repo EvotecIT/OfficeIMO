@@ -409,5 +409,5 @@ internal static class AdfToMarkdownConverter {
         for (int index = 0; index < node.Content.Count; index++)
             ReportUnmappedProperties(node.Content[index], path + ".content[" + index + "]", diagnostics, cancellationToken);
     }
-    private static AdfConversionDiagnostic Warning(string code, string path, string message) => new AdfConversionDiagnostic(code, path, message, AdfConversionSeverity.Warning);
+    private static AdfConversionDiagnostic Warning(string code, string path, string message) => new AdfConversionDiagnostic(code, path, message, OfficeDiagnosticSeverity.Warning);
 }

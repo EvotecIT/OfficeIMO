@@ -20,11 +20,11 @@ public partial class WordDocument {
         var context = new AccessibilityContext(document, styles, options);
 
         if (missingTitle) {
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingDocumentTitle,
                 "The document does not define a title.", "Document"));
         }
         if (options.RequireLanguage && GetDefaultLanguage(styles) == null) {
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingLanguage,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingLanguage,
                 "The document does not define a default text language.", "Document"));
         }
         if (body.IsNone) return new OfficeAccessibilityReport("Word", options.Profile, findings);
@@ -100,8 +100,8 @@ public partial class WordDocument {
         internal Dictionary<OfficeXmlNode, int> ParagraphIndexes { get; set; } = new();
 
         /// <summary>Strict promotes structural warnings to errors; heuristics stay warnings.</summary>
-        internal OfficeAccessibilitySeverity Structural =>
-            Options.Profile == OfficeAccessibilityPolicyProfile.Strict ? OfficeAccessibilitySeverity.Error : OfficeAccessibilitySeverity.Warning;
+        internal OfficeDiagnosticSeverity Structural =>
+            Options.Profile == OfficeAccessibilityPolicyProfile.Strict ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning;
 
         internal int IndexOf(OfficeXmlNode element) {
             OfficeXmlNode paragraph = element.Is(WordXml.W, "p") ? element :
@@ -141,13 +141,13 @@ public partial class WordDocument {
         int paragraphIndex = context.IndexOf(table);
         string location = "Table " + tableNumber.ToString(CultureInfo.InvariantCulture);
         if (IsLikelyLayoutTable(table, rows)) {
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Warning, OfficeDiagnosticCodes.AccessibilityLayoutTable,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.AccessibilityLayoutTable,
                 "The table looks like it is used for layout; screen readers announce it as a data table.", location,
                 paragraphIndex < 0 ? null : paragraphIndex, isHeuristic: true));
             return;
         }
         if (context.Options.RequireTableHeaders && rows.Count > 1 && !HasHeaderRow(rows)) {
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingTableHeader,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingTableHeader,
                 "The table does not mark its first row as a header row.", location, paragraphIndex < 0 ? null : paragraphIndex));
         }
     }
@@ -166,10 +166,10 @@ public partial class WordDocument {
                 string label = ReadPlainStoryText(hyperlink);
                 bool hasImage = AccessibilityDescendants(hyperlink, WordXml.W, "drawing").Any();
                 if (string.IsNullOrWhiteSpace(label) && !hasImage) {
-                    findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityLinkTextMissing,
+                    findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityLinkTextMissing,
                         "The hyperlink has no visible text.", ParagraphLocation(index), index));
                 } else if (!hasImage && !OfficeAccessibilityText.IsMeaningfulLinkLabel(label)) {
-                    findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
+                    findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
                         "Hyperlink text '" + label.Trim() + "' does not describe its destination without surrounding context.", ParagraphLocation(index), index));
                 }
             }
@@ -191,7 +191,7 @@ public partial class WordDocument {
 
         if (context.Options.RequireAlternativeText && !textShape &&
             string.IsNullOrWhiteSpace(properties.Attribute("descr")) && string.IsNullOrWhiteSpace(properties.Attribute("title"))) {
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                 "The " + kind + " is neither decorative nor described with alternative text.", ParagraphLocation(index), index, objectId, name));
         }
         if (context.Options.CheckFloatingObjects && anchor.Exists) {
@@ -205,7 +205,7 @@ public partial class WordDocument {
             if (!WordStoryContent.Descendants(shape).Any(element => element.LocalName == "imagedata")) continue;
             string? alt = shape.Attributes().FirstOrDefault(attribute => attribute.LocalName == "alt").Value;
             if (context.Options.RequireAlternativeText && string.IsNullOrWhiteSpace(alt)) {
-                findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
+                findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                     "The image is neither decorative nor described with alternative text.", ParagraphLocation(index), index));
             }
         }
@@ -227,7 +227,7 @@ public partial class WordDocument {
             double required = large ? context.Options.MinimumLargeTextContrastRatio : context.Options.MinimumTextContrastRatio;
             double measured = OfficeColorContrast.ContrastRatio(foreground.Value, background);
             if (measured + 0.000001D >= required) continue;
-            findings.Add(new OfficeAccessibilityFinding(OfficeAccessibilitySeverity.Error, OfficeDiagnosticCodes.AccessibilityLowContrast,
+            findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityLowContrast,
                 "Text contrast is " + measured.ToString("0.##", CultureInfo.InvariantCulture) + ":1; the policy requires at least " +
                 required.ToString("0.##", CultureInfo.InvariantCulture) + ":1.", ParagraphLocation(index), index,
                 measuredValue: measured, requiredValue: required));

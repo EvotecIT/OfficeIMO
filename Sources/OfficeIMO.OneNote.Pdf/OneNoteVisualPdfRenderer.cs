@@ -131,10 +131,10 @@ internal static class OneNoteVisualPdfRenderer {
                 diagnostic.Location ?? PageSource(reference),
                 diagnostic.Message,
                 diagnostic.Severity == OfficeDiagnosticSeverity.Error
-                    ? PdfCore.PdfConversionWarningSeverity.Error
+                    ? OfficeDiagnosticSeverity.Error
                     : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
-                        ? PdfCore.PdfConversionWarningSeverity.Warning
-                        : PdfCore.PdfConversionWarningSeverity.Information));
+                        ? OfficeDiagnosticSeverity.Warning
+                        : OfficeDiagnosticSeverity.Information));
         }
     }
 

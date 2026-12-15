@@ -57,7 +57,7 @@ PowerPointDeckPreflightReport report = presentation.InspectPreflight();
 report.SaveJson("deck.preflight.json");
 
 var options = new PowerPointDeckPreflightOptions {
-    FailureSeverity = PowerPointDeckPreflightSeverity.Error
+    FailureSeverity = OfficeDiagnosticSeverity.Error
 };
 presentation.InspectPreflight(options).ThrowIfFindings(options.FailureSeverity);
 ```

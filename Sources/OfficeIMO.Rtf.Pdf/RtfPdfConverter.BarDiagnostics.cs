@@ -12,7 +12,7 @@ internal static partial class RtfPdfConverter {
             options.Report.Add(new PdfCore.PdfConversionWarning(
                 "OfficeIMO.Rtf.Pdf", "BarTabOmitted", omittedSource,
                 "RTF bar tabs are omitted when paragraph content is projected as plain text.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission,
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
                 details: new Dictionary<string, string> { ["RtfAction"] = RtfConversionAction.Omitted.ToString() }));
             return;
         }

@@ -518,8 +518,8 @@ internal static class PdfImageExportEngine {
             PdfConversionWarning warning = conversion.Warnings[index];
             diagnostics.Add(OfficeImageExportDiagnostics.Create(
                 warning.Severity switch {
-                    PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
-                    PdfConversionWarningSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
                     _ => OfficeDiagnosticSeverity.Information
                 },
                 warning.Code,

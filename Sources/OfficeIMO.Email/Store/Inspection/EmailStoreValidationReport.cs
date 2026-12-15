@@ -68,5 +68,5 @@ public sealed class EmailStoreValidationReport {
 
     /// <summary>Whether no error-severity diagnostics were observed.</summary>
     public bool IsValid => StructuralFailures == 0 &&
-        !Diagnostics.Any(item => item.Severity == EmailStoreDiagnosticSeverity.Error);
+        !Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error);
 }

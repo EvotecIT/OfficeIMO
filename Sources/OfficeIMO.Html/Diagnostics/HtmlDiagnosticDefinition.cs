@@ -4,7 +4,7 @@ namespace OfficeIMO.Html;
 /// Support-facing metadata for a stable OfficeIMO HTML diagnostic code.
 /// </summary>
 public sealed class HtmlDiagnosticDefinition {
-    internal HtmlDiagnosticDefinition(string code, string category, HtmlDiagnosticSeverity defaultSeverity, string explanation, string remediation) {
+    internal HtmlDiagnosticDefinition(string code, string category, OfficeDiagnosticSeverity defaultSeverity, string explanation, string remediation) {
         Code = code ?? throw new ArgumentNullException(nameof(code));
         Category = category ?? throw new ArgumentNullException(nameof(category));
         DefaultSeverity = defaultSeverity;
@@ -19,7 +19,7 @@ public sealed class HtmlDiagnosticDefinition {
     public string Category { get; }
 
     /// <summary>Default severity when an adapter does not provide a more specific severity.</summary>
-    public HtmlDiagnosticSeverity DefaultSeverity { get; }
+    public OfficeDiagnosticSeverity DefaultSeverity { get; }
 
     /// <summary>Caller-facing explanation of what happened.</summary>
     public string Explanation { get; }

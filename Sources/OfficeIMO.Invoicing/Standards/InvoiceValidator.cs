@@ -56,7 +56,7 @@ public sealed class InvoiceValidator {
             release == InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2 && !_bundle.HasFacturXRules) {
             string message = _runner == null ? "Configure the Saxon runner to execute business rules." :
                 release == InvoiceSpecificationRelease.PeppolBis_3_0_21 ? "Load the pinned Peppol Schematron source." : "Load the pinned Factur-X validation archive.";
-            diagnostics.Add(new InvoiceDiagnostic("INV-RULES-NOT-RUN", message, "BusinessRules", InvoiceDiagnosticSeverity.Warning));
+            diagnostics.Add(new InvoiceDiagnostic("INV-RULES-NOT-RUN", message, "BusinessRules", OfficeDiagnosticSeverity.Warning));
             return Report();
         }
         try {

@@ -123,7 +123,7 @@ public class Fa3InvoiceWriterTests {
             case "advance": invoice.TypeCode = "386"; options = Fa3InvoiceFixture.Options(Fa3InvoiceKind.Advance); break;
             case "null-party": invoice.Seller = null!; break;
         }
-        Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Code == "FA3-AUTHORING" && diagnostic.Severity == InvoiceDiagnosticSeverity.Error && diagnostic.Location.Length != 0);
+        Assert.Contains(Fa3InvoiceWriter.Inspect(invoice, options), diagnostic => diagnostic.Code == "FA3-AUTHORING" && diagnostic.Severity == OfficeDiagnosticSeverity.Error && diagnostic.Location.Length != 0);
         Assert.Throws<InvalidDataException>(() => Fa3InvoiceWriter.Write(invoice, options));
     }
 }

@@ -335,7 +335,7 @@ namespace OfficeIMO.Word.Html {
                 "OfficeIMO.Word.Html",
                 code,
                 message,
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "word:document",
                 null,
                 lossKind);
@@ -353,7 +353,7 @@ namespace OfficeIMO.Word.Html {
                 "OfficeIMO.Word.Html",
                 code,
                 message,
-                HtmlDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 source,
                 detail,
                 OfficeConversionLossKind.Failure);

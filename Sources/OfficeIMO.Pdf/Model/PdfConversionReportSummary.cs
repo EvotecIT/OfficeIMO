@@ -9,7 +9,7 @@ public sealed class PdfConversionReportSummary {
     internal PdfConversionReportSummary(IReadOnlyList<PdfConversionWarning> warnings) {
         TotalCount = warnings.Count;
 
-        var severityCounts = new Dictionary<PdfConversionWarningSeverity, int>();
+        var severityCounts = new Dictionary<OfficeDiagnosticSeverity, int>();
         var converterCounts = new Dictionary<string, int>(StringComparer.Ordinal);
         var codeCounts = new Dictionary<string, int>(StringComparer.Ordinal);
         var sourceCounts = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -25,10 +25,10 @@ public sealed class PdfConversionReportSummary {
             }
         }
 
-        InformationCount = GetCount(severityCounts, PdfConversionWarningSeverity.Information);
-        WarningCount = GetCount(severityCounts, PdfConversionWarningSeverity.Warning);
-        ErrorCount = GetCount(severityCounts, PdfConversionWarningSeverity.Error);
-        SeverityCounts = new ReadOnlyDictionary<PdfConversionWarningSeverity, int>(severityCounts);
+        InformationCount = GetCount(severityCounts, OfficeDiagnosticSeverity.Information);
+        WarningCount = GetCount(severityCounts, OfficeDiagnosticSeverity.Warning);
+        ErrorCount = GetCount(severityCounts, OfficeDiagnosticSeverity.Error);
+        SeverityCounts = new ReadOnlyDictionary<OfficeDiagnosticSeverity, int>(severityCounts);
         ConverterCounts = new ReadOnlyDictionary<string, int>(converterCounts);
         CodeCounts = new ReadOnlyDictionary<string, int>(codeCounts);
         SourceCounts = new ReadOnlyDictionary<string, int>(sourceCounts);
@@ -53,7 +53,7 @@ public sealed class PdfConversionReportSummary {
     public bool HasErrors => ErrorCount > 0;
 
     /// <summary>Counts grouped by warning severity.</summary>
-    public IReadOnlyDictionary<PdfConversionWarningSeverity, int> SeverityCounts { get; }
+    public IReadOnlyDictionary<OfficeDiagnosticSeverity, int> SeverityCounts { get; }
 
     /// <summary>Counts grouped by converter or adapter name.</summary>
     public IReadOnlyDictionary<string, int> ConverterCounts { get; }
@@ -68,7 +68,7 @@ public sealed class PdfConversionReportSummary {
         counts[key] = counts.TryGetValue(key, out int count) ? count + 1 : 1;
     }
 
-    private static int GetCount(Dictionary<PdfConversionWarningSeverity, int> counts, PdfConversionWarningSeverity severity) {
+    private static int GetCount(Dictionary<OfficeDiagnosticSeverity, int> counts, OfficeDiagnosticSeverity severity) {
         return counts.TryGetValue(severity, out int count) ? count : 0;
     }
 

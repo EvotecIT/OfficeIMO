@@ -101,7 +101,7 @@ namespace OfficeIMO.Word.Html {
                     "OfficeIMO.Word.Html",
                     "WordOpenXmlPackageValid",
                     "Generated DOCX package passed OpenXML validation.",
-                    HtmlDiagnosticSeverity.Info));
+                    OfficeDiagnosticSeverity.Information));
                 return;
             }
 
@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.Html {
                     "OfficeIMO.Word.Html",
                     "WordOpenXmlValidationError",
                     string.IsNullOrEmpty(error.Description) ? "Generated DOCX package failed OpenXML validation." : error.Description,
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     error.Path?.XPath,
                     error.Id));
             }

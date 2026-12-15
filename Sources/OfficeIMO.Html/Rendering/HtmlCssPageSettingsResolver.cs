@@ -120,7 +120,7 @@ internal static partial class HtmlCssPageSettingsResolver {
         HtmlCssProcessingBudget fontBudget, CancellationToken cancellationToken) {
         string selectorText = rule.Prelude;
         if (!TryParsePageSelector(selectorText, out string? pageName, out HtmlCssPageSelector selector)) {
-            diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageSelectorPending, "A complex page selector could not be applied to individual pages.", HtmlDiagnosticSeverity.Warning, selectorText.Length == 0 ? "@page" : selectorText);
+            diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageSelectorPending, "A complex page selector could not be applied to individual pages.", OfficeDiagnosticSeverity.Warning, selectorText.Length == 0 ? "@page" : selectorText);
             return;
         }
         PageRuleBody body = rule.ReadPageBody(fontBudget, cancellationToken);
@@ -138,7 +138,7 @@ internal static partial class HtmlCssPageSettingsResolver {
         HtmlCssPageDeclaration sizeDeclaration = declarations.Find("size", IsValidSize);
         if (authoredSize.Value.Length > 0 && !IsValidSize(authoredSize.Value)) {
             string source = selectorText.Length == 0 ? "@page" : "@page " + selectorText;
-            diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageSizeUnsupported, "The @page size declaration could not be mapped to a supported physical page size.", HtmlDiagnosticSeverity.Warning, source, authoredSize.Value);
+            diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageSizeUnsupported, "The @page size declaration could not be mapped to a supported physical page size.", OfficeDiagnosticSeverity.Warning, source, authoredSize.Value);
         }
         HtmlCssPageDeclaration backgroundColor = ResolvePageBackgroundDeclaration(declarations);
         var geometry = new HtmlCssPageGeometryDeclaration(
@@ -168,12 +168,12 @@ internal static partial class HtmlCssPageSettingsResolver {
         string productionSource = selectorText.Length == 0 ? "@page" : "@page " + selectorText;
         if (authoredBleed.Value.Length > 0 && !IsValidBleed(authoredBleed.Value)) {
             diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageBleedUnsupported,
-                "An @page bleed declaration could not be resolved.", HtmlDiagnosticSeverity.Warning,
+                "An @page bleed declaration could not be resolved.", OfficeDiagnosticSeverity.Warning,
                 productionSource, authoredBleed.Value, OfficeConversionLossKind.Omission);
         }
         if (authoredMarks.Value.Length > 0 && !IsValidMarks(authoredMarks.Value)) {
             diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageMarksUnsupported,
-                "An @page marks declaration could not be resolved.", HtmlDiagnosticSeverity.Warning,
+                "An @page marks declaration could not be resolved.", OfficeDiagnosticSeverity.Warning,
                 productionSource, authoredMarks.Value, OfficeConversionLossKind.Omission);
         }
         var production = new HtmlCssPageProductionDeclaration(
@@ -278,7 +278,7 @@ internal static partial class HtmlCssPageSettingsResolver {
             if (close < 0) break;
             string marginBody = pageBody.Substring(boundary + 1, close - boundary - 1);
             if (!TryMapMarginPosition(name, out HtmlCssPageMarginPosition position)) {
-                diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageMarginPositionUnsupported, "A page-margin position is not recognized by the direct renderer.", HtmlDiagnosticSeverity.Warning, "@page " + pageSelector, "@" + name);
+                diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageMarginPositionUnsupported, "A page-margin position is not recognized by the direct renderer.", OfficeDiagnosticSeverity.Warning, "@page " + pageSelector, "@" + name);
                 cursor = close + 1;
                 continue;
             }
@@ -292,7 +292,7 @@ internal static partial class HtmlCssPageSettingsResolver {
             if (authoredContent.Value.Length > 0
                 && !IsRevertLayer(authoredContent.Value)
                 && !HtmlCssGeneratedContentTemplate.TryParse(authoredContent.Value, out _)) {
-                diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageMarginContentUnsupported, "A page-margin content expression could not be represented.", HtmlDiagnosticSeverity.Warning, "@page " + pageSelector + " @" + name, authoredContent.Value);
+                diagnostics.Add("OfficeIMO.Html.Renderer", HtmlRenderDiagnosticCodes.PageMarginContentUnsupported, "A page-margin content expression could not be represented.", OfficeDiagnosticSeverity.Warning, "@page " + pageSelector + " @" + name, authoredContent.Value);
             }
 
             var marginRule = new HtmlCssPageMarginRule(content,

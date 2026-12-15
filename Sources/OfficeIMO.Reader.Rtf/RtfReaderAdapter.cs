@@ -153,14 +153,14 @@ internal static partial class RtfReaderAdapter {
                     yield return BuildImageBlock(image, sourcePath, index++);
                     break;
                 case RtfImage:
-                    options.Report.Add(RtfConversionSeverity.Warning, "ReaderRtfImageOmitted", "RTF image placeholder was omitted because IncludeImagePlaceholders is false.", RtfConversionAction.Omitted, sourcePath, "image");
+                    options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfImageOmitted", "RTF image placeholder was omitted because IncludeImagePlaceholders is false.", RtfConversionAction.Omitted, sourcePath, "image");
                     break;
                 case RtfObject rtfObject:
-                    options.Report.Add(RtfConversionSeverity.Warning, "ReaderRtfObjectFlattened", "RTF object was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "object");
+                    options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfObjectFlattened", "RTF object was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "object");
                     yield return new RtfReaderBlock("object", index++, rtfObject.ToPlainText(), rtfObject.ToPlainText(), null, null, null);
                     break;
                 case RtfShape shape:
-                    options.Report.Add(RtfConversionSeverity.Warning, "ReaderRtfShapeFlattened", "RTF shape was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "shape");
+                    options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfShapeFlattened", "RTF shape was flattened to visible text for Reader output.", RtfConversionAction.Flattened, sourcePath, "shape");
                     yield return new RtfReaderBlock("shape", index++, shape.ToPlainText(), shape.ToPlainText(), null, null, null);
                     break;
             }
@@ -174,7 +174,7 @@ internal static partial class RtfReaderAdapter {
                 yield return new RtfReaderBlock("header-footer", index++, text, text, null, null, null);
             }
         } else if (document.HeaderFooters.Count > 0) {
-            options.Report.Add(RtfConversionSeverity.Warning, "ReaderRtfHeaderFooterOmitted", "RTF headers and footers were omitted by Reader options.", RtfConversionAction.Omitted, sourcePath, "header-footer", document.HeaderFooters.Count);
+            options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfHeaderFooterOmitted", "RTF headers and footers were omitted by Reader options.", RtfConversionAction.Omitted, sourcePath, "header-footer", document.HeaderFooters.Count);
         }
 
         if (options.IncludeNotes) {
@@ -185,7 +185,7 @@ internal static partial class RtfReaderAdapter {
                 yield return new RtfReaderBlock("note", index++, text, text, null, null, null);
             }
         } else if (document.Notes.Count > 0) {
-            options.Report.Add(RtfConversionSeverity.Warning, "ReaderRtfNotesOmitted", "RTF notes were omitted by Reader options.", RtfConversionAction.Omitted, sourcePath, "note", document.Notes.Count);
+            options.Report.Add(OfficeDiagnosticSeverity.Warning, "ReaderRtfNotesOmitted", "RTF notes were omitted by Reader options.", RtfConversionAction.Omitted, sourcePath, "note", document.Notes.Count);
         }
     }
 

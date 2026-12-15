@@ -92,6 +92,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!_reportedMarginTextOverflow.Add(source + " text-layout-limit")) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GeneratedContentUnsupported,
             "Generated page-margin text exceeded the shared text-layout limits and was truncated.",
-            HtmlDiagnosticSeverity.Warning, source, "text-layout-limit", OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, source, "text-layout-limit", OfficeConversionLossKind.Omission);
     }
 }

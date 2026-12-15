@@ -54,14 +54,14 @@ public sealed class EpubPackageContractTests {
 
         Assert.Contains(document.Diagnostics, item =>
             item.Code == "epub.encryption.font-obfuscation" &&
-            item.Severity == EpubDiagnosticSeverity.Info &&
+            item.Severity == OfficeDiagnosticSeverity.Information &&
             item.Path == "EPUB/fonts/book.otf");
         Assert.Contains(document.Diagnostics, item =>
             item.Code == "epub.encryption.font-deobfuscated" &&
             item.Path == "EPUB/fonts/book.otf");
         Assert.Contains(document.Diagnostics, item =>
             item.Code == "epub.encryption.unsupported" &&
-            item.Severity == EpubDiagnosticSeverity.Warning &&
+            item.Severity == OfficeDiagnosticSeverity.Warning &&
             item.Path == "EPUB/protected.bin");
         Assert.Contains(document.Diagnostics, item => item.Code == "epub.layout.fixed");
         Assert.True(document.HasSignatures);
@@ -69,7 +69,7 @@ public sealed class EpubPackageContractTests {
         Assert.Equal(1, document.Signatures.XmlSignatureCount);
         Assert.Contains(document.Diagnostics, item =>
             item.Code == "epub.signatures.present" &&
-            item.Severity == EpubDiagnosticSeverity.Info &&
+            item.Severity == OfficeDiagnosticSeverity.Information &&
             item.Path == "META-INF/signatures.xml");
         Assert.DoesNotContain(document.Warnings, warning => warning.Contains("font obfuscation", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(document.Warnings, warning => warning.Contains("unsupported encryption", StringComparison.OrdinalIgnoreCase));

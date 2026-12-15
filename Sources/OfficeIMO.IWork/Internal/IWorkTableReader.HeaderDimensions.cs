@@ -58,7 +58,7 @@ internal static partial class IWorkTableReader {
         }
         if (!complete) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_TABLE_HEADER_DIMENSIONS_UNSUPPORTED",
                 "An iWork table has malformed, unresolved, duplicate, or hidden row/column sizing records; editable reconstruction is incomplete.",
                 model.EntryPath, model.Identifier));

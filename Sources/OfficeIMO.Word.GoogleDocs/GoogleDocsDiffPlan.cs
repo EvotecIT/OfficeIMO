@@ -87,7 +87,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 cancellationToken).ConfigureAwait(false);
             using (imported.Document) {
                 var items = Compare(BuildHashes(source), BuildHashes(imported.Document), checkpoint).ToList();
-                foreach (TranslationNotice notice in imported.Report.Notices.Where(notice => notice.Severity >= TranslationSeverity.Warning)) {
+                foreach (TranslationNotice notice in imported.Report.Notices.Where(notice => notice.Severity >= OfficeDiagnosticSeverity.Warning)) {
                     items.Add(new GoogleDocsDiffItem(GoogleWorkspaceDiffKind.LossyAction, notice.TargetId ?? notice.Feature, notice.Message));
                 }
                 if (checkpoint?.RevisionId != null && imported.Source.RevisionId != null

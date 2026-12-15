@@ -9,7 +9,7 @@ public class RtfTokenizerAndSyntaxTests {
     public void Tokenizer_Recognizes_ControlWords_Text_Hex_And_Binary() {
         RtfTokenizeResult result = RtfTokenizer.Tokenize(@"{\rtf1\ansi Hello \'80{\bin3 abc}}");
 
-        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == RtfDiagnosticSeverity.Error);
+        Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Contains(result.Tokens, token => token.Kind == RtfTokenKind.ControlWord && token.ControlName == "rtf" && token.Parameter == 1);
         Assert.Contains(result.Tokens, token => token.Kind == RtfTokenKind.ControlSymbol && token.ControlSymbol == '\'' && token.Parameter == 0x80);
         RtfToken binary = Assert.Single(result.Tokens, token => token.Kind == RtfTokenKind.Binary);

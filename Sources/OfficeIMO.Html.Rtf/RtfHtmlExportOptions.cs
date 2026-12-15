@@ -143,7 +143,7 @@ public sealed class RtfHtmlExportOptions : OfficeOutputOptions {
         return effective;
     }
 
-    internal void AddDiagnostic(string code, string message, string? source = null, Exception? exception = null, HtmlRtfConversionDiagnosticSeverity severity = HtmlRtfConversionDiagnosticSeverity.Warning, RtfConversionAction? action = null) {
+    internal void AddDiagnostic(string code, string message, string? source = null, Exception? exception = null, OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning, RtfConversionAction? action = null) {
         string? detail = exception == null ? null : exception.GetType().Name + ": " + exception.Message;
         var diagnostic = new HtmlRtfConversionDiagnostic(code, message, severity, source, detail, action);
         Diagnostics.Add(diagnostic);

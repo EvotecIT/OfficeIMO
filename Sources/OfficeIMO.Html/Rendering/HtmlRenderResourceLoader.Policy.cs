@@ -43,7 +43,7 @@ internal static partial class HtmlRenderResourceLoader {
             finalUri
                 ? "A resolver-reported final resource URI was rejected by the configured URL policy."
                 : "A resource request was rejected by the operation's URL policy before resolution.",
-            HtmlDiagnosticSeverity.Warning, reference.Source, uri, OfficeConversionLossKind.Omission);
+            OfficeDiagnosticSeverity.Warning, reference.Source, uri, OfficeConversionLossKind.Omission);
     }
 
     private static string GetPolicyRejectionCode(HtmlResourceKind kind) => kind switch {

@@ -205,7 +205,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         if (!budget.TryReserveSemanticContainer(out string containerLimit)) {
             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                 "Additional generic HTML content was omitted because the shared slide limit was reached.",
-                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, detail: containerLimit);
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, detail: containerLimit);
             slide = null!;
             return false;
         }
@@ -349,7 +349,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 foreach (HtmlRenderLayoutRegion region in sectionGroup) {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                         "An editable HTML layout region was omitted because its owning semantic slide was not created.",
-                        HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
                         "semanticSection=" + sectionGroup.Key + "; slides=" + presentation.Slides.Count);
                 }
                 continue;
@@ -389,13 +389,13 @@ public static partial class HtmlPowerPointConverterExtensions {
                 if (!budget.IsMetadataWithinLimit(region.SourceText, out string metadataLimit)) {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                         "An editable HTML layout region was omitted because its text exceeded the shared metadata limit.",
-                        HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source, metadataLimit);
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source, metadataLimit);
                     continue;
                 }
                 if (!shapeReservations.TryGetValue(region, out HtmlImportBudgetReservation? shapeReservation)) {
                     AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                         "An editable HTML layout region was omitted because the native shape limit was reached.",
-                        HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
+                        OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
                         shapeReservationFailures.TryGetValue(region, out string? shapeLimit)
                             ? shapeLimit
                             : nameof(HtmlImportLimits.MaxShapes));
@@ -422,7 +422,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                         if (nextTop > maximumGeometry) {
                             AddImportDiagnostic(result, HtmlConversionDiagnosticCodes.TargetLimitExceeded,
                                 "An editable HTML layout region was omitted because no bounded non-overlapping slide position remained.",
-                                HtmlDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
+                                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission, region.Source,
                                 "MaxAbsoluteGeometry=" + maximumGeometry.ToString(
                                     System.Globalization.CultureInfo.InvariantCulture));
                             placementAvailable = false;
@@ -516,7 +516,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                             : "PowerPoint omitted background layers without a native editable representation.";
                     AddImportDiagnostic(result, HtmlEditableLayoutDiagnosticCodes.BackgroundLayersFlattened,
                         backgroundLayerMessage,
-                        omittedBackgroundLayers > 0 ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
+                        omittedBackgroundLayers > 0 ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
                         omittedBackgroundLayers > 0 ? OfficeConversionLossKind.Omission : OfficeConversionLossKind.None,
                         region.Source,
                         "backgroundLayers=" + region.BackgroundLayerCount

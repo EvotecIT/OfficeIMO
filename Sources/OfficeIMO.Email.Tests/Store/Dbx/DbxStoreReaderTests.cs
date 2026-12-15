@@ -207,7 +207,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Empty(session.EnumerateItems());
             Assert.Contains(session.Diagnostics, diagnostic =>
                 diagnostic.Code == "EMAIL_STORE_DBX_MAILBOX_MISSING" &&
-                diagnostic.Severity == EmailStoreDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         } finally {
             Directory.Delete(root, recursive: true);
         }

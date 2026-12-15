@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             BiffRecord first = records[0];
             if (first.Type != (ushort)BiffRecordType.Bof) {
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-bof-missing",
                     "The BIFF workbook stream does not start with a BOF record.",
                     recordOffset: first.Offset,
@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             List<XlsImportDiagnostic> diagnostics) {
             if (payload.Length < 4) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-bof-short",
                     "A BIFF BOF record was too short to identify the workbook version and substream type.",
                     sheetName: sheetName,
@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             if (expectedSubstreamType.HasValue && substreamType != expectedSubstreamType.Value) {
                 diagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-biff-bof-substream-unexpected",
                     $"The BIFF stream starts with substream type 0x{substreamType:X4}, but workbook globals were expected.",
                     sheetName: sheetName,

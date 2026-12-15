@@ -79,14 +79,14 @@ public static partial class OneNoteHtmlConverterExtensions {
             .Concat(OneNoteHtmlDiagnosticCollector.Collect(notebook, projection.Options));
 
     private static HtmlDiagnostic ToHtmlDiagnostic(OneNoteMarkdownDiagnostic diagnostic) {
-        HtmlDiagnosticSeverity severity = diagnostic.Severity == OneNoteDiagnosticSeverity.Error
-            ? HtmlDiagnosticSeverity.Error
-            : diagnostic.Severity == OneNoteDiagnosticSeverity.Warning
-                ? HtmlDiagnosticSeverity.Warning
-                : HtmlDiagnosticSeverity.Info;
-        OfficeConversionLossKind lossKind = severity == HtmlDiagnosticSeverity.Error
+        OfficeDiagnosticSeverity severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
+            ? OfficeDiagnosticSeverity.Error
+            : diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Information;
+        OfficeConversionLossKind lossKind = severity == OfficeDiagnosticSeverity.Error
             ? OfficeConversionLossKind.Failure
-            : severity == HtmlDiagnosticSeverity.Warning
+            : severity == OfficeDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation
                 : OfficeConversionLossKind.None;
         return new HtmlDiagnostic(

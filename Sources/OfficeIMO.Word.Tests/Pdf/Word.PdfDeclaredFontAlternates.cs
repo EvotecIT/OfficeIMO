@@ -343,7 +343,7 @@ public sealed class WordPdfDeclaredFontAlternateTests {
         Assert.Equal(PdfFontFamilySubstitutionImpact.Compatible.ToString(), warning.Details["substitutionImpact"]);
         Assert.Equal("NotPerformed", warning.Details["fontMetricsVerification"]);
         Assert.False(warning.Details.ContainsKey("fallbackSlot"));
-        Assert.Equal(PdfConversionWarningSeverity.Information, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, warning.Severity);
         Assert.Equal(OfficeIMO.OfficeConversionLossKind.None, warning.LossKind);
         Assert.False(result.HasLoss);
         Assert.Equal(sourceBefore, SourceXml(document));

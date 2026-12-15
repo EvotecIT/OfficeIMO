@@ -144,7 +144,7 @@ public sealed class IcsDocumentTests {
 
         Assert.Equal("YES", reparsed.GetValue("X-WORKDAY"));
         Assert.Equal(2, reparsed.Interval);
-        Assert.Equal(ContentLineValidationSeverity.Error, issue.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, issue.Severity);
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public sealed class IcsDocumentTests {
         if (recurrenceType != null) recurrenceProperty.SetParameter("VALUE", recurrenceType);
 
         Assert.DoesNotContain(document.Validate(), issue => issue.PropertyName == "RDATE" &&
-            issue.Severity == ContentLineValidationSeverity.Error);
+            issue.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -411,7 +411,7 @@ public sealed class IcsDocumentTests {
         ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_RRULE_INVALID");
 
-        Assert.Equal(ContentLineValidationSeverity.Error, issue.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, issue.Severity);
     }
 
     [Fact]
@@ -1518,7 +1518,7 @@ public sealed class IcsDocumentTests {
         ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_PROPERTY_REQUIRED" &&
             finding.ComponentName == componentName && finding.PropertyName == missingProperty);
-        Assert.Equal(ContentLineValidationSeverity.Error, issue.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, issue.Severity);
     }
 
     [Fact]

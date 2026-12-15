@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
 
             var diagnostics = conversion.Report.NativeDiagnostics.Where(diagnostic => diagnostic.Code == "unsupported-css-value").ToList();
             Assert.Equal(3, diagnostics.Count);
-            Assert.All(diagnostics, diagnostic => Assert.Equal(HtmlDiagnosticSeverity.Warning, diagnostic.Severity));
+            Assert.All(diagnostics, diagnostic => Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity));
             Assert.Contains(diagnostics, diagnostic => string.Equals(diagnostic.Source, "p:font-size", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(diagnostics, diagnostic => string.Equals(diagnostic.Source, "p:text-align", StringComparison.OrdinalIgnoreCase));
             Assert.Contains(diagnostics, diagnostic => string.Equals(diagnostic.Source, "p:color", StringComparison.OrdinalIgnoreCase));
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
             using var document = conversion.Value;
 
             var diagnostic = Assert.Single(conversion.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "html-stylesheet-link-skipped");
-            Assert.Equal(HtmlDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
         }
     }
 }

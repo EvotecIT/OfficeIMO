@@ -68,7 +68,7 @@ internal static class AccessReaderAdapter {
 
         void Warn(string code, string message) => diagnostics.Add(new OfficeDocumentDiagnostic {
             Code = code, Message = message, Source = Handler,
-            Category = OfficeDocumentDiagnosticCategory.Parsing, Severity = OfficeDocumentDiagnosticSeverity.Warning,
+            Category = OfficeDocumentDiagnosticCategory.Parsing, Severity = OfficeDiagnosticSeverity.Warning,
             IsRecoverable = true, Location = new ReaderLocation { Path = input.Source.Path }
         });
     }

@@ -446,7 +446,7 @@ public class PowerPointPdfTableImportTests {
         Assert.True(result.Report.HasNonEditablePageContent);
         Assert.False(result.Report.HasOmittedPageContent);
         PdfCore.PdfConversionWarning textWarning = Assert.Single(result.Warnings, warning => warning.Code == "pdf-text-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, textWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, textWarning.Severity);
         Assert.Equal("VisualOnly", textWarning.Details["Disposition"]);
         Assert.Contains(result.Warnings, warning => warning.Code == "pdf-vectors-not-editable");
 
@@ -789,7 +789,7 @@ public class PowerPointPdfTableImportTests {
         Assert.True(result.Report.HasOmittedPageContent);
         Assert.Contains(
             result.Warnings,
-            warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning &&
+            warning => warning.Severity == OfficeDiagnosticSeverity.Warning &&
                        warning.Details.TryGetValue("Disposition", out string? disposition) &&
                        disposition == "Omitted");
         using var presentation = new MemoryStream();
@@ -883,12 +883,12 @@ public class PowerPointPdfTableImportTests {
         PdfCore.PdfConversionWarning groupWarning = Assert.Single(
             report.Warnings,
             static warning => warning.Code == "pdf-groups-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, groupWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, groupWarning.Severity);
         Assert.Equal("VisualOnly", groupWarning.Details["Disposition"]);
         PdfCore.PdfConversionWarning imageWarning = Assert.Single(
             report.Warnings,
             static warning => warning.Code == "pdf-images-not-editable");
-        Assert.Equal(PdfCore.PdfConversionWarningSeverity.Information, imageWarning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, imageWarning.Severity);
         Assert.Equal("VisualOnly", imageWarning.Details["Disposition"]);
     }
 

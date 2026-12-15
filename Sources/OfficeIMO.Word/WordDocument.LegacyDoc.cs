@@ -54,7 +54,7 @@ namespace OfficeIMO.Word {
 
             LegacyDocDocument document = LegacyDocDocument.Load(bytes, importOptions ?? new LegacyDocImportOptions(), cancellationToken);
             DocImportDiagnostic[] errors = document.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));
@@ -82,7 +82,7 @@ namespace OfficeIMO.Word {
             bool readOnly = false, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             DocImportDiagnostic[] errors = legacyDocument.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 throw new InvalidDataException("Legacy DOC import failed: " + FormatLegacyDocDiagnostics(errors));

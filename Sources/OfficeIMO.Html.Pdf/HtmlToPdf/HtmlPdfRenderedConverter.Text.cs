@@ -81,7 +81,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     HtmlPdfDiagnosticCodes.FontOutlineBudgetApproximated,
                     visual.Source ?? "html-text",
                     "The bounded font-outline budget was exhausted; remaining text used PDF text with possible font and shaping differences.",
-                    PdfCore.PdfConversionWarningSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     OfficeConversionLossKind.Approximation,
                     details: new Dictionary<string, string> {
                         ["FontFamily"] = visual.Font.FamilyName ?? string.Empty,

@@ -199,7 +199,7 @@ internal static partial class IWorkKeynoteReader {
         IWorkObjectIndex index = source.Index;
         IWorkArchiveRecord? document = index.UniqueOfType(DocumentArchive, out bool duplicateDocument);
         if (document == null) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 duplicateDocument ? "IWORK_KEYNOTE_DOCUMENT_DUPLICATE" : "IWORK_KEYNOTE_DOCUMENT_MISSING",
                 duplicateDocument
                     ? "More than one Keynote document root was found; editable reconstruction is unavailable."
@@ -211,7 +211,7 @@ internal static partial class IWorkKeynoteReader {
             documentMessage = index.Message(document);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(document, "$", null);
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DOCUMENT_MALFORMED",
                 "The Keynote document root is malformed; editable reconstruction is unavailable.",
                 document.EntryPath, document.Identifier));
@@ -223,7 +223,7 @@ internal static partial class IWorkKeynoteReader {
             && !documentMessage.HasUnexpectedWireKind(2, IWorkWireKind.Bytes);
         IWorkArchiveRecord? show = references.ReadOne(document, documentMessage, 2, allowedType: type => type == ShowArchive);
         if (!showReferenceComplete || show == null || show.MessageType != ShowArchive) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SHOW_MISSING",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SHOW_MISSING",
                 "The Keynote document root does not reference exactly one supported show object.", document.EntryPath, document.Identifier));
             return new IWorkKeynoteProjection(source, slides, null, diagnostics, supportsEditableReconstruction: false, sourceIdentity: new IWorkObjectIdentity(document), referenceIssues: references.Issues, declarationIssues: references.Declarations.Issues);
         }
@@ -232,7 +232,7 @@ internal static partial class IWorkKeynoteReader {
             showMessage = index.Message(show);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(show, "$", null);
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_SHOW_MALFORMED",
                 "The Keynote show object is malformed; editable reconstruction is unavailable.",
                 show.EntryPath, show.Identifier));
@@ -257,7 +257,7 @@ internal static partial class IWorkKeynoteReader {
         if (slideReferenceCount < 0 || slideTreeFieldCount != slideReferenceCount) {
             if (showMessage.HasField(3)) references.Declarations.Record(show, "3", showMessage.FieldCount(3),
                 IWorkSourceDeclarationIssueKind.RejectedMessageSet);
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SLIDE_TREE_MISSING",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SLIDE_TREE_MISSING",
                 "The Keynote show does not contain a supported slide tree.", show.EntryPath, show.Identifier));
             return new IWorkKeynoteProjection(source, slides, null, diagnostics, supportsEditableReconstruction: false, sourceIdentity: new IWorkObjectIdentity(document), referenceIssues: references.Issues, declarationIssues: references.Declarations.Issues);
         }
@@ -269,7 +269,7 @@ internal static partial class IWorkKeynoteReader {
             slideTree = showMessage.ParseNestedMessage(slideTreeBytes!);
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(show, "3", showMessage.FieldCount(3));
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SLIDE_TREE_MISSING",
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, "IWORK_KEYNOTE_SLIDE_TREE_MISSING",
                 "The Keynote show does not contain a supported slide tree.", show.EntryPath, show.Identifier));
             return new IWorkKeynoteProjection(source, slides, null, diagnostics, supportsEditableReconstruction: false, sourceIdentity: new IWorkObjectIdentity(document), referenceIssues: references.Issues, declarationIssues: references.Declarations.Issues);
         }
@@ -278,7 +278,7 @@ internal static partial class IWorkKeynoteReader {
         IWorkCanvasSize? slideSize = ReadSlideSize(showMessage, out bool slideSizeComplete);
         if (!slideSizeComplete) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_SLIDE_SIZE_UNSUPPORTED",
                 "The Keynote show declares an invalid slide size; editable reconstruction is incomplete.",
                 show.EntryPath, show.Identifier));
@@ -294,7 +294,7 @@ internal static partial class IWorkKeynoteReader {
         }
         if (unresolvedNodeCount > 0) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_SLIDE_NODE_MISSING",
                 "The Keynote slide tree references a missing node; editable reconstruction is incomplete.",
                 show.EntryPath, show.Identifier));
@@ -306,7 +306,7 @@ internal static partial class IWorkKeynoteReader {
             int position = nodePositions[nodeIndex];
             if (node.MessageType != SlideNodeArchive) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_KEYNOTE_SLIDE_NODE_UNSUPPORTED",
                     "The Keynote slide tree references an unsupported node record; editable reconstruction is incomplete.",
                     node.EntryPath, node.Identifier));
@@ -322,7 +322,7 @@ internal static partial class IWorkKeynoteReader {
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
                 references.Declarations.Record(node, "$", null);
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_KEYNOTE_SLIDE_NODE_UNSUPPORTED",
                     "The Keynote slide tree references a malformed node record; editable reconstruction is incomplete.",
                     node.EntryPath, node.Identifier));
@@ -336,7 +336,7 @@ internal static partial class IWorkKeynoteReader {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic =>
                         diagnostic.Code == "IWORK_KEYNOTE_SKIPPED_SLIDE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_SKIPPED_SLIDE_UNSUPPORTED",
                         "A Keynote slide-tree node declares an invalid skipped-slide flag; editable reconstruction is incomplete.",
                         node.EntryPath, node.Identifier));
@@ -347,7 +347,7 @@ internal static partial class IWorkKeynoteReader {
             IWorkArchiveRecord? slide = references.ReadOne(node, nodeMessage, 2, allowedType: type => type == SlideArchive);
             if (!slideReferenceComplete || slide == null || slide.MessageType != SlideArchive) {
                 supportsEditableReconstruction = false;
-                diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                     "IWORK_KEYNOTE_SLIDE_MISSING",
                     "A Keynote slide-tree node references a missing or unsupported slide; editable reconstruction is incomplete.",
                     node.EntryPath, node.Identifier));
@@ -373,7 +373,7 @@ internal static partial class IWorkKeynoteReader {
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
             "A Keynote drawable contains malformed geometry; editable reconstruction is incomplete.",
             drawable.EntryPath, drawable.Identifier));
@@ -383,7 +383,7 @@ internal static partial class IWorkKeynoteReader {
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_TEXT_UNSUPPORTED")) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_TEXT_UNSUPPORTED",
             "Keynote text metadata contains invalid Unicode content; editable reconstruction is incomplete.",
             record.EntryPath, record.Identifier));
@@ -420,7 +420,7 @@ internal static partial class IWorkKeynoteReader {
         List<IWorkDiagnostic> diagnostics,
         ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_NOTES_UNSUPPORTED",
             "A Keynote slide contains an unresolved presenter-note reference; editable reconstruction is incomplete.",
             slide.EntryPath, slide.Identifier));
@@ -430,7 +430,7 @@ internal static partial class IWorkKeynoteReader {
         List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DUPLICATE_SLIDE")) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_DUPLICATE_SLIDE",
             "The Keynote slide tree repeats a node or slide; editable reconstruction is incomplete.",
             show.EntryPath, show.Identifier));
@@ -442,7 +442,7 @@ internal static partial class IWorkKeynoteReader {
         IWorkTextContent? content = null) {
         supportsEditableReconstruction = false;
         if (!incompleteTextStorages.Add(storage.Identifier)) return;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_TEXT_STORAGE_UNSUPPORTED",
             IWorkTextDiagnostics.Describe(content) + " Complete editable reconstruction is unavailable.",
             storage.EntryPath, storage.Identifier));

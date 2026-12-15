@@ -40,7 +40,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_SPLIT_QUERY_LIMIT",
                 "The query scan bound was reached; execution is blocked because the selected set is incomplete.",
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 outputBase));
         }
 
@@ -56,7 +56,7 @@ public sealed partial class EmailStoreSession {
                 "EMAIL_STORE_PST_SPLIT_SEARCH_ITEMS_EXCLUDED",
                 string.Concat(excludedSearchItems.ToString(CultureInfo.InvariantCulture),
                     " search-folder item(s) are intentionally excluded by the split policy."),
-                EmailStoreDiagnosticSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 outputBase));
         }
 
@@ -93,7 +93,7 @@ public sealed partial class EmailStoreSession {
                 string.Concat(eligibleRows.Length - selected,
                     " selected item(s) were omitted after MaxParts=",
                     effective.MaxParts.ToString(CultureInfo.InvariantCulture), "."),
-                EmailStoreDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 outputBase));
         }
         foreach (EmailStorePstSplitPlanPart part in parts) {
@@ -102,7 +102,7 @@ public sealed partial class EmailStoreSession {
                 diagnostics.Add(new EmailStoreDiagnostic(
                     "EMAIL_STORE_PST_SPLIT_DESTINATION_EXISTS",
                     "A planned part already exists and FileConflict is Fail.",
-                    EmailStoreDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     part.DestinationPath));
             }
         }
@@ -203,7 +203,7 @@ public sealed partial class EmailStoreSession {
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_SEARCH_FOLDER_SKIPPED",
                             "A selected search-folder item was skipped because IncludeSearchFolders is false.",
-                            EmailStoreDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             reference.Id));
                         continue;
                     }
@@ -212,7 +212,7 @@ public sealed partial class EmailStoreSession {
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_FOLDER_UNMAPPED",
                             "A selected item's folder was not mapped into the output part.",
-                            EmailStoreDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             reference.Id));
                         if (!options.ContinueOnItemError) throw new InvalidDataException(
                             "A selected item folder could not be mapped.");
@@ -228,7 +228,7 @@ public sealed partial class EmailStoreSession {
                         diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_SPLIT_ITEM_SKIPPED",
                             string.Concat("A selected item could not be read: ", exception.Message),
-                            EmailStoreDiagnosticSeverity.Error,
+                            OfficeDiagnosticSeverity.Error,
                             reference.Id));
                     }
                     if (item != null) {
@@ -249,7 +249,7 @@ public sealed partial class EmailStoreSession {
             if (!verification.IsSuccessful) throw new InvalidDataException(
                 "A staged PST split part failed semantic verification and was not committed.");
             if (options.LossPolicy == OfficeLossPolicy.Fail && diagnostics.Any(diagnostic =>
-                diagnostic.Severity != EmailStoreDiagnosticSeverity.Information)) {
+                diagnostic.Severity != OfficeDiagnosticSeverity.Information)) {
                 throw new InvalidDataException(
                     "A staged PST split part emitted a fidelity diagnostic and was not committed.");
             }
@@ -340,7 +340,7 @@ public sealed partial class EmailStoreSession {
             diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_SPLIT_OVERSIZED_ITEM",
                 "One selected item alone exceeds the configured estimated part target; it remains isolated in its own part.",
-                EmailStoreDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 destination));
         }
         return true;

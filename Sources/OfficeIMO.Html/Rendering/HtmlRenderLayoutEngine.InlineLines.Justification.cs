@@ -100,7 +100,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private void ReportJustificationLimit(object? owner, string source, string detail, string message) {
         if (!_reportedJustificationLimits.Add((owner ?? source, detail))) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.CssPropertyUnsupported, message,
-            HtmlDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, source, detail, OfficeConversionLossKind.Approximation);
     }
 
     private readonly HashSet<(object Owner, string Detail)> _reportedJustificationLimits = new();

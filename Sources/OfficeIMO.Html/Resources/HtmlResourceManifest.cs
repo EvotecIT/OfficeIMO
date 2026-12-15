@@ -32,7 +32,7 @@ public sealed class HtmlResourceManifest {
                 "OfficeIMO.Html",
                 resource.DiagnosticCode.Length == 0 ? "HtmlResourceRejectedByPolicy" : resource.DiagnosticCode,
                 "HTML resource was rejected by the configured URL policy.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 resource.Source,
                 resource.ElementName + "[" + resource.AttributeName + "]");
         }

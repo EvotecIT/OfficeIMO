@@ -89,12 +89,12 @@ public sealed partial class EngineContractTests {
     }
 
     [Theory]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Detection, "input-kind-detected", false)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Parsing, "partial-parse", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Content, "omitted-content", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Limit, "content-limit", true)]
-    [InlineData(OfficeDocumentDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Adapter, "EMAIL_ATTACHMENT_READER_SUCCEEDED", false)]
-    public async Task SourceCoverageDistinguishesInformationFromOmissions(OfficeDocumentDiagnosticSeverity severity,
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Detection, "input-kind-detected", false)]
+    [InlineData(OfficeDiagnosticSeverity.Warning, OfficeDocumentDiagnosticCategory.Parsing, "partial-parse", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Content, "omitted-content", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Limit, "content-limit", true)]
+    [InlineData(OfficeDiagnosticSeverity.Information, OfficeDocumentDiagnosticCategory.Adapter, "EMAIL_ATTACHMENT_READER_SUCCEEDED", false)]
+    public async Task SourceCoverageDistinguishesInformationFromOmissions(OfficeDiagnosticSeverity severity,
         OfficeDocumentDiagnosticCategory category, string code, bool incomplete) {
         var document = OfficeAiDocument.FromReadResult(new byte[] { 1 }, new OfficeDocumentReadResult {
             Blocks = new[] { new OfficeDocumentBlock { Text = "Total 42" } },

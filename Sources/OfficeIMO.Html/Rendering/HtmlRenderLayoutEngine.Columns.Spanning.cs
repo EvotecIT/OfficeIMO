@@ -44,7 +44,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (childPageBreaks) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "Authored page breaks inside multi-column content retain the source-flow fallback.",
-                    HtmlDiagnosticSeverity.Warning, source, "page breaks in column content");
+                    OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
             }
             HtmlRenderFlowBlock? prefix = pagedColumnRegion && hasPrecedingSpanner
                 && partition.Spanner == null && children.Count > 0 && !childPageBreaks
@@ -85,7 +85,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     || partition.SpannerStyle.AvoidBreakAfterScope != HtmlFragmentationScope.None)) {
                 _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                     "Authored fragmentation controls on a column spanner retain the source-flow fallback.",
-                    HtmlDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(partition.Spanner),
+                    OfficeDiagnosticSeverity.Warning, HtmlRenderStyleResolver.DescribeSource(partition.Spanner),
                     "fragmentation controls on column spanner");
             }
             pieces.Add(spanner);
@@ -249,7 +249,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && (!finalPartition || style.ColumnFill != "auto")) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                 "Balanced spanning-set overflow across physical pages retains the source-flow fallback.",
-                HtmlDiagnosticSeverity.Warning, source, "balanced spanning-set overflow");
+                OfficeDiagnosticSeverity.Warning, source, "balanced spanning-set overflow");
         }
         double minimumExtent = pageBands?.MinimumBoxExtent(plan.ColumnCount) ?? 0D;
         IReadOnlyList<double> pageBreaks = Array.Empty<double>();

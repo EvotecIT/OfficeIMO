@@ -126,7 +126,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.FontVariantApproximated,
             "CSS small-caps were synthesized from capitals because the font has no small-cap glyphs for this text.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             "font-variant-caps=" + fontVariantCaps,
             OfficeConversionLossKind.Approximation);

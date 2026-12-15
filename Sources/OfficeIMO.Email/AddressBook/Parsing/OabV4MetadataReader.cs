@@ -41,7 +41,7 @@ internal static class OabV4MetadataReader {
                     "OAB_METADATA_TRAILING_DATA",
                     string.Concat((metadata.Length - cursor).ToString(CultureInfo.InvariantCulture),
                         " unconsumed byte(s) remain in the OAB metadata structure."),
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source.SourcePath));
             }
             if (headerDefinitions.Count < 4) {
@@ -53,7 +53,7 @@ internal static class OabV4MetadataReader {
                 diagnostics.Add(new EmailDiagnostic(
                     "OAB_SCHEMA_REQUIRED_ORDER",
                     "The OAB entry schema does not begin with the required email and SMTP address properties.",
-                    EmailDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     source.SourcePath));
             }
 

@@ -16,7 +16,7 @@ public sealed class LatexIndependentInputTests {
         Assert.Equal(File.ReadAllText(path), document.ToLatex());
         Assert.Equal(document.Source.Text, string.Concat(document.Tokens.Select(static token => token.Text)));
         Assert.Equal(notes, document.Footnotes.Count);
-        Assert.DoesNotContain(document.Diagnostics, static diagnostic => diagnostic.Severity == LatexDiagnosticSeverity.Error);
+        Assert.DoesNotContain(document.Diagnostics, static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (notes > 0) {
             Assert.Equal("This is an example of a footnote.", Assert.Single(document.Footnotes).Content);
             Assert.Contains(document.Paragraphs, static paragraph => paragraph.Content.Contains(@"Footnotes\footnote{This is an example of a footnote.}"));

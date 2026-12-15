@@ -17,21 +17,21 @@ public static partial class OfficeWorkflow {
                 case ".adoc":
                 case ".asciidoc": {
                     var parsed = AsciiDocDocument.Load(output, cancellationToken: token);
-                    if (parsed.Diagnostics.Any(d => d.Severity == AsciiDocDiagnosticSeverity.Error))
+                    if (parsed.Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
                         throw new InvalidDataException("Converted AsciiDoc contains native parse errors.");
                     break;
                 }
                 case ".tex":
                 case ".latex": {
                     var parsed = LatexDocument.Load(output, cancellationToken: token);
-                    if (parsed.Diagnostics.Any(d => d.Severity == LatexDiagnosticSeverity.Error))
+                    if (parsed.Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
                         throw new InvalidDataException("Converted LaTeX contains native parse errors.");
                     break;
                 }
                 case ".rtf": {
                     var parsed = await RtfDocument.LoadAsync(output, cancellationToken: token).ConfigureAwait(false);
                     using RtfDocument document = parsed;
-                    if (parsed.Diagnostics.Any(d => d.Severity == OfficeIMO.Rtf.Diagnostics.RtfDiagnosticSeverity.Error))
+                    if (parsed.Diagnostics.Any(d => d.Severity == OfficeDiagnosticSeverity.Error))
                         throw new InvalidDataException("Converted RTF contains native parse errors.");
                     break;
                 }

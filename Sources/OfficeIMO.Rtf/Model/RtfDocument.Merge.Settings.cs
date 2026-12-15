@@ -50,7 +50,7 @@ public sealed partial class RtfDocument {
         Settings.SnapToDrawingGrid = RetainMergeSetting(Settings.SnapToDrawingGrid, from.SnapToDrawingGrid, hasDestinationContent, nameof(Settings.SnapToDrawingGrid), flattened);
         Settings.DrawingGridUsesMargins = RetainMergeSetting(Settings.DrawingGridUsesMargins, from.DrawingGridUsesMargins, hasDestinationContent, nameof(Settings.DrawingGridUsesMargins), flattened);
         Settings.Direction = RetainMergeSetting(Settings.Direction, from.Direction, hasDestinationContent, nameof(Settings.Direction), flattened);
-        if (flattened.Count > 0) report.Add(RtfConversionSeverity.Warning, "RtfMergeDocumentSettingsFlattened",
+        if (flattened.Count > 0) report.Add(OfficeDiagnosticSeverity.Warning, "RtfMergeDocumentSettingsFlattened",
             "Independent source document settings cannot remain attached to imported content. The destination's document-wide settings are retained.",
             RtfConversionAction.Flattened, sourcePath: "Document/Settings", feature: "DocumentSettings", count: flattened.Count,
             detail: "Properties=" + string.Join(",", flattened));

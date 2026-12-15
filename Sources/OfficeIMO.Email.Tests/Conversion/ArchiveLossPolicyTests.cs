@@ -93,8 +93,8 @@ public sealed class ArchiveLossPolicyTests {
                 output.WriteByte(123);
                 EmailSaveReport result = asynchronous ? await writer.WriteAsync(document, output) : writer.Write(document, output);
                 Assert.Equal(blocked ? EmailConversionLossDisposition.Blocked : EmailConversionLossDisposition.Accepted, result.LossDisposition);
-                Assert.Contains(result.NativeDiagnostics, item => item.Severity == (blocked ? EmailDiagnosticSeverity.Error :
-                    policy == OfficeLossPolicy.Report ? EmailDiagnosticSeverity.Warning : EmailDiagnosticSeverity.Information));
+                Assert.Contains(result.NativeDiagnostics, item => item.Severity == (blocked ? OfficeDiagnosticSeverity.Error :
+                    policy == OfficeLossPolicy.Report ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information));
                 if (blocked) Assert.Equal(new byte[] { 123 }, output.ToArray());
                 else Assert.True(output.Length > 1);
             }

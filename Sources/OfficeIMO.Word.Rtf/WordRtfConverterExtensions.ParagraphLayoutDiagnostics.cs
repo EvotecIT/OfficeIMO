@@ -8,7 +8,7 @@ public static partial class WordRtfConverterExtensions {
         int count = RtfDocumentWriter.EnumerateParagraphs(document)
             .Count(paragraph => document.GetParagraphFormatting(paragraph).Frame.HasAnyValue);
         if (count == 0) return;
-        report.Add(RtfConversionSeverity.Warning, "RtfWordParagraphFramesFlattened",
+        report.Add(OfficeDiagnosticSeverity.Warning, "RtfWordParagraphFramesFlattened",
             "RTF paragraph frames are converted to ordinary Word paragraph flow; frame positioning, dimensions and wrapping are not preserved.",
             RtfConversionAction.Flattened, feature: "paragraph-frame", count: count);
     }
@@ -35,12 +35,12 @@ public static partial class WordRtfConverterExtensions {
             }
         }
         int frames = elements.Count(properties => properties.ModelChild("framePr").Exists);
-        if (frames > 0) report.Add(RtfConversionSeverity.Warning, "WordRtfParagraphFramesFlattened",
+        if (frames > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfParagraphFramesFlattened",
             "Word paragraph frame formatting is not represented by the RTF bridge; paragraph text remains in ordinary flow.",
             RtfConversionAction.Flattened, feature: "paragraph-frame", count: frames);
         int clearTabs = elements.Sum(properties => properties.ModelChild("tabs")
             .ModelChildren("tab").Count(tab => tab.WVal() == "clear"));
-        if (clearTabs > 0) report.Add(RtfConversionSeverity.Warning, "WordRtfTabClearsOmitted",
+        if (clearTabs > 0) report.Add(OfficeDiagnosticSeverity.Warning, "WordRtfTabClearsOmitted",
             "Word tab-stop clearing instructions have no representation in the RTF bridge and are omitted; active tab stops are converted separately.",
             RtfConversionAction.Omitted, feature: "tab-clear", count: clearTabs);
     }

@@ -1008,7 +1008,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             "OfficeIMO.Html.Renderer",
             HtmlRenderDiagnosticCodes.ColorValueUnsupported,
             "A CSS color value outside the static color contract used its property fallback.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             property + "=" + value,
             OfficeConversionLossKind.Approximation);
@@ -1434,7 +1434,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
             "background-clip:text is approximated: text takes the gradient's mean color, and other backgrounds are omitted.",
-            HtmlDiagnosticSeverity.Warning, "background-clip", "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, "background-clip", "background-clip=" + computed.GetValue("background-clip"), OfficeConversionLossKind.Approximation);
     }
 
     // Gradient sources paint across the whole border area. Slicing and url() sources are not implemented.
@@ -1459,7 +1459,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (style.BorderImageLayer == null) {
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported,
                 "A border-image source is not supported; the ordinary border was painted instead.",
-                HtmlDiagnosticSeverity.Warning, "border-image", "border-image=" + source, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, "border-image", "border-image=" + source, OfficeConversionLossKind.Omission);
         }
     }
 
@@ -1475,7 +1475,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 || !_reportedUnimplementedProperties.Add(property)) continue;
             _diagnostics.Add("OfficeIMO.Html", HtmlRenderDiagnosticCodes.CssPropertyUnsupported,
                 "The CSS property " + property + " is not implemented and had no effect.",
-                HtmlDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
+                OfficeDiagnosticSeverity.Warning, DescribeSource(element), property + "=" + value, OfficeConversionLossKind.Omission);
         }
     }
 

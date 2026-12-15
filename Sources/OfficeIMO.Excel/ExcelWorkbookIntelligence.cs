@@ -7,21 +7,10 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Excel {
     /// <summary>
-    /// Severity assigned to workbook diagnostics and compliance findings.
-    /// </summary>
-    public enum ExcelFindingSeverity {
-        /// <summary>Informational observation that does not require correction.</summary>
-        Info,
-        /// <summary>Potential compatibility, fidelity, or accessibility concern.</summary>
-        Warning,
-        /// <summary>Invalid or unsafe workbook state.</summary>
-        Error
-    }
-    /// <summary>
     /// A diagnostic issue discovered in an Excel workbook.
     /// </summary>
     public sealed class ExcelWorkbookDiagnosticIssue {
-        internal ExcelWorkbookDiagnosticIssue(string category, ExcelFindingSeverity severity, string message, string? sheetName = null, string? address = null, string? repairAction = null) {
+        internal ExcelWorkbookDiagnosticIssue(string category, OfficeDiagnosticSeverity severity, string message, string? sheetName = null, string? address = null, string? repairAction = null) {
             Category = category;
             Severity = severity;
             Message = message;
@@ -33,7 +22,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets the diagnostic category.</summary>
         public string Category { get; }
         /// <summary>Gets the finding severity.</summary>
-        public ExcelFindingSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
         /// <summary>Gets the human-readable explanation.</summary>
         public string Message { get; }
         /// <summary>Gets the affected worksheet name, when applicable.</summary>
@@ -58,9 +47,9 @@ namespace OfficeIMO.Excel {
         /// <summary>Gets the number of issues repaired before the diagnostic scan.</summary>
         public int RepairedIssueCount { get; }
         /// <summary>Gets whether the report contains an error.</summary>
-        public bool HasErrors => Issues.Any(issue => issue.Severity == ExcelFindingSeverity.Error);
+        public bool HasErrors => Issues.Any(issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         /// <summary>Gets whether the report contains a warning.</summary>
-        public bool HasWarnings => Issues.Any(issue => issue.Severity == ExcelFindingSeverity.Warning);
+        public bool HasWarnings => Issues.Any(issue => issue.Severity == OfficeDiagnosticSeverity.Warning);
     }
 
     /// <summary>
@@ -275,7 +264,7 @@ namespace OfficeIMO.Excel {
             var issues = new List<ExcelWorkbookDiagnosticIssue>();
             if (options.CheckStructure) {
                 foreach (ExcelPackageStructureIssue issue in ValidateCurrentStructure(maximumErrors: 50)) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("Structure", ExcelFindingSeverity.Error, issue.Message,
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Structure", OfficeDiagnosticSeverity.Error, issue.Message,
                         repairAction: "Inspect package XML or save with validation enabled."));
                 }
             }
@@ -494,21 +483,21 @@ namespace OfficeIMO.Excel {
         private void AddDefinedNameDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
             var names = ListNamedRanges(includeBuiltIn: true, includeHidden: true);
             foreach (var duplicate in names.GroupBy(name => (name.SheetName ?? string.Empty) + "|" + name.Name, StringComparer.OrdinalIgnoreCase).Where(group => group.Count() > 1)) {
-                issues.Add(new ExcelWorkbookDiagnosticIssue("DefinedName", ExcelFindingSeverity.Warning, $"Duplicate defined name '{duplicate.First().Name}' in the same scope.", duplicate.First().SheetName, repairAction: "Run workbook doctor with RepairDefinedNames enabled."));
+                issues.Add(new ExcelWorkbookDiagnosticIssue("DefinedName", OfficeDiagnosticSeverity.Warning, $"Duplicate defined name '{duplicate.First().Name}' in the same scope.", duplicate.First().SheetName, repairAction: "Run workbook doctor with RepairDefinedNames enabled."));
             }
 
             foreach (ExcelNamedRangeInfo name in names.Where(name => name.Reference.IndexOf("#REF!", StringComparison.OrdinalIgnoreCase) >= 0)) {
-                issues.Add(new ExcelWorkbookDiagnosticIssue("DefinedName", ExcelFindingSeverity.Error, $"Defined name '{name.Name}' contains #REF!.", name.SheetName, repairAction: "Remove or recreate the defined name."));
+                issues.Add(new ExcelWorkbookDiagnosticIssue("DefinedName", OfficeDiagnosticSeverity.Error, $"Defined name '{name.Name}' contains #REF!.", name.SheetName, repairAction: "Remove or recreate the defined name."));
             }
         }
 
         private void AddFormulaDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
             foreach (ExcelFormulaInfo formula in AnalyzeFormulas().Formulas) {
                 if (formula.HasExternalReference) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", ExcelFindingSeverity.Warning, "Formula text contains an opening bracket, which can indicate an external workbook or a structured table reference.", formula.SheetName, formula.Address, "Review the formula before automated refresh or distribution."));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Warning, "Formula text contains an opening bracket, which can indicate an external workbook or a structured table reference.", formula.SheetName, formula.Address, "Review the formula before automated refresh or distribution."));
                 }
                 if (formula.IsVolatile) {
-                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", ExcelFindingSeverity.Info, "Formula uses a volatile function.", formula.SheetName, formula.Address));
+                    issues.Add(new ExcelWorkbookDiagnosticIssue("Formula", OfficeDiagnosticSeverity.Information, "Formula uses a volatile function.", formula.SheetName, formula.Address));
                 }
             }
         }
@@ -520,7 +509,7 @@ namespace OfficeIMO.Excel {
                     OfficeXmlNode table = tablePart.Root;
                     string name = table.Attribute("name") ?? table.Attribute("displayName") ?? string.Empty;
                     if (!string.IsNullOrWhiteSpace(name) && !names.Add(name)) {
-                        issues.Add(new ExcelWorkbookDiagnosticIssue("Table", ExcelFindingSeverity.Error, $"Duplicate table name '{name}'.", item.SheetName, repairAction: "Rename one table before saving."));
+                        issues.Add(new ExcelWorkbookDiagnosticIssue("Table", OfficeDiagnosticSeverity.Error, $"Duplicate table name '{name}'.", item.SheetName, repairAction: "Rename one table before saving."));
                     }
                 }
             }
@@ -530,7 +519,7 @@ namespace OfficeIMO.Excel {
             foreach (ExcelSheet sheet in Sheets) {
                 foreach (ExcelImage image in sheet.Images) {
                     if (image.ToBytes().Length == 0) {
-                        issues.Add(new ExcelWorkbookDiagnosticIssue("Drawing", ExcelFindingSeverity.Warning, $"Image '{image.Name}' has no readable image bytes.", sheet.Name, ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)));
+                        issues.Add(new ExcelWorkbookDiagnosticIssue("Drawing", OfficeDiagnosticSeverity.Warning, $"Image '{image.Name}' has no readable image bytes.", sheet.Name, ExcelA1.CellReference(image.RowIndex, image.ColumnIndex)));
                     }
                 }
             }
@@ -539,7 +528,7 @@ namespace OfficeIMO.Excel {
         private void AddConnectionDiagnostics(ICollection<ExcelWorkbookDiagnosticIssue> issues) {
             ExcelDataModelReport dataModel = InspectDataModel();
             if (dataModel.HasDataModelOrQueries) {
-                issues.Add(new ExcelWorkbookDiagnosticIssue("DataModel", ExcelFindingSeverity.Info, "Workbook contains connection, query, data-model, or external-link parts that OfficeIMO preserves but does not execute.", repairAction: "Use refresh-on-open metadata or Excel to execute queries."));
+                issues.Add(new ExcelWorkbookDiagnosticIssue("DataModel", OfficeDiagnosticSeverity.Information, "Workbook contains connection, query, data-model, or external-link parts that OfficeIMO preserves but does not execute.", repairAction: "Use refresh-on-open metadata or Excel to execute queries."));
             }
         }
 

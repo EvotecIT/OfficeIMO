@@ -142,7 +142,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             code,
             message,
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(source),
             detail,
             lossKind);

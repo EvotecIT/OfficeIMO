@@ -129,7 +129,7 @@ namespace OfficeIMO.Excel.Xlsb.Read {
             } else if (!(tokens.Length == 5 && tokens[0] == 1)) {
                 workbook.AddDiagnostic(new XlsbImportDiagnostic(
                     "xlsb-formula-preserved",
-                    XlsbImportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     $"Preserved an unsupported BIFF12 formula token stream at row {row}, column {column}; its cached value was projected.",
                     partName,
                     record.Type,

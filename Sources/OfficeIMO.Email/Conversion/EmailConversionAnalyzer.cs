@@ -166,7 +166,7 @@ internal static class EmailConversionAnalyzer {
             }
             diagnostics.Add(new EmailDiagnostic(EmailArtifactDiagnosticCodes.NativeAddressUnresolvedForEml,
                 "A native message address has no resolved SMTP mailbox for its RFC message header.",
-                EmailDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
+                OfficeDiagnosticSeverity.Error, location, "artifact-conversion", null, null, null, null,
                 EmailDiagnosticDisposition.Stopped, EmailDataLossRisk.Confirmed,
                 "Resolve the address to SMTP or use a native message format that retains it.",
                 isRetryable: false,
@@ -229,7 +229,7 @@ internal static class EmailConversionAnalyzer {
         if (document.Properties.TryGetValue("Emlx:IsPartial", out object? partial) && partial is true) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_PARTIAL_CONTENT",
                 "The source is a partial Apple Mail message. Supported local siblings are included when recovered; missing or remote content cannot be proven complete offline.",
-                lossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticSeverity.Error : EmailDiagnosticSeverity.Warning,
+                lossPolicy == OfficeLossPolicy.Fail ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                 "source-content/emlx", "artifact-conversion", null, null, null, null,
                 lossPolicy == OfficeLossPolicy.Fail ? EmailDiagnosticDisposition.Stopped : EmailDiagnosticDisposition.Observed, EmailDataLossRisk.Possible,
                 "Recover and verify the missing content before treating the output as a complete archive.", false, OfficeConversionLossKind.Omission));
@@ -345,9 +345,9 @@ internal static class EmailConversionAnalyzer {
 
     internal static EmailDiagnostic CreateLossDiagnostic(OfficeLossPolicy policy, string code,
         string message, string? location = null) {
-        EmailDiagnosticSeverity severity = policy == OfficeLossPolicy.Fail
-            ? EmailDiagnosticSeverity.Error
-            : EmailDiagnosticSeverity.Warning;
+        OfficeDiagnosticSeverity severity = policy == OfficeLossPolicy.Fail
+            ? OfficeDiagnosticSeverity.Error
+            : OfficeDiagnosticSeverity.Warning;
         return new EmailDiagnostic(code, message, severity, location, "artifact-conversion", null,
             null, null, null,
             policy == OfficeLossPolicy.Fail

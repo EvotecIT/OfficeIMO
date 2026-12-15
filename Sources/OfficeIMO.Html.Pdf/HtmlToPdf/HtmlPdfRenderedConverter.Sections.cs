@@ -48,12 +48,12 @@ internal static partial class HtmlPdfRenderedConverter {
         if (options.PdfOptions.PageStartParity != null) {
             writerReport.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Html.Pdf", "SectionStartParityUnavailable",
                 "PageStartParity", "EPUB chapters start on the next physical page without parity padding.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
         }
         if (options.PdfOptions.HasAnyRunningContent) {
             writerReport.Add(new PdfCore.PdfConversionWarning("OfficeIMO.Html.Pdf", "SectionRunningContentUnavailable",
                 "PdfOptions", "Structured PDF headers and footers cannot be laid out while streaming EPUB chapters.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
         }
         book.Options.ReportDiagnosticsTo(writerReport, "OfficeIMO.Html.Pdf");
         report(null, writerReport);
@@ -62,7 +62,7 @@ internal static partial class HtmlPdfRenderedConverter {
         return book.WritePreparedPages(destination, ReadPages(), (page, missing) => {
             pageReports[page].Add(new PdfCore.PdfConversionWarning("OfficeIMO.Html.Pdf", HtmlRenderDiagnosticCodes.HyperlinkTargetUnavailable,
                 missing, "The target is outside the rendered content and its link annotation was omitted.",
-                PdfCore.PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission));
+                OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission));
         }, ResolveMissingSectionDestination, cancellationToken);
 
         IEnumerable<PdfCore.PageBlock> ReadPages() {
@@ -132,7 +132,7 @@ internal static partial class HtmlPdfRenderedConverter {
             if (string.Equals(target.Fragment, "top", StringComparison.OrdinalIgnoreCase)) return new HtmlPdfPageOutline(target, 1, 0D);
             diagnostics.Add("OfficeIMO.Html.Pdf", "OutlineTargetUnavailable",
                 "The outline target is outside the rendered content. The outline links to the start of the section.",
-                HtmlDiagnosticSeverity.Warning, target.Fragment, lossKind: OfficeConversionLossKind.Approximation);
+                OfficeDiagnosticSeverity.Warning, target.Fragment, lossKind: OfficeConversionLossKind.Approximation);
             return new HtmlPdfPageOutline(target, 1, 0D);
         }).ToLookup(item => item.Page);
     }

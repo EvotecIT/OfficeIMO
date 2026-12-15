@@ -63,7 +63,7 @@ public static partial class IWorkWorkflow {
             return SavePdf(() => editable.Value.ConvertToPdfWithEvidence(options, token).WithAdditionalWarnings(new[] {
                 new PdfConversionWarning("OfficeIMO.Workflows.IWork", "IWORK_NUMBERS_PDF_POSITIONED_CONTENT_FALLBACK", "Numbers",
                     "The positioned grids could not retain all cell content. Worksheet pagination was used for the complete-content retry.",
-                    severity: PdfConversionWarningSeverity.Warning, lossKind: OfficeConversionLossKind.Approximation)
+                    severity: OfficeDiagnosticSeverity.Warning, lossKind: OfficeConversionLossKind.Approximation)
             }), editable.Report, source, output, token);
         }
 
@@ -82,7 +82,7 @@ public static partial class IWorkWorkflow {
             token.ThrowIfCancellationRequested();
             foreach (IWorkNumbersChart chart in sheet.Charts) {
                 report.Add(new PdfConversionWarning("OfficeIMO.Workflows.IWork", "IWORK_NUMBERS_PDF_CHART_UNQUALIFIED",
-                    sheet.Name, message, PdfConversionWarningSeverity.Warning, OfficeConversionLossKind.Omission,
+                    sheet.Name, message, OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission,
                     details: new Dictionary<string, string> {
                         ["sourceRecordIdentifier"] = chart.SourceIdentity.RecordIdentifier.ToString(CultureInfo.InvariantCulture),
                         ["sourceEntryPath"] = chart.SourceIdentity.EntryPath

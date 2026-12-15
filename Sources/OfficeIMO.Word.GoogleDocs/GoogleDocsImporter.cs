@@ -41,7 +41,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 stream.Dispose();
                 throw;
             }
-            report.Add(TranslationSeverity.Info, "DriveExportImport", "The Google document was exported to DOCX through Drive and loaded by OfficeIMO.",
+            report.Add(OfficeDiagnosticSeverity.Information, "DriveExportImport", "The Google document was exported to DOCX through Drive and loaded by OfficeIMO.",
                 code: "DOCS.IMPORT.DRIVE_EXPORT", action: TranslationAction.Preserve, targetId: documentId);
             return new GoogleDocsImportResult(document, BuildReference(source, documentId, report), report);
         }
@@ -68,7 +68,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             ValidateNativeResponse(response, options);
             WordDocument document = Project(response, options, report);
-            report.Add(TranslationSeverity.Info, "NativeImport", "Tab-aware text, core run styles, headings, lists, and simple tables were projected into OfficeIMO.",
+            report.Add(OfficeDiagnosticSeverity.Information, "NativeImport", "Tab-aware text, core run styles, headings, lists, and simple tables were projected into OfficeIMO.",
                 code: "DOCS.IMPORT.NATIVE", action: TranslationAction.Preserve, targetId: documentId);
             return new GoogleDocsImportResult(document, BuildReference(source, documentId, report, response), report);
         }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     ApplyTextStyle(run, element.TextRun.TextStyle, report, tabId);
                 } else if (element.InlineObjectElement != null) {
                     paragraph.AddText("[Google Docs inline object]");
-                    report.AddUnique(TranslationSeverity.Warning, "InlineObjects", "Native inline objects require Drive-export import for binary preservation.",
+                    report.AddUnique(OfficeDiagnosticSeverity.Warning, "InlineObjects", "Native inline objects require Drive-export import for binary preservation.",
                         path: tabId ?? string.Empty, code: "DOCS.IMPORT.INLINE_OBJECT_FALLBACK", action: TranslationAction.Flatten);
                 } else if (element.FootnoteReference != null) {
                     paragraph.AddText("[footnote]");
@@ -143,7 +143,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     table.Rows[rowIndex].Cells[columnIndex].AddParagraph(text, removeExistingParagraphs: true);
                 }
             }
-            report.AddUnique(TranslationSeverity.Info, "Tables", "Native simple table cells were projected; merged-cell and advanced table styling use the Drive-export fallback.",
+            report.AddUnique(OfficeDiagnosticSeverity.Information, "Tables", "Native simple table cells were projected; merged-cell and advanced table styling use the Drive-export fallback.",
                 path: tabId ?? string.Empty, code: "DOCS.IMPORT.TABLE.PARTIAL", action: TranslationAction.Preserve);
         }
 
@@ -195,14 +195,14 @@ namespace OfficeIMO.Word.GoogleDocs {
                 _ => run.VerticalTextAlignment,
             };
             if (style.Link != null) {
-                report.AddUnique(TranslationSeverity.Warning, "Links", "Native links are detected, but exact tab/bookmark hyperlink reconstruction currently uses the Drive-export fallback.",
+                report.AddUnique(OfficeDiagnosticSeverity.Warning, "Links", "Native links are detected, but exact tab/bookmark hyperlink reconstruction currently uses the Drive-export fallback.",
                     path: tabId ?? string.Empty, code: "DOCS.IMPORT.LINK_FALLBACK", action: TranslationAction.Flatten);
             }
         }
 
         private static void ProjectSegments(WordDocument document, GoogleDocsApiTabResponse tab, TranslationReport report) {
             int count = (tab.DocumentTab?.Headers?.Count ?? 0) + (tab.DocumentTab?.Footers?.Count ?? 0) + (tab.DocumentTab?.Footnotes?.Count ?? 0);
-            if (count > 0) report.Add(TranslationSeverity.Warning, "Segments", $"Native import detected {count} header/footer/footnote segment(s); Drive-export import preserves their exact placement.",
+            if (count > 0) report.Add(OfficeDiagnosticSeverity.Warning, "Segments", $"Native import detected {count} header/footer/footnote segment(s); Drive-export import preserves their exact placement.",
                 path: tab.Properties.TabId ?? string.Empty, code: "DOCS.IMPORT.SEGMENT_FALLBACK", action: TranslationAction.Flatten, count: count);
         }
 

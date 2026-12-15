@@ -75,7 +75,7 @@ public sealed class HtmlEditableLayoutReviewWave18Tests {
         Assert.Single(Assert.Single(presentation.Slides).TextBoxes, box => box.Text == "Gradient");
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == HtmlEditableLayoutDiagnosticCodes.BackgroundLayersFlattened
-            && diagnostic.Severity == HtmlDiagnosticSeverity.Warning
+            && diagnostic.Severity == OfficeDiagnosticSeverity.Warning
             && diagnostic.LossKind == OfficeConversionLossKind.Omission
             && diagnostic.Detail != null
             && diagnostic.Detail.Contains("retainedNativePictures=0", StringComparison.Ordinal)

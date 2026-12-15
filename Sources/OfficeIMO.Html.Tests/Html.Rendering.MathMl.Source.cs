@@ -90,10 +90,10 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain("outside", source.MathMl);
         HtmlDiagnostic normalized = Assert.Single(rendered.NativeDiagnostics, item => item.Code == HtmlRenderDiagnosticCodes.MathMlSourceNormalized);
         // Presentation MathML in HTML syntax renders completely; the normalized source is not a loss.
-        Assert.Equal(HtmlDiagnosticSeverity.Info, normalized.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Information, normalized.Severity);
         Assert.Equal(OfficeConversionLossKind.None, normalized.LossKind);
         Assert.False(string.IsNullOrWhiteSpace(normalized.Detail));
-        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Source == normalized.Source && item.Severity != HtmlDiagnosticSeverity.Info);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, item => item.Source == normalized.Source && item.Severity != OfficeDiagnosticSeverity.Information);
     }
 
     [Fact]

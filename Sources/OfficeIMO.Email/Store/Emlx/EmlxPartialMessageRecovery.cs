@@ -31,7 +31,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
             EmailStoreMessageReader.CreateOptions(options, false, propertyLimit), mimeDiagnostics, cancellationToken);
         // Rewriting ambiguous headers could erase the evidence or reinterpret a protected entity.
         // Keep the original MIME intact whenever its structure cannot establish one safe interpretation.
-        bool recoveryBlocked = mimeDiagnostics.Any(diagnostic => diagnostic.Severity == EmailDiagnosticSeverity.Error ||
+        bool recoveryBlocked = mimeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error ||
             diagnostic.Code == MimeHeaderParser.DuplicateSingletonHeaderDiagnosticCode ||
             diagnostic.Code == MimeValueParser.DuplicateSecurityParameterDiagnosticCode) ||
             parts.Any(part => MimeProtectionProjection.Classify(part.ContentType, string.Empty) != EmailProtectionKind.None);
@@ -52,14 +52,14 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
                 UnresolvedParts++;
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
                     "The empty Apple Mail MIME part has no unambiguous supported sibling payload inside the selected root. Protected MIME content is not reconstructed.",
-                    EmailStoreDiagnosticSeverity.Warning, path));
+                    OfficeDiagnosticSeverity.Warning, path));
                 continue;
             }
             long length = content.Length;
             if (length == 0) {
                 UnresolvedParts++;
                 diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_UNAVAILABLE",
-                    "An empty sibling file cannot establish the missing Apple Mail part's content.", EmailStoreDiagnosticSeverity.Warning, path));
+                    "An empty sibling file cannot establish the missing Apple Mail part's content.", OfficeDiagnosticSeverity.Warning, path));
                 continue;
             }
             if (length > options.MaxAttachmentBytes)
@@ -79,7 +79,7 @@ internal sealed class EmlxPartialMessageRecovery : IDisposable {
             RecoveredParts++;
             diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_EMLX_PART_RECOVERED",
                 "The identified decoded sibling payload was restored as Base64; original transfer formatting and payload-dependent integrity headers are not retained.",
-                EmailStoreDiagnosticSeverity.Information, path));
+                OfficeDiagnosticSeverity.Information, path));
         }
         if (_message != null) {
             using (var output = new EmailBoundedWriteStream(_message, options.MaxMessageBytes))

@@ -39,10 +39,10 @@ internal static class BibliographyReader {
                     throw new ArgumentOutOfRangeException(nameof(format), format, "Unknown bibliography format.");
             }
         } catch (BibliographyLimitException exception) {
-            diagnostics.Add(new BibliographyDiagnostic("BIBLIM001", BibliographyDiagnosticSeverity.Error, exception.Message, exception.Offset));
+            diagnostics.Add(new BibliographyDiagnostic("BIBLIM001", OfficeDiagnosticSeverity.Error, exception.Message, exception.Offset));
             items = exception.PartialItems;
         } catch (BibliographyDiagnosticLimitException exception) {
-            diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", BibliographyDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", exception.Offset, exception.Line, exception.Column));
+            diagnostics.Add(new BibliographyDiagnostic("BIBLIM002", OfficeDiagnosticSeverity.Error, "Maximum bibliography diagnostic count was exceeded.", exception.Offset, exception.Line, exception.Column));
             items = exception.PartialItems;
         }
 

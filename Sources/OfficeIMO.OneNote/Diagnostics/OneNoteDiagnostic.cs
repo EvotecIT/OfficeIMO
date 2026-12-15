@@ -1,18 +1,6 @@
 namespace OfficeIMO.OneNote;
 
 /// <summary>
-/// Severity of a OneNote parsing or writing diagnostic.
-/// </summary>
-public enum OneNoteDiagnosticSeverity {
-    /// <summary>Additional format information.</summary>
-    Information = 0,
-    /// <summary>A recoverable compatibility or fidelity concern.</summary>
-    Warning = 1,
-    /// <summary>An error that prevents the requested operation.</summary>
-    Error = 2
-}
-
-/// <summary>
 /// A structured diagnostic emitted while reading or writing OneNote data.
 /// </summary>
 public sealed class OneNoteDiagnostic {
@@ -20,7 +8,7 @@ public sealed class OneNoteDiagnostic {
     public string Code { get; set; } = string.Empty;
 
     /// <summary>Diagnostic severity.</summary>
-    public OneNoteDiagnosticSeverity Severity { get; set; }
+    public OfficeDiagnosticSeverity Severity { get; set; }
 
     /// <summary>Human-readable diagnostic message.</summary>
     public string Message { get; set; } = string.Empty;

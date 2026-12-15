@@ -348,7 +348,7 @@ namespace OfficeIMO.Excel {
             LegacyXlsWorkbook workbook = LegacyXlsWorkbook.Load(bytes, effectiveOptions);
             effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
             XlsImportDiagnostic[] errors = workbook.Diagnostics
-                .Where(diagnostic => diagnostic.Severity == XlsDiagnosticSeverity.Error)
+                .Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
                 .ToArray();
             if (errors.Length > 0) {
                 ThrowIfPasswordFailed(workbook, effectiveOptions.Password);

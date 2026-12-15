@@ -33,7 +33,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     : diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted
                         ? HtmlPdfDiagnosticCodes.ImagePayloadOmitted : diagnostic.Code,
                 diagnostic.Location ?? "html-drawing-image", diagnostic.Message,
-                PdfCore.PdfConversionWarningSeverity.Warning, diagnostic.LossKind));
+                OfficeDiagnosticSeverity.Warning, diagnostic.LossKind));
         }
         PdfCore.PdfCanvasImageResource? effectImage = imageResources.GetOrCreate(png, "image/png");
         if (effectImage != null) {
@@ -62,7 +62,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "HtmlPdfDrawingEffectRasterized",
             visual.Source ?? "html-drawing",
             "A managed drawing with " + effectReason + " was rasterized to preserve its compositing semantics in PDF output.",
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             details: new Dictionary<string, string> {
                 ["Effect"] = effectReason,
                 ["Representation"] = "managed-png"

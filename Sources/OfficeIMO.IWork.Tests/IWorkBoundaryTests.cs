@@ -11,7 +11,7 @@ public sealed partial class IWorkBoundaryTests {
     [Fact]
     public void WarningDiagnosticIsTypedApproximationAndParticipatesInStrictLossPolicy() {
         var warning = new IWorkDiagnostic(
-            IWorkDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             "IWORK_APPROXIMATION_TEST",
             "A source feature was approximated.",
             lossKind: OfficeConversionLossKind.Approximation);
@@ -38,7 +38,7 @@ public sealed partial class IWorkBoundaryTests {
     [InlineData("IWORK_TABLE_CELL_DECODE")]
     public void MissingOrUnprojectedContentIsTypedAsOmission(string code) {
         var warning = new IWorkDiagnostic(
-            IWorkDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             code,
             "Source content was not represented.");
         var report = new IWorkConversionReport(

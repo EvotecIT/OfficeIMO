@@ -5,7 +5,7 @@ namespace OfficeIMO.OneNote.Markdown;
 
 /// <summary>One loss or compatibility diagnostic produced by semantic OneNote-to-Markdown projection.</summary>
 public sealed class OneNoteMarkdownDiagnostic {
-    internal OneNoteMarkdownDiagnostic(string code, OneNoteDiagnosticSeverity severity, string source, string message,
+    internal OneNoteMarkdownDiagnostic(string code, OfficeDiagnosticSeverity severity, string source, string message,
         OfficeConversionLossKind? lossKind = null) {
         Code = code;
         Severity = severity;
@@ -18,7 +18,7 @@ public sealed class OneNoteMarkdownDiagnostic {
     public string Code { get; }
 
     /// <summary>Diagnostic severity.</summary>
-    public OneNoteDiagnosticSeverity Severity { get; }
+    public OfficeDiagnosticSeverity Severity { get; }
 
     /// <summary>Notebook, section, page, or source path associated with the diagnostic.</summary>
     public string Source { get; }
@@ -65,7 +65,7 @@ public sealed class OneNoteMarkdownConversionReport : OfficeConversionReport {
 
     /// <summary>True when projection reported an approximation, omission, or error.</summary>
     public override bool HasLoss => NativeDiagnostics.Any(static diagnostic =>
-        diagnostic.Severity != OneNoteDiagnosticSeverity.Information);
+        diagnostic.Severity != OfficeDiagnosticSeverity.Information);
 
     /// <summary>Throws when projection reported possible content loss.</summary>
     protected override OfficeConversionException CreateLossException() => new OfficeConversionException("OneNote-to-Markdown conversion reported one or more lossy mappings.", this);
@@ -74,10 +74,10 @@ public sealed class OneNoteMarkdownConversionReport : OfficeConversionReport {
         if (diagnostic.LossKind.HasValue) {
             return diagnostic.LossKind.Value;
         }
-        if (diagnostic.Severity == OneNoteDiagnosticSeverity.Information) {
+        if (diagnostic.Severity == OfficeDiagnosticSeverity.Information) {
             return OfficeConversionLossKind.None;
         }
-        if (diagnostic.Severity != OneNoteDiagnosticSeverity.Warning) {
+        if (diagnostic.Severity != OfficeDiagnosticSeverity.Warning) {
             return OfficeConversionLossKind.Failure;
         }
         return diagnostic.Code switch {
@@ -132,28 +132,28 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         if (state.HasPositionedLayout) {
             diagnostics.Add(new OneNoteMarkdownDiagnostic(
                 "ONENOTE_MARKDOWN_CANVAS_FLATTENED",
-                OneNoteDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 "Free-form OneNote canvas placement was flattened into semantic document order."));
         }
         if (state.PlaceholderAssetCount > 0) {
             diagnostics.Add(new OneNoteMarkdownDiagnostic(
                 "ONENOTE_MARKDOWN_ASSET_PLACEHOLDER",
-                OneNoteDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 state.PlaceholderAssetCount + " image or binary asset(s) were represented by readable placeholders because no payload URI was resolved."));
         }
         if (state.LinkedBinaryCount > 0) {
             diagnostics.Add(new OneNoteMarkdownDiagnostic(
                 "ONENOTE_MARKDOWN_BINARY_LINK_ONLY",
-                OneNoteDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 state.LinkedBinaryCount + " attachment, recording, or ink payload(s) were projected as links rather than embedded page content."));
         }
         if (state.SimplifiedFormattingCount > 0) {
             diagnostics.Add(new OneNoteMarkdownDiagnostic(
                 "ONENOTE_MARKDOWN_FORMATTING_SIMPLIFIED",
-                OneNoteDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 state.SimplifiedFormattingCount + " formatted content item(s) use styling or metadata that Markdown cannot preserve faithfully."));
         }
@@ -247,7 +247,7 @@ internal static class OneNoteMarkdownDiagnosticCollector {
         if (count <= 0) return;
         diagnostics.Add(new OneNoteMarkdownDiagnostic(
             "ONENOTE_MARKDOWN_OPAQUE_CONTENT_OMITTED",
-            OneNoteDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             count + " opaque or unknown source item(s) cannot be represented by semantic Markdown."));
     }

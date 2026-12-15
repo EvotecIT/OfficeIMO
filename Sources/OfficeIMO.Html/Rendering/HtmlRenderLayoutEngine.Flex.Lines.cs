@@ -46,7 +46,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double remaining = Math.Max(0D, crossSize - used);
         bool reverse = style.FlexWrap == "wrap-reverse";
         if (reverse && crossSize + 0.0001D < used) {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "Reverse-wrapped overflow used the normal cross direction to keep page coordinates non-negative.", HtmlDiagnosticSeverity.Warning, source, "flex-wrap=wrap-reverse; cross-size-overflow");
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "Reverse-wrapped overflow used the normal cross direction to keep page coordinates non-negative.", OfficeDiagnosticSeverity.Warning, source, "flex-wrap=wrap-reverse; cross-size-overflow");
             reverse = false;
         }
         string alignment = style.AlignContent == "normal" ? "stretch" : style.AlignContent;
@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 between += evenly;
                 break;
             default:
-                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "An unsupported align-content value used stretch.", HtmlDiagnosticSeverity.Warning, source, "align-content=" + style.AlignContent);
+                _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexValueUnsupported, "An unsupported align-content value used stretch.", OfficeDiagnosticSeverity.Warning, source, "align-content=" + style.AlignContent);
                 if (remaining > 0D) {
                     double addition = remaining / lines.Count;
                     foreach (FlexLine line in lines) line.CrossSize += addition;

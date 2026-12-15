@@ -76,7 +76,7 @@ internal static partial class PdfWriter {
         if (removesMetadata) {
             ReportImageOptimization(documentOptions, image, "image-optimization-metadata-removed",
                 "Image metadata removed: lost " + result.Metadata.Lost + "; stripped " + result.Metadata.Stripped + ".",
-                PdfConversionWarningSeverity.Warning);
+                OfficeDiagnosticSeverity.Warning);
         }
         PdfDocument.PreparedImage prepared = PdfDocument.PrepareImageBytes(result.Bytes, cancellationToken);
         image.Data = prepared.Data;
@@ -85,7 +85,7 @@ internal static partial class PdfWriter {
     }
 
     private static void ReportImageOptimization(PdfCreateOptions options, PageImage image, string code, string message,
-        PdfConversionWarningSeverity severity = PdfConversionWarningSeverity.Information) =>
+        OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Information) =>
         options.AddLayoutDiagnostic(code, "image at " + image.X.ToString("R", CultureInfo.InvariantCulture) + "," +
             image.Y.ToString("R", CultureInfo.InvariantCulture), message, PdfLayoutDiagnosticKind.ImageOptimization,
             severity, image.X, image.Y, image.W, image.H);

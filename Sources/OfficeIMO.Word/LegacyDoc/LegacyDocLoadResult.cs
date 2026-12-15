@@ -80,7 +80,7 @@ namespace OfficeIMO.Word.LegacyDoc {
         /// Gets whether the legacy DOC import produced error diagnostics.
         /// </summary>
         public bool HasImportErrors => ProjectionException != null ||
-            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
+            NativeDiagnostics.Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
         /// <summary>
         /// Gets whether conversion to DOCX would omit unsupported, preserved-only, or compound legacy content.
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                     ProjectionException);
             }
             if (HasImportErrors) {
-                throw new InvalidOperationException("Legacy DOC import produced errors: " + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error).Take(8).Select(diagnostic => diagnostic.ToString())));
+                throw new InvalidOperationException("Legacy DOC import produced errors: " + string.Join("; ", NativeDiagnostics.Where(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error).Take(8).Select(diagnostic => diagnostic.ToString())));
             }
 
             return this;
@@ -173,7 +173,7 @@ namespace OfficeIMO.Word.LegacyDoc {
         }
 
         internal static OfficeConversionLossKind ClassifyLoss(DocImportDiagnostic diagnostic) {
-            if (diagnostic.Severity == DocDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
+            if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) return OfficeConversionLossKind.Failure;
             // These reader failures leave an entire source story or embedded item unprojected,
             // unlike format/style recovery warnings where the content is still represented.
             if (diagnostic.Code is "doc-footnote-plc-invalid" or "doc-endnote-plc-invalid"
@@ -181,7 +181,7 @@ namespace OfficeIMO.Word.LegacyDoc {
                 or "doc-picture-data-invalid" or "doc-plcfhdd-invalid"
                 or "doc-ole-properties-unreadable")
                 return OfficeConversionLossKind.Omission;
-            return diagnostic.Severity == DocDiagnosticSeverity.Warning
+            return diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                 ? OfficeConversionLossKind.Approximation : OfficeConversionLossKind.None;
         }
     }

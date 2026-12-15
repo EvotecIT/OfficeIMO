@@ -1003,7 +1003,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.LinkUri == linkUri && text.Text.Contains("rendering", StringComparison.Ordinal));
         Assert.Contains(page.Visuals.OfType<HtmlRenderText>(), text => text.Text.Contains("Screen", StringComparison.Ordinal) && text.Color.G > text.Color.R);
         Assert.Contains("rendering", rendered.Text, StringComparison.Ordinal);
-        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error);
+        Assert.DoesNotContain(rendered.NativeDiagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2873,7 +2873,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("SecondPageMarker", text, StringComparison.Ordinal);
         Assert.Contains(linkUri, info.LinkUris);
         Assert.Equal(HtmlRenderMode.Paged, options.Mode);
-        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Severity == PdfCore.PdfConversionWarningSeverity.Error);
+        Assert.DoesNotContain(result.Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

@@ -236,7 +236,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         Assert.Equal("api", diagnostic.EntityId);
         Assert.Equal("nodeShape", diagnostic.Feature);
-        Assert.Equal(OfficeVisioVisualDiagnosticSeverity.Warning, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
 
         options.RejectedDiagnostics.Add(OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         var error = Assert.Throws<OfficeVisioVisualFidelityException>(() => envelope.ToOfficeVisio(options));

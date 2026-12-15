@@ -17,8 +17,8 @@ namespace OfficeIMO.Word.LegacyDoc {
             CompoundFeatureCount = document.CompoundFeatures.Count;
             UnsupportedFeatureCount = document.UnsupportedFeatures.Count;
             DiagnosticCount = document.Diagnostics.Count;
-            ErrorCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Error);
-            WarningCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == DocDiagnosticSeverity.Warning);
+            ErrorCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+            WarningCount = document.Diagnostics.Count(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Warning);
             PreservedFeatures = document.PreservedFeatures.ToArray();
             PreservedFeaturesByCode = document.PreservedFeatures
                 .GroupBy(feature => feature.Code)

@@ -20,11 +20,11 @@ internal static class CslJsonCodec {
                 singleObjectRoot = true;
                 ParseItem(json.RootElement, items, limits, diagnosticGuard, cancellationToken);
             } else {
-                diagnosticGuard.Add(new BibliographyDiagnostic("BIBCSL001", BibliographyDiagnosticSeverity.Error, "CSL JSON root must be an object or an array."));
+                diagnosticGuard.Add(new BibliographyDiagnostic("BIBCSL001", OfficeDiagnosticSeverity.Error, "CSL JSON root must be an object or an array."));
             }
         } catch (JsonException exception) {
             GetJsonLocation(source, exception, cancellationToken, out int offset, out int line, out int column);
-            diagnosticGuard.Add(new BibliographyDiagnostic("BIBCSL002", BibliographyDiagnosticSeverity.Error, exception.Message, offset, line, column));
+            diagnosticGuard.Add(new BibliographyDiagnostic("BIBCSL002", OfficeDiagnosticSeverity.Error, exception.Message, offset, line, column));
         }
         return items;
     }
@@ -70,11 +70,11 @@ internal static class CslJsonCodec {
                         WritePropertyName(writer, field.Name, cancellationToken);
                         bool exact = WriteNativeValue(writer, field, cancellationToken);
                         emitted.Add(field.Name);
-                        report.Add(exact ? "BIBCONV012" : "BIBCONV126", exact ? BibliographyDiagnosticSeverity.Information : BibliographyDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON property '{field.Name}'." : $"Native CSL JSON property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, field.Name);
+                        report.Add(exact ? "BIBCONV012" : "BIBCONV126", exact ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON property '{field.Name}'." : $"Native CSL JSON property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, field.Name);
                     } else if (field.Format != BibliographyFormat.CslJson) {
-                        report.Add("BIBCONV112", BibliographyDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, field.Name);
+                        report.Add("BIBCONV112", OfficeDiagnosticSeverity.Warning, $"Native {field.Format} field '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, field.Name);
                     } else {
-                        report.Add("BIBCONV120", BibliographyDiagnosticSeverity.Warning, $"Native CSL JSON property '{field.Name}' conflicts with a typed property.", BibliographyConversionAction.Omitted, item, field.Name);
+                        report.Add("BIBCONV120", OfficeDiagnosticSeverity.Warning, $"Native CSL JSON property '{field.Name}' conflicts with a typed property.", BibliographyConversionAction.Omitted, item, field.Name);
                     }
                 }
                 writer.WriteEndObject();
@@ -82,17 +82,17 @@ internal static class CslJsonCodec {
             if (!preserveSingleObjectRoot) writer.WriteEndArray();
         }
         string text = Encoding.UTF8.GetString(stream.ToArray());
-        if (document.CslJsonSingleObjectRoot && document.Items.Count != 1) report.Add("BIBCONV130", BibliographyDiagnosticSeverity.Warning, "The single-item CSL JSON object root cannot represent the current item count.", BibliographyConversionAction.Approximated, field: "root-shape");
+        if (document.CslJsonSingleObjectRoot && document.Items.Count != 1) report.Add("BIBCONV130", OfficeDiagnosticSeverity.Warning, "The single-item CSL JSON object root cannot represent the current item count.", BibliographyConversionAction.Approximated, field: "root-shape");
         foreach (BibliographyNativeEntry entry in document.NativeEntries) {
             cancellationToken.ThrowIfCancellationRequested();
-            report.Add("BIBCONV121", BibliographyDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in CSL JSON.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
+            report.Add("BIBCONV121", OfficeDiagnosticSeverity.Warning, $"Document-level {entry.Format} entry '{entry.Kind}' cannot be represented in CSL JSON.", BibliographyConversionAction.Omitted, field: entry.Name ?? entry.Kind);
         }
         return NormalizeLineEndings(text, options.NewLine) + options.NewLine;
     }
 
     private static void ParseItem(JsonElement element, IList<BibliographyItem> items, BibliographyLimitGuard limits, BibliographyDiagnosticGuard diagnostics, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (element.ValueKind != JsonValueKind.Object) { diagnostics.Add(new BibliographyDiagnostic("BIBCSL003", BibliographyDiagnosticSeverity.Warning, "Ignored a non-object CSL JSON array value.")); return; }
+        if (element.ValueKind != JsonValueKind.Object) { diagnostics.Add(new BibliographyDiagnostic("BIBCSL003", OfficeDiagnosticSeverity.Warning, "Ignored a non-object CSL JSON array value.")); return; }
         limits.AddItem(items, 0);
         var item = new BibliographyItem();
         items.Add(item);
@@ -148,7 +148,7 @@ internal static class CslJsonCodec {
                     break;
             }
         }
-        if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBCSL004", BibliographyDiagnosticSeverity.Warning, "CSL JSON item has no id."));
+        if (string.IsNullOrWhiteSpace(item.Key)) diagnostics.Add(new BibliographyDiagnostic("BIBCSL004", OfficeDiagnosticSeverity.Warning, "CSL JSON item has no id."));
     }
 
     private static void CountValues(JsonElement element, IList<BibliographyItem> items, BibliographyLimitGuard limits, CancellationToken cancellationToken) {
@@ -294,7 +294,7 @@ internal static class CslJsonCodec {
         }
         string raw = GetBoundedRawValue(parts, items, limits);
         date.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.CslJson, "date-parts", raw, raw));
-        diagnostics.Add(new BibliographyDiagnostic("BIBCSL005", BibliographyDiagnosticSeverity.Warning, "CSL JSON date-parts could not be represented by the typed date model and were retained as native JSON.", itemKey: item.Key, field: role.ToString()));
+        diagnostics.Add(new BibliographyDiagnostic("BIBCSL005", OfficeDiagnosticSeverity.Warning, "CSL JSON date-parts could not be represented by the typed date model and were retained as native JSON.", itemKey: item.Key, field: role.ToString()));
     }
 
     private static void WriteString(Utf8JsonWriter writer, string name, string? value, CancellationToken cancellationToken) { if (value != null) writer.WriteString(name, SanitizeUtf16(value, cancellationToken)); }
@@ -337,8 +337,8 @@ internal static class CslJsonCodec {
             var known = new HashSet<string>(new[] { "literal", "given", "family", "suffix", "dropping-particle", "non-dropping-particle" }, StringComparer.Ordinal);
             foreach (BibliographyNativeField field in contributor.Name.NativeFields) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (field.Format == BibliographyFormat.CslJson && !known.Contains(field.Name)) { WritePropertyName(writer, field.Name, cancellationToken); bool exact = WriteNativeValue(writer, field, cancellationToken); known.Add(field.Name); report.Add(exact ? "BIBCONV016" : "BIBCONV127", exact ? BibliographyDiagnosticSeverity.Information : BibliographyDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON name property '{field.Name}'." : $"Native CSL JSON name property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, property + "." + field.Name); }
-                else report.Add("BIBCONV124", BibliographyDiagnosticSeverity.Warning, $"Native name property '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, property + "." + field.Name);
+                if (field.Format == BibliographyFormat.CslJson && !known.Contains(field.Name)) { WritePropertyName(writer, field.Name, cancellationToken); bool exact = WriteNativeValue(writer, field, cancellationToken); known.Add(field.Name); report.Add(exact ? "BIBCONV016" : "BIBCONV127", exact ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON name property '{field.Name}'." : $"Native CSL JSON name property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, property + "." + field.Name); }
+                else report.Add("BIBCONV124", OfficeDiagnosticSeverity.Warning, $"Native name property '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, property + "." + field.Name);
             }
             writer.WriteEndObject();
         }
@@ -358,8 +358,8 @@ internal static class CslJsonCodec {
         if (date.Literal != null) { WriteString(writer, "literal", date.Literal, cancellationToken); emitted.Add("literal"); }
         foreach (BibliographyNativeField field in date.NativeFields) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (field.Format == BibliographyFormat.CslJson && !emitted.Contains(field.Name) && !WouldBindTypedDateProperty(field, cancellationToken)) { WritePropertyName(writer, field.Name, cancellationToken); bool exact = WriteNativeValue(writer, field, cancellationToken); emitted.Add(field.Name); report.Add(exact ? "BIBCONV017" : "BIBCONV128", exact ? BibliographyDiagnosticSeverity.Information : BibliographyDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON date property '{field.Name}'." : $"Native CSL JSON date property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, property + "." + field.Name); }
-            else report.Add("BIBCONV125", BibliographyDiagnosticSeverity.Warning, $"Native date property '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, property + "." + field.Name);
+            if (field.Format == BibliographyFormat.CslJson && !emitted.Contains(field.Name) && !WouldBindTypedDateProperty(field, cancellationToken)) { WritePropertyName(writer, field.Name, cancellationToken); bool exact = WriteNativeValue(writer, field, cancellationToken); emitted.Add(field.Name); report.Add(exact ? "BIBCONV017" : "BIBCONV128", exact ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Warning, exact ? $"Preserved native CSL JSON date property '{field.Name}'." : $"Native CSL JSON date property '{field.Name}' was emitted as a string because its raw JSON value was invalid or too deeply nested.", exact ? BibliographyConversionAction.PreservedExtension : BibliographyConversionAction.Approximated, item, property + "." + field.Name); }
+            else report.Add("BIBCONV125", OfficeDiagnosticSeverity.Warning, $"Native date property '{field.Name}' cannot be represented safely in CSL JSON.", BibliographyConversionAction.Omitted, item, property + "." + field.Name);
         }
         writer.WriteEndObject();
     }

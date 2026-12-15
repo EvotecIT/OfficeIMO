@@ -87,7 +87,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
                 diagnostics.Add(Omitted(block));
             } else if (block is OfficeMarkupExtensionBlock) {
                 diagnostics.Add(new OfficeMarkupDiagnostic(
-                    OfficeMarkupDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     options.IncludeUnsupportedBlocksAsText
                         ? "Extension markup is represented as plain text in PowerPoint output."
                         : "Extension markup is omitted from PowerPoint output.",
@@ -102,7 +102,7 @@ public static class OfficeMarkupPowerPointConverterExtensions {
     }
 
     private static OfficeMarkupDiagnostic Omitted(OfficeMarkupBlock block) => new OfficeMarkupDiagnostic(
-        OfficeMarkupDiagnosticSeverity.Warning,
+        OfficeDiagnosticSeverity.Warning,
         $"{block.Kind} markup is omitted from PowerPoint output.",
         block,
         OfficeConversionLossKind.Omission);

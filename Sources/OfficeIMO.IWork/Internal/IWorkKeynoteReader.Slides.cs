@@ -16,7 +16,7 @@ internal static partial class IWorkKeynoteReader {
         } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
             references.Declarations.Record(slide, "$", null);
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_SLIDE_MALFORMED",
                 "A Keynote slide record is malformed; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
@@ -33,7 +33,7 @@ internal static partial class IWorkKeynoteReader {
         }
         if (message.FieldCount(5) > 1) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                 "A Keynote slide declares more than one title placeholder; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
@@ -41,7 +41,7 @@ internal static partial class IWorkKeynoteReader {
         IWorkArchiveRecord? titlePlaceholder = index.Dereference(message, 5);
         if (message.FieldCount(6) > 1) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                 "A Keynote slide declares more than one body placeholder; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
@@ -50,7 +50,7 @@ internal static partial class IWorkKeynoteReader {
         if (titlePlaceholder != null && bodyPlaceholder != null
             && titlePlaceholder.Identifier == bodyPlaceholder.Identifier) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                 "A Keynote slide assigns one drawable to both title and body placeholder roles; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
@@ -74,14 +74,14 @@ internal static partial class IWorkKeynoteReader {
         }
         if (hasUnresolvedDrawable) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                 "A Keynote slide contains an unresolved drawable reference; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
         }
         if (hasDuplicateDrawableOccurrence) {
             supportsEditableReconstruction = false;
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_DUPLICATE_DRAWABLE",
                 "A Keynote slide repeats a drawable within the same ordered drawable field; editable reconstruction is incomplete.",
                 slide.EntryPath, slide.Identifier));
@@ -150,7 +150,7 @@ internal static partial class IWorkKeynoteReader {
                             diagnostics, incompleteLayoutOwners, ref supportsEditableReconstruction);
                     } else {
                         supportsEditableReconstruction = false;
-                        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_KEYNOTE_IMAGE_UNSUPPORTED",
                             "A Keynote slide image could not be resolved completely; editable reconstruction is incomplete.",
                             drawable.EntryPath, drawable.Identifier));
@@ -167,7 +167,7 @@ internal static partial class IWorkKeynoteReader {
                 omittedUnits.Add(new IWorkObjectIdentity(drawable));
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote slide contains an unsupported drawable type; editable reconstruction is incomplete.",
                         drawable.EntryPath, drawable.Identifier));
@@ -178,7 +178,7 @@ internal static partial class IWorkKeynoteReader {
             if (!storageComplete || storage == null) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote drawable contains malformed or unresolved text storage; editable reconstruction is incomplete.",
                         drawable.EntryPath, drawable.Identifier));
@@ -212,7 +212,7 @@ internal static partial class IWorkKeynoteReader {
             if (!drawableComplete) {
                 supportsEditableReconstruction = false;
                 if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
-                    diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+                    diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote drawable contains malformed geometry; editable reconstruction is incomplete.",
                         drawable.EntryPath, drawable.Identifier));
@@ -359,7 +359,7 @@ internal static partial class IWorkKeynoteReader {
                 .Any(box => box.Content.Paragraphs.Any(paragraph => IWorkTextBoxLayoutReader.HasUnsupportedPagination(paragraph.Style, box)))
             || paginatedText.SelectMany(content => content.Paragraphs)
                 .Any(paragraph => IWorkTextBoxLayoutReader.HasUnsupportedPagination(paragraph.Style))) {
-            diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+            diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_KEYNOTE_PARAGRAPH_PAGINATION_UNSUPPORTED",
                 "Keynote paragraph page/keep flags require unqualified pagination behavior outside a resolved fixed frame; editable text is preserved without those flags.",
                 slide.EntryPath, slide.Identifier));

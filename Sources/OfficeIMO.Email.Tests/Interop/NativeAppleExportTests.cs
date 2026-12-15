@@ -33,7 +33,7 @@ public sealed partial class NativeAppleExportTests {
     public void CalendarExportRetainsZonedRecurrenceAlarmAndVendorFieldsWhenEdited() {
         VerifyFixtures("calendar/");
         IcsDocument calendar = IcsDocument.Load(Path.Combine(FixtureRoot, "calendar", "native-calendar.ics"));
-        Assert.DoesNotContain(calendar.Validate(), issue => issue.Severity == ContentLineValidationSeverity.Error);
+        Assert.DoesNotContain(calendar.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         ContentLineComponent meeting = Assert.Single(calendar.GetComponents("VEVENT"));
         Assert.Equal("OfficeIMO edited — Zażółć 日本語", meeting.GetFirstProperty("SUMMARY")!.Value);
         Assert.Equal("Europe/Warsaw", meeting.GetTemporalValue("DTSTART")!.Value.TimeZoneId);
@@ -49,7 +49,7 @@ public sealed partial class NativeAppleExportTests {
         meeting.SetProperty("SUMMARY", "OfficeIMO managed edit — Zażółć 日本語");
 
         IcsDocument reopened = IcsDocument.Parse(calendar.ToIcs());
-        Assert.DoesNotContain(reopened.Validate(), issue => issue.Severity == ContentLineValidationSeverity.Error);
+        Assert.DoesNotContain(reopened.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(zone, SerializeZone(Assert.Single(reopened.GetComponents("VTIMEZONE"))));
         ContentLineComponent updated = Assert.Single(reopened.GetComponents("VEVENT"));
         Assert.Equal("OfficeIMO managed edit — Zażółć 日本語", updated.GetFirstProperty("SUMMARY")!.Value);
@@ -62,7 +62,7 @@ public sealed partial class NativeAppleExportTests {
     public void ContactExportRetainsUnicodeFoldedPhotoAndRepeatedTypeParametersWhenEdited() {
         VerifyFixtures("contacts/");
         VCardDocument document = VCardDocument.Load(Path.Combine(FixtureRoot, "contacts", "native-contact-edited.vcf"));
-        Assert.DoesNotContain(document.Validate(), issue => issue.Severity == ContentLineValidationSeverity.Error);
+        Assert.DoesNotContain(document.Validate(), issue => issue.Severity == OfficeDiagnosticSeverity.Error);
         ContentLineComponent card = Assert.Single(document.Cards);
         Assert.Equal("OfficeIMO Zażółć 日本語 Validation", card.GetVCardText("FN"));
         Assert.Equal("Validation;OfficeIMO Zażółć 日本語;;;", card.GetFirstProperty("N")!.Value);

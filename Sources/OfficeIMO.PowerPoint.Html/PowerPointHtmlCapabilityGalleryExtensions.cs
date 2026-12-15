@@ -60,7 +60,7 @@ public static class PowerPointHtmlCapabilityGalleryExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 "PowerPointChartVisualReviewRendered",
                 "PowerPoint chart visual review was rendered through the shared OfficeIMO.Drawing chart renderer.",
-                HtmlDiagnosticSeverity.Info));
+                OfficeDiagnosticSeverity.Information));
         }
 
         if (semanticHtml.Contains("officeimo-chart-data", StringComparison.Ordinal)) {
@@ -68,7 +68,7 @@ public static class PowerPointHtmlCapabilityGalleryExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 "PowerPointChartSemanticDataPreserved",
                 "PowerPoint chart categories, series, and values were written as semantic HTML chart data.",
-                HtmlDiagnosticSeverity.Info));
+                OfficeDiagnosticSeverity.Information));
         }
 
         if (visualHtml.Contains("class=\"officeimo-shape-placeholder officeimo-chart-placeholder\"", StringComparison.Ordinal)) {
@@ -76,7 +76,7 @@ public static class PowerPointHtmlCapabilityGalleryExtensions {
                 "OfficeIMO.PowerPoint.Html",
                 "PowerPointChartVisualPlaceholder",
                 "PowerPoint chart visual rendering fell back to a positioned review placeholder; chart data is preserved as snapshot metadata.",
-                HtmlDiagnosticSeverity.Warning));
+                OfficeDiagnosticSeverity.Warning));
         }
 
         var result = new HtmlCapabilityGalleryResult(scenario, artifacts, diagnostics);

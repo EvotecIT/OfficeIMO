@@ -179,7 +179,7 @@ public sealed partial class BrowserConversionService {
                 "BrowserWorksheetPreview",
                 file.Name,
                 $"The worksheet exceeded the browser-safe full-conversion budget of {MaxFullWorksheetCells:N0} cells. A preview of up to {readPlan.MaxRowsPerSheet:N0} rows per sheet was generated instead; use a server conversion for the complete workbook.",
-                PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 details: new Dictionary<string, string> {
                     ["mode"] = "automatic-browser-preview",
                     ["maximumFullWorksheetCells"] = MaxFullWorksheetCells.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -346,7 +346,7 @@ public sealed partial class BrowserConversionService {
                     ? feature
                     : warning.Code);
         bool canChangePagination =
-            warning.Severity != PdfConversionWarningSeverity.Information &&
+            warning.Severity != OfficeDiagnosticSeverity.Information &&
             (warning.Code.Contains("font", StringComparison.OrdinalIgnoreCase) ||
              warning.Code.Contains("pagination", StringComparison.OrdinalIgnoreCase) ||
              warning.Code.Contains("overflow", StringComparison.OrdinalIgnoreCase) ||

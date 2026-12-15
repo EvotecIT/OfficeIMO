@@ -85,7 +85,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
             if (createdCount > 0) {
                 report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Comments",
                     $"Created {createdCount} Word comment/reply item(s) through Drive. Google editors display them as unanchored discussions.",
                     code: "DOCS.COMMENT.UNANCHORED_CREATED",
@@ -95,7 +95,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
             if (reusedCount > 0) {
                 report.Add(
-                    TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "Comments",
                     $"Reused {reusedCount} matching Drive comment/reply item(s) while replacing the document.",
                     code: "DOCS.COMMENT.UNANCHORED_REUSED",

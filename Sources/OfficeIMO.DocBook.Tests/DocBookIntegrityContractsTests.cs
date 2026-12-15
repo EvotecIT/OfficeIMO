@@ -41,7 +41,7 @@ public sealed class DocBookIntegrityContractsTests {
     public void RawBodyAfterSectionsIsReportedWithoutRewritingNativeXml() {
         const string xml = "<article xmlns='http://docbook.org/ns/docbook' version='5.2'><title>Guide</title><section><title>Section</title><para>Body</para></section><para>Late</para></article>";
         var document = DocBookDocument.Parse(xml);
-        Assert.Contains(document.Validate().Diagnostics, item => item.Code == "DB024" && item.Severity == DocBookDiagnosticSeverity.Error);
+        Assert.Contains(document.Validate().Diagnostics, item => item.Code == "DB024" && item.Severity == OfficeDiagnosticSeverity.Error);
         Assert.Equal(xml, document.ToDocBook());
     }
 

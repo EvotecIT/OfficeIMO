@@ -650,7 +650,7 @@ namespace OfficeIMO.PowerPoint {
             bool hasCapability = HasSlideKind(slides, PowerPointDeckPlanSlideKind.Capability);
             bool hasCustom = HasSlideKind(slides, PowerPointDeckPlanSlideKind.Custom);
             bool hasDenseSlide = HasDenseSlide(slides);
-            bool hasWarning = HasDiagnosticSeverity(diagnostics, PowerPointDeckPlanDiagnosticSeverity.Warning);
+            bool hasWarning = HasDiagnosticSeverity(diagnostics, OfficeDiagnosticSeverity.Warning);
 
             if ((hasProcess || hasCoverage) && design.VisualStyle == PowerPointVisualStyle.Geometric) {
                 score += 2;
@@ -800,7 +800,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static bool HasDiagnosticSeverity(IEnumerable<PowerPointDeckPlanDiagnostic> diagnostics,
-            PowerPointDeckPlanDiagnosticSeverity severity) {
+            OfficeDiagnosticSeverity severity) {
             return diagnostics.Any(diagnostic => diagnostic.Severity == severity);
         }
 

@@ -78,7 +78,7 @@ public static partial class WordHtmlConverterExtensions {
             resolved.ConversionReport.Add("OfficeIMO.Word.Html",
                 HtmlEditableLayoutDiagnosticCodes.PlacementSimplified,
                 "Word kept potential editable layout regions in semantic flow because external stylesheet sources are applied by the destination importer after shared projection.",
-                HtmlDiagnosticSeverity.Warning, "stylesheet",
+                OfficeDiagnosticSeverity.Warning, "stylesheet",
                 "externalStylesheetSources=true; semanticFlow=true",
                 OfficeConversionLossKind.Approximation);
         }

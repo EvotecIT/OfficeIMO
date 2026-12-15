@@ -58,7 +58,7 @@ public sealed class ConversionTests {
         EpubNavigationItem group = Assert.Single(reopened.TableOfContents); Assert.Equal("Guide", group.Label); Assert.Equal(2, group.Children.Count);
         Assert.EndsWith("-part", group.Children[1].Fragment);
         Assert.Contains(imported.Publication.Manifest, item => item.MediaType == "image/png");
-        Assert.DoesNotContain(reopened.Diagnostics, item => item.Severity == EpubDiagnosticSeverity.Error);
+        Assert.DoesNotContain(reopened.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

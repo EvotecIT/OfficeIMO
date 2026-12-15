@@ -51,7 +51,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     note = hyperlinkNote;
                     AddReportNoticeOnce(
                         batch.Report,
-                        OfficeIMO.GoogleWorkspace.TranslationSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         "InternalHyperlinks",
                         "Internal workbook hyperlinks are exported as Google Sheets hyperlinks to the target sheet while preserving the exact Excel target as a note.");
 
@@ -63,7 +63,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 note = "OfficeIMO internal link target: " + cell.Hyperlink.Target;
                 AddReportNoticeOnce(
                     batch.Report,
-                    OfficeIMO.GoogleWorkspace.TranslationSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     "InternalHyperlinks",
                     "Internal workbook hyperlinks are currently exported as Google Sheets cell notes.");
             }
@@ -198,7 +198,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
 
         private static void AddReportNoticeOnce(
             OfficeIMO.GoogleWorkspace.TranslationReport report,
-            OfficeIMO.GoogleWorkspace.TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message) {
             if (!report.Notices.Any(notice =>

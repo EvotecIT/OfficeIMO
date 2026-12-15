@@ -74,7 +74,7 @@ namespace OfficeIMO.PowerPoint {
         }
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Items.Count < 2 || Items.Count > 4) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "Comparison.ItemCount", "Comparison slides require two to four options.");
             }
         }
@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint {
         }
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (!File.Exists(Image.Path)) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "ScreenshotStory.MissingImage", "Screenshot asset was not found: " + Image.Path);
             }
         }
@@ -186,7 +186,7 @@ namespace OfficeIMO.PowerPoint {
         }
         internal override void Validate(int index, IList<PowerPointDeckPlanDiagnostic> diagnostics) {
             if (Content.Nodes.Count > 12) {
-                AddDiagnostic(diagnostics, index, PowerPointDeckPlanDiagnosticSeverity.Error,
+                AddDiagnostic(diagnostics, index, OfficeDiagnosticSeverity.Error,
                     "Architecture.TooManyNodes", "Architecture slides support up to 12 nodes.");
             }
         }

@@ -147,7 +147,7 @@ internal static partial class PdfRedactionVerification {
         PdfDocumentPreflight rewrittenPreflight = PdfInspector.Preflight(redactedPdf, readOptions, options.CancellationToken);
         var issues = new List<PdfRedactionVerificationIssue>(markerReport.Issues);
         PdfDiagnosticFinding[] reviewedBlockingFindings = reviewedPlan.Findings
-            .Where(static finding => finding.Severity == PdfDiagnosticSeverity.Error)
+            .Where(static finding => finding.Severity == OfficeDiagnosticSeverity.Error)
             .ToArray();
         if (!reviewedPlan.Preflight.CanReadLogicalObjects || reviewedBlockingFindings.Length > 0) {
             string detail = reviewedBlockingFindings.Length == 0
@@ -209,7 +209,7 @@ internal static partial class PdfRedactionVerification {
             HasResidualTextIntersection(redactedPdf, reviewedPlan.Areas, readOptions, options.CancellationToken);
 
         PdfDiagnosticFinding[] blockingFindings = (residualPlan?.Findings ?? Array.Empty<PdfDiagnosticFinding>())
-            .Where(static finding => finding.Severity == PdfDiagnosticSeverity.Error)
+            .Where(static finding => finding.Severity == OfficeDiagnosticSeverity.Error)
             .ToArray();
         if (!rewrittenPreflight.CanReadLogicalObjects || blockingFindings.Length > 0) {
             string detail = blockingFindings.Length == 0

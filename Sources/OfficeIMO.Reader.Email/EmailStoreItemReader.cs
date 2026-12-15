@@ -213,8 +213,8 @@ public static class EmailStoreItemReader {
                 "EMAIL_STORE_READER_ITEM_SKIPPED",
                 exception.Message,
                 exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                    ? EmailDiagnosticSeverity.Warning
-                    : EmailDiagnosticSeverity.Error,
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Error,
                 string.Concat("item/", reference.Id)));
             return new ReaderEmailStoreItemResult(
                 reference, summary, logicalPath,

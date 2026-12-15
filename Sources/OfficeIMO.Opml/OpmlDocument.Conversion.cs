@@ -51,7 +51,7 @@ public sealed partial class OpmlDocument {
             AddLink(outline.XmlUrl, "subscription");
             AddLink(outline.HtmlUrl, "html");
             if (HasExtensionElement(outline.Element)) {
-                diagnostics.Add(new OpmlDiagnostic("OPML200", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML200", OfficeDiagnosticSeverity.Warning,
                     "An outline extension element remains in native OPML but is not represented by the shared outline model.", headingPath));
             }
             var children = new List<OfficeDocumentModelNode>();
@@ -139,11 +139,11 @@ public sealed partial class OpmlDocument {
         int emittedOutlineCount = 0;
         if (version == null && sourceVersion == "1.1") document.DeclaredVersion = "1.1";
         if (!sourceVersionIsSupported) {
-            diagnostics.Add(new OpmlDiagnostic("OPML105", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML105", OfficeDiagnosticSeverity.Warning,
                 $"The unsupported source OPML version '{sourceVersion}' was normalized to '{document.DeclaredVersion}'."));
         }
         if (version.HasValue && sourceVersion != null && selectedVersion != inferredVersion) {
-            diagnostics.Add(new OpmlDiagnostic("OPML103", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML103", OfficeDiagnosticSeverity.Warning,
                 $"The source OPML profile '{sourceVersion}' was changed to '{document.DeclaredVersion}' by the requested conversion profile."));
         }
         OfficeDocumentModelMetadataEntry? titleMetadata = model.Metadata.FirstOrDefault(entry =>
@@ -155,11 +155,11 @@ public sealed partial class OpmlDocument {
         ReportPrimaryMetadataConflict("title", model.Source.Title, titleMetadata);
         ReportPrimaryMetadataConflict("ownerName", model.Source.Author, ownerMetadata);
         if (!string.IsNullOrEmpty(model.Source.Subject)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML109", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML109", OfficeDiagnosticSeverity.Warning,
                 "Shared Source.Subject metadata cannot be represented in OPML and was omitted."));
         }
         if (!string.IsNullOrEmpty(model.Source.Keywords)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML109", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML109", OfficeDiagnosticSeverity.Warning,
                 "Shared Source.Keywords metadata cannot be represented in OPML and was omitted."));
         }
         ApplyPrimaryMetadataAttributes("title", titleMetadata);
@@ -171,7 +171,7 @@ public sealed partial class OpmlDocument {
             OfficeDocumentModelMetadataEntry? metadata) {
             if (metadata == null || string.Equals(sourceValue, metadata.Value, StringComparison.Ordinal) ||
                 sourceValue == null && !IsProjectedPrimaryMetadata(metadata)) return;
-            diagnostics.Add(new OpmlDiagnostic("OPML110", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML110", OfficeDiagnosticSeverity.Warning,
                 $"Shared Source and opml.head/{elementName} metadata contain conflicting values; the Source value took precedence.",
                 "/opml/head/" + elementName));
         }
@@ -194,7 +194,7 @@ public sealed partial class OpmlDocument {
                     try {
                         element.SetAttributeValue(XName.Get(attribute.Key), attribute.Value);
                     } catch (Exception exception) when (exception is ArgumentException || exception is System.Xml.XmlException) {
-                        diagnostics.Add(new OpmlDiagnostic("OPML102", OpmlDiagnosticSeverity.Warning,
+                        diagnostics.Add(new OpmlDiagnostic("OPML102", OfficeDiagnosticSeverity.Warning,
                             $"Head metadata attribute '{attribute.Key}' could not be represented in OPML."));
                     }
                 }
@@ -219,7 +219,7 @@ public sealed partial class OpmlDocument {
                 }
                 document.Head.InsertElement(element);
             } catch (Exception exception) when (exception is ArgumentException || exception is System.Xml.XmlException) {
-                diagnostics.Add(new OpmlDiagnostic("OPML102", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML102", OfficeDiagnosticSeverity.Warning,
                     $"Head metadata '{metadata.Name}' could not be represented in OPML."));
             }
         }
@@ -227,7 +227,7 @@ public sealed partial class OpmlDocument {
             entry.Category == "opml" && entry.Name == "version");
         foreach (OfficeDocumentModelMetadataEntry metadata in model.Metadata) {
             if (ReferenceEquals(metadata, versionMetadata) || metadata.Category == "opml.head") continue;
-            diagnostics.Add(new OpmlDiagnostic("OPML109", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML109", OfficeDiagnosticSeverity.Warning,
                 $"Shared metadata '{metadata.Category}/{metadata.Name}' cannot be represented in OPML and was omitted."));
         }
 
@@ -248,14 +248,14 @@ public sealed partial class OpmlDocument {
 
         void Add(OfficeDocumentModelNode node, OpmlOutline? parent) {
             if (!string.Equals(node.Kind, "outline", StringComparison.OrdinalIgnoreCase)) {
-                diagnostics.Add(new OpmlDiagnostic("OPML104", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML104", OfficeDiagnosticSeverity.Warning,
                     $"Shared node kind '{node.Kind}' was normalized to an OPML outline.", node.Location.HeadingPath));
             }
             string outlineText = ResolveOutlineText(node);
             OpmlOutline outline = AddOutline(outlineText, parent);
             foreach (KeyValuePair<string, string> attribute in node.Attributes) {
                 try { outline.SetAttribute(XName.Get(attribute.Key), attribute.Value); } catch (Exception exception) when (exception is ArgumentException || exception is System.Xml.XmlException) {
-                    diagnostics.Add(new OpmlDiagnostic("OPML100", OpmlDiagnosticSeverity.Warning,
+                    diagnostics.Add(new OpmlDiagnostic("OPML100", OfficeDiagnosticSeverity.Warning,
                         $"Attribute name '{attribute.Key}' could not be represented in OPML.", node.Location.HeadingPath));
                 }
             }
@@ -280,7 +280,7 @@ public sealed partial class OpmlDocument {
                 (sourceMatchesPrimary && !sourceMatchesAttribute ||
                  !sourceMatchesPrimary && !sourceMatchesAttribute && string.IsNullOrEmpty(node.Location.HeadingPath)) &&
                 !string.Equals(projectedBlock!.Text, attributeText, StringComparison.Ordinal);
-            diagnostics.Add(new OpmlDiagnostic("OPML110", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML110", OfficeDiagnosticSeverity.Warning,
                 attributeWins
                     ? "The outline text attribute differed from synchronized Structure and Blocks projections; the attribute took precedence."
                     : primaryProjectionWasEdited
@@ -347,7 +347,7 @@ public sealed partial class OpmlDocument {
                 !string.IsNullOrWhiteSpace(link.RemoteFile) || !string.IsNullOrWhiteSpace(link.RemoteDestinationName) ||
                 link.RemoteDestinationPageNumber.HasValue || link.Region != null;
             if (!represented || hasUnsupportedTarget) {
-                diagnostics.Add(new OpmlDiagnostic("OPML106", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML106", OfficeDiagnosticSeverity.Warning,
                     represented
                         ? $"Shared link '{link.Id}' was emitted, but one or more additional target or geometry fields could not be represented in OPML."
                         : $"Shared link '{link.Id}' had no OPML-representable URI.",
@@ -357,36 +357,36 @@ public sealed partial class OpmlDocument {
         }
 
         foreach (OfficeDocumentModelTable table in model.Tables) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 $"Shared table '{table.Title ?? table.Kind ?? "unnamed"}' cannot be represented in OPML and was omitted.",
                 table.Location?.HeadingPath));
         }
         foreach (OfficeDocumentModelAsset asset in model.Assets) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 $"Shared asset '{asset.Id}' cannot be represented in OPML and was omitted.",
                 asset.Location?.HeadingPath));
         }
         foreach (OfficeDocumentModelPage page in model.Pages) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 $"Shared page '{page.Name ?? (page.Number.HasValue ? page.Number.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "unnamed")}' cannot be represented in OPML and was omitted.",
                 page.Location?.HeadingPath));
         }
         foreach (OfficeDocumentModelFormField form in model.Forms) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 $"Shared form field '{form.Id}' cannot be represented in OPML and was omitted.",
                 form.Location?.HeadingPath));
         }
         foreach (OfficeDocumentModelVisual visual in model.Visuals) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 $"Shared visual '{visual.SourceName ?? visual.Kind}' cannot be represented in OPML and was omitted.",
                 visual.Location?.HeadingPath));
         }
         if (!string.IsNullOrEmpty(model.Markdown)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 "Shared Markdown content cannot be represented in OPML and was omitted."));
         }
         if (!string.IsNullOrEmpty(model.Html)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML108", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML108", OfficeDiagnosticSeverity.Warning,
                 "Shared HTML content cannot be represented in OPML and was omitted."));
         }
 
@@ -394,7 +394,7 @@ public sealed partial class OpmlDocument {
             foreach (OfficeDocumentModelNode node in model.Structure) Add(node, null);
             foreach (OfficeDocumentModelBlock block in model.Blocks.Where(IsSupplementaryBlock)) {
                 AddOutline(block.Text);
-                diagnostics.Add(new OpmlDiagnostic("OPML107", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML107", OfficeDiagnosticSeverity.Warning,
                     $"Supplementary shared block '{block.Id}' was appended as a top-level outline because it was not represented by recursive Structure.",
                     block.Location?.HeadingPath));
             }
@@ -402,7 +402,7 @@ public sealed partial class OpmlDocument {
                          !IsOrphanedProjectedLink(link, structureNodesById, model.Format == OfficeDocumentFormat.Opml) &&
                          !IsDerivedLink(link, structureNodesById, model.Format == OfficeDocumentFormat.Opml))) {
                 if (AddFlatLink(link)) {
-                    diagnostics.Add(new OpmlDiagnostic("OPML107", OpmlDiagnosticSeverity.Warning,
+                    diagnostics.Add(new OpmlDiagnostic("OPML107", OfficeDiagnosticSeverity.Warning,
                         $"Supplementary shared link '{link.Id}' was appended as a top-level outline because it was not represented by recursive Structure.",
                         link.Location?.HeadingPath));
                 }
@@ -422,13 +422,13 @@ public sealed partial class OpmlDocument {
 
             void ReportFlatProjection() {
                 if (reportedFlatProjection) return;
-                diagnostics.Add(new OpmlDiagnostic("OPML101", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML101", OfficeDiagnosticSeverity.Warning,
                     "The shared model had no recursive Structure; flat Blocks and Links were emitted as top-level outlines."));
                 reportedFlatProjection = true;
             }
         }
         foreach (OpmlDiagnostic diagnostic in document.Validate().Diagnostics.Where(candidate =>
-                     candidate.Severity == OpmlDiagnosticSeverity.Error)) {
+                     candidate.Severity == OfficeDiagnosticSeverity.Error)) {
             diagnostics.Add(diagnostic);
         }
         return (document, new OpmlConversionReport(diagnostics.ToArray()));
@@ -539,7 +539,7 @@ public sealed partial class OpmlDocument {
         foreach (XElement element in HeadElement.Elements()) {
             cancellationToken.ThrowIfCancellationRequested();
             if (element.HasElements) {
-                diagnostics.Add(new OpmlDiagnostic("OPML201", OpmlDiagnosticSeverity.Warning,
+                diagnostics.Add(new OpmlDiagnostic("OPML201", OfficeDiagnosticSeverity.Warning,
                     $"Head extension element '{element.Name}' contains nested XML that is not represented by shared metadata.", "/opml/head"));
             }
             var attributes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -557,38 +557,38 @@ public sealed partial class OpmlDocument {
             });
         }
         if (AnyWithCancellation(Root.Attributes(), attribute => !attribute.IsNamespaceDeclaration && attribute.Name != "version")) {
-            diagnostics.Add(new OpmlDiagnostic("OPML202", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML202", OfficeDiagnosticSeverity.Warning,
                 "OPML root extension attributes remain native but are not represented by the shared document model.", "/opml"));
         }
         if (AnyWithCancellation(HeadElement.Attributes(), attribute => !attribute.IsNamespaceDeclaration)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML208", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML208", OfficeDiagnosticSeverity.Warning,
                 "OPML head extension attributes remain native but are not represented by shared metadata.", "/opml/head"));
         }
         if (AnyWithCancellation(BodyElement.Attributes(), attribute => !attribute.IsNamespaceDeclaration)) {
-            diagnostics.Add(new OpmlDiagnostic("OPML209", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML209", OfficeDiagnosticSeverity.Warning,
                 "OPML body extension attributes remain native but are not represented by the shared outline model.", "/opml/body"));
         }
         if (AnyWithCancellation(BodyElement.Elements(), element => element.Name != "outline")) {
-            diagnostics.Add(new OpmlDiagnostic("OPML203", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML203", OfficeDiagnosticSeverity.Warning,
                 "OPML body extension elements remain native but are not represented by the shared outline model.", "/opml/body"));
         }
         if (AnyWithCancellation(Root.Elements(), element => element.Name != "head" && element.Name != "body")) {
-            diagnostics.Add(new OpmlDiagnostic("OPML205", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML205", OfficeDiagnosticSeverity.Warning,
                 "OPML root extension elements remain native but are not represented by the shared document model.", "/opml"));
         }
         bool hasUnrepresentedText = HasSignificantText(Root.Nodes().OfType<XText>()) ||
             HasSignificantText(HeadElement.Nodes().OfType<XText>()) ||
             HasSignificantText(BodyElement.Nodes().OfType<XText>()) || HasSignificantOutlineText();
         if (hasUnrepresentedText) {
-            diagnostics.Add(new OpmlDiagnostic("OPML206", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML206", OfficeDiagnosticSeverity.Warning,
                 "Significant element text remains native but is not represented by the shared outline model."));
         }
         if (HasOutlineExtensionElements()) {
-            diagnostics.Add(new OpmlDiagnostic("OPML207", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML207", OfficeDiagnosticSeverity.Warning,
                 "Outline extension elements remain native but are not represented by the shared outline model.", "/opml/body"));
         }
         if (HasUnrepresentedMarkup()) {
-            diagnostics.Add(new OpmlDiagnostic("OPML204", OpmlDiagnosticSeverity.Warning,
+            diagnostics.Add(new OpmlDiagnostic("OPML204", OfficeDiagnosticSeverity.Warning,
                 "Comments and processing instructions remain native but are not represented by the shared document model."));
         }
         return values;

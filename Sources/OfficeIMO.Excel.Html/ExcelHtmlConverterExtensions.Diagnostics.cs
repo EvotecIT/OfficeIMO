@@ -31,17 +31,17 @@ public static partial class ExcelHtmlConverterExtensions {
         internal void AppendTo(IList<HtmlDiagnostic> diagnostics) {
             foreach (var entry in _entries) {
                 diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Excel.Html", entry.Code,
-                    FormatDiagnosticMessage(entry.Message, entry.Count), HtmlDiagnosticSeverity.Warning,
+                    FormatDiagnosticMessage(entry.Message, entry.Count), OfficeDiagnosticSeverity.Warning,
                     entry.Source, lossKind: entry.LossKind));
             }
         }
     }
 
     private static HtmlDiagnostic ToHtmlDiagnostic(OfficeDiagnostic diagnostic, int occurrenceCount) {
-        HtmlDiagnosticSeverity severity = diagnostic.Severity switch {
-            OfficeDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
-            OfficeDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
-            _ => HtmlDiagnosticSeverity.Info
+        OfficeDiagnosticSeverity severity = diagnostic.Severity switch {
+            OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+            _ => OfficeDiagnosticSeverity.Information
         };
         return new HtmlDiagnostic(
             "OfficeIMO.Excel.Html",

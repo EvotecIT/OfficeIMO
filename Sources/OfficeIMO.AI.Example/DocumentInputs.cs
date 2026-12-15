@@ -23,7 +23,7 @@ internal static class DocumentInputs {
             MaxInputBytes = limits.MaxInputBytes, MaxChars = Math.Min(limits.MaxDocumentCharacters, 8000),
             MaxTableRows = Math.Min(limits.MaxTableCells, 10_000)
         }, cancellationToken);
-        if (result.Diagnostics.Any(item => item.Severity == OfficeDocumentDiagnosticSeverity.Error))
+        if (result.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("The reader reported a blocking source diagnostic.");
         var images = new List<OfficeAiImage>();
         bool pdf = result.Kind == ReaderInputKind.Pdf;
@@ -51,9 +51,9 @@ internal static class DocumentInputs {
             result.Diagnostics = result.Diagnostics.Concat(renderReport.Diagnostics.Select(diagnostic => new OfficeDocumentDiagnostic {
                 Code = diagnostic.Code, Message = diagnostic.Message, Source = diagnostic.Format,
                 Severity = diagnostic.Severity switch {
-                    OfficeIMO.OfficeDiagnosticSeverity.Error => OfficeDocumentDiagnosticSeverity.Error,
-                    OfficeIMO.OfficeDiagnosticSeverity.Warning => OfficeDocumentDiagnosticSeverity.Warning,
-                    _ => OfficeDocumentDiagnosticSeverity.Information
+                    OfficeIMO.OfficeDiagnosticSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    OfficeIMO.OfficeDiagnosticSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 },
                 Attributes = new Dictionary<string, string> { ["location"] = diagnostic.Location ?? string.Empty }
             })).ToArray();

@@ -176,7 +176,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!TryReportComplexTextShapingSource(run.OwnerElement, run.Source)) return;
         _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.ComplexTextShapingUnsupported,
             "A shaping context could not retain complete provider glyphs with their authored paint and direction; separate source runs were used.",
-            HtmlDiagnosticSeverity.Warning, run.Source, detail, OfficeConversionLossKind.Approximation);
+            OfficeDiagnosticSeverity.Warning, run.Source, detail, OfficeConversionLossKind.Approximation);
     }
 
     // Paragraph bidi owns the direction of neutral slices too. Retain its accepted

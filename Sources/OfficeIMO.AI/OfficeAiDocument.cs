@@ -86,7 +86,7 @@ public sealed class OfficeAiDocument {
         limits ??= new(); limits.Validate();
         if (sourceBytes.Length is 0 || sourceBytes.Length > limits.MaxInputBytes)
             throw new ArgumentOutOfRangeException(nameof(sourceBytes), "Source exceeds the snapshot byte limit or is empty.");
-        if (document.Diagnostics.Any(item => item.Severity == OfficeDocumentDiagnosticSeverity.Error))
+        if (document.Diagnostics.Any(item => item.Severity == OfficeDiagnosticSeverity.Error))
             throw new InvalidDataException("The source reader reported an error; resolve it before model processing.");
         var evidence = new List<OfficeAiEvidence>();
         var pages = new SortedSet<int>();
@@ -201,7 +201,7 @@ public sealed class OfficeAiDocument {
         while (pending.Count > 0) {
             OfficeDocumentReadResult current = pending.Pop();
             if (!visited.Add(current)) continue;
-            if (current.Diagnostics.Any(diagnostic => diagnostic.Severity != OfficeDocumentDiagnosticSeverity.Information
+            if (current.Diagnostics.Any(diagnostic => diagnostic.Severity != OfficeDiagnosticSeverity.Information
                     || diagnostic.Category is not (OfficeDocumentDiagnosticCategory.Detection or OfficeDocumentDiagnosticCategory.Adapter))
                 || current.Chunks.Any(chunk => chunk.Warnings?.Count > 0)
                 || current.OcrCandidates.Count > 0 || current.Pages.Any(page => page.OcrCandidates.Count > 0)

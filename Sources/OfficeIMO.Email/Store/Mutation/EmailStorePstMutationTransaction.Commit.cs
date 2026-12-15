@@ -61,7 +61,7 @@ public sealed partial class EmailStorePstMutationTransaction {
                         _diagnostics.Add(new EmailStoreDiagnostic(
                             "EMAIL_STORE_PST_MUTATE_ORPHAN_RECOVERED",
                             "An item absent from its source contents table was recovered from the source index and retained.",
-                            EmailStoreDiagnosticSeverity.Information, item.Id));
+                            OfficeDiagnosticSeverity.Information, item.Id));
                     }
                 }
                 writeReport = writer.Complete(cancellationToken);
@@ -315,7 +315,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_MUTATE_FOLDER_PARENT_RECOVERED",
                 "A source-identified system folder had an invalid parent and was attached to its canonical destination parent.",
-                EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                OfficeDiagnosticSeverity.Warning, folder.Id));
         }
     }
 
@@ -350,7 +350,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         _diagnostics.Add(new EmailStoreDiagnostic(
             "EMAIL_STORE_PST_MUTATE_FOLDER_PARENT_RECOVERED",
             "A non-root folder with a missing, self-referencing, or cyclic parent was attached to the destination root.",
-            EmailStoreDiagnosticSeverity.Warning, folder.Id));
+            OfficeDiagnosticSeverity.Warning, folder.Id));
     }
 
     private void MapOrdinaryFolder(EmailStorePstWriter writer, FolderState folder,
@@ -367,7 +367,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_MUTATE_SPECIAL_FOLDER_UNSUPPORTED",
                 "A source-identified special-folder role cannot be authored by the managed PST writer.",
-                EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                OfficeDiagnosticSeverity.Warning, folder.Id));
         }
         folderMap[folder.Id] = role == EmailStoreSpecialFolderKind.Unknown
             ? writer.AddFolder(folder.Name, parent, folder.ContainerClass)
@@ -377,7 +377,7 @@ public sealed partial class EmailStorePstMutationTransaction {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_MUTATE_SEARCH_FOLDER_STATIC",
                 "A source search folder is retained as a static folder because its dynamic search definition cannot be regenerated.",
-                EmailStoreDiagnosticSeverity.Warning, folder.Id));
+                OfficeDiagnosticSeverity.Warning, folder.Id));
         }
     }
 
@@ -512,13 +512,13 @@ public sealed partial class EmailStorePstMutationTransaction {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_MUTATE_VERIFY_FOLDER_FAILED",
                 "One or more staged folders did not match the intended hierarchy and metadata.",
-                EmailStoreDiagnosticSeverity.Error, stagingPath));
+                OfficeDiagnosticSeverity.Error, stagingPath));
         }
         if (mismatchedItems > 0 || failedItems > 0) {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_PST_MUTATE_VERIFY_ITEM_FAILED",
                 "One or more staged items could not be reopened with the intended semantic projection.",
-                EmailStoreDiagnosticSeverity.Error, stagingPath));
+                OfficeDiagnosticSeverity.Error, stagingPath));
         }
         return new EmailStorePstMutationVerificationReport(
             _folders.Values.Count(folder => !folder.Deleted),
@@ -537,7 +537,7 @@ public sealed partial class EmailStorePstMutationTransaction {
         CaptureSourceDiagnostics();
         if (_options.LossPolicy != OfficeLossPolicy.Fail) return;
         EmailStoreDiagnostic[] fidelity = _diagnostics.Where(diagnostic =>
-            diagnostic.Severity != EmailStoreDiagnosticSeverity.Information).ToArray();
+            diagnostic.Severity != OfficeDiagnosticSeverity.Information).ToArray();
         if (fidelity.Length > 0) {
             throw new InvalidOperationException(
                 string.Concat("The staged PST emitted a fidelity diagnostic and LossPolicy is Fail; ",

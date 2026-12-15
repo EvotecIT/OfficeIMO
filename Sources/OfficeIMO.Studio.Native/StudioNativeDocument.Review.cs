@@ -45,9 +45,9 @@ internal sealed partial class StudioNativeDocument {
                 (crypto?.SigningTime)?.ToString("o", CultureInfo.InvariantCulture) ?? result.Signature.SigningTimeRaw,
                 result.Signature.Reason, result.Signature.Location, status, result.ByteRangeCoversEndOfFile,
                 crypto is null ? null : Status(crypto.CertificateChainStatus), crypto is null ? null : Status(crypto.TimestampStatus),
-                result.Findings.Where(static finding => finding.Severity != PdfDiagnosticSeverity.Info).Select(static finding => finding.Message).ToArray());
+                result.Findings.Where(static finding => finding.Severity != OfficeDiagnosticSeverity.Information).Select(static finding => finding.Message).ToArray());
         }).ToArray();
-        string[] findings = report.Findings.Where(static finding => finding.Severity != PdfDiagnosticSeverity.Info)
+        string[] findings = report.Findings.Where(static finding => finding.Severity != OfficeDiagnosticSeverity.Information)
             .Select(static finding => finding.Message).ToArray();
         return new StudioNativeSignatureReport(report.HasSignatures, signatures, findings);
 

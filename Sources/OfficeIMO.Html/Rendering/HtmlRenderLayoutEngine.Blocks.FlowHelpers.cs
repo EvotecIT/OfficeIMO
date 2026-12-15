@@ -56,7 +56,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ComponentName,
                 HtmlRenderDiagnosticCodes.RunningStringLimitExceeded,
                 "A CSS running-string value exceeded the configured character limit and was omitted.",
-                HtmlDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 source,
                 "limit=" + _options.MaxRunningStringCharacters);
         }

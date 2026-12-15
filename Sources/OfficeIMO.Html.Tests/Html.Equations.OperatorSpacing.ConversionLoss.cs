@@ -37,7 +37,7 @@ public sealed class HtmlWordMathOperatorSpacingLossTests {
 
         if (expectsOperatorLoss) {
             HtmlDiagnostic loss = Assert.Single(losses);
-            Assert.Equal(HtmlDiagnosticSeverity.Warning, loss.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, loss.Severity);
             Assert.Equal(OfficeConversionLossKind.Approximation, loss.LossKind);
             Assert.True(result.Succeeded);
             Assert.True(result.HasLoss);

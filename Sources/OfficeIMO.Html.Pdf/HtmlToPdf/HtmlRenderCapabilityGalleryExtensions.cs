@@ -61,8 +61,8 @@ public static class HtmlRenderCapabilityGalleryExtensions {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlDiagnostic[] pdfDiagnostics = conversion.Warnings.Select(warning => new HtmlDiagnostic(
             warning.Converter, warning.Code, warning.Message,
-            warning.Severity == PdfCore.PdfConversionWarningSeverity.Error ? HtmlDiagnosticSeverity.Error :
-                warning.Severity == PdfCore.PdfConversionWarningSeverity.Warning ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
+            warning.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
+                warning.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
             warning.Source, lossKind: warning.LossKind)).ToArray();
         artifacts.Add(HtmlCapabilityGalleryArtifact.FromFile("pdf", "paged-pdf", pdfPath, "application/pdf")
             .WithEvidence(new HtmlCapabilityGalleryArtifactEvidence(
@@ -92,8 +92,8 @@ public static class HtmlRenderCapabilityGalleryExtensions {
                 WriteBytes(imagePath, image.Bytes);
                 HtmlDiagnostic[] imageDiagnostics = image.Diagnostics.Select(diagnostic => new HtmlDiagnostic(
                     "OfficeIMO.Html.Image", diagnostic.Code, diagnostic.Message,
-                    diagnostic.Severity == OfficeDiagnosticSeverity.Error ? HtmlDiagnosticSeverity.Error :
-                        diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error ? OfficeDiagnosticSeverity.Error :
+                        diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
                     diagnostic.Location, lossKind: diagnostic.LossKind)).ToArray();
                 artifacts.Add(HtmlCapabilityGalleryArtifact.FromFile(
                     (options.PreviewAllPages ? "page-" + (pageIndex + 1) + "-" : "preview-") + extension,

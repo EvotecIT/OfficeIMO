@@ -36,7 +36,7 @@ public static class Rfc3161TimestampVerifier {
             bool imprintValid = Arrays.FixedTimeEquals(calculatedImprint, info.GetMessageImprintDigest());
             if (!imprintValid) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "TimestampImprintMismatch",
                     "The timestamp message imprint does not match the supplied data."));
             }
@@ -51,7 +51,7 @@ public static class Rfc3161TimestampVerifier {
                 effectiveCertificateValidation.ExtraCertificates);
             if (tsaCertificate == null) {
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "TimestampCertificateMissing",
                     "No TSA signing certificate matching the timestamp signer identifier was supplied or embedded."));
                 return CreateResult(
@@ -69,7 +69,7 @@ public static class Rfc3161TimestampVerifier {
             } catch (Exception exception) when (IsValidationException(exception)) {
                 signatureValid = false;
                 findings.Add(new SecurityFinding(
-                    SecurityFindingSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "TimestampSignatureInvalid",
                     "The timestamp-token signature or TSA certificate profile is invalid: " + exception.Message));
             }
@@ -98,7 +98,7 @@ public static class Rfc3161TimestampVerifier {
             }
         } catch (Exception exception) when (IsValidationException(exception)) {
             findings.Add(new SecurityFinding(
-                SecurityFindingSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 global::OfficeIMO.OfficeDiagnosticCodes.TimestampMalformed,
                 "The RFC 3161 timestamp token could not be decoded: " + exception.Message));
             return new Rfc3161TimestampVerificationResult(

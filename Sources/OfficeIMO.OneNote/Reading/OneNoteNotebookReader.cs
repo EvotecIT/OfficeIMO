@@ -71,7 +71,7 @@ public static class OneNoteNotebookReader {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_PATH",
                     Message = "A TOC entry contains an unsafe child path: " + entry.Name,
-                    Severity = OneNoteDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     SourcePath = sourceName,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
                 });
@@ -104,7 +104,7 @@ public static class OneNoteNotebookReader {
             notebook.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_TOC_STREAM_METADATA_ONLY",
                 Message = "A standalone .onetoc2 stream exposes hierarchy metadata only; use a path or .onepkg to load section content.",
-                Severity = OneNoteDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 SourcePath = sourceName,
                 LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
             });
@@ -143,7 +143,7 @@ public static class OneNoteNotebookReader {
         notebook.Diagnostics.Add(new OneNoteDiagnostic {
             Code = "ONENOTE_TOC_ENTRY_OMITTED",
             Message = "The table of contents contains entries with an unavailable object or filename.",
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             SourcePath = sourcePath,
             LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
         });
@@ -161,7 +161,7 @@ public static class OneNoteNotebookReader {
             notebook.Diagnostics.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_TOC_CYCLE",
                 Message = "A section-group table of contents was already visited: " + fullPath,
-                Severity = OneNoteDiagnosticSeverity.Warning,
+                Severity = OfficeDiagnosticSeverity.Warning,
                 SourcePath = fullPath
             });
             return;
@@ -188,7 +188,7 @@ public static class OneNoteNotebookReader {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_PATH",
                     Message = "A TOC entry contains an unsafe child path: " + entry.Name,
-                    Severity = OneNoteDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     SourcePath = fullPath,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
                 });
@@ -228,7 +228,7 @@ public static class OneNoteNotebookReader {
                     Code = ambiguousToc ? "ONENOTE_TOC_GROUP_AMBIGUOUS" : "ONENOTE_TOC_GROUP_MISSING",
                     Message = (ambiguousToc ? "A section group has multiple possible .onetoc2 files: " :
                         "A section group has no .onetoc2 file: ") + childPath,
-                    Severity = OneNoteDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     SourcePath = childPath,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
                 });
@@ -248,7 +248,7 @@ public static class OneNoteNotebookReader {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = (exception as OfficeInvalidFileException)?.Code ?? (exception as OfficeLimitExceededException)?.Code ?? "ONENOTE_SECTION_READ",
                     Message = "A notebook section could not be read: " + exception.Message,
-                    Severity = OneNoteDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     SourcePath = path,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
                 });
@@ -258,7 +258,7 @@ public static class OneNoteNotebookReader {
                 notebook.Diagnostics.Add(new OneNoteDiagnostic {
                     Code = "ONENOTE_TOC_SECTION_MISSING",
                     Message = "A section referenced by the notebook TOC does not exist: " + path,
-                    Severity = OneNoteDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     SourcePath = path,
                     LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
                 });

@@ -577,7 +577,7 @@ public partial class HtmlOfficeAdapters {
         Assert.NotEmpty(output.ToArray());
         HtmlDiagnostic diagnostic = Assert.Single(result.Report.NativeDiagnostics);
         Assert.Equal(HtmlConversionDiagnosticCodes.SemanticContentMissing, diagnostic.Code);
-        Assert.Equal(HtmlDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Equal(OfficeConversionLossKind.Failure, diagnostic.LossKind);
         Assert.Contains("No semantic Excel sheet sections", diagnostic.Message, StringComparison.Ordinal);
     }

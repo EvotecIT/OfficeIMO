@@ -354,7 +354,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             if (request.Recipe.DetectionMode != PdfRedactionDetectionMode.OcrOnly) {
                 PdfRedactionPlan nativePlan = document.Redactions.Search(search, cancellationToken: cancellationToken);
                 if (!nativePlan.IsReviewable) throw new RedactionWorkflowException($"Native search for rule '{rule.Name}' is blocked: " +
-                    string.Join(", ", nativePlan.Findings.Where(static finding => finding.Severity == PdfDiagnosticSeverity.Error).Select(static finding => finding.Code)));
+                    string.Join(", ", nativePlan.Findings.Where(static finding => finding.Severity == OfficeDiagnosticSeverity.Error).Select(static finding => finding.Code)));
                 foreach (PdfRedactionArea area in nativePlan.Areas) {
                     AddCandidate(new[] { area.WithPolicies(rule.ContentScope, rule.AppearanceMode) }, new CandidateOrigin("native", rule.Name, rule.ContentScope, rule.AppearanceMode, area.Entities.Count == 0 ? null : area.Entities.Min(static item => item.Confidence), null, null, null));
                 }

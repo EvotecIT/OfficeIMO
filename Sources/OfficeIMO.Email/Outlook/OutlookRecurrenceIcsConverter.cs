@@ -339,7 +339,7 @@ public static class OutlookRecurrenceIcsConverter {
     }
 
     private static void Error(OutlookRecurrenceIcsConversionReport report, string code, string message) =>
-        report.Add(code, message, OutlookRecurrenceIcsIssueSeverity.Error);
+        report.Add(code, message, OfficeDiagnosticSeverity.Error);
     private static void Warning(OutlookRecurrenceIcsConversionReport report, string code, string message) =>
-        report.Add(code, message, OutlookRecurrenceIcsIssueSeverity.Warning);
+        report.Add(code, message, OfficeDiagnosticSeverity.Warning);
 }

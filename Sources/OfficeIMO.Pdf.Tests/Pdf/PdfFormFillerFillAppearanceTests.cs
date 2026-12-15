@@ -394,7 +394,7 @@ public partial class PdfFormFillerTests {
         Assert.Equal("OfficeIMO.Tests", warning.Converter);
         Assert.Equal("missing-embedded-font-glyph", warning.Code);
         Assert.Equal("form field 'Name' appearance", warning.Source);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
         Assert.Equal("U+10FFFF", warning.Details["codePoint"]);
     }
 
@@ -603,7 +603,7 @@ public partial class PdfFormFillerTests {
         Assert.Equal("OfficeIMO.Tests", warning.Converter);
         Assert.Equal("missing-embedded-font-fallback-glyph", warning.Code);
         Assert.Equal("form field 'Name' appearance", warning.Source);
-        Assert.Equal(PdfConversionWarningSeverity.Error, warning.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, warning.Severity);
         Assert.Equal("U+10FFFF", warning.Details["codePoint"]);
     }
 

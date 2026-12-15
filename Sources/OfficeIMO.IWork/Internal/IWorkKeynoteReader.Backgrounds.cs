@@ -35,7 +35,7 @@ internal static partial class IWorkKeynoteReader {
         }
         if (supported) return fill;
         complete = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_BACKGROUND_UNSUPPORTED",
             "A selected Keynote slide background has an unresolved style, unsupported fill or unqualified template background; editable reconstruction is incomplete.",
             slide.EntryPath, slide.Identifier));

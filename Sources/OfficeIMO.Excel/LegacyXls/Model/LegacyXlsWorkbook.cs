@@ -663,7 +663,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
 
                 if (workbook.MutableDiagnostics.Count == 0) {
                     workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                        XlsDiagnosticSeverity.Error,
+                        OfficeDiagnosticSeverity.Error,
                         "xls-compound-invalid",
                         "The input is not a supported OLE compound XLS file."));
                 }
@@ -676,7 +676,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             if (workbookStream == null) {
                 var workbook = new LegacyXlsWorkbook();
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-workbook-stream-missing",
                     "The OLE compound file does not contain a Workbook or Book stream."));
                 return workbook;
@@ -685,7 +685,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
             if (workbookStream.Length > options.MaxInputBytes) {
                 var workbook = new LegacyXlsWorkbook();
                 workbook.MutableDiagnostics.Add(new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-workbook-stream-too-large",
                     $"The BIFF workbook stream is {workbookStream.Length} bytes, which exceeds the configured limit of {options.MaxInputBytes} bytes."));
                 return workbook;
@@ -709,20 +709,20 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         private static XlsImportDiagnostic CreateCompoundDiagnostic(string message) {
             if (message.IndexOf("signature", StringComparison.OrdinalIgnoreCase) >= 0) {
                 return new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-compound-signature",
                     message);
             }
 
             if (message.IndexOf("sector sizes", StringComparison.OrdinalIgnoreCase) >= 0) {
                 return new XlsImportDiagnostic(
-                    XlsDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "xls-compound-sector-size",
                     message);
             }
 
             return new XlsImportDiagnostic(
-                XlsDiagnosticSeverity.Error,
+                OfficeDiagnosticSeverity.Error,
                 "xls-compound-corrupt",
                 message);
         }

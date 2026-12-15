@@ -109,7 +109,7 @@ HtmlRenderRequest imageRequest = HtmlRenderRequest.Create(
 HtmlRenderResult retained = HtmlRenderEngine.Execute(conversion, imageRequest);
 retained = retained.WithAdditionalDiagnostics(new[] {
     new HtmlDiagnostic("PackageSmoke", "RetainedBoundary", "Packed retained-result evidence",
-        HtmlDiagnosticSeverity.Info, "package-smoke.html")
+        OfficeDiagnosticSeverity.Information, "package-smoke.html")
 });
 HtmlRenderSurface retainedSurface = retained.GetSurface(0);
 if (retained.Surfaces.Count != 1 || retained.OutputSurfaces.Count != 1 ||

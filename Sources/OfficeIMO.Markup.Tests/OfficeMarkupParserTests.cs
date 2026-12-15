@@ -213,7 +213,7 @@ graph LR
         var result = OfficeMarkupParser.Parse(markup, new OfficeMarkupParserOptions { Profile = OfficeMarkupProfile.Document });
 
         var diagnostic = Assert.Single(result.Diagnostics, d => d.Message.StartsWith("Front matter:", StringComparison.Ordinal));
-        Assert.Equal(OfficeMarkupDiagnosticSeverity.Error, diagnostic.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, diagnostic.Severity);
         Assert.Contains("not valid YAML", diagnostic.Message, StringComparison.Ordinal);
         Assert.Matches(@"\(line [34], column \d+\)$", diagnostic.Message);
         Assert.Equal(OfficeMarkupProfile.Document, result.Document.Profile);
@@ -454,7 +454,7 @@ page-break
 
         Assert.True(result.HasErrors);
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Severity == OfficeMarkupDiagnosticSeverity.Error
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error
             && diagnostic.Message.Contains("PageBreak", StringComparison.Ordinal));
     }
 
@@ -469,7 +469,7 @@ Workbook should not accept slide textboxes.
 
         Assert.True(result.HasErrors);
         var diagnostic = Assert.Single(result.Diagnostics, diagnostic =>
-            diagnostic.Severity == OfficeMarkupDiagnosticSeverity.Error
+            diagnostic.Severity == OfficeDiagnosticSeverity.Error
             && diagnostic.Message.Contains("TextBox", StringComparison.Ordinal));
         Assert.NotNull(diagnostic.Node);
         Assert.Contains("::textbox", diagnostic.Node!.SourceText, StringComparison.Ordinal);

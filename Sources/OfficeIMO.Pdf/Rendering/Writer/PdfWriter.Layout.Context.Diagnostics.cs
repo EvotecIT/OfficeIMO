@@ -54,7 +54,7 @@ internal static partial class PdfWriter {
                     ReportAuthoredLayoutDiagnostic("table-cell-object-overflow", "PdfTableCell[" + row + "," + cell.Column + "]",
                         "Cell objects extend below the authored cell bounds and were preserved.",
                         PdfLayoutDiagnosticKind.Overflow, x, top, cellWidth, cellHeight,
-                        PdfConversionWarningSeverity.Information);
+                        OfficeDiagnosticSeverity.Information);
                 }
             }
         }
@@ -92,7 +92,7 @@ internal static partial class PdfWriter {
         /// <summary>Keeps occurrence identity in the existing report's deduplication key and uses top-origin bounds.</summary>
         private void ReportAuthoredLayoutDiagnostic(string code, string source, string message,
             PdfLayoutDiagnosticKind kind, double x, double top, double itemWidth, double itemHeight,
-            PdfConversionWarningSeverity severity = PdfConversionWarningSeverity.Warning) {
+            OfficeDiagnosticSeverity severity = OfficeDiagnosticSeverity.Warning) {
             if (!currentOpts.HasDiagnosticsReport) return;
             if (_diagnosticCellAddress is { } address && currentOpts.TableCellDiagnosticSummary is { } summary
                 && PdfTableCellDiagnosticSummary.Summarizes(code)) {

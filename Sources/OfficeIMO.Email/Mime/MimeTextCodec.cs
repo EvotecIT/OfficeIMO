@@ -45,7 +45,7 @@ internal static class MimeTextCodec {
             result.Append(adjacentWords, position, adjacentWords.Length - position);
             return result.ToString();
         } catch (Exception ex) when (ex is FormatException || ex is ArgumentException) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ENCODED_WORD_INVALID", ex.Message, EmailDiagnosticSeverity.Warning, location));
+            diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_ENCODED_WORD_INVALID", ex.Message, OfficeDiagnosticSeverity.Warning, location));
             return value;
         }
     }
@@ -63,7 +63,7 @@ internal static class MimeTextCodec {
             } catch (DecoderFallbackException) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_GUESSED",
                     "The charsetless text was not valid UTF-8; Windows-1252 recovery was used.",
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return DecodeWindows1252(bytes);
             }
         }
@@ -94,7 +94,7 @@ internal static class MimeTextCodec {
         } catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
                 string.Concat("Charset '", normalized, "' is unavailable; UTF-8 fallback was used."),
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             return new UTF8Encoding(false, false).GetString(bytes);
         }
     }
@@ -113,7 +113,7 @@ internal static class MimeTextCodec {
                 string value = ResolveStrictEncoding(candidate).GetString(bytes);
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_MISMATCH",
                     string.Concat("The text was not valid ", normalized, "; it was decoded as ", candidate, "."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return value;
             } catch (Exception exception) when (exception is DecoderFallbackException
                                                 || exception is ArgumentException
@@ -122,7 +122,7 @@ internal static class MimeTextCodec {
         }
         diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_INVALID_BYTES",
             string.Concat("The text contains bytes that are invalid in ", normalized, "; they were replaced with U+FFFD."),
-            EmailDiagnosticSeverity.Warning, location));
+            OfficeDiagnosticSeverity.Warning, location));
         Encoding lenient = (Encoding)strict.Clone();
         lenient.DecoderFallback = new DecoderReplacementFallback("\uFFFD");
         return lenient.GetString(bytes);
@@ -222,7 +222,7 @@ internal static class MimeTextCodec {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_CHARSET_UNSUPPORTED",
                 string.Concat("Code page ", codePage.ToString(CultureInfo.InvariantCulture),
                     " is unavailable; UTF-8 fallback was used."),
-                EmailDiagnosticSeverity.Warning, location));
+                OfficeDiagnosticSeverity.Warning, location));
             return new UTF8Encoding(false, false).GetString(bytes);
         }
     }
@@ -259,7 +259,7 @@ internal static class MimeTextCodec {
             default:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", normalized, "' was preserved without decoding."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return Copy(bytes, offset, count);
         }
     }
@@ -283,10 +283,10 @@ internal static class MimeTextCodec {
                 if (diagnostics != null && !analysis.IsValid) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
                         "The invalid Base64 payload was preserved without decoding.",
-                        EmailDiagnosticSeverity.Error, location));
+                        OfficeDiagnosticSeverity.Error, location));
                 } else if (diagnostics != null && analysis.RecoveredPadding) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_PADDING_RECOVERED",
-                        "Missing Base64 padding was recovered.", EmailDiagnosticSeverity.Warning, location));
+                        "Missing Base64 padding was recovered.", OfficeDiagnosticSeverity.Warning, location));
                 }
                 return base64Length;
             case "quoted-printable":
@@ -294,7 +294,7 @@ internal static class MimeTextCodec {
                 if (diagnostics != null && invalidQuoted) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_QUOTED_PRINTABLE_INVALID",
                         "An invalid quoted-printable escape was preserved.",
-                        EmailDiagnosticSeverity.Warning, location));
+                        OfficeDiagnosticSeverity.Warning, location));
                 }
                 return quotedLength;
             case "7bit":
@@ -305,7 +305,7 @@ internal static class MimeTextCodec {
             default:
                 diagnostics?.Add(new EmailDiagnostic("EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN",
                     string.Concat("Transfer encoding '", normalized, "' was preserved without decoding."),
-                    EmailDiagnosticSeverity.Warning, location));
+                    OfficeDiagnosticSeverity.Warning, location));
                 return count;
         }
     }
@@ -344,11 +344,11 @@ internal static class MimeTextCodec {
             try {
                 byte[] recovered = OfficeBase64.FromBase64String(compact);
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_PADDING_RECOVERED",
-                    "Missing Base64 padding was recovered.", EmailDiagnosticSeverity.Warning, location));
+                    "Missing Base64 padding was recovered.", OfficeDiagnosticSeverity.Warning, location));
                 return recovered;
             } catch (FormatException ex) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID", ex.Message,
-                    EmailDiagnosticSeverity.Error, location));
+                    OfficeDiagnosticSeverity.Error, location));
                 return Encoding.ASCII.GetBytes(value);
             }
         }
@@ -368,12 +368,12 @@ internal static class MimeTextCodec {
 #endif
         if (reportRecovery) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_PADDING_RECOVERED",
-                "Missing Base64 padding was recovered.", EmailDiagnosticSeverity.Warning, location));
+                "Missing Base64 padding was recovered.", OfficeDiagnosticSeverity.Warning, location));
         }
         if (decoded && written == output.Length) return output;
         diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_BASE64_INVALID",
             "The invalid Base64 payload was preserved without decoding.",
-            EmailDiagnosticSeverity.Error, location));
+            OfficeDiagnosticSeverity.Error, location));
         if (output.Length != count) output = new byte[count];
         Buffer.BlockCopy(input, offset, output, 0, count);
         return output;
@@ -409,7 +409,7 @@ internal static class MimeTextCodec {
                 output[written++] = input[offset++];
                 if (!headerMode) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_QUOTED_PRINTABLE_INVALID",
-                        "An invalid quoted-printable escape was preserved.", EmailDiagnosticSeverity.Warning, location));
+                        "An invalid quoted-printable escape was preserved.", OfficeDiagnosticSeverity.Warning, location));
                 }
             }
         }

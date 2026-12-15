@@ -11,10 +11,10 @@ public class InvoiceValidationBoundaryTests {
         for (int index = 0; index < 1100; index++) xml.Append("<s:failed-assert id='warning' flag='warning'><s:text>Warning</s:text></s:failed-assert>");
         xml.Append("<s:failed-assert id='last' flag='").Append(finalFlag).Append("'><s:text>Final finding</s:text></s:failed-assert></s:schematron-output>");
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()));
-        IReadOnlyList<InvoiceDiagnostic> result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, InvoiceDiagnosticSeverity>());
+        IReadOnlyList<InvoiceDiagnostic> result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, OfficeDiagnosticSeverity>());
         Assert.Equal(1000, result.Count);
         InvoiceDiagnostic summary = Assert.Single(result, d => d.Code == "INV-DIAGNOSTICS-INCOMPLETE");
-        Assert.Equal(InvoiceDiagnosticSeverity.Error, summary.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Error, summary.Severity);
     }
 
     [Fact]
@@ -25,24 +25,24 @@ public class InvoiceValidationBoundaryTests {
         xml.Append("</s:schematron-output>");
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(xml.ToString()));
 
-        IReadOnlyList<InvoiceDiagnostic> result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, InvoiceDiagnosticSeverity>());
+        IReadOnlyList<InvoiceDiagnostic> result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, OfficeDiagnosticSeverity>());
 
-        Assert.Contains(result, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result, d => d.Code == "INV-DIAGNOSTICS-TRUNCATED" && d.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(result, d => d.Code == "INV-DIAGNOSTICS-INCOMPLETE");
     }
 
     [Fact]
     public void EmptySvrlDoesNotCountAsExecutedRules() {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("<svrl:schematron-output xmlns:svrl='http://purl.oclc.org/dsdl/svrl'/>"));
-        Assert.Throws<InvalidDataException>(() => SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, InvoiceDiagnosticSeverity>()));
+        Assert.Throws<InvalidDataException>(() => SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, OfficeDiagnosticSeverity>()));
     }
 
     [Fact]
     public void SeverityOverridesRemainSeparateFromRawRuleFlags() {
         const string svrl = "<s:schematron-output xmlns:s='http://purl.oclc.org/dsdl/svrl'><s:fired-rule context='Invoice'/><s:failed-assert id='CII-SR-465' flag='warning' location='/Invoice'><s:text>Contact cardinality</s:text></s:failed-assert></s:schematron-output>";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(svrl));
-        var result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, InvoiceDiagnosticSeverity> { ["CII-SR-465"] = InvoiceDiagnosticSeverity.Error });
-        Assert.Equal(InvoiceDiagnosticSeverity.Error, Assert.Single(result).Severity);
+        var result = SaxonInvoiceRulesRunner.ReadSvrl(stream, new Dictionary<string, OfficeDiagnosticSeverity> { ["CII-SR-465"] = OfficeDiagnosticSeverity.Error });
+        Assert.Equal(OfficeDiagnosticSeverity.Error, Assert.Single(result).Severity);
     }
 
     [Fact]

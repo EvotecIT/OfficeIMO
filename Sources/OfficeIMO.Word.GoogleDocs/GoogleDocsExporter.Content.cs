@@ -155,7 +155,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
             if (footnoteReplies.Count != footnotes.Count) {
                 batch.Report.Add(
-                    TranslationSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     "Footnotes",
                     $"Expected {footnotes.Count} Google Docs footnote replies after creation, but the API returned {footnoteReplies.Count}. Footnote content replay may be incomplete.");
             }

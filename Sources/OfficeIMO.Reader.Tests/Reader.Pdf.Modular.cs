@@ -260,7 +260,7 @@ public sealed class ReaderPdfModularTests {
             },
             Diagnostics = new[] {
                 new OfficeDocumentDiagnostic {
-                    Severity = OfficeDocumentDiagnosticSeverity.Warning,
+                    Severity = OfficeDiagnosticSeverity.Warning,
                     Code = "sample-warning",
                     Message = "Sample warning"
                 }
@@ -1135,7 +1135,7 @@ public sealed class ReaderPdfModularTests {
             entry.Value == "false" &&
             entry.ValueType == "boolean");
         Assert.Contains(result.Diagnostics, diagnostic =>
-            diagnostic.Severity == OfficeDocumentDiagnosticSeverity.Warning &&
+            diagnostic.Severity == OfficeDiagnosticSeverity.Warning &&
             diagnostic.Code == "pdf-rewrite-blocker" &&
             diagnostic.Message == "PDF active content is not supported for rewriting by OfficeIMO.Pdf yet.");
 

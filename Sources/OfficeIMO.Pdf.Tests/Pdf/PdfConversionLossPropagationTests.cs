@@ -36,7 +36,7 @@ public sealed class PdfConversionLossPropagationTests {
             "SOURCE_OMISSION",
             "source:1",
             "Source content was omitted.",
-            PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission));
         var conversion = new PdfDocumentConversionResult(
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Content")),
@@ -61,7 +61,7 @@ public sealed class PdfConversionLossPropagationTests {
         var report = new PdfConversionReport();
         PdfDocument document = PdfDocument.Create().Deferred(_ => {
             report.Add(new PdfConversionWarning("renderer", "LateLoss", "page:1", "Late omission",
-                PdfConversionWarningSeverity.Information, OfficeConversionLossKind.Omission));
+                OfficeDiagnosticSeverity.Information, OfficeConversionLossKind.Omission));
             return item => item.Paragraph(paragraph => paragraph.AddText("Content"));
         });
         var conversion = new PdfDocumentConversionResult(document, report);
@@ -90,7 +90,7 @@ public sealed class PdfConversionLossPropagationTests {
     public void ImageExportRetainsExactLossFromAnEarlierSemanticProjectionStage(OfficeConversionLossKind lossKind) {
         var sourceReport = new PdfConversionReport();
         sourceReport.Add(new PdfConversionWarning("source", "UnsupportedObject", "source:1", "Object omitted",
-            PdfConversionWarningSeverity.Information, lossKind));
+            OfficeDiagnosticSeverity.Information, lossKind));
         var conversion = new PdfDocumentConversionResult(
             PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Content")), new PdfConversionReport())
             .WithSourceConversionReport(sourceReport);
@@ -144,7 +144,7 @@ public sealed class PdfConversionLossPropagationTests {
     public void InformationalLossSurvivesResultSnapshotsAndStrictAcceptance(OfficeConversionLossKind lossKind) {
         var report = new PdfConversionReport();
         report.Add(new PdfConversionWarning("format-renderer", "RasterFallback", "source:1",
-            "A vector was rasterized.", PdfConversionWarningSeverity.Information, lossKind));
+            "A vector was rasterized.", OfficeDiagnosticSeverity.Information, lossKind));
         var result = new PdfDocumentConversionResult(PdfDocument.Create().Paragraph(paragraph => paragraph.AddText("Content")), report);
 
         Assert.Equal(lossKind, Assert.Single(result.Warnings).LossKind);
@@ -158,11 +158,11 @@ public sealed class PdfConversionLossPropagationTests {
     [Fact]
     public void DiagnosticSeverityRetainsItsLegacyDefaultsWithoutInventingInformationalLoss() {
         Assert.Equal(OfficeConversionLossKind.None,
-            new PdfConversionWarning("renderer", "Info", "page:1", "Retained metadata", PdfConversionWarningSeverity.Information).LossKind);
+            new PdfConversionWarning("renderer", "Info", "page:1", "Retained metadata", OfficeDiagnosticSeverity.Information).LossKind);
         Assert.Equal(OfficeConversionLossKind.Approximation,
             new PdfConversionWarning("renderer", "Fallback", "page:1", "Approximate layout").LossKind);
         Assert.Equal(OfficeConversionLossKind.Failure,
-            new PdfConversionWarning("renderer", "Error", "page:1", "Cannot render", PdfConversionWarningSeverity.Error).LossKind);
+            new PdfConversionWarning("renderer", "Error", "page:1", "Cannot render", OfficeDiagnosticSeverity.Error).LossKind);
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class PdfConversionLossPropagationTests {
             "PdfVisualOnlyObject",
             "page:1",
             "The object was retained only as a visual fallback.",
-            PdfConversionWarningSeverity.Information,
+            OfficeDiagnosticSeverity.Information,
             OfficeConversionLossKind.Approximation));
 
         var report = new PdfWordConversionReport(shared);

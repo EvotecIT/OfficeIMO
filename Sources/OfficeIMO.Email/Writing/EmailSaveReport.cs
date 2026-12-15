@@ -34,7 +34,7 @@ public sealed class EmailSaveReport : OfficeConversionReport {
     public bool HasErrors {
         get {
             foreach (EmailDiagnostic diagnostic in NativeDiagnostics) {
-                if (diagnostic.Severity == EmailDiagnosticSeverity.Error) return true;
+                if (diagnostic.Severity == OfficeDiagnosticSeverity.Error) return true;
             }
             return false;
         }
@@ -75,7 +75,7 @@ public sealed class EmailSaveReport : OfficeConversionReport {
     internal EmailSaveReport At(string? path) => path == null ? this : (EmailSaveReport)WithOutputPath(path);
 
     private string Describe(string message) {
-        EmailDiagnostic? diagnostic = NativeDiagnostics.FirstOrDefault(static item => item.Severity == EmailDiagnosticSeverity.Error)
+        EmailDiagnostic? diagnostic = NativeDiagnostics.FirstOrDefault(static item => item.Severity == OfficeDiagnosticSeverity.Error)
             ?? NativeDiagnostics.FirstOrDefault(static item => item.DataLossRisk != EmailDataLossRisk.None);
         return diagnostic == null ? message + "." : string.Concat(message, ": ", diagnostic.Code, ": ", diagnostic.Message);
     }

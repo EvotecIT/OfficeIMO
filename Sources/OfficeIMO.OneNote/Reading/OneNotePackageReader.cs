@@ -215,7 +215,7 @@ public static class OneNotePackageReader {
         notebook.Diagnostics.Add(new OneNoteDiagnostic {
             Code = code,
             Message = message,
-            Severity = OneNoteDiagnosticSeverity.Warning,
+            Severity = OfficeDiagnosticSeverity.Warning,
             SourcePath = sourcePath,
             LossKind = lossKind
         });

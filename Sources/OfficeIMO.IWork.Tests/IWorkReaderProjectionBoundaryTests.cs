@@ -55,7 +55,7 @@ public sealed partial class IWorkBoundaryTests {
                 new IWorkKeynoteDrawable(image),
                 new IWorkKeynoteDrawable(table)
             }, isSkipped: false);
-        var diagnostic = new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        var diagnostic = new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_TEST_PROVENANCE", "Source record needs attention.",
             "Index/Document.iwa", 42);
         var projection = new IWorkKeynoteProjection(source, new[] { slide }, null,

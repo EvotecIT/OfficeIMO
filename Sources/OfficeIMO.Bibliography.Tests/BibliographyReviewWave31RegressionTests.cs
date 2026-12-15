@@ -23,7 +23,7 @@ public sealed class BibliographyReviewWave31RegressionTests {
 
         Assert.Equal(title, Assert.Single(read.Items).Title);
         Assert.False(read.HasErrors);
-        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == BibliographyDiagnosticSeverity.Error);
+        Assert.DoesNotContain(read.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]

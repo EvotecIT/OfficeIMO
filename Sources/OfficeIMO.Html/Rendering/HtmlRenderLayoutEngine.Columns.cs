@@ -42,7 +42,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (BuildColumnFlowBreaks(children).HasPageBreaks) {
             _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
                 "Authored page breaks inside multi-column content retain the source-flow fallback.",
-                HtmlDiagnosticSeverity.Warning, source, "page breaks in column content");
+                OfficeDiagnosticSeverity.Warning, source, "page breaks in column content");
         }
         double? declaredHeight = ResolveDeclaredColumnContentHeight(style);
         double? maximumHeight = style.MaxHeight.HasValue
@@ -570,7 +570,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ComponentName,
             HtmlRenderDiagnosticCodes.MultiColumnValueUnsupported,
             "A multi-column property value used its deterministic fallback.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             HtmlRenderStyleResolver.DescribeSource(element),
             string.Join(";", details));
     }

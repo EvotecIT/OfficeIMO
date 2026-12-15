@@ -254,9 +254,9 @@ namespace OfficeIMO.PowerPoint {
                 byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(snapshot.Drawing);
                 int shapeCount = slide.GetInheritedShapesForExport().Count + slide.Shapes.Count;
                 int slideErrors = accessibility.Findings.Count(finding => finding.LocationIndex == index &&
-                    finding.Severity == OfficeAccessibilitySeverity.Error);
+                    finding.Severity == OfficeDiagnosticSeverity.Error);
                 int slideWarnings = accessibility.Findings.Count(finding => finding.LocationIndex == index &&
-                    finding.Severity == OfficeAccessibilitySeverity.Warning);
+                    finding.Severity == OfficeDiagnosticSeverity.Warning);
                 string extraction = index < chunks.Count ? chunks[index].Markdown ?? chunks[index].Text : string.Empty;
                 slides.Add(new PowerPointVisualSlideProof(index + 1, shapeCount, extraction, snapshot, png, svg,
                     slideErrors, slideWarnings));

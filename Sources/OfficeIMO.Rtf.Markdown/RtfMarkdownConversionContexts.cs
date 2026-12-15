@@ -20,10 +20,10 @@ internal abstract class RtfMarkdownConversionContext {
         RtfConversionAction action = RtfConversionAction.Preserved) {
         ConversionReport.Add(
             severity == RtfMarkdownDiagnosticSeverity.Error
-                ? RtfConversionSeverity.Error
+                ? OfficeDiagnosticSeverity.Error
                 : severity == RtfMarkdownDiagnosticSeverity.Warning
-                    ? RtfConversionSeverity.Warning
-                    : RtfConversionSeverity.Information,
+                    ? OfficeDiagnosticSeverity.Warning
+                    : OfficeDiagnosticSeverity.Information,
             code,
             message,
             action,

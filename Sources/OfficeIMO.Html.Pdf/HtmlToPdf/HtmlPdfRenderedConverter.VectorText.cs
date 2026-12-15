@@ -481,7 +481,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     "OfficeIMO.Html.Pdf",
                     HtmlPdfDiagnosticCodes.ColorGlyphApproximated,
                     "A COLR v1 glyph used gradients or blend modes; its layers were painted in flat colors.",
-                    HtmlDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     visual.Source ?? "html-text",
                     family,
                     OfficeConversionLossKind.Approximation);
@@ -539,7 +539,7 @@ internal static partial class HtmlPdfRenderedConverter {
             "OfficeIMO.Html.Pdf",
             HtmlRenderDiagnosticCodes.ComplexTextShapingUnsupported,
             "A complex-script outlined run required provider-owned shaping, but the configured provider declined it; scalar outlines were used.",
-            HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             source,
             "provider-declined",
             OfficeConversionLossKind.Approximation);
@@ -740,7 +740,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 HtmlPdfDiagnosticCodes.FontProgramOutlined,
                 visual.Source ?? "html-text",
                 "A shaped font run was painted as vector outlines with logical ActualText retained for extraction and accessibility.",
-                PdfCore.PdfConversionWarningSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 details: new Dictionary<string, string> {
                     ["Family"] = face.FamilyName,
                     ["ResourceFamily"] = face.ResourceFamilyName,

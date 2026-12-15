@@ -31,7 +31,7 @@ public static partial class WordRtfConverterExtensions {
         AddRtfNotePolicyDiagnostics(document, report);
         if (document.Styles.Count > 0) {
             report.Add(
-                RtfConversionSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "RtfWordStylesMapped",
                 "RTF paragraph, character, and table stylesheet definitions were mapped to Word styles.",
                 RtfConversionAction.Preserved,
@@ -43,7 +43,7 @@ public static partial class WordRtfConverterExtensions {
         int listStructureCount = effectiveLists.Definitions.Count + effectiveLists.Overrides.Count;
         if (listStructureCount > 0) {
             report.Add(
-                RtfConversionSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "RtfWordListDefinitionsMapped",
                 "RTF list definitions, overrides, levels, and paragraph bindings were mapped to Word numbering.",
                 RtfConversionAction.Preserved,
@@ -169,7 +169,7 @@ public static partial class WordRtfConverterExtensions {
         int normalizedImageCount) {
         if (objectCount > 0) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "RtfWordObjectsOmitted",
                 "RTF embedded and linked objects are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
@@ -179,7 +179,7 @@ public static partial class WordRtfConverterExtensions {
 
         if (shapeCount > 0) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "RtfWordShapesOmitted",
                 "RTF drawing shapes are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
@@ -189,7 +189,7 @@ public static partial class WordRtfConverterExtensions {
 
         if (normalizedImageCount > 0) {
             report.Add(
-                RtfConversionSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "RtfWordDibImagesNormalized",
                 "RTF device-independent bitmap images were normalized to PNG for Word compatibility.",
                 RtfConversionAction.Substituted,
@@ -199,7 +199,7 @@ public static partial class WordRtfConverterExtensions {
 
         if (omittedImageCount > 0) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "RtfWordImagesOmitted",
                 "RTF images with unsupported formats, invalid payloads or invalid visible dimensions are not represented by the Word bridge.",
                 RtfConversionAction.Omitted,
@@ -233,7 +233,7 @@ public static partial class WordRtfConverterExtensions {
             .Count(element => element is WordEquation);
         if (equationCount > 0) {
             report.Add(
-                RtfConversionSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "WordRtfEquationsMappedToEqFields",
                 "Word equations were mapped to native RTF EQ fields with cached visible text.",
                 RtfConversionAction.Substituted,
@@ -247,7 +247,7 @@ public static partial class WordRtfConverterExtensions {
             .OrderBy(group => group.Key, StringComparer.Ordinal);
         foreach (IGrouping<string, WordElement> group in unsupported) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "WordRtfElementOmitted",
                 "Word element is not represented by the RTF bridge.",
                 RtfConversionAction.Omitted,
@@ -279,7 +279,7 @@ public static partial class WordRtfConverterExtensions {
 
         if (normalizedImageCount > 0) {
             report.Add(
-                RtfConversionSeverity.Information,
+                OfficeDiagnosticSeverity.Information,
                 "WordRtfImagesNormalized",
                 "Word raster images that RTF cannot embed directly were normalized to PNG.",
                 RtfConversionAction.Substituted,
@@ -288,7 +288,7 @@ public static partial class WordRtfConverterExtensions {
         }
         if (flattenedAnimationCount > 0) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "WordRtfImageAnimationFlattened",
                 "Animated Word images were flattened to a selected static frame during PNG normalization.",
                 RtfConversionAction.Flattened,
@@ -297,7 +297,7 @@ public static partial class WordRtfConverterExtensions {
         }
         if (omittedImageCount > 0) {
             report.Add(
-                RtfConversionSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 "WordRtfImagesOmitted",
                 "Word images with unsupported, external, unavailable, or invalid payloads are not represented by the RTF bridge.",
                 RtfConversionAction.Omitted,

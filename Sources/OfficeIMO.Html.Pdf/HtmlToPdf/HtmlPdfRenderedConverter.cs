@@ -432,7 +432,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     "OfficeIMO.Html.Pdf",
                     diagnostic.Code,
                     diagnostic.Message,
-                    HtmlDiagnosticSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     diagnostic.Source,
                     detail: diagnostic.Location))));
         }
@@ -440,8 +440,8 @@ internal static partial class HtmlPdfRenderedConverter {
         if (options.LossPolicy == OfficeLossPolicy.Fail
             && diagnostics.Any(static diagnostic =>
                 diagnostic.LossKind != OfficeConversionLossKind.None
-                || diagnostic.Severity == HtmlDiagnosticSeverity.Warning
-                || diagnostic.Severity == HtmlDiagnosticSeverity.Error)) {
+                || diagnostic.Severity == OfficeDiagnosticSeverity.Warning
+                || diagnostic.Severity == OfficeDiagnosticSeverity.Error)) {
             throw new HtmlConversionException(diagnostics);
         }
         if (options.LossPolicy == OfficeLossPolicy.Fail && sectionOrder == null) {
@@ -457,8 +457,8 @@ internal static partial class HtmlPdfRenderedConverter {
                     warning.Converter,
                     warning.Code,
                     warning.Message,
-                    warning.Severity == PdfCore.PdfConversionWarningSeverity.Error
-                        ? HtmlDiagnosticSeverity.Error : HtmlDiagnosticSeverity.Warning,
+                    warning.Severity == OfficeDiagnosticSeverity.Error
+                        ? OfficeDiagnosticSeverity.Error : OfficeDiagnosticSeverity.Warning,
                     warning.Source,
                     lossKind: warning.LossKind))));
         }
@@ -929,7 +929,7 @@ internal static partial class HtmlPdfRenderedConverter {
             HtmlPdfDiagnosticCodes.ImagePayloadOmitted,
             image.Source ?? "html-image",
             "An image payload could not be embedded in the PDF: " + reason,
-            PdfCore.PdfConversionWarningSeverity.Warning,
+            OfficeDiagnosticSeverity.Warning,
             OfficeConversionLossKind.Omission));
     }
 }

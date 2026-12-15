@@ -67,7 +67,7 @@ internal static partial class IWorkTableReader {
         references.Declarations.Record(model, "3", message.FieldCount(3),
             IWorkSourceDeclarationIssueKind.RejectedMessageSet);
         supportsEditableReconstruction = false;
-        diagnostics.Add(new IWorkDiagnostic(IWorkDiagnosticSeverity.Warning,
+        diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_TABLE_ROW_SIZING_UNSUPPORTED",
             "An iWork table's automatic row sizing is unresolved or malformed; editable reconstruction is incomplete.",
             model.EntryPath, model.Identifier));

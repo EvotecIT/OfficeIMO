@@ -297,7 +297,7 @@ internal static partial class PdfRedactionApplier {
         // independent text-editing primitive instead rewrites only its supplied geometry.
         if (!plan.IsReviewable && mutationScope != RedactionMutationScope.Text) {
             throw new InvalidOperationException("PDF content removal cannot be applied because its inspection plan is blocked. " +
-                string.Join(" ", plan.Findings.Where(static finding => finding.Severity == PdfDiagnosticSeverity.Error)
+                string.Join(" ", plan.Findings.Where(static finding => finding.Severity == OfficeDiagnosticSeverity.Error)
                     .Select(static finding => finding.Message)));
         }
 

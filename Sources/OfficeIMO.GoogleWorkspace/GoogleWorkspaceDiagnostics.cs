@@ -14,7 +14,7 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <param name="count">Number of equivalent occurrences represented by the entry.</param>
         /// <param name="targetId">Optional remote target identifier.</param>
         public GoogleWorkspaceDiagnosticEntry(
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message,
             string path = "",
@@ -37,7 +37,7 @@ namespace OfficeIMO.GoogleWorkspace {
         /// <summary>Gets the stable machine-readable diagnostic code.</summary>
         public string Code { get; }
         /// <summary>Gets the impact of the diagnostic.</summary>
-        public TranslationSeverity Severity { get; }
+        public OfficeDiagnosticSeverity Severity { get; }
         /// <summary>Gets the feature that emitted the diagnostic.</summary>
         public string Feature { get; }
         /// <summary>Gets the human-readable explanation.</summary>
@@ -85,7 +85,7 @@ namespace OfficeIMO.GoogleWorkspace {
 
             var entries = new List<GoogleWorkspaceDiagnosticEntry> {
                 new GoogleWorkspaceDiagnosticEntry(
-                    TranslationSeverity.Error,
+                    OfficeDiagnosticSeverity.Error,
                     "ExportFailure",
                     exception.Message,
                     failureKind: exception.FailureKind,
@@ -124,7 +124,7 @@ namespace OfficeIMO.GoogleWorkspace {
         public static void Add(
             TranslationReport report,
             GoogleWorkspaceSessionOptions? sessionOptions,
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message,
             string path = "",
@@ -143,7 +143,7 @@ namespace OfficeIMO.GoogleWorkspace {
         public static void AddUnique(
             TranslationReport report,
             GoogleWorkspaceSessionOptions? sessionOptions,
-            TranslationSeverity severity,
+            OfficeDiagnosticSeverity severity,
             string feature,
             string message,
             string path = "",

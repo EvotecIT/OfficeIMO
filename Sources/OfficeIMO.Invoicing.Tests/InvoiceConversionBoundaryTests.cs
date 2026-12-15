@@ -13,7 +13,7 @@ public class InvoiceConversionBoundaryTests {
         InvoiceConversionResult result = InvoiceConverter.Convert(System.Text.Encoding.UTF8.GetBytes(source), InvoiceTestContracts.En16931(InvoiceSyntax.Ubl));
         Assert.False(result.Succeeded);
         Assert.Null(result.Xml);
-        Assert.Contains(result.Diagnostics, d => d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, d => d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -24,7 +24,7 @@ public class InvoiceConversionBoundaryTests {
         InvoiceConversionResult result = InvoiceConverter.Convert(System.Text.Encoding.UTF8.GetBytes(source), InvoiceTestContracts.En16931());
         Assert.False(result.Succeeded);
         Assert.Null(result.Xml);
-        Assert.Contains(result.Diagnostics, d => d.Code == "INV-CONVERSION-INPUT" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, d => d.Code == "INV-CONVERSION-INPUT" && d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]
@@ -79,7 +79,7 @@ public class InvoiceConversionBoundaryTests {
         InvoiceConversionResult result = InvoiceConverter.Convert(source, InvoiceTestContracts.En16931(InvoiceSyntax.Cii));
         Assert.False(result.Succeeded);
         Assert.Null(result.Xml);
-        Assert.Contains(result.Diagnostics, d => d.Code == "INV-CONVERSION-OUTPUT" && d.Severity == InvoiceDiagnosticSeverity.Error);
+        Assert.Contains(result.Diagnostics, d => d.Code == "INV-CONVERSION-OUTPUT" && d.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Theory]

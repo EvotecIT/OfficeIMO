@@ -156,7 +156,7 @@ public static class EmailAttachmentExtractor {
                         if (exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email }) truncated = true;
                         itemDiagnostics.Add(exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Email } limit
                             ? EmailDiagnostic.FromLimit(limit, "Attachment extraction", sourcePath)
-                            : new EmailDiagnostic("EMAIL_EXTRACTION_FAILED", exception.Message, EmailDiagnosticSeverity.Error, sourcePath));
+                            : new EmailDiagnostic("EMAIL_EXTRACTION_FAILED", exception.Message, OfficeDiagnosticSeverity.Error, sourcePath));
                     }
                     entries.Add(new EmailAttachmentExtractionEntry(sourcePath, attachment.FileName, outputPath,
                         outputPath == null ? 0 : written, outputPath == null ? null : digest, itemDiagnostics.AsReadOnly()));
