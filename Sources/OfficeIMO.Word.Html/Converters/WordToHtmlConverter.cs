@@ -1,3 +1,4 @@
+using AngleSharp;
 using AngleSharp.Dom;
 using AngleSharp.Html;
 using AngleSharp.Html.Dom;
@@ -10,6 +11,29 @@ namespace OfficeIMO.Word.Html {
     /// Converts <see cref="WordDocument"/> instances into HTML markup.
     /// </summary>
     internal partial class WordToHtmlConverter {
+        /// <summary>
+        /// The output document is only written and serialized, so it leaves out AngleSharp's attribute observer, which
+        /// otherwise parses every image source as a URL (the whole base64 payload of an embedded image) as it is set.
+        /// </summary>
+        private static readonly IConfiguration OutputConfiguration = Configuration.Default.Without<IAttributeObserver>();
+
+        /// <summary>A data URI written straight into its final string, without an intermediate base64 string to concatenate.</summary>
+        private static string Base64DataUri(string prefix, byte[] bytes) {
+#if NET
+            int base64Length = checked((int)((bytes.LongLength + 2L) / 3L * 4L));
+            return string.Create(prefix.Length + base64Length, (prefix, bytes), WriteBase64DataUri);
+#else
+            return prefix + System.Convert.ToBase64String(bytes);
+#endif
+        }
+
+#if NET
+        private static void WriteBase64DataUri(Span<char> destination, (string Prefix, byte[] Bytes) state) {
+            state.Prefix.AsSpan().CopyTo(destination);
+            System.Convert.TryToBase64Chars(state.Bytes, destination.Slice(state.Prefix.Length), out _);
+        }
+#endif
+
         public string Convert(WordDocument document, WordHtmlExportOptions options, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new WordHtmlExportOptions();
@@ -48,7 +72,8 @@ namespace OfficeIMO.Word.Html {
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker>? resolvedListMarkers,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            var htmlDoc = new HtmlParser().ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
+            var htmlDoc = new HtmlParser(new HtmlParserOptions(), BrowsingContext.New(OutputConfiguration))
+                .ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
             long embeddedImageBytes = 0;
             var reportedTableBorderLosses = new HashSet<string>(StringComparer.Ordinal);
             // Each read resolves the styles part again; paragraphs and runs ask for these many times.
@@ -172,8 +197,8 @@ namespace OfficeIMO.Word.Html {
                         "An inline SVG image cannot fit within the configured HTML output-character limit.",
                         source);
                 }
-                byte[] bytes = output.ToArray();
-                return bytes;
+                // The stream is sized from the part, so its buffer is usually exactly the image and needs no copy.
+                return output.Length == output.Capacity ? output.GetBuffer() : output.ToArray();
             }
 
             long SaturatingAdd(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
@@ -421,7 +446,7 @@ namespace OfficeIMO.Word.Html {
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
                                     : imgObj.ContentType;
                                 var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
-                                string src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
+                                string src = Base64DataUri("data:" + mime + ";base64,", bytes);
                                 SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                             }
                             if (imgObj.Width is { } displayWidth) {

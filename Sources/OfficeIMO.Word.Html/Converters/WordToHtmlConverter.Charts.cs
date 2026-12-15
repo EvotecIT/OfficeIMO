@@ -71,7 +71,7 @@ namespace OfficeIMO.Word.Html {
             long characters = prefix.Length + ((bytes.LongLength + 2L) / 3L) * 4L;
             ReserveOutputCharacters(owner, characters, "A rendered chart exceeds the HTML output-character limit.", "WordChart:src");
             var image = CreateOutputElement(owner, "img");
-            SetOutputAttributeAfterValueReservation(owner, image, "src", prefix + System.Convert.ToBase64String(bytes), "WordChart:src");
+            SetOutputAttributeAfterValueReservation(owner, image, "src", Base64DataUri(prefix, bytes), "WordChart:src");
             string alternativeText = !string.IsNullOrWhiteSpace(chart.AltText) ? chart.AltText! :
                 string.IsNullOrWhiteSpace(snapshot.Title) ? "Word chart" : snapshot.Title!;
             SetOutputAttribute(image, "alt", alternativeText, "WordChart:alt");
