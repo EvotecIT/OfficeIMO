@@ -978,6 +978,24 @@
         "before": "markup.SaveAsWord(path, options, saveOptions: new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });",
         "after": "options.Save = new WordSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail };\nmarkup.SaveAsWord(path, options);"
       }
+    },
+    {
+      "id": "word-inspect-review-token-last",
+      "title": "`WordDocument.InspectReview` takes the actions as a list and the token last",
+      "action": "merge",
+      "old": [
+        "WordDocument.InspectReview(params WordRevisionOperationReport[])",
+        "WordDocument.InspectReview(CancellationToken, params WordRevisionOperationReport[])"
+      ],
+      "new": [
+        "WordDocument.InspectReview(actions, cancellationToken)"
+      ],
+      "replacement": "`InspectReview(IEnumerable<WordRevisionOperationReport>? actions = null, CancellationToken cancellationToken = default)` replaces both `params` overloads. Pass the operation reports as a collection.",
+      "example": {
+        "language": "csharp",
+        "before": "WordReviewReport report = document.InspectReview(token, accepted, rejected);",
+        "after": "WordReviewReport report = document.InspectReview([accepted, rejected], token);"
+      }
     }
   ]
 }

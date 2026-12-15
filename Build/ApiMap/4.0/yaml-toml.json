@@ -229,6 +229,15 @@
         "TomlWriterOptions.Clone"
       ],
       "replacement": "`TomlWriterOptions` derives from `OfficeOutputOptions`. `NewLine` is checked when the writer is created instead of in its setter, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected."
+    },
+    {
+      "id": "toml-load-token",
+      "title": "`TomlDocument.Load` accepts a cancellation token",
+      "action": "change",
+      "old": [
+        "TomlDocument.Load"
+      ],
+      "replacement": "`TomlDocument.Load(path or stream, options = null, cancellationToken = default)` checks the token while reading. Calls compile unchanged."
     }
   ]
 }

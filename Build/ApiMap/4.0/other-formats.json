@@ -1891,6 +1891,28 @@
           "new": "EpubSaveReport"
         }
       ]
+    },
+    {
+      "id": "other-formats-cancellation-tokens",
+      "title": "OneNote, TOML, DocBook, OPML and Google Workspace methods take the token last",
+      "action": "change",
+      "old": [
+        "OneNoteSection.Load",
+        "OneNotePage.ToDrawing",
+        "DocBookDocument.ToDocBook",
+        "OpmlDocument.ToOpml",
+        "GoogleDriveClient.DownloadAsync",
+        "GoogleDriveClient.ExportAsync",
+        "GoogleWorkspaceHttpTransport.SendJsonAsync",
+        "GoogleWorkspaceHttpTransport.SendAsync",
+        "GoogleWorkspaceHttpTransport.SendBytesAsync",
+        "GoogleWorkspaceHttpTransport.SendRawAsync",
+        "GoogleWorkspaceRetryPolicy.SendAsync"
+      ],
+      "new": [
+        "OneNoteSection.LoadAsync"
+      ],
+      "replacement": "`OneNoteSection.Load`, `OneNotePage.ToDrawing`, `DocBookDocument.ToDocBook` and `OpmlDocument.ToOpml` accept `CancellationToken cancellationToken = default` last, and `OneNoteSection.LoadAsync` is new. The Google Workspace client, transport and retry methods take the token after every optional argument; calls that passed the token positionally name it, for example `drive.DownloadAsync(fileId, cancellationToken: token)`."
     }
   ]
 }

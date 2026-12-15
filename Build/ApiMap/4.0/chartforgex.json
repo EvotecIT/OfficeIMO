@@ -188,6 +188,18 @@
           "new": "top"
         }
       ]
+    },
+    {
+      "id": "chartforgex-conversion-tokens",
+      "title": "ChartForgeX Office and Visio conversions accept a cancellation token",
+      "action": "change",
+      "old": [
+        "OfficeVisualConversionExtensions.ToOfficeVisual",
+        "OfficeVisioVisualConversionExtensions.ToOfficeVisio",
+        "OfficeVisioVisualConversionExtensions.ToOfficeVisioBook",
+        "OfficeVisioVisualConversionExtensions.ToOfficeVisioBookWithNavigation"
+      ],
+      "replacement": "Each accepts `CancellationToken cancellationToken = default` as its last parameter. Calls compile unchanged."
     }
   ]
 }

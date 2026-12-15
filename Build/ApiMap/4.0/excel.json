@@ -1021,6 +1021,21 @@
         "before": "var imported = ExcelDocument.ImportSpreadsheetXml(\"archive.xml\");\nusing var workbook = imported.Value;\nFile.WriteAllBytes(\"copy.xml\", workbook.ExportSpreadsheetXml().Value);",
         "after": "using var workbook = ExcelDocument.Load(\"archive.xml\");\nworkbook.Save(\"copy.xml\", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
       }
+    },
+    {
+      "id": "excel-cancellation-overloads",
+      "title": "Excel inspection, column definitions and pivot materialization take one optional token last",
+      "action": "merge",
+      "old": [
+        "ExcelDocument.Inspect(ExcelReaderOptions)",
+        "ExcelSheet.GetColumnDefinitions()",
+        "ExcelSheet.MaterializePivotTable"
+      ],
+      "new": [
+        "ExcelDocument.Inspect(options, cancellationToken)",
+        "ExcelSheet.GetColumnDefinitions(cancellationToken)"
+      ],
+      "replacement": "Each is a single method with `CancellationToken cancellationToken = default` last. `MaterializePivotTable(name, options, referenceDate, cancellationToken)` now takes `referenceDate` before the token; calls that passed the token positionally name it."
     }
   ]
 }

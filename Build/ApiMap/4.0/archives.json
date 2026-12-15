@@ -460,6 +460,15 @@
       "title": "Extraction restores directories and times",
       "action": "behavior",
       "replacement": "Unfiltered ZIP and TAR extraction restores explicit directories and archived modification times."
+    },
+    {
+      "id": "archive-portable-paths-token-last",
+      "title": "`ArchiveReader.GetPortablePaths` takes the token last",
+      "action": "change",
+      "old": [
+        "ArchiveReader.GetPortablePaths"
+      ],
+      "replacement": "`GetPortablePaths(normalizeContainedZipPaths = false, cancellationToken = default)` takes the flag before the token. Calls that passed the token positionally name it: `archive.GetPortablePaths(cancellationToken: token)`."
     }
   ]
 }
