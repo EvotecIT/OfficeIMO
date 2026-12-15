@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 introBox.AddBullet("Create slides in memory");
                 introBox.AddBullet("Save to persist content");
                 introBox.AddBullet("Reopen and append later");
-                introBox.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                introBox.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
                 PowerPointSlide step1 = presentation.AddSlide();
                 step1.AddTitle("Step 1: Create",titleBox);
@@ -55,7 +55,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     "Added a third slide after reopening the file.",                    bodyBox);
                 step2Box.AddBullet($"Total slides now: {presentation.Slides.Count}");
                 step2Box.AddBullet("Changes are persisted on Save()");
-                step2Box.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                step2Box.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
                 step2.Notes.Text = "Demonstrates lazy initialization and persistence.";
 
                 presentation.Save();

@@ -405,7 +405,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
                         .CreateShapeMetadataFingerprint(projectedShape),
                     sourceShape.Metadata.CanRewrite,
                     sourceShape.OleObject != null
-                        && projectedShape is PowerPointOleObject
+                        && projectedShape is PowerPointEmbeddedObject
                         ? LegacyPptOleObjectProjection.Create(
                             sourceShape.OleObject, projected.Part, projected.Element)
                         : null));

@@ -27,7 +27,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 using var stream = new MemoryStream(bytes, writable: false);
                 var placement = IsStretchFit(GetAttribute(image.Attributes, "fit"))
                     ? box : ContainPicture(box, info.Width, info.Height);
-                picture = slide.AddImage(stream, info.Format, OfficeIMO.OfficeLength.Inches(placement.Left), OfficeIMO.OfficeLength.Inches(placement.Top), OfficeIMO.OfficeLength.Inches(placement.Width), OfficeIMO.OfficeLength.Inches(placement.Height));
+                picture = slide.AddImage(stream, OfficeIMO.OfficeLength.Inches(placement.Left), OfficeIMO.OfficeLength.Inches(placement.Top), OfficeIMO.OfficeLength.Inches(placement.Width), OfficeIMO.OfficeLength.Inches(placement.Height));
             } else {
                 picture = AddImage(slide, path, box, GetAttribute(image.Attributes, "fit"));
             }

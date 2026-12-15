@@ -79,7 +79,7 @@ public class PowerPointConnectorGeometryBenchmarks {
     [Benchmark]
     public byte[] RerouteAndSaveConnectors() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        foreach (PowerPointSlide slide in document.Slides) slide.GetShapeByName("Right")!.Top = OfficeLength.Points(175);
+        foreach (PowerPointSlide slide in document.Slides) slide.GetShape("Right")!.Top = OfficeLength.Points(175);
         return document.ToBytes();
     }
 }

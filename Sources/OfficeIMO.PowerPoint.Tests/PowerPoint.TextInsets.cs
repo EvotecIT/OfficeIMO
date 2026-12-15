@@ -12,7 +12,7 @@ public class PowerPointTextInsetTests {
         var slide = presentation.AddSlide();
         var topLeft = slide.AddTextBox("Top left",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60));
         var bottomRight = slide.AddTextBox("Bottom right",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(100),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(60));
-        bottomRight.Paragraphs[0].Alignment = PowerPointTextAlignment.Right;
+        bottomRight.Paragraphs[0].Alignment = OfficeAlignment.Right;
         bottomRight.TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         var boxes = new[] { topLeft, bottomRight };
         foreach (var box in boxes) {

@@ -17,12 +17,11 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
                 using (var first = new MemoryStream(image, writable: false)) {
-                    PowerPointImage picture = slide.AddImage(first,
-                        OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(158750), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
-                    picture.Crop(10D, 20D, 5D, 15D);
+                    PowerPointImage picture = slide.AddImage(first, global::OfficeIMO.OfficeLength.Emus(158750), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
+                    picture.CropPercent(10D, 20D, 5D, 15D);
                 }
                 using (var second = new MemoryStream(image, writable: false)) {
-                    slide.AddImage(second, OfficeIMO.OfficeImageFormat.Png,
+                    slide.AddImage(second,
                         global::OfficeIMO.OfficeLength.Emus(952500), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
                 }
 
@@ -72,11 +71,11 @@ namespace OfficeIMO.Tests {
                 .ToArray();
             Assert.Equal(2, projectedPictures.Length);
             Assert.All(projectedPictures, picture => Assert.Equal(image,
-                picture.GetImageBytes()));
-            Assert.Equal(0.1D, projectedPictures[0].CropLeftRatio, 4);
-            Assert.Equal(0.2D, projectedPictures[0].CropTopRatio, 4);
-            Assert.Equal(0.05D, projectedPictures[0].CropRightRatio, 4);
-            Assert.Equal(0.15D, projectedPictures[0].CropBottomRatio, 4);
+                picture.ToBytes()));
+            Assert.Equal(0.1D, projectedPictures[0].Crop.Left, 4);
+            Assert.Equal(0.2D, projectedPictures[0].Crop.Top, 4);
+            Assert.Equal(0.05D, projectedPictures[0].Crop.Right, 4);
+            Assert.Equal(0.15D, projectedPictures[0].Crop.Bottom, 4);
             Assert.Empty(projected.ValidateWithSchema());
             Assert.True(projected.AnalyzeLegacyPptWrite().CanWrite);
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -94,7 +93,7 @@ namespace OfficeIMO.Tests {
                 PowerPointImage picture;
                 using (var stream = new MemoryStream(image,
                            writable: false)) {
-                    picture = slide.AddImage(stream, OfficeIMO.OfficeImageFormat.Png,
+                    picture = slide.AddImage(stream,
                         global::OfficeIMO.OfficeLength.Emus(158750), global::OfficeIMO.OfficeLength.Emus(317500), global::OfficeIMO.OfficeLength.Emus(635000), global::OfficeIMO.OfficeLength.Emus(476250));
                 }
                 PowerPointAutoShape frame = slide.AddShape(
@@ -126,7 +125,7 @@ namespace OfficeIMO.Tests {
                 projectedSlide.Shapes.OfType<PowerPointGroupShape>());
             PowerPointImage projectedPicture = Assert.Single(
                 projectedGroup.Images);
-            Assert.Equal(image, projectedPicture.GetImageBytes());
+            Assert.Equal(image, projectedPicture.ToBytes());
             Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
@@ -141,7 +140,7 @@ namespace OfficeIMO.Tests {
                        0x01, 0x00
                    }, writable: false)) {
                 gifPresentation.AddSlide(PowerPointSlideLayoutType.Blank)
-                    .AddImage(gif, OfficeIMO.OfficeImageFormat.Gif);
+                    .AddImage(gif);
             }
             PptWritePreflightReport gifPreflight = gifPresentation
                 .AnalyzeLegacyPptWrite();
@@ -157,7 +156,7 @@ namespace OfficeIMO.Tests {
             using (var stream = new MemoryStream(png, writable: false)) {
                 PowerPointImage picture = effectPresentation
                     .AddSlide(PowerPointSlideLayoutType.Blank)
-                    .AddImage(stream, OfficeIMO.OfficeImageFormat.Png);
+                    .AddImage(stream);
                 P.Picture element = PowerPointPackageFixture.ReadPictureMarkup(picture);
                 element.BlipFill!.Blip!.Append(new A.AlphaReplace {
                     Alpha = 50000
@@ -309,7 +308,7 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument source = PowerPointDocument.Create()) {
                 using var stream = new MemoryStream(emf, writable: false);
                 source.AddSlide(PowerPointSlideLayoutType.Blank)
-                    .AddImage(stream, OfficeIMO.OfficeImageFormat.Emf,
+                    .AddImage(stream,
                         global::OfficeIMO.OfficeLength.Points(20D),
                         global::OfficeIMO.OfficeLength.Points(30D),
                         global::OfficeIMO.OfficeLength.Points(120D),
@@ -335,7 +334,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(
                 input);
             Assert.Equal(emf,
-                Assert.Single(projected.Slides[0].Images).GetImageBytes());
+                Assert.Single(projected.Slides[0].Images).ToBytes());
             Assert.Empty(projected.ValidateWithSchema());
             Assert.Equal(bytes, projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
         }
@@ -366,7 +365,7 @@ namespace OfficeIMO.Tests {
         private static PowerPointImage AddImage(PowerPointSlide slide,
             byte[] image, long left) {
             using var stream = new MemoryStream(image, writable: false);
-            return slide.AddImage(stream, OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(left), global::OfficeIMO.OfficeLength.Emus(0),
+            return slide.AddImage(stream, global::OfficeIMO.OfficeLength.Emus(left), global::OfficeIMO.OfficeLength.Emus(0),
                 global::OfficeIMO.OfficeLength.Emus(600000), global::OfficeIMO.OfficeLength.Emus(450000));
         }
 

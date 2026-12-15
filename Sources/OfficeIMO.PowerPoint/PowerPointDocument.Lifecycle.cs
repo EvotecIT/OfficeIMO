@@ -174,8 +174,21 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Loads an existing presentation into detached memory.</summary>
         public static PowerPointDocument Load(string path,
             PowerPointLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(path, options, cancellationToken)),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => EnforceLossPolicy(LoadCore(path, options, cancellationToken), options, path)),
                 (presentation, elapsed) => presentation.CreateLoadReport(path, elapsed), DiscardLoaded);
+
+        // LossPolicy.Fail refuses a source the editable model can't carry in full.
+        private static PowerPointDocument EnforceLossPolicy(PowerPointDocument presentation, PowerPointLoadOptions? options,
+            string source) {
+            if (options?.LossPolicy != OfficeLossPolicy.Fail) return presentation;
+            try {
+                presentation.CreateLoadReport(source, TimeSpan.Zero).ThrowIfLoss();
+                return presentation;
+            } catch {
+                DiscardLoaded(presentation);
+                throw;
+            }
+        }
 
         private static void DiscardLoaded(PowerPointDocument presentation) {
             presentation._discardChangesOnDispose = true;
@@ -217,7 +230,7 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         public static PowerPointDocument Load(Stream stream,
             PowerPointLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => LoadCore(stream, options, cancellationToken)),
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.PowerPoint, () => EnforceLossPolicy(LoadCore(stream, options, cancellationToken), options, "PowerPoint stream")),
                 (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
 
         private static PowerPointDocument LoadCore(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
@@ -242,7 +255,7 @@ namespace OfficeIMO.PowerPoint {
             string path,
             PowerPointLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(path, options, cancellationToken)),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, async () => EnforceLossPolicy(await LoadCoreAsync(path, options, cancellationToken).ConfigureAwait(false), options, path)),
                 (presentation, elapsed) => presentation.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static async Task<PowerPointDocument> LoadCoreAsync(string filePath, PowerPointLoadOptions? options, CancellationToken cancellationToken) {
@@ -278,7 +291,7 @@ namespace OfficeIMO.PowerPoint {
             Stream stream,
             PowerPointLoadOptions? options = null,
             CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, () => LoadCoreAsync(stream, options, cancellationToken)),
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.PowerPoint, async () => EnforceLossPolicy(await LoadCoreAsync(stream, options, cancellationToken).ConfigureAwait(false), options, "PowerPoint stream")),
                 (presentation, elapsed) => presentation.CreateLoadReport("PowerPoint stream", elapsed), DiscardLoaded);
 
         private static async Task<PowerPointDocument> LoadCoreAsync(Stream stream, PowerPointLoadOptions? options, CancellationToken cancellationToken) {

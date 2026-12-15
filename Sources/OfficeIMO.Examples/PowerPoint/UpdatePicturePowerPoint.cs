@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.PowerPoint {
 
                 PowerPointImage updated = slide.AddImage(imagePath, rightColumn.Left, rightColumn.Top, rightColumn.Width, rightColumn.Height);
                 if (File.Exists(newImagePath)) {
-                    updated.UpdateImage(newImagePath);
+                    updated.ReplaceImage(newImagePath);
                 }
                 // Restore the column box, then fit the new image's own aspect ratio inside it.
                 updated.Left = rightColumn.Left;

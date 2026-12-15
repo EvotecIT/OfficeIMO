@@ -196,9 +196,9 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             var mapped = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (PowerPointSlide slide in presentation.Slides) {
                 LegacyPptPartView slidePart = view.Part(slide.PartRef.Name);
-                foreach (PowerPointOleObject ole in slide.EnumerateShapesDeep(
+                foreach (PowerPointEmbeddedObject ole in slide.EnumerateShapesDeep(
                              slide.Shapes, includeHidden: true)
-                             .OfType<PowerPointOleObject>()) {
+                             .OfType<PowerPointEmbeddedObject>()) {
                     if (!ole.IsEmbedded) continue;
                     OfficeXmlNode frame = view.Resolve(ole.OwnerPartRef.Name, ole.XmlElement);
                     string? relationshipId = OleObjectElement(frame).Attribute(LegacyPptXml.R, "id");

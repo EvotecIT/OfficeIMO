@@ -15,8 +15,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Whether the slide already contains a speaker-notes part.</summary>
         public bool HasSpeakerNotes => !NotesRoot.IsNone;
 
-        /// <summary>Reads existing speaker-note text without creating a notes part as a side effect.</summary>
-        public string GetSpeakerNotesText() {
+        // Reads existing speaker-note text without creating a notes part as a side effect.
+        internal string GetSpeakerNotesText() {
             OfficeXmlNode tree = NotesRoot.Child(OfficeXmlNamespaces.PresentationML, "cSld").Child(OfficeXmlNamespaces.PresentationML, "spTree");
             var blocks = new List<string>();
             foreach (OfficeXmlNode shape in tree.Children(OfficeXmlNamespaces.PresentationML, "sp")) {

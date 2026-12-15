@@ -41,7 +41,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
         var eyebrow = GetMetadata(document, "eyebrow");
 
         var design = PowerPointDeckDesign.FromBrand(
-            accent,
+            OfficeColor.Parse(accent),
             seed,
             ParseDesignMood(GetMetadata(document, "mood") ?? GetMetadata(document, "design-mood")),
             name: themeName,
@@ -173,7 +173,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
     private static PowerPointCardContent CreateCardContent(OfficeMarkupCardBlock card) {
         var title = string.IsNullOrWhiteSpace(card.Title) ? FirstNonEmptyLine(card.Body) ?? "Card" : card.Title!;
         var items = ExtractListLines(card.Body, title).ToList();
-        return new PowerPointCardContent(title, items, ToPowerPointColor(GetAttribute(card.Attributes, "accent")));
+        return new PowerPointCardContent(title, items, ToPowerPointColor(GetAttribute(card.Attributes, "accent")) is { } accent ? OfficeColor.Parse(accent) : null);
     }
 
     private static PowerPointProcessStep CreateProcessStep(string text, int number) {
@@ -224,7 +224,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(metrics.Vertical(SlideHeight + 0.34)),
             "OfficeIMO Markup Canvas Wash");
         wash.FillColor = theme.AccentLightColor;
-        wash.FillOpacity = strong ? 8 : 24;
+        wash.FillOpacity = strong ? 0.92D : 0.76D;
         wash.StrokeColor = theme.AccentLightColor;
         wash.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 
@@ -236,7 +236,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
             OfficeIMO.OfficeLength.Inches(metrics.Height),
             "OfficeIMO Markup Canvas Rail");
         rail.FillColor = theme.AccentColor;
-        rail.FillOpacity = strong ? 0 : 16;
+        rail.FillOpacity = strong ? 1D : 0.84D;
         rail.StrokeColor = theme.AccentColor;
         rail.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
 

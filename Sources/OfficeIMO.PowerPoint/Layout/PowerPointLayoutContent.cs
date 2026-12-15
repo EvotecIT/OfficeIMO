@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Content title.</summary>
         public string? Title { get; set; }
         /// <summary>Accessible description of the visual.</summary>
-        public string? AlternativeText { get; set; }
+        public string? AltText { get; set; }
     }
 
     /// <summary>An image fitted to its content zone.</summary>
@@ -147,9 +147,9 @@ namespace OfficeIMO.PowerPoint {
     public sealed class PowerPointLayoutImage : PowerPointLayoutBlock {
         internal PowerPointImage? NativePicture { get; set; }
         /// <summary>Creates content for the shared layout engine.</summary>
-        public PowerPointLayoutImage(string path, string? alternativeText = null) {
+        public PowerPointLayoutImage(string path, string? altText = null) {
             Path = path ?? throw new ArgumentNullException(nameof(path));
-            AlternativeText = alternativeText;
+            AltText = altText;
         }
 
         /// <summary>The materialized picture owns the image payload; no source file is required.</summary>
@@ -160,7 +160,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Local image path; empty when a materialized native picture owns the payload.</summary>
         public string Path { get; }
         /// <summary>Accessible description of the visual.</summary>
-        public string? AlternativeText { get; }
+        public string? AltText { get; }
         /// <summary>Horizontal focal point as a fraction of image width.</summary>
         public double FocalX { get; set; } = 0.5D;
         /// <summary>Vertical focal point as a fraction of image height.</summary>

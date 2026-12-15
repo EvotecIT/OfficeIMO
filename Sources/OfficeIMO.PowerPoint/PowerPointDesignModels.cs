@@ -702,8 +702,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Optional change indicator such as "+12%" (Kpi and CaseStudy layouts).</summary>
         public string? Change { get; set; }
 
-        /// <summary>Optional indicator colour: a hex value or a role name (Success, Warning, Danger).</summary>
-        public string? Color { get; set; }
+        /// <summary>Optional indicator colour.</summary>
+        public OfficeColor? Color { get; set; }
     }
 
     /// <summary>
@@ -714,7 +714,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a designer card.
         /// </summary>
-        public PowerPointCardContent(string title, IEnumerable<string>? items = null, string? accentColor = null) {
+        public PowerPointCardContent(string title, IEnumerable<string>? items = null, OfficeColor? accentColor = null) {
             Title = title ?? throw new ArgumentNullException(nameof(title));
             Items = (items ?? Enumerable.Empty<string>()).Where(item => item != null).ToList();
             AccentColor = accentColor;
@@ -733,7 +733,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
 
         /// <summary>Optional body text shown above the items.</summary>
         public string? Text { get; set; }
@@ -779,7 +779,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a logo wall item. When ImagePath is omitted, the name is rendered as editable text.
         /// </summary>
         public PowerPointLogoItem(string name, string? subtitle = null, string? imagePath = null,
-            string? accentColor = null) {
+            OfficeColor? accentColor = null) {
             Name = name ?? throw new ArgumentNullException(nameof(name));
             Subtitle = subtitle;
             ImagePath = imagePath;
@@ -804,7 +804,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override for the tile.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
     }
 
     /// <summary>
@@ -850,7 +850,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a capability section with optional body text and bullet items.
         /// </summary>
         public PowerPointCapabilitySection(string heading, string? body = null, IEnumerable<string>? items = null,
-            string? accentColor = null) {
+            OfficeColor? accentColor = null) {
             Heading = heading ?? throw new ArgumentNullException(nameof(heading));
             Body = body;
             Items = (items ?? Enumerable.Empty<string>()).Where(item => item != null).ToList();
@@ -875,6 +875,6 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional accent color override.
         /// </summary>
-        public string? AccentColor { get; }
+        public OfficeColor? AccentColor { get; }
     }
 }

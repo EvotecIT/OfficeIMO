@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox textBox = slide.AddTextBox("PowerPoint line spacing",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(190),global::OfficeIMO.OfficeLength.Points(80));
             textBox.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0), global::OfficeIMO.OfficeLength.Points(0));
-            textBox.Paragraphs[0].LineSpacing(global::OfficeIMO.OfficeLength.Points(24));
+            textBox.Paragraphs[0].LineSpacing(OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(24)));
             textBox.AddParagraph("PowerPoint next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();

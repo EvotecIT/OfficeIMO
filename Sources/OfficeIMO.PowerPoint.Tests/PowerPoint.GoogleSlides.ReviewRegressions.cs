@@ -81,8 +81,8 @@ namespace OfficeIMO.Tests {
             byte[] image = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
             using PowerPointDocument presentation = PowerPointDocument.Create();
             using var stream = new MemoryStream(image);
-            PowerPointImage picture = presentation.AddSlide().AddImage(stream, OfficeIMO.OfficeImageFormat.Png);
-            picture.Crop(10, 0, 0, 0);
+            PowerPointImage picture = presentation.AddSlide().AddImage(stream);
+            picture.CropPercent(10, 0, 0, 0);
 
             GoogleSlidesBatch rasterized = GoogleSlidesBatchCompiler.Build(
                 presentation,

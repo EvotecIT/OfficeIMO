@@ -250,7 +250,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             return false;
                         }
                         LegacyPptProjectedShape projected = LegacyPptProjectedShape.Resolve(view, shape);
-                        if (shape is PowerPointOleObject) {
+                        if (shape is PowerPointEmbeddedObject) {
                             if (shapeProjection.OleObject == null
                                 || !shapeProjection.OleObject.TryGetChange(
                                     projected.Part, projected.Element,
@@ -343,7 +343,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                         }
                         PowerPointImage? changedPictureFormatting = null;
                         if (shape is PowerPointImage picture
-                            && picture is not PowerPointMedia
                             && shapeProjection.CanEditPictureFormatting
                             && !shapeProjection.PictureFormattingMatches(
                                 projected)) {

@@ -31,9 +31,7 @@ namespace OfficeIMO.Tests {
                 new[] { 3D, 6D, 9D }, new[] { 12D, 24D, 36D }, new[] { 16D, 36D, 64D });
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
-                    PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, initial, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(420), Height = global::OfficeIMO.OfficeLength.Points(250), Accessibility = new PowerPointChartAccessibilityOptions {
-                            AlternativeText = "Portfolio position by return, risk, and investment"
-                        } });
+                    PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.Bubble, initial, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(36), Top = global::OfficeIMO.OfficeLength.Points(30), Width = global::OfficeIMO.OfficeLength.Points(420), Height = global::OfficeIMO.OfficeLength.Points(250), AltText = "Portfolio position by return, risk, and investment", IncludeDataSummary = true });
 
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot authored));
                     Assert.Equal(OfficeChartType.Bubble, authored.ChartType);
@@ -1578,7 +1576,7 @@ namespace OfficeIMO.Tests {
                     new[] { 2D, 4D },
                     new[] { 4D, 9D }));
 
-            chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
+            chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
 
             Assert.NotNull(PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.Trendline>().Single());
             Assert.False(chart.TryGetOfficeSnapshot(out _));
@@ -1602,7 +1600,7 @@ namespace OfficeIMO.Tests {
                     new[] { 1D, 2D },
                     new[] { 2D, 4D },
                     new[] { 4D, 9D }));
-            chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
+            chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
 
             chart.UpdateData(CreateBubbleData(
                 new[] { 3D, 6D },
@@ -1610,7 +1608,7 @@ namespace OfficeIMO.Tests {
                 new[] { 16D, 25D }));
 
             Assert.Single(PowerPointPackageFixture.ReadChartSpace(chart).Descendants<C.Trendline>());
-            chart.ClearSeriesTrendline(0);
+            chart.SetSeriesTrendline(0, null);
             Assert.True(chart.TryGetOfficeSnapshot(
                 out OfficeChartSnapshot snapshot));
             OfficeSeries series = Assert.Single(snapshot.Data.Series);
@@ -1631,7 +1629,7 @@ namespace OfficeIMO.Tests {
             });
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble, initial);
-            chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear);
+            chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear));
             C.ChartSpace markup = PowerPointPackageFixture.ReadChartSpace(chart);
             C.BubbleChartSeries[] nativeSeries = markup
                 .Descendants<C.BubbleChartSeries>().ToArray();
@@ -1880,8 +1878,8 @@ namespace OfficeIMO.Tests {
         public void BubbleChart_ResolvesThemeColorsInParameterlessSnapshots() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create(new MemoryStream());
-            presentation.ThemeColor(PowerPointThemeColor.Accent3, "2468AC");
-            presentation.ThemeColor(PowerPointThemeColor.Accent4, "97531B");
+            presentation.ThemeColor(OfficeColorRole.Accent3, OfficeColor.Parse("2468AC"));
+            presentation.ThemeColor(OfficeColorRole.Accent4, OfficeColor.Parse("97531B"));
             PowerPointChart chart = presentation.AddSlide().AddChart(
                 OfficeChartType.Bubble,
                 CreateBubbleData(

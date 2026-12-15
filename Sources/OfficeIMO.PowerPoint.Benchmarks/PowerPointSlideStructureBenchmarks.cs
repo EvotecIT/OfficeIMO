@@ -55,7 +55,7 @@ public class PowerPointSlideStructureBenchmarks {
         using var deck = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         foreach (PowerPointSlide slide in deck.Slides) {
             PowerPointGroupShape group = slide.GroupShapes(slide.Shapes.Skip(1));
-            slide.SendToBack(group);
+            group.SendToBack();
         }
         return deck.ToBytes();
     }

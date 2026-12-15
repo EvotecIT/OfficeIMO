@@ -102,8 +102,8 @@ Describe 'PowerPointDesign workflows' {
 
         $themeAfter = Get-OfficePowerPointTheme -Document $presentation
         $themeAfter.ThemeName | Should -Be 'Contoso Theme'
-        $accent1Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.PowerPoint' -TypeName 'OfficeIMO.PowerPoint.PowerPointThemeColor' -Name 'Accent1' -CommandName 'New-OfficePowerPoint'
-        $accent2Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.PowerPoint' -TypeName 'OfficeIMO.PowerPoint.PowerPointThemeColor' -Name 'Accent2' -CommandName 'New-OfficePowerPoint'
+        $accent1Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.Core' -TypeName 'OfficeIMO.OfficeColorRole' -Name 'Accent1' -CommandName 'New-OfficePowerPoint'
+        $accent2Color = Get-TestPSWriteOfficeEnumValue -AssemblyName 'OfficeIMO.Core' -TypeName 'OfficeIMO.OfficeColorRole' -Name 'Accent2' -CommandName 'New-OfficePowerPoint'
         $themeAfter.Colors[$accent1Color] | Should -Be 'C00000'
         $themeAfter.Colors[$accent2Color] | Should -Be '00B0F0'
         $themeAfter.MajorLatin | Should -Be 'Aptos'

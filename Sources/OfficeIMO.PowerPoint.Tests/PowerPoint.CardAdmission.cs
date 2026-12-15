@@ -17,7 +17,7 @@ public sealed class PowerPointCardAdmissionTests {
                 Text = boundary == "Body" ? string.Join("\n", Enumerable.Range(1, 20).Select(i => "Evidence line " + i)) : "One line."
             } };
         var plan = new PowerPointDeckPlan().AddCustom("Review", context => context.AddCardGrid(cards));
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "custom-admission"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "custom-admission"));
         options.ApplyTheme = false;
         Assert.Throws<ArgumentException>(() => document.Compose(plan, options));
         Assert.Same(original, Assert.Single(document.Slides));
@@ -31,7 +31,7 @@ public sealed class PowerPointCardAdmissionTests {
             .AddSection("Overview")
             .AddContent("Evidence", new PowerPointLayoutBlock[] { new PowerPointLayoutText("Kept only if the deck composes.") })
             .AddCustom("Review", context => context.AddCardGrid(Enumerable.Range(1, 9).Select(i => new PowerPointCardContent("Card " + i))));
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "custom-admission"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "custom-admission"));
         options.ApplyTheme = false;
 
         Assert.Throws<ArgumentException>(() => document.Compose(plan, options));
@@ -48,7 +48,7 @@ public sealed class PowerPointCardAdmissionTests {
                     new OfficeRect(OfficeLength.Points(48), OfficeLength.Points(50), OfficeLength.Points(864), OfficeLength.Points(150)));
         }
         using var document = PowerPointDocument.Load(new MemoryStream(template.ToBytes()));
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "template-admission"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "template-admission"));
         options.ApplyTheme = false;
         string[] lines = Enumerable.Range(1, 20).Select(i => "Evidence line " + i.ToString("00")).ToArray();
         document.Compose(new PowerPointDeckPlan().AddContent("Evidence", new[] {
@@ -61,7 +61,7 @@ public sealed class PowerPointCardAdmissionTests {
             Assert.True(frame.Top.ToPoints() >= 200D);
             double declaredHeight = frame.Paragraphs.Sum(paragraph =>
                 (paragraph.SpaceBefore?.ToPoints() ?? 0D) + (paragraph.SpaceAfter?.ToPoints() ?? 0D) +
-                (paragraph.InlineNodes.Count(node => node.Kind == PowerPointParagraphInlineKind.LineBreak) + 1) * (paragraph.LineSpacing?.ToPoints() ?? 0D));
+                (paragraph.InlineNodes.Count(node => node.Kind == PowerPointParagraphInlineKind.LineBreak) + 1) * (paragraph.LineSpacing?.Height?.ToPoints() ?? 0D));
             Assert.True(declaredHeight <= frame.Height.ToPoints() + 0.1D,
                 "The saved card's declared line spacing needs " + declaredHeight + "pt in a " + frame.Height.ToPoints() + "pt frame.");
             Assert.DoesNotContain(slide.CreateVisualSnapshot().Diagnostics,

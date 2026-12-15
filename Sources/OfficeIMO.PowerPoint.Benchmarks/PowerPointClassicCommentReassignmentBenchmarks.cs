@@ -23,13 +23,13 @@ public class PowerPointClassicCommentReassignmentBenchmarks {
 
     private byte[] ReassignAndSave(PowerPointCommentAuthor author) {
         using var deck = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
-        deck.GetClassicComments(deck.Slides[11])[0].Author(author);
+        deck.Slides[11].ClassicComments[0].Author(author);
         return deck.ToBytes();
     }
 
     private static void Validate(byte[] bytes, string name, uint expectedIndex) {
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        IReadOnlyList<PowerPointClassicComment> notes = deck.GetClassicComments(deck.Slides[11]);
+        IReadOnlyList<PowerPointClassicComment> notes = deck.Slides[11].ClassicComments;
         if (notes.Count != 2 || notes[0].Author.Name != name || notes[0].Index != expectedIndex ||
             notes[0].Text != "An editorial note" || notes[1].Text != "A reviewer response") {
             throw new InvalidOperationException("Classic comment reassignment did not round trip.");

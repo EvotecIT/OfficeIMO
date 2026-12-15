@@ -53,7 +53,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             for (int c = 0; c < table.ColumnCount; c++) {
                 PowerPointTableCell header = table.GetCell(0, c);
                 header.Bold = true;
-                header.HorizontalAlignment = PowerPointTextAlignment.Center;
+                header.HorizontalAlignment = OfficeAlignment.Center;
                 header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 

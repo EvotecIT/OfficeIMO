@@ -30,17 +30,6 @@ public class PowerPointTextModelBindingTests {
     }
 
     [Fact]
-    public void AFieldWhoseConfigurationFailsIsNotLeftInTheParagraph() {
-        byte[] source = CreateDeck(1, paragraph => paragraph.AddText("Text"));
-        using var presentation = PowerPointDocument.Load(new MemoryStream(source));
-        PowerPointParagraph paragraph = presentation.Slides[0].TextBoxes.Single().Paragraphs[0];
-
-        Assert.Throws<InvalidOperationException>(() => paragraph.AddField("1", "slidenum", null, _ => throw new InvalidOperationException("configure")));
-
-        Assert.DoesNotContain(paragraph.InlineNodes, node => node.Kind == PowerPointParagraphInlineKind.Field);
-    }
-
-    [Fact]
     public void ClearingAHyperlinkOfAReadOnlyPresentationSucceeds() {
         byte[] linked;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck(1, paragraph => paragraph.AddText("Link"))))) {

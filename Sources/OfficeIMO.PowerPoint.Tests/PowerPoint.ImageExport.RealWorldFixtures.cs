@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
                     OfficeColor.FromRgb(99, 102, 241)
                 },
                 topDown: true));
-            slide.AddImage(image, OfficeImageFormat.Bmp, OfficeIMO.OfficeLength.Points(276), OfficeIMO.OfficeLength.Points(16), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(24));
+            slide.AddImage(image, OfficeIMO.OfficeLength.Points(276), OfficeIMO.OfficeLength.Points(16), OfficeIMO.OfficeLength.Points(24), OfficeIMO.OfficeLength.Points(24));
 
             return presentation;
         }

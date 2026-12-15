@@ -61,20 +61,20 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointTextBox? bodyPlaceholder = second.GetPlaceholder(PowerPointPlaceholderType.Body);
             if (bodyPlaceholder != null) {
                 bodyPlaceholder.Clear();
-                bodyPlaceholder.AddBullets(new[] {
+                bodyPlaceholder.AddList(new[] {
                     "Title and body placeholders from the layout",
                     "Text flows in the layout-defined box",
                     "Margins and spacing stay consistent"
                 });
                 bodyPlaceholder.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.1));
-                bodyPlaceholder.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+                bodyPlaceholder.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
             } else {
                 // The slide has no body placeholder of its own: place the text in the layout's body area instead.
                 PowerPointLayoutPlaceholderInfo? layoutBody = second.GetLayoutPlaceholder(PowerPointPlaceholderType.Body);
                 PowerPointTextBox body = layoutBody?.Bounds is OfficeRect bounds
                     ? second.AddTextBox(string.Empty, bounds)
                     : second.AddTextBox(string.Empty, OfficeLength.Centimeters(marginCm), OfficeLength.Centimeters(3.4), OfficeLength.Centimeters(content.Width.ToCentimeters()), OfficeLength.Centimeters(4));
-                body.AddBullets(new[] {
+                body.AddList(new[] {
                     "Title and body placeholders from the layout",
                     "Text flows in the layout-defined box",
                     "Margins and spacing stay consistent"

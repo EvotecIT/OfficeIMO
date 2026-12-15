@@ -187,11 +187,21 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(imagePath);
             if (!File.Exists(imagePath)) throw new FileNotFoundException("Image file not found.", imagePath);
             using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read);
-            return AddImage(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath), left, top, width, height);
+            return AddImageCore(stream, PowerPointImageFormatExtensions.FromImagePath(imagePath), left, top, width, height);
         }
 
-        /// <summary>Adds a picture from a stream, shown on every slide. The picture keeps its aspect ratio inside the box.</summary>
-        public PowerPointImage AddImage(Stream image, OfficeImageFormat imageType, OfficeLength left, OfficeLength top,
+        /// <summary>Adds a picture from a stream, shown on every slide. The format is detected from the content and the picture keeps its aspect ratio inside the box.</summary>
+        public PowerPointImage AddImage(Stream image, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) =>
+            AddImage(PowerPointImageInput.ReadAll(image, nameof(image)), left, top, width, height);
+
+        /// <summary>Adds a picture from image bytes, shown on every slide. The format is detected from the content and the picture keeps its aspect ratio inside the box.</summary>
+        public PowerPointImage AddImage(byte[] image, OfficeLength left, OfficeLength top, OfficeLength width, OfficeLength height) {
+            OfficeImageFormat format = PowerPointImageInput.Detect(image, nameof(image));
+            using var stream = new MemoryStream(image, writable: false);
+            return AddImageCore(stream, format, left, top, width, height);
+        }
+
+        private PowerPointImage AddImageCore(Stream image, OfficeImageFormat imageType, OfficeLength left, OfficeLength top,
             OfficeLength width, OfficeLength height) {
             ThrowIfRemoved();
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width.ToEmus(), nameof(width));

@@ -37,13 +37,13 @@ namespace OfficeIMO.Examples.PowerPoint {
             features.AddTitle("What you can build",global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(1.4));
             PowerPointTextBox bullets = features.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(leftColumn.Height.ToCentimeters()));
             bullets.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
-            bullets.AddBullets(new[] {
+            bullets.AddList(new[] {
                 "Clean PPTX output without repair dialogs",
                 "Text boxes, shapes, images, tables, and charts",
                 "Typed helpers for layouts and measurements",
                 "Speaker notes and slide transitions"
             });
-            bullets.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             if (File.Exists(imagePath)) {
                 features.AddImage(imagePath, rightColumn.Left, rightColumn.Top, rightColumn.Width, rightColumn.Height);

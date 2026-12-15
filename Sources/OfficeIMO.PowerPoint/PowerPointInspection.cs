@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
         internal PowerPointInspectionReport(IEnumerable<OfficeOpenXmlValidationError> packageErrors,
             PowerPointDeckPreflightReport? preflight, OfficeAccessibilityReport? accessibility,
             PowerPointFeatureReport? features, PowerPointReviewReport? reviewComments,
-            PowerPointAnimationReport? animations, PowerPointSignatureReport? signatures,
+            PowerPointAnimationReport? animations, PowerPointSignatureInfo? signatures,
             PowerPointVisualProofReport? visuals) {
             PackageErrors = new ReadOnlyCollection<OfficeOpenXmlValidationError>(
                 new List<OfficeOpenXmlValidationError>(packageErrors ?? throw new ArgumentNullException(nameof(packageErrors))));
@@ -78,7 +78,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointAnimationReport? Animations { get; }
 
         /// <summary>Signature inspection, when requested.</summary>
-        public PowerPointSignatureReport? Signatures { get; }
+        public PowerPointSignatureInfo? Signatures { get; }
 
         /// <summary>Rendered visual proof, when requested.</summary>
         public PowerPointVisualProofReport? Visuals { get; }
@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointFeatureReport? features = resolved.InspectFeatures ? InspectFeatures() : null;
             PowerPointReviewReport? reviewComments = resolved.InspectReviewComments ? InspectReviewComments() : null;
             PowerPointAnimationReport? animations = resolved.InspectAnimations ? InspectAnimations() : null;
-            PowerPointSignatureReport? signatures = resolved.InspectSignatures ? InspectSignatures() : null;
+            PowerPointSignatureInfo? signatures = resolved.InspectSignatures ? InspectSignatures() : null;
             PowerPointVisualProofReport? visuals = resolved.InspectVisuals
                 ? InspectVisuals(resolved.VisualSourceKind)
                 : null;

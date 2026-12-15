@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("video/mp4", media.MediaContentType);
                     Assert.NotNull(media.MediaReferenceId);
                     Assert.NotNull(media.PlaybackReferenceId);
-                    Assert.Equal(videoStream.ToArray(), media.GetData());
+                    Assert.Equal(videoStream.ToArray(), media.ToBytes());
                     presentation.Save();
                 }
 
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
                     Assert.Equal("audio/mpeg", media.MediaContentType);
                     Assert.NotNull(media.MediaReferenceId);
                     Assert.NotNull(media.PlaybackReferenceId);
-                    Assert.Equal(audioStream.ToArray(), media.GetData());
+                    Assert.Equal(audioStream.ToArray(), media.ToBytes());
                     presentation.Save();
                 }
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
             using (var input = new GZipStream(compressed, CompressionMode.Decompress))
                 recorded = slide.AddAudio(input, "audio/mpeg", ".mp3");
 
-            Assert.Equal(expected, recorded.GetData());
+            Assert.Equal(expected, recorded.ToBytes());
             byte[] saved = document.ToBytes();
             using var package = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             var part = package.PresentationPart!.SlideParts.Single();
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
             PowerPointMedia restored = Assert.Single(reloaded.Slides.Single().Media);
             Assert.Equal(playbackId, restored.PlaybackReferenceId);
             Assert.Equal(source, restored.LinkUri);
-            Assert.Throws<InvalidOperationException>(() => restored.GetData());
+            Assert.Throws<InvalidOperationException>(() => restored.ToBytes());
         }
 
         [Fact]

@@ -21,7 +21,7 @@ public class PowerPointClassicCommentReadBenchmarks {
         using var presentation = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
         int count = 0;
         for (int index = 0; index < 12; index++) {
-            foreach (PowerPointClassicComment comment in presentation.GetClassicComments(presentation.Slides[index])) {
+            foreach (PowerPointClassicComment comment in presentation.Slides[index].ClassicComments) {
                 if (comment.Index == 0 || comment.Created is not { Kind: DateTimeKind.Utc } ||
                     comment.Text.Length == 0 || comment.Author.Name.Length == 0 || comment.X == comment.Y) {
                     throw new InvalidOperationException("The comment fixture did not preserve its fields.");
@@ -37,7 +37,7 @@ public class PowerPointClassicCommentReadBenchmarks {
         using var presentation = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
         int count = 0;
         for (int index = 12; index < presentation.Slides.Count; index++) {
-            count += presentation.GetClassicComments(presentation.Slides[index]).Count;
+            count += presentation.Slides[index].ClassicComments.Count;
         }
         return count;
     }
@@ -51,8 +51,8 @@ public class PowerPointClassicCommentReadBenchmarks {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTextBox("Slide " + (index + 1));
             if (index >= 12) continue;
-            presentation.AddClassicComment(slide, editor, "An editorial note", OfficeLength.Points(12), OfficeLength.Points(30), date);
-            presentation.AddClassicComment(slide, reviewer, "A reviewer response", OfficeLength.Points(130), OfficeLength.Points(56), date.AddHours(1));
+            slide.AddClassicComment("An editorial note", editor, OfficeLength.Points(12), OfficeLength.Points(30), date);
+            slide.AddClassicComment("A reviewer response", reviewer, OfficeLength.Points(130), OfficeLength.Points(56), date.AddHours(1));
         }
         return presentation.ToBytes();
     }

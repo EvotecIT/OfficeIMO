@@ -25,7 +25,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     IsSkipped = source.Hidden,
                 };
                 PowerPointSlideBackground background = source.GetBackground();
-                if (background.Kind == PowerPointSlideBackgroundKind.SolidColor) target.BackgroundColorHex = NormalizeColorHex(background.Color);
+                if (background.Kind == PowerPointSlideBackgroundKind.SolidColor) target.BackgroundColorHex = NormalizeColorHex(background.Color is { } color ? (color.A == 255 ? color.ToRgbHex() : color.ToHex()) : null);
                 else if (IsSupportedSlidesBackgroundImage(background)) {
                     target.BackgroundImage = new GoogleSlidesImage(
                         ObjectId("background", slideIndex, 0),
@@ -103,7 +103,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                             break;
                         case PowerPointImage picture when IsSupportedSlidesImage(picture):
                             target.Add(PreserveTransform(new GoogleSlidesImage(id, shape.Left.ToPoints(), shape.Top.ToPoints(), shape.Width.ToPoints(), shape.Height.ToPoints(),
-                                picture.GetImageBytes(), picture.ContentType ?? "image/png", $"picture-{slideIndex + 1}-{elementIndex}{ImageExtension(picture.ContentType)}"), shape));
+                                picture.ToBytes(), picture.ContentType ?? "image/png", $"picture-{slideIndex + 1}-{elementIndex}{ImageExtension(picture.ContentType)}"), shape));
                             plan.NativeImageCount++;
                             break;
                         case PowerPointImage picture when HasImageCrop(picture):
@@ -377,10 +377,10 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         }
 
         private static bool HasImageCrop(PowerPointImage picture) =>
-            Math.Abs(picture.CropLeftRatio) > double.Epsilon
-            || Math.Abs(picture.CropTopRatio) > double.Epsilon
-            || Math.Abs(picture.CropRightRatio) > double.Epsilon
-            || Math.Abs(picture.CropBottomRatio) > double.Epsilon;
+            Math.Abs(picture.Crop.Left) > double.Epsilon
+            || Math.Abs(picture.Crop.Top) > double.Epsilon
+            || Math.Abs(picture.Crop.Right) > double.Epsilon
+            || Math.Abs(picture.Crop.Bottom) > double.Epsilon;
 
         private static bool IsSupportedSlidesImageContentType(string? imageContentType) {
             string contentType = imageContentType ?? string.Empty;
@@ -410,7 +410,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
         private static bool IsSupportedSlidesBackgroundImage(PowerPointSlideBackground background) =>
             background.Kind == PowerPointSlideBackgroundKind.Image
             && background.ImageBytes is { Length: > 0 }
-            && !background.HasImageCrop
+            && !background.ImageCrop.HasCrop
             && IsSupportedSlidesImageContentType(background.ImageContentType);
 
         private static bool IsUnsupportedBackground(PowerPointSlideBackground background) =>
@@ -419,7 +419,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             || background.Kind == PowerPointSlideBackgroundKind.Unsupported;
 
         private static string UnsupportedBackgroundMessage(PowerPointSlideBackground background) => background.Kind switch {
-            PowerPointSlideBackgroundKind.Image when background.HasImageCrop => "Skipped the cropped slide image background because Google Slides stretched-picture backgrounds cannot preserve PowerPoint source cropping.",
+            PowerPointSlideBackgroundKind.Image when background.ImageCrop.HasCrop => "Skipped the cropped slide image background because Google Slides stretched-picture backgrounds cannot preserve PowerPoint source cropping.",
             PowerPointSlideBackgroundKind.Image => $"Skipped the slide image background with content type '{background.ImageContentType ?? "unknown"}' because Google Slides stretched-picture backgrounds accept PNG, JPEG, or GIF content.",
             PowerPointSlideBackgroundKind.LinearGradient => "Skipped the slide gradient background because Google Slides page backgrounds support solid fills but not PowerPoint gradient fills.",
             _ => $"Skipped the slide background because it has no dependable native Google Slides equivalent{(string.IsNullOrWhiteSpace(background.UnsupportedReason) ? "." : $": {background.UnsupportedReason}")}",

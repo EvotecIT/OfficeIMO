@@ -46,7 +46,7 @@ public class PowerPointShapeDuplicationBenchmarks {
     public byte[] DuplicateShapesAndSave() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         foreach (PowerPointSlide slide in document.Slides) {
-            slide.DuplicateShape(slide.Shapes.OfType<PowerPointAutoShape>().Single(), Shift, Shift);
+            slide.Shapes.OfType<PowerPointAutoShape>().Single().Duplicate(Shift, Shift);
         }
         return document.ToBytes();
     }
@@ -55,7 +55,7 @@ public class PowerPointShapeDuplicationBenchmarks {
     public byte[] DuplicateGroupsAndSave() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         foreach (PowerPointSlide slide in document.Slides) {
-            slide.DuplicateShape(slide.Shapes.OfType<PowerPointGroupShape>().Single(), Shift, Shift);
+            slide.Shapes.OfType<PowerPointGroupShape>().Single().Duplicate(Shift, Shift);
         }
         return document.ToBytes();
     }

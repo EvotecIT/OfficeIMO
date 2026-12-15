@@ -109,16 +109,6 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Sets size with explicit lengths.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal PowerPointShape SetSize(OfficeLength width, OfficeLength height) {
-            Width = width;
-            Height = height;
-            return this;
-        }
-
-        /// <summary>
         ///     Resizes the shape while keeping the specified anchor fixed.
         /// </summary>
         public PowerPointShape Resize(OfficeLength width, OfficeLength height, PowerPointShapeAnchor anchor = PowerPointShapeAnchor.TopLeft) {

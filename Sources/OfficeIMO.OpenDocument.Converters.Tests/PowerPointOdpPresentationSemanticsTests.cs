@@ -167,7 +167,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        slide.AddImage(image, OfficeImageFormat.Png).GrayScale = true;
+        slide.AddImage(image).GrayScale = true;
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
@@ -235,7 +235,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
-        Assert.Equal(3, Assert.Single(target.Slides[0].Shapes.OfType<PowerPointAutoShape>()).OutlineWidth?.ToPoints());
+        Assert.Equal(3, Assert.Single(target.Slides[0].Shapes.OfType<PowerPointAutoShape>()).StrokeWidth?.ToPoints());
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance");
     }
 
@@ -318,7 +318,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         source.Package.MarkXmlDirty("styles.xml");
 
         using PowerPointDocument target = source.ConvertToPowerPointWithEvidence().Value;
-        Assert.Equal("336699", target.Slides[0].GetBackground().Color);
+        Assert.Equal("336699", target.Slides[0].GetBackground().Color?.ToRgbHex());
 
         slide.BackgroundColor = null;
         XElement page = source.Package.GetXml("content.xml").Descendants(draw + "page").Single();
@@ -394,7 +394,7 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
-        Assert.Equal("336699", target.Slides[0].GetBackground().Color);
+        Assert.Equal("336699", target.Slides[0].GetBackground().Color?.ToRgbHex());
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "masters-layouts");
     }
 
@@ -524,8 +524,8 @@ public sealed class PowerPointOdpPresentationSemanticsTests {
         OdfConversionResult<PowerPointDocument> back = reopened.ConvertToPowerPointWithEvidence();
         using PowerPointDocument converted = back.Value;
         using PowerPointDocument reopenedPowerPoint = PowerPointDocument.Load(new MemoryStream(converted.ToBytes()));
-        Assert.Equal("336699", reopenedPowerPoint.Slides[0].GetBackground().Color);
-        Assert.Equal("CC5500", reopenedPowerPoint.Slides[1].GetBackground().Color);
+        Assert.Equal("336699", reopenedPowerPoint.Slides[0].GetBackground().Color?.ToRgbHex());
+        Assert.Equal("CC5500", reopenedPowerPoint.Slides[1].GetBackground().Color?.ToRgbHex());
     }
 
     [Fact]

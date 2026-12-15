@@ -190,7 +190,7 @@ public sealed class PowerPointViewLengthsAndCompositionReturns {
             Assert.Equal(count, context.Slide.Shapes.Count);
             Assert.Empty(context.AddMetricStrip(Array.Empty<PowerPointMetric>(), context.ContentArea()));
         });
-        var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand("#008C95", "composition-return-proof"));
+        var options = PowerPointCompositionOptions.FromBrief(PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#008C95"), "composition-return-proof"));
         options.SelectBestAlternative = false;
         document.Compose(plan, options);
         using var output = new MemoryStream();

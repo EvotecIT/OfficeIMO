@@ -21,7 +21,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a deck design from a brand accent, deck seed, and mood.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public static PowerPointDeckDesign FromBrand(string accentColor, string seed,
+        public static PowerPointDeckDesign FromBrand(OfficeColor accentColor, string seed,
             PowerPointDesignMood mood = PowerPointDesignMood.Corporate, string? name = null,
             string? eyebrow = null, string? footerLeft = null, string? footerRight = null,
             string headingFontFamily = "Poppins", string bodyFontFamily = "Lato") {
@@ -44,7 +44,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a deck design from a brand accent, deck seed, and named creative direction.
         /// </summary>
-        public static PowerPointDeckDesign FromBrand(string accentColor, string seed,
+        public static PowerPointDeckDesign FromBrand(OfficeColor accentColor, string seed,
             PowerPointDesignDirection direction, string? name = null, string? eyebrow = null,
             string? footerLeft = null, string? footerRight = null) {
             ArgumentNullException.ThrowIfNull(direction);
@@ -71,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates several deterministic design directions from the same brand accent and content seed.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(string accentColor, string seed,
+        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(OfficeColor accentColor, string seed,
             int count = 3, string? name = null, string? eyebrow = null, string? footerLeft = null,
             string? footerRight = null, string headingFontFamily = "Poppins", string bodyFontFamily = "Lato") {
 #pragma warning restore RS0026
@@ -108,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates deterministic design alternatives from a curated scenario recipe.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(string accentColor, string seed,
+        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(OfficeColor accentColor, string seed,
             PowerPointDesignRecipe recipe, int count = 0, string? name = null, string? eyebrow = null,
             string? footerLeft = null, string? footerRight = null, string? headingFontFamily = null,
             string? bodyFontFamily = null) {
@@ -150,7 +150,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates deterministic design alternatives from caller-supplied creative directions.
         /// </summary>
 #pragma warning disable RS0026 // Existing overload family; only the color type or font-family parameter names changed.
-        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(string accentColor, string seed,
+        public static IReadOnlyList<PowerPointDeckDesign> CreateAlternativesFromBrand(OfficeColor accentColor, string seed,
             IEnumerable<PowerPointDesignDirection> directions, string? name = null, string? eyebrow = null,
             string? footerLeft = null, string? footerRight = null, string? headingFontFamily = null,
             string? bodyFontFamily = null) {

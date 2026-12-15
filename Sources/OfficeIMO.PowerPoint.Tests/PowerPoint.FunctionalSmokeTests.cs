@@ -18,12 +18,12 @@ namespace OfficeIMO.Tests {
             string filePath = CreateTempFilePath(".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent1, "4472C4");
+                    presentation.ThemeColorForAllMasters(OfficeColorRole.Accent1, OfficeColor.Parse("4472C4"));
 
                     PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.TitleOnly);
                     slide.AddTitle("Functional Smoke Test");
                     PowerPointTextBox box = slide.AddTextBox("Agenda",global::OfficeIMO.OfficeLength.Centimeters(1),global::OfficeIMO.OfficeLength.Centimeters(3),                        global::OfficeIMO.OfficeLength.Centimeters(6),global::OfficeIMO.OfficeLength.Centimeters(3));
-                    box.AddBullets(new[] { "Shapes", "Images", "Tables", "Charts" });
+                    box.AddList(new[] { "Shapes", "Images", "Tables", "Charts" });
 
                     PowerPointAutoShape rect = slide.AddRectangle(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(7),
                         OfficeIMO.OfficeLength.Centimeters(4), OfficeIMO.OfficeLength.Centimeters(2), "Card");
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                     rect.StrokeColor = OfficeColor.Parse("007ACC");
 
                     using (var imageStream = new MemoryStream(OnePixelPng)) {
-                        slide.AddImage(imageStream, PptImagePartType.Png,
+                        slide.AddImage(imageStream,
                             global::OfficeIMO.OfficeLength.Centimeters(8), global::OfficeIMO.OfficeLength.Centimeters(1),
                             global::OfficeIMO.OfficeLength.Centimeters(2), global::OfficeIMO.OfficeLength.Centimeters(2));
                     }
@@ -91,17 +91,17 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
                     presentation.ThemeName = "OfficeIMO Modern Smoke";
-                    presentation.ThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
-                        [PowerPointThemeColor.Dark1] = "161411",
-                        [PowerPointThemeColor.Light1] = "F8F5EF",
-                        [PowerPointThemeColor.Dark2] = "253746",
-                        [PowerPointThemeColor.Light2] = "EFE8DA",
-                        [PowerPointThemeColor.Accent1] = "156082",
-                        [PowerPointThemeColor.Accent2] = "F26A3D",
-                        [PowerPointThemeColor.Accent3] = "8CB369",
-                        [PowerPointThemeColor.Accent4] = "6B6EA8",
-                        [PowerPointThemeColor.Accent5] = "D6A84F",
-                        [PowerPointThemeColor.Accent6] = "6C8EAD"
+                    presentation.ThemeColorsForAllMasters(new Dictionary<OfficeColorRole, OfficeColor> {
+                        [OfficeColorRole.Text] = OfficeColor.Parse("161411"),
+                        [OfficeColorRole.Background] = OfficeColor.Parse("F8F5EF"),
+                        [OfficeColorRole.TextMuted] = OfficeColor.Parse("253746"),
+                        [OfficeColorRole.Background2] = OfficeColor.Parse("EFE8DA"),
+                        [OfficeColorRole.Accent1] = OfficeColor.Parse("156082"),
+                        [OfficeColorRole.Accent2] = OfficeColor.Parse("F26A3D"),
+                        [OfficeColorRole.Accent3] = OfficeColor.Parse("8CB369"),
+                        [OfficeColorRole.Accent4] = OfficeColor.Parse("6B6EA8"),
+                        [OfficeColorRole.Accent5] = OfficeColor.Parse("D6A84F"),
+                        [OfficeColorRole.Accent6] = OfficeColor.Parse("6C8EAD")
                     });
                     presentation.ThemeFontsForAllMasters(new PowerPointThemeFontSet(
                         majorLatin: "Aptos Display",

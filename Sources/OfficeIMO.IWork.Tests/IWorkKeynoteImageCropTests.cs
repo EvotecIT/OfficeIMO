@@ -27,15 +27,15 @@ public sealed class IWorkKeynoteImageCropTests {
         PowerPointImage expected = Assert.Single(Assert.Single(apple.Slides).Images);
         Assert.Empty(reopened.ValidateDocument());
         Assert.Equal("Color quadrants", actual.AltText);
-        Assert.Equal(expected.GetImageBytes(), actual.GetImageBytes());
+        Assert.Equal(expected.ToBytes(), actual.ToBytes());
         Assert.InRange(Math.Abs(actual.Left.ToEmus() - expected.Left.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Top.ToEmus() - expected.Top.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Width.ToEmus() - expected.Width.ToEmus()), 0, 1);
         Assert.InRange(Math.Abs(actual.Height.ToEmus() - expected.Height.ToEmus()), 0, 1);
-        Assert.InRange(Math.Abs(actual.CropLeftRatio - expected.CropLeftRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropTopRatio - expected.CropTopRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropRightRatio - expected.CropRightRatio), 0, 0.00001001);
-        Assert.InRange(Math.Abs(actual.CropBottomRatio - expected.CropBottomRatio), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Left - expected.Crop.Left), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Top - expected.Crop.Top), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Right - expected.Crop.Right), 0, 0.00001001);
+        Assert.InRange(Math.Abs(actual.Crop.Bottom - expected.Crop.Bottom), 0, 0.00001001);
 
         using var composedPdf = reopened.ToPdf(new PowerPointPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail });
         OfficeRasterImage rendered = Render(composedPdf.ToBytes());

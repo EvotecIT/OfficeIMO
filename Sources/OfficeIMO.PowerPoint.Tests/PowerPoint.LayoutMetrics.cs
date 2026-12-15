@@ -13,7 +13,7 @@ public sealed class PowerPointLayoutMetricTests {
         PowerPointLayoutBlock[] blocks = layout == PowerPointLayout.CaseStudy
             ? new PowerPointLayoutBlock[] { new PowerPointLayoutCard("Routing", "Reduce processing time."), metric }
             : new PowerPointLayoutBlock[] { metric };
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2563EB", "metric-change"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2563EB"), "metric-change"));
         options.ApplyTheme = false;
         document.Compose(new PowerPointDeckPlan().AddContent("Service health", blocks, layout), options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));

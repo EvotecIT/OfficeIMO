@@ -13,6 +13,18 @@ namespace OfficeIMO.Tests;
 /// </summary>
 public class PowerPointNotesWithoutSdkTests {
     [Fact]
+    public void ReadingNotesTextDoesNotAddANotesSlide() {
+        using var presentation = PowerPointDocument.Create();
+        PowerPointSlide slide = presentation.AddSlide();
+
+        Assert.Equal(string.Empty, slide.Notes.Text);
+
+        Assert.False(slide.HasSpeakerNotes);
+        using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes()));
+        Assert.False(saved.Slides[0].HasSpeakerNotes);
+    }
+
+    [Fact]
     public void AddsANotesBodyBeforeTerminalExtensionsAndIgnoresTheirDrawingIds() {
         using var authored = PowerPointDocument.Create();
         authored.AddSlide().Notes.Text = "Old notes";
@@ -225,7 +237,7 @@ public class PowerPointNotesWithoutSdkTests {
         Assert.False(slide.Notes.TryGetText(out _));
         Assert.False(slide.Notes.TryGetExistingText(out _));
         Assert.Empty(slide.Notes.Paragraphs);
-        Assert.Equal(string.Empty, slide.GetSpeakerNotesText());
+        Assert.Equal(string.Empty, slide.Notes.Text);
     }
 
     [Fact]
@@ -289,7 +301,7 @@ public class PowerPointNotesWithoutSdkTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         PowerPointSlide slide = presentation.Slides[0];
         Assert.True(slide.HasSpeakerNotes);
-        Assert.Equal(text.Length, slide.GetSpeakerNotesText().Length);
+        Assert.Equal(text.Length, slide.Notes.Text.Length);
         Assert.Single(slide.Notes.Paragraphs);
         Assert.True(slide.Notes.TryGetText(out string read));
         Assert.Equal(text.Length, read.Length);
@@ -307,7 +319,7 @@ public class PowerPointNotesWithoutSdkTests {
     private static string Describe(PowerPointSlide slide) {
         bool hasText = slide.Notes.TryGetText(out string text);
         bool hasExisting = slide.Notes.TryGetExistingText(out string existing);
-        return string.Join("|", slide.HasSpeakerNotes, slide.GetSpeakerNotesText(), hasText, text, hasExisting, existing,
+        return string.Join("|", slide.HasSpeakerNotes, slide.Notes.Text, hasText, text, hasExisting, existing,
             string.Join("/", slide.Notes.Paragraphs.Select(paragraph => paragraph.Text + ":" + paragraph.Runs.Any(run => run.Bold))));
     }
 

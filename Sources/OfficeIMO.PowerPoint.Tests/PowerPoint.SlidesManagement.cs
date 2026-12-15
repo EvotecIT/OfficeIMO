@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
                     presentation.AddSlide().AddTextBox("Visible slide");
                     PowerPointSlide hiddenSlide = presentation.AddSlide();
                     hiddenSlide.AddTextBox("Hidden slide");
-                    hiddenSlide.Hide();
+                    hiddenSlide.Hidden = true;
 
                     presentation.Save();
                     Assert.Empty(presentation.ValidateWithSchema());

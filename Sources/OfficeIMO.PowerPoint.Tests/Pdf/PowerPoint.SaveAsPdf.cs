@@ -24,11 +24,7 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation =
             PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
-        presentation.AddSlide().AddSmartArt(
-            PowerPointSmartArtType.BasicProcess,
-            new[] { "Discover", "Design", "Build", "Validate" },
-            OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40),
-            OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
+        presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Design", "Build", "Validate" }, new OfficeRect(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280)));
         var options = new PowerPointPdfExportOptions();
 
         byte[] pdf = presentation.ToPdf(options).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -48,14 +44,8 @@ public partial class PowerPointSaveAsPdfTests {
             PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
         string[] nodes = { "MMMMMMMMMMMM", "I", "Validate" };
-        PowerPointSmartArt normalSmartArt = presentation.AddSlide().AddSmartArt(
-            PowerPointSmartArtType.BasicProcess, nodes,
-            OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40),
-            OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
-        PowerPointSmartArt flipped = presentation.AddSlide().AddSmartArt(
-            PowerPointSmartArtType.BasicProcess, nodes,
-            OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40),
-            OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
+        PowerPointSmartArt normalSmartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, nodes, new OfficeRect(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280)));
+        PowerPointSmartArt flipped = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, nodes, new OfficeRect(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280)));
         normalSmartArt.Rotation = 23D;
         flipped.Rotation = 23D;
         flipped.HorizontalFlip = true;
@@ -107,11 +97,7 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation =
             PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
-        presentation.AddSlide().AddSmartArt(
-            PowerPointSmartArtType.BasicProcess,
-            new[] { "SMARTART-FILTER", "Deliver" },
-            OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40),
-            OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
+        presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "SMARTART-FILTER", "Deliver" }, new OfficeRect(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280)));
 
         byte[] included = presentation.ToPdf(new PowerPointPdfExportOptions {
             PageLayout = layout,
@@ -201,7 +187,7 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.Color = OfficeColor.Parse("123456");
         textBox.Rotation = 0D;
 
-        slide.AddImage(new MemoryStream(CreateMinimalRgbPng()), OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(210)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
+        slide.AddImage(new MemoryStream(CreateMinimalRgbPng()), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(210)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(42)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)));
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(bytes);
@@ -388,8 +374,8 @@ public partial class PowerPointSaveAsPdfTests {
             "First paragraph needs room",
             "Second paragraph should trigger overflow"
         });
-        paragraphs[0].Alignment(PowerPointTextAlignment.Left);
-        paragraphs[1].Alignment(PowerPointTextAlignment.Right);
+        paragraphs[0].Alignment(OfficeAlignment.Left);
+        paragraphs[1].Alignment(OfficeAlignment.Right);
         var options = new PowerPointPdfExportOptions();
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence(options);
@@ -540,8 +526,8 @@ public partial class PowerPointSaveAsPdfTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "123456");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "654321");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("123456"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("654321"));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
@@ -635,7 +621,7 @@ public partial class PowerPointSaveAsPdfTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Light1, "123456");
+        presentation.ThemeColor(OfficeColorRole.Background, OfficeColor.Parse("123456"));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundStyleReference(
@@ -654,7 +640,7 @@ public partial class PowerPointSaveAsPdfTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Light2, "654321");
+        presentation.ThemeColor(OfficeColorRole.Background2, OfficeColor.Parse("654321"));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
@@ -673,7 +659,7 @@ public partial class PowerPointSaveAsPdfTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Light2, "654321");
+        presentation.ThemeColor(OfficeColorRole.Background2, OfficeColor.Parse("654321"));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointPackageFixture.SetBackground(slide.PartRef, new Background(
             new BackgroundProperties(
@@ -843,11 +829,7 @@ public partial class PowerPointSaveAsPdfTests {
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
         PowerPointSlide slide = presentation.AddSlide();
-        PowerPointSmartArt smartArt = slide.AddSmartArt(
-            PowerPointSmartArtType.BasicProcess,
-            new[] { "Zażółć", "Źródło", "Weryfikacja" },
-            OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40),
-            OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280));
+        PowerPointSmartArt smartArt = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Zażółć", "Źródło", "Weryfikacja" }, new OfficeRect(OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(560), OfficeIMO.OfficeLength.Points(280)));
         PowerPointAutoShape frame = slide.AddRectangle(OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(568), OfficeIMO.OfficeLength.Points(288));
         frame.FillOpacity = 0D;
         slide.GroupShapes(new PowerPointShape[] { smartArt, frame });
@@ -1028,7 +1010,6 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(60)),
@@ -1052,7 +1033,6 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1075,7 +1055,6 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1096,7 +1075,6 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(200),OfficeIMO.OfficeLength.Points(160));
         presentation.AddSlide().AddImage(
             new MemoryStream(PdfPngTestImages.CreateRgbPng(2, 1)),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(80)),
@@ -1126,7 +1104,6 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointImage picture = slide.AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
@@ -1151,7 +1128,6 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
@@ -1175,12 +1151,11 @@ public partial class PowerPointSaveAsPdfTests {
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
         PowerPointImage picture = presentation.AddSlide().AddImage(
             new MemoryStream(CreateMinimalRgbPng()),
-            OfficeIMO.OfficeImageFormat.Png,
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(40)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(50)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(60)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(30))).WithFrame(PowerPointUnits.FromPoints(40), PowerPointUnits.FromPoints(50), PowerPointUnits.FromPoints(60), PowerPointUnits.FromPoints(30));
-        picture.Crop(leftPercent: 50D, topPercent: 0D, rightPercent: 0D, bottomPercent: 0D);
+        picture.CropPercent(leftPercent: 50D, topPercent: 0D, rightPercent: 0D, bottomPercent: 0D);
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
 
@@ -1199,8 +1174,8 @@ public partial class PowerPointSaveAsPdfTests {
         textBox.StrokeColor = null;
         textBox.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         textBox.SetParagraphs(new[] { "Heading", "Item" });
-        textBox.Paragraphs[0].Alignment = PowerPointTextAlignment.Center;
-        textBox.Paragraphs[1].Alignment = PowerPointTextAlignment.Left;
+        textBox.Paragraphs[0].Alignment = OfficeAlignment.Center;
+        textBox.Paragraphs[1].Alignment = OfficeAlignment.Left;
         textBox.Paragraphs[1].Bullet('*');
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
@@ -1324,7 +1299,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell headerScore = table.GetCell(0, 1);
         headerScore.Text = "Score";
         headerScore.FillColor = OfficeColor.Parse("D9EAF7");
-        headerScore.HorizontalAlignment = PowerPointTextAlignment.Center;
+        headerScore.HorizontalAlignment = OfficeAlignment.Center;
 
         PowerPointTableCell body = table.GetCell(1, 0);
         body.Text = "Quality";
@@ -1334,7 +1309,7 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointTableCell score = table.GetCell(1, 1);
         score.Text = "99";
         score.FillColor = OfficeColor.Parse("EAF4FF");
-        score.HorizontalAlignment = PowerPointTextAlignment.Center;
+        score.HorizontalAlignment = OfficeAlignment.Center;
         score.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();

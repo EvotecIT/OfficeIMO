@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests {
                     .TextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
                 textBox.TextVerticalAlignment =
                     OfficeTextVerticalAlignment.Center;
-                textBox.TextDirection = PowerPointTextDirection.Vertical270;
+                textBox.TextDirection = OfficeDrawingTextDirection.Vertical270;
                 textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
                 SetFixtureBodyFlags(textBox, "none", true);
 
@@ -362,7 +362,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2D, projected.TextMarginBottom?.ToPoints());
             Assert.Equal(OfficeTextVerticalAlignment.Center,
                 projected.TextVerticalAlignment);
-            Assert.Equal(PowerPointTextDirection.Vertical270,
+            Assert.Equal(OfficeDrawingTextDirection.Vertical270,
                 projected.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.Shape,
                 projected.TextAutoFit);
@@ -385,7 +385,7 @@ namespace OfficeIMO.Tests {
                     .TextMargins(global::OfficeIMO.OfficeLength.Points(8), global::OfficeIMO.OfficeLength.Points(4), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(2));
                 textBox.TextVerticalAlignment =
                     OfficeTextVerticalAlignment.Center;
-                textBox.TextDirection = PowerPointTextDirection.Vertical270;
+                textBox.TextDirection = OfficeDrawingTextDirection.Vertical270;
                 textBox.TextAutoFit = PowerPointTextAutoFit.Shape;
                 SetFixtureBodyFlags(textBox, "none", true);
                 sourceBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
@@ -412,7 +412,7 @@ namespace OfficeIMO.Tests {
                 textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(9), global::OfficeIMO.OfficeLength.Points(11));
                 textBox.TextVerticalAlignment =
                     OfficeTextVerticalAlignment.Bottom;
-                textBox.TextDirection = PowerPointTextDirection.Vertical;
+                textBox.TextDirection = OfficeDrawingTextDirection.Vertical;
                 textBox.TextAutoFit = PowerPointTextAutoFit.None;
                 SetFixtureBodyFlags(textBox, "square", false);
                 Assert.True(LegacyPptWriter.TryReadTextFrameForWrite(
@@ -463,7 +463,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(11D, projected.TextMarginBottom?.ToPoints());
             Assert.Equal(OfficeTextVerticalAlignment.Bottom,
                 projected.TextVerticalAlignment);
-            Assert.Equal(PowerPointTextDirection.Vertical,
+            Assert.Equal(OfficeDrawingTextDirection.Vertical,
                 projected.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.None,
                 projected.TextAutoFit);

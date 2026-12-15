@@ -119,27 +119,27 @@ public static partial class HtmlPowerPointConverterExtensions {
             case "center":
             case "-webkit-center":
             case "-moz-center":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Center;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Center;
                 break;
             case "right":
             case "-webkit-right":
             case "-moz-right":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Right;
                 break;
             case "justify":
             case "justify-all":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Justified;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Justify;
                 break;
             case "left":
             case "-webkit-left":
             case "-moz-left":
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Left;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Left;
                 break;
             case "start":
-                cell.HorizontalAlignment = rightToLeft ? PptCore.PowerPointTextAlignment.Right : PptCore.PowerPointTextAlignment.Left;
+                cell.HorizontalAlignment = rightToLeft ? OfficeIMO.OfficeAlignment.Right : OfficeIMO.OfficeAlignment.Left;
                 break;
             case "end":
-                cell.HorizontalAlignment = rightToLeft ? PptCore.PowerPointTextAlignment.Left : PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = rightToLeft ? OfficeIMO.OfficeAlignment.Left : OfficeIMO.OfficeAlignment.Right;
                 break;
         }
     }

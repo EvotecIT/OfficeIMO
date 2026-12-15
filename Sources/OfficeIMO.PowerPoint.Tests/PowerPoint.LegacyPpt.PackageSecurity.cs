@@ -239,7 +239,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = source.AddSlide();
                 using var payload = new MemoryStream(storage,
                     writable: false);
-                slide.AddOleObject(payload, "Package");
+                slide.AddEmbeddedObject(payload, "Package");
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             var loadOptions = new PowerPointLoadOptions {
@@ -787,7 +787,7 @@ namespace OfficeIMO.Tests {
                     PowerPointDocument.Create();
                 using var payload = new MemoryStream(storage,
                     writable: false);
-                source.AddSlide().AddOleObject(payload, "Package");
+                source.AddSlide().AddEmbeddedObject(payload, "Package");
                 binary = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             } else {
                 ExternalObjectFixtureKind kind = fixtureKind switch {

@@ -9,16 +9,16 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets the category axis title.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisTitle(string title) {
-            return SetAxisTitle(CategoryAxisName, title);
+        internal PowerPointChart SetCategoryAxisTitle(string title, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTitle(CategoryAxisName, title, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the value axis title.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisTitle(string title) {
-            return SetAxisTitle(ValueAxisName, title);
+        internal PowerPointChart SetValueAxisTitle(string title, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTitle(ValueAxisName, title, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
@@ -26,15 +26,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetCategoryAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
-            bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
-            return SetAxisTitleTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily);
+            bool? italic = null, OfficeColor? color = null, string? fontFamily = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTitleTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears the category axis title text style.
         /// </summary>
-        public PowerPointChart ClearCategoryAxisTitleTextStyle() {
-            return ClearAxisTitleTextStyle(CategoryAxisName);
+        public PowerPointChart ClearCategoryAxisTitleTextStyle(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisTitleTextStyle(CategoryAxisName, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
@@ -42,15 +42,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetValueAxisTitleTextStyle(OfficeLength? fontSize = null, bool? bold = null,
-            bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
-            return SetAxisTitleTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily);
+            bool? italic = null, OfficeColor? color = null, string? fontFamily = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTitleTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears the value axis title text style.
         /// </summary>
-        public PowerPointChart ClearValueAxisTitleTextStyle() {
-            return ClearAxisTitleTextStyle(ValueAxisName);
+        public PowerPointChart ClearValueAxisTitleTextStyle(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisTitleTextStyle(ValueAxisName, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
@@ -58,15 +58,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetCategoryAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
-            bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
-            return SetAxisLabelTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily);
+            bool? italic = null, OfficeColor? color = null, string? fontFamily = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisLabelTextStyle(CategoryAxisName, fontSize, bold, italic, color, fontFamily, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears the category axis label text style.
         /// </summary>
-        public PowerPointChart ClearCategoryAxisLabelTextStyle() {
-            return ClearAxisLabelTextStyle(CategoryAxisName);
+        public PowerPointChart ClearCategoryAxisLabelTextStyle(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisLabelTextStyle(CategoryAxisName, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
@@ -74,47 +74,47 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetValueAxisLabelTextStyle(OfficeLength? fontSize = null, bool? bold = null,
-            bool? italic = null, OfficeColor? color = null, string? fontFamily = null) {
-            return SetAxisLabelTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily);
+            bool? italic = null, OfficeColor? color = null, string? fontFamily = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisLabelTextStyle(ValueAxisName, fontSize, bold, italic, color, fontFamily, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears the value axis label text style.
         /// </summary>
-        public PowerPointChart ClearValueAxisLabelTextStyle() {
-            return ClearAxisLabelTextStyle(ValueAxisName);
+        public PowerPointChart ClearValueAxisLabelTextStyle(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisLabelTextStyle(ValueAxisName, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the category axis label rotation in degrees (-90..90).
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisLabelRotation(double rotationDegrees) {
-            return SetAxisLabelRotation(CategoryAxisName, rotationDegrees);
+        internal PowerPointChart SetCategoryAxisLabelRotation(double rotationDegrees, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisLabelRotation(CategoryAxisName, rotationDegrees, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the value axis label rotation in degrees (-90..90).
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisLabelRotation(double rotationDegrees) {
-            return SetAxisLabelRotation(ValueAxisName, rotationDegrees);
+        internal PowerPointChart SetValueAxisLabelRotation(double rotationDegrees, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisLabelRotation(ValueAxisName, rotationDegrees, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the category axis tick label position.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
-            return SetAxisTickLabelPosition(CategoryAxisName, position);
+        internal PowerPointChart SetCategoryAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTickLabelPosition(CategoryAxisName, position, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the value axis tick label position.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position) {
-            return SetAxisTickLabelPosition(ValueAxisName, position);
+        internal PowerPointChart SetValueAxisTickLabelPosition(OfficeChartAxisTickLabelPosition position, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisTickLabelPosition(ValueAxisName, position, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
@@ -122,15 +122,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetCategoryAxisGridlines(bool showMajor = true, bool showMinor = false,
-            OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
-            return SetAxisGridlines(CategoryAxisName, showMajor, showMinor, lineColor, lineWidth);
+            OfficeColor? lineColor = null, OfficeLength? lineWidth = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisGridlines(CategoryAxisName, showMajor, showMinor, lineColor, lineWidth, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears category axis gridlines.
         /// </summary>
-        public PowerPointChart ClearCategoryAxisGridlines() {
-            return ClearAxisGridlines(CategoryAxisName);
+        public PowerPointChart ClearCategoryAxisGridlines(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisGridlines(CategoryAxisName, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
@@ -138,15 +138,15 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal PowerPointChart SetValueAxisGridlines(bool showMajor = true, bool showMinor = false,
-            OfficeColor? lineColor = null, OfficeLength? lineWidth = null) {
-            return SetAxisGridlines(ValueAxisName, showMajor, showMinor, lineColor, lineWidth);
+            OfficeColor? lineColor = null, OfficeLength? lineWidth = null, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisGridlines(ValueAxisName, showMajor, showMinor, lineColor, lineWidth, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears value axis gridlines.
         /// </summary>
-        public PowerPointChart ClearValueAxisGridlines() {
-            return ClearAxisGridlines(ValueAxisName);
+        public PowerPointChart ClearValueAxisGridlines(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearAxisGridlines(ValueAxisName, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
@@ -375,8 +375,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets how the value axis crosses between categories.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between) {
-            OfficeXmlNode axis = FindAxis(ValueAxisName, null);
+        internal PowerPointChart SetValueAxisCrossBetween(OfficeChartAxisCrossBetween between, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            OfficeXmlNode axis = FindAxis(ValueAxisName, AxisInGroup(ValueAxisName, axisGroup));
             if (axis.IsNone) {
                 return this;
             }
@@ -390,16 +390,16 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets the category axis number format.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false) {
-            return SetAxisNumberFormat(CategoryAxisName, formatCode, sourceLinked);
+        internal PowerPointChart SetCategoryAxisNumberFormat(string formatCode, bool sourceLinked = false, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisNumberFormat(CategoryAxisName, formatCode, sourceLinked, predicate: AxisInGroup(CategoryAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets the value axis number format.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false) {
-            return SetAxisNumberFormat(ValueAxisName, formatCode, sourceLinked);
+        internal PowerPointChart SetValueAxisNumberFormat(string formatCode, bool sourceLinked = false, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetAxisNumberFormat(ValueAxisName, formatCode, sourceLinked, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
@@ -566,50 +566,50 @@ namespace OfficeIMO.PowerPoint {
         ///     Sets display units for the value axis.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true) {
-            return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel);
+        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, bool showLabel = true, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets display units for the value axis with custom label text.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true) {
+        internal PowerPointChart SetValueAxisDisplayUnits(OfficeChartDisplayUnit unit, string labelText, bool showLabel = true, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
 
-            return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel, labelText);
+            return SetValueAxisDisplayUnitsCore(displayUnits => SetBuiltInDisplayUnit(displayUnits, unit), showLabel, labelText, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets custom display units for the value axis.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true) {
+        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, bool showLabel = true, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
 
-            return SetValueAxisDisplayUnitsCore(displayUnits => SetCustomDisplayUnit(displayUnits, customUnit), showLabel);
+            return SetValueAxisDisplayUnitsCore(displayUnits => SetCustomDisplayUnit(displayUnits, customUnit), showLabel, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Sets custom display units for the value axis with custom label text.
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
-        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true) {
+        internal PowerPointChart SetValueAxisDisplayUnits(double customUnit, string labelText, bool showLabel = true, OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
             if (!IsFinite(customUnit) || customUnit <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(customUnit));
             }
             ArgumentException.ThrowIfNullOrWhiteSpace(labelText);
 
-            return SetValueAxisDisplayUnitsCore(displayUnits => SetCustomDisplayUnit(displayUnits, customUnit), showLabel, labelText);
+            return SetValueAxisDisplayUnitsCore(displayUnits => SetCustomDisplayUnit(displayUnits, customUnit), showLabel, labelText, predicate: AxisInGroup(ValueAxisName, axisGroup));
         }
 
         /// <summary>
         ///     Clears display units from the value axis.
         /// </summary>
-        public PowerPointChart ClearValueAxisDisplayUnits() {
-            return ClearValueAxisDisplayUnits(null);
+        public PowerPointChart ClearValueAxisDisplayUnits(OfficeChartAxisGroup axisGroup = OfficeChartAxisGroup.Primary) {
+            return ClearValueAxisDisplayUnits(AxisInGroup(ValueAxisName, axisGroup));
         }
     }
 }

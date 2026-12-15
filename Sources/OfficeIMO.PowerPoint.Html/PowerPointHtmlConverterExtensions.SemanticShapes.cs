@@ -187,7 +187,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append(OfficeHtmlText.EscapeAttribute(hyperlink))
                 .Append("\">");
         }
-        AppendPowerPointDecorationStart(body, "underline", GetPowerPointUnderlineCssStyle(effective.UnderlineStyle));
+        AppendPowerPointDecorationStart(body, "underline", GetPowerPointUnderlineCssStyle(effective.UnderlineStyle?.ToOfficeStyle()));
         AppendPowerPointDecorationStart(body, "line-through", GetPowerPointStrikeCssStyle(effective.StrikeStyle));
         body.Append(OfficeHtmlText.Escape(text ?? run.Text));
         AppendPowerPointDecorationEnd(body, effective.StrikeStyle.HasValue && effective.StrikeStyle.Value != PptCore.PowerPointStrikeStyle.None);
@@ -195,15 +195,15 @@ public static partial class PowerPointHtmlConverterExtensions {
         if (hyperlink.Length > 0) body.Append("</a>");
     }
 
-    private static string? GetPowerPointUnderlineCssStyle(PptCore.PowerPointUnderlineStyle? underline) => underline switch {
-            PptCore.PowerPointUnderlineStyle.Double or PptCore.PowerPointUnderlineStyle.WavyDouble => "double",
-            PptCore.PowerPointUnderlineStyle.Dotted or PptCore.PowerPointUnderlineStyle.HeavyDotted => "dotted",
-            PptCore.PowerPointUnderlineStyle.Dash or PptCore.PowerPointUnderlineStyle.DashHeavy or
-                PptCore.PowerPointUnderlineStyle.DashLong or PptCore.PowerPointUnderlineStyle.DashLongHeavy or
-                PptCore.PowerPointUnderlineStyle.DotDash or PptCore.PowerPointUnderlineStyle.DotDashHeavy or
-                PptCore.PowerPointUnderlineStyle.DotDotDash or PptCore.PowerPointUnderlineStyle.DotDotDashHeavy => "dashed",
-            PptCore.PowerPointUnderlineStyle.Wavy or PptCore.PowerPointUnderlineStyle.WavyHeavy => "wavy",
-            PptCore.PowerPointUnderlineStyle.None or null => null,
+    private static string? GetPowerPointUnderlineCssStyle(OfficeIMO.OfficeTextDecorationStyle? underline) => underline switch {
+            OfficeIMO.OfficeTextDecorationStyle.Double or OfficeIMO.OfficeTextDecorationStyle.WavyDouble => "double",
+            OfficeIMO.OfficeTextDecorationStyle.Dotted or OfficeIMO.OfficeTextDecorationStyle.DottedHeavy => "dotted",
+            OfficeIMO.OfficeTextDecorationStyle.Dashed or OfficeIMO.OfficeTextDecorationStyle.DashedHeavy or
+                OfficeIMO.OfficeTextDecorationStyle.DashedLong or OfficeIMO.OfficeTextDecorationStyle.DashedLongHeavy or
+                OfficeIMO.OfficeTextDecorationStyle.DotDash or OfficeIMO.OfficeTextDecorationStyle.DotDashHeavy or
+                OfficeIMO.OfficeTextDecorationStyle.DotDotDash or OfficeIMO.OfficeTextDecorationStyle.DotDotDashHeavy => "dashed",
+            OfficeIMO.OfficeTextDecorationStyle.Wavy or OfficeIMO.OfficeTextDecorationStyle.WavyHeavy => "wavy",
+            OfficeIMO.OfficeTextDecorationStyle.None or null => null,
             _ => "solid"
         };
 

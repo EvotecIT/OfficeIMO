@@ -29,7 +29,7 @@ public sealed class PowerPointLegacyDesktopOracleTests {
         PowerPointSlide slide = Assert.Single(presentation.Slides);
         Assert.Contains(slide.TextBoxes, box => box.Text == "Workshop inventory");
         Assert.Equal("Counted at the workshop", slide.Notes.Text);
-        Assert.NotEmpty(Assert.Single(slide.Images).GetImageBytes());
+        Assert.NotEmpty(Assert.Single(slide.Images).ToBytes());
         PowerPointTable table = Assert.Single(slide.Tables);
         Assert.Equal(new[] { "Material", "Quantity", "Birch", "17" },
             table.Rows.SelectMany(row => row.Cells).Select(cell => cell.Text));

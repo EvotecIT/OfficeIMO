@@ -32,10 +32,10 @@ public class PowerPointShapeRemovalBenchmarks {
             PowerPointSlide slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
             PowerPointTextBox text = slide.AddTextBox("Linked text");
             text.Hyperlink = Target;
-            slide.DuplicateShape(text);
+            text.Duplicate();
             using var image = new MemoryStream(Image, writable: false);
-            PowerPointImage picture = slide.AddImage(image, OfficeImageFormat.Png);
-            slide.DuplicateShape(picture);
+            PowerPointImage picture = slide.AddImage(image);
+            picture.Duplicate();
         }
         return presentation.ToBytes();
     }
@@ -44,7 +44,7 @@ public class PowerPointShapeRemovalBenchmarks {
     public byte[] RemoveTextShapesAndSave() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         foreach (PowerPointSlide slide in presentation.Slides) {
-            slide.RemoveShape(slide.TextBoxes.First());
+            slide.TextBoxes.First().Remove();
         }
         return presentation.ToBytes();
     }
@@ -53,7 +53,7 @@ public class PowerPointShapeRemovalBenchmarks {
     public byte[] RemovePicturesAndSave() {
         using var presentation = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
         foreach (PowerPointSlide slide in presentation.Slides) {
-            foreach (PowerPointImage image in slide.Images.ToArray()) slide.RemoveShape(image);
+            foreach (PowerPointImage image in slide.Images.ToArray()) image.Remove();
         }
         return presentation.ToBytes();
     }

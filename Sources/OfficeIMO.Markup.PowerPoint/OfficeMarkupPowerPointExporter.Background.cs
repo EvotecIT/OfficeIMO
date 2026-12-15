@@ -28,7 +28,7 @@ internal sealed partial class OfficeMarkupPowerPointExporter {
                 OfficeIMO.OfficeLength.Inches(metrics.Height),
                 "OfficeIMO Markup Background Overlay");
             overlay.FillColor = OfficeColor.Parse(spec.OverlayColor!);
-            overlay.FillOpacity = spec.OverlayTransparency;
+            overlay.FillOpacity = spec.OverlayTransparency is int transparency ? (100D - transparency) / 100D : null;
             overlay.StrokeColor = OfficeColor.Parse(spec.OverlayColor!);
             overlay.StrokeWidth = global::OfficeIMO.OfficeLength.Points(0);
         }

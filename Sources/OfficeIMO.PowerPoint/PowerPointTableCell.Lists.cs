@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a bulleted list to the table cell.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> AddBullets(IEnumerable<string> bullets, int level = 0, char bulletChar = '\u2022', Action<PowerPointParagraph>? configure = null) {
+        public IReadOnlyList<PowerPointParagraph> AddList(IEnumerable<string> bullets, int level = 0, char bulletChar = '\u2022', Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(bullets);
 
             var results = new List<PowerPointParagraph>();
@@ -51,9 +51,9 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered paragraph to the table cell.
         /// </summary>
-        public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+        public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
             PowerPointParagraph paragraph = AddParagraph(text ?? string.Empty);
-            paragraph.SetNumbered(style, startAt);
+            paragraph.SetNumbered(style, start);
             if (level > 0) {
                 paragraph.Level = level;
             }
@@ -66,14 +66,14 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered paragraph to the table cell using the default numbering style.
         /// </summary>
-        public PowerPointParagraph AddNumberedItem(string text, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
-            return AddNumberedItem(text, PowerPointNumberingScheme.ArabicPeriod, startAt, level, configure);
+        public PowerPointParagraph AddNumberedItem(string text, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+            return AddNumberedItem(text, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
 
         /// <summary>
         ///     Adds a numbered list to the table cell.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items, PowerPointNumberingScheme style, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+        public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items, PowerPointNumberingScheme style, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
 
             var results = new List<PowerPointParagraph>();
@@ -81,7 +81,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (string item in items) {
                 PowerPointParagraph paragraph = AddParagraph(item ?? string.Empty);
                 if (first) {
-                    paragraph.SetNumbered(style, startAt);
+                    paragraph.SetNumbered(style, start);
                     first = false;
                 } else {
                     paragraph.SetNumbered(style);
@@ -102,21 +102,21 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a numbered list to the table cell using the default numbering style.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
-            return AddNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, startAt, level, configure);
+        public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+            return AddNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
 
         /// <summary>
         ///     Replaces all table-cell paragraphs with a numbered list.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items, PowerPointNumberingScheme style, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+        public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items, PowerPointNumberingScheme style, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
 
             bool first = true;
             return ReplaceTableCellParagraphs(items, (item, templateParagraph) => {
                 PowerPointParagraph paragraph = AppendParagraph(EnsureTextBody(), item ?? string.Empty, templateParagraph);
                 if (first) {
-                    paragraph.SetNumbered(style, startAt);
+                    paragraph.SetNumbered(style, start);
                     first = false;
                 } else {
                     paragraph.SetNumbered(style);
@@ -135,8 +135,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Replaces all table-cell paragraphs with a numbered list using the default numbering style.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items, int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
-            return SetNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, startAt, level, configure);
+        public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items, int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+            return SetNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
     }
 }

@@ -670,11 +670,10 @@ namespace OfficeIMO.PowerPoint {
             PowerPointChart result = writer.Slide.AddChart(chart.Kind, chart.Data, new PowerPointChartOptions {
                 Left = OfficeLength.Points(box.X), Top = OfficeLength.Points(box.Y),
                 Width = OfficeLength.Points(box.Width), Height = OfficeLength.Points(box.Height),
-                Accessibility = new PowerPointChartAccessibilityOptions {
-                    Name = "Chart",
-                    AlternativeText = PowerPointLayoutRun.FlattenBreaks(chart.AlternativeText ?? chart.Title ?? "Chart"),
-                    IncludeDataSummaryInAlternativeText = true
-                }});
+                AltText = PowerPointLayoutRun.FlattenBreaks(chart.AltText ?? chart.Title ?? "Chart"),
+                IncludeDataSummary = true
+            });
+            result.Name = "Chart";
             result.ClearTitle();
 
             // The chart sits on the slide surface: no chart-area fill or frame.
@@ -904,7 +903,7 @@ namespace OfficeIMO.PowerPoint {
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(image.AlternativeText)) picture.AltText = image.AlternativeText;
+            if (!string.IsNullOrWhiteSpace(image.AltText)) picture.AltText = image.AltText;
             RenderAnnotations(context, writer, picture, image);
             return picture;
         }
@@ -933,13 +932,13 @@ namespace OfficeIMO.PowerPoint {
             if (image.Annotations.Count == 0) return;
             double left = picture.Left.ToPoints(), top = picture.Top.ToPoints();
             double width = picture.Width.ToPoints(), height = picture.Height.ToPoints();
-            double visibleX = Math.Max(0.0001D, 1D - picture.CropLeftRatio - picture.CropRightRatio);
-            double visibleY = Math.Max(0.0001D, 1D - picture.CropTopRatio - picture.CropBottomRatio);
+            double visibleX = Math.Max(0.0001D, 1D - picture.Crop.Left - picture.Crop.Right);
+            double visibleY = Math.Max(0.0001D, 1D - picture.Crop.Top - picture.Crop.Bottom);
             PowerPointTextStyleSpec caption = context.Style(PowerPointTextRole.Caption);
             for (int i = 0; i < image.Annotations.Count; i++) {
                 (double ax, double ay, string label) = image.Annotations[i];
-                double x = left + (ax - picture.CropLeftRatio) / visibleX * width;
-                double y = top + (ay - picture.CropTopRatio) / visibleY * height;
+                double x = left + (ax - picture.Crop.Left) / visibleX * width;
+                double y = top + (ay - picture.Crop.Top) / visibleY * height;
                 PowerPointLayoutParagraph number = context.Paragraph((i + 1).ToString(CultureInfo.InvariantCulture), PowerPointTextRole.Caption,
                     context.Theme.OnAccent, 10D, bold: true);
                 writer.Circle("Screenshot Annotation " + (i + 1), new PowerPointLayoutRect(x - 11D, y - 11D, 22D, 22D), context.Theme.Accent1,

@@ -37,7 +37,7 @@ public enum PowerPointRectangleAlignment {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointTextAlignment {
+internal enum PowerPointTextAlignment {
     /// <summary>Represents the Open XML value <c>l</c>.</summary>
     Left,
     /// <summary>Represents the Open XML value <c>ctr</c>.</summary>
@@ -141,7 +141,7 @@ public enum PowerPointNumberingScheme {
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointUnderlineStyle {
+internal enum PowerPointUnderlineStyle {
     /// <summary>Represents the Open XML value <c>none</c>.</summary>
     None,
     /// <summary>Represents the Open XML value <c>words</c>.</summary>
@@ -178,24 +178,6 @@ public enum PowerPointUnderlineStyle {
     WavyHeavy,
     /// <summary>Represents the Open XML value <c>wavyDbl</c>.</summary>
     WavyDouble,
-}
-
-/// <summary>Defines values used in Open XML drawing markup.</summary>
-public enum PowerPointTextDirection {
-    /// <summary>Represents the Open XML value <c>horz</c>.</summary>
-    Horizontal,
-    /// <summary>Represents the Open XML value <c>vert</c>.</summary>
-    Vertical,
-    /// <summary>Represents the Open XML value <c>vert270</c>.</summary>
-    Vertical270,
-    /// <summary>Represents the Open XML value <c>wordArtVert</c>.</summary>
-    WordArtVertical,
-    /// <summary>Represents the Open XML value <c>eaVert</c>.</summary>
-    EastAsianVertical,
-    /// <summary>Represents the Open XML value <c>mongolianVert</c>.</summary>
-    MongolianVertical,
-    /// <summary>Represents the Open XML value <c>wordArtVertRtl</c>.</summary>
-    WordArtVerticalRightToLeft,
 }
 
 /// <summary>Defines values used in Open XML drawing markup.</summary>
@@ -446,25 +428,6 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this PowerPointUnderlineStyle value) =>
         (uint)(int)value < (uint)PowerPointUnderlineStyleTokens.Length ? PowerPointUnderlineStyleTokens[(int)value] : throw UnsupportedValue(value);
-
-    private static readonly string[] PowerPointTextDirectionTokens = {
-        "horz",
-        "vert",
-        "vert270",
-        "wordArtVert",
-        "eaVert",
-        "mongolianVert",
-        "wordArtVertRtl",
-    };
-
-    internal static bool TryParseOpenXmlValue(string token, out PowerPointTextDirection value) {
-        int index = Array.IndexOf(PowerPointTextDirectionTokens, token);
-        value = index < 0 ? default : (PowerPointTextDirection)index;
-        return index >= 0;
-    }
-
-    internal static string ToOpenXmlToken(this PowerPointTextDirection value) =>
-        (uint)(int)value < (uint)PowerPointTextDirectionTokens.Length ? PowerPointTextDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static readonly string[] PowerPointAnimationCommandTokens = {
         "evt",
@@ -1039,6 +1002,25 @@ internal static class PowerPointOpenXmlValueTypeExtensions {
 
     internal static string ToOpenXmlToken(this OfficeLineMarkerSize value) =>
         (uint)(int)value < (uint)OfficeLineMarkerSizeTokens.Length ? OfficeLineMarkerSizeTokens[(int)value] : throw UnsupportedValue(value);
+
+    private static readonly string[] OfficeDrawingTextDirectionTokens = {
+        "horz",
+        "vert",
+        "vert270",
+        "wordArtVert",
+        "eaVert",
+        "mongolianVert",
+        "wordArtVertRtl",
+    };
+
+    internal static bool TryParseOpenXmlValue(string token, out OfficeDrawingTextDirection value) {
+        int index = Array.IndexOf(OfficeDrawingTextDirectionTokens, token);
+        value = index < 0 ? default : (OfficeDrawingTextDirection)index;
+        return index >= 0;
+    }
+
+    internal static string ToOpenXmlToken(this OfficeDrawingTextDirection value) =>
+        (uint)(int)value < (uint)OfficeDrawingTextDirectionTokens.Length ? OfficeDrawingTextDirectionTokens[(int)value] : throw UnsupportedValue(value);
 
     private static ArgumentOutOfRangeException UnsupportedValue<TEnum>(TEnum value) where TEnum : struct, Enum =>
         new ArgumentOutOfRangeException(nameof(value), value, $"Unsupported {typeof(TEnum).Name} value.");

@@ -61,7 +61,7 @@ internal static partial class DocumentFeatureShowcase {
                 cell.FillColor = OfficeColor.Parse(row == 0 ? "17365D" : row % 2 == 0 ? "EAF1FB" : "F8FAFC");
                 cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                 cell.PaddingLeft = global::OfficeIMO.OfficeLength.Points(14);
-                cell.HorizontalAlignment = column == 0 ? PowerPointTextAlignment.Left : PowerPointTextAlignment.Center;
+                cell.HorizontalAlignment = column == 0 ? OfficeAlignment.Left : OfficeAlignment.Center;
             }
         }
         presentation.Save();
@@ -95,14 +95,14 @@ internal static partial class DocumentFeatureShowcase {
         PowerPointTextStyle.Subtitle.WithColor(OfficeColor.Parse("17365D")).Apply(heading);
         PowerPointParagraph line = text.AddParagraph();
         line.AddText("Use ");
-        line.AddFormattedText("bold", bold: true).Color(OfficeColor.Parse("2563EB"));
+        line.AddText("bold").Bold().Color(OfficeColor.Parse("2563EB"));
         line.AddText(" for the outcome and ");
-        line.AddFormattedText("italics", italic: true).Color(OfficeColor.Parse("7C3AED"));
+        line.AddText("italics").Italic().Color(OfficeColor.Parse("7C3AED"));
         line.AddText(" for context.");
         text.AddBullet("Keep the main point visible.");
         text.AddBullet("Group the supporting details.");
         text.AddBullet("Leave enough room to read.");
-        text.ApplyAutoSpacing(lineSpacingMultiplier: 1.25, spaceAfter: global::OfficeIMO.OfficeLength.Points(12));
+        text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.25), spaceAfter: global::OfficeIMO.OfficeLength.Points(12));
         PowerPointTextBox note = slide.AddTextBox("Editable text\n\nSearch, select, and revise the content in the slide.",global::OfficeIMO.OfficeLength.Centimeters(22),global::OfficeIMO.OfficeLength.Centimeters(5),global::OfficeIMO.OfficeLength.Centimeters(9.5),global::OfficeIMO.OfficeLength.Centimeters(10));
         note.FillColor = OfficeColor.Parse("EAF1FB");
         note.Color = OfficeColor.Parse("17365D");

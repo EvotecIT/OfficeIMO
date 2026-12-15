@@ -63,7 +63,7 @@ public static class PowerPointBarcodeExtensions {
 
     private static PowerPointImage Place(PowerPointSlide slide, OfficeBarcodeRendering rendering, OfficeLength left, OfficeLength top) {
         using var stream = new MemoryStream(rendering.Svg, writable: false);
-        PowerPointImage picture = slide.AddImage(stream, OfficeImageFormat.Svg, left, top, rendering.Width, rendering.Height);
+        PowerPointImage picture = slide.AddImage(stream, left, top, rendering.Width, rendering.Height);
         picture.AltText = rendering.AlternativeText;
         return picture;
     }

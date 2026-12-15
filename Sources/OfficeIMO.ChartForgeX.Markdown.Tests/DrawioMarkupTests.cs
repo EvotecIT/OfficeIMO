@@ -91,7 +91,7 @@ public sealed class DrawioMarkupTests {
         Assert.True(caption.Top.ToInches() >= picture.Top.ToInches() + picture.Height.ToInches());
         Assert.Contains(slide.TextBoxes, text => text.Text.Contains("Summary"));
 
-        using var source = new MemoryStream(picture.GetImageBytes());
+        using var source = new MemoryStream(picture.ToBytes());
         var svg = XDocument.Load(source).Root!;
         Assert.Contains("Approve request", svg.Value);
         Assert.DoesNotContain("Unselected graphic", svg.Value);

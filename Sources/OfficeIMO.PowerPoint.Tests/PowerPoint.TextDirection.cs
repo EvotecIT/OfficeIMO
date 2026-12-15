@@ -7,16 +7,16 @@ namespace OfficeIMO.Tests;
 public class PowerPointTextDirectionTests {
     [Fact]
     public void EveryTextDirectionWritesItsDrawingMlValueAndReadsBack() {
-        var expected = new Dictionary<PowerPointTextDirection, string> {
-            [PowerPointTextDirection.Horizontal] = "horz",
-            [PowerPointTextDirection.Vertical] = "vert",
-            [PowerPointTextDirection.Vertical270] = "vert270",
-            [PowerPointTextDirection.WordArtVertical] = "wordArtVert",
-            [PowerPointTextDirection.EastAsianVertical] = "eaVert",
-            [PowerPointTextDirection.MongolianVertical] = "mongolianVert",
-            [PowerPointTextDirection.WordArtVerticalRightToLeft] = "wordArtVertRtl",
+        var expected = new Dictionary<OfficeDrawingTextDirection, string> {
+            [OfficeDrawingTextDirection.Horizontal] = "horz",
+            [OfficeDrawingTextDirection.Vertical] = "vert",
+            [OfficeDrawingTextDirection.Vertical270] = "vert270",
+            [OfficeDrawingTextDirection.WordArtVertical] = "wordArtVert",
+            [OfficeDrawingTextDirection.EastAsianVertical] = "eaVert",
+            [OfficeDrawingTextDirection.MongolianVertical] = "mongolianVert",
+            [OfficeDrawingTextDirection.WordArtVerticalRightToLeft] = "wordArtVertRtl",
         };
-        Assert.Equal(Enum.GetValues(typeof(PowerPointTextDirection)).Length, expected.Count);
+        Assert.Equal(Enum.GetValues(typeof(OfficeDrawingTextDirection)).Length, expected.Count);
 
         byte[] saved;
         using (var presentation = PowerPointDocument.Create()) {

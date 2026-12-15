@@ -139,7 +139,7 @@ namespace OfficeIMO.PowerPoint {
         /// Updates series names, categories, values, formulas, caches, and the embedded
         /// workbook of an advanced imported chart without rebuilding its native chart group.
         /// </summary>
-        public PowerPointChart UpdateImportedData(OfficeChartData data) {
+        internal PowerPointChart UpdateImportedData(OfficeChartData data) {
             ArgumentNullException.ThrowIfNull(data);
             PowerPointImportedChartReport report = InspectImportedContent();
             if (report.Support != PowerPointImportedChartSupport.EditableWithProjectedRendering ||

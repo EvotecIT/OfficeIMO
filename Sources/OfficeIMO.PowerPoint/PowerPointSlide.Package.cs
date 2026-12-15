@@ -261,7 +261,7 @@ namespace OfficeIMO.PowerPoint {
                 if (slide.FindChild(data, OfficeXmlNamespaces.DrawingML, "tbl") != OfficeXmlTree.NoNode) return new PowerPointTable(this, slide, element);
                 if (slide.FindChild(data, OfficeXmlNamespaces.Chart, "chart") != OfficeXmlTree.NoNode) return new PowerPointChart(this, slide, element);
                 if (slide.FindChild(data, OfficeXmlNamespaces.Diagram, "relIds") != OfficeXmlTree.NoNode) return new PowerPointSmartArt(this, slide, element);
-                if (slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "oleObj") != OfficeXmlTree.NoNode) return new PowerPointOleObject(this, slide, element);
+                if (slide.FindChild(data, OfficeXmlNamespaces.PresentationML, "oleObj") != OfficeXmlTree.NoNode) return new PowerPointEmbeddedObject(this, slide, element);
                 return null;
             }
             if (slide.IsElement(element, OfficeXmlNamespaces.PresentationML, "grpSp")) return new PowerPointGroupShape(this, slide, element);

@@ -86,7 +86,7 @@ public class OpenXmlSlideTextReaderTests {
                         table.GetRow(row).GetCell(column).Text = (number * 100 + row * 10 + column).ToString(CultureInfo.InvariantCulture);
                     }
                 }
-                using (var image = new MemoryStream(png, writable: false)) slide.AddImage(image, OfficeImageFormat.Png);
+                using (var image = new MemoryStream(png, writable: false)) slide.AddImage(image);
                 slide.Notes.Text = "Speaker notes for slide " + number.ToString(CultureInfo.InvariantCulture);
             }
             if (moveLastSlideFirst) presentation.MoveSlide(slides - 1, 0);

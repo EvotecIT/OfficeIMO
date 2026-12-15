@@ -81,9 +81,9 @@ public sealed class ReaderNativeInspectionEvidenceTests {
             PowerPointSlide slide = presentation.AddSlide(); slide.Hidden = true;
             slide.AddTextBox("Hidden author text").Hidden = true;
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            presentation.AddClassicComment(slide, author, "Review evidence",
+            slide.AddClassicComment("Review evidence", author,
                 x: OfficeLength.Points(1 / 8D), y: OfficeLength.Points(-25 / 8D));
-            presentation.AddModernComment(slide, author, "Modern evidence",
+            slide.AddComment("Modern evidence", author,
                 x: OfficeLength.Inches(1), y: OfficeLength.Inches(-1));
             bytes = presentation.ToBytes();
         }

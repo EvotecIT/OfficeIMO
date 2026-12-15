@@ -279,7 +279,7 @@ public class HtmlRichGenericImports {
         Assert.Equal("ABCDEF", header.FillColor?.ToRgbHex());
         Assert.All(header.Runs, run => Assert.True(run.Bold));
         Assert.Equal(OfficeColor.Parse("123456"), header.Runs[0].Color);
-        Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Center, header.HorizontalAlignment);
+        Assert.Equal(OfficeIMO.OfficeAlignment.Center, header.HorizontalAlignment);
         Assert.True(Assert.Single(body.Runs, run => run.Text.Contains("Bold", StringComparison.Ordinal)).Bold);
         PowerPointTextRun linked = Assert.Single(body.Runs,
             run => run.Text.Contains("linked", StringComparison.Ordinal));

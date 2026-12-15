@@ -107,7 +107,7 @@ namespace OfficeIMO.PowerPoint {
         private static bool ShouldRenderTableCellParagraphFlow(IReadOnlyList<PowerPointParagraph> paragraphs) =>
             paragraphs.Any(paragraph => !string.IsNullOrEmpty(paragraph.BulletCharacter) || paragraph.IsNumbered ||
                 paragraph.SpaceBefore.HasValue || paragraph.SpaceAfter.HasValue ||
-                paragraph.LineSpacing.HasValue || paragraph.LineSpacingMultiplier.HasValue) ||
+                paragraph.ExactLineSpacing.HasValue || paragraph.LineSpacingMultiple.HasValue) ||
             paragraphs.Count > 1;
 
         private static List<PowerPointParagraphDrawing> CreateTableCellParagraphDrawings(
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
                     : richRuns.Max(run => run.FontSize.ToPoints());
                 double lineHeight = ResolveTableCellParagraphLineHeight(paragraph, maxFontSize, mapping);
                 double height, paintedHeight;
-                if (paragraph.LineSpacing.HasValue) {
+                if (paragraph.ExactLineSpacing.HasValue) {
                     var layout = OfficeDrawingTextLayout.CreateParagraphs(
                         new[] { new OfficeRichTextParagraph(richRuns, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight)), indent: indent) },
                         textWidth, double.MaxValue, measure);
@@ -232,12 +232,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static double ResolveTableCellParagraphLineHeight(PowerPointParagraph paragraph, double fontSize, PowerPointShapeBoundsMapping mapping) {
-            if (paragraph.LineSpacing.HasValue) {
-                return Math.Max(1D, mapping.MapVerticalLength(paragraph.LineSpacing.Value.ToPoints()));
+            if (paragraph.ExactLineSpacing.HasValue) {
+                return Math.Max(1D, mapping.MapVerticalLength(paragraph.ExactLineSpacing.Value.ToPoints()));
             }
 
-            if (paragraph.LineSpacingMultiplier.HasValue) {
-                return Math.Max(1D, fontSize * paragraph.LineSpacingMultiplier.Value);
+            if (paragraph.LineSpacingMultiple.HasValue) {
+                return Math.Max(1D, fontSize * paragraph.LineSpacingMultiple.Value);
             }
 
             return Math.Max(1D, fontSize * 1.2D);

@@ -15,8 +15,7 @@ namespace OfficeIMO.Tests {
                     left: null, top: OfficeLength.Points(18), width: null, height: null);
                 slide.AddTextShape(OfficeIMO.Drawing.OfficePresetShapeType.Ellipse,
                     "Mixed units", width: OfficeLength.Points(144));
-                slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                    top: OfficeLength.Points(36));
+                slide.AddSmartArt(OfficeDiagramKind.Process, bounds: new OfficeRect(OfficeLength.Zero, OfficeLength.Points(36), OfficeLength.Emus(5486400L), OfficeLength.Emus(3200400L)));
                 slide.AddLinkedAudio(new Uri("https://example.test/audio.wav"), width: null);
                 slide.AddLinkedVideo(new Uri("https://example.test/video.mp4"), height: null);
                 presentation.Save();

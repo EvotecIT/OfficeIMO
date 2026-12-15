@@ -5,7 +5,7 @@ namespace OfficeIMO.PowerPoint {
         private const double ListLevelStepPoints = 18D;
 
         private static readonly PowerPointParagraphStyle DefaultStyle =
-            new(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            new(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
         internal static void Apply(PowerPointParagraph paragraph) {
             DefaultStyle.Apply(paragraph);

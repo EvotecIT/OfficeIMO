@@ -108,13 +108,13 @@ namespace OfficeIMO.PowerPoint {
         ///     are raised to it so text stays readable.
         /// </summary>
         public PowerPointTextBox AddTextBlock(string text, OfficeRect bounds, OfficeLength? fontSize = null,
-            bool bold = false, string? color = null) {
+            bool bold = false, OfficeColor? color = null) {
             ArgumentNullException.ThrowIfNull(text);
             if (fontSize.HasValue && fontSize.Value <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(fontSize));
             PowerPointTextStyleSpec style = _context.Style(PowerPointTextRole.BodySmall);
             double size = Math.Max(style.Minimum, (fontSize ?? OfficeLength.Points(12)).ToPoints());
             PowerPointLayoutParagraph paragraph = _context.Paragraph(text, PowerPointTextRole.BodySmall,
-                _context.ResolveColor(PowerPointLayoutBlock.ParseColor(color)) ?? _context.Theme.Text, size, bold: bold);
+                _context.ResolveColor(color) ?? _context.Theme.Text, size, bold: bold);
             return _writer.Text("Text Block", ToRect(bounds), paragraph);
         }
 
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointCardContent> list = PowerPointDesignExtensions.NormalizeCards(cards);
             var slide = new PowerPointLayoutSlide();
             foreach (PowerPointCardContent card in list) {
-                slide.Blocks.Add(new PowerPointLayoutCard(card.Title, card.Text, card.Items, card.ImagePath, PowerPointLayoutBlock.ParseColor(card.AccentColor)));
+                slide.Blocks.Add(new PowerPointLayoutCard(card.Title, card.Text, card.Items, card.ImagePath, card.AccentColor));
             }
 
             PowerPointLayoutEngine.DrawCards(_context, _writer, slide, ToRect(bounds), full: false, maxColumns: options?.MaxColumns);
@@ -165,7 +165,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(metrics);
             var slide = new PowerPointLayoutSlide();
             foreach (PowerPointMetric metric in metrics.Where(m => m != null)) {
-                slide.Blocks.Add(new PowerPointLayoutKpi(metric.Value, metric.Label, metric.Change, PowerPointLayoutBlock.ParseColor(metric.Color)));
+                slide.Blocks.Add(new PowerPointLayoutKpi(metric.Value, metric.Label, metric.Change, metric.Color));
             }
 
             if (slide.Blocks.Count == 0) return;
@@ -201,12 +201,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Adds a callout: a surface panel with an accent rule and lede text.</summary>
-        public IReadOnlyList<PowerPointShape> AddCalloutBand(string text, OfficeRect bounds, string? accentColor = null) {
+        public IReadOnlyList<PowerPointShape> AddCalloutBand(string text, OfficeRect bounds, OfficeColor? accentColor = null) {
             return CaptureAddedShapes(() => {
             ArgumentNullException.ThrowIfNull(text);
             PowerPointLayoutRect rect = ToRect(bounds);
             _writer.Rect("Callout Panel", rect, _context.Theme.Surface);
-            _writer.Rect("Callout Rule", new PowerPointLayoutRect(rect.X, rect.Y, 3D, rect.Height), _context.ResolveColor(PowerPointLayoutBlock.ParseColor(accentColor)) ?? _context.Theme.Accent1);
+            _writer.Rect("Callout Rule", new PowerPointLayoutRect(rect.X, rect.Y, 3D, rect.Height), _context.ResolveColor(accentColor) ?? _context.Theme.Accent1);
             PowerPointTextStyleSpec lede = _context.Style(PowerPointTextRole.Lede);
             PowerPointLayoutRect inner = rect.Inset(20D, 12D, 16D, 12D);
             double size = lede.Size;
@@ -221,7 +221,7 @@ namespace OfficeIMO.PowerPoint {
             return CaptureAddedShapes(() => {
             IReadOnlyList<PowerPointLogoItem> list = PowerPointDesignExtensions.NormalizeLogoItems(logos);
             var slide = new PowerPointLayoutSlide();
-            foreach (PowerPointLogoItem logo in list) slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: PowerPointLayoutBlock.ParseColor(logo.AccentColor)));
+            foreach (PowerPointLogoItem logo in list) slide.Blocks.Add(new PowerPointLayoutCard(logo.Name, logo.Subtitle, image: logo.ImagePath, color: logo.AccentColor));
             PowerPointLayoutEngine.DrawLogos(_context, _writer, slide, ToRect(bounds), full: false);
                     });
         }

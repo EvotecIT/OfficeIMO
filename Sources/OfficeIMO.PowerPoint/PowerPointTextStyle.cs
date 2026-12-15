@@ -15,13 +15,13 @@ namespace OfficeIMO.PowerPoint {
 
         private PowerPointTextStyle(global::OfficeIMO.OfficeLength? fontSize, string? fontFamily, global::OfficeIMO.OfficeColor? color,
             bool? bold, bool? italic, bool? underline, global::OfficeIMO.OfficeColor? backgroundColor, bool? strikethrough,
-            PowerPointUnderlineStyle? underlineStyle) {
+            OfficeTextDecorationStyle? underlineStyle) {
             FontSize = fontSize;
             FontFamily = fontFamily;
             Color = color;
             Bold = bold;
             Italic = italic;
-            Underline = underlineStyle.HasValue ? underlineStyle.Value != PowerPointUnderlineStyle.None : underline;
+            Underline = underlineStyle.HasValue ? underlineStyle.Value != OfficeTextDecorationStyle.None : underline;
             UnderlineStyle = underlineStyle;
             BackgroundColor = backgroundColor;
             Strikethrough = strikethrough;
@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
         public bool? Underline { get; }
 
         /// <summary>Precise native underline variant; null leaves the variant unspecified.</summary>
-        public PowerPointUnderlineStyle? UnderlineStyle { get; }
+        public OfficeTextDecorationStyle? UnderlineStyle { get; }
 
         internal bool HasFormatting => FontSize.HasValue || FontFamily != null || Color.HasValue || Bold.HasValue
             || Italic.HasValue || Underline.HasValue || BackgroundColor.HasValue || Strikethrough.HasValue;
@@ -151,7 +151,7 @@ namespace OfficeIMO.PowerPoint {
                 paragraph.SetItalic(Italic.Value);
             }
             if (UnderlineStyle.HasValue) {
-                PowerPointUnderlineStyle underlineStyle = UnderlineStyle.Value;
+                OfficeTextDecorationStyle underlineStyle = UnderlineStyle.Value;
                 paragraph.FormatRuns(run => run.UnderlineStyle = underlineStyle);
             } else if (Underline != null) paragraph.SetUnderline(Underline.Value);
             if (Strikethrough != null) {
@@ -219,8 +219,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Returns a copy with a native underline variant; null clears the underline override.</summary>
-        public PowerPointTextStyle WithUnderlineStyle(PowerPointUnderlineStyle? underlineStyle) {
-            if (underlineStyle.HasValue && !Enum.IsDefined(typeof(PowerPointUnderlineStyle), underlineStyle.Value))
+        public PowerPointTextStyle WithUnderlineStyle(OfficeTextDecorationStyle? underlineStyle) {
+            if (underlineStyle.HasValue && !Enum.IsDefined(typeof(OfficeTextDecorationStyle), underlineStyle.Value))
                 throw new ArgumentOutOfRangeException(nameof(underlineStyle));
             return new PowerPointTextStyle(FontSize, FontFamily, Color, Bold, Italic, null, BackgroundColor, Strikethrough, underlineStyle);
         }
@@ -232,7 +232,7 @@ namespace OfficeIMO.PowerPoint {
             if (Color.HasValue) PowerPointTextPropertyFormatting.SetColor(properties, Color, theme);
             if (Bold.HasValue) properties.SetAttribute("b", Bold.Value ? "1" : "0");
             if (Italic.HasValue) properties.SetAttribute("i", Italic.Value ? "1" : "0");
-            if (UnderlineStyle.HasValue) properties.SetAttribute("u", UnderlineStyle.Value.ToOpenXmlToken());
+            if (UnderlineStyle.HasValue) properties.SetAttribute("u", PowerPointTextValueMaps.WriteUnderline(UnderlineStyle));
             else if (Underline.HasValue) properties.SetAttribute("u", Underline.Value ? "sng" : "none");
             if (Strikethrough.HasValue) properties.SetAttribute("strike", Strikethrough.Value ? "sngStrike" : "noStrike");
             if (BackgroundColor.HasValue) PowerPointTextPropertyFormatting.SetBackgroundColor(properties, BackgroundColor, theme);

@@ -280,7 +280,7 @@ namespace OfficeIMO.Verification.PowerPoint {
             }
 
             if (HasOmissionContaining("PowerPoint OLE object")
-                && slide.OleObjects.Any(ole => IsPotentiallyVisibleOnSlide(
+                && slide.EmbeddedObjects.Any(ole => IsPotentiallyVisibleOnSlide(
                     presentation, ole))) {
                 return true;
             }

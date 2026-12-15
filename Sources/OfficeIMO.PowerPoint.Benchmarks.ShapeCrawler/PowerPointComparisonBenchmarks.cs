@@ -50,7 +50,7 @@ public class PowerPointCreateComparisonBenchmarks {
                 }
             }
             using var image = new MemoryStream(PowerPointComparisonCorpus.Image, writable: false);
-            slide.AddImage(image, global::OfficeIMO.OfficeImageFormat.Png,
+            slide.AddImage(image,
                 Length.Points(40), Length.Points(300), Length.Points(230), Length.Points(54));
         }
         return presentation.ToBytes();

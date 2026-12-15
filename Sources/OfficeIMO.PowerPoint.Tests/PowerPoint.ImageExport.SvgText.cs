@@ -15,7 +15,7 @@ public partial class PowerPointImageExportTests {
     public void PowerPointSlide_ImageExportPreservesTextTableThemeAndClippedContent(OfficeImageExportFormat format) {
         using PowerPointDocument presentation = PowerPointDocument.Create();
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(320),OfficeIMO.OfficeLength.Points(180));
-        presentation.ThemeColorForAllMasters(PowerPointThemeColor.Accent2, "146C94");
+        presentation.ThemeColorForAllMasters(OfficeColorRole.Accent2, OfficeColor.Parse("146C94"));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundColor = OfficeColor.Parse("FFF9E8");
 

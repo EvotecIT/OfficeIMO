@@ -148,7 +148,7 @@ public class PdfOfficeDocumentScalingBenchmarks {
                 global::OfficeIMO.OfficeLength.Points(540), global::OfficeIMO.OfficeLength.Points(70),
                 global::OfficeIMO.OfficeLength.Points(80), global::OfficeIMO.OfficeLength.Points(60));
             using (var imageStream = new MemoryStream(image, writable: false)) {
-                slide.AddImage(imageStream, OfficeImageFormat.Png,
+                slide.AddImage(imageStream,
                     global::OfficeIMO.OfficeLength.Points(400), global::OfficeIMO.OfficeLength.Points(150),
                     global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(50));
             }

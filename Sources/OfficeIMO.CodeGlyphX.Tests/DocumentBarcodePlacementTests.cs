@@ -101,7 +101,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         AssertLength(OfficeLength.Inches(2), picture.Width);
         AssertLength(OfficeLength.Inches(2), picture.Left);
         AssertLength(OfficeLength.Inches(1), picture.Top);
-        Assert.Equal(payload, ScanSingle(RasterizeSvg(picture.GetImageBytes()), SymbolFormat.QrCode));
+        Assert.Equal(payload, ScanSingle(RasterizeSvg(picture.ToBytes()), SymbolFormat.QrCode));
 
         using var pdf = new MemoryStream();
         reopened.SaveAsPdf(pdf);

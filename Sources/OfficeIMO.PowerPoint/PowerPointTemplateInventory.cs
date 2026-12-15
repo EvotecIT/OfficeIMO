@@ -228,7 +228,9 @@ namespace OfficeIMO.PowerPoint {
         public string ThemeName { get; }
 
         /// <summary>Resolved theme color tokens.</summary>
-        public IReadOnlyDictionary<PowerPointThemeColor, string> ThemeColors => _themeColors;
+        public IReadOnlyDictionary<OfficeColorRole, OfficeColor> ThemeColors => PowerPointTextValueMaps.ToRoleColors(_themeColors);
+
+        internal IReadOnlyDictionary<PowerPointThemeColor, string> NativeThemeColors => _themeColors;
 
         /// <summary>Theme font tokens.</summary>
         public PowerPointThemeFontSet ThemeFonts { get; }
@@ -306,7 +308,7 @@ namespace OfficeIMO.PowerPoint {
         public PowerPointDesignBrief CreateDesignBrief(string seed, string? purpose = null) {
             PowerPointTemplateMasterInfo master = _masters.FirstOrDefault()
                 ?? throw new InvalidOperationException("Template inventory has no slide masters.");
-            string accent = GetColor(master, PowerPointThemeColor.Accent1, "4472C4");
+            OfficeColor accent = GetColor(master, PowerPointThemeColor.Accent1, "4472C4");
             PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(accent, seed, purpose)
                 .Identity(string.IsNullOrWhiteSpace(master.ThemeName) ? master.Name : master.ThemeName,
                     footerLeft: _footerContents.FirstOrDefault())
@@ -328,8 +330,8 @@ namespace OfficeIMO.PowerPoint {
             if (!string.IsNullOrWhiteSpace(master.ThemeName)) {
                 presentation.SetThemeNameForAllMasters(master.ThemeName);
             }
-            if (master.ThemeColors.Count > 0) {
-                presentation.SetThemeColorsForAllMasters(master.ThemeColors.ToDictionary(pair => pair.Key,
+            if (master.NativeThemeColors.Count > 0) {
+                presentation.SetThemeColorsHexForAllMasters(master.NativeThemeColors.ToDictionary(pair => pair.Key,
                     pair => pair.Value));
             }
             presentation.SetThemeFontsForAllMasters(new PowerPointThemeFontSet(
@@ -341,11 +343,12 @@ namespace OfficeIMO.PowerPoint {
                 BlankToNull(master.ThemeFonts.MinorComplexScript)), keepExistingWhenNull: true);
         }
 
-        private static string GetColor(PowerPointTemplateMasterInfo master, PowerPointThemeColor color,
-            string fallback) => master.ThemeColors.TryGetValue(color, out string? value) ? value : fallback;
+        private static OfficeColor GetColor(PowerPointTemplateMasterInfo master, PowerPointThemeColor color,
+            string fallback) => GetColorOrNull(master, color) ?? OfficeColor.Parse(fallback, OfficeColorSyntax.Hex);
 
-        private static string? GetColorOrNull(PowerPointTemplateMasterInfo master, PowerPointThemeColor color) =>
-            master.ThemeColors.TryGetValue(color, out string? value) ? value : null;
+        private static OfficeColor? GetColorOrNull(PowerPointTemplateMasterInfo master, PowerPointThemeColor color) =>
+            master.NativeThemeColors.TryGetValue(color, out string? value)
+                && OfficeColor.TryParse(value, OfficeColorSyntax.Hex, out OfficeColor parsed) ? parsed : null;
 
         private static string? BlankToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 

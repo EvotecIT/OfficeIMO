@@ -114,7 +114,7 @@ public sealed class IWorkKeynoteInheritedLayoutTests {
         using Stream data = owner.GetPartById(expected.BlipFill!.Blip!.Embed!.Value!).GetStream();
         using var buffer = new MemoryStream();
         data.CopyTo(buffer);
-        Assert.Equal(buffer.ToArray(), actual.GetImageBytes());
+        Assert.Equal(buffer.ToArray(), actual.ToBytes());
     }
 
     private static void AssertColor(OfficeColor expected, OfficeColor actual) {

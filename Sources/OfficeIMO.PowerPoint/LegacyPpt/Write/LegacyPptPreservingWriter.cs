@@ -420,7 +420,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             }
             if (kind == LegacyPptShapeKind.Picture) return shape is PowerPointImage;
             if (kind == LegacyPptShapeKind.OleObject) {
-                return shape is PowerPointOleObject;
+                return shape is PowerPointEmbeddedObject;
             }
             if (kind == LegacyPptShapeKind.Connector) return shape is PowerPointConnector;
             if (kind == LegacyPptShapeKind.Table) return shape is PowerPointTable;

@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             PowerPointParagraph first = cell.Paragraphs.Single();
-            first.LineSpacing(global::OfficeIMO.OfficeLength.Points(22));
+            first.LineSpacing(OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(22)));
             cell.AddParagraph("Cell next line");
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
@@ -175,8 +175,8 @@ namespace OfficeIMO.Tests {
             cell.PaddingRight = global::OfficeIMO.OfficeLength.Points(0D);
             cell.PaddingBottom = global::OfficeIMO.OfficeLength.Points(0D);
             cell.SetBullets(new[] { "Cell bullet", "Cell second" });
-            cell.AddNumberedList(new[] { "Cell number", "Cell next" }, startAt: 5);
-            cell.AddBullets(new[] { "Cell nested" }, level: 1);
+            cell.AddNumberedList(new[] { "Cell number", "Cell next" }, start: 5);
+            cell.AddList(new[] { "Cell nested" }, level: 1);
 
             PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
             OfficeImageExportResult png = slide.ToImage();

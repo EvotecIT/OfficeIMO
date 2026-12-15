@@ -109,7 +109,7 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                     };
                     string textStyle = TextStyleFingerprint(shape);
                     string picture = shape is PowerPointImage image
-                        ? GoogleWorkspaceCheckpointFormat.Format($"{image.ContentType}|{Hash(image.GetImageBytes())}|{image.CropLeftRatio}|{image.CropTopRatio}|{image.CropRightRatio}|{image.CropBottomRatio}")
+                        ? GoogleWorkspaceCheckpointFormat.Format($"{image.ContentType}|{Hash(image.ToBytes())}|{image.Crop.Left}|{image.Crop.Top}|{image.Crop.Right}|{image.Crop.Bottom}")
                         : string.Empty;
                     string shapeStyle = GoogleWorkspaceCheckpointFormat.Format($"{shape.FillColor}|{shape.FillOpacity}|{shape.StrokeColor}|{shape.StrokeWidth?.ToPoints()}");
                     result[GoogleWorkspaceCheckpointFormat.Format($"{root}/element/{shape.DrawingOrder}")] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{shape.ShapeContentType}|{shape.Name}|{shape.Left.ToPoints()}|{shape.Top.ToPoints()}|{shape.Width.ToPoints()}|{shape.Height.ToPoints()}|{shape.Rotation}|{shape.HorizontalFlip}|{shape.VerticalFlip}|{geometry}|{text}|{textStyle}|{picture}|{shapeStyle}"));
@@ -183,11 +183,13 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             target.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text).Append('|');
         }
         private static string BackgroundFingerprint(PowerPointSlideBackground background) => background.Kind switch {
-            PowerPointSlideBackgroundKind.Image => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{Hash(background.ImageBytes ?? Array.Empty<byte>())}|{background.ImageContentType}|{background.ImageCropLeft}|{background.ImageCropTop}|{background.ImageCropRight}|{background.ImageCropBottom}"),
-            PowerPointSlideBackgroundKind.LinearGradient => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{background.GradientStartColor}|{background.GradientEndColor}|{background.GradientAngleDegrees}"),
+            PowerPointSlideBackgroundKind.Image => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{Hash(background.ImageBytes ?? Array.Empty<byte>())}|{background.ImageContentType}|{background.ImageCrop.Left}|{background.ImageCrop.Top}|{background.ImageCrop.Right}|{background.ImageCrop.Bottom}"),
+            PowerPointSlideBackgroundKind.LinearGradient => GoogleWorkspaceCheckpointFormat.Format($"{background.Kind}|{FingerprintColor(background.GradientStartColor)}|{FingerprintColor(background.GradientEndColor)}|{background.GradientAngleDegrees}"),
             PowerPointSlideBackgroundKind.Unsupported => $"{background.Kind}|{background.UnsupportedReason}",
-            _ => $"{background.Kind}|{background.Color}",
+            _ => $"{background.Kind}|{FingerprintColor(background.Color)}",
         };
+        private static string? FingerprintColor(OfficeColor? color) =>
+            color is { } value ? (value.A == 255 ? value.ToRgbHex() : value.ToHex()) : null;
         private static string Hash(string value) { using SHA256 sha = SHA256.Create(); return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(value ?? string.Empty))).Replace("-", string.Empty); }
         private static string Hash(byte[] value) { using SHA256 sha = SHA256.Create(); return BitConverter.ToString(sha.ComputeHash(value ?? Array.Empty<byte>())).Replace("-", string.Empty); }
     }

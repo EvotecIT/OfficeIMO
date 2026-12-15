@@ -197,7 +197,7 @@ public sealed class ReaderPowerPointExtractionTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=");
         using var imageStream = new MemoryStream(png, writable: false);
-        hidden.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png);
+        hidden.AddImage(imageStream);
         PowerPointSlide last = presentation.AddSlide();
         last.AddTextBox("Last public slide");
         var formatOptions = new ReaderPowerPointOptions { IncludeHiddenSlides = false, IncludeNotes = false, IncludeHiddenShapes = false };
@@ -409,11 +409,11 @@ public sealed class ReaderPowerPointExtractionTests {
             height: global::OfficeIMO.OfficeLength.Emus(700000));
         PowerPointTextBox list = slide.AddTextBox(string.Empty);
         list.SetBullets(new[] { "Parent bullet" });
-        list.AddBullets(new[] { "Nested bullet" }, level: 1);
+        list.AddList(new[] { "Nested bullet" }, level: 1);
         PowerPointTextBox numbered = slide.AddTextBox(string.Empty);
         numbered.SetNumberedList(new[] { "Third item", "Fourth item" },
             PowerPointNumberingScheme.AlphaLowerCharacterParenR,
-            startAt: 3);
+            start: 3);
         PowerPointTextBox link = slide.AddTextBox("Read ");
         link.Paragraphs[0].AddText("the guide")
             .Hyperlink("https://example.test/guide");

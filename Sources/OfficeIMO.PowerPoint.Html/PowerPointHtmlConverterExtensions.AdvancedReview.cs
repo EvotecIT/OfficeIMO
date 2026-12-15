@@ -100,7 +100,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         body.Append("<span class=\"officeimo-feature-label\">").Append(OfficeHtmlText.Escape(label)).Append("</span>");
         if (!smartArt.TryGetOfficeDiagramSnapshot(out OfficeDiagramSnapshot snapshot)) {
             IReadOnlyList<string> nodeTexts;
-            try { nodeTexts = smartArt.GetNodeTexts(); } catch { nodeTexts = Array.Empty<string>(); }
+            try { nodeTexts = smartArt.NodeTexts; } catch { nodeTexts = Array.Empty<string>(); }
             body.Append("<div class=\"officeimo-diagnostic\" data-officeimo-loss=\"simplified\">")
                 .Append("SmartArt layout is preservation-only; editable node text is shown without invented geometry.</div>");
             AppendTextItems(body, nodeTexts);
@@ -147,12 +147,12 @@ public static partial class PowerPointHtmlConverterExtensions {
                 OfficeDiagnosticSeverity.Warning,
                 "powerpoint:media:" + item.DrawingOrder.ToString(CultureInfo.InvariantCulture),
                 lossKind: OfficeConversionLossKind.Approximation));
-            if (includeAdvancedEffects) AddPictureEffectDiagnostic(item, diagnostics);
+            if (includeAdvancedEffects) AddPictureEffectDiagnostic(item.PosterImage, diagnostics);
             body.Append("<li class=\"officeimo-feature-item\" data-officeimo-feature=\"media\" data-officeimo-media-kind=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(item.Kind.ToString()))
                 .Append("\" data-officeimo-media-source=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(item.SourceKind.ToString())).Append('"');
-            if (includeAdvancedEffects) AppendPictureEffectAttributes(body, item);
+            if (includeAdvancedEffects) AppendPictureEffectAttributes(body, item.PosterImage);
             body.Append('>');
             AppendMediaPoster(body, item);
             body.Append("</li>");
@@ -165,7 +165,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         try { playback = media.GetPlaybackOptions(); }
         catch { playback = new PptCore.PowerPointMediaPlaybackOptions(); }
         body.Append("<figure data-officeimo-poster-frame=\"true\">");
-        AppendPictureShape(body, media);
+        AppendPictureShape(body, media.PosterImage);
         body.Append("<figcaption>").Append(OfficeHtmlText.Escape(media.Kind + " poster frame"))
             .Append("; source: ").Append(OfficeHtmlText.Escape(media.SourceKind.ToString()))
             .Append("; volume: ").Append(playback.VolumePercent.ToString(CultureInfo.InvariantCulture)).Append('%');

@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
                         new PowerPointCardContent("Lifecycle", new[] { "Create", "Load", "Save" }),
                         new PowerPointCardContent("Editing", new[] { "Slides", "Shapes", "Content" })
                     });
-                PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "public-api-contract");
+                PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "public-api-contract");
 
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
                     PowerPointCompositionResult result = presentation.Compose(plan,
@@ -97,18 +97,18 @@ namespace OfficeIMO.Tests {
                 Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".png"), "Missing screenshot");
             PowerPointDeckPlan invalidPlan = new PowerPointDeckPlan()
                 .AddScreenshotStory("Invalid proof", null, missingImage);
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#D93025", "invalid-plan-theme");
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#D93025"), "invalid-plan-theme");
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,
                 new PowerPointCreateOptions());
             string originalThemeName = presentation.ThemeName;
-            string? originalAccent = presentation.GetThemeColor(PowerPointThemeColor.Accent1);
+            string? originalAccent = presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex();
 
             Assert.Throws<PowerPointDeckPlanValidationException>(() =>
                 presentation.Compose(invalidPlan, PowerPointCompositionOptions.FromDesign(design)));
 
             Assert.Equal(originalThemeName, presentation.ThemeName);
-            Assert.Equal(originalAccent, presentation.GetThemeColor(PowerPointThemeColor.Accent1));
+            Assert.Equal(originalAccent, presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
             Assert.Empty(presentation.Slides);
         }
 
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             string? renderedDesignSeed = null;
             PowerPointDeckPlan plan = new PowerPointDeckPlan().AddSection("Appended section", seed: " ",
                 configure: options => renderedDesignSeed = options.DesignIntent.Seed);
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "append-seed");
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "append-seed");
             PowerPointCompositionOptions options = PowerPointCompositionOptions.FromDesign(design);
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream,

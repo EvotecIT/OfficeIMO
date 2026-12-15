@@ -36,7 +36,7 @@ public sealed class HeicConsumerTests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
                     using var input = new MemoryStream(heic, writable: false);
                     input.Position = 7;
-                    presentation.AddSlide().AddImage(input, OfficeImageFormat.Heic);
+                    presentation.AddSlide().AddImage(input);
                     presentation.Save();
                 }
                 break;

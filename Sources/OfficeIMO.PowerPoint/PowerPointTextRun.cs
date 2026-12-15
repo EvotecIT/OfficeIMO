@@ -246,35 +246,34 @@ namespace OfficeIMO.PowerPoint {
         /// Gets or sets a value indicating whether the run is underlined.
         /// </summary>
         public bool Underline {
-            get => UnderlineStyle is { } style && style != PowerPointUnderlineStyle.None;
+            get => UnderlineStyle is { } style && style != OfficeTextDecorationStyle.None;
             set {
-                UnderlineStyle = value ? PowerPointUnderlineStyle.Single : PowerPointUnderlineStyle.None;
+                UnderlineStyle = value ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             }
         }
 
         /// <summary>
         /// Gets or sets the native DrawingML underline variant.
         /// </summary>
-        public PowerPointUnderlineStyle? UnderlineStyle {
-            get => PropertiesElement.Attribute("u") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointUnderlineStyle style)
-                ? style : null;
-            set => SetProperty("u", value?.ToOpenXmlToken());
+        public OfficeTextDecorationStyle? UnderlineStyle {
+            get => PowerPointTextValueMaps.ReadUnderline(PropertiesElement.Attribute("u"));
+            set => SetProperty("u", PowerPointTextValueMaps.WriteUnderline(value));
         }
 
         /// <summary>
         /// Gets or sets a value indicating whether the run is strikethrough.
         /// </summary>
         public bool Strikethrough {
-            get => StrikeStyle is { } style && style != PowerPointStrikeStyle.None;
+            get => StrikethroughStyle is { } style && style != PowerPointStrikeStyle.None;
             set {
-                StrikeStyle = value ? PowerPointStrikeStyle.Single : PowerPointStrikeStyle.None;
+                StrikethroughStyle = value ? PowerPointStrikeStyle.Single : PowerPointStrikeStyle.None;
             }
         }
 
         /// <summary>
         /// Gets or sets the native DrawingML strike-through variant.
         /// </summary>
-        public PowerPointStrikeStyle? StrikeStyle {
+        public PowerPointStrikeStyle? StrikethroughStyle {
             get => PropertiesElement.Attribute("strike") switch {
                 null => null,
                 "noStrike" => PowerPointStrikeStyle.None,

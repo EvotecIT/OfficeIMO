@@ -28,13 +28,13 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointTextBox agenda = slide.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + 3.1),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - 3.1));
             agenda.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.3), global::OfficeIMO.OfficeLength.Centimeters(0.2));
-            agenda.AddBullets(new[] {
+            agenda.AddList(new[] {
                 "Add slides, titles, and text boxes",
                 "Work in centimeters, inches, or points",
                 "Build tables and charts from data",
                 "Use themes, transitions, and speaker notes"
             });
-            agenda.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            agenda.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             presentation.Save();
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);

@@ -115,19 +115,19 @@ public static partial class PowerPointIWorkConverter {
         if (style.Alignment.HasValue) {
             paragraph.Alignment = style.Alignment.Value switch {
                 IWorkTextAlignment.Natural => rightToLeft
-                    ? PowerPointTextAlignment.Right
-                    : PowerPointTextAlignment.Left,
-                IWorkTextAlignment.Center => PowerPointTextAlignment.Center,
-                IWorkTextAlignment.Right => PowerPointTextAlignment.Right,
-                IWorkTextAlignment.Justified => PowerPointTextAlignment.Justified,
-                _ => PowerPointTextAlignment.Left
+                    ? OfficeAlignment.Right
+                    : OfficeAlignment.Left,
+                IWorkTextAlignment.Center => OfficeAlignment.Center,
+                IWorkTextAlignment.Right => OfficeAlignment.Right,
+                IWorkTextAlignment.Justified => OfficeAlignment.Justify,
+                _ => OfficeAlignment.Left
             };
         }
         if (style.FirstLineIndentPoints.HasValue) paragraph.Indent = global::OfficeIMO.OfficeLength.Points(style.FirstLineIndentPoints.Value);
         if (style.LeftIndentPoints.HasValue) paragraph.LeftMargin = global::OfficeIMO.OfficeLength.Points(style.LeftIndentPoints.Value);
         if (style.SpaceBeforePoints.HasValue) paragraph.SpaceBefore = global::OfficeIMO.OfficeLength.Points(style.SpaceBeforePoints.Value);
         if (style.SpaceAfterPoints.HasValue) paragraph.SpaceAfter = global::OfficeIMO.OfficeLength.Points(style.SpaceAfterPoints.Value);
-        if (style.LineSpacingMultiplier.HasValue) paragraph.LineSpacingMultiplier = style.LineSpacingMultiplier;
+        if (style.LineSpacingMultiplier.HasValue) paragraph.LineSpacing = OfficeLineSpacing.Multiple(style.LineSpacingMultiplier.Value);
         if (style.TabStops != null) paragraph.TabStops(style.TabStops.Select(tab => new PowerPointTabStop(global::OfficeIMO.OfficeLength.Points(tab.PositionPoints),
             tab.Alignment switch {
                 IWorkTabAlignment.Center => PowerPointTabAlignment.Center,

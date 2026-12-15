@@ -391,9 +391,9 @@ public partial class Html {
         try {
             using PowerPointDocument presentation = PowerPointDocument.Create(path);
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddSmartArt(PowerPointSmartArtType.BasicProcess, new[] { "Discover", "Convert", "Review" });
+            slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Convert", "Review" });
             PowerPointMedia media = slide.AddLinkedVideo(new Uri("https://example.test/review-video.mp4"));
-            media.LuminanceBrightness = 15;
+            media.PosterImage.LuminanceBrightness = 15;
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions(), out OfficeConversionReport report);
 

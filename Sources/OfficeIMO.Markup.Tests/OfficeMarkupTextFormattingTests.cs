@@ -342,8 +342,8 @@ public class OfficeMarkupTextFormattingTests {
         Assert.Equal("mixed case", run.Text);
         Assert.True(run.Bold);
         Assert.True(run.Italic);
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, run.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, run.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, run.UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, run.StrikethroughStyle);
         Assert.True(run.BaselinePercent < 0D);
         Assert.Equal(PowerPointCapitalization.SmallCaps, run.Capitalization);
         Assert.Equal(OfficeColor.Parse("336699"), run.Color);

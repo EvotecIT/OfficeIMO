@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             out IReadOnlyList<LegacyPptWriterFoptProperty> properties,
             out string? reason) {
             ArgumentNullException.ThrowIfNull(shape);
-            return TryReadShapeMetadataForWrite(shape.Title, shape.Decorative,
+            return TryReadShapeMetadataForWrite(shape.AltTextTitle, shape.Decorative,
                 shape.Name, shape.AltText, out properties, out reason);
         }
 

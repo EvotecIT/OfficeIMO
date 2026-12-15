@@ -16,8 +16,8 @@ namespace OfficeIMO.PowerPoint {
     }
 
     /// <summary>Structured signature inspection and mutation-policy evidence.</summary>
-    public sealed class PowerPointSignatureReport {
-        internal PowerPointSignatureReport(bool hasOriginPart, int xmlSignaturePartCount,
+    public sealed class PowerPointSignatureInfo {
+        internal PowerPointSignatureInfo(bool hasOriginPart, int xmlSignaturePartCount,
             bool hasApplicationSignatureFlag, bool hasLegacyBinarySignatureStream,
             bool hasLegacyXmlSignatureStorage, OfficeSignatureMutationPolicy policy,
             PowerPointSignatureMutationAction action) {
@@ -62,22 +62,22 @@ namespace OfficeIMO.PowerPoint {
 
     /// <summary>Raised when the signature mutation policy blocks a save.</summary>
     public sealed class PowerPointSignedDocumentMutationException : InvalidOperationException {
-        internal PowerPointSignedDocumentMutationException(PowerPointSignatureReport report)
+        internal PowerPointSignedDocumentMutationException(PowerPointSignatureInfo report)
             : base("Saving would mutate a presentation that contains digital-signature metadata. " +
                    "Choose RemoveInvalidatedSignatures or PreserveSignatureMarkup explicitly to continue.") {
             Report = report;
         }
 
         /// <summary>Signature evidence that caused the block.</summary>
-        public PowerPointSignatureReport Report { get; }
+        public PowerPointSignatureInfo Report { get; }
     }
 
     public sealed partial class PowerPointDocument {
-        internal PowerPointSignatureReport? LastSignatureReport { get; private set; }
+        internal PowerPointSignatureInfo? LastSignatureReport { get; private set; }
         private bool _loadedWithSignatureCarrier;
 
         /// <summary>Inspects package signature metadata without mutating it.</summary>
-        public PowerPointSignatureReport InspectSignatures() {
+        public PowerPointSignatureInfo InspectSignatures() {
             ThrowIfDisposed();
             LastSignatureReport = CreateSignatureReport(OfficeSignatureMutationPolicy.BlockSave,
                 PowerPointSignatureMutationAction.None);
@@ -85,7 +85,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private OfficeSignatureSaveGuard? _signatureGuard;
-        private PowerPointSignatureReport? _signatureReportBeforeRemoval;
+        private PowerPointSignatureInfo? _signatureReportBeforeRemoval;
 
         /// <summary>Puts back the signatures a save removed when that save fails or is cancelled.</summary>
         private OfficeSignatureSaveGuard SignatureGuard => _signatureGuard ??= new OfficeSignatureSaveGuard(backup => {
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         private void ApplySignatureMutationPolicy(PowerPointSaveOptions? options) {
             OfficeSignatureMutationPolicy policy = options?.SignatureMutationPolicy
                 ?? OfficeSignatureMutationPolicy.BlockSave;
-            PowerPointSignatureReport inspection = CreateSignatureReport(policy, PowerPointSignatureMutationAction.None);
+            PowerPointSignatureInfo inspection = CreateSignatureReport(policy, PowerPointSignatureMutationAction.None);
             if (!inspection.HasSignatureMetadata) {
                 LastSignatureReport = inspection;
                 return;
@@ -119,7 +119,7 @@ namespace OfficeIMO.PowerPoint {
                 action = PowerPointSignatureMutationAction.Preserved;
             }
 
-            LastSignatureReport = new PowerPointSignatureReport(inspection.HasOriginPart,
+            LastSignatureReport = new PowerPointSignatureInfo(inspection.HasOriginPart,
                 inspection.XmlSignaturePartCount, inspection.HasApplicationSignatureFlag,
                 inspection.HasLegacyBinarySignatureStream, inspection.HasLegacyXmlSignatureStorage, policy, action);
             if (action == PowerPointSignatureMutationAction.Blocked)
@@ -142,10 +142,10 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private PowerPointSignatureReport CreateSignatureReport(OfficeSignatureMutationPolicy policy,
+        private PowerPointSignatureInfo CreateSignatureReport(OfficeSignatureMutationPolicy policy,
             PowerPointSignatureMutationAction action) {
             if (_legacyPptPackage is { } legacy) {
-                return new PowerPointSignatureReport(false, 0, false,
+                return new PowerPointSignatureInfo(false, 0, false,
                     legacy.HasBinarySignatureStream, legacy.HasXmlSignatureStorage, policy, action);
             }
 
@@ -158,7 +158,7 @@ namespace OfficeIMO.PowerPoint {
                     : OfficePackageSignatureService.Inspect(CapturePackageBytes(processMarkupCompatibility: false), options);
             }
 
-            return new PowerPointSignatureReport(signature?.HasDigitalSignatureOriginPart == true,
+            return new PowerPointSignatureInfo(signature?.HasDigitalSignatureOriginPart == true,
                 signature?.SignatureParts.Count ?? 0, signature?.HasApplicationSignatureMetadata == true,
                 false, false, policy, action);
         }

@@ -22,7 +22,7 @@ public class PowerPointMediaBenchmarks {
         }
         using var saved = PowerPointDocument.Load(new MemoryStream(AddVideosAndSave(), writable: false));
         if (saved.Slides.Count != SlideCount || saved.Slides.Any(slide => slide.Media.Count() != 3
-            || !slide.Media.Take(2).All(item => item.GetData().SequenceEqual(Video))
+            || !slide.Media.Take(2).All(item => item.ToBytes().SequenceEqual(Video))
             || slide.Media.Last().LinkUri != VideoLink)) {
             throw new InvalidOperationException("The media benchmark did not retain the authored payload and link.");
         }
@@ -47,7 +47,7 @@ public class PowerPointMediaBenchmarks {
     [Benchmark]
     public int ReadEmbeddedVideo() {
         using var deck = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        return deck.Slides.Sum(slide => slide.Media.Single().GetData().Length);
+        return deck.Slides.Sum(slide => slide.Media.Single().ToBytes().Length);
     }
 
     [Benchmark]

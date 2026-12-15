@@ -8,7 +8,6 @@ $types = @(
     'PowerPointTextAlignment'
     'PowerPointNumberingScheme'
     'PowerPointUnderlineStyle'
-    'PowerPointTextDirection'
     'PowerPointAnimationCommand'
     'PowerPointPlaceholderDirection'
     'PowerPointOleFollowColorScheme'
@@ -31,11 +30,13 @@ $sharedTypes = @(
     'OfficePresetShapeType'
     'OfficePresetPatternType'
     'OfficeLineMarkerSize'
+    'OfficeDrawingTextDirection'
 )
 
 & (Join-Path $PSScriptRoot 'Generate-OpenXmlValueTypes.ps1') `
     -Types $types `
     -SharedTypes $sharedTypes `
+    -InternalTypes @('PowerPointTextAlignment', 'PowerPointUnderlineStyle') `
     -Namespace 'OfficeIMO.PowerPoint' `
     -ExtensionClassName 'PowerPointOpenXmlValueTypeExtensions' `
     -OutputPath $OutputPath `

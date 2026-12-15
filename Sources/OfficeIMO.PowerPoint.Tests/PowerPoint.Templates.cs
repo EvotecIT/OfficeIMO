@@ -216,7 +216,7 @@ namespace OfficeIMO.Tests {
 
                 PowerPointTemplateMasterInfo master = Assert.Single(inventory.Masters);
                 Assert.Equal("Corporate Test Theme", master.ThemeName);
-                Assert.Equal("0B7FAB", master.ThemeColors[PowerPointThemeColor.Accent1]);
+                Assert.Equal("0B7FAB", master.ThemeColors[OfficeColorRole.Accent1].ToRgbHex());
                 Assert.Equal("Aptos Display", master.ThemeFonts.MajorLatin);
                 Assert.NotEmpty(master.Layouts);
                 Assert.Equal(3, inventory.SourceSlideCount);
@@ -233,7 +233,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("CONFIDENTIAL", inventory.FooterContents);
 
                 PowerPointDesignBrief brief = inventory.CreateDesignBrief("template-brand", "executive review");
-                Assert.Equal("0B7FAB", brief.AccentColor);
+                Assert.Equal(OfficeColor.Parse("0B7FAB"), brief.AccentColor);
                 Assert.Equal("Aptos Display", brief.HeadingFontFamily);
                 Assert.Equal("Aptos", brief.BodyFontFamily);
                 Assert.Equal("CONFIDENTIAL", brief.FooterLeft);
@@ -241,7 +241,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument target = PowerPointDocument.Create(targetPath);
                 inventory.ApplyBrandTo(target);
                 Assert.Equal("Corporate Test Theme", target.ThemeName);
-                Assert.Equal("0B7FAB", target.GetThemeColor(PowerPointThemeColor.Accent1));
+                Assert.Equal("0B7FAB", target.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
             } finally {
                 Delete(templatePath, targetPath);
             }
@@ -729,9 +729,9 @@ namespace OfficeIMO.Tests {
             string path = TempPath(".pptx");
             using PowerPointDocument presentation = PowerPointDocument.Create(path);
             presentation.ThemeName = "Corporate Test Theme";
-            presentation.ThemeColor(PowerPointThemeColor.Accent1, "0B7FAB");
-            presentation.ThemeColor(PowerPointThemeColor.Accent2, "7C3AED");
-            presentation.ThemeColor(PowerPointThemeColor.Light2, "F5F7FA");
+            presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("0B7FAB"));
+            presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("7C3AED"));
+            presentation.ThemeColor(OfficeColorRole.Background2, OfficeColor.Parse("F5F7FA"));
             presentation.ThemeLatinFonts("Aptos Display", "Aptos");
 
             PowerPointTextBox primary = presentation.EnsureLayoutPlaceholderTextBox(0, 0,

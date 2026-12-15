@@ -476,8 +476,8 @@ public class HtmlOfficeAdaptersPowerPointTables {
     [Fact]
     public void PowerPointHtml_VisualReviewKeepsLargeReadOnlyTablesWithoutAStylePart() {
         using var presentation = PowerPointDocument.Create();
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "123456");
-        presentation.ThemeColor(PowerPointThemeColor.Light1, "FFFFFF");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("123456"));
+        presentation.ThemeColor(OfficeColorRole.Background, OfficeColor.Parse("FFFFFF"));
         PowerPointSlide slide = presentation.AddSlide();
         PowerPointTable table = slide.AddTable(2, 1, OfficeLength.Points(20), OfficeLength.Points(30),
             OfficeLength.Points(220), OfficeLength.Points(100));

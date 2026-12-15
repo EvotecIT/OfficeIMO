@@ -57,7 +57,7 @@ public sealed partial class IWorkRuntimeWorkload {
             int profile = i % 2;
             PowerPointTextBox[] boxes = slide.TextBoxes.ToArray();
             if (slide.Hidden || slide.Shapes.Count != boxes.Length || slide.BackgroundColor != OfficeColor.Parse(NativeKeynoteColors[profile])
-                || slide.GetSpeakerNotesText() != NativeKeynoteNotes(profile)
+                || slide.Notes.Text != NativeKeynoteNotes(profile)
                 || !boxes.Select(box => box.Text.TrimEnd('\n')).SequenceEqual(NativeKeynoteText[profile]))
                 throw new InvalidDataException("Native PPTX text, notes, order or background differs.");
             for (int box = 0; box < boxes.Length; box++) {

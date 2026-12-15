@@ -274,8 +274,8 @@ public static partial class PowerPointHtmlConverterExtensions {
     private static void AppendSlideFeatureInventory(StringBuilder body, PptCore.PowerPointSlide slide,
         PowerPointHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         IEnumerable<PptCore.PowerPointImage> pictures = options.IncludeHiddenShapes
-            ? slide.Images.Where(picture => picture is not PptCore.PowerPointMedia)
-            : slide.Images.Where(picture => picture is not PptCore.PowerPointMedia && !picture.Hidden);
+            ? slide.Images
+            : slide.Images.Where(picture => !picture.Hidden);
         IEnumerable<PptCore.PowerPointChart> charts = options.IncludeHiddenShapes
             ? slide.Charts
             : slide.Charts.Where(chart => !chart.Hidden);
@@ -306,10 +306,10 @@ public static partial class PowerPointHtmlConverterExtensions {
             AppendDataAttribute(body, "data-officeimo-rotation", picture.Rotation ?? 0D);
             AppendDataAttribute(body, "data-officeimo-flip-horizontal", picture.HorizontalFlip == true);
             AppendDataAttribute(body, "data-officeimo-flip-vertical", picture.VerticalFlip == true);
-            AppendDataAttribute(body, "data-officeimo-crop-left", picture.CropLeftRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-top", picture.CropTopRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-right", picture.CropRightRatio);
-            AppendDataAttribute(body, "data-officeimo-crop-bottom", picture.CropBottomRatio);
+            AppendDataAttribute(body, "data-officeimo-crop-left", picture.Crop.Left);
+            AppendDataAttribute(body, "data-officeimo-crop-top", picture.Crop.Top);
+            AppendDataAttribute(body, "data-officeimo-crop-right", picture.Crop.Right);
+            AppendDataAttribute(body, "data-officeimo-crop-bottom", picture.Crop.Bottom);
             if (options.IncludeAdvancedEffects) AppendPictureEffectAttributes(body, picture);
             body.Append("><span class=\"officeimo-feature-label\">")
                 .Append(OfficeHtmlText.Escape(label))
@@ -439,7 +439,7 @@ public static partial class PowerPointHtmlConverterExtensions {
 
     private static string? TryCreatePictureDataUri(PptCore.PowerPointImage picture) {
         try {
-            byte[] bytes = picture.GetImageBytes();
+            byte[] bytes = picture.ToBytes();
             if (bytes.Length == 0) {
                 return null;
             }

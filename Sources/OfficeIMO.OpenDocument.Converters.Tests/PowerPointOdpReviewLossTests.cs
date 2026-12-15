@@ -76,7 +76,7 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
-        source.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Please revise");
+        slide.AddClassicComment("Please revise", new PowerPointCommentAuthor("Reviewer"));
 
         OdfConversionResult<OdpPresentation> result = source.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-comments" &&

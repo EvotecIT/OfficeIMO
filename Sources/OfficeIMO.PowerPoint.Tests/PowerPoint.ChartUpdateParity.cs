@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(initialData);
-                    chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, lineColor: OfficeColor.Parse("ED7D31"), lineWidth: OfficeLength.Points(1.25))
+                    chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: OfficeColor.Parse("ED7D31"), width: OfficeLength.Points(1.25)))
                         .UpdateData(updatedData);
                     presentation.Save();
                 }

@@ -13,12 +13,12 @@ namespace OfficeIMO.PowerPoint {
 
         private static PowerPointLayoutChart CopyRepeatedNativeChart(PowerPointLayoutChart chart) =>
             new(chart.Kind, chart.Data) {
-                Title = chart.Title, AlternativeText = chart.AlternativeText,
+                Title = chart.Title, AltText = chart.AltText,
                 NativeChart = (PowerPointChart)chart.NativeChart!.OwnerSlide!.DuplicateShape(chart.NativeChart)
             };
 
         private static PowerPointLayoutImage CopyRepeatedNativeImage(PowerPointLayoutImage image) {
-            var copy = new PowerPointLayoutImage(image.Path, image.AlternativeText) {
+            var copy = new PowerPointLayoutImage(image.Path, image.AltText) {
                 FocalX = image.FocalX, FocalY = image.FocalY, Contain = image.Contain, Caption = image.Caption,
                 NativePicture = (PowerPointImage)image.NativePicture!.OwnerSlide!.DuplicateShape(image.NativePicture)
             };
@@ -30,7 +30,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointLayoutImage image, PowerPointLayoutRect box, bool cover) {
             PowerPointImage picture = image.NativePicture!;
             bool hasCrop = picture.XmlElement.Child(Ns.PresentationML, "blipFill").Child(Ns.DrawingML, "srcRect").Exists;
-            if (PowerPointImageSize.TryRead(picture.GetImageBytes(), out int width, out int height)) {
+            if (PowerPointImageSize.TryRead(picture.ToBytes(), out int width, out int height)) {
                 if (!cover) {
                     double scale = Math.Min(box.Width / width, box.Height / height);
                     box = new PowerPointLayoutRect(box.X, box.Y, width * scale, height * scale);

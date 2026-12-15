@@ -55,7 +55,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             highlights.AddBullet("Tables created from objects");
             highlights.AddBullet("Charts with real data");
             highlights.AddBullet("Notes and transitions");
-            highlights.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            highlights.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             const double captionHeightCm = 1.0;
             const double captionGapCm = 0.4;
@@ -94,7 +94,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             for (int c = 0; c < kpiTable.ColumnCount; c++) {
                 PowerPointTableCell header = kpiTable.GetCell(0, c);
                 header.Bold = true;
-                header.HorizontalAlignment = PowerPointTextAlignment.Center;
+                header.HorizontalAlignment = OfficeAlignment.Center;
                 header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 

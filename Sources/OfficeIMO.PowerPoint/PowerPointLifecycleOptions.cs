@@ -41,6 +41,12 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         public OfficePackageSecurityOptions? PackageSecurity { get; set; }
 
+        /// <summary>
+        /// What happens when the editable model cannot carry all of the source. <see cref="OfficeLossPolicy.Report"/>, the
+        /// default, loads the presentation and lists the loss in the load report; <see cref="OfficeLossPolicy.Fail"/> refuses it.
+        /// </summary>
+        public OfficeLossPolicy LossPolicy { get; set; }
+
         /// <summary>Captures same-source structural package observations during the load without executing content.</summary>
         public bool CaptureSourcePackageSecurity { get; set; }
 

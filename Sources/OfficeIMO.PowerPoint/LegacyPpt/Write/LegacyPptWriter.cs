@@ -154,7 +154,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 IReadOnlyList<PowerPointShape> supportedShapes = ReadSlideShapesForWrite(
                     slide, out _).Where(shape => !pictureCatalog.IsOmitted(shape)
                         && (writeMedia || shape is not PowerPointMedia)
-                        && (writeOleObjects || shape is not PowerPointOleObject)
+                        && (writeOleObjects || shape is not PowerPointEmbeddedObject)
                         && IsSupportedShape(shape,
                         includeOleObjects: true,
                         includeMedia: true,
@@ -238,7 +238,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
             if (includePictures && shape is PowerPointImage) return true;
             if (includeCharts && shape is PowerPointChart) return true;
             if (includeSmartArt && shape is PowerPointSmartArt) return true;
-            if (includeOleObjects && shape is PowerPointOleObject) return true;
+            if (includeOleObjects && shape is PowerPointEmbeddedObject) return true;
             if (shape is PowerPointGroupShape group) {
                 return TryReadGroupForWrite(group, out _, out _);
             }

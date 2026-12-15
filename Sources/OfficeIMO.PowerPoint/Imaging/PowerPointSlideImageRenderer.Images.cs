@@ -27,7 +27,7 @@ internal static partial class PowerPointSlideImageRenderer {
             return;
         }
 
-        PowerPointImageCrop crop = picture.GetCrop();
+        OfficeImageSourceCrop crop = picture.GetCrop();
         OfficeImageProjection projection = CreateImageProjection(
             left,
             top,

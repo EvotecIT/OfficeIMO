@@ -38,7 +38,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
+        source.Slides[0].AddImage(image);
         using var fixture = new PowerPointPptxFixture(source);
         Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();
@@ -394,7 +394,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
+        source.Slides[0].AddImage(image);
         OdfConversionResult<OdpPresentation> baseline = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(baseline.Report.Mappings, mapping => mapping.Feature == "shape-locks");
 
@@ -414,7 +414,7 @@ public sealed class PowerPointOdpPresentationLossCoverageTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         using var image = new MemoryStream(png, writable: false);
-        source.Slides[0].AddImage(image, OfficeImageFormat.Png);
+        source.Slides[0].AddImage(image);
         using var fixture = new PowerPointPptxFixture(source);
         Picture picture = fixture.Package.PresentationPart!.SlideParts.First().Slide!
             .Descendants<Picture>().Single();

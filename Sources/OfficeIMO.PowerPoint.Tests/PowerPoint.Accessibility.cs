@@ -15,10 +15,10 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointAutoShape accent = slide.AddRectangle(OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(10), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(20), "Decorative accent");
-                    accent.Title = "Decorative accent";
+                    accent.AltTextTitle = "Decorative accent";
                     accent.Decorative = true;
                     PowerPointTextBox text = slide.AddTextBox("Accessible documentation",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(30));
-                    text.Title = "Slide title";
+                    text.AltTextTitle = "Slide title";
                     text.AltText = "Documentation link";
                     text.Language("en-GB");
                     PowerPointTextRun run = text.Paragraphs.Single().Runs.Single();
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                     PowerPointTextBox text = presentation.Slides[0].TextBoxes.Single();
                     PowerPointAutoShape accent = presentation.Slides[0].Shapes.OfType<PowerPointAutoShape>().Single();
-                    Assert.Equal("Slide title", text.Title);
+                    Assert.Equal("Slide title", text.AltTextTitle);
                     Assert.Equal("Documentation link", text.AltText);
                     Assert.Equal("en-GB", text.Language);
                     Assert.True(accent.Decorative);

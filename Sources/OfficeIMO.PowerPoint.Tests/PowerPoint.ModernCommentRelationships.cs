@@ -19,9 +19,9 @@ namespace OfficeIMO.Tests {
             OfficeXmlNode unrelated = AddProducerExtension(slide);
             byte[] metadata = unrelated.Tree!.WriteFragment(unrelated.Node);
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            PowerPointModernComment first = presentation.AddModernComment(slide, author, "First");
+            PowerPointModernComment first = slide.AddComment("First", author);
             first.AddReply(author, "Reply");
-            presentation.AddModernComment(slide, author, "Second");
+            slide.AddComment("Second", author);
 
             Assert.Equal(metadata, unrelated.Tree.WriteFragment(unrelated.Node));
             using var artifact = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
@@ -38,21 +38,21 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            PowerPointModernComment first = presentation.AddModernComment(slide, author, "First");
-            PowerPointModernComment second = presentation.AddModernComment(slide, author, "Second");
+            PowerPointModernComment first = slide.AddComment("First", author);
+            PowerPointModernComment second = slide.AddComment("Second", author);
             const int p = OfficeXmlNamespaces.PresentationML;
             OfficeXmlNode list = slide.PartRef.Root.Child(p, "extLst");
             OfficeXmlNode other = withOtherExtension ? AddProducerExtension(slide) : default;
             first.Remove();
-            Assert.Single(presentation.GetModernComments(slide));
+            Assert.Single(slide.Comments);
             Assert.Contains(list.Children(p, "ext").ToList(), extension => extension.Attribute("uri") == CommentExtensionUri);
             second.Remove();
-            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.Comments);
             Assert.Empty(slide.PartRef.RelatedParts(PowerPointDocument.ModernReviewCommentsRelationship));
             list = slide.PartRef.Root.Child(p, "extLst");
             if (withOtherExtension) Assert.Equal(other, Assert.Single(list.Children(p, "ext").ToList()));
             else Assert.True(list.IsNone);
-            presentation.AddModernComment(slide, author, "Recreated");
+            slide.AddComment("Recreated", author);
             using var artifact = PresentationDocument.Open(new MemoryStream(presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
             SlidePart savedSlide = artifact.PresentationPart!.SlideParts.Single();
             AssertReference(savedSlide);
@@ -65,16 +65,16 @@ namespace OfficeIMO.Tests {
             byte[] legacy;
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
-                presentation.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Legacy root");
+                slide.AddComment("Legacy root", new PowerPointCommentAuthor("Reviewer", "R"));
                 PowerPointPackageFixture.SetSlideChild(slide, "extLst", null);
                 legacy = presentation.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx });
             }
             using PowerPointDocument reopened = PowerPointDocument.Load(new MemoryStream(legacy));
             PowerPointSlide target = reopened.Slides.Single();
             string original = target.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name;
-            reopened.AddModernComment(target, new PowerPointCommentAuthor("Reviewer", "R"), "New root");
+            target.AddComment("New root", new PowerPointCommentAuthor("Reviewer", "R"));
             Assert.Equal(original, target.PartRef.RelatedPart(PowerPointDocument.ModernReviewCommentsRelationship).Name);
-            Assert.Equal(new[] { "Legacy root", "New root" }, reopened.GetModernComments(target).Select(comment => comment.Text));
+            Assert.Equal(new[] { "Legacy root", "New root" }, target.Comments.Select(comment => comment.Text));
             using var artifact = PresentationDocument.Open(new MemoryStream(reopened.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Pptx })), false);
             AssertReference(artifact.PresentationPart!.SlideParts.Single());
         }
@@ -83,14 +83,14 @@ namespace OfficeIMO.Tests {
         public void ImportUsesTheUnnumberedNameForTheFirstModernCommentPart() {
             using var fixture = PowerPointDocument.Create();
             PowerPointSlide slide = fixture.AddSlide();
-            fixture.AddModernComment(slide, new PowerPointCommentAuthor("Reviewer", "R"), "Source comment");
+            slide.AddComment("Source comment", new PowerPointCommentAuthor("Reviewer", "R"));
             using var source = PowerPointDocument.Load(new MemoryStream(fixture.ToBytes(), writable: false));
             using var target = PowerPointDocument.Create();
 
             PowerPointSlide imported = target.ImportSlide(source, 0);
             byte[] bytes = target.ToBytes();
 
-            Assert.Equal("Source comment", Assert.Single(target.GetModernComments(imported)).Text);
+            Assert.Equal("Source comment", Assert.Single(imported.Comments).Text);
             using var saved = PresentationDocument.Open(new MemoryStream(bytes, writable: false), false);
             SlidePart savedSlide = Assert.Single(saved.PresentationPart!.SlideParts);
             Assert.Equal("/ppt/comments/modernComment.xml", CommentPart(savedSlide).Uri.OriginalString);

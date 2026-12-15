@@ -25,7 +25,7 @@ internal static class PowerPointNotesReader {
             Slide = slide,
             SlideIndex = slideIndex >= 0 ? slideIndex + 1 : -1,
             HasNotes = slide.HasSpeakerNotes,
-            Text = slide.GetSpeakerNotesText()
+            Text = slide.Notes.Text
         };
     }
 

@@ -61,8 +61,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void PowerPointHeavyAndWordsOnlyUnderlinesReportTheirApproximation() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointTextBox textBox = source.AddSlide().AddTextBox("Heavy",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
-        textBox.Paragraphs[0].Runs[0].UnderlineStyle = PowerPointUnderlineStyle.WavyHeavy;
-        textBox.Paragraphs[0].AddText(" Words").UnderlineStyle = PowerPointUnderlineStyle.Words;
+        textBox.Paragraphs[0].Runs[0].UnderlineStyle = OfficeTextDecorationStyle.WavyHeavy;
+        textBox.Paragraphs[0].AddText(" Words").UnderlineStyle = OfficeTextDecorationStyle.Words;
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
 
@@ -340,8 +340,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointTextBox converted = Assert.IsType<PowerPointTextBox>(target.Slides.Single().Shapes.Single());
 
         Assert.True(converted.Paragraphs[0].RightToLeft);
-        Assert.Equal(PowerPointTextAlignment.Right, converted.Paragraphs[0].Alignment);
-        Assert.Equal(1.25D, converted.Paragraphs[0].LineSpacingMultiplier);
+        Assert.Equal(OfficeAlignment.Right, converted.Paragraphs[0].Alignment);
+        Assert.Equal(1.25D, converted.Paragraphs[0].LineSpacing?.MultipleValue);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "paragraph-alignments"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "writing-mode"
@@ -361,11 +361,11 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointTextBox textBox = source.AddSlide().AddTextBox("",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(100));
         IReadOnlyList<PowerPointParagraph> paragraphs = textBox.SetParagraphs(
             new[] { "Left", "Center", "Right", "Justified", "Distributed" });
-        paragraphs[0].Alignment = PowerPointTextAlignment.Left;
-        paragraphs[1].Alignment = PowerPointTextAlignment.Center;
-        paragraphs[2].Alignment = PowerPointTextAlignment.Right;
-        paragraphs[3].Alignment = PowerPointTextAlignment.Justified;
-        paragraphs[4].Alignment = PowerPointTextAlignment.Distributed;
+        paragraphs[0].Alignment = OfficeAlignment.Left;
+        paragraphs[1].Alignment = OfficeAlignment.Center;
+        paragraphs[2].Alignment = OfficeAlignment.Right;
+        paragraphs[3].Alignment = OfficeAlignment.Justify;
+        paragraphs[4].Alignment = OfficeAlignment.Distribute;
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpTextBox converted = Assert.IsType<OdpTextBox>(
@@ -394,13 +394,13 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         PowerPointParagraph noteParagraph = slide.Notes.SetParagraphs(new[] { "Before" }).Single();
 
         foreach (PowerPointParagraph paragraph in new[] { textBoxParagraph, tableParagraph, noteParagraph }) {
-            paragraph.AddLineBreak().AddField("1", "slidenum", fieldId: null, configure: run => {
-                run.Bold = true;
-                run.Italic = true;
-                run.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-                run.Superscript();
-                run.Color = OfficeColor.Parse("336699");
-            }).AddText("After");
+            PowerPointTextRun run = paragraph.AddLineBreak().AddField("slidenum", "1");
+            run.Bold = true;
+            run.Italic = true;
+            run.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+            run.Superscript();
+            run.Color = OfficeColor.Parse("336699");
+            paragraph.AddText("After");
             Assert.Equal(new[] {
                 PowerPointParagraphInlineKind.Run,
                 PowerPointParagraphInlineKind.LineBreak,
@@ -894,7 +894,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         Assert.False(conversion.Report.HasSkippedOrUnsupported, Describe(conversion.Report));
         conversion.Report.RequireNoSkippedOrUnsupported();
-        Assert.Equal("Presenter note", target.Slides.Single().GetSpeakerNotesText());
+        Assert.Equal("Presenter note", target.Slides.Single().Notes.Text);
         Assert.Equal("https://example.test/", target.Slides.Single().TextBoxes.Single()
             .Paragraphs.Single().Runs.Single().Hyperlink!.ToString());
     }
@@ -1343,7 +1343,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         Assert.Equal(new[] { "First", "Second" }, converted.TextBoxes.Single().Paragraphs.Select(paragraph => paragraph.Text));
         Assert.Single(converted.Images);
-        Assert.Equal("445566", converted.GetBackground().Color);
+        Assert.Equal("445566", converted.GetBackground().Color?.ToRgbHex());
     }
 
     [Fact]
@@ -1458,7 +1458,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using PowerPointDocument reopened = PowerPointDocument.Load(stream);
         Assert.Equal(10.5D, reopened.Slides.Single().TextBoxes.Single()
             .Paragraphs.Single().Runs.Single().FontSize?.ToPoints());
-        Assert.Equal(PowerPointUnderlineStyle.Wavy, converted.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, converted.UnderlineStyle);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "text-decorations");
     }
 
@@ -1491,8 +1491,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
                 .Paragraphs.Single().Runs.Single();
             Assert.True(authored.HasClickInteraction);
             Assert.True(authored.HasMouseOverInteraction);
-            Assert.Equal("ppaction://hlinkshowjump?jump=nextslide", authored.ClickAction);
-            Assert.Equal("ppaction://hlinkshowjump?jump=lastslide", authored.MouseOverAction);
+            Assert.Equal("ppaction://hlinkshowjump?jump=nextslide", authored.ClickAction?.ActionUri);
+            Assert.Equal("ppaction://hlinkshowjump?jump=lastslide", authored.HoverAction?.ActionUri);
 
             OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
             Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "run-interactions"

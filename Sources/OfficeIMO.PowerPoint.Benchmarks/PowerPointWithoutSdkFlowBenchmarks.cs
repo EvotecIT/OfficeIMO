@@ -94,7 +94,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
     private void Add(PowerPointDocument presentation) {
         PowerPointSlide slide = presentation.AddSlide();
         slide.AddTextBox("Quarterly results", OfficeLength.Points(40), OfficeLength.Points(30), OfficeLength.Points(600), OfficeLength.Points(50));
-        slide.AddImage(new MemoryStream(_image, writable: false), OfficeIMO.OfficeImageFormat.Png,
+        slide.AddImage(new MemoryStream(_image, writable: false),
             OfficeLength.Points(40), OfficeLength.Points(100), OfficeLength.Points(200), OfficeLength.Points(150));
         PowerPointTable table = slide.AddTable(4, 3, OfficeLength.Points(260), OfficeLength.Points(100), OfficeLength.Points(400), OfficeLength.Points(160));
         for (int row = 0; row < 4; row++) {
@@ -186,7 +186,7 @@ public class PowerPointWithoutSdkFlowBenchmarks {
         PowerPointSlideMaster first = presentation.SlideMasters[0];
         first.AddShape(OfficeIMO.Drawing.OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(960), OfficeLength.Points(8), "Band");
         first.AddTextBox("Confidential", OfficeLength.Points(20), OfficeLength.Points(510), OfficeLength.Points(200), OfficeLength.Points(20));
-        first.Layouts[first.Layouts.Count - 1].AddImage(new MemoryStream(_image, writable: false), OfficeIMO.OfficeImageFormat.Png,
+        first.Layouts[first.Layouts.Count - 1].AddImage(new MemoryStream(_image, writable: false),
             OfficeLength.Points(860), OfficeLength.Points(10), OfficeLength.Points(80), OfficeLength.Points(60));
     }
 
@@ -199,10 +199,10 @@ public class PowerPointWithoutSdkFlowBenchmarks {
             count += (fonts.MajorLatin?.Length ?? 0) + (fonts.MinorLatin?.Length ?? 0);
         }
         if (count == 0) throw new InvalidOperationException("The deck has no theme to read.");
-        presentation.ThemeColorsForAllMasters(new Dictionary<PowerPointThemeColor, string> {
-            [PowerPointThemeColor.Accent1] = "1F4E79",
-            [PowerPointThemeColor.Accent2] = "C55A11",
-            [PowerPointThemeColor.Hyperlink] = "0563C1"
+        presentation.ThemeColorsForAllMasters(new Dictionary<OfficeColorRole, OfficeColor> {
+            [OfficeColorRole.Accent1] = OfficeColor.Parse("1F4E79"),
+            [OfficeColorRole.Accent2] = OfficeColor.Parse("C55A11"),
+            [OfficeColorRole.Hyperlink] = OfficeColor.Parse("0563C1")
         });
         presentation.ThemeFontsForAllMasters(new PowerPointThemeFontSet("Segoe UI Semibold", "Segoe UI", null, null, null, null));
         presentation.ThemeNameForAllMasters("Brand");

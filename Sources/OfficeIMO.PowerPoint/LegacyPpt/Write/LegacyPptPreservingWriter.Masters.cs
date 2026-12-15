@@ -239,7 +239,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                 }
                 PowerPointImage? changedPictureFormatting = null;
                 if (shape is PowerPointImage picture
-                    && picture is not PowerPointMedia
                     && shapeProjection.CanEditPictureFormatting
                     && !shapeProjection.PictureFormattingMatches(projected)) {
                     if (!LegacyPptWriter.TryValidatePictureForWrite(picture,

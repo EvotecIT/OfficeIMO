@@ -9,15 +9,13 @@ namespace OfficeIMO.PowerPoint {
         private const string ModernCommentContentType = "application/vnd.ms-powerpoint.comments+xml";
         private const string ModernAuthorsContentType = "application/vnd.ms-powerpoint.authors+xml";
 
-        /// <summary>Returns editable modern comments for a slide.</summary>
-        public IReadOnlyList<PowerPointModernComment> GetModernComments(PowerPointSlide slide) {
+        internal IReadOnlyList<PowerPointModernComment> GetModernComments(PowerPointSlide slide) {
             EnsureCommentSlide(slide);
             return ModernCommentParts(slide).SelectMany(part => ModernReviewChildren(part.Root, "cm")
                 .Select(comment => new PowerPointModernComment(this, slide, part, comment))).ToArray();
         }
 
-        /// <summary>Adds a modern threaded comment to a slide.</summary>
-        public PowerPointModernComment AddModernComment(PowerPointSlide slide,
+        internal PowerPointModernComment AddModernComment(PowerPointSlide slide,
             PowerPointCommentAuthor author, string text,
             PowerPointModernCommentStatus status = PowerPointModernCommentStatus.Active,
             OfficeLength x = default, OfficeLength y = default, DateTime? created = null) {

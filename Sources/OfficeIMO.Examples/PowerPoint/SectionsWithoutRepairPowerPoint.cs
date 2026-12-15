@@ -28,13 +28,13 @@ namespace OfficeIMO.Examples.PowerPoint {
                 "Introduction",
                 "The first section contains the overview and agenda slides.");
             PowerPointTextBox bullets = agenda.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + 3.0),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(3.5));
-            bullets.AddBullets(new[] {
+            bullets.AddList(new[] {
                 "Introduction section",
                 "Results section",
                 "Closing section",
                 "Morph transition slide"
             });
-            bullets.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            bullets.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             PowerPointSlide results = presentation.AddSlide();
             AddTitleAndBody(

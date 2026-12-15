@@ -498,8 +498,8 @@ public class HtmlTextFormattingConversionTests {
             .Paragraphs.Single().Runs.Single();
         authored.Bold = true;
         authored.Italic = true;
-        authored.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
-        authored.StrikeStyle = PowerPointStrikeStyle.Double;
+        authored.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
         authored.Capitalization = PowerPointCapitalization.SmallCaps;
         authored.BaselinePercent = 37.5D;
         authored.FontFamily = "Aptos";
@@ -526,8 +526,8 @@ public class HtmlTextFormattingConversionTests {
             .Paragraphs.Single().Runs.Single();
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
-        Assert.Equal(PowerPointUnderlineStyle.WavyDouble, actual.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
         Assert.Equal(PowerPointCapitalization.SmallCaps, actual.Capitalization);
         Assert.Equal(37.5D, actual.BaselinePercent);
         Assert.Equal("Aptos", actual.FontFamily);
@@ -543,12 +543,12 @@ public class HtmlTextFormattingConversionTests {
         PowerPointParagraph paragraph = Assert.Single(cell.Paragraphs);
         PowerPointTextRun first = Assert.Single(paragraph.Runs);
         first.Bold = true;
-        first.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
+        first.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
         first.Capitalization = PowerPointCapitalization.SmallCaps;
         first.Language = "pl-PL";
         PowerPointTextRun second = paragraph.AddText("Second");
         second.Italic = true;
-        second.StrikeStyle = PowerPointStrikeStyle.Double;
+        second.StrikethroughStyle = PowerPointStrikeStyle.Double;
         second.BaselinePercent = -25D;
         second.FontFamily = "Aptos";
         second.Color = OfficeColor.Parse("336699");
@@ -579,11 +579,11 @@ public class HtmlTextFormattingConversionTests {
 
         Assert.Equal(2, runs.Length);
         Assert.True(runs[0].Bold);
-        Assert.Equal(PowerPointUnderlineStyle.WavyDouble, runs[0].UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, runs[0].UnderlineStyle);
         Assert.Equal(PowerPointCapitalization.SmallCaps, runs[0].Capitalization);
         Assert.Equal("pl-PL", runs[0].Language);
         Assert.True(runs[1].Italic);
-        Assert.Equal(PowerPointStrikeStyle.Double, runs[1].StrikeStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, runs[1].StrikethroughStyle);
         Assert.Equal(-25D, runs[1].BaselinePercent);
         Assert.Equal("Aptos", runs[1].FontFamily);
         Assert.Equal(OfficeColor.Parse("336699"), runs[1].Color);
@@ -667,7 +667,7 @@ public class HtmlTextFormattingConversionTests {
     public void PowerPointSemanticHtmlRoundTripRecreatesDynamicFieldsInAuthoredOrder() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointParagraph paragraph = source.AddSlide().AddTextBox("Before ").Paragraphs.Single();
-        paragraph.AddField("1", "slidenum", "{11111111-1111-1111-1111-111111111111}");
+        paragraph.AddField("slidenum", "1", "{11111111-1111-1111-1111-111111111111}");
         paragraph.AddText(" after");
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
@@ -690,14 +690,15 @@ public class HtmlTextFormattingConversionTests {
     public void PowerPointSemanticHtmlRoundTripRetainsDynamicFieldTypography() {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointParagraph paragraph = source.AddSlide().AddTextBox("Before ").Paragraphs.Single();
-        paragraph.AddField("1", "slidenum", "{11111111-1111-1111-1111-111111111111}", run => {
+        {
+            PowerPointTextRun run = paragraph.AddField("slidenum", "1", "{11111111-1111-1111-1111-111111111111}");
             run.Bold = true;
-            run.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
+            run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
             run.BaselinePercent = 30D;
             run.FontFamily = "Aptos";
             run.Color = OfficeColor.Parse("336699");
             run.Hyperlink = new Uri("https://example.com/field", UriKind.Absolute);
-        });
+        }
 
         string html = source.ToHtml(new PowerPointHtmlExportOptions());
         Assert.Contains("data-officeimo-powerpoint-field=\"true\"", html, StringComparison.Ordinal);
@@ -714,7 +715,7 @@ public class HtmlTextFormattingConversionTests {
         PowerPointTextRun formatting = Assert.IsType<PowerPointTextRun>(field.Run);
 
         Assert.True(formatting.Bold);
-        Assert.Equal(PowerPointUnderlineStyle.WavyDouble, formatting.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, formatting.UnderlineStyle);
         Assert.Equal(30D, formatting.BaselinePercent);
         Assert.Equal("Aptos", formatting.FontFamily);
         Assert.Equal(OfficeColor.Parse("336699"), formatting.Color);
@@ -747,7 +748,7 @@ public class HtmlTextFormattingConversionTests {
             .ConvertToPowerPointWithEvidence().RequireValue();
         PowerPointTextRun run = powerPoint.Slides.Single().TextBoxes.Single().Paragraphs.Single().Runs.Single();
         Assert.Null(run.UnderlineStyle);
-        Assert.Null(run.StrikeStyle);
+        Assert.Null(run.StrikethroughStyle);
         Assert.Null(run.Capitalization);
     }
 

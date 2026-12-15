@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint.Tests {
                 created.AddSlide().AddTextBox("Second",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
                 PowerPointSlide third = created.AddSlide();
                 third.AddTextBox("Third",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(120),global::OfficeIMO.OfficeLength.Points(30));
-                third.Hide();
+                third.Hidden = true;
                 source = created.ToBytes();
             }
 

@@ -29,25 +29,25 @@ namespace OfficeIMO.Examples.PowerPoint {
             text.TextAutoFit = PowerPointTextAutoFit.Normal;
 
             PowerPointParagraph heading = text.AddParagraph("Formatting demo", p => {
-                p.Alignment = PowerPointTextAlignment.Left;
+                p.Alignment = OfficeAlignment.Left;
                 p.SpaceAfter = global::OfficeIMO.OfficeLength.Points(6);
             });
             PowerPointTextStyle.Subtitle.WithColor(OfficeColor.Parse("1F4E79")).Apply(heading);
 
             PowerPointParagraph line = text.AddParagraph();
             line.AddText("Mix ");
-            line.AddFormattedText("bold", bold: true).Color(OfficeColor.Parse("C00000"));
+            line.AddText("bold").Bold().Color(OfficeColor.Parse("C00000"));
             line.AddText(", ");
-            line.AddFormattedText("italic", italic: true).Color(OfficeColor.Parse("0070C0"));
+            line.AddText("italic").Italic().Color(OfficeColor.Parse("0070C0"));
             line.AddText(", and ");
-            line.AddFormattedText("underline", underline: PowerPointUnderlineStyle.Single).Color(OfficeColor.Parse("38761D"));
+            line.AddText("underline").Underline().Color(OfficeColor.Parse("38761D"));
             line.AddText(" runs in one paragraph.");
 
             PowerPointParagraph nativeStyles = text.AddParagraph();
             nativeStyles.AddText("Native variants: ");
             PowerPointTextRun decorated = nativeStyles.AddText("wavy double + double strike");
-            decorated.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
-            decorated.StrikeStyle = PowerPointStrikeStyle.Double;
+            decorated.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+            decorated.StrikethroughStyle = PowerPointStrikeStyle.Double;
             decorated.Color = OfficeColor.Parse("7030A0");
             nativeStyles.AddText(" H");
             nativeStyles.AddText("2").Subscript();
@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             text.AddBullet("Bulleted item two");
             text.AddNumberedItem("First step");
             text.AddNumberedItem("Second step");
-            text.ApplyAutoSpacing(lineSpacingMultiplier: 1.15, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            text.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.15), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             PowerPointTextBox callout = slide.AddTextBox(
                 "Auto-fit + margins keep text readable.",                global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Top.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(rightColumn.Height.ToCentimeters()));

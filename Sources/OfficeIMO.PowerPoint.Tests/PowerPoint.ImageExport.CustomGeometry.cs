@@ -299,7 +299,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.ThemeColorForAllMasters(
-                PowerPointThemeColor.Accent2, "123456");
+                OfficeColorRole.Accent2, OfficeColor.Parse("123456"));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
@@ -382,7 +382,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.ThemeColorForAllMasters(
-                PowerPointThemeColor.Accent2, "123456");
+                OfficeColorRole.Accent2, OfficeColor.Parse("123456"));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));
@@ -464,7 +464,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             presentation.ThemeColorForAllMasters(
-                PowerPointThemeColor.Accent2, "123456");
+                OfficeColorRole.Accent2, OfficeColor.Parse("123456"));
             PowerPointSlide slide = presentation.AddSlide();
             PowerPointAutoShape shape = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(120), OfficeIMO.OfficeLength.Points(80));

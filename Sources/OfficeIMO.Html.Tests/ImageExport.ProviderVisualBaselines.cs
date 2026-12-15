@@ -91,7 +91,6 @@ public sealed class ImageExportProviderVisualBaselineTests {
         using (var image = new MemoryStream(CreateVisualBadge())) {
             slide.AddImage(
                 image,
-                OfficeImageFormat.Png,
                 global::OfficeIMO.OfficeLength.Points(260),
                 global::OfficeIMO.OfficeLength.Points(178),
                 global::OfficeIMO.OfficeLength.Points(150),

@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             paragraph.Bullet();
             var green = new A.BulletColor(new A.RgbColorModelHex { Val = "1DA155" });
             if (colorSource == "Theme") {
-                presentation.ThemeColor(PowerPointThemeColor.Accent1, "1DA155");
+                presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("1DA155"));
                 green = new A.BulletColor(new A.SchemeColor { Val = A.SchemeColorValues.Accent1 });
             }
             if (colorSource is "Direct" or "Theme") paragraph.EditFixtureParagraph(markup => markup.ParagraphProperties!.PrependChild(green));

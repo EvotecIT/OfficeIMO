@@ -112,7 +112,6 @@ namespace OfficeIMO.Tests {
             });
             slide.AddImage(
                 new MemoryStream(bmp),
-                OfficeImageFormat.Bmp,
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(24),
@@ -140,7 +139,6 @@ namespace OfficeIMO.Tests {
             }, topDown: true);
             slide.AddImage(
                 new MemoryStream(bmp),
-                OfficeImageFormat.Bmp,
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(24),
@@ -168,7 +166,6 @@ namespace OfficeIMO.Tests {
             });
             slide.AddImage(
                 new MemoryStream(bmp),
-                OfficeImageFormat.Bmp,
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(24),
@@ -197,7 +194,6 @@ namespace OfficeIMO.Tests {
             slide.BackgroundColor = OfficeColor.Parse("000000");
             slide.AddImage(
                 new MemoryStream(CreateSinglePixelGif()),
-                OfficeImageFormat.Gif,
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(24),

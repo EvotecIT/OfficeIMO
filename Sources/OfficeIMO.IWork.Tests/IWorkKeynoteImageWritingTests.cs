@@ -21,7 +21,7 @@ public sealed class IWorkKeynoteImageWritingTests {
                 saved.Slides[i].Shapes.Select(shape => shape.GetType()));
             PowerPointImage actual = Assert.Single(saved.Slides[i].Images);
             PowerPointImage oracle = Assert.Single(apple.Slides[i].Images);
-            Assert.Equal(oracle.GetImageBytes(), actual.GetImageBytes());
+            Assert.Equal(oracle.ToBytes(), actual.ToBytes());
             Assert.Equal(oracle.AltText, actual.AltText);
             Assert.Equal(oracle.Left.ToEmus(), actual.Left.ToEmus()); Assert.Equal(oracle.Top.ToEmus(), actual.Top.ToEmus());
             Assert.Equal(oracle.Width.ToEmus(), actual.Width.ToEmus()); Assert.Equal(oracle.Height.ToEmus(), actual.Height.ToEmus());

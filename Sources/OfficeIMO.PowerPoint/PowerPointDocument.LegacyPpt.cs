@@ -291,7 +291,7 @@ namespace OfficeIMO.PowerPoint {
                 case LegacyPptShapeKind.Picture:
                     if (shape.Picture?.HasImportableImage == true && shape.Picture.ContentType != null) {
                         using var image = new MemoryStream(shape.Picture.ImageBytes, writable: false);
-                        projectedShape = slide.AddImage(image,
+                        projectedShape = slide.AddImageFromStream(image,
                             GetLegacyPicturePartType(shape.Picture.ContentType), OfficeLength.Emus(left),
                             OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
                         projectedShape.Bounds = new OfficeRect(OfficeLength.Emus(left), OfficeLength.Emus(top), OfficeLength.Emus(width), OfficeLength.Emus(height));
@@ -301,7 +301,7 @@ namespace OfficeIMO.PowerPoint {
                     if (shape.OleObject != null) {
                         using var storage = new MemoryStream(
                             shape.OleObject.GetBytes(), writable: false);
-                        PowerPointOleObject ole = slide.AddOleObject(storage,
+                        PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage,
                             shape.OleObject.ProgId ?? "Package", OfficeIMO.OfficeLength.Emus(left), OfficeIMO.OfficeLength.Emus(top),
                             OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height));
                         ole.ShowAsIcon = shape.OleObject.DrawAspect

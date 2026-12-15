@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = theme });
             Assert.Equal("Georgia", presentation.GetThemeFonts().MajorLatin);
             Assert.Equal("Arial", presentation.GetThemeFonts().MinorLatin);
-            Assert.Equal(theme.Palette.Accent1.ToRgbHex(), presentation.GetThemeColor(PowerPointThemeColor.Accent1));
+            Assert.Equal(theme.Palette.Accent1.ToRgbHex(), presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         }
 
         [Fact]
@@ -137,9 +137,9 @@ namespace OfficeIMO.Tests {
                 picture.Width = OfficeLength.Points(300);
                 picture.Height = OfficeLength.Points(200);
                 picture.FitToBox(crop: true);
-                Assert.True(picture.CropTopRatio > 0.2);
-                Assert.Equal(picture.CropTopRatio, picture.CropBottomRatio, 3);
-                Assert.Equal(0, picture.CropLeftRatio, 3);
+                Assert.True(picture.Crop.Top > 0.2);
+                Assert.Equal(picture.Crop.Top, picture.Crop.Bottom, 3);
+                Assert.Equal(0, picture.Crop.Left, 3);
             } finally {
                 File.Delete(portrait);
             }
@@ -296,7 +296,7 @@ namespace OfficeIMO.Tests {
                 })
                 .AddProcess("Delivery", null, Enumerable.Range(1, 8).Select(i => new PowerPointProcessStep("Phase " + i, "Do the work for phase " + i + ".")));
             PowerPointCompositionResult result = presentation.Compose(plan,
-                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#008C95", "layout-tests")));
+                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "layout-tests")));
 
             Assert.Equal(3, result.Slides.Count); // eight steps fit one Process slide
             foreach (PowerPointSlide slide in result.Slides) {
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
                 .AddAppendixTable("Delivery detail", "Rows continue", new PowerPointTableData(new[] { "Workstream", "Status", "Complete" }, rows))
                 .AddClosing("Next decision", new PowerPointClosingContent("Automation people can trust.", "Approve the next release."));
             PowerPointCompositionResult result = presentation.Compose(plan,
-                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#085B7B", "live-area")));
+                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#085B7B"), "live-area")));
 
             var grid = PowerPointLayoutGrid.For(presentation, presentation.LayoutTheme);
             foreach (PowerPointSlide slide in result.Slides) {
@@ -443,7 +443,7 @@ namespace OfficeIMO.Tests {
                 new OfficeRect(OfficeLength.Points(60), OfficeLength.Points(40), OfficeLength.Points(600), OfficeLength.Points(120)));
             presentation.SetLayoutPlaceholderTextStyle(layout.MasterIndex, layout.LayoutIndex, PowerPointPlaceholderType.Title,
                 new PowerPointTextStyle(fontSize: OfficeLength.Points(36), fontFamily: "Arial", bold: false, italic: true)
-                    .WithUnderlineStyle(PowerPointUnderlineStyle.Double).WithColor(OfficeColor.Parse("336699")).WithBackgroundColor(OfficeColor.Parse("FFFF0080")));
+                    .WithUnderlineStyle(OfficeTextDecorationStyle.Double).WithColor(OfficeColor.Parse("336699")).WithBackgroundColor(OfficeColor.Parse("FFFF0080")));
             var content = new PowerPointLayoutSlide { Title = "Edited template title", TemplateLayout = layout };
             content.Blocks.Add(new PowerPointLayoutKpi("99%", "Availability"));
             PowerPointLayoutEngine.AddSlides(presentation, content);
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests {
             var plan = new PowerPointDeckPlan().AddLogoWall("Partners", null, new[] { new PowerPointLogoItem("Contoso") },
                 configure: options => options.FeaturedImagePath = "certificate.png");
             PowerPointCompositionResult result = presentation.Compose(plan,
-                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#2463EB", "diagnostics")));
+                PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#2463EB"), "diagnostics")));
             Assert.Contains(result.Preflight.Findings, f => f.Code == "Layout.designer-option-ignored");
         }
     }

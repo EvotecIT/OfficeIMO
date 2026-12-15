@@ -103,7 +103,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 } else if (shape is PowerPointImage picture) {
                     if (!effective.IncludeImages) { unsupportedPictures++; continue; }
                     try {
-                        byte[] imageBytes = picture.GetImageBytes();
+                        byte[] imageBytes = picture.ToBytes();
                         string imageFileName = FileNameForContentType(picture.ContentType);
                         if (!OdfImagePayloadValidator.TryResolvePreservedFileName(
                             imageBytes,
@@ -392,7 +392,7 @@ public static partial class PowerPointOdpConverterExtensions {
                             continue;
                         }
                         using var stream = new MemoryStream(imageBytes, writable: false);
-                        PowerPointImage converted = targetSlide.AddImage(stream, imageInfo.Format, imageBounds);
+                        PowerPointImage converted = targetSlide.AddImage(stream, imageBounds);
                         // Import retains the source frame, including intentional stretching.
                         converted.Bounds = imageBounds;
                         converted.Name = image.Name;
@@ -690,7 +690,7 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static bool HasBasicFormatting(PowerPointTextRun run) =>
         run.Bold || run.Italic || run.Underline || run.Strikethrough || run.FontSize.HasValue ||
-        run.UnderlineStyle.HasValue || run.StrikeStyle.HasValue || run.BaselinePercent.HasValue || run.Capitalization.HasValue ||
+        run.UnderlineStyle.HasValue || run.StrikethroughStyle.HasValue || run.BaselinePercent.HasValue || run.Capitalization.HasValue ||
         !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue ||
         run.BackgroundColor.HasValue;
 
@@ -715,7 +715,7 @@ public static partial class PowerPointOdpConverterExtensions {
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
         (target.UnderlineStyle, target.UnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
         target.LineThroughStyle = source.Strikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
-        target.LineThroughType = source.StrikeStyle == PowerPointStrikeStyle.Double
+        target.LineThroughType = source.StrikethroughStyle == PowerPointStrikeStyle.Double
             ? OdfTextDecorationType.Double
             : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.TextPosition = MapPowerPointTextPosition(source.BaselinePercent);
@@ -726,16 +726,16 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     private static (OdfTextDecorationStyle? Style, OdfTextDecorationType? Type) MapPowerPointUnderline(
-        PowerPointUnderlineStyle? style) => style switch {
-        null or PowerPointUnderlineStyle.None => (OdfTextDecorationStyle.None, OdfTextDecorationType.None),
-        PowerPointUnderlineStyle.Double => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Double),
-        PowerPointUnderlineStyle.WavyDouble => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Double),
-        PowerPointUnderlineStyle.Dotted or PowerPointUnderlineStyle.HeavyDotted => (OdfTextDecorationStyle.Dotted, OdfTextDecorationType.Single),
-        PowerPointUnderlineStyle.Dash or PowerPointUnderlineStyle.DashHeavy => (OdfTextDecorationStyle.Dash, OdfTextDecorationType.Single),
-        PowerPointUnderlineStyle.DashLong or PowerPointUnderlineStyle.DashLongHeavy => (OdfTextDecorationStyle.LongDash, OdfTextDecorationType.Single),
-        PowerPointUnderlineStyle.DotDash or PowerPointUnderlineStyle.DotDashHeavy => (OdfTextDecorationStyle.DotDash, OdfTextDecorationType.Single),
-        PowerPointUnderlineStyle.DotDotDash or PowerPointUnderlineStyle.DotDotDashHeavy => (OdfTextDecorationStyle.DotDotDash, OdfTextDecorationType.Single),
-        PowerPointUnderlineStyle.Wavy or PowerPointUnderlineStyle.WavyHeavy => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle? style) => style switch {
+        null or OfficeTextDecorationStyle.None => (OdfTextDecorationStyle.None, OdfTextDecorationType.None),
+        OfficeTextDecorationStyle.Double => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Double),
+        OfficeTextDecorationStyle.WavyDouble => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Double),
+        OfficeTextDecorationStyle.Dotted or OfficeTextDecorationStyle.DottedHeavy => (OdfTextDecorationStyle.Dotted, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle.Dashed or OfficeTextDecorationStyle.DashedHeavy => (OdfTextDecorationStyle.Dash, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle.DashedLong or OfficeTextDecorationStyle.DashedLongHeavy => (OdfTextDecorationStyle.LongDash, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle.DotDash or OfficeTextDecorationStyle.DotDashHeavy => (OdfTextDecorationStyle.DotDash, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle.DotDotDash or OfficeTextDecorationStyle.DotDotDashHeavy => (OdfTextDecorationStyle.DotDotDash, OdfTextDecorationType.Single),
+        OfficeTextDecorationStyle.Wavy or OfficeTextDecorationStyle.WavyHeavy => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Single),
         _ => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Single)
     };
 
@@ -747,7 +747,7 @@ public static partial class PowerPointOdpConverterExtensions {
     };
 
     private static bool HasBasicFormatting(PowerPointShape shape) =>
-        shape.ResolveFillColorForExport().HasValue || shape.ResolveOutlineColorForExport().HasValue || shape.OutlineWidth.HasValue;
+        shape.ResolveFillColorForExport().HasValue || shape.ResolveOutlineColorForExport().HasValue || shape.StrokeWidth.HasValue;
 
     private static bool HasBasicFormatting(OdpShape shape) =>
         shape.FillColor.HasValue || shape.StrokeColor.HasValue || shape.StrokeWidth.HasValue;
@@ -757,16 +757,16 @@ public static partial class PowerPointOdpConverterExtensions {
         if (!options.IncludeBasicFormatting) return;
         if (source.ResolveFillColorForExport() is { } fill) target.FillColor = ParseColor(fill.ToRgbHex());
         if (source.ResolveOutlineColorForExport() is { } outline) target.StrokeColor = ParseColor(outline.ToRgbHex());
-        if (source.OutlineWidth.HasValue) target.StrokeWidth = OdfLength.Points(source.OutlineWidth.Value.ToPoints());
+        if (source.StrokeWidth.HasValue) target.StrokeWidth = OdfLength.Points(source.StrokeWidth.Value.ToPoints());
     }
 
     private static int CopyShapeAppearance(OdpShape source, PowerPointShape target, PowerPointOdpSettings options) {
         target.Hidden = source.Hidden;
         if (!options.IncludeBasicFormatting) return 0;
         if (source.FillColor.HasValue) target.FillColor = OfficeColor.Parse(source.FillColor.Value.ToString());
-        if (source.StrokeColor.HasValue) target.OutlineColor = OfficeColor.Parse(source.StrokeColor.Value.ToString());
+        if (source.StrokeColor.HasValue) target.StrokeColor = OfficeColor.Parse(source.StrokeColor.Value.ToString());
         if (source.StrokeWidth.HasValue) {
-            if (source.StrokeWidth.Value.TryToPoints(out double points)) target.OutlineWidth = global::OfficeIMO.OfficeLength.Points(points);
+            if (source.StrokeWidth.Value.TryToPoints(out double points)) target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(points);
             else return 1;
         }
         return 0;
@@ -774,10 +774,10 @@ public static partial class PowerPointOdpConverterExtensions {
 
     private static void MapBackground(PowerPointSlide source, OdpSlide target, ref int converted, ref int unsupported) {
         PowerPointSlideBackground background = source.GetBackground();
-        if (background.Kind == PowerPointSlideBackgroundKind.SolidColor && !string.IsNullOrWhiteSpace(background.Color)) {
-            if (background.Color!.Trim().TrimStart('#').Length == 8) unsupported++;
+        if (background.Kind == PowerPointSlideBackgroundKind.SolidColor && background.Color is { } color) {
+            if (color.A != 255) unsupported++;
             else {
-                target.BackgroundColor = ParseColor(background.Color);
+                target.BackgroundColor = ParseColor(color.ToRgbHex());
                 converted++;
             }
         } else if (background.Kind != PowerPointSlideBackgroundKind.None) unsupported++;

@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             Assert.NotEqual("GG0000", Assert.Single(text.TextRuns).ForegroundColorHex);
 
             // A malformed direct fill must still allow a valid inherited theme color.
-            malformed.ThemeColor(PowerPointThemeColor.Accent1, "2468AC");
+            malformed.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("2468AC"));
             using var withTheme = PowerPointPackageFixture.LoadEdited(malformed, package =>
                 package.PresentationPart!.SlideMasterParts.Single().SlideMaster!.TextStyles!.OtherStyle!
                     .GetFirstChild<A.Level1ParagraphProperties>()!.GetFirstChild<A.DefaultRunProperties>()!
@@ -194,8 +194,8 @@ namespace OfficeIMO.Tests {
             run.Underline = false;
             run.Strikethrough = false;
 
-            Assert.Equal(PowerPointUnderlineStyle.None, run.UnderlineStyle);
-            Assert.Equal(PowerPointStrikeStyle.None, run.StrikeStyle);
+            Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
+            Assert.Equal(PowerPointStrikeStyle.None, run.StrikethroughStyle);
             A.RunProperties explicitProperties = run.ReadFixtureRunProperties()!;
             Assert.Equal(A.TextUnderlineValues.None, explicitProperties.Underline!.Value);
             Assert.Equal(A.TextStrikeValues.NoStrike, explicitProperties.Strike!.Value);
@@ -393,10 +393,11 @@ namespace OfficeIMO.Tests {
                 .GetCell(0, 0);
             PowerPointParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = "Before ";
-            paragraph.AddField("2", "slidenum", fieldId: null, configure: run => {
+            {
+                PowerPointTextRun run = paragraph.AddField("slidenum", "2");
                 run.Bold = true;
                 run.Color = OfficeColor.Parse("336699");
-            });
+            }
             paragraph.AddLineBreak();
             paragraph.AddText("After").Italic = true;
 
@@ -1277,12 +1278,12 @@ namespace OfficeIMO.Tests {
             secondImage[secondImage.Length - 12] ^= 0x01;
             using PowerPointDocument presentation = PowerPointDocument.Create();
             using var firstStream = new MemoryStream(firstImage);
-            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream, OfficeIMO.OfficeImageFormat.Png);
+            PowerPointImage picture = presentation.AddSlide().AddImage(firstStream);
             string baseline = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
-            using (var secondStream = new MemoryStream(secondImage)) picture.UpdateImage(secondStream, OfficeIMO.OfficeImageFormat.Png);
+            using (var secondStream = new MemoryStream(secondImage)) picture.ReplaceImage(secondStream);
             string contentChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
-            picture.Crop(10, 0, 0, 0);
+            picture.CropPercent(10, 0, 0, 0);
             string cropChanged = ElementHash(GoogleSlidesDiffPlanner.CreateCheckpoint(presentation));
 
             Assert.NotEqual(baseline, contentChanged);
@@ -1299,8 +1300,8 @@ namespace OfficeIMO.Tests {
             shape.Rotation = 22.5D;
             shape.StrokeWidth = global::OfficeIMO.OfficeLength.Points(1.25D);
             using var imageStream = new MemoryStream(imageBytes);
-            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
-            picture.Crop(10, 5, 0, 0);
+            PowerPointImage picture = slide.AddImage(imageStream, OfficeIMO.OfficeLength.Points(10.5D), OfficeIMO.OfficeLength.Points(20.25D), OfficeIMO.OfficeLength.Points(40.75D), OfficeIMO.OfficeLength.Points(30.5D));
+            picture.CropPercent(10, 5, 0, 0);
 
             CultureInfo previousCulture = CultureInfo.CurrentCulture;
             try {

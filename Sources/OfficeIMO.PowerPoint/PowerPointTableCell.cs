@@ -114,11 +114,10 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the horizontal alignment of the cell text.
         /// </summary>
-        public PowerPointTextAlignment? HorizontalAlignment {
-            get => BodyElement.Child(D, "p").Child(D, "pPr").Attribute("algn") is { } token
-                && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextAlignment alignment) ? alignment : null;
+        public OfficeAlignment? HorizontalAlignment {
+            get => PowerPointTextValueMaps.ReadAlignment(BodyElement.Child(D, "p").Child(D, "pPr").Attribute("algn"));
             set {
-                string? token = value?.ToOpenXmlToken();
+                string? token = PowerPointTextValueMaps.WriteAlignment(value);
                 OfficeXmlNode body = BodyElement;
                 if (body.IsNone) {
                     body = CreateBody(withParagraph: false);

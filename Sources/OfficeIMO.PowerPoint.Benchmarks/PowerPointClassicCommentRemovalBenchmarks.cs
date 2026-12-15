@@ -14,7 +14,7 @@ public class PowerPointClassicCommentRemovalBenchmarks {
         Validate(RemoveCommentWithSurvivor(), 1);
         Validate(RemoveLastCommentOnSlide(), 0);
         using var emptied = PowerPointDocument.Load(new MemoryStream(RemoveAcrossDeck(), writable: false));
-        if (emptied.Slides.Any(slide => emptied.GetClassicComments(slide).Count != 0)) {
+        if (emptied.Slides.Any(slide => slide.ClassicComments.Count != 0)) {
             throw new InvalidOperationException("The deck still has classic comments.");
         }
     }
@@ -29,14 +29,14 @@ public class PowerPointClassicCommentRemovalBenchmarks {
     public byte[] RemoveAcrossDeck() {
         using var deck = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
         for (int index = 0; index < 12; index++) {
-            foreach (PowerPointClassicComment comment in deck.GetClassicComments(deck.Slides[index])) comment.Remove();
+            foreach (PowerPointClassicComment comment in deck.Slides[index].ClassicComments) comment.Remove();
         }
         return deck.ToBytes();
     }
 
     private byte[] RemoveAndSave(bool removeAllOnSlide) {
         using var deck = PowerPointDocument.Load(new MemoryStream(_fixture, writable: false));
-        IReadOnlyList<PowerPointClassicComment> comments = deck.GetClassicComments(deck.Slides[11]);
+        IReadOnlyList<PowerPointClassicComment> comments = deck.Slides[11].ClassicComments;
         comments[0].Remove();
         if (removeAllOnSlide) comments[1].Remove();
         return deck.ToBytes();
@@ -44,9 +44,9 @@ public class PowerPointClassicCommentRemovalBenchmarks {
 
     private static void Validate(byte[] bytes, int expectedCount) {
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-        IReadOnlyList<PowerPointClassicComment> remaining = deck.GetClassicComments(deck.Slides[11]);
+        IReadOnlyList<PowerPointClassicComment> remaining = deck.Slides[11].ClassicComments;
         if (remaining.Count != expectedCount || expectedCount > 0 && remaining[0].Text != "A reviewer response" ||
-            deck.GetClassicComments(deck.Slides[10]).Count != 2) {
+            deck.Slides[10].ClassicComments.Count != 2) {
             throw new InvalidOperationException("Classic comment removal did not round trip.");
         }
     }

@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeLength left = shifted ? shape.Left + offsetX : default;
             OfficeLength top = shifted ? shape.Top + offsetY : default;
             bool chart = shape is PowerPointChart;
-            bool ole = shape is PowerPointOleObject;
+            bool ole = shape is PowerPointEmbeddedObject;
             OfficeXmlNode originalPayload = DrawingPayloadReference(original, chart, ole);
             Func<string>? attachPayload = null;
             if (chart || ole) {

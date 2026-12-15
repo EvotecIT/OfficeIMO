@@ -27,14 +27,14 @@ internal static class PowerPointRoadmapVisualCorpus {
         internal int MinimumPaintedPixels { get; }
     }
 
-    private static readonly (PowerPointSmartArtType Type, string Title)[] SmartArtScenarios = {
-        (PowerPointSmartArtType.BasicProcess, "Process"),
-        (PowerPointSmartArtType.BasicHierarchy, "Hierarchy"),
-        (PowerPointSmartArtType.BasicCycle, "Cycle"),
-        (PowerPointSmartArtType.BasicList, "List"),
-        (PowerPointSmartArtType.BasicMatrix, "Matrix"),
-        (PowerPointSmartArtType.BasicPyramid, "Pyramid"),
-        (PowerPointSmartArtType.BasicRelationship, "Relationship")
+    private static readonly (OfficeDiagramKind Type, string Title)[] SmartArtScenarios = {
+        (OfficeDiagramKind.Process, "Process"),
+        (OfficeDiagramKind.Hierarchy, "Hierarchy"),
+        (OfficeDiagramKind.Cycle, "Cycle"),
+        (OfficeDiagramKind.List, "List"),
+        (OfficeDiagramKind.Matrix, "Matrix"),
+        (OfficeDiagramKind.Pyramid, "Pyramid"),
+        (OfficeDiagramKind.Relationship, "Relationship")
     };
 
     internal static int Create(string outputDirectory) {
@@ -56,7 +56,7 @@ internal static class PowerPointRoadmapVisualCorpus {
                PowerPointDocument.Create(deckPath)) {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(960),OfficeIMO.OfficeLength.Points(540));
             var visualSlides = new List<PowerPointSlide>();
-            foreach ((PowerPointSmartArtType type, string title) in SmartArtScenarios) {
+            foreach ((OfficeDiagramKind type, string title) in SmartArtScenarios) {
                 visualSlides.Add(AddSmartArtSlide(presentation, type, title));
             }
             visualSlides.Add(AddCustomGeometrySlide(presentation));
@@ -64,12 +64,9 @@ internal static class PowerPointRoadmapVisualCorpus {
 
             var reviewer = new PowerPointCommentAuthor(
                 "OfficeIMO visual review", "OVR", "officeimo-reviewer");
-            presentation.AddClassicComment(visualSlides[0], reviewer,
-                "Classic comment mutation and preservation proof.",
+            visualSlides[0].AddClassicComment("Classic comment mutation and preservation proof.", reviewer,
                 global::OfficeIMO.OfficeLength.Points(40), global::OfficeIMO.OfficeLength.Points(40));
-            PowerPointModernComment modern = presentation.AddModernComment(
-                visualSlides[0], reviewer,
-                "Modern threaded comment mutation and preservation proof.",
+            PowerPointModernComment modern = visualSlides[0].AddComment("Modern threaded comment mutation and preservation proof.", reviewer,
                 x: global::OfficeIMO.OfficeLength.Points(80),
                 y: global::OfficeIMO.OfficeLength.Points(80));
             modern.AddReply(reviewer, "Reply mutation proof.");
@@ -87,8 +84,8 @@ internal static class PowerPointRoadmapVisualCorpus {
                 string.Join(" | ", validation.Take(10)));
         }
         if (reopened.CustomShows.Count != 1
-            || reopened.GetClassicComments(reopened.Slides[0]).Count != 1
-            || reopened.GetModernComments(reopened.Slides[0]).Single().Replies.Count != 1) {
+            || reopened.Slides[0].ClassicComments.Count != 1
+            || reopened.Slides[0].Comments.Single().Replies.Count != 1) {
             throw new InvalidOperationException(
                 "Visual corpus review metadata or custom-show round trip failed.");
         }
@@ -272,7 +269,7 @@ internal static class PowerPointRoadmapVisualCorpus {
         for (int index = 0; index < SmartArtScenarios.Length; index++) {
             PowerPointSmartArt smartArt = presentation.Slides[index]
                 .SmartArts.Single();
-            if (!smartArt.GetNodeTexts().SequenceEqual(expectedNodes,
+            if (!smartArt.NodeTexts.SequenceEqual(expectedNodes,
                     StringComparer.Ordinal)) {
                 throw new InvalidOperationException(
                     $"Visual corpus SmartArt slide {index + 1} lost its semantic nodes.");
@@ -347,15 +344,12 @@ internal static class PowerPointRoadmapVisualCorpus {
     }
 
     private static PowerPointSlide AddSmartArtSlide(
-        PowerPointDocument presentation, PowerPointSmartArtType type,
+        PowerPointDocument presentation, OfficeDiagramKind type,
         string title) {
         PowerPointSlide slide = presentation.AddSlide();
         SetSlideBackground(slide);
         AddTitle(slide, title + " SmartArt");
-        PowerPointSmartArt smartArt = slide.AddSmartArt(type,
-            new[] { "Discover", "Design", "Build", "Validate" },
-            OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(100),
-            OfficeIMO.OfficeLength.Points(840), OfficeIMO.OfficeLength.Points(360));
+        PowerPointSmartArt smartArt = slide.AddSmartArt(type, new[] { "Discover", "Design", "Build", "Validate" }, new OfficeRect(OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(840), OfficeIMO.OfficeLength.Points(360)));
         smartArt.Name = title + " semantic diagram";
         AddFooter(slide, "Editable semantic diagram · create/save/open/render");
         return slide;

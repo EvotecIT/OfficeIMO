@@ -1120,7 +1120,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfPowerPointConversionResult powerPoint = logical.ConvertToPowerPointWithEvidence(
             PdfPowerPointExportOptions.CreateEditableContent());
         using (powerPoint.Value) {
-            Assert.Equal(50, Assert.Single(Assert.Single(powerPoint.Value.Slides).Images).FillTransparency);
+            Assert.Equal(0.5D, Assert.Single(Assert.Single(powerPoint.Value.Slides).Images).FillOpacity);
             Assert.Contains(powerPoint.Report.Warnings, static warning =>
                 warning.Code == "pdf-image-opacity-mapped" &&
                 warning.LossKind == OfficeConversionLossKind.None);
@@ -1149,7 +1149,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfPowerPointConversionResult powerPoint = logical.ConvertToPowerPointWithEvidence(
             PdfPowerPointExportOptions.CreateEditableContent());
         using (powerPoint.Value) {
-            Assert.Equal(100, Assert.Single(Assert.Single(powerPoint.Value.Slides).Images).FillTransparency);
+            Assert.Equal(0D, Assert.Single(Assert.Single(powerPoint.Value.Slides).Images).FillOpacity);
             Assert.Contains(powerPoint.Report.Warnings, static warning =>
                 warning.Code == "pdf-image-opacity-mapped" &&
                 warning.LossKind == OfficeConversionLossKind.Omission &&
@@ -1266,7 +1266,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             OfficeIMO.PowerPoint.PowerPointImage picture = Assert.Single(
                 reopened.Slides.SelectMany(static slide => slide.Images));
             Assert.Equal("image/jp2", picture.ContentType);
-            Assert.Equal(jpx, picture.GetImageBytes());
+            Assert.Equal(jpx, picture.ToBytes());
             Assert.Empty(reopened.ValidateDocument());
             Assert.DoesNotContain(powerPoint.Report.Warnings, static warning => warning.Code == "pdf-image-decode-not-safely-editable");
         }

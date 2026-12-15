@@ -211,7 +211,7 @@ namespace OfficeIMO.Tests {
                 .GetBackground();
             Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
                 projected.Kind);
-            Assert.Equal("445566", projected.Color);
+            Assert.Equal("445566", projected.Color?.ToRgbHex());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -433,7 +433,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlideBackground background = slide.GetBackground();
                 Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
                     background.Kind);
-                Assert.Equal("315274", background.Color);
+                Assert.Equal("315274", background.Color?.ToRgbHex());
             });
             Assert.Empty(reopened.ValidateWithSchema());
         }

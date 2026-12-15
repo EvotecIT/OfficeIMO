@@ -32,7 +32,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
-                    presentation.ThemeColor(PowerPointThemeColor.Accent1, "FF0000");
+                    presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("FF0000"));
                     presentation.ThemeLatinFonts("Aptos", "Calibri");
                     presentation.Save();
                 }
@@ -141,17 +141,17 @@ namespace OfficeIMO.Tests {
                     Val = A.SystemColorValues.Window, LastColor = "FFFFFF"
                 }));
                 theme.MarkEdited();
-                presentation.ThemeColor(PowerPointThemeColor.Accent1, "156082");
+                presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("156082"));
 
-                IReadOnlyDictionary<PowerPointThemeColor, string> colors = presentation.GetThemeColors();
+                IReadOnlyDictionary<OfficeColorRole, OfficeColor> colors = presentation.GetThemeColors();
 
                 // Native system-backed entries resolve their stored fallback colours.
                 string text = "000000";
-                Assert.Equal(text, presentation.GetThemeColor(PowerPointThemeColor.Dark1));
-                Assert.Equal("FFFFFF", presentation.GetThemeColor(PowerPointThemeColor.Light1));
-                Assert.Equal(text, colors[PowerPointThemeColor.Dark1]);
-                Assert.Equal("FFFFFF", colors[PowerPointThemeColor.Light1]);
-                Assert.Equal("156082", colors[PowerPointThemeColor.Accent1]);
+                Assert.Equal(text, presentation.GetThemeColor(OfficeColorRole.Text)?.ToRgbHex());
+                Assert.Equal("FFFFFF", presentation.GetThemeColor(OfficeColorRole.Background)?.ToRgbHex());
+                Assert.Equal(text, colors[OfficeColorRole.Text].ToRgbHex());
+                Assert.Equal("FFFFFF", colors[OfficeColorRole.Background].ToRgbHex());
+                Assert.Equal("156082", colors[OfficeColorRole.Accent1].ToRgbHex());
             } finally {
                 if (File.Exists(filePath)) {
                     File.Delete(filePath);

@@ -259,7 +259,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         }
         using PowerPointDocument presentation = PowerPointDocument.Create();
         PowerPointSlide slide = presentation.AddSlide(); slide.AddTextBox("Body evidence",global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(100000),global::OfficeIMO.OfficeLength.Emus(2000000),global::OfficeIMO.OfficeLength.Emus(500000));
-        using var picture = new MemoryStream(Pixel, writable: false); slide.AddImage(picture, OfficeImageFormat.Png);
+        using var picture = new MemoryStream(Pixel, writable: false); slide.AddImage(picture);
         return presentation.ToBytes();
     }
 }

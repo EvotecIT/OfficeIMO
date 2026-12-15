@@ -6,7 +6,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an image placed on a slide.
     /// </summary>
-    public partial class PowerPointImage : PowerPointShape {
+    public sealed partial class PowerPointImage : PowerPointShape {
         internal PowerPointImage(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
@@ -31,16 +31,51 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces the picture's underlying image with the provided stream.
+        ///     Replaces the picture's image with one read from a stream. The format is detected from the content;
+        ///     the picture keeps its position, size, crop and effects.
         /// </summary>
-        /// <param name="newImage">Stream containing the new image data.</param>
-        /// <param name="type">Image format of the new image.</param>
-        public void UpdateImage(Stream newImage, OfficeIMO.OfficeImageFormat type) {
+        /// <param name="image">Stream containing the new image.</param>
+        /// <returns>This picture.</returns>
+#pragma warning disable RS0026 // Each overload takes a different image input.
+        public PowerPointImage ReplaceImage(Stream image) => ReplaceImage(PowerPointImageInput.ReadAll(image, nameof(image)));
+
+        /// <summary>
+        ///     Replaces the picture's image with the given bytes. The format is detected from the content;
+        ///     the picture keeps its position, size, crop and effects.
+        /// </summary>
+        /// <param name="image">The new image bytes.</param>
+        /// <returns>This picture.</returns>
+        public PowerPointImage ReplaceImage(byte[] image) {
+            OfficeIMO.OfficeImageFormat format = PowerPointImageInput.Detect(image, nameof(image));
+            using var stream = new MemoryStream(image, writable: false);
+            ReplaceImageCore(stream, format);
+            return this;
+        }
+
+        /// <summary>
+        ///     Replaces the picture's image with a file; the picture keeps its position, size, crop and effects.
+        /// </summary>
+        /// <param name="imagePath">Path to the new image file.</param>
+        /// <returns>This picture.</returns>
+        public PowerPointImage ReplaceImage(string imagePath) {
+            ArgumentNullException.ThrowIfNull(imagePath);
+            if (!File.Exists(imagePath)) {
+                throw new FileNotFoundException("Image file not found.", imagePath);
+            }
+
+            OfficeIMO.OfficeImageFormat type = GetImagePartType(imagePath);
+            using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            ReplaceImageCore(stream, type);
+            return this;
+        }
+#pragma warning restore RS0026
+
+        internal void ReplaceImageCore(Stream newImage, OfficeIMO.OfficeImageFormat type) {
             ArgumentNullException.ThrowIfNull(newImage);
 
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(newImage, type);
             if (normalized != null) {
-                UpdateImage(normalized, OfficeIMO.OfficeImageFormat.Png);
+                ReplaceImageCore(normalized, OfficeIMO.OfficeImageFormat.Png);
                 return;
             }
 
@@ -83,24 +118,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Replaces the picture's underlying image with the provided file.
+        ///     Gets or sets the source crop as fractions (0..1) trimmed from each edge of the image.
+        ///     <see cref="OfficeImageSourceCrop.None" /> removes the crop.
         /// </summary>
-        /// <param name="imagePath">Path to the new image file.</param>
-        public void UpdateImage(string imagePath) {
-            ArgumentNullException.ThrowIfNull(imagePath);
-            if (!File.Exists(imagePath)) {
-                throw new FileNotFoundException("Image file not found.", imagePath);
-            }
-
-            OfficeIMO.OfficeImageFormat type = GetImagePartType(imagePath);
-            using FileStream stream = new(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            UpdateImage(stream, type);
+        public OfficeImageSourceCrop Crop {
+            get => GetCrop();
+            set => CropPercent(value.Left * 100D, value.Top * 100D, value.Right * 100D, value.Bottom * 100D);
         }
 
-        /// <summary>
-        ///     Crops the image by the specified percentages (0-100).
-        /// </summary>
-        public void Crop(double leftPercent, double topPercent, double rightPercent, double bottomPercent) {
+        internal PowerPointImage CropPercent(double leftPercent, double topPercent, double rightPercent, double bottomPercent) {
             ValidatePercent(leftPercent, nameof(leftPercent));
             ValidatePercent(topPercent, nameof(topPercent));
             ValidatePercent(rightPercent, nameof(rightPercent));
@@ -108,7 +134,7 @@ namespace OfficeIMO.PowerPoint {
 
             if (IsZero(leftPercent) && IsZero(topPercent) && IsZero(rightPercent) && IsZero(bottomPercent)) {
                 ResetCrop();
-                return;
+                return this;
             }
 
             int left = ToCropValue(leftPercent);
@@ -116,50 +142,23 @@ namespace OfficeIMO.PowerPoint {
             int right = ToCropValue(rightPercent);
             int bottom = ToCropValue(bottomPercent);
             SetSourceRectangle(left, top, right, bottom);
+            return this;
         }
 
-        /// <summary>
-        ///     Removes any cropping from the image.
-        /// </summary>
-        public void ResetCrop() {
+        internal void ResetCrop() {
             SetSourceRectangle(null, null, null, null);
         }
 
-        /// <summary>
-        ///     Gets the left crop ratio authored on the picture, where 0 means no crop and 1 means the full width.
-        /// </summary>
-        public double CropLeftRatio => GetCrop().Left;
-
-        /// <summary>
-        ///     Gets the top crop ratio authored on the picture, where 0 means no crop and 1 means the full height.
-        /// </summary>
-        public double CropTopRatio => GetCrop().Top;
-
-        /// <summary>
-        ///     Gets the right crop ratio authored on the picture, where 0 means no crop and 1 means the full width.
-        /// </summary>
-        public double CropRightRatio => GetCrop().Right;
-
-        /// <summary>
-        ///     Gets the bottom crop ratio authored on the picture, where 0 means no crop and 1 means the full height.
-        /// </summary>
-        public double CropBottomRatio => GetCrop().Bottom;
-
-        internal PowerPointImageCrop GetCrop() {
+        internal OfficeImageSourceCrop GetCrop() {
             OfficeXmlNode crop = PictureBlipFill.Child(OfficeXmlNamespaces.DrawingML, "srcRect");
-            if (crop.IsNone) return PowerPointImageCrop.None;
-            return new PowerPointImageCrop(
+            if (crop.IsNone) return OfficeImageSourceCrop.None;
+            return OfficeImageSourceCrop.FromClampedFractions(
                 ToCropFraction(crop.Int32Attribute("l")), ToCropFraction(crop.Int32Attribute("t")),
                 ToCropFraction(crop.Int32Attribute("r")), ToCropFraction(crop.Int32Attribute("b")));
         }
 
-        /// <summary>
-        ///     Fits the image into the current shape bounds, optionally cropping to fill.
-        /// </summary>
-        /// <param name="imageWidth">Source image width (pixels).</param>
-        /// <param name="imageHeight">Source image height (pixels).</param>
-        /// <param name="crop">When true, crops to fill the box. When false, resizes to fit.</param>
-        public void FitToBox(double imageWidth, double imageHeight, bool crop = true) {
+        // Fits a picture of the given pixel size into the current shape bounds, cropping to fill or shrinking to fit.
+        internal void FitToBox(double imageWidth, double imageHeight, bool crop) {
             if (imageWidth <= 0) {
                 throw new ArgumentOutOfRangeException(nameof(imageWidth));
             }
@@ -192,7 +191,7 @@ namespace OfficeIMO.PowerPoint {
                     bottom = cropRatio / 2;
                 }
 
-                Crop(left * 100, top * 100, right * 100, bottom * 100);
+                CropPercent(left * 100, top * 100, right * 100, bottom * 100);
             } else {
                 ResetCrop();
 

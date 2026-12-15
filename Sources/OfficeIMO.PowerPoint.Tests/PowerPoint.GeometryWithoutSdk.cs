@@ -67,12 +67,12 @@ public class PowerPointGeometryWithoutSdkTests {
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(original.ToBytes()));
         PowerPointSlide loaded = reopened.Slides.Single();
-        loaded.GetShapeByName("Unrelated")!.Top = OfficeLength.Points(90);
+        loaded.GetShape("Unrelated")!.Top = OfficeLength.Points(90);
         loaded.Shapes.OfType<PowerPointGroupShape>().Single().Ungroup();
         PowerPointConnector ungrouped = loaded.Shapes.OfType<PowerPointConnector>().Single();
         OfficeLength before = ungrouped.Height;
 
-        loaded.GetShapeByName("To")!.Top = OfficeLength.Points(200);
+        loaded.GetShape("To")!.Top = OfficeLength.Points(200);
 
         Assert.NotEqual(before, ungrouped.Height);
     }

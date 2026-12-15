@@ -190,8 +190,8 @@ public static partial class PowerPointPdfConverterExtensions {
             RenderFallbackBackground(canvas, pageWidth, pageHeight);
             return;
         }
-        if (background.Kind == PptCore.PowerPointSlideBackgroundKind.SolidColor && !string.IsNullOrWhiteSpace(background.Color)) {
-            OfficeColor? color = ParseOfficeColor(background.Color);
+        if (background.Kind == PptCore.PowerPointSlideBackgroundKind.SolidColor) {
+            OfficeColor? color = background.Color;
             if (color.HasValue) {
                 RenderBackgroundShape(canvas, pageWidth, pageHeight, color.Value, fillGradient: null);
                 return;
@@ -202,8 +202,8 @@ public static partial class PowerPointPdfConverterExtensions {
             RenderFallbackBackground(canvas, pageWidth, pageHeight);
             try {
                 var imageStyle = new PdfCore.PdfImageStyle { Fit = OfficeImageFit.Stretch };
-                if (background.HasImageCrop) {
-                    imageStyle.Crop = new global::OfficeIMO.OfficeImageSourceCrop(background.ImageCropLeft, background.ImageCropTop, background.ImageCropRight, background.ImageCropBottom);
+                if (background.ImageCrop.HasCrop) {
+                    imageStyle.Crop = new global::OfficeIMO.OfficeImageSourceCrop(background.ImageCrop.Left, background.ImageCrop.Top, background.ImageCrop.Right, background.ImageCrop.Bottom);
                 }
 
                 canvas.Image(
@@ -220,9 +220,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 return;
             }
         } else if (background.Kind == PptCore.PowerPointSlideBackgroundKind.LinearGradient) {
-            string gradientStartColor = background.GradientStartColor ?? string.Empty;
-            string gradientEndColor = background.GradientEndColor ?? string.Empty;
-            OfficeLinearGradient? gradient = CreateLinearGradient(gradientStartColor, gradientEndColor, background.GradientAngleDegrees ?? 0D);
+            OfficeLinearGradient? gradient = CreateLinearGradient(background.GradientStartColor, background.GradientEndColor, background.GradientAngleDegrees ?? 0D);
             if (gradient != null) {
                 OfficeColor fallbackColor = gradient.Stops[0].Color;
                 RenderBackgroundShape(canvas, pageWidth, pageHeight, fallbackColor, gradient);
@@ -307,7 +305,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static void RenderPicture(PdfCore.PdfPageCanvas canvas, PptCore.PowerPointImage picture, double x, double y, double width, double height, int slideNumber, PowerPointPdfExportOptions options) {
         try {
             PdfCore.PdfImageStyle style = new();
-            PptCore.PowerPointImageCrop crop = picture.GetCrop();
+            OfficeImageSourceCrop crop = picture.Crop;
             if (crop.HasCrop) {
                 style.Crop = new global::OfficeIMO.OfficeImageSourceCrop(crop.Left, crop.Top, crop.Right, crop.Bottom);
             } else {
@@ -475,28 +473,28 @@ public static partial class PowerPointPdfConverterExtensions {
 
 
 
-    private static global::OfficeIMO.OfficeAlignment MapAlign(PptCore.PowerPointTextAlignment? alignment) {
-        if (alignment == PptCore.PowerPointTextAlignment.Center) {
+    private static global::OfficeIMO.OfficeAlignment MapAlign(OfficeIMO.OfficeAlignment? alignment) {
+        if (alignment == OfficeIMO.OfficeAlignment.Center) {
             return global::OfficeIMO.OfficeAlignment.Center;
         }
 
-        if (alignment == PptCore.PowerPointTextAlignment.Right) {
+        if (alignment == OfficeIMO.OfficeAlignment.Right) {
             return global::OfficeIMO.OfficeAlignment.Right;
         }
 
         return global::OfficeIMO.OfficeAlignment.Left;
     }
 
-    private static global::OfficeIMO.OfficeAlignment? MapColumnAlign(PptCore.PowerPointTextAlignment? alignment) {
-        if (alignment == PptCore.PowerPointTextAlignment.Center) {
+    private static global::OfficeIMO.OfficeAlignment? MapColumnAlign(OfficeIMO.OfficeAlignment? alignment) {
+        if (alignment == OfficeIMO.OfficeAlignment.Center) {
             return global::OfficeIMO.OfficeAlignment.Center;
         }
 
-        if (alignment == PptCore.PowerPointTextAlignment.Right) {
+        if (alignment == OfficeIMO.OfficeAlignment.Right) {
             return global::OfficeIMO.OfficeAlignment.Right;
         }
 
-        if (alignment == PptCore.PowerPointTextAlignment.Left) {
+        if (alignment == OfficeIMO.OfficeAlignment.Left) {
             return global::OfficeIMO.OfficeAlignment.Left;
         }
 
@@ -529,27 +527,12 @@ public static partial class PowerPointPdfConverterExtensions {
             : PdfCore.PdfStandardFont.Helvetica;
     }
 
-    private static OfficeLinearGradient? CreateLinearGradient(string startColor, string endColor, double angleDegrees) {
-        OfficeColor? start = ParseOfficeColor(startColor);
-        OfficeColor? end = ParseOfficeColor(endColor);
+    private static OfficeLinearGradient? CreateLinearGradient(OfficeColor? start, OfficeColor? end, double angleDegrees) {
         if (!start.HasValue || !end.HasValue) {
             return null;
         }
 
         return OfficeLinearGradient.FromAngle(start.Value, end.Value, angleDegrees);
-    }
-
-    private static OfficeColor? ParseOfficeColor(string? value) {
-        if (string.IsNullOrWhiteSpace(value)) {
-            return null;
-        }
-
-        string normalized = (value ?? string.Empty).Trim();
-        if (normalized.StartsWith("#", StringComparison.Ordinal)) {
-            normalized = normalized.Substring(1);
-        }
-
-        return OfficeColor.TryParse(normalized, OfficeColorSyntax.Hex, out OfficeColor color) ? color : (OfficeColor?)null;
     }
 
 }

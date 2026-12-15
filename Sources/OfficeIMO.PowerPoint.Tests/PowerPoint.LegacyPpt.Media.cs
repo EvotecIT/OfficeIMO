@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(input);
             PowerPointMedia projectedMedia = Assert.IsType<PowerPointMedia>(
                 Assert.Single(projected.Slides[0].Shapes));
-            Assert.Equal(wave, projectedMedia.GetData());
+            Assert.Equal(wave, projectedMedia.ToBytes());
             Assert.Equal(15875L, projectedMedia.Left.ToEmus());
             Assert.Equal(31750L, projectedMedia.Top.ToEmus());
             Assert.Equal(158750L, projectedMedia.Width.ToEmus());
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                     imported.Slides[0].Media);
                 using var updated = new MemoryStream(replacement,
                     writable: false);
-                media.UpdateData(updated);
+                media.ReplaceData(updated);
 
                 PptWritePreflightReport preflight = imported
                     .AnalyzeLegacyPptWrite();
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                     finding.Code == "ppt-write-import-loss");
                 Assert.Throws<OfficeConversionException>(() =>
                     imported.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
-                Assert.Equal(replacement, media.GetData());
+                Assert.Equal(replacement, media.ToBytes());
             }
         }
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Media carrier"),
                     writable: false);
-                slide.AddOleObject(storage, "Package", OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(25400L),
+                slide.AddEmbeddedObject(storage, "Package", OfficeIMO.OfficeLength.Emus(12700L), OfficeIMO.OfficeLength.Emus(25400L),
                     OfficeIMO.OfficeLength.Emus(2743200L), OfficeIMO.OfficeLength.Emus(1828800L));
                 embeddedOleBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(projected.Slides[0].Shapes));
             Assert.Equal(PowerPointMediaKind.Audio, projectedMedia.Kind);
             Assert.Equal("audio/wav", projectedMedia.MediaContentType);
-            Assert.Equal(wave, projectedMedia.GetData());
+            Assert.Equal(wave, projectedMedia.ToBytes());
             Assert.Equal(sourceBytes,
                 projected.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt }));
             Assert.Empty(projected.ValidateWithSchema());
@@ -258,7 +258,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Preservation carrier"),
                     writable: false);
-                slide.AddOleObject(storage, "Package", OfficeIMO.OfficeLength.Emus(15875L), OfficeIMO.OfficeLength.Emus(31750L),
+                slide.AddEmbeddedObject(storage, "Package", OfficeIMO.OfficeLength.Emus(15875L), OfficeIMO.OfficeLength.Emus(31750L),
                     OfficeIMO.OfficeLength.Emus(158750L), OfficeIMO.OfficeLength.Emus(79375L));
                 carrierBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
@@ -324,7 +324,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Load(reopenedInput);
             PowerPointMedia reopenedMedia = Assert.Single(
                 reopened.Slides[0].Media);
-            Assert.Equal(wave, reopenedMedia.GetData());
+            Assert.Equal(wave, reopenedMedia.ToBytes());
             Assert.Equal(31750L, reopenedMedia.Left.ToEmus());
             Assert.Equal("Edited companion", Assert.Single(
                 reopened.Slides[0].TextBoxes).Text);
@@ -415,7 +415,7 @@ namespace OfficeIMO.Tests {
                 using var storage = new MemoryStream(
                     CreateOleTestStorage("Flags carrier"),
                     writable: false);
-                slide.AddOleObject(storage, "Package");
+                slide.AddEmbeddedObject(storage, "Package");
                 carrierBytes = source.ToBytes(new PowerPointSaveOptions { Format = PowerPointFileFormat.Ppt });
             }
             uint soundId = Assert.Single(LegacyPptDocument.Load(

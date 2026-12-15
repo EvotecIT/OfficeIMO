@@ -52,8 +52,8 @@ public sealed partial class PowerPointSlideScope {
     /// <summary>Adds a bulleted list, placed in the slide's content area below the title.</summary>
     /// <param name="bullets">Text of each bullet.</param>
     /// <returns>The same scope.</returns>
-    public PowerPointSlideScope Bullets(params string[] bullets) {
-        Model.AddBullets(bullets);
+    public PowerPointSlideScope List(params string[] bullets) {
+        Model.AddList(bullets);
         return this;
     }
 

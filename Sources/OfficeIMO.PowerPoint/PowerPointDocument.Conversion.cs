@@ -295,7 +295,7 @@ public sealed partial class PowerPointDocument {
                 sourceLocation: "ppt/vbaProject.bin"));
         }
 
-        PowerPointSignatureReport signatures = presentation.InspectSignatures();
+        PowerPointSignatureInfo signatures = presentation.InspectSignatures();
         bool legacySignatureCanRemainByteExact = sourceDescriptor.Generation == OfficeFormatGeneration.Legacy
             && destinationDescriptor.Generation == OfficeFormatGeneration.Legacy;
         if (signatures.HasSignatureMetadata && !legacySignatureCanRemainByteExact) {

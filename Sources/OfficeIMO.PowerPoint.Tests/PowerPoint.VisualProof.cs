@@ -46,13 +46,13 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     slide.BackgroundColor = OfficeColor.Parse("FFFFFF");
                     PowerPointTextBox title = slide.AddTextBox("Shared fidelity proof",global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(36),global::OfficeIMO.OfficeLength.Points(480),global::OfficeIMO.OfficeLength.Points(46));
-                    title.Title = "Slide title";
+                    title.AltTextTitle = "Slide title";
                     title.Language("en-US");
                     title.Color = OfficeColor.Parse("172033");
                     title.FontSize = global::OfficeIMO.OfficeLength.Points(28);
                     PowerPointTextBox body = slide.AddTextBox(
                         "One OfficeDrawing scene feeds PNG, SVG, positioned HTML, and faithful PDF.",                        global::OfficeIMO.OfficeLength.Points(40),global::OfficeIMO.OfficeLength.Points(110),global::OfficeIMO.OfficeLength.Points(560),global::OfficeIMO.OfficeLength.Points(60));
-                    body.Title = "Fidelity statement";
+                    body.AltTextTitle = "Fidelity statement";
                     body.Language("en-US");
                     body.Color = OfficeColor.Parse("30343B");
                     body.FontSize = global::OfficeIMO.OfficeLength.Points(16);

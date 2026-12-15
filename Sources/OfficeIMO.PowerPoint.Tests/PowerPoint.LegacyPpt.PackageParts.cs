@@ -130,7 +130,7 @@ namespace OfficeIMO.Tests {
             byte[] storageBytes = CreateOleTestStorage("Grouped OLE");
             using var storage = new MemoryStream(storageBytes,
                 writable: false);
-            PowerPointOleObject ole = slide.AddOleObject(storage, "Package",
+            PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage, "Package",
                 OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(1000000L), OfficeIMO.OfficeLength.Emus(600000L));
             PowerPointAutoShape marker = slide.AddRectangle(
                 OfficeIMO.OfficeLength.Emus(1200000L), OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(600000L), OfficeIMO.OfficeLength.Emus(600000L));
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests {
                     "Animated group OLE");
                 using var storage = new MemoryStream(storageBytes,
                     writable: false);
-                PowerPointOleObject ole = slide.AddOleObject(storage,
+                PowerPointEmbeddedObject ole = slide.AddEmbeddedObject(storage,
                     "Package", OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(1000000L), OfficeIMO.OfficeLength.Emus(600000L));
                 PowerPointAutoShape marker = slide.AddRectangle(
                     OfficeIMO.OfficeLength.Emus(1200000L), OfficeIMO.OfficeLength.Emus(100000L), OfficeIMO.OfficeLength.Emus(600000L), OfficeIMO.OfficeLength.Emus(600000L));
@@ -215,7 +215,7 @@ namespace OfficeIMO.Tests {
                 CreateOleTestStorage("ID reservation"), writable: false);
 
             Assert.Throws<InvalidOperationException>(() => loadedSlide
-                .AddOleObject(storage, "Package"));
+                .AddEmbeddedObject(storage, "Package"));
 
             PowerPointPackageFixture.InspectSlide(loadedSlide, savedPart =>
                 Assert.Equal(partCount, savedPart.Parts.Count()));

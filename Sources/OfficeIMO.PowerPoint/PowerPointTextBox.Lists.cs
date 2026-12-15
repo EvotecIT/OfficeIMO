@@ -4,7 +4,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Adds a bulleted list to the textbox.
         /// </summary>
-        public IReadOnlyList<PowerPointParagraph> AddBullets(IEnumerable<string> bullets, int level = 0,
+        public IReadOnlyList<PowerPointParagraph> AddList(IEnumerable<string> bullets, int level = 0,
             char bulletChar = '\u2022', Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(bullets);
 
@@ -46,7 +46,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered list to the textbox.
         /// </summary>
         public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items,
-            PowerPointNumberingScheme style, int startAt = 1,
+            PowerPointNumberingScheme style, int start = 1,
             int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
 
@@ -55,7 +55,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (string item in items) {
                 PowerPointParagraph paragraph = AddParagraph(item ?? string.Empty);
                 if (first) {
-                    paragraph.SetNumbered(style, startAt);
+                    paragraph.SetNumbered(style, start);
                     first = false;
                 } else {
                     paragraph.SetNumbered(style);
@@ -75,15 +75,15 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered list to the textbox using the default numbering style.
         /// </summary>
         public IReadOnlyList<PowerPointParagraph> AddNumberedList(IEnumerable<string> items,
-            int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
-            return AddNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, startAt, level, configure);
+            int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+            return AddNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
 
         /// <summary>
         ///     Replaces all paragraphs with a numbered list.
         /// </summary>
         public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items,
-            PowerPointNumberingScheme style, int startAt = 1,
+            PowerPointNumberingScheme style, int start = 1,
             int level = 0, Action<PowerPointParagraph>? configure = null) {
             ArgumentNullException.ThrowIfNull(items);
 
@@ -91,7 +91,7 @@ namespace OfficeIMO.PowerPoint {
             return ReplaceParagraphs(items, (item, templateParagraph) => {
                 PowerPointParagraph paragraph = AppendParagraph(EnsureBody(), item ?? string.Empty, templateParagraph, out _);
                 if (first) {
-                    paragraph.SetNumbered(style, startAt);
+                    paragraph.SetNumbered(style, start);
                     first = false;
                 } else {
                     paragraph.SetNumbered(style);
@@ -109,8 +109,8 @@ namespace OfficeIMO.PowerPoint {
         ///     Replaces all paragraphs with a numbered list using the default numbering style.
         /// </summary>
         public IReadOnlyList<PowerPointParagraph> SetNumberedList(IEnumerable<string> items,
-            int startAt = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
-            return SetNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, startAt, level, configure);
+            int start = 1, int level = 0, Action<PowerPointParagraph>? configure = null) {
+            return SetNumberedList(items, PowerPointNumberingScheme.ArabicPeriod, start, level, configure);
         }
 
         /// <summary>
@@ -128,9 +128,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered item to the textbox.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int startAt = 1) {
+        public PowerPointParagraph AddNumberedItem(string text, PowerPointNumberingScheme style, int start = 1) {
             PowerPointParagraph paragraph = AddParagraph(text);
-            paragraph.SetNumbered(style, startAt);
+            paragraph.SetNumbered(style, start);
             PowerPointListParagraphDefaults.Apply(paragraph);
             return paragraph;
         }
@@ -139,9 +139,9 @@ namespace OfficeIMO.PowerPoint {
         ///     Adds a numbered item to the textbox using the default numbering style.
         /// </summary>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointParagraph AddNumberedItem(string text, int startAt = 1) {
+        public PowerPointParagraph AddNumberedItem(string text, int start = 1) {
             PowerPointParagraph paragraph = AddParagraph(text);
-            paragraph.SetNumbered(startAt);
+            paragraph.SetNumbered(start);
             PowerPointListParagraphDefaults.Apply(paragraph);
             return paragraph;
         }

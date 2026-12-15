@@ -427,7 +427,7 @@ public sealed class OpenDocumentConversionContracts {
         PowerPointSlide roundTripSlide = Assert.Single(roundTrip.Slides);
         Assert.Contains(roundTripSlide.TextBoxes, box => box.Text.Contains("OpenDocument deck", StringComparison.Ordinal));
         Assert.Single(roundTripSlide.Tables);
-        Assert.Equal("Speaker note", roundTripSlide.GetSpeakerNotesText());
+        Assert.Equal("Speaker note", roundTripSlide.Notes.Text);
         Assert.Equal(PowerPointSlideTransition.Fade, roundTripSlide.Transition);
     }
 

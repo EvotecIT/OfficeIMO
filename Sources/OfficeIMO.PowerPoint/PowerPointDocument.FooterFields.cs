@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Adds a real slide-number field and, optionally, a marked ordinary slide-count run.</summary>
         internal static void AddFooterNumber(PowerPointParagraph paragraph, bool includeTotal) {
-            paragraph.AddField("1", "slidenum");
+            paragraph.AddField("slidenum", "1");
             if (!includeTotal) return;
             PowerPointTextRun run = paragraph.AddText(" / 1");
             OfficeXmlNode properties = run.EnsurePropertiesElement();

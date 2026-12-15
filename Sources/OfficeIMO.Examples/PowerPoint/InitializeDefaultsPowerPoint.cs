@@ -26,12 +26,12 @@ namespace OfficeIMO.Examples.PowerPoint {
 
             PowerPointTextBox notes = slide.AddTextBox(string.Empty,                global::OfficeIMO.OfficeLength.Centimeters(content.Left.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Top.ToCentimeters() + 3.6),global::OfficeIMO.OfficeLength.Centimeters(content.Width.ToCentimeters()),global::OfficeIMO.OfficeLength.Centimeters(content.Height.ToCentimeters() - 3.6));
             notes.TextMargins(global::OfficeIMO.OfficeLength.Centimeters(0.25), global::OfficeIMO.OfficeLength.Centimeters(0.2), global::OfficeIMO.OfficeLength.Centimeters(0.25), global::OfficeIMO.OfficeLength.Centimeters(0.2));
-            notes.AddBullets(new[] {
+            notes.AddList(new[] {
                 "Default theme and table styles are embedded",
                 "Slides start with the standard Office layout",
                 "You can customize theme, transitions, and layout later"
             });
-            notes.ApplyAutoSpacing(lineSpacingMultiplier: 1.1, spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
+            notes.ApplyAutoSpacing(lineSpacing: OfficeLineSpacing.Multiple(1.1), spaceAfter: global::OfficeIMO.OfficeLength.Points(2));
 
             presentation.Save();
             if (openPowerPoint) ExampleFileLauncher.Open(filePath);

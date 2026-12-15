@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
-    public sealed partial class PowerPointOleObject {
+    public sealed partial class PowerPointEmbeddedObject {
         internal Uri? AuthoredLinkTarget { get; set; }
 
         /// <summary>Gets whether this OLE frame references an external object.</summary>
@@ -41,7 +41,7 @@ namespace OfficeIMO.PowerPoint {
         public string? EmbeddedContentType => IsEmbedded ? ContentType : null;
 
         /// <summary>Updates the external target without replacing preview or OLE metadata.</summary>
-        public PowerPointOleObject UpdateLink(Uri uri) {
+        public PowerPointEmbeddedObject UpdateLink(Uri uri) {
             ArgumentNullException.ThrowIfNull(uri);
             if (!uri.IsAbsoluteUri) throw new ArgumentException("A linked OLE URI must be absolute.", nameof(uri));
             string id = OleElement.Attribute(OfficeXmlNamespaces.Relationships, "id")

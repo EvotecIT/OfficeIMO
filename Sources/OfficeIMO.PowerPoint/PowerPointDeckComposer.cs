@@ -343,7 +343,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a designer facade directly from a brand accent and scenario recipe.
         /// </summary>
         public static PowerPointDeckComposer UseDesigner(this PowerPointDocument presentation,
-            string accentColor, string seed, PowerPointDesignRecipe recipe, int alternativeIndex = 0,
+            OfficeColor accentColor, string seed, PowerPointDesignRecipe recipe, int alternativeIndex = 0,
             string? name = null, string? eyebrow = null, string? footerLeft = null, string? footerRight = null,
             bool applyTheme = true) {
             ArgumentNullException.ThrowIfNull(recipe);
@@ -362,7 +362,7 @@ namespace OfficeIMO.PowerPoint {
         ///     Creates a designer facade from a brand accent and plain-language deck purpose.
         /// </summary>
         public static PowerPointDeckComposer UseDesigner(this PowerPointDocument presentation,
-            string accentColor, string seed, string purpose, int alternativeIndex = 0,
+            OfficeColor accentColor, string seed, string purpose, int alternativeIndex = 0,
             string? name = null, string? eyebrow = null, string? footerLeft = null, string? footerRight = null,
             bool applyTheme = true) {
             PowerPointDesignRecipe recipe = PowerPointDesignRecipe.FindBuiltIn(purpose)

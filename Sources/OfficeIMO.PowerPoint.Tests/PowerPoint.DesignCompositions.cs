@@ -214,7 +214,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_FromBrandCreatesDistinctPalette() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#7A3E9D", "Brand Theme",
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#7A3E9D"), "Brand Theme",
                 headingFontFamily: "Aptos Display", bodyFontFamily: "Aptos");
 
             Assert.Equal("Brand Theme", theme.Name);
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_WithVariationKeepsBrandAccentButChangesSupportingPalette() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme");
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme");
 
             PowerPointDesignTheme first = theme.WithVariation("client-a");
             PowerPointDesignTheme second = theme.WithVariation("client-b");
@@ -242,7 +242,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_CanApplyNamedPaletteStyle() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme");
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme");
 
             PowerPointDesignTheme styled =
                 theme.WithPaletteStyle(PowerPointPaletteStyle.SplitComplementary, "client-a");
@@ -256,7 +256,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_AutoPaletteStyleIsDeterministic() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme");
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme");
 
             PowerPointDesignTheme first = theme.WithPaletteStyle(PowerPointPaletteStyle.Auto, "client-a");
             PowerPointDesignTheme second = theme.WithPaletteStyle(PowerPointPaletteStyle.Auto, "client-a");
@@ -269,7 +269,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_CanApplyTypographyStyle() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme");
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme");
 
             PowerPointDesignTheme styled =
                 theme.WithTypographyStyle(PowerPointTypographyStyle.EditorialSerif, "client-a");
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_EnergeticMoodMatchesFriendlySansFonts() {
-            PowerPointDesignTheme energetic = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme")
+            PowerPointDesignTheme energetic = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme")
                 .WithMood(PowerPointDesignMood.Energetic);
 
             Assert.Equal(PowerPointTypographyStyle.FriendlySans, energetic.TypographyStyle);
@@ -291,7 +291,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerTheme_AutoTypographyStyleIsDeterministic() {
-            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("#008C95", "Brand Theme");
+            PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme");
 
             PowerPointDesignTheme first = theme.WithTypographyStyle(PowerPointTypographyStyle.Auto, "client-a");
             PowerPointDesignTheme second = theme.WithTypographyStyle(PowerPointTypographyStyle.Auto, "client-a");
@@ -305,7 +305,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerTheme_DerivedVariantsResetPaletteStyleMetadata() {
             PowerPointDesignTheme theme = PowerPointDesignTheme
-                .FromBrand("#008C95", "Brand Theme")
+                .FromBrand(OfficeColor.Parse("#008C95"), "Brand Theme")
                 .WithPaletteStyle(PowerPointPaletteStyle.SplitComplementary, "client-a");
 
             PowerPointDesignTheme variation = theme.WithVariation("client-b");
@@ -327,7 +327,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDeckDesign_ConfiguresThemeIntentAndChromeFromOnePlace() {
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "client-a",
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "client-a",
                 PowerPointDesignMood.Editorial, name: "Client A", eyebrow: "Portfolio",
                 footerLeft: "CLIENT A", footerRight: "Service deck");
 
@@ -352,7 +352,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDeckDesign_CanCreateDistinctAlternativesFromOneBrand() {
             IReadOnlyList<PowerPointDeckDesign> alternatives =
-                PowerPointDeckDesign.CreateAlternativesFromBrand("#008C95", "client-a",
+                PowerPointDeckDesign.CreateAlternativesFromBrand(OfficeColor.Parse("#008C95"), "client-a",
                     count: 5, name: "Client A", eyebrow: "Portfolio",
                     footerLeft: "CLIENT A", footerRight: "Service deck");
 
@@ -373,7 +373,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDeckDesign_CanUseNamedCreativeDirection() {
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "executive-client",
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "executive-client",
                 PowerPointDesignDirection.Executive, name: "Executive Client", footerLeft: "CLIENT");
 
             Assert.Equal("Executive", design.Direction.Name);
@@ -387,7 +387,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDeckDesign_SummaryUsesActualTypographyMetadataForCustomDirectionFonts() {
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "signal-client",
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "signal-client",
                 PowerPointDesignDirection.Signal, name: "Signal Client");
 
             PowerPointDeckDesignSummary summary = design.Describe();
@@ -406,7 +406,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlideDensity.Compact, PowerPointVisualStyle.Geometric, "Poppins", "Segoe UI");
 
             IReadOnlyList<PowerPointDeckDesign> alternatives =
-                PowerPointDeckDesign.CreateAlternativesFromBrand("#008C95", "custom-client",
+                PowerPointDeckDesign.CreateAlternativesFromBrand(OfficeColor.Parse("#008C95"), "custom-client",
                     new[] { boardBrief, fieldOps }, name: "Client", footerLeft: "CLIENT");
 
             Assert.Equal(2, alternatives.Count);
@@ -426,7 +426,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDeckDesign_CanCreateAlternativesFromRecipe() {
             IReadOnlyList<PowerPointDeckDesign> alternatives =
-                PowerPointDeckDesign.CreateAlternativesFromBrand("#008C95", "service-client",
+                PowerPointDeckDesign.CreateAlternativesFromBrand(OfficeColor.Parse("#008C95"), "service-client",
                     PowerPointDesignRecipe.ConsultingPortfolio, name: "Client", footerLeft: "CLIENT");
 
             Assert.Equal(3, alternatives.Count);
@@ -454,7 +454,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDeckDesign_RecipeAlternativesCanCycleAndOverrideFonts() {
             IReadOnlyList<PowerPointDeckDesign> alternatives =
-                PowerPointDeckDesign.CreateAlternativesFromBrand("#008C95", "technical-client",
+                PowerPointDeckDesign.CreateAlternativesFromBrand(OfficeColor.Parse("#008C95"), "technical-client",
                     PowerPointDesignRecipe.TechnicalProposal, count: 4, name: "Client",
                     headingFontFamily: "Aptos Display", bodyFontFamily: "Aptos");
 
@@ -474,7 +474,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(PowerPointDesignRecipe.ExecutiveBrief, recipe);
 
-            IReadOnlyList<PowerPointDeckDesign> alternatives = recipe!.CreateAlternativesFromBrand("#1F6FEB",
+            IReadOnlyList<PowerPointDeckDesign> alternatives = recipe!.CreateAlternativesFromBrand(OfficeColor.Parse("#1F6FEB"),
                 "board-pack", count: 2, name: "Board Pack", footerLeft: "BOARD");
 
             Assert.Equal(2, alternatives.Count);
@@ -492,7 +492,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(PowerPointDesignRecipe.TransformationRoadmap, recipe);
 
-            IReadOnlyList<PowerPointDeckDesign> alternatives = recipe!.CreateAlternativesFromBrand("#008C95",
+            IReadOnlyList<PowerPointDeckDesign> alternatives = recipe!.CreateAlternativesFromBrand(OfficeColor.Parse("#008C95"),
                 "roadmap-client", count: 3, name: "Roadmap Client", footerLeft: "ROADMAP");
 
             Assert.Equal(3, alternatives.Count);
@@ -573,7 +573,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CreatesAlternativesFromPurposeAndIdentity() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-client", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-client", "technical rollout proposal")
                 .Identity("Client", footerLeft: "CLIENT")
                 .Fonts(bodyFontFamily: "Segoe UI");
 
@@ -592,7 +592,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanRankRecipeDirectionsByPreferences() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-preferred", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-preferred", "technical rollout proposal")
                 .PreferredMoods(PowerPointDesignMood.Energetic)
                 .PreferredVisualStyles(PowerPointVisualStyle.Geometric);
 
@@ -626,11 +626,11 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanControlAlternativeVariety() {
             PowerPointDesignBrief focused = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-focused", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-focused", "technical rollout proposal")
                 .PreferredMoods(PowerPointDesignMood.Energetic)
                 .Variety(PowerPointDesignVariety.Focused);
             PowerPointDesignBrief exploratory = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-exploratory", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-exploratory", "technical rollout proposal")
                 .Variety(PowerPointDesignVariety.Exploratory);
 
             IReadOnlyList<PowerPointDeckDesign> focusedAlternatives = focused.CreateAlternatives(3);
@@ -650,7 +650,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanDescribeAlternativesBeforeChoosing() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-preview", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-preview", "technical rollout proposal")
                 .Identity("Client")
                 .Fonts(bodyFontFamily: "Segoe UI");
 
@@ -670,13 +670,13 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanOverrideSupportingPaletteWithoutCustomTheme() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-palette", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-palette", "technical rollout proposal")
                 .Palette(
-                    secondaryAccentColor: "#6D5BD0",
-                    tertiaryAccentColor: "24A148",
-                    warmAccentColor: "#FFB000",
-                    surfaceColor: "F2F6F8",
-                    panelBorderColor: "#B8C7D3");
+                    secondaryAccentColor: OfficeColor.Parse("#6D5BD0"),
+                    tertiaryAccentColor: OfficeColor.Parse("24A148"),
+                    warmAccentColor: OfficeColor.Parse("#FFB000"),
+                    surfaceColor: OfficeColor.Parse("F2F6F8"),
+                    panelBorderColor: OfficeColor.Parse("#B8C7D3"));
 
             IReadOnlyList<PowerPointDeckDesign> alternatives = brief.CreateAlternatives(2);
             IReadOnlyList<PowerPointDeckDesignSummary> summaries = brief.DescribeAlternatives(1);
@@ -694,9 +694,9 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDesignBrief_CanChoosePaletteStyleBeforeManualOverrides() {
-            PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand("#008C95", "client-demo")
+            PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#008C95"), "client-demo")
                 .PaletteStyle(PowerPointPaletteStyle.Monochrome)
-                .Palette(secondaryAccentColor: "#6D5BD0");
+                .Palette(secondaryAccentColor: OfficeColor.Parse("#6D5BD0"));
 
             IReadOnlyList<PowerPointDeckDesign> alternatives = brief.CreateAlternatives(2);
             IReadOnlyList<PowerPointDeckDesignSummary> summaries = brief.DescribeAlternatives(1);
@@ -711,7 +711,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDesignBrief_CanChooseTypographyStyleBeforeManualFontOverrides() {
-            PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand("#008C95", "client-demo")
+            PowerPointDesignBrief brief = PowerPointDesignBrief.FromBrand(OfficeColor.Parse("#008C95"), "client-demo")
                 .TypographyStyle(PowerPointTypographyStyle.EditorialSerif)
                 .Fonts(bodyFontFamily: "Segoe UI");
 
@@ -730,7 +730,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanApplyCreativeDirectionPack() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-pack", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-pack", "technical rollout proposal")
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof);
 
             IReadOnlyList<PowerPointDeckDesign> alternatives = brief.CreateAlternatives(3);
@@ -756,8 +756,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_ApplyingCreativeDirectionPackClearsStaleManualThemeOverrides() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-pack-stale", "technical rollout proposal")
-                .Palette(secondaryAccentColor: "#6D5BD0", surfaceColor: "#F2F6F8")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-pack-stale", "technical rollout proposal")
+                .Palette(secondaryAccentColor: OfficeColor.Parse("#6D5BD0"), surfaceColor: OfficeColor.Parse("#F2F6F8"))
                 .Fonts("Segoe UI Semibold", "Segoe UI")
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof);
 
@@ -777,7 +777,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_AutoCreativeDirectionPackClearsPackOverrides() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-pack-auto", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-pack-auto", "technical rollout proposal")
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.Auto);
 
@@ -800,7 +800,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_AutoCreativeDirectionPackPreservesExplicitTypography() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-pack-typography", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-pack-typography", "technical rollout proposal")
                 .TypographyStyle(PowerPointTypographyStyle.EditorialSerif)
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.FieldProof)
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.Auto);
@@ -815,7 +815,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_ManualFontOverridesUpdateTypographyMetadata() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-font-sync", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-font-sync", "technical rollout proposal")
                 .Fonts("Poppins", "Aptos");
 
             IReadOnlyList<PowerPointDeckDesign> alternatives = brief.CreateAlternatives(1);
@@ -830,7 +830,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CreativeDirectionPacksKeepAlternativesDistinct() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-pack-distinct", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-pack-distinct", "technical rollout proposal")
                 .CreativeDirectionPack(PowerPointCreativeDirectionPack.TechnicalMap);
 
             IReadOnlyList<PowerPointDeckDesign> alternatives = brief.CreateAlternatives(3);
@@ -851,7 +851,7 @@ namespace OfficeIMO.Tests {
 
             try {
                 PowerPointDesignBrief brief = PowerPointDesignBrief
-                    .FromBrand("#008C95", "recommended-plan", "technical rollout proposal")
+                    .FromBrand(OfficeColor.Parse("#008C95"), "recommended-plan", "technical rollout proposal")
                     .Variety(PowerPointDesignVariety.Exploratory);
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
                     .AddProcess("Rollout path", "Six steps should prefer compact geometric options.",
@@ -915,7 +915,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
-                PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "proposal-client",
+                PowerPointDeckComposer deck = presentation.UseDesigner(OfficeColor.Parse("#008C95"), "proposal-client",
                     "technical rollout proposal", alternativeIndex: 1, name: "Proposal Client",
                     footerLeft: "PROPOSAL");
                 deck.AddSectionSlide("Rollout plan", "Purpose-selected recipe", "cover");
@@ -942,7 +942,7 @@ namespace OfficeIMO.Tests {
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
                 PowerPointDesignBrief brief = PowerPointDesignBrief
-                    .FromBrand("#008C95", "plan-client", "technical rollout proposal")
+                    .FromBrand(OfficeColor.Parse("#008C95"), "plan-client", "technical rollout proposal")
                     .Identity("Plan Client", footerLeft: "PLAN", footerRight: "Proposal");
                 PowerPointDeckComposer deck = presentation.UseDesigner(brief, alternativeIndex: 0);
 
@@ -998,7 +998,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
-                PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "invalid-plan",
+                PowerPointDeckComposer deck = presentation.UseDesigner(OfficeColor.Parse("#008C95"), "invalid-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio);
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
                     .AddSection("Cover")
@@ -1029,7 +1029,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
-                PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "legacy-invalid-plan",
+                PowerPointDeckComposer deck = presentation.UseDesigner(OfficeColor.Parse("#008C95"), "legacy-invalid-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio);
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
                     .AddProcess("Too long", null,
@@ -1061,7 +1061,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
-                PowerPointDeckComposer deck = presentation.UseDesigner("#008C95", "mixed-plan",
+                PowerPointDeckComposer deck = presentation.UseDesigner(OfficeColor.Parse("#008C95"), "mixed-plan",
                     PowerPointDesignRecipe.ConsultingPortfolio, footerLeft: "MIXED");
                 PowerPointDeckPlan plan = new PowerPointDeckPlan()
                     .AddSection("Mixed plan", "Semantic structure with a custom detail slide.", "cover")
@@ -1190,7 +1190,7 @@ namespace OfficeIMO.Tests {
             try {
                 using PowerPointDocument presentation = PowerPointDocument.Create(filePath);
                 presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
-                PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "seed-preview",
+                PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "seed-preview",
                     PowerPointDesignDirection.Executive);
                 PowerPointDeckComposer deck = presentation.UseDesigner(design);
                 deck.AddSectionSlide("Already rendered");
@@ -1225,7 +1225,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void DesignerDeckPlan_RejectsNegativePreviewOffset() {
-            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand("#008C95", "seed-preview",
+            PowerPointDeckDesign design = PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "seed-preview",
                 PowerPointDesignDirection.Executive);
             PowerPointDeckPlan plan = new PowerPointDeckPlan()
                 .AddSection("Planned cover");
@@ -1236,7 +1236,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanDescribeDeckPlanWithSlideOffset() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-offset-preview", "technical rollout proposal");
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-offset-preview", "technical rollout proposal");
             PowerPointDeckPlan plan = new PowerPointDeckPlan()
                 .AddSection("Planned cover", seed: " ");
 
@@ -1250,7 +1250,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void DesignerDesignBrief_CanCompareDeckPlanAlternativesBeforeRendering() {
             PowerPointDesignBrief brief = PowerPointDesignBrief
-                .FromBrand("#008C95", "brief-plan-alternatives", "technical rollout proposal")
+                .FromBrand(OfficeColor.Parse("#008C95"), "brief-plan-alternatives", "technical rollout proposal")
                 .Identity("Client", footerLeft: "CLIENT");
             PowerPointDeckPlan plan = new PowerPointDeckPlan()
                 .AddSection("Cover", "Opening", "cover")
@@ -1298,7 +1298,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     presentation.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
 
-                    PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand("2B8A6E", "Green Brand");
+                    PowerPointDesignTheme theme = PowerPointDesignTheme.FromBrand(OfficeColor.Parse("2B8A6E"), "Green Brand");
                     presentation.ApplyDesignerTheme(theme);
                     presentation.ComposeDesignerSlide(composer => {
                         composer.AddTitle("Custom story", "A raw composition can still use designer primitives.");

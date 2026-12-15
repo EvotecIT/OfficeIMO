@@ -437,7 +437,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 presentation.SlideSize.Width.ToPoints(),
                 presentation.SlideSize.Height.ToPoints());
             using var image = new MemoryStream(bytes, writable: false);
-            PptCore.PowerPointImage picture = slide.AddImage(image, page.Format == OfficeImageExportFormat.Jpeg ? OfficeImageFormat.Jpeg : OfficeImageFormat.Png,
+            PptCore.PowerPointImage picture = slide.AddImage(image,
                 OfficeLength.Points(placement.Left), OfficeLength.Points(placement.Top),
                 OfficeLength.Points(placement.Width), OfficeLength.Points(placement.Height));
             picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(placement.Left),
@@ -809,7 +809,7 @@ public static partial class PdfPowerPointConverterExtensions {
             PptCore.PowerPointTableCell cell = table.GetCell(rowIndex, columnIndex);
             cell.Text = value ?? string.Empty;
             if (alignNumericColumns && data.IsNumericColumn(sourceColumnIndex)) {
-                cell.HorizontalAlignment = PptCore.PowerPointTextAlignment.Right;
+                cell.HorizontalAlignment = OfficeIMO.OfficeAlignment.Right;
             }
         }
     }

@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     ///     Represents an embedded audio or video media frame on a slide.
     /// </summary>
-    public sealed partial class PowerPointMedia : PowerPointImage {
+    public sealed partial class PowerPointMedia : PowerPointShape {
         private const string PlaybackMediaNamespace = "http://schemas.microsoft.com/office/powerpoint/2010/main";
         internal const string PlaybackMediaRelationshipType = "http://schemas.microsoft.com/office/2007/relationships/media";
         internal const string MediaExtensionUri = "{DAA4B4D4-6D71-4841-9C94-3DE7FCFB9230}";
@@ -25,6 +25,41 @@ namespace OfficeIMO.PowerPoint {
         ///     Gets the media kind represented by this shape.
         /// </summary>
         public PowerPointMediaKind Kind { get; }
+
+        // The poster frame is an ordinary picture fill on the same p:pic element.
+        internal PowerPointImage PosterImage => new(OwnerPartRef, XmlElement);
+
+        /// <summary>
+        ///     Replaces the poster frame shown before playback with an image file.
+        /// </summary>
+        /// <param name="imagePath">Path to the new poster image.</param>
+        /// <returns>This media shape.</returns>
+#pragma warning disable RS0026 // Each overload takes a different image input.
+        public PowerPointMedia ReplacePosterImage(string imagePath) {
+            PosterImage.ReplaceImage(imagePath);
+            return this;
+        }
+
+        /// <summary>
+        ///     Replaces the poster frame with an image read from a stream. The format is detected from the content.
+        /// </summary>
+        /// <param name="image">Stream containing the new poster image.</param>
+        /// <returns>This media shape.</returns>
+        public PowerPointMedia ReplacePosterImage(Stream image) {
+            PosterImage.ReplaceImage(image);
+            return this;
+        }
+
+        /// <summary>
+        ///     Replaces the poster frame with the given image bytes. The format is detected from the content.
+        /// </summary>
+        /// <param name="image">The new poster image bytes.</param>
+        /// <returns>This media shape.</returns>
+        public PowerPointMedia ReplacePosterImage(byte[] image) {
+            PosterImage.ReplaceImage(image);
+            return this;
+        }
+#pragma warning restore RS0026
 
         /// <summary>
         ///     Gets the MIME content type of the embedded media part.
@@ -84,8 +119,8 @@ namespace OfficeIMO.PowerPoint {
             return default;
         }
 
-        /// <summary>Returns the exact embedded audio or video payload.</summary>
-        public byte[] GetData() {
+        /// <summary>Returns a copy of the embedded audio or video payload.</summary>
+        public byte[] ToBytes() {
             PowerPointPartRef part = EmbeddedMediaPart;
             if (part.IsNone) throw new InvalidOperationException("The media shape has no embedded data relationship.");
             if (part.Document?.ReadablePackage is { } package && package.TryGetBinaryLength(part.Name, out long length) &&
@@ -112,8 +147,32 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
+        /// <summary>Opens a read-only stream over a copy of the embedded audio or video payload.</summary>
+        public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
+
+        /// <summary>Replaces the embedded audio or video payload with a file.</summary>
+        /// <param name="mediaPath">Path to the new audio or video file.</param>
+        /// <returns>This media shape.</returns>
+#pragma warning disable RS0026 // Each overload takes a different media input.
+        public PowerPointMedia ReplaceData(string mediaPath) {
+            ArgumentNullException.ThrowIfNull(mediaPath);
+            using FileStream stream = new(mediaPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            return ReplaceData(stream);
+        }
+
+        /// <summary>Replaces the embedded audio or video payload with the given bytes.</summary>
+        /// <param name="media">The new payload.</param>
+        /// <returns>This media shape.</returns>
+        public PowerPointMedia ReplaceData(byte[] media) {
+            ArgumentNullException.ThrowIfNull(media);
+            using var stream = new MemoryStream(media, writable: false);
+            return ReplaceData(stream);
+        }
+
         /// <summary>Replaces the embedded audio or video payload.</summary>
-        public void UpdateData(Stream media) {
+        /// <param name="media">Stream containing the new payload.</param>
+        /// <returns>This media shape.</returns>
+        public PowerPointMedia ReplaceData(Stream media) {
             ArgumentNullException.ThrowIfNull(media);
             if (!media.CanRead) {
                 throw new ArgumentException("Media stream must be readable.",
@@ -125,7 +184,9 @@ namespace OfficeIMO.PowerPoint {
             if (slide.Document?.TryUpdatePackageMedia(slide, part, media, PackageMediaReferences()) != true) {
                 throw new InvalidOperationException("The media payload could not be edited.");
             }
+            return this;
         }
+#pragma warning restore RS0026
 
         private List<(OfficeXmlNode Element, string Attribute, string Id)> PackageMediaReferences() {
             const int a = OfficeXmlNamespaces.DrawingML;

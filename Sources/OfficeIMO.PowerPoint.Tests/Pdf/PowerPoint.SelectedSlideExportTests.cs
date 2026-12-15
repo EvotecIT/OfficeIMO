@@ -13,7 +13,7 @@ public sealed class PowerPointSelectedSlideExportTests {
         using var deck = PowerPointDocument.Create();
         deck.SlideSize.Size(OfficeIMO.OfficeLength.Points(100),OfficeIMO.OfficeLength.Points(60));
         byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-        deck.AddSlide().AddImage(new MemoryStream(picture), OfficeImageFormat.Png,
+        deck.AddSlide().AddImage(new MemoryStream(picture),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(10)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(10)),
             global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(20)), global::OfficeIMO.OfficeLength.Emus(PowerPointUnits.FromPoints(20)));
         var background = deck.AddSlide();

@@ -131,7 +131,7 @@ public static partial class PowerPointIWorkConverter {
                     : OfficeImageFormat.Jpeg;
                 (double left, double top, double width, double height) = PreviewLayout(preview,
                     canvasWidth / 72d, canvasHeight / 72d);
-                PowerPointImage picture = slide.AddImage(image, format, OfficeIMO.OfficeLength.Inches(left), OfficeIMO.OfficeLength.Inches(top), OfficeIMO.OfficeLength.Inches(width), OfficeIMO.OfficeLength.Inches(height));
+                PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeLength.Inches(left), OfficeIMO.OfficeLength.Inches(top), OfficeIMO.OfficeLength.Inches(width), OfficeIMO.OfficeLength.Inches(height));
                 picture.Bounds = new OfficeRect(OfficeLength.Inches(left), OfficeLength.Inches(top), OfficeLength.Inches(width), OfficeLength.Inches(height));
                 picture.AltText = "Visual fallback from the source Keynote package";
             }
@@ -181,11 +181,10 @@ public static partial class PowerPointIWorkConverter {
         height = QuantizePositiveEmuPoints(height);
         using var stream = new MemoryStream(source.GetBytes(), writable: false);
         PowerPointImage picture = slide.AddImage(stream,
-            source.MediaType == "image/png" ? OfficeImageFormat.Png : OfficeImageFormat.Jpeg,
             OfficeIMO.OfficeLength.Points(left), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         picture.Bounds = new OfficeRect(OfficeLength.Points(left), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
         if (source.SourceCrop is { HasCrop: true } crop) {
-            picture.Crop(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
+            picture.CropPercent(crop.Left * 100, crop.Top * 100, crop.Right * 100, crop.Bottom * 100);
         }
         picture.Rotation = source.Geometry?.RotationDegrees;
         picture.AltText = source.AccessibilityDescription;

@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             PowerPointTextBox first = initial.AddTextBox(expected);
             var target = new Uri("https://example.test/shared");
             first.Hyperlink = target;
-            initial.DuplicateShape(first);
+            first.Duplicate();
             byte[] saved = source.ToBytes();
             using var storage = OfficeOpcEditablePackage.Open(new MemoryStream(saved, writable: false));
             Assert.True(storage.TryGetStoredLength("/ppt/slides/slide1.xml", out long sourceBufferLength));
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             PowerPointParagraph paragraph = Assert.Single(removed.Paragraphs);
             PowerPointTextRun run = Assert.Single(paragraph.Runs);
 
-            slide.RemoveShape(removed);
+            removed.Remove();
 
             Assert.Same(retained, Assert.Single(slide.Shapes));
             Assert.Equal(target, retained.Hyperlink);
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             PowerPointTableCell cell = table.GetCell(0, 0);
             cell.Text = "Detached cell";
 
-            slide.RemoveShape(table);
+            table.Remove();
             _ = presentation.ToBytes();
             Assert.Equal("Detached cell", cell.Text);
             Assert.Empty(slide.Shapes);
@@ -75,12 +75,12 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void RemovedLinkedOleShapeKeepsItsMetadata() {
             using var source = PowerPointDocument.Create();
-            source.AddSlide().AddLinkedOleObject(new Uri("https://example.test/ole.xlsx"), "Excel.Sheet.12");
+            source.AddSlide().AddLinkedObject(new Uri("https://example.test/ole.xlsx"), "Excel.Sheet.12");
             using var document = PowerPointDocument.Load(new MemoryStream(source.ToBytes()));
             PowerPointSlide slide = Assert.Single(document.Slides);
-            PowerPointOleObject shape = Assert.Single(slide.OleObjects);
+            PowerPointEmbeddedObject shape = Assert.Single(slide.EmbeddedObjects);
 
-            slide.RemoveShape(shape);
+            shape.Remove();
 
             Assert.Empty(slide.Shapes);
             Assert.Equal("Excel.Sheet.12", shape.ProgId);
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = source.AddSlide();
             using var png = new MemoryStream(Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg=="));
-            slide.AddImage(png, OfficeIMO.OfficeImageFormat.Png);
+            slide.AddImage(png);
             using var bytes = new MemoryStream(source.ToBytes());
             using OfficeOpcEditablePackage package = OfficeOpcEditablePackage.Open(bytes, leaveOpen: true);
             string picturePart = package.PartNames.Single(name => name.StartsWith("/ppt/media/image", StringComparison.Ordinal));
@@ -105,7 +105,7 @@ namespace OfficeIMO.Tests {
 
             using var document = PowerPointDocument.Load(input);
             PowerPointSlide restored = Assert.Single(document.Slides);
-            restored.RemoveShape(Assert.Single(restored.Images));
+            Assert.Single(restored.Images).Remove();
 
             using var saved = new MemoryStream(document.ToBytes());
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(saved);
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
 
             using var restored = PowerPointDocument.Load(input);
             PowerPointSlide restoredSlide = Assert.Single(restored.Slides);
-            restoredSlide.RemoveShape(restoredSlide.TextBoxes.First());
+            restoredSlide.TextBoxes.First().Remove();
             Assert.Equal(retained.Id, Assert.Single(restoredSlide.ClassicAnimations).ShapeId);
             using var output = new MemoryStream(restored.ToBytes());
             using OfficeOpcEditablePackage result = OfficeOpcEditablePackage.Open(output);
@@ -438,8 +438,8 @@ namespace OfficeIMO.Tests {
                 original.TransitionSound(sound, "Review signal", loop: true);
             }
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            presentation.AddClassicComment(original, author, "Classic review");
-            presentation.AddModernComment(original, author, "Modern review");
+            original.AddClassicComment("Classic review", author);
+            original.AddComment("Modern review", author);
 
             PowerPointSlide duplicate = presentation.DuplicateSlide(0);
             presentation.RemoveSlide(0);
@@ -451,8 +451,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(wave, copy.GetTransitionSoundBytes());
             Assert.Equal("Review signal", copy.TransitionSoundName);
             Assert.True(copy.TransitionSoundLoops);
-            Assert.Equal("Classic review", Assert.Single(reopened.GetClassicComments(copy)).Text);
-            Assert.Equal("Modern review", Assert.Single(reopened.GetModernComments(copy)).Text);
+            Assert.Equal("Classic review", Assert.Single(copy.ClassicComments).Text);
+            Assert.Equal("Modern review", Assert.Single(copy.Comments).Text);
         }
 
         [Fact]
@@ -569,10 +569,10 @@ namespace OfficeIMO.Tests {
 
             using var updated = new MemoryStream(replacement,
                 writable: false);
-            first.UpdateData(updated);
+            first.ReplaceData(updated);
 
-            Assert.Equal(replacement, first.GetData());
-            Assert.Equal(original, second.GetData());
+            Assert.Equal(replacement, first.ToBytes());
+            Assert.Equal(original, second.ToBytes());
             Assert.NotEqual(first.MediaReferenceId,
                 second.MediaReferenceId);
             Assert.Equal(originalName, first.Name);
@@ -609,9 +609,9 @@ namespace OfficeIMO.Tests {
             using var loaded = PowerPointDocument.Load(fixture);
             PowerPointMedia media = Assert.Single(loaded.Slides[0].Media);
             using var updated = new MemoryStream(replacement, writable: false);
-            media.UpdateData(updated);
+            media.ReplaceData(updated);
 
-            Assert.Equal(replacement, media.GetData());
+            Assert.Equal(replacement, media.ToBytes());
             byte[] saved = loaded.ToBytes();
             using var result = PresentationDocument.Open(new MemoryStream(saved, writable: false), false);
             SlideMasterPart checkedMaster = Assert.Single(result.PresentationPart!.SlideMasterParts);
@@ -1135,11 +1135,11 @@ namespace OfficeIMO.Tests {
             PowerPointMedia media = slide.AddAudio(initial, "audio/wav",
                 ".wav");
 
-            Assert.Throws<IOException>(() => media.UpdateData(
+            Assert.Throws<IOException>(() => media.ReplaceData(
                 new ThrowingReadStream(original.Concat(
                     new byte[] { 1, 2, 3 }).ToArray(), 9)));
 
-            Assert.Equal(original, media.GetData());
+            Assert.Equal(original, media.ToBytes());
             Assert.Equal(1, PowerPointPackageFixture.DataPartCount(presentation));
             Assert.Empty(presentation.ValidateWithSchema());
         }

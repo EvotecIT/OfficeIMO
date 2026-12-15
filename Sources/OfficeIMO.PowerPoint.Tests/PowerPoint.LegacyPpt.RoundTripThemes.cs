@@ -49,13 +49,13 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument projected = PowerPointDocument.Load(
                 AccessibilityFixture);
             Assert.Equal("4BACC6", projected.GetThemeColor(
-                PowerPointThemeColor.Accent5, masterIndex));
+                OfficeColorRole.Accent5, masterIndex)?.ToRgbHex());
             Assert.Equal("F79646", projected.GetThemeColor(
-                PowerPointThemeColor.Accent6, masterIndex));
+                OfficeColorRole.Accent6, masterIndex)?.ToRgbHex());
             Assert.Equal("0000FF", projected.GetThemeColor(
-                PowerPointThemeColor.Hyperlink, masterIndex));
+                OfficeColorRole.Hyperlink, masterIndex)?.ToRgbHex());
             Assert.Equal("800080", projected.GetThemeColor(
-                PowerPointThemeColor.FollowedHyperlink, masterIndex));
+                OfficeColorRole.FollowedHyperlink, masterIndex)?.ToRgbHex());
             Assert.Equal("Calibri",
                 projected.GetThemeFonts(masterIndex).MajorLatin);
             PowerPointPackageFixture.Inspect(projected, savedPackage =>
@@ -78,10 +78,10 @@ namespace OfficeIMO.Tests {
 
             using PowerPointDocument imported = PowerPointDocument.Load(
                 AccessibilityFixture);
-            imported.ThemeColor(PowerPointThemeColor.Accent5,
-                "123456", masterIndex);
-            imported.ThemeColor(PowerPointThemeColor.Accent1,
-                "654321", masterIndex);
+            imported.ThemeColor(OfficeColorRole.Accent5,
+                OfficeColor.Parse("123456"), masterIndex);
+            imported.ThemeColor(OfficeColorRole.Accent1,
+                OfficeColor.Parse("654321"), masterIndex);
             imported.ThemeLatinFonts("Aptos Display", "Aptos",
                 masterIndex);
 
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
             Assert.Equal("123456", reopened.GetThemeColor(
-                PowerPointThemeColor.Accent5, masterIndex));
+                OfficeColorRole.Accent5, masterIndex)?.ToRgbHex());
             Assert.Equal("654321", reopened.GetThemeColor(
-                PowerPointThemeColor.Accent1, masterIndex));
+                OfficeColorRole.Accent1, masterIndex)?.ToRgbHex());
             Assert.Equal("Aptos Display",
                 reopened.GetThemeFonts(masterIndex).MajorLatin);
             Assert.Equal("Aptos",
@@ -151,11 +151,11 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             presentation.ThemeNameForAllMasters("OfficeIMO Binary Theme");
             presentation.ThemeColorsForAllMasters(new Dictionary<
-                PowerPointThemeColor, string> {
-                    [PowerPointThemeColor.Accent5] = "102030",
-                    [PowerPointThemeColor.Accent6] = "405060",
-                    [PowerPointThemeColor.Hyperlink] = "708090",
-                    [PowerPointThemeColor.FollowedHyperlink] = "A0B0C0"
+                OfficeColorRole, OfficeColor> {
+                    [OfficeColorRole.Accent5] = OfficeColor.Parse("102030"),
+                    [OfficeColorRole.Accent6] = OfficeColor.Parse("405060"),
+                    [OfficeColorRole.Hyperlink] = OfficeColor.Parse("708090"),
+                    [OfficeColorRole.FollowedHyperlink] = OfficeColor.Parse("A0B0C0")
                 });
             presentation.ThemeLatinFontsForAllMasters(
                 "Aptos Display", "Aptos");
@@ -188,13 +188,13 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument reopened =
                 PowerPointDocument.Load(stream);
             Assert.Equal("102030", reopened.GetThemeColor(
-                PowerPointThemeColor.Accent5));
+                OfficeColorRole.Accent5)?.ToRgbHex());
             Assert.Equal("405060", reopened.GetThemeColor(
-                PowerPointThemeColor.Accent6));
+                OfficeColorRole.Accent6)?.ToRgbHex());
             Assert.Equal("708090", reopened.GetThemeColor(
-                PowerPointThemeColor.Hyperlink));
+                OfficeColorRole.Hyperlink)?.ToRgbHex());
             Assert.Equal("A0B0C0", reopened.GetThemeColor(
-                PowerPointThemeColor.FollowedHyperlink));
+                OfficeColorRole.FollowedHyperlink)?.ToRgbHex());
             Assert.Equal("Aptos Display",
                 reopened.GetThemeFonts().MajorLatin);
             Assert.Equal("Aptos", reopened.GetThemeFonts().MinorLatin);

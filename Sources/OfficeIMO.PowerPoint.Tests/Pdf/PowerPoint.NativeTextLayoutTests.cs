@@ -34,7 +34,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         linked.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         linked.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/native-layout");
         linked.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
-        linked.Paragraphs[0].Alignment = PowerPointTextAlignment.Center;
+        linked.Paragraphs[0].Alignment = OfficeAlignment.Center;
         linked.Paragraphs[0].AddText("TAIL").Bold = true;
 
         PowerPointTextBox spaced = slide.AddTextBox("FIRST",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(175),global::OfficeIMO.OfficeLength.Points(375),global::OfficeIMO.OfficeLength.Points(75));
@@ -44,7 +44,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         spaced.Paragraphs[0].SpaceAfter(global::OfficeIMO.OfficeLength.Points(9));
         PowerPointParagraph second = spaced.AddParagraph("SECOND");
         second.Runs[0].Underline = true;
-        second.Alignment = PowerPointTextAlignment.Right;
+        second.Alignment = OfficeAlignment.Right;
 
         var images = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg };
         images.RenderingProfile(profile);
@@ -89,8 +89,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(
             new A.DefaultRunProperties(new A.LatinFont { Typeface = inheritedFamily }) { FontSize = 1800 }));
         if (field) {
-            paragraph.AddField(" beta gamma", "slidenum", "{44444444-4444-4444-4444-444444444444}",
-                run => run.Italic = true);
+            paragraph.AddField("slidenum", " beta gamma", "{44444444-4444-4444-4444-444444444444}").Italic = true;
         } else {
             paragraph.AddText(" beta gamma").Italic = true;
         }

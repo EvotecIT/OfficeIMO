@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                     slide1.Notes.Text = "Notes";
 
                     presentation.AddSlide();
-                    presentation.AddSlide().Hide();
+                    presentation.AddSlide().Hidden = true;
 
                     presentation.Save();
                 }

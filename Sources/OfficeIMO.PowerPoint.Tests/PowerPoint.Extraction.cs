@@ -122,10 +122,10 @@ namespace OfficeIMO.Tests {
 
             PowerPointTextBox list = slide.AddTextBox(string.Empty);
             list.SetBullets(new[] { "Parent bullet" });
-            list.AddBullets(new[] { "Nested bullet" }, level: 1);
+            list.AddList(new[] { "Nested bullet" }, level: 1);
             list.AddNumberedList(new[] { "Third item", "Fourth item" },
                 PowerPointNumberingScheme.AlphaLowerCharacterParenR,
-                startAt: 3);
+                start: 3);
             PowerPointParagraph closing = list.AddParagraph("Closing paragraph");
             closing.ClearBullet();
 
@@ -134,8 +134,8 @@ namespace OfficeIMO.Tests {
 
             PowerPointTextBox wideNumber = slide.AddTextBox(string.Empty);
             wideNumber.SetNumberedList(new[] { "Hundredth item" },
-                PowerPointNumberingScheme.ArabicPeriod, startAt: 100);
-            wideNumber.AddBullets(new[] { "Arrow child" }, level: 1,
+                PowerPointNumberingScheme.ArabicPeriod, start: 100);
+            wideNumber.AddList(new[] { "Arrow child" }, level: 1,
                 bulletChar: '\u2192');
 
             PowerPointTable table = slide.AddTable(2,2);

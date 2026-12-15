@@ -13,8 +13,8 @@ public class PowerPointRichRunNativeTextFormattingTests {
                     .Paragraphs.Single().Runs.Single();
                 authoredRun.Bold = true;
                 authoredRun.Italic = true;
-                authoredRun.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
-                authoredRun.StrikeStyle = PowerPointStrikeStyle.Double;
+                authoredRun.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+                authoredRun.StrikethroughStyle = PowerPointStrikeStyle.Double;
                 authoredRun.Capitalization = PowerPointCapitalization.SmallCaps;
                 authoredRun.Superscript();
                 authoredRun.FontFamily = "Aptos";
@@ -31,9 +31,9 @@ public class PowerPointRichRunNativeTextFormattingTests {
             Assert.True(actual.Bold);
             Assert.True(actual.Italic);
             Assert.True(actual.Underline);
-            Assert.Equal(PowerPointUnderlineStyle.WavyDouble, actual.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
             Assert.True(actual.Strikethrough);
-            Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikeStyle);
+            Assert.Equal(PowerPointStrikeStyle.Double, actual.StrikethroughStyle);
             Assert.Equal(PowerPointCapitalization.SmallCaps, actual.Capitalization);
             Assert.Equal(30D, actual.BaselinePercent);
             Assert.Equal("Aptos", actual.FontFamily);

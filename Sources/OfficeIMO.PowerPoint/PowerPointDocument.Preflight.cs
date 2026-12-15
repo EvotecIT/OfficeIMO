@@ -133,7 +133,7 @@ namespace OfficeIMO.PowerPoint {
 
             if (bounds.Left.ToEmus() < canvas.Left.ToEmus() || bounds.Top.ToEmus() < canvas.Top.ToEmus() ||
                 bounds.Right.ToEmus() > canvas.Right.ToEmus() || bounds.Bottom.ToEmus() > canvas.Bottom.ToEmus()) {
-                long bleed = options.MaximumDecorativeBleed.ToEmus();
+                long bleed = options.MaxDecorativeBleed.ToEmus();
                 bool allowedDecorativeBleed = options.AllowDecorativeShapeBleed &&
                     shape is PowerPointAutoShape &&
                     bounds.Left.ToEmus() >= canvas.Left.ToEmus() - bleed && bounds.Top.ToEmus() >= canvas.Top.ToEmus() - bleed &&

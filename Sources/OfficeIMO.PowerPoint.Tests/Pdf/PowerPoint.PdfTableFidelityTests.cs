@@ -26,7 +26,7 @@ public sealed class PowerPointPdfTableFidelityTests {
             table.GetCell(0, 1).Text = "Status";
             table.GetCell(1, 0).Text = "Packed";
             table.GetCell(1, 1).Text = "Watch";
-            table.GetCell(1, 1).HorizontalAlignment = PowerPointTextAlignment.Center;
+            table.GetCell(1, 1).HorizontalAlignment = OfficeAlignment.Center;
             presentation.Save(saved);
         }
         saved.Position = 0;
@@ -148,7 +148,7 @@ public sealed class PowerPointPdfTableFidelityTests {
         if (onMaster) {
             // Legacy export wraps master frames without attaching them to a
             // consuming slide. Theme tokens must resolve through that part.
-            presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
+            presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("112233"));
             var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(table.OwnerSlide!));
             master.Root.Child(OfficeXmlNamespaces.PresentationML, "clrMap").SetAttribute("accent1", "accent2");
             cell.FontFamily = "+mn-lt";

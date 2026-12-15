@@ -19,14 +19,14 @@ public partial class HtmlOfficeAdapters {
         foreach (var cell in repeated.Rows[0].Cells) {
             cell.Text = "Repeated";
             cell.Borders(PowerPointTableCellBorders.Left | PowerPointTableCellBorders.Top,
-                OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
+                OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.DashDot);
             cell.Borders(PowerPointTableCellBorders.DiagonalDown, OfficeColor.Black);
         }
         var single = slide.AddTable(1, 1, OfficeLength.Points(20), OfficeLength.Points(80),
             OfficeLength.Points(100), OfficeLength.Points(40));
         single.Rows[0].Cells[0].Text = "Single";
         single.Rows[0].Cells[0].Borders(PowerPointTableCellBorders.Bottom,
-            OfficeColor.Black, OfficeLength.Points(1), PowerPointLineDashStyle.DashDot);
+            OfficeColor.Black, OfficeLength.Points(1), OfficeStrokeDashStyle.DashDot);
 
         string html = document.ToHtml(null, out OfficeConversionReport report);
 
@@ -61,7 +61,7 @@ public partial class HtmlOfficeAdapters {
         cell.FillColor = OfficeColor.Parse("#123456");
         cell.Borders(PowerPointTableCellBorders.All, OfficeColor.Parse("#654321"), OfficeLength.Points(2));
         cell.PaddingLeft = OfficeLength.Zero;
-        cell.HorizontalAlignment = PowerPointTextAlignment.Right;
+        cell.HorizontalAlignment = OfficeAlignment.Right;
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         var transparent = table.Rows[0].Cells[1];
         transparent.Text = "Unfilled";

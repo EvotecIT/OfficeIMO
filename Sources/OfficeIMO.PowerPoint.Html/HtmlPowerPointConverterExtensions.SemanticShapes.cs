@@ -250,11 +250,8 @@ public static partial class HtmlPowerPointConverterExtensions {
                 string fieldMarker = span.GetAttribute("data-officeimo-powerpoint-field") ?? string.Empty;
                 string fieldType = span.GetAttribute("data-officeimo-powerpoint-field-type") ?? string.Empty;
                 if (bool.TryParse(fieldMarker, out bool isField) && isField && !string.IsNullOrWhiteSpace(fieldType)) {
-                    paragraph.AddField(
-                        span.TextContent,
-                        fieldType,
-                        span.GetAttribute("data-officeimo-powerpoint-field-id"),
-                        run => ApplyTargetSemanticRun(run, span, hyperlinkPolicy));
+                    ApplyTargetSemanticRun(paragraph.AddField(fieldType, span.TextContent,
+                        span.GetAttribute("data-officeimo-powerpoint-field-id")), span, hyperlinkPolicy);
                 } else {
                     PptCore.PowerPointTextRun target = paragraph.AddText(span.TextContent);
                     ApplyTargetSemanticRun(target, span, hyperlinkPolicy);
@@ -273,7 +270,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         target.Italic = TryGetTargetCss(css, "font-style", out string fontStyle)
             && (fontStyle.Equals("italic", StringComparison.OrdinalIgnoreCase) || fontStyle.Equals("oblique", StringComparison.OrdinalIgnoreCase));
         target.UnderlineStyle = ResolveTargetUnderline(source, css);
-        target.StrikeStyle = ResolveTargetStrike(source, css);
+        target.StrikethroughStyle = ResolveTargetStrike(source, css);
         target.BaselinePercent = ResolveTargetBaseline(source, css);
         if (Enum.TryParse(source.GetAttribute("data-officeimo-powerpoint-capitalization"), true,
                 out PptCore.PowerPointCapitalization capitalization)
@@ -309,18 +306,18 @@ public static partial class HtmlPowerPointConverterExtensions {
         }
     }
 
-    private static PptCore.PowerPointUnderlineStyle? ResolveTargetUnderline(IElement source, IReadOnlyDictionary<string, string> css) {
+    private static OfficeIMO.OfficeTextDecorationStyle? ResolveTargetUnderline(IElement source, IReadOnlyDictionary<string, string> css) {
         if (Enum.TryParse(source.GetAttribute("data-officeimo-powerpoint-underline"), true,
-                out PptCore.PowerPointUnderlineStyle native)
-            && Enum.IsDefined(typeof(PptCore.PowerPointUnderlineStyle), native)) return native;
+                out OfficeIMO.OfficeTextDecorationStyle native)
+            && Enum.IsDefined(typeof(OfficeIMO.OfficeTextDecorationStyle), native)) return native;
         if (!HasTargetDecoration(css, "underline")) return null;
         return TryGetTargetCss(css, "text-decoration-style", out string style) ? style.ToLowerInvariant() switch {
-            "double" => PptCore.PowerPointUnderlineStyle.Double,
-            "dotted" => PptCore.PowerPointUnderlineStyle.Dotted,
-            "dashed" => PptCore.PowerPointUnderlineStyle.Dash,
-            "wavy" => PptCore.PowerPointUnderlineStyle.Wavy,
-            _ => PptCore.PowerPointUnderlineStyle.Single
-        } : PptCore.PowerPointUnderlineStyle.Single;
+            "double" => OfficeIMO.OfficeTextDecorationStyle.Double,
+            "dotted" => OfficeIMO.OfficeTextDecorationStyle.Dotted,
+            "dashed" => OfficeIMO.OfficeTextDecorationStyle.Dashed,
+            "wavy" => OfficeIMO.OfficeTextDecorationStyle.Wavy,
+            _ => OfficeIMO.OfficeTextDecorationStyle.Single
+        } : OfficeIMO.OfficeTextDecorationStyle.Single;
     }
 
     private static PptCore.PowerPointStrikeStyle? ResolveTargetStrike(IElement source, IReadOnlyDictionary<string, string> css) {
@@ -441,7 +438,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         target.Bold = source.Bold;
         target.Italic = source.Italic;
         target.UnderlineStyle = ResolvePowerPointUnderline(source);
-        target.StrikeStyle = ResolvePowerPointStrike(source);
+        target.StrikethroughStyle = ResolvePowerPointStrike(source);
         target.BaselinePercent = ResolvePowerPointBaseline(source);
         if (source.DataAttributes.TryGetValue("data-officeimo-powerpoint-capitalization", out string? exactCapitalization)
             && Enum.TryParse(exactCapitalization, ignoreCase: true, out PptCore.PowerPointCapitalization capitalization)
@@ -505,29 +502,29 @@ public static partial class HtmlPowerPointConverterExtensions {
         }
     }
 
-    private static PptCore.PowerPointUnderlineStyle? ResolvePowerPointUnderline(HtmlSemanticRun source) {
+    private static OfficeIMO.OfficeTextDecorationStyle? ResolvePowerPointUnderline(HtmlSemanticRun source) {
         if (source.DataAttributes.TryGetValue("data-officeimo-powerpoint-underline", out string? exact)
-            && Enum.TryParse(exact, ignoreCase: true, out PptCore.PowerPointUnderlineStyle native)
-            && Enum.IsDefined(typeof(PptCore.PowerPointUnderlineStyle), native)) return native;
+            && Enum.TryParse(exact, ignoreCase: true, out OfficeIMO.OfficeTextDecorationStyle native)
+            && Enum.IsDefined(typeof(OfficeIMO.OfficeTextDecorationStyle), native)) return native;
         return source.UnderlineStyle switch {
             OfficeTextDecorationStyle.None => null,
-            OfficeTextDecorationStyle.Double => PptCore.PowerPointUnderlineStyle.Double,
-            OfficeTextDecorationStyle.Dotted => PptCore.PowerPointUnderlineStyle.Dotted,
-            OfficeTextDecorationStyle.Dashed => PptCore.PowerPointUnderlineStyle.Dash,
-            OfficeTextDecorationStyle.Wavy => PptCore.PowerPointUnderlineStyle.Wavy,
-            OfficeTextDecorationStyle.Words => PptCore.PowerPointUnderlineStyle.Words,
-            OfficeTextDecorationStyle.Thick => PptCore.PowerPointUnderlineStyle.Heavy,
-            OfficeTextDecorationStyle.DottedHeavy => PptCore.PowerPointUnderlineStyle.HeavyDotted,
-            OfficeTextDecorationStyle.DashedHeavy => PptCore.PowerPointUnderlineStyle.DashHeavy,
-            OfficeTextDecorationStyle.DashedLong => PptCore.PowerPointUnderlineStyle.DashLong,
-            OfficeTextDecorationStyle.DashedLongHeavy => PptCore.PowerPointUnderlineStyle.DashLongHeavy,
-            OfficeTextDecorationStyle.DotDash => PptCore.PowerPointUnderlineStyle.DotDash,
-            OfficeTextDecorationStyle.DotDashHeavy => PptCore.PowerPointUnderlineStyle.DotDashHeavy,
-            OfficeTextDecorationStyle.DotDotDash => PptCore.PowerPointUnderlineStyle.DotDotDash,
-            OfficeTextDecorationStyle.DotDotDashHeavy => PptCore.PowerPointUnderlineStyle.DotDotDashHeavy,
-            OfficeTextDecorationStyle.WavyHeavy => PptCore.PowerPointUnderlineStyle.WavyHeavy,
-            OfficeTextDecorationStyle.WavyDouble => PptCore.PowerPointUnderlineStyle.WavyDouble,
-            _ => PptCore.PowerPointUnderlineStyle.Single
+            OfficeTextDecorationStyle.Double => OfficeIMO.OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Dotted => OfficeIMO.OfficeTextDecorationStyle.Dotted,
+            OfficeTextDecorationStyle.Dashed => OfficeIMO.OfficeTextDecorationStyle.Dashed,
+            OfficeTextDecorationStyle.Wavy => OfficeIMO.OfficeTextDecorationStyle.Wavy,
+            OfficeTextDecorationStyle.Words => OfficeIMO.OfficeTextDecorationStyle.Words,
+            OfficeTextDecorationStyle.Thick => OfficeIMO.OfficeTextDecorationStyle.Thick,
+            OfficeTextDecorationStyle.DottedHeavy => OfficeIMO.OfficeTextDecorationStyle.DottedHeavy,
+            OfficeTextDecorationStyle.DashedHeavy => OfficeIMO.OfficeTextDecorationStyle.DashedHeavy,
+            OfficeTextDecorationStyle.DashedLong => OfficeIMO.OfficeTextDecorationStyle.DashedLong,
+            OfficeTextDecorationStyle.DashedLongHeavy => OfficeIMO.OfficeTextDecorationStyle.DashedLongHeavy,
+            OfficeTextDecorationStyle.DotDash => OfficeIMO.OfficeTextDecorationStyle.DotDash,
+            OfficeTextDecorationStyle.DotDashHeavy => OfficeIMO.OfficeTextDecorationStyle.DotDashHeavy,
+            OfficeTextDecorationStyle.DotDotDash => OfficeIMO.OfficeTextDecorationStyle.DotDotDash,
+            OfficeTextDecorationStyle.DotDotDashHeavy => OfficeIMO.OfficeTextDecorationStyle.DotDotDashHeavy,
+            OfficeTextDecorationStyle.WavyHeavy => OfficeIMO.OfficeTextDecorationStyle.WavyHeavy,
+            OfficeTextDecorationStyle.WavyDouble => OfficeIMO.OfficeTextDecorationStyle.WavyDouble,
+            _ => OfficeIMO.OfficeTextDecorationStyle.Single
         };
     }
 

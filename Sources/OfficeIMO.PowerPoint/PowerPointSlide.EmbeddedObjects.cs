@@ -9,10 +9,10 @@ namespace OfficeIMO.PowerPoint {
             "http://schemas.openxmlformats.org/presentationml/2006/ole";
 
         /// <summary>Adds an embedded OLE compound storage to the slide.</summary>
-        public PowerPointOleObject AddOleObject(Stream storage, string progId,
+        public PowerPointEmbeddedObject AddEmbeddedObject(Stream storage, string progId,
             OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
             OfficeLength? height = null,
-            string contentType = PowerPointOleObject.DefaultContentType) {
+            string contentType = PowerPointEmbeddedObject.DefaultContentType) {
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeTop = (top ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeWidth = (width ?? OfficeLength.Emus(2743200L)).ToEmus();
@@ -36,7 +36,7 @@ namespace OfficeIMO.PowerPoint {
             ValidateOleContentType(contentType);
 
             byte[] storageBytes = ReadOleStorage(storage);
-            if (!PowerPointOleObject.TryValidateStorage(storageBytes,
+            if (!PowerPointEmbeddedObject.TryValidateStorage(storageBytes,
                     out string? reason)) {
                 throw new InvalidDataException(reason
                     ?? "The embedded object is not an OLE compound storage.");
@@ -50,7 +50,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Adds a linked OLE object while retaining the external payload URI.</summary>
-        public PowerPointOleObject AddLinkedOleObject(Uri source, string progId,
+        public PowerPointEmbeddedObject AddLinkedObject(Uri source, string progId,
             bool autoUpdate = false, OfficeLength? left = null, OfficeLength? top = null,
             OfficeLength? width = null, OfficeLength? height = null) {
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
@@ -67,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
             PowerPointPartRef owner = PartRef;
             string relationshipId = owner.Document?.TryAddPackageOleLink(owner.Name, source)
                 ?? throw new InvalidOperationException("The linked OLE object could not be added to the slide.");
-            PowerPointOleObject linked = AppendOleFrame(shapeId, relationshipId, progId, autoUpdate, nativeLeft, nativeTop, nativeWidth, nativeHeight);
+            PowerPointEmbeddedObject linked = AppendOleFrame(shapeId, relationshipId, progId, autoUpdate, nativeLeft, nativeTop, nativeWidth, nativeHeight);
             linked.AuthoredLinkTarget = source;
             return linked;
         }
@@ -80,7 +80,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private PowerPointOleObject AppendOleFrame(uint shapeId, string relationshipId, string progId, bool? autoUpdate,
+        private PowerPointEmbeddedObject AppendOleFrame(uint shapeId, string relationshipId, string progId, bool? autoUpdate,
             long left, long top, long width, long height) {
             const int p = OfficeXmlNamespaces.PresentationML, a = OfficeXmlNamespaces.DrawingML;
             PowerPointPartRef part = PartRef;
@@ -124,7 +124,7 @@ namespace OfficeIMO.PowerPoint {
 
             frame = tree.InsertBefore(frame, FindTerminalPresentationExtension(tree));
             part.MarkEdited();
-            return TrackShape((PowerPointOleObject)WrapSlideShape(frame, part)!);
+            return TrackShape((PowerPointEmbeddedObject)WrapSlideShape(frame, part)!);
         }
 
         private static OfficeXmlNode AppendOleChild(OfficeXmlNode node, int namespaceId, string localName) =>
@@ -148,7 +148,7 @@ namespace OfficeIMO.PowerPoint {
         private static byte[] ReadOleStorage(Stream storage) {
             if (storage.CanSeek) storage.Position = 0;
             byte[] bytes = OfficeStreamReader.ReadAllBytes(storage,
-                PowerPointOleObject.MaximumStorageBytes);
+                PowerPointEmbeddedObject.MaximumStorageBytes);
             if (bytes.Length == 0) {
                 throw new InvalidDataException(
                     "The embedded OLE storage is empty.");

@@ -42,7 +42,7 @@ public partial class PowerPoint {
     public void Scope_SubtitleAndBullets_StackBelowTheTitleInAnyOrder(bool titleLast) {
         using PowerPointDocument deck = PowerPointDocument.Create(ScopeTempPath(), p => p.Slide(s => {
             if (!titleLast) s.Title("Weekly service status");
-            s.Bullets("North leads", "West is recovering").Subtitle("Three regions");
+            s.List("North leads", "West is recovering").Subtitle("Three regions");
             if (titleLast) s.Title("Weekly service status");
         }));
 
@@ -71,9 +71,9 @@ public partial class PowerPoint {
         PowerPointSlide slide = template.AddSlide(0, layout);
 
         slide.AddTitle("Weekly service status");
-        if (bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+        if (bulletsFirst) slide.AddList(new[] { "North leads", "West is recovering" });
         PowerPointTextBox subtitle = slide.AddSubtitle("Three regions");
-        if (!bulletsFirst) slide.AddBullets(new[] { "North leads", "West is recovering" });
+        if (!bulletsFirst) slide.AddList(new[] { "North leads", "West is recovering" });
 
         PowerPointTextBox bullets = slide.TextBoxes.Single(box => box.Paragraphs.Count == 2);
         Assert.Equal(top, subtitle.Top.ToPoints(), 1);

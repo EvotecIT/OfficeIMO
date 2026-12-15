@@ -28,7 +28,7 @@ public sealed class AddOfficePowerPointTextCommand : OfficeCmdlet {
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Gets or sets the native underline style.</summary>
     [Parameter]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets text color or a theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
     public OfficeColor? Color { get; set; }

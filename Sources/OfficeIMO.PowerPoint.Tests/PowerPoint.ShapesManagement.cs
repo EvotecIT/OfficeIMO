@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 Assert.Same(pic2, slide.GetImage("Picture 2"));
                 Assert.Same(box1, slide.GetShape("TextBox 1"));
 
-                slide.RemoveShape(pic1);
+                pic1.Remove();
                 Assert.Null(slide.GetImage("Picture 1"));
                 Assert.Equal(3, slide.Shapes.Count);
 
@@ -88,21 +88,18 @@ namespace OfficeIMO.Tests {
                     Assert.Equal(PowerPointShapeContentType.TextBox, textBox.ShapeContentType);
                     Assert.Equal(PowerPointShapeContentType.AutoShape, rectangle.ShapeContentType);
                     Assert.Equal(PowerPointShapeContentType.Table, table.ShapeContentType);
-                    Assert.Same(textBox, slide.GetShapeByName("Hero Title"));
-                    Assert.Same(textBox, slide.GetShapeByName("hero title", ignoreCase: true));
-                    Assert.True(slide.TryGetShapeByName("Hero Title", out PowerPointShape? found));
-                    Assert.Same(textBox, found);
-                    Assert.Same(textBox, slide.GetShapeByName<PowerPointTextBox>("Hero Title"));
+                    Assert.Same(textBox, slide.GetShape("Hero Title"));
+                    Assert.Same(textBox, slide.GetShape("hero title", StringComparison.OrdinalIgnoreCase));
                     Assert.Same(table, slide.GetShapeById<PowerPointTable>(table.Id!.Value));
-                    Assert.Null(slide.GetShapeByName("Missing"));
+                    Assert.Null(slide.GetShape("Missing"));
 
                     presentation.Save();
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                     PowerPointSlide slide = presentation.Slides[0];
-                    PowerPointTextBox? loadedTextBox = slide.GetShapeByName<PowerPointTextBox>("Hero Title");
-                    PowerPointTable? loadedTable = slide.GetShapeByName<PowerPointTable>("Metrics Table");
+                    PowerPointTextBox? loadedTextBox = slide.GetShape("Hero Title") as PowerPointTextBox;
+                    PowerPointTable? loadedTable = slide.GetShape("Metrics Table") as PowerPointTable;
 
                     Assert.NotNull(loadedTextBox);
                     Assert.NotNull(loadedTable);
@@ -136,13 +133,13 @@ namespace OfficeIMO.Tests {
                     Assert.NotEqual(original.Id, duplicate.Id);
                     Assert.Equal(original.Left.ToEmus() + 500, duplicate.Left.ToEmus());
                     Assert.Equal(original.Top.ToEmus() + 600, duplicate.Top.ToEmus());
-                    Assert.Same(duplicate, slide.GetShapeByName("Duplicated Shape"));
+                    Assert.Same(duplicate, slide.GetShape("Duplicated Shape"));
 
                     original.Remove();
 
                     Assert.Single(slide.Shapes);
-                    Assert.Null(slide.GetShapeByName("Source Shape"));
-                    Assert.Same(duplicate, slide.GetShapeByName("Duplicated Shape"));
+                    Assert.Null(slide.GetShape("Source Shape"));
+                    Assert.Same(duplicate, slide.GetShape("Duplicated Shape"));
 
                     presentation.Save();
                 }
@@ -151,8 +148,8 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.Slides[0];
 
                     Assert.Single(slide.Shapes);
-                    Assert.Null(slide.GetShapeByName("Source Shape"));
-                    Assert.NotNull(slide.GetShapeByName("Duplicated Shape"));
+                    Assert.Null(slide.GetShape("Source Shape"));
+                    Assert.NotNull(slide.GetShape("Duplicated Shape"));
                 }
             } finally {
                 if (File.Exists(filePath)) {
@@ -182,7 +179,7 @@ namespace OfficeIMO.Tests {
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
-                    PowerPointImage? picture = presentation.Slides[0].GetShapeByName<PowerPointImage>("Vector Logo");
+                    PowerPointImage? picture = presentation.Slides[0].GetShape("Vector Logo") as PowerPointImage;
 
                     Assert.NotNull(picture);
                     Assert.Equal("image/svg+xml", picture!.ContentType);

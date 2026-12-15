@@ -53,7 +53,7 @@ namespace OfficeIMO.PowerPoint {
                 string? link = run.Hyperlink is { IsAbsoluteUri: true } uri ? uri.AbsoluteUri : null;
                 string? destination = PowerPointHyperlinkResolver.TryParseSlideFragment(run.Hyperlink, out int targetSlide)
                     ? PowerPointHyperlinkResolver.GetSlideDestinationName(targetSlide) : null;
-                var underline = MapUnderlineStyle(style.UnderlineStyle);
+                var underline = MapUnderlineStyle(style.UnderlineStyle?.ToOfficeStyle());
                 if (link != null && underline == OfficeTextDecorationStyle.None) underline = OfficeTextDecorationStyle.Single;
                 yield return new OfficeRichTextRun(value,
                     OfficeLength.Points(mapping.MapFontSize(style.FontSizePoints ?? textBox.FontSize?.ToPoints() ?? PowerPointTextDefaults.DefaultFontSizePoints)),

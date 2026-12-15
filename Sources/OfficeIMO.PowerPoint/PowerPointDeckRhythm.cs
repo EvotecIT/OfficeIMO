@@ -5,22 +5,22 @@ namespace OfficeIMO.PowerPoint {
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointDeckRhythmOptions {
         /// <summary>Maximum consecutive slides of the same semantic kind.</summary>
-        public int MaximumRepeatedKind { get; set; } = 2;
+        public int MaxRepeatedKind { get; set; } = 2;
         /// <summary>Maximum consecutive dense slides before a pacing warning.</summary>
-        public int MaximumDenseStreak { get; set; } = 3;
+        public int MaxDenseStreak { get; set; } = 3;
         /// <summary>Maximum detailed slides between section or closing anchors.</summary>
-        public int MaximumSlidesBetweenAnchors { get; set; } = 6;
+        public int MaxSlidesBetweenAnchors { get; set; } = 6;
         /// <summary>Deck length at which a closing slide is expected.</summary>
         public int ClosingExpectedAtSlideCount { get; set; } = 5;
         /// <summary>Maximum consecutive slides with the same light or dark tonal role.</summary>
-        public int MaximumSameToneStreak { get; set; } = 6;
+        public int MaxSameToneStreak { get; set; } = 6;
 
         internal void Validate() {
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumRepeatedKind, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumDenseStreak, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSlidesBetweenAnchors, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxRepeatedKind, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxDenseStreak, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxSlidesBetweenAnchors, 1);
             ArgumentOutOfRangeException.ThrowIfLessThan(ClosingExpectedAtSlideCount, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSameToneStreak, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxSameToneStreak, 1);
         }
     }
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.PowerPoint {
             int streak = 1;
             for (int index = 1; index < slides.Count; index++) {
                 streak = slides[index].Kind == slides[index - 1].Kind ? streak + 1 : 1;
-                if (streak == options.MaximumRepeatedKind + 1) {
+                if (streak == options.MaxRepeatedKind + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-repeated-kind",
                         OfficeDiagnosticSeverity.Warning, index,
                         streak + " consecutive " + slides[index].Kind + " slides reduce visual variety."));
@@ -125,7 +125,7 @@ namespace OfficeIMO.PowerPoint {
                     string.Equals(slides[index].LayoutVariant, slides[index - 1].LayoutVariant,
                         StringComparison.Ordinal);
                 streak = same ? streak + 1 : 1;
-                if (streak == options.MaximumRepeatedKind + 1) {
+                if (streak == options.MaxRepeatedKind + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-repeated-variant",
                         OfficeDiagnosticSeverity.Warning, index,
                         "The same " + slides[index].LayoutVariant + " composition repeats without a visual break."));
@@ -138,7 +138,7 @@ namespace OfficeIMO.PowerPoint {
             int streak = 0;
             for (int index = 0; index < slides.Count; index++) {
                 streak = IsDense(slides[index]) ? streak + 1 : 0;
-                if (streak == options.MaximumDenseStreak + 1) {
+                if (streak == options.MaxDenseStreak + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-dense-streak",
                         OfficeDiagnosticSeverity.Warning, index,
                         "Several information-dense slides appear back to back; add a visual or section reset."));
@@ -170,7 +170,7 @@ namespace OfficeIMO.PowerPoint {
                 hasDark |= dark;
                 hasLight |= !dark;
                 streak = dark == IsDark(slides[index - 1]) ? streak + 1 : 1;
-                if (streak == options.MaximumSameToneStreak + 1) {
+                if (streak == options.MaxSameToneStreak + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-same-tone-streak",
                         OfficeDiagnosticSeverity.Warning, index,
                         "The deck stays in the same " + (dark ? "dark" : "light") +
@@ -205,10 +205,10 @@ namespace OfficeIMO.PowerPoint {
                     continue;
                 }
                 sinceAnchor++;
-                if (sinceAnchor == options.MaximumSlidesBetweenAnchors + 1) {
+                if (sinceAnchor == options.MaxSlidesBetweenAnchors + 1) {
                     findings.Add(new PowerPointDeckRhythmFinding("rhythm-long-section",
                         OfficeDiagnosticSeverity.Warning, index,
-                        "The deck runs more than " + options.MaximumSlidesBetweenAnchors +
+                        "The deck runs more than " + options.MaxSlidesBetweenAnchors +
                         " detail slides without a section or closing anchor."));
                 }
             }

@@ -83,7 +83,7 @@ internal static class PowerPointStreamingDeck {
                             : (number * 100 + row * 10 + column).ToString(CultureInfo.InvariantCulture);
                     }
                 }
-                using (var image = new MemoryStream(Png, writable: false)) slide.AddImage(image, OfficeImageFormat.Png);
+                using (var image = new MemoryStream(Png, writable: false)) slide.AddImage(image);
                 slide.Notes.Text = "Speaker notes for slide " + number.ToString(CultureInfo.InvariantCulture) + ": cover the table and the outlook.";
             }
             presentation.Save();

@@ -150,7 +150,7 @@ namespace OfficeIMO.PowerPoint {
             NormalizeLabelOrder(label);
         }
 
-        private void ApplyDataLabelTemplate(OfficeXmlNode series, PowerPointChartDataLabelTemplate template) {
+        private void ApplyDataLabelTemplate(OfficeXmlNode series, OfficeChartDataLabelTemplate template) {
             if (template.NumberFormat != null && string.IsNullOrWhiteSpace(template.NumberFormat)) {
                 throw new ArgumentException("Number format cannot be empty.", nameof(template.NumberFormat));
             }
@@ -161,7 +161,7 @@ namespace OfficeIMO.PowerPoint {
             ApplyDataLabelsTemplate(EnsureDataLabels(series), template);
         }
 
-        private void ApplyDataLabelsTemplate(OfficeXmlNode labels, PowerPointChartDataLabelTemplate template) {
+        private void ApplyDataLabelsTemplate(OfficeXmlNode labels, OfficeChartDataLabelTemplate template) {
             bool applyTextStyle = template.FontSize != null
                 || template.Bold != null
                 || template.Italic != null
@@ -209,7 +209,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private void ApplyPointDataLabelTemplate(OfficeXmlNode label, PowerPointChartDataLabelTemplate template) {
+        private void ApplyPointDataLabelTemplate(OfficeXmlNode label, OfficeChartDataLabelTemplate template) {
             bool applyTextStyle = template.FontSize != null
                 || template.Bold != null
                 || template.Italic != null
@@ -253,7 +253,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private void ApplySeriesLeaderLineTemplate(OfficeXmlNode series,
-            PowerPointChartDataLabelTemplate template) {
+            OfficeChartDataLabelTemplate template) {
             bool applyLeaderLines = template.ShowLeaderLines == true
                 || template.LeaderLineColor != null
                 || template.LeaderLineWidth != null;

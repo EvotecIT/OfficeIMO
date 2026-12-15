@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(160),OfficeIMO.OfficeLength.Points(100));
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
+            slide.AddImage(new MemoryStream(png), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
             OfficeImageExportResult pngResult = slide.ToImage();
             OfficeImageExportResult svgResult = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
@@ -321,7 +321,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png,
+            slide.AddImage(new MemoryStream(png),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
@@ -342,10 +342,10 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png,
+            slide.AddImage(new MemoryStream(png),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
-            slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png,
+            slide.AddImage(new MemoryStream(png),
                 global::OfficeIMO.OfficeLength.Points(50), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
 
@@ -366,7 +366,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation = PowerPointDocument.Create(stream);
             PowerPointSlide slide = presentation.AddSlide();
             byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            PowerPointImage picture = slide.AddImage(new MemoryStream(png), OfficeImageFormat.Png,
+            PowerPointImage picture = slide.AddImage(new MemoryStream(png),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20), global::OfficeIMO.OfficeLength.Points(20));
             PowerPointAutoShape anchor = slide.AddRectangle(OfficeIMO.OfficeLength.Points(50), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(12), OfficeIMO.OfficeLength.Points(12));
@@ -412,7 +412,6 @@ namespace OfficeIMO.Tests {
                 "</svg>");
             slide.AddImage(
                 new MemoryStream(svg),
-                OfficeImageFormat.Svg,
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(20),
                 global::OfficeIMO.OfficeLength.Points(40),
@@ -472,7 +471,7 @@ namespace OfficeIMO.Tests {
             header.Color = OfficeColor.Parse("FFFFFF");
             header.Bold = true;
             header.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-            header.HorizontalAlignment = PowerPointTextAlignment.Center;
+            header.HorizontalAlignment = OfficeAlignment.Center;
             header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             PowerPointTableCell merged = table.GetCell(1, 0);
@@ -510,8 +509,8 @@ namespace OfficeIMO.Tests {
 
             PowerPointTextBox bullets = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(280),global::OfficeIMO.OfficeLength.Points(220));
             bullets.SetBullets(new[] { "First bullet", "Second bullet" });
-            bullets.AddNumberedList(new[] { "First number", "Second number" }, startAt: 3);
-            bullets.AddBullets(new[] { "Nested bullet" }, level: 1);
+            bullets.AddNumberedList(new[] { "First number", "Second number" }, start: 3);
+            bullets.AddList(new[] { "Nested bullet" }, level: 1);
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             OfficeImageExportResult png = slide.ToImage();
@@ -543,13 +542,13 @@ namespace OfficeIMO.Tests {
             alpha.AddNumberedList(
                 new[] { "Alpha lower", "Alpha next" },
                 PowerPointNumberingScheme.AlphaLowerCharacterPeriod,
-                startAt: 2);
+                start: 2);
 
             PowerPointTextBox roman = slide.AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(300),global::OfficeIMO.OfficeLength.Points(90));
             roman.AddNumberedList(
                 new[] { "Roman upper", "Roman next" },
                 PowerPointNumberingScheme.RomanUpperCharacterParenR,
-                startAt: 4);
+                start: 4);
 
             OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             OfficeImageExportResult png = slide.ToImage();

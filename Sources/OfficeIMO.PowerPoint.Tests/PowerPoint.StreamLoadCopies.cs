@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             slide.AddTitle(title);
             if (picture != null) {
-                slide.AddImage(new MemoryStream(picture), OfficeIMO.OfficeImageFormat.Png);
+                slide.AddImage(new MemoryStream(picture));
             }
             return presentation.ToBytes();
         }
@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument inPlace = PowerPointDocument.Load(seekable, options);
             using PowerPointDocument copied = PowerPointDocument.Load(forwardOnly, options);
 
-            PowerPointSignatureReport inPlaceReport = inPlace.InspectSignatures();
-            PowerPointSignatureReport copiedReport = copied.InspectSignatures();
+            PowerPointSignatureInfo inPlaceReport = inPlace.InspectSignatures();
+            PowerPointSignatureInfo copiedReport = copied.InspectSignatures();
 
             Assert.Equal(1, inPlaceReport.XmlSignaturePartCount);
             Assert.Equal(1, copiedReport.XmlSignaturePartCount);
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
 
             using var reloaded = PowerPointDocument.Load(saved, new PowerPointLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             Assert.Equal("After", reloaded.Slides[0].TextBoxes.First().Text);
-            Assert.Equal(picture, reloaded.Slides[0].Images.Single().GetImageBytes());
+            Assert.Equal(picture, reloaded.Slides[0].Images.Single().ToBytes());
         }
 
 #if NET

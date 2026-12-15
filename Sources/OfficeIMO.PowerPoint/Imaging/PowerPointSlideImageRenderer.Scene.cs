@@ -90,6 +90,8 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddGroupShape(drawing, groupShape, diagnostics, mapping, colorScheme, options, imageBudget, groupDepth, token);
             } else if (shape is PowerPointImage picture) {
                 AddImage(drawing, picture, diagnostics, mapping, imageBudget);
+            } else if (shape is PowerPointMedia media) {
+                AddImage(drawing, media.PosterImage, diagnostics, mapping, imageBudget);
             } else if (shape is PowerPointTable table) {
                 AddTable(drawing, table, diagnostics, mapping, colorScheme);
             } else if (shape is PowerPointChart chart) {
@@ -107,7 +109,7 @@ internal static partial class PowerPointSlideImageRenderer {
                 AddAutoShape(drawing, autoShape, diagnostics, mapping, colorScheme);
             } else if (shape is PowerPointConnector connectionShape) {
                 AddAutoShape(drawing, connectionShape, diagnostics, mapping, colorScheme);
-            } else if (shape is PowerPointOleObject) {
+            } else if (shape is PowerPointEmbeddedObject) {
                 AddUnsupportedShapeDiagnostic(diagnostics, shape,
                     "Skipped a PowerPoint OLE object because embedded-object previews are not yet projected through OfficeIMO.Drawing.");
             } else if (HasUnsupportedTransform(shape)) {

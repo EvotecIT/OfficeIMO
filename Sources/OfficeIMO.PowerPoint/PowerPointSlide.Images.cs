@@ -1,13 +1,69 @@
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         /// <summary>
-        ///     Adds an image from the given file path.
+        ///     Adds a picture from a file. The format is detected from the file.
         /// </summary>
-#pragma warning disable RS0026 // Existing overload shape; only the return type was renamed to PowerPointImage.
+        /// <param name="imagePath">Path to the image file.</param>
+        /// <param name="left">Left position; 0 when omitted.</param>
+        /// <param name="top">Top position; 0 when omitted.</param>
+        /// <param name="width">Width; one inch when omitted.</param>
+        /// <param name="height">Height; one inch when omitted.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+#pragma warning disable RS0026 // Each overload takes a different image input.
         [PowerForge.Fluent.FluentScope]
         public PowerPointImage AddImage(string imagePath, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
-            OfficeLength? height = null) {
+            OfficeLength? height = null, PowerPointImageOptions? options = null) =>
+            PowerPointImageInput.Apply(AddImageFromPath(imagePath, left, top, width, height), options);
+
+        /// <summary>
+        ///     Adds a picture from a stream. The format is detected from the content.
+        /// </summary>
+        /// <param name="image">Stream containing the image.</param>
+        /// <param name="left">Left position; 0 when omitted.</param>
+        /// <param name="top">Top position; 0 when omitted.</param>
+        /// <param name="width">Width; one inch when omitted.</param>
+        /// <param name="height">Height; one inch when omitted.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointImage AddImage(Stream image, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
+            OfficeLength? height = null, PowerPointImageOptions? options = null) =>
+            AddImage(PowerPointImageInput.ReadAll(image, nameof(image)), left, top, width, height, options);
+
+        /// <summary>
+        ///     Adds a picture from image bytes. The format is detected from the content.
+        /// </summary>
+        /// <param name="image">The image bytes.</param>
+        /// <param name="left">Left position; 0 when omitted.</param>
+        /// <param name="top">Top position; 0 when omitted.</param>
+        /// <param name="width">Width; one inch when omitted.</param>
+        /// <param name="height">Height; one inch when omitted.</param>
+        /// <param name="options">Alternative text, decorative flag and link.</param>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointImage AddImage(byte[] image, OfficeLength? left = null, OfficeLength? top = null, OfficeLength? width = null,
+            OfficeLength? height = null, PowerPointImageOptions? options = null) {
+            OfficeIMO.OfficeImageFormat format = PowerPointImageInput.Detect(image, nameof(image));
+            using var stream = new MemoryStream(image, writable: false);
+            return PowerPointImageInput.Apply(AddImageFromStream(stream, format, left, top, width, height), options);
+        }
+
+        /// <summary>Adds a picture from a file into the given bounds.</summary>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointImage AddImage(string imagePath, OfficeRect bounds, PowerPointImageOptions? options = null) =>
+            AddImage(imagePath, bounds.Left, bounds.Top, bounds.Width, bounds.Height, options);
+
+        /// <summary>Adds a picture from a stream into the given bounds.</summary>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointImage AddImage(Stream image, OfficeRect bounds, PowerPointImageOptions? options = null) =>
+            AddImage(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height, options);
+
+        /// <summary>Adds a picture from image bytes into the given bounds.</summary>
+        [PowerForge.Fluent.FluentScope]
+        public PowerPointImage AddImage(byte[] image, OfficeRect bounds, PowerPointImageOptions? options = null) =>
+            AddImage(image, bounds.Left, bounds.Top, bounds.Width, bounds.Height, options);
 #pragma warning restore RS0026
+
+        private PowerPointImage AddImageFromPath(string imagePath, OfficeLength? left, OfficeLength? top, OfficeLength? width,
+            OfficeLength? height) {
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeTop = (top ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeWidth = (width ?? OfficeLength.Emus(914400L)).ToEmus();
@@ -22,10 +78,10 @@ namespace OfficeIMO.PowerPoint {
 
             using FileStream source = new(imagePath, FileMode.Open, FileAccess.Read);
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(source, OfficeIMO.OfficeImageReader.FromExtension(imagePath));
-            if (normalized != null) return AddImage(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
+            if (normalized != null) return AddImageFromStream(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
 
             OfficeIMO.OfficeImageFormat imageType = GetImagePartType(imagePath);
-            if (imageType == OfficeIMO.OfficeImageFormat.Svg) return AddImage(source, imageType, left, top, width, height);
+            if (imageType == OfficeIMO.OfficeImageFormat.Svg) return AddImageFromStream(source, imageType, left, top, width, height);
             string imageExtension = PowerPointImageContentTypes.GetExtension(imageType, imagePath);
             byte[] imageBytes = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(source);
             return TryAddPackageImage(imageBytes, imageType, PowerPointImageContentTypes.For(imageType), imageExtension,
@@ -33,20 +89,8 @@ namespace OfficeIMO.PowerPoint {
                 ?? throw new InvalidOperationException("The slide image could not be added.");
         }
 
-        /// <summary>
-        ///     Adds an image from the provided stream.
-        /// </summary>
-        /// <param name="image">Stream containing the image data.</param>
-        /// <param name="imageType">Image format of the stream.</param>
-        /// <param name="left">Left position as a physical length.</param>
-        /// <param name="top">Top position as a physical length.</param>
-        /// <param name="width">Width as a physical length.</param>
-        /// <param name="height">Height as a physical length.</param>
-#pragma warning disable RS0026 // Existing overload shape; only the return type was renamed to PowerPointImage.
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(Stream image,OfficeIMO.OfficeImageFormat imageType, OfficeLength? left = null, OfficeLength? top = null,
-            OfficeLength? width = null, OfficeLength? height = null) {
-#pragma warning restore RS0026
+        internal PowerPointImage AddImageFromStream(Stream image, OfficeIMO.OfficeImageFormat imageType, OfficeLength? left,
+            OfficeLength? top, OfficeLength? width, OfficeLength? height) {
             long nativeLeft = (left ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeTop = (top ?? OfficeLength.Emus(0L)).ToEmus();
             long nativeWidth = (width ?? OfficeLength.Emus(914400L)).ToEmus();
@@ -59,7 +103,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(nativeHeight, nameof(height));
 
             using MemoryStream? normalized = PowerPointImageNormalization.NormalizeHeicForEmbedding(image, imageType);
-            if (normalized != null) return AddImage(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
+            if (normalized != null) return AddImageFromStream(normalized, OfficeIMO.OfficeImageFormat.Png, left, top, width, height);
 
             if (image.CanSeek) {
                 image.Position = 0;
@@ -69,22 +113,6 @@ namespace OfficeIMO.PowerPoint {
             return TryAddPackageImage(imageBytes, imageType, PowerPointImageContentTypes.For(imageType),
                 PowerPointImageContentTypes.GetExtension(imageType), nativeLeft, nativeTop, nativeWidth, nativeHeight)
                 ?? throw new InvalidOperationException("The slide image could not be added.");
-        }
-
-        /// <summary>
-        ///     Adds an image using a layout box.
-        /// </summary>
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(string imagePath, OfficeRect layout) {
-            return AddImage(imagePath, layout.Left, layout.Top, layout.Width, layout.Height);
-        }
-
-        /// <summary>
-        ///     Adds an image from a stream using a layout box.
-        /// </summary>
-        [PowerForge.Fluent.FluentScope]
-        public PowerPointImage AddImage(Stream image, OfficeIMO.OfficeImageFormat imageType, OfficeRect layout) {
-            return AddImage(image, imageType, layout.Left, layout.Top, layout.Width, layout.Height);
         }
 
         private static OfficeIMO.OfficeImageFormat GetImagePartType(string imagePath) {

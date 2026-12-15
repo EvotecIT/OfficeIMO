@@ -73,7 +73,7 @@ namespace OfficeIMO.ChartForgeX.Tests
                     Assert.Equal(160D, picture.Width.ToPoints(), 6);
                     Assert.Equal(100D, picture.Height.ToPoints(), 6);
                     Assert.Equal(description, picture.AltText);
-                    Assert.Equal("Service load", picture.Title);
+                    Assert.Equal("Service load", picture.AltTextTitle);
                 }
                 var pdf = File.ReadAllBytes(pdfPath);
                 Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(pdf)).Pages);

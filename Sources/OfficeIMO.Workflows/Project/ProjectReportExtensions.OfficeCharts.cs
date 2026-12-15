@@ -43,7 +43,7 @@ public static partial class ProjectReportExtensions {
             double scale = Math.Min(view.PageWidth.ToPoints() / image.Width, view.PageHeight.ToPoints() / image.Height);
             double width = image.Width * scale, height = image.Height * scale;
             using var stream = new MemoryStream(image.Bytes);
-            slide.AddImage(stream, OfficeImageFormat.Png, OfficeIMO.OfficeLength.Points((view.PageWidth.ToPoints() - width) / 2), OfficeIMO.OfficeLength.Points((view.PageHeight.ToPoints() - height) / 2), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
+            slide.AddImage(stream, OfficeIMO.OfficeLength.Points((view.PageWidth.ToPoints() - width) / 2), OfficeIMO.OfficeLength.Points((view.PageHeight.ToPoints() - height) / 2), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         }, ChartImageOptions(options), token);
     }
 }

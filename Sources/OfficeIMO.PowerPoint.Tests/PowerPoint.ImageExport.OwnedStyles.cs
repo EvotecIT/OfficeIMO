@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
                     OfficeLength.Points(288), OfficeLength.Points(64)), index: 24);
             slide.AddTextBox("Slide text").BindToPlaceholder(PowerPointPlaceholderType.Body, index: 24);
             byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
-            slide.AddImage(new MemoryStream(picture), OfficeImageFormat.Png, OfficeLength.Points(276),
+            slide.AddImage(new MemoryStream(picture), OfficeLength.Points(276),
                 OfficeLength.Points(138), OfficeLength.Points(24), OfficeLength.Points(24));
 
             using var package = new MemoryStream();

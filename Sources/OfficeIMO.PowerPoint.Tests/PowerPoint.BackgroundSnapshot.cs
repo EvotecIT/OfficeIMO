@@ -14,13 +14,13 @@ public class PowerPointBackgroundSnapshotTests {
         slide.BackgroundColor = OfficeColor.Parse("112233");
         PowerPointSlideBackground solid = slide.GetBackground();
         Assert.Equal(PowerPointSlideBackgroundKind.SolidColor, solid.Kind);
-        Assert.Equal("112233", solid.Color);
+        Assert.Equal("112233", solid.Color?.ToRgbHex());
 
         slide.BackgroundGradient(OfficeColor.Parse("112233"), OfficeColor.Parse("445566"), 45D);
         PowerPointSlideBackground gradient = slide.GetBackground();
         Assert.Equal(PowerPointSlideBackgroundKind.LinearGradient, gradient.Kind);
-        Assert.Equal("112233", gradient.GradientStartColor);
-        Assert.Equal("445566", gradient.GradientEndColor);
+        Assert.Equal("112233", gradient.GradientStartColor?.ToRgbHex());
+        Assert.Equal("445566", gradient.GradientEndColor?.ToRgbHex());
         Assert.Equal(45D, gradient.GradientAngleDegrees);
 
         string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "BackgroundImage.png");
@@ -75,10 +75,10 @@ public class PowerPointBackgroundSnapshotTests {
         PowerPointSlideBackground image = slide.GetBackground();
 
         Assert.Equal(PowerPointSlideBackgroundKind.Image, image.Kind);
-        Assert.True(image.HasImageCrop);
-        Assert.Equal(0.25D, image.ImageCropLeft);
-        Assert.Equal(0.1D, image.ImageCropTop);
-        Assert.Equal(0.05D, image.ImageCropRight);
-        Assert.Equal(0.15D, image.ImageCropBottom);
+        Assert.True(image.ImageCrop.HasCrop);
+        Assert.Equal(0.25D, image.ImageCrop.Left);
+        Assert.Equal(0.1D, image.ImageCrop.Top);
+        Assert.Equal(0.05D, image.ImageCrop.Right);
+        Assert.Equal(0.15D, image.ImageCrop.Bottom);
     }
 }

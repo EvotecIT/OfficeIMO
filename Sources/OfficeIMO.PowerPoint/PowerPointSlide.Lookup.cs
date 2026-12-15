@@ -3,45 +3,14 @@ using OfficeIMO.PowerPoint.OpenXml;
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointSlide {
         /// <summary>
-        ///     Retrieves a shape by its name.
+        ///     Retrieves the first shape with the given name, or null when none has it.
         /// </summary>
-        public PowerPointShape? GetShape(string name) {
+        /// <param name="name">The shape name.</param>
+        /// <param name="comparison">How names are compared. Ordinal by default.</param>
+        public PowerPointShape? GetShape(string name, StringComparison comparison = StringComparison.Ordinal) {
             ArgumentNullException.ThrowIfNull(name);
 
-            return ShapeList.FirstOrDefault(s => s.Name == name);
-        }
-
-        /// <summary>
-        ///     Retrieves a shape by name, optionally using case-insensitive comparison.
-        /// </summary>
-        public PowerPointShape? GetShapeByName(string name, bool ignoreCase = false) {
-            ArgumentNullException.ThrowIfNull(name);
-
-            StringComparison comparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             return ShapeList.FirstOrDefault(shape => string.Equals(shape.Name, name, comparison));
-        }
-
-        /// <summary>
-        ///     Attempts to retrieve a shape by name.
-        /// </summary>
-        public bool TryGetShapeByName(string name, out PowerPointShape? shape, bool ignoreCase = false) {
-            shape = GetShapeByName(name, ignoreCase);
-            return shape != null;
-        }
-
-        /// <summary>
-        ///     Retrieves a typed shape by name, optionally using case-insensitive comparison.
-        /// </summary>
-        public T? GetShapeByName<T>(string name, bool ignoreCase = false) where T : PowerPointShape {
-            return GetShapeByName(name, ignoreCase) as T;
-        }
-
-        /// <summary>
-        ///     Attempts to retrieve a typed shape by name.
-        /// </summary>
-        public bool TryGetShapeByName<T>(string name, out T? shape, bool ignoreCase = false) where T : PowerPointShape {
-            shape = GetShapeByName<T>(name, ignoreCase);
-            return shape != null;
         }
 
         /// <summary>
@@ -138,17 +107,17 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Retrieves an embedded OLE object by its shape name.
+        ///     Retrieves an embedded or linked object by its shape name.
         /// </summary>
-        public PowerPointOleObject? GetOleObject(string name) {
+        public PowerPointEmbeddedObject? GetEmbeddedObject(string name) {
             ArgumentNullException.ThrowIfNull(name);
-            return OleObjects.FirstOrDefault(ole => ole.Name == name);
+            return EmbeddedObjects.FirstOrDefault(ole => ole.Name == name);
         }
 
         /// <summary>
         ///     Removes the specified shape from the slide.
         /// </summary>
-        public void RemoveShape(PowerPointShape shape) {
+        internal void RemoveShape(PowerPointShape shape) {
             ArgumentNullException.ThrowIfNull(shape);
 
             int index = EnsureShapeOnSlide(shape);

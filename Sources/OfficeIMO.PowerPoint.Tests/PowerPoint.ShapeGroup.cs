@@ -194,7 +194,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument loaded = PowerPointDocument.Load(new MemoryStream(authored, writable: false));
             PowerPointSlide loadedSlide = Assert.Single(loaded.Slides);
             var children = Assert.IsType<PowerPointGroupShape>(Assert.Single(loadedSlide.Shapes)).Ungroup();
-            loadedSlide.BringForward(children[0]);
+            children[0].BringForward();
             Assert.Equal(new[] { "Second", "First" }, loadedSlide.Shapes.Select(shape => shape.Name));
 
             using var saved = new ZipArchive(new MemoryStream(loaded.ToBytes(), writable: false));

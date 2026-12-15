@@ -15,11 +15,11 @@ namespace OfficeIMO.Tests {
                     visible.AddTextBox("Parked idea", OfficeLength.Points(-400), OfficeLength.Points(40), OfficeLength.Points(200), OfficeLength.Points(40));
                     visible.Notes.Text = "Mention the confidential discount.";
                     var reviewer = new PowerPointCommentAuthor("Private Reviewer", "PR");
-                    presentation.AddClassicComment(visible, reviewer, "Classic note.");
-                    presentation.AddModernComment(visible, reviewer, "Modern note.");
+                    visible.AddClassicComment("Classic note.", reviewer);
+                    visible.AddComment("Modern note.", reviewer);
                     PowerPointSlide hidden = presentation.AddSlide();
                     hidden.AddTextBox("Backup pricing", OfficeLength.Points(40), OfficeLength.Points(40), OfficeLength.Points(300), OfficeLength.Points(40));
-                    hidden.Hide();
+                    hidden.Hidden = true;
                     presentation.Properties.Author = "Private Author";
                     presentation.Save();
                 }
@@ -47,8 +47,8 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = reopened.Slides.Single(candidate => candidate.Shapes.OfType<PowerPointTextBox>().Any(box => box.Text == "Agenda"));
                     Assert.DoesNotContain(slide.Shapes.OfType<PowerPointTextBox>(), box => box.Text == "Parked idea");
                     Assert.False(slide.HasSpeakerNotes);
-                    Assert.Equal("Reviewer", Assert.Single(reopened.GetClassicComments(slide)).Author.Name);
-                    Assert.Equal("Reviewer", Assert.Single(reopened.GetModernComments(slide)).Author.Name);
+                    Assert.Equal("Reviewer", Assert.Single(slide.ClassicComments).Author.Name);
+                    Assert.Equal("Reviewer", Assert.Single(slide.Comments).Author.Name);
 
                     OfficeHiddenDataReport after = reopened.InspectHiddenData();
                     Assert.True(after.Kinds == (OfficeHiddenDataKind.Comments | OfficeHiddenDataKind.PersonalIdentities), string.Join(Environment.NewLine, after.Findings));
@@ -87,8 +87,8 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation = PowerPointDocument.Create()) {
                 PowerPointSlide slide = presentation.AddSlide();
                 var reviewer = new PowerPointCommentAuthor("Former Reviewer", "FR");
-                presentation.AddClassicComment(slide, reviewer, "Classic note.");
-                presentation.AddModernComment(slide, reviewer, "Modern note.");
+                slide.AddClassicComment("Classic note.", reviewer);
+                slide.AddComment("Modern note.", reviewer);
                 PowerPointPackageFixture.WriteBytes(seed, presentation.ToBytes());
             }
 

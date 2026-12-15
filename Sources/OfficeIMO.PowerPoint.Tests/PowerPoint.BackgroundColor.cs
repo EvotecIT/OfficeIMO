@@ -18,11 +18,11 @@ public sealed class PowerPointBackgroundColorTests {
             .Background!.BackgroundProperties!.GetFirstChild<A.SolidFill>()!;
         Assert.Equal(A.SchemeColorValues.Accent1, fill.SchemeColor!.Val!.Value);
         Assert.Null(fill.RgbColorModelHex);
-        document.ThemeColor(PowerPointThemeColor.Accent1, "123456");
-        Assert.Equal("123456", slide.GetBackground().Color);
+        document.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("123456"));
+        Assert.Equal("123456", slide.GetBackground().Color?.ToRgbHex());
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
-        Assert.Equal("123456", reopened.Slides[0].GetBackground().Color);
+        Assert.Equal("123456", reopened.Slides[0].GetBackground().Color?.ToRgbHex());
         using var package = PowerPointPackageFixture.Open(input.ToArray());
         Assert.Empty(new OpenXmlValidator().Validate(package));
     }
@@ -32,10 +32,10 @@ public sealed class PowerPointBackgroundColorTests {
         using var document = PowerPointDocument.Create(options: new PowerPointCreateOptions { PersistenceMode = DocumentPersistenceMode.Explicit });
         var slide = document.AddSlide();
         slide.BackgroundColor(OfficeColor.FromRgba(17, 34, 51, 128));
-        Assert.Equal("11223380", slide.GetBackground().Color);
+        Assert.Equal("11223380", slide.GetBackground().Color?.ToHex());
         using var input = new MemoryStream(document.ToBytes());
         using var reopened = PowerPointDocument.Load(input);
-        Assert.Equal("11223380", reopened.Slides[0].GetBackground().Color);
+        Assert.Equal("11223380", reopened.Slides[0].GetBackground().Color?.ToHex());
         using var package = PowerPointPackageFixture.Open(input.ToArray());
         Assert.Empty(new OpenXmlValidator().Validate(package));
     }

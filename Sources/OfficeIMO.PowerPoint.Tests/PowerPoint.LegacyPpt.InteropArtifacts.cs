@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 .Fill(OfficeColor.Parse("D9EAF7"))
                 .Stroke(OfficeColor.Parse("2563EB"), global::OfficeIMO.OfficeLength.Points(1.5D));
             using (var stream = new MemoryStream(image, writable: false)) {
-                PowerPointImage picture = first.AddImage(stream, OfficeImageFormat.Png,
+                PowerPointImage picture = first.AddImage(stream,
                     new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90)));
                 picture.Bounds = new OfficeRect(OfficeLength.Points(280), OfficeLength.Points(210), OfficeLength.Points(240), OfficeLength.Points(90));
             }
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(marker, table.GetCell(1, 0).Text);
             Assert.Equal("120", table.GetCell(1, 1).Text);
             Assert.Contains(marker,
-                presentation.Slides[0].GetSpeakerNotesText());
+                presentation.Slides[0].Notes.Text);
             Assert.True(presentation.Slides.Sum(slide =>
                 slide.Images.Count()) >= 1);
             PowerPointImage picture = Assert.Single(presentation.Slides[0].Images);

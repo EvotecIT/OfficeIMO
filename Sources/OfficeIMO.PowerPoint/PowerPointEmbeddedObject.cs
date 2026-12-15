@@ -8,15 +8,15 @@ namespace OfficeIMO.PowerPoint {
     ///     Represents an embedded OLE object placed on a slide.
     /// </summary>
     [PowerForge.Fluent.Fluent]
-    public sealed partial class PowerPointOleObject : PowerPointShape {
+    public sealed partial class PowerPointEmbeddedObject : PowerPointShape {
         internal const string DefaultContentType =
             "application/vnd.openxmlformats-officedocument.oleObject";
         internal const int MaximumStorageBytes = 64 * 1024 * 1024;
 
-        internal PowerPointOleObject(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
+        internal PowerPointEmbeddedObject(PowerPointSlide slide, OfficeXmlTree tree, int node) : base(slide, tree, node) {
         }
 
-        internal PowerPointOleObject(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
+        internal PowerPointEmbeddedObject(PowerPointPartRef part, OfficeXmlNode element) : base(part, element) {
         }
 
         /// <summary>Gets or sets the OLE programmatic class identifier.</summary>

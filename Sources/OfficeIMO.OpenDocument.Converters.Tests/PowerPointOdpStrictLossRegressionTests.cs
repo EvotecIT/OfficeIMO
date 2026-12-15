@@ -53,7 +53,7 @@ public sealed class PowerPointOdpStrictLossRegressionTests {
         fixture.Package.PresentationPart!.SlideParts.Single().Slide!.CommonSlideData!.Background =
             new Background(new BackgroundProperties(new A.SolidFill(color)));
         using PowerPointDocument loaded = fixture.Load();
-        Assert.Equal(8, loaded.Slides[0].GetBackground().Color!.Length);
+        Assert.NotEqual((byte)255, loaded.Slides[0].GetBackground().Color!.Value.A);
 
         OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
         Assert.Null(result.Value.Slides[0].BackgroundColor);

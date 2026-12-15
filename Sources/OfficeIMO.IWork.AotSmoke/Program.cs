@@ -43,7 +43,7 @@ foreach (var (name, hash) in fixtures) {
             && reopened.Slides[0].TextBoxes.Any(t => t.Text.Contains("first bullet", StringComparison.Ordinal))
             && reopened.Slides[1].TextBoxes.Any(t => t.Text.Contains("second slide", StringComparison.Ordinal)),
             "Saved PPTX lost native titles or body text.");
-        Require(reopened.Slides.Any(s => s.GetSpeakerNotesText().Contains("note text here", StringComparison.Ordinal)),
+        Require(reopened.Slides.Any(s => s.Notes.Text.Contains("note text here", StringComparison.Ordinal)),
             "Saved PPTX lost presenter notes.");
         Require(reopened.Slides.All(s => s.BackgroundColor == OfficeColor.White), "Saved PPTX lost qualified backgrounds.");
         Require(!reopened.ValidateDocument().Any(), "Saved PPTX failed validation.");

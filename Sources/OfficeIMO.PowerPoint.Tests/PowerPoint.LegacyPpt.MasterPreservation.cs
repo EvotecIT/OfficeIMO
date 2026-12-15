@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
             textBox.TextVerticalAlignment =
                 OfficeTextVerticalAlignment.Bottom;
-            textBox.TextDirection = PowerPointTextDirection.Vertical;
+            textBox.TextDirection = OfficeDrawingTextDirection.Vertical;
             textBox.TextAutoFit = PowerPointTextAutoFit.None;
             textBox.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody")
                 .Child(OfficeXmlNamespaces.DrawingML, "bodyPr").SetAttribute("wrap", "none");
@@ -180,7 +180,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(8D, reopenedText.TextMarginBottom?.ToPoints());
             Assert.Equal(OfficeTextVerticalAlignment.Bottom,
                 reopenedText.TextVerticalAlignment);
-            Assert.Equal(PowerPointTextDirection.Vertical,
+            Assert.Equal(OfficeDrawingTextDirection.Vertical,
                 reopenedText.TextDirection);
             Assert.Equal(PowerPointTextAutoFit.None,
                 reopenedText.TextAutoFit);
@@ -546,12 +546,12 @@ namespace OfficeIMO.Tests {
         private static byte[] CreateBinaryWithEditableTitleMaster() {
             using PowerPointDocument target = PowerPointDocument.Create();
             target.ClearThemeTextDefaults();
-            target.ThemeColor(PowerPointThemeColor.Accent1, "102030");
+            target.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("102030"));
             target.AddSlide();
 
             using PowerPointDocument source = PowerPointDocument.Create();
             source.ClearThemeTextDefaults();
-            source.ThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("A0B0C0"));
             source.AddSlide();
             using var input = PowerPointPackageFixture.LoadEdited(source, package => {
                 SlideMasterPart sourceMaster = package.PresentationPart!.SlideMasterParts.Single();

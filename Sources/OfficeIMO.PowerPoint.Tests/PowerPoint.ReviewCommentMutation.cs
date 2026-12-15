@@ -25,8 +25,8 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide first = original.AddSlide();
             original.AddSlide();
-            original.AddClassicComment(first, reviewer, "First review", created: created);
-            original.AddClassicComment(first, reviewer, "Review text", global::OfficeIMO.OfficeLength.Points(-12),
+            first.AddClassicComment("First review", reviewer, created: created);
+            first.AddClassicComment("Review text", reviewer, global::OfficeIMO.OfficeLength.Points(-12),
                 global::OfficeIMO.OfficeLength.Points(43), created);
 
             byte[] originalBytes = original.ToBytes();
@@ -56,10 +56,10 @@ namespace OfficeIMO.Tests {
             bytes.Position = 0;
             using var presentation = PowerPointDocument.Load(bytes);
             PowerPointSlide slideWrapper = presentation.Slides[0];
-            IReadOnlyList<PowerPointClassicComment> commentsOnFirstSlide = presentation.GetClassicComments(slideWrapper);
+            IReadOnlyList<PowerPointClassicComment> commentsOnFirstSlide = slideWrapper.ClassicComments;
             Assert.Equal(2, commentsOnFirstSlide.Count);
             PowerPointClassicComment held = commentsOnFirstSlide[1];
-            Assert.Empty(presentation.GetClassicComments(presentation.Slides[1]));
+            Assert.Empty(presentation.Slides[1].ClassicComments);
             Assert.Equal(2U, held.Index);
             Assert.Equal(reviewer.Name, held.Author.Name);
             Assert.Equal(reviewer.Initials, held.Author.Initials);
@@ -69,10 +69,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(-12), held.X);
             Assert.Equal(global::OfficeIMO.OfficeLength.Points(43), held.Y);
 
-            presentation.AddModernComment(presentation.Slides[1], reviewer, "Study note", created: created);
+            presentation.Slides[1].AddComment("Study note", reviewer, created: created);
             held.Text = "Edited text";
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
-            Assert.Equal(new[] { "First review", "Edited text" }, saved.GetClassicComments(saved.Slides[0]).Select(item => item.Text));
+            Assert.Equal(new[] { "First review", "Edited text" }, saved.Slides[0].ClassicComments.Select(item => item.Text));
             commentsOnFirstSlide[0].Remove();
             Assert.Equal("Edited text", held.Text);
             held.Remove();
@@ -93,7 +93,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentReadsPreserveSdkValueSemanticsForUnusualMarkup(bool splitText) {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
-            original.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Original text");
+            slide.AddClassicComment("Original text", new PowerPointCommentAuthor("Reviewer"));
             byte[] input = original.ToBytes();
             using var package = OfficeOpcPackage.Open(new MemoryStream(input, writable: false));
             string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
             using var expected = PresentationDocument.Open(new MemoryStream(source, writable: false), false);
             P.Comment reference = ReadSdkComment(expected);
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment result = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment result = Assert.Single(actual.Slides[0].ClassicComments);
             if (splitText) {
                 Assert.Equal(reference.Text!.Text, result.Text);
             } else {
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
             slide.AddTextBox("Before extraction");
-            original.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Review text");
+            slide.AddClassicComment("Review text", new PowerPointCommentAuthor("Reviewer"));
             byte[] input = original.ToBytes();
             using var package = OfficeOpcPackage.Open(new MemoryStream(input, writable: false));
             string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, actual.ReplaceAll("Before extraction", "After extraction"));
                 Assert.NotEmpty(actual.ExtractMarkdownChunks().ToArray());
             }
-            Assert.Equal(reference, actual.GetClassicComments(actual.Slides[0]).Select(comment => comment.Text));
+            Assert.Equal(reference, actual.Slides[0].ClassicComments.Select(comment => comment.Text));
         }
 
         [Fact]
@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(slide, reviewer, "Original comment");
+            slide.AddClassicComment("Original comment", reviewer);
             byte[] input = original.ToBytes();
             using var package = OfficeOpcPackage.Open(new MemoryStream(input, writable: false));
             string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -170,12 +170,12 @@ namespace OfficeIMO.Tests {
 
             using var document = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             PowerPointSlide loadedSlide = document.Slides[0];
-            document.AddClassicComment(loadedSlide, reviewer, "Added comment");
+            loadedSlide.AddClassicComment("Added comment", reviewer);
             string[] expected = { "Original comment", "Added comment" };
-            Assert.Equal(expected, document.GetClassicComments(loadedSlide).Select(comment => comment.Text));
+            Assert.Equal(expected, loadedSlide.ClassicComments.Select(comment => comment.Text));
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(document.ToBytes(), writable: false));
-            Assert.Equal(expected, reopened.GetClassicComments(reopened.Slides[0]).Select(comment => comment.Text));
+            Assert.Equal(expected, reopened.Slides[0].ClassicComments.Select(comment => comment.Text));
         }
 
         private static byte[] MakeInterleavedCommentRelationships(byte[] input, string relationshipsPart) {
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
             var y = global::OfficeIMO.OfficeLength.Points(45);
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
-            original.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Before edit",
+            slide.AddClassicComment("Before edit", new PowerPointCommentAuthor("Reviewer"),
                 global::OfficeIMO.OfficeLength.Points(12), global::OfficeIMO.OfficeLength.Points(30), before);
 
             byte[] seed = original.ToBytes();
@@ -266,7 +266,7 @@ namespace OfficeIMO.Tests {
             }
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment held = Assert.Single(actual.Slides[0].ClassicComments);
             Apply(held);
             Assert.Equal("Revised review\nSecond line.", held.Text);
             Assert.Equal(x, held.X);
@@ -297,9 +297,9 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentNonUtcAssignmentRetainsTheOriginalDateTimeKindUntilSave() {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
-            original.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer"));
             using var loaded = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
-            PowerPointClassicComment comment = Assert.Single(loaded.GetClassicComments(loaded.Slides[0]));
+            PowerPointClassicComment comment = Assert.Single(loaded.Slides[0].ClassicComments);
             var value = new DateTime(2026, 4, 18, 12, 30, 0, DateTimeKind.Unspecified);
             comment.Created = value;
             Assert.Equal(value, comment.Created);
@@ -318,14 +318,14 @@ namespace OfficeIMO.Tests {
             }
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment result = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment result = Assert.Single(actual.Slides[0].ClassicComments);
             result.Text = replacement;
             Assert.Equal(replacement, result.Text);
 
             using var expectedSaved = PowerPointDocument.Load(new MemoryStream(expected.ToArray(), writable: false));
             using var actualSaved = PowerPointDocument.Load(new MemoryStream(actual.ToBytes(), writable: false));
-            Assert.Equal(Assert.Single(expectedSaved.GetClassicComments(expectedSaved.Slides[0])).Text,
-                Assert.Single(actualSaved.GetClassicComments(actualSaved.Slides[0])).Text);
+            Assert.Equal(Assert.Single(expectedSaved.Slides[0].ClassicComments).Text,
+                Assert.Single(actualSaved.Slides[0].ClassicComments).Text);
         }
 
         [Theory]
@@ -334,7 +334,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentFieldEditsKeepCDataAndWritePositionBeforeText(string markup) {
             (byte[] source, string part) = CreateClassicCommentMarkupFixture(markup);
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment selected = Assert.Single(presentation.GetClassicComments(presentation.Slides[0]));
+            PowerPointClassicComment selected = Assert.Single(presentation.Slides[0].ClassicComments);
             if (markup == "leading CDATA") selected.X = global::OfficeIMO.OfficeLength.Points(25);
             else selected.Text = "Revised";
             XElement actual = ReadClassicCommentPart(presentation.ToBytes(), part);
@@ -349,7 +349,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentFieldEditsRejectMalformedExtensionReferences() {
             (byte[] source, _) = CreateClassicCommentMarkupFixture("invalid extension entity");
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment comment = Assert.Single(presentation.GetClassicComments(presentation.Slides[0]));
+            PowerPointClassicComment comment = Assert.Single(presentation.Slides[0].ClassicComments);
             DateTime? existing = comment.Created;
             Assert.Throws<System.Xml.XmlException>(() => comment.Created = new DateTime(2026, 4, 20, 9, 0, 0, DateTimeKind.Utc));
             Assert.Equal(existing, comment.Created);
@@ -358,7 +358,7 @@ namespace OfficeIMO.Tests {
         private static (byte[] Bytes, string Part) CreateClassicCommentMarkupFixture(string markup) {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
-            original.AddClassicComment(slide, new PowerPointCommentAuthor("Reviewer"), "Before edit");
+            slide.AddClassicComment("Before edit", new PowerPointCommentAuthor("Reviewer"));
             byte[] source = original.ToBytes();
             using var package = OfficeOpcPackage.Open(new MemoryStream(source, writable: false));
             string main = package.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -408,11 +408,11 @@ namespace OfficeIMO.Tests {
             var primary = new PowerPointCommentAuthor("Reviewer", "RV");
             var sameName = new PowerPointCommentAuthor("Reviewer", "R2");
             var when = new DateTime(2026, 4, 20, 9, 0, 0, DateTimeKind.Utc);
-            PowerPointClassicComment firstComment = presentation.AddClassicComment(first, primary, "First", created: when);
-            PowerPointClassicComment earlierInventory = Assert.Single(presentation.GetClassicComments(first));
-            PowerPointClassicComment appended = presentation.AddClassicComment(first, primary, "Second", created: when);
-            PowerPointClassicComment acrossSlides = presentation.AddClassicComment(second, primary, "Third", created: when);
-            PowerPointClassicComment another = presentation.AddClassicComment(second, sameName, "Other author", created: when);
+            PowerPointClassicComment firstComment = first.AddClassicComment("First", primary, created: when);
+            PowerPointClassicComment earlierInventory = Assert.Single(first.ClassicComments);
+            PowerPointClassicComment appended = first.AddClassicComment("Second", primary, created: when);
+            PowerPointClassicComment acrossSlides = second.AddClassicComment("Third", primary, created: when);
+            PowerPointClassicComment another = second.AddClassicComment("Other author", sameName, created: when);
             Assert.Equal(1U, firstComment.Index);
             Assert.Equal(2U, appended.Index);
             Assert.Equal(3U, acrossSlides.Index);
@@ -427,8 +427,8 @@ namespace OfficeIMO.Tests {
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
             Assert.Equal(new[] { "First after save", "Second after save" },
-                reopened.GetClassicComments(reopened.Slides[0]).Select(item => item.Text));
-            Assert.Equal(new[] { 3U, 1U }, reopened.GetClassicComments(reopened.Slides[1]).Select(item => item.Index));
+                reopened.Slides[0].ClassicComments.Select(item => item.Text));
+            Assert.Equal(new[] { 3U, 1U }, reopened.Slides[1].ClassicComments.Select(item => item.Index));
         }
 
         [Fact]
@@ -456,12 +456,12 @@ namespace OfficeIMO.Tests {
             var originalAuthor = new PowerPointCommentAuthor("Reviewer");
             var anotherAuthor = new PowerPointCommentAuthor("Another reviewer", "AR");
             PowerPointSlide slide = presentation.Slides[0];
-            PowerPointClassicComment second = presentation.AddClassicComment(slide, originalAuthor, "Second");
-            PowerPointClassicComment third = presentation.AddClassicComment(slide, anotherAuthor, "Third");
+            PowerPointClassicComment second = slide.AddClassicComment("Second", originalAuthor);
+            PowerPointClassicComment third = slide.AddClassicComment("Third", anotherAuthor);
             Assert.Equal(2U, second.Index);
             Assert.Equal(1U, third.Index);
             Assert.Equal(anotherAuthor.Name, third.Author.Name);
-            Assert.Equal(3, presentation.GetClassicComments(slide).Count);
+            Assert.Equal(3, slide.ClassicComments.Count);
 
             static int AddDecoy(OfficeXmlTree tree, string name) {
                 int extensionList = PowerPointDocument.Append(tree, tree.Root, ns, "extLst");
@@ -500,7 +500,7 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
             PowerPointSlide target = presentation.Slides[0];
             Assert.Throws<InvalidDataException>(() =>
-                presentation.AddClassicComment(target, new PowerPointCommentAuthor("Another reviewer"), "New comment"));
+                target.AddClassicComment("New comment", new PowerPointCommentAuthor("Another reviewer")));
         }
 
         [Fact]
@@ -515,7 +515,7 @@ namespace OfficeIMO.Tests {
             byte[] source = modified.ToArray();
 
             using var presentation = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            presentation.AddClassicComment(presentation.Slides[0], new PowerPointCommentAuthor("Reviewer"), "Added");
+            presentation.Slides[0].AddClassicComment("Added", new PowerPointCommentAuthor("Reviewer"));
             using var result = OfficeOpcPackage.Open(new MemoryStream(presentation.ToBytes(), writable: false));
             Assert.True(result.PartExists("/ppt/comments/archive.xml"));
             string main = result.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -549,13 +549,13 @@ namespace OfficeIMO.Tests {
             edit.Save(changed);
 
             using var presentation = PowerPointDocument.Load(new MemoryStream(changed.ToArray(), writable: false));
-            presentation.AddClassicComment(presentation.Slides[0], new PowerPointCommentAuthor("Reviewer"), "First review");
+            presentation.Slides[0].AddClassicComment("First review", new PowerPointCommentAuthor("Reviewer"));
             byte[] saved = presentation.ToBytes();
             using var result = OfficeOpcPackage.Open(new MemoryStream(saved, writable: false));
             Assert.Equal(OfficeOpcEditablePackage.RelationshipContentType, result.GetContentType(slideRelationships));
 
             using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
-            Assert.Equal("First review", Assert.Single(reopened.GetClassicComments(reopened.Slides[0])).Text);
+            Assert.Equal("First review", Assert.Single(reopened.Slides[0].ClassicComments).Text);
         }
 
         [Fact]
@@ -576,8 +576,8 @@ namespace OfficeIMO.Tests {
             using var actual = PowerPointDocument.Load(new MemoryStream(modified.ToArray(), writable: false));
             PowerPointSlide slide = actual.Slides[0];
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            Assert.Equal(0U, actual.AddClassicComment(slide, reviewer, "Wrap to zero").Index);
-            Assert.Equal(2U, actual.AddClassicComment(slide, reviewer, "Continue after the highest").Index);
+            Assert.Equal(0U, slide.AddClassicComment("Wrap to zero", reviewer).Index);
+            Assert.Equal(2U, slide.AddClassicComment("Continue after the highest", reviewer).Index);
             using var saved = OfficeOpcPackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
             using var read = saved.ReadPart(part);
             using var stream = new MemoryStream(read.Array, 0, read.Length, writable: false);
@@ -594,9 +594,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide first = original.AddSlide();
             PowerPointSlide second = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer", "R");
-            original.AddClassicComment(first, reviewer, "Earlier");
-            original.AddClassicComment(first, new PowerPointCommentAuthor("Editor", "E"), "Other author");
-            original.AddClassicComment(second, reviewer, "Later");
+            first.AddClassicComment("Earlier", reviewer);
+            first.AddClassicComment("Other author", new PowerPointCommentAuthor("Editor", "E"));
+            second.AddClassicComment("Later", reviewer);
 
             byte[] bytes = original.ToBytes();
             using var originalPackage = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
@@ -620,12 +620,12 @@ namespace OfficeIMO.Tests {
             package.Save(source);
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source.ToArray(), writable: false));
-            PowerPointClassicComment later = Assert.Single(actual.GetClassicComments(actual.Slides[1]));
+            PowerPointClassicComment later = Assert.Single(actual.Slides[1].ClassicComments);
             later.Remove();
             Assert.Throws<InvalidOperationException>(() => later.Remove());
             Assert.Throws<InvalidOperationException>(() => later.Text);
-            Assert.Empty(actual.GetClassicComments(actual.Slides[1]));
-            IReadOnlyList<PowerPointClassicComment> kept = actual.GetClassicComments(actual.Slides[0]);
+            Assert.Empty(actual.Slides[1].ClassicComments);
+            IReadOnlyList<PowerPointClassicComment> kept = actual.Slides[0].ClassicComments;
             using (var saved = OfficeOpcEditablePackage.Open(new MemoryStream(actual.ToBytes(), writable: false))) {
                 Assert.False(saved.PartExists(secondComments));
                 OfficeXmlTree root = saved.GetXml(authors);
@@ -663,34 +663,33 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide initial = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer", "R");
-            original.AddClassicComment(initial, reviewer, "Removed");
-            original.AddClassicComment(initial, reviewer, "Survivor");
+            initial.AddClassicComment("Removed", reviewer);
+            initial.AddClassicComment("Survivor", reviewer);
 
             using var actual = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
-            IReadOnlyList<PowerPointClassicComment> held = actual.GetClassicComments(actual.Slides[0]);
+            IReadOnlyList<PowerPointClassicComment> held = actual.Slides[0].ClassicComments;
             held[0].Remove();
 
             _ = actual.ToBytes();
             Assert.Throws<InvalidOperationException>(() => held[0].Index);
             held[1].Text = "Survivor changed";
-            Assert.Equal("Survivor changed", Assert.Single(actual.GetClassicComments(actual.Slides[0])).Text);
+            Assert.Equal("Survivor changed", Assert.Single(actual.Slides[0].ClassicComments).Text);
         }
 
         [Fact]
         public void AddingAClassicCommentAfterRemovingTheLastOneStaysOnThePackagePath() {
             using var original = PowerPointDocument.Create();
             PowerPointSlide first = original.AddSlide();
-            original.AddClassicComment(first, new PowerPointCommentAuthor("First reviewer"), "First comment");
+            first.AddClassicComment("First comment", new PowerPointCommentAuthor("First reviewer"));
             using var presentation = PowerPointDocument.Load(new MemoryStream(original.ToBytes(), writable: false));
             PowerPointSlide slide = Assert.Single(presentation.Slides);
 
-            Assert.Single(presentation.GetClassicComments(slide)).Remove();
-            PowerPointClassicComment added = presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Second reviewer"), "Second comment");
+            Assert.Single(slide.ClassicComments).Remove();
+            PowerPointClassicComment added = slide.AddClassicComment("Second comment", new PowerPointCommentAuthor("Second reviewer"));
 
             Assert.Equal("Second comment", added.Text);
             using var saved = PowerPointDocument.Load(new MemoryStream(presentation.ToBytes(), writable: false));
-            PowerPointClassicComment reopened = Assert.Single(saved.GetClassicComments(Assert.Single(saved.Slides)));
+            PowerPointClassicComment reopened = Assert.Single(Assert.Single(saved.Slides).ClassicComments);
             Assert.Equal("Second comment", reopened.Text);
             Assert.Equal("Second reviewer", reopened.Author.Name);
         }
@@ -701,7 +700,7 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide first = original.AddSlide();
             original.AddSlide();
-            original.AddClassicComment(first, new PowerPointCommentAuthor("Reviewer"), "Shared");
+            first.AddClassicComment("Shared", new PowerPointCommentAuthor("Reviewer"));
             byte[] bytes = original.ToBytes();
 
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
@@ -715,13 +714,13 @@ namespace OfficeIMO.Tests {
             using var shared = new MemoryStream();
             package.Save(shared);
             using var actual = PowerPointDocument.Load(new MemoryStream(shared.ToArray(), writable: false));
-            Assert.Single(actual.GetClassicComments(actual.Slides[1]));
-            Assert.Single(actual.GetClassicComments(actual.Slides[0])).Remove();
+            Assert.Single(actual.Slides[1].ClassicComments);
+            Assert.Single(actual.Slides[0].ClassicComments).Remove();
 
             using var saved = OfficeOpcPackage.Open(new MemoryStream(actual.ToBytes(), writable: false));
             Assert.Null(saved.GetRelatedPartName(slides[0], commentType));
             Assert.Equal(comments, saved.GetRelatedPartName(slides[1], commentType));
-            Assert.Empty(actual.GetClassicComments(actual.Slides[1]));
+            Assert.Empty(actual.Slides[1].ClassicComments);
         }
 
         [Theory]
@@ -735,11 +734,11 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(slide, reviewer, "First");
-            original.AddClassicComment(slide, reviewer, "Second");
+            slide.AddClassicComment("First", reviewer);
+            slide.AddClassicComment("Second", reviewer);
             string? modernPart = null;
             if (problem == "wrong modern type") {
-                original.AddModernComment(slide, reviewer, "Modern");
+                slide.AddComment("Modern", reviewer);
                 modernPart = PowerPointPackageFixture.ModernComments(slide).Name;
             }
             byte[] bytes = original.ToBytes();
@@ -781,7 +780,7 @@ namespace OfficeIMO.Tests {
             package.Save(modified);
             byte[] source = modified.ToArray();
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment comment = actual.GetClassicComments(actual.Slides[0])[0];
+            PowerPointClassicComment comment = actual.Slides[0].ClassicComments[0];
             Assert.Throws<InvalidDataException>(comment.Remove);
             Assert.Equal("First", comment.Text);
         }
@@ -795,16 +794,16 @@ namespace OfficeIMO.Tests {
             using var original = PowerPointDocument.Create();
             PowerPointSlide slide = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(slide, reviewer, "First");
-            original.AddClassicComment(slide, reviewer, "Second");
-            original.AddClassicComment(slide, reviewer, "Third");
+            slide.AddClassicComment("First", reviewer);
+            slide.AddClassicComment("Second", reviewer);
+            slide.AddClassicComment("Third", reviewer);
             byte[] bytes = original.ToBytes();
 
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
             string main = input.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
             string slidePart = input.GetRelatedPartName(main, OfficeOpcPackage.SlideRelationshipType)!;
             using var actual = PowerPointDocument.Load(new MemoryStream(bytes, writable: false));
-            IReadOnlyList<PowerPointClassicComment> comments = actual.GetClassicComments(actual.Slides[0]);
+            IReadOnlyList<PowerPointClassicComment> comments = actual.Slides[0].ClassicComments;
             comments[0].Remove();
 
             OfficeOpcEditablePackage package = actual.EditablePackage!;
@@ -838,8 +837,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide first = original.AddSlide();
             PowerPointSlide second = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(first, reviewer, "First");
-            original.AddClassicComment(second, reviewer, "Second");
+            first.AddClassicComment("First", reviewer);
+            second.AddClassicComment("Second", reviewer);
             byte[] bytes = original.ToBytes();
 
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
@@ -859,7 +858,7 @@ namespace OfficeIMO.Tests {
             byte[] source = changed.ToArray();
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment comment = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment comment = Assert.Single(actual.Slides[0].ClassicComments);
             Assert.Throws<InvalidDataException>(comment.Remove);
             Assert.Equal("First", comment.Text);
         }
@@ -874,9 +873,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = original.AddSlide();
             var alice = new PowerPointCommentAuthor("Alice", "A");
             var bob = new PowerPointCommentAuthor("Bob", "B");
-            original.AddClassicComment(first, alice, "Earlier Alice");
-            original.AddClassicComment(first, bob, "Earlier Bob");
-            original.AddClassicComment(second, alice, "Reassign me");
+            first.AddClassicComment("Earlier Alice", alice);
+            first.AddClassicComment("Earlier Bob", bob);
+            second.AddClassicComment("Reassign me", alice);
 
             byte[] bytes = original.ToBytes();
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
@@ -896,7 +895,7 @@ namespace OfficeIMO.Tests {
             package.Save(source);
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source.ToArray(), writable: false));
-            PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[1]));
+            PowerPointClassicComment held = Assert.Single(actual.Slides[1].ClassicComments);
             held.Author(bob);
             held.Author(bob);
             Assert.Equal("Bob", held.Author.Name);
@@ -916,7 +915,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("Bob", held.Author.Name);
             held.Text = "Changed after save";
-            Assert.Equal("Changed after save", Assert.Single(actual.GetClassicComments(actual.Slides[1])).Text);
+            Assert.Equal("Changed after save", Assert.Single(actual.Slides[1].ClassicComments).Text);
         }
 
         [Theory]
@@ -924,7 +923,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void ReassigningClassicCommentCreatesNewAuthorAndPrunesUnusedAuthor(bool declareStrictAlias) {
             using var original = PowerPointDocument.Create();
-            original.AddClassicComment(original.AddSlide(), new PowerPointCommentAuthor("Original", "O"), "Preserved text");
+            original.AddSlide().AddClassicComment("Preserved text", new PowerPointCommentAuthor("Original", "O"));
 
             byte[] source = original.ToBytes();
             if (declareStrictAlias) {
@@ -940,7 +939,7 @@ namespace OfficeIMO.Tests {
             }
 
             using var actual = PowerPointDocument.Load(new MemoryStream(source, writable: false));
-            PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment held = Assert.Single(actual.Slides[0].ClassicComments);
             held.Author(new PowerPointCommentAuthor("New", "N"));
             byte[] saved = actual.ToBytes();
             Assert.Equal("New", held.Author.Name);
@@ -956,18 +955,18 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1U, author.ColorIndex!.Value);
             Assert.Equal(1U, author.LastIndex!.Value);
             using var owned = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
-            Assert.Equal("New", Assert.Single(owned.GetClassicComments(owned.Slides[0])).Author.Name);
+            Assert.Equal("New", Assert.Single(owned.Slides[0].ClassicComments).Author.Name);
         }
 
         [Fact]
         public void ReassigningClassicCommentToItsPreviouslyUnlistedAuthorKeepsItsIndex() {
             using var original = PowerPointDocument.Create();
-            original.AddClassicComment(original.AddSlide(), new PowerPointCommentAuthor("Original"), "Stored comment");
+            original.AddSlide().AddClassicComment("Stored comment", new PowerPointCommentAuthor("Original"));
             using var actual = PowerPointPackageFixture.LoadEdited(original, package => {
                 PresentationPart main = package.PresentationPart!;
                 main.DeletePart(main.CommentAuthorsPart!);
             });
-            PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
+            PowerPointClassicComment held = Assert.Single(actual.Slides[0].ClassicComments);
             held.Author(new PowerPointCommentAuthor("Replacement"));
             Assert.Equal("Replacement", held.Author.Name);
             Assert.Equal(1U, held.Index);
@@ -981,11 +980,9 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 var alice = new PowerPointCommentAuthor("Alice Reviewer", "AR");
                 var bob = new PowerPointCommentAuthor("Bob Reviewer", "BR");
-                PowerPointClassicComment first = presentation.AddClassicComment(slide,
-                    alice, "First review", global::OfficeIMO.OfficeLength.Points(120 / 8D), global::OfficeIMO.OfficeLength.Points(240 / 8D),
+                PowerPointClassicComment first = slide.AddClassicComment("First review", alice, global::OfficeIMO.OfficeLength.Points(120 / 8D), global::OfficeIMO.OfficeLength.Points(240 / 8D),
                     new DateTime(2026, 8, 1, 9, 0, 0, DateTimeKind.Utc));
-                PowerPointClassicComment removed = presentation.AddClassicComment(slide,
-                    alice, "Remove me");
+                PowerPointClassicComment removed = slide.AddClassicComment("Remove me", alice);
 
                 first.Text = "Updated review";
                 first.X = global::OfficeIMO.OfficeLength.Points(-25 / 8D);
@@ -994,7 +991,7 @@ namespace OfficeIMO.Tests {
                 removed.Remove();
 
                 PowerPointClassicComment current = Assert.Single(
-                    presentation.GetClassicComments(slide));
+                    slide.ClassicComments);
                 Assert.Equal("Bob Reviewer", current.Author.Name);
                 Assert.Equal("Updated review", current.Text);
                 Assert.Equal(global::OfficeIMO.OfficeLength.Points(-25 / 8D), current.X);
@@ -1022,11 +1019,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             var alice = new PowerPointCommentAuthor("Alice", "A");
             var bob = new PowerPointCommentAuthor("Bob", "B");
-            presentation.AddClassicComment(slide, alice, "First");
-            PowerPointClassicComment second = presentation.AddClassicComment(
-                slide, alice, "Second");
-            PowerPointClassicComment third = presentation.AddClassicComment(
-                slide, alice, "Third");
+            slide.AddClassicComment("First", alice);
+            PowerPointClassicComment second = slide.AddClassicComment("Second", alice);
+            PowerPointClassicComment third = slide.AddClassicComment("Third", alice);
 
             third.Author(bob);
             Assert.Equal(2U, GetClassicAuthor(presentation, "Alice").LastIndex!.Value);
@@ -1041,9 +1036,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentMutation_RejectsMissingTimestamp() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointClassicComment comment = presentation.AddClassicComment(
-                presentation.AddSlide(),
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            PowerPointClassicComment comment = presentation.AddSlide().AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             DateTime? created = comment.Created;
 
             Assert.Throws<ArgumentNullException>(() => comment.Created = null);
@@ -1061,9 +1054,9 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = original.AddSlide();
             original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(first, reviewer, "Earlier");
-            original.AddClassicComment(second, reviewer, "Later");
-            original.AddClassicComment(second, new PowerPointCommentAuthor("Departing"), "Only on second slide");
+            first.AddClassicComment("Earlier", reviewer);
+            second.AddClassicComment("Later", reviewer);
+            second.AddClassicComment("Only on second slide", new PowerPointCommentAuthor("Departing"));
 
             byte[] source = original.ToBytes();
             using var input = OfficeOpcPackage.Open(new MemoryStream(source, writable: false));
@@ -1085,8 +1078,8 @@ namespace OfficeIMO.Tests {
             package.Save(changed);
 
             using var actual = PowerPointDocument.Load(new MemoryStream(changed.ToArray(), writable: false));
-            PowerPointClassicComment held = Assert.Single(actual.GetClassicComments(actual.Slides[0]));
-            PowerPointClassicComment leaving = actual.GetClassicComments(actual.Slides[1])[0];
+            PowerPointClassicComment held = Assert.Single(actual.Slides[0].ClassicComments);
+            PowerPointClassicComment leaving = actual.Slides[1].ClassicComments[0];
             actual.RemoveSlide(1);
             Assert.Throws<InvalidOperationException>(() => leaving.Index);
             Assert.Equal("Earlier", held.Text);
@@ -1107,7 +1100,7 @@ namespace OfficeIMO.Tests {
         public void RemovingTheOnlyClassicallyCommentedSlideRemovesItsAuthorPart() {
             using var original = PowerPointDocument.Create();
             original.AddSlide();
-            original.AddClassicComment(original.AddSlide(), new PowerPointCommentAuthor("Reviewer"), "Only review");
+            original.AddSlide().AddClassicComment("Only review", new PowerPointCommentAuthor("Reviewer"));
             byte[] bytes = original.ToBytes();
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
             string main = input.GetRelatedPartName(null, OfficeOpcPackage.OfficeDocumentRelationshipType)!;
@@ -1132,8 +1125,8 @@ namespace OfficeIMO.Tests {
             PowerPointSlide departing = original.AddSlide();
             PowerPointSlide surviving = original.AddSlide();
             var reviewer = new PowerPointCommentAuthor("Reviewer");
-            original.AddClassicComment(surviving, reviewer, "Keep this comment");
-            original.AddClassicComment(departing, reviewer, "Remove this comment");
+            surviving.AddClassicComment("Keep this comment", reviewer);
+            departing.AddClassicComment("Remove this comment", reviewer);
             if (vendorPart) {
                 var editable = original.EditablePackage!;
                 editable.CreateBinaryPart(vendorName, "application/vnd.officeimo.test+xml", vendorPayload);
@@ -1148,7 +1141,7 @@ namespace OfficeIMO.Tests {
             byte[] saved = presentation.ToBytes();
             using var reopened = PowerPointDocument.Load(new MemoryStream(saved, writable: false));
             PowerPointSlide remaining = Assert.Single(reopened.Slides);
-            var comment = Assert.Single(reopened.GetClassicComments(remaining));
+            var comment = Assert.Single(remaining.ClassicComments);
             Assert.Equal("Keep this comment", comment.Text);
             Assert.Equal(comment.Index, GetClassicAuthor(reopened, "Reviewer").LastIndex!.Value);
             if (vendorPart) {
@@ -1179,10 +1172,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide second = original.AddSlide();
             bool mixedNamespace = problem is "mixed slide list namespace" or "uncommented strict slide before a commented transitional slide";
             if (problem != "uncommented strict slide before a commented transitional slide") {
-                original.AddClassicComment(first, new PowerPointCommentAuthor("First"), "First review");
+                first.AddClassicComment("First review", new PowerPointCommentAuthor("First"));
             }
             if (mixedNamespace) {
-                original.AddClassicComment(second, new PowerPointCommentAuthor("Second"), "Second review");
+                second.AddClassicComment("Second review", new PowerPointCommentAuthor("Second"));
             }
             byte[] bytes = original.ToBytes();
             using var input = OfficeOpcPackage.Open(new MemoryStream(bytes, writable: false));
@@ -1266,13 +1259,10 @@ namespace OfficeIMO.Tests {
             PowerPointSlide retained = presentation.AddSlide();
             var alice = new PowerPointCommentAuthor("Alice", "A");
             var bob = new PowerPointCommentAuthor("Bob", "B");
-            PowerPointClassicComment removedClassic = presentation.AddClassicComment(
-                removed, alice, "Removed first");
-            PowerPointClassicComment surviving = presentation.AddClassicComment(
-                retained, alice, "Surviving");
-            presentation.AddClassicComment(removed, alice, "Removed last");
-            PowerPointModernComment modern = presentation.AddModernComment(
-                removed, bob, "Modern removed");
+            PowerPointClassicComment removedClassic = removed.AddClassicComment("Removed first", alice);
+            PowerPointClassicComment surviving = retained.AddClassicComment("Surviving", alice);
+            removed.AddClassicComment("Removed last", alice);
+            PowerPointModernComment modern = removed.AddComment("Modern removed", bob);
             PowerPointModernCommentReply removedReply = modern.AddReply(
                 alice, "Modern reply removed");
 
@@ -1300,7 +1290,7 @@ namespace OfficeIMO.Tests {
         public void RemovingTheLastModernCommentPrunesOnlyAnEmptyAuthorPart(string extraMarkup) {
             using var source = PowerPointDocument.Create();
             PowerPointSlide reviewed = source.AddSlide();
-            source.AddModernComment(reviewed, new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            reviewed.AddComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             const string authorPartName = "ppt/authors.xml";
             byte[] decorated = PackageEntries.Rewrite(source.ToBytes(), authorPartName, xml =>
                 xml.Insert(xml.LastIndexOf("</", StringComparison.Ordinal), "\n  " + extraMarkup + "\n"));
@@ -1331,8 +1321,7 @@ namespace OfficeIMO.Tests {
         public void ModernCommentMutation_PreservesAbsentOptionalAuthorIdentity() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddModernComment(slide,
-                new PowerPointCommentAuthor("Imported", "I"), "Review");
+            slide.AddComment("Review", new PowerPointCommentAuthor("Imported", "I"));
             PowerPointPartRef authors = PowerPointPackageFixture.ModernAuthors(presentation);
             OfficeXmlNode author = PowerPointDocument.ModernReviewChildren(authors.Root, "author").Single();
             author.RemoveAttribute("userId");
@@ -1341,7 +1330,7 @@ namespace OfficeIMO.Tests {
             string? id = author.Attribute("id");
             authors.MarkEdited();
             PowerPointModernComment comment = Assert.Single(
-                presentation.GetModernComments(slide));
+                slide.Comments);
 
             Assert.Equal("I", comment.Author.Initials);
 
@@ -1357,7 +1346,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ClassicCommentMutation_PreservesEmptyImportedInitials() {
             using var seed = PowerPointDocument.Create();
-            seed.AddClassicComment(seed.AddSlide(), new PowerPointCommentAuthor("Imported", "I"), "Review");
+            seed.AddSlide().AddClassicComment("Review", new PowerPointCommentAuthor("Imported", "I"));
             using var fixture = EditableFixture(seed.ToBytes());
             uint id;
             using (PresentationDocument package = PresentationDocument.Open(fixture, true)) {
@@ -1368,7 +1357,7 @@ namespace OfficeIMO.Tests {
             }
             fixture.Position = 0;
             using var presentation = PowerPointDocument.Load(fixture);
-            PowerPointClassicComment comment = Assert.Single(presentation.GetClassicComments(presentation.Slides[0]));
+            PowerPointClassicComment comment = Assert.Single(presentation.Slides[0].ClassicComments);
             uint index = comment.Index;
 
             PowerPointCommentAuthor imported = comment.Author;
@@ -1398,8 +1387,7 @@ namespace OfficeIMO.Tests {
             using var presentation = PowerPointDocument.Load(fixture);
             PowerPointSlide slide = presentation.Slides[0];
 
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Available", "A"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Available", "A"));
 
             Assert.Equal(0U, GetClassicAuthor(presentation, "Available").Id!.Value);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -1409,7 +1397,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentMutation_ReusesFreeIndexAfterUInt32Maximum() {
             using var seed = PowerPointDocument.Create();
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            seed.AddClassicComment(seed.AddSlide(), author, "Maximum");
+            seed.AddSlide().AddClassicComment("Maximum", author);
             using var fixture = EditableFixture(seed.ToBytes());
             using (PresentationDocument package = PresentationDocument.Open(fixture, true)) {
                 ReadSdkComment(package).Index = uint.MaxValue;
@@ -1419,9 +1407,9 @@ namespace OfficeIMO.Tests {
             fixture.Position = 0;
             using var presentation = PowerPointDocument.Load(fixture);
             PowerPointSlide slide = presentation.Slides[0];
-            presentation.AddClassicComment(slide, author, "Gap");
+            slide.AddClassicComment("Gap", author);
 
-            Assert.Equal(new[] { 0U, (uint)uint.MaxValue }, presentation.GetClassicComments(slide)
+            Assert.Equal(new[] { 0U, (uint)uint.MaxValue }, slide.ClassicComments
                 .Select(comment => comment.Index).OrderBy(index => index));
             Assert.Equal(uint.MaxValue, GetClassicAuthor(presentation, "Reviewer").LastIndex!.Value);
             Assert.Empty(presentation.ValidateWithSchema());
@@ -1431,7 +1419,7 @@ namespace OfficeIMO.Tests {
         public void ClassicCommentMutation_AllocatesWithinBinaryIndexRange() {
             using var seed = PowerPointDocument.Create();
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            seed.AddClassicComment(seed.AddSlide(), author, "Maximum");
+            seed.AddSlide().AddClassicComment("Maximum", author);
             using var fixture = EditableFixture(seed.ToBytes());
             using (PresentationDocument package = PresentationDocument.Open(fixture, true)) {
                 ReadSdkComment(package).Index = int.MaxValue;
@@ -1441,9 +1429,9 @@ namespace OfficeIMO.Tests {
             fixture.Position = 0;
             using var presentation = PowerPointDocument.Load(fixture);
             PowerPointSlide slide = presentation.Slides[0];
-            presentation.AddClassicComment(slide, author, "Gap");
+            slide.AddClassicComment("Gap", author);
 
-            Assert.Equal(new[] { 0U, (uint)int.MaxValue }, presentation.GetClassicComments(slide)
+            Assert.Equal(new[] { 0U, (uint)int.MaxValue }, slide.ClassicComments
                 .Select(comment => comment.Index).OrderBy(index => index));
             Assert.True(presentation.AnalyzeLegacyPptWrite().CanWrite);
         }
@@ -1459,11 +1447,10 @@ namespace OfficeIMO.Tests {
             var author = new PowerPointCommentAuthor("Reviewer", "R");
 
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddClassicComment(slide, author, invalidText));
-            Assert.Empty(presentation.GetClassicComments(slide));
+                slide.AddClassicComment(invalidText, author));
+            Assert.Empty(slide.ClassicComments);
 
-            PowerPointClassicComment comment = presentation.AddClassicComment(
-                slide, author, "Valid");
+            PowerPointClassicComment comment = slide.AddClassicComment("Valid", author);
             Assert.Throws<ArgumentException>(() => comment.Text = invalidText);
             Assert.Equal("Valid", comment.Text);
         }
@@ -1477,9 +1464,8 @@ namespace OfficeIMO.Tests {
             string invalidText = new string('x', 32001);
 
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddClassicComment(slide, author, invalidText));
-            PowerPointClassicComment comment = presentation.AddClassicComment(
-                slide, author, "Valid");
+                slide.AddClassicComment(invalidText, author));
+            PowerPointClassicComment comment = slide.AddClassicComment("Valid", author);
             Assert.Throws<ArgumentException>(() => comment.Text = invalidText);
             Assert.Equal("Valid", comment.Text);
         }
@@ -1496,13 +1482,12 @@ namespace OfficeIMO.Tests {
                 new PowerPointCommentAuthor("Name\0Suffix", "N"));
 
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddClassicComment(slide, longName, "Review"));
+                slide.AddClassicComment("Review", longName));
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddClassicComment(slide, longInitials, "Review"));
-            Assert.Empty(presentation.GetClassicComments(slide));
+                slide.AddClassicComment("Review", longInitials));
+            Assert.Empty(slide.ClassicComments);
 
-            PowerPointClassicComment comment = presentation.AddClassicComment(
-                slide, new PowerPointCommentAuthor("Valid", "V"), "Review");
+            PowerPointClassicComment comment = slide.AddClassicComment("Review", new PowerPointCommentAuthor("Valid", "V"));
             Assert.Throws<ArgumentException>(() => comment.Author(longName));
             Assert.Equal("Valid", comment.Author.Name);
         }
@@ -1515,15 +1500,14 @@ namespace OfficeIMO.Tests {
             var author = new PowerPointCommentAuthor("Reviewer", "R");
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddClassicComment(slide, author, "Review",
+                slide.AddClassicComment("Review", author,
                     global::OfficeIMO.OfficeLength.Points(((long)int.MaxValue + 1L) / 8D), global::OfficeIMO.OfficeLength.Zero));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddClassicComment(slide, author, "Review",
+                slide.AddClassicComment("Review", author,
                     global::OfficeIMO.OfficeLength.Zero, global::OfficeIMO.OfficeLength.Points(((long)int.MinValue - 1L) / 8D)));
-            Assert.Empty(presentation.GetClassicComments(slide));
+            Assert.Empty(slide.ClassicComments);
 
-            PowerPointClassicComment comment = presentation.AddClassicComment(
-                slide, author, "Valid", global::OfficeIMO.OfficeLength.Points(10 / 8D), global::OfficeIMO.OfficeLength.Points(20 / 8D));
+            PowerPointClassicComment comment = slide.AddClassicComment("Valid", author, global::OfficeIMO.OfficeLength.Points(10 / 8D), global::OfficeIMO.OfficeLength.Points(20 / 8D));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 comment.X = global::OfficeIMO.OfficeLength.Emus(long.MaxValue));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -1540,16 +1524,15 @@ namespace OfficeIMO.Tests {
             var author = new PowerPointCommentAuthor("Reviewer", "R");
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddModernComment(slide, author, "Review",
+                slide.AddComment("Review", author,
                     x: global::OfficeIMO.OfficeLength.Emus(long.MaxValue)));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddModernComment(slide, author, "Review",
+                slide.AddComment("Review", author,
                     y: global::OfficeIMO.OfficeLength.Emus(long.MinValue)));
             Assert.Empty(GetModernAuthorNames(presentation));
-            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.Comments);
 
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, author, "Valid", x: global::OfficeIMO.OfficeLength.Emus(10L), y: global::OfficeIMO.OfficeLength.Emus(20L));
+            PowerPointModernComment comment = slide.AddComment("Valid", author, x: global::OfficeIMO.OfficeLength.Emus(10L), y: global::OfficeIMO.OfficeLength.Emus(20L));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
                 comment.X = global::OfficeIMO.OfficeLength.Emus(long.MaxValue));
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -1564,9 +1547,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, new PowerPointCommentAuthor("Reviewer", "R"),
-                "Positionless");
+            PowerPointModernComment comment = slide.AddComment("Positionless", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
             OfficeXmlNode commentNode = PowerPointDocument.ModernReviewChildren(part.Root, "cm").Single();
             PowerPointDocument.ModernReviewChild(commentNode, "pos").Remove();
@@ -1588,8 +1569,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, author, "Review");
+            PowerPointModernComment comment = slide.AddComment("Review", author);
             PowerPointModernCommentReply reply = comment.AddReply(author,
                 "Reply");
             PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
@@ -1616,8 +1596,7 @@ namespace OfficeIMO.Tests {
                     "alice@example.test", "OfficeIMO");
                 var bob = new PowerPointCommentAuthor("Bob Reviewer", "BR",
                     "bob@example.test", "OfficeIMO");
-                PowerPointModernComment comment = presentation.AddModernComment(slide,
-                    alice, "Modern review", PowerPointModernCommentStatus.Active,
+                PowerPointModernComment comment = slide.AddComment("Modern review", alice, PowerPointModernCommentStatus.Active,
                     global::OfficeIMO.OfficeLength.Emus(123), global::OfficeIMO.OfficeLength.Emus(456), new DateTime(2026, 8, 1, 10, 0, 0, DateTimeKind.Utc));
                 PowerPointModernCommentReply reply = comment.AddReply(bob, "Initial reply");
                 PowerPointModernCommentReply removed = comment.AddReply(alice, "Remove reply");
@@ -1644,7 +1623,7 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointModernComment current = Assert.Single(
-                reopened.GetModernComments(reopened.Slides[0]));
+                reopened.Slides[0].Comments);
             Assert.Equal("Updated modern review", current.Text);
             Assert.Equal(PowerPointModernCommentStatus.Resolved, current.Status);
             Assert.Equal(321, current.X.ToEmus());
@@ -1657,7 +1636,7 @@ namespace OfficeIMO.Tests {
             Assert.Empty(PowerPointPackageFixture.Validate(reopened));
 
             current.Remove();
-            Assert.Empty(reopened.GetModernComments(reopened.Slides[0]));
+            Assert.Empty(reopened.Slides[0].Comments);
         }
 
         [Fact]
@@ -1669,9 +1648,8 @@ namespace OfficeIMO.Tests {
                 "reviewer@example.test", "OfficeIMO");
 
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddModernComment(slide, author, "Bad\0text"));
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, author, "Valid");
+                slide.AddComment("Bad\0text", author));
+            PowerPointModernComment comment = slide.AddComment("Valid", author);
             PowerPointModernCommentReply reply = comment.AddReply(author,
                 "Valid reply");
             Assert.Throws<ArgumentNullException>(() =>
@@ -1701,11 +1679,11 @@ namespace OfficeIMO.Tests {
                 Enumerable.Repeat("x", 1025));
 
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddModernComment(slide, author, tooLong));
+                slide.AddComment(tooLong, author));
             Assert.Throws<ArgumentException>(() =>
-                presentation.AddModernComment(slide, author, tooManyParagraphs));
+                slide.AddComment(tooManyParagraphs, author));
 
-            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.Comments);
         }
 
         [Fact]
@@ -1717,16 +1695,15 @@ namespace OfficeIMO.Tests {
                 "alice@example.test", "OfficeIMO");
 
             Assert.Throws<ArgumentOutOfRangeException>(() =>
-                presentation.AddModernComment(slide, alice, "Review",
+                slide.AddComment("Review", alice,
                     (PowerPointModernCommentStatus)999));
 
             Assert.Empty(GetModernAuthorNames(presentation));
-            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.Comments);
             Assert.DoesNotContain(presentation.AnalyzeLegacyPptWrite().Findings,
                 finding => finding.Code == "ppt-write-modern-comments");
 
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, alice, "Valid review");
+            PowerPointModernComment comment = slide.AddComment("Valid review", alice);
             var bob = new PowerPointCommentAuthor("Bob", "B",
                 "bob@example.test", "OfficeIMO");
             Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -1751,18 +1728,12 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void CommentMutation_RejectsForeignSlidesAndEmptyText() {
+        public void CommentMutation_RejectsEmptyText() {
             using PowerPointDocument first = PowerPointDocument.Create();
-            using PowerPointDocument second = PowerPointDocument.Create();
-            PowerPointSlide foreign = second.AddSlide();
             var author = new PowerPointCommentAuthor("Reviewer");
 
             Assert.Throws<ArgumentException>(() =>
-                first.AddClassicComment(foreign, author, "Review"));
-            Assert.Throws<ArgumentException>(() =>
-                first.AddModernComment(foreign, author, "Review"));
-            Assert.Throws<ArgumentException>(() =>
-                first.AddClassicComment(first.AddSlide(), author, " "));
+                first.AddSlide().AddClassicComment(" ", author));
         }
 
         [Fact]
@@ -1778,17 +1749,16 @@ namespace OfficeIMO.Tests {
             using (PowerPointDocument presentation =
                    PowerPointDocument.Create(stream)) {
                 PowerPointSlide slide = presentation.AddSlide();
-                presentation.AddClassicComment(slide, emojiAuthor, "Emoji author");
-                presentation.AddModernComment(slide, cjkAuthor, "CJK author");
+                slide.AddClassicComment("Emoji author", emojiAuthor);
+                slide.AddComment("CJK author", cjkAuthor);
                 presentation.Save();
             }
 
             stream.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
-            Assert.Equal("😀R", Assert.Single(reopened.GetClassicComments(
-                reopened.Slides[0])).Author.Initials);
+            Assert.Equal("😀R", Assert.Single(reopened.Slides[0].ClassicComments).Author.Initials);
             Assert.Equal(supplementaryCjk + "R", Assert.Single(
-                reopened.GetModernComments(reopened.Slides[0])).Author.Initials);
+                reopened.Slides[0].Comments).Author.Initials);
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -1797,14 +1767,14 @@ namespace OfficeIMO.Tests {
             using var source = PowerPointDocument.Create();
             PowerPointSlide slide = source.AddSlide();
             var author = new PowerPointCommentAuthor("Reviewer", "R");
-            PowerPointModernComment comment = source.AddModernComment(slide, author, "Original");
+            PowerPointModernComment comment = slide.AddComment("Original", author);
             PowerPointModernCommentReply reply = comment.AddReply(author, "Reply");
             comment.Text = "First line\nSecond line";
             reply.Status = PowerPointModernCommentStatus.Resolved;
             comment.X = OfficeLength.Points(27);
             using var reopened = PowerPointDocument.Load(new MemoryStream(source.ToBytes(), writable: false));
 
-            PowerPointModernComment saved = Assert.Single(reopened.GetModernComments(reopened.Slides[0]));
+            PowerPointModernComment saved = Assert.Single(reopened.Slides[0].Comments);
             Assert.Equal(comment.Id, saved.Id);
             Assert.Equal(comment.Text, saved.Text);
             Assert.Equal(comment.X, saved.X);
@@ -1818,8 +1788,7 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
             var alice = new PowerPointCommentAuthor("Alice", "A");
             var bob = new PowerPointCommentAuthor("Bob", "B");
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, alice, "Review");
+            PowerPointModernComment comment = slide.AddComment("Review", alice);
             PowerPointModernCommentReply reply = comment.AddReply(alice, "Reply");
 
             comment.Author(bob);
@@ -1832,7 +1801,7 @@ namespace OfficeIMO.Tests {
             PowerPointPackageFixture.Inspect(presentation, savedPackage =>
                 Assert.DoesNotContain(savedPackage.PresentationPart!.Parts,
                     pair => pair.OpenXmlPart is PowerPointAuthorsPart));
-            Assert.Empty(presentation.GetModernComments(slide));
+            Assert.Empty(slide.Comments);
             Assert.Empty(presentation.ValidateWithSchema());
         }
 
@@ -1841,9 +1810,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, new PowerPointCommentAuthor("Reviewer", "R"),
-                "Review");
+            PowerPointModernComment comment = slide.AddComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
             part.Root.Append(PowerPointPackageFixture.ReadNode(new OpenXmlUnknownElement(
                 "vendor", "producerData", "urn:officeimo:test:comments")));
@@ -1854,7 +1821,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(original, part.Root.OuterXml());
             Assert.Equal(part, PowerPointPackageFixture.ModernComments(slide));
-            Assert.Single(presentation.GetModernComments(slide));
+            Assert.Single(slide.Comments);
             Assert.Equal(new[] { "Reviewer" },
                 GetModernAuthorNames(presentation));
         }
@@ -1885,9 +1852,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, new PowerPointCommentAuthor("Reviewer", "R"),
-                "Plain");
+            PowerPointModernComment comment = slide.AddComment("Plain", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
             OfficeXmlNode commentNode = PowerPointDocument.ModernReviewChildren(part.Root, "cm").Single();
             OfficeXmlNode body = PowerPointDocument.ModernReviewChild(commentNode, "txBody");

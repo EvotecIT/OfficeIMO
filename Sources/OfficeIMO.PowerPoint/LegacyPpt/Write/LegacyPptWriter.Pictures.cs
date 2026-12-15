@@ -67,8 +67,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                     }
                     byte[] imageBytes;
                     string contentType;
-                    if (shape is PowerPointImage picture
-                        && picture is not PowerPointMedia) {
+                    if (shape is PowerPointImage picture) {
                         failureFeature = PptFeature.RasterPictures;
                         if (!TryReadPicture(picture, out imageBytes,
                                 out string? pictureContentType, out reason)) {
@@ -103,7 +102,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
                             return false;
                         }
                         contentType = "image/png";
-                    } else if (shape is PowerPointOleObject ole) {
+                    } else if (shape is PowerPointEmbeddedObject ole) {
                         failureFeature = PptFeature.EmbeddedOle;
                         if (!TryReadOlePreview(view, slidePart, ole,
                                 out LegacyPptWriterOlePreview? preview,
@@ -322,10 +321,6 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         internal static bool TryValidatePictureForWrite(
             PowerPointImage picture, out string? reason) {
             ArgumentNullException.ThrowIfNull(picture);
-            if (picture is PowerPointMedia) {
-                reason = "Media poster frames are encoded through the binary media catalog, not as standalone pictures.";
-                return false;
-            }
             return TryValidatePictureForWrite(ShapeXml(picture), out reason);
         }
 
@@ -557,7 +552,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Write {
         }
 
         private static byte[] BuildOlePreviewFoptRecord(
-            PowerPointOleObject shape, LegacyPptWriterOlePreview preview,
+            PowerPointEmbeddedObject shape, LegacyPptWriterOlePreview preview,
             uint oneBasedStoreIndex) {
             var properties = new List<LegacyPptWriterFoptProperty>(16);
             AddShapeTransformProperties(properties, shape);

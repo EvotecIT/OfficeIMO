@@ -43,26 +43,26 @@ public sealed partial class PowerPointContentWorkflowTests {
         Assert.Equal("Edited after layout", flow.AltText);
         Assert.Equal(saved.SlideSize.Width, flow.Width);
         Assert.Equal(saved.SlideSize.Height, flow.Height);
-        Assert.InRange(flow.CropLeftRatio, 0.4, 0.42);
-        Assert.Equal(0, flow.CropRightRatio, 5);
+        Assert.InRange(flow.Crop.Left, 0.4, 0.42);
+        Assert.Equal(0, flow.Crop.Right, 5);
         var fixedPicture = pictures[1];
         Assert.Equal("Three color bands", fixedPicture.AltText);
         Assert.Equal(OfficeLength.Centimeters(2), fixedPicture.Left);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Top);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Width);
         Assert.Equal(OfficeLength.Centimeters(3), fixedPicture.Height);
-        Assert.Equal(2D / 3D, fixedPicture.CropLeftRatio, 4);
-        Assert.Equal(0, fixedPicture.CropRightRatio, 5);
+        Assert.Equal(2D / 3D, fixedPicture.Crop.Left, 4);
+        Assert.Equal(0, fixedPicture.Crop.Right, 5);
         var grid = pictures[2];
         Assert.True(grid.Left > OfficeTheme.Modern.Spacing.SlideMarginLeft);
         Assert.Equal(OfficeLength.Points(200), grid.Top);
         Assert.Equal(OfficeLength.Centimeters(3), grid.Height);
-        Assert.Equal(0, grid.CropLeftRatio, 5);
-        Assert.True(grid.CropRightRatio > 0);
+        Assert.Equal(0, grid.Crop.Left, 5);
+        Assert.True(grid.Crop.Right > 0);
         Assert.Equal("Original visual metadata", visual.AlternativeText);
         Assert.All(slide.Images, picture => {
             Assert.Equal("image/svg+xml", picture.ContentType);
-            Assert.Equal(preparedVisual ? visual.GetPlacementBytes() : File.ReadAllBytes(source), picture.GetImageBytes());
+            Assert.Equal(preparedVisual ? visual.GetPlacementBytes() : File.ReadAllBytes(source), picture.ToBytes());
         });
     }
 

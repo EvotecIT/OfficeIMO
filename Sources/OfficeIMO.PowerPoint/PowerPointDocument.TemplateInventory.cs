@@ -70,7 +70,7 @@ namespace OfficeIMO.PowerPoint {
                 }
 
                 masters.Add(new PowerPointTemplateMasterInfo(masterIndex, masterName, themeName,
-                    GetThemeColors(masterIndex).ToDictionary(pair => pair.Key, pair => pair.Value),
+                    GetThemeColorHexes(masterIndex).ToDictionary(pair => pair.Key, pair => pair.Value),
                     GetThemeFonts(masterIndex), layouts));
             }
 

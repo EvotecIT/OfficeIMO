@@ -9,7 +9,7 @@ namespace OfficeIMO.PowerPoint {
             ArgumentNullException.ThrowIfNull(asset);
             asset.Validate();
             PowerPointImage picture = AddImage(asset.Path,bounds);
-            picture.AltText = asset.AlternativeText;
+            picture.AltText = asset.AltText;
             picture.Name = string.IsNullOrWhiteSpace(asset.Caption) ? "Semantic Image" : asset.Caption!;
             if (asset.Placement == PowerPointImagePlacement.Stretch) return picture;
 
@@ -42,7 +42,7 @@ namespace OfficeIMO.PowerPoint {
                 top = Clamp(focalY - visible / 2D, 0D, 1D - visible);
                 bottom = 1D - visible - top;
             }
-            picture.Crop(left * 100D, top * 100D, right * 100D, bottom * 100D);
+            picture.CropPercent(left * 100D, top * 100D, right * 100D, bottom * 100D);
         }
 
         private static double Clamp(double value, double minimum, double maximum) =>

@@ -8,7 +8,7 @@ public sealed class PowerPointLayoutTypographyTests {
     public void SavedDisplayTitleRetainsItsEmBasedLeadingInTheVisualSnapshot() {
         using var document = PowerPointDocument.Create(new PowerPointCreateOptions { Theme = OfficeTheme.Boardroom });
         var plan = new PowerPointDeckPlan().AddContent("FIRST\nSECOND", Array.Empty<PowerPointLayoutBlock>());
-        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand("#205040", "display-leading"));
+        var options = PowerPointCompositionOptions.FromDesign(PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#205040"), "display-leading"));
         options.ApplyTheme = false;
         document.Compose(plan, options);
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));

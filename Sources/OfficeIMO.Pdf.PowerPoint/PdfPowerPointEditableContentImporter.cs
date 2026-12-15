@@ -382,13 +382,12 @@ public static partial class PdfPowerPointConverterExtensions {
                 using var stream = new MemoryStream(imageBytes, writable: false);
                 PptCore.PowerPointImage picture = slide.AddImage(
                     stream,
-                    imageFormat,
                     OfficeIMO.OfficeLength.Points(bounds.Left),
                     OfficeIMO.OfficeLength.Points(bounds.Top),
                     OfficeIMO.OfficeLength.Points(bounds.Width),
                     OfficeIMO.OfficeLength.Points(bounds.Height));
                 // Preserve the PDF frame independently of the image's intrinsic pixel ratio.
-                picture.Size(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
+                picture.Resize(OfficeLength.Points(bounds.Width), OfficeLength.Points(bounds.Height));
                 picture.Position(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top));
                 if (pageRotation > 0.01D) {
                     picture.Rotation = pageRotation;
@@ -396,7 +395,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 picture.HorizontalFlip = sourcePlacement.A < 0D;
                 picture.VerticalFlip = sourcePlacement.D < 0D;
                 if (assessment.HasNonDefaultOpacity) {
-                    picture.FillOpacity = assessment.MappedTransparencyPercent;
+                    picture.FillOpacity = (100D - assessment.MappedTransparencyPercent) / 100D;
                 }
                 AddEditableImagePlacementWarning(warnings, image, assessment);
                 imported++;

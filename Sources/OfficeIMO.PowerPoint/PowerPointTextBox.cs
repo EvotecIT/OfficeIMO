@@ -182,9 +182,12 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies automatic spacing defaults to the textbox paragraphs.
         /// </summary>
-        public PowerPointTextBox ApplyAutoSpacing(double lineSpacingMultiplier = 1.2,
+        /// <param name="lineSpacing">Line spacing; defaults to 1.2 lines.</param>
+        /// <param name="spaceBefore">Space before each paragraph.</param>
+        /// <param name="spaceAfter">Space after each paragraph.</param>
+        public PowerPointTextBox ApplyAutoSpacing(OfficeLineSpacing? lineSpacing = null,
             global::OfficeIMO.OfficeLength? spaceBefore = null, global::OfficeIMO.OfficeLength? spaceAfter = null) {
-            PowerPointParagraphStyle style = new(lineSpacingMultiplier: lineSpacingMultiplier,
+            PowerPointParagraphStyle style = new(lineSpacing: lineSpacing ?? OfficeLineSpacing.Multiple(1.2D),
                 spaceBefore: spaceBefore,
                 spaceAfter: spaceAfter);
             return ApplyParagraphStyle(style);
@@ -389,8 +392,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the text direction (horizontal/vertical).
         /// </summary>
-        public PowerPointTextDirection? TextDirection {
-            get => BodyPropertiesElement.Attribute("vert") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextDirection direction) ? direction : null;
+        public OfficeDrawingTextDirection? TextDirection {
+            get => BodyPropertiesElement.Attribute("vert") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeDrawingTextDirection direction) ? direction : null;
             set => SetBodyAttribute("vert", value?.ToOpenXmlToken());
         }
 

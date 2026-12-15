@@ -195,7 +195,7 @@ public class PowerPointTablesWithoutSdkTests {
         cell.HideBorders(PowerPointTableCellBorders.DiagonalDown);
         cell.PaddingLeft = OfficeLength.Points(6);
         cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
-        cell.HorizontalAlignment = PowerPointTextAlignment.Center;
+        cell.HorizontalAlignment = OfficeAlignment.Center;
         cell.TextAutoFit(PowerPointTextAutoFit.Normal, new PowerPointTextAutoFitOptions(80, 10));
         table.GetCell(2, 2).NoFill = true;
         table.MergeCells(1, 1, 2, 2);

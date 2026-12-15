@@ -23,7 +23,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Single(result.Value.Slides).TextBoxes).Paragraphs);
 
         Assert.False(result.IsVisualFallback);
-        Assert.Equal(PowerPointTextAlignment.Right, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Right, paragraph.Alignment);
         Assert.True(paragraph.RightToLeft);
     }
 

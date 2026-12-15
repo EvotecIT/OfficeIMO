@@ -112,7 +112,7 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
                 });
             Assert.Equal(new[] { "Validate", "Round-trip", "Represent", "Discover" },
                 Assert.Single(reopened.Slides.SelectMany(slide => slide.SmartArts))
-                    .GetNodeTexts());
+                    .NodeTexts);
             Assert.Equal(new[] { "Validate", "Round-trip", "Represent", "Discover" },
                 GetPersistedSmartArtNodeTextsByHorizontalPosition(reopened));
             PowerPointMedia reopenedAudio = Assert.Single(reopened.Slides
@@ -304,11 +304,11 @@ public sealed class PowerPointAdvancedSourceProducerCorpusTests {
             .SelectMany(slide => slide.Media));
         Assert.Equal(PowerPointMediaKind.Audio, audio.Kind);
         Assert.Equal(PowerPointMediaSourceKind.Embedded, audio.SourceKind);
-        byte[] audioBytes = audio.GetData();
+        byte[] audioBytes = audio.ToBytes();
         Assert.True(audioBytes.Length > 44);
         using (var replacement = new MemoryStream(audioBytes,
                    writable: false))
-            audio.UpdateData(replacement);
+            audio.ReplaceData(replacement);
         audio.PlaybackOptions(new PowerPointMediaPlaybackOptions {
             VolumePercent = 65,
             Loop = true,

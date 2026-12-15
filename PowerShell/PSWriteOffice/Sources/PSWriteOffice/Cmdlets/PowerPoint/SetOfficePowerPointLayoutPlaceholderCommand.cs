@@ -65,7 +65,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
     public SwitchParameter Italic { get; set; }
     /// <summary>Gets or sets the native underline style; None removes underlining.</summary>
     [Parameter]
-    public PowerPointUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Gets or sets the paragraph list level, 1 to 9; 1 is the top level.</summary>
     [Parameter, ValidateRange(1, 9)]
     public int? Level { get; set; }
@@ -99,7 +99,7 @@ public sealed class SetOfficePowerPointLayoutPlaceholderCommand : OfficeDocument
                 }
             }
             PowerPointTextDefaults.ToDrawingFontSize(Size?.ToPoints(), nameof(Size));
-            if (Underline.HasValue && !Enum.IsDefined(typeof(PowerPointUnderlineStyle), Underline.Value))
+            if (Underline.HasValue && !Enum.IsDefined(typeof(OfficeTextDecorationStyle), Underline.Value))
                 throw new ArgumentOutOfRangeException(nameof(Underline));
             if (Numbering.HasValue && !Enum.IsDefined(typeof(PowerPointNumberingScheme), Numbering.Value))
                 throw new ArgumentOutOfRangeException(nameof(Numbering));

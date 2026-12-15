@@ -35,11 +35,13 @@ namespace OfficeIMO.PowerPoint {
         private static OfficeXmlNode ShapeTreeOf(PowerPointPartRef notes) => notes.Root.Child(P, "cSld").Child(P, "spTree");
 
         /// <summary>
-        ///     Gets or sets the notes text.
+        ///     Gets or sets the notes text. Reading never adds a notes part; a slide without notes reads as empty.
         /// </summary>
         public string Text {
             get {
-                OfficeXmlNode shape = GetNotesTextShape(ShapeTreeOf(EnsureNotesPart()));
+                PowerPointPartRef notes = ExistingNotesPart;
+                if (notes.IsNone) return string.Empty;
+                OfficeXmlNode shape = GetNotesTextShape(ShapeTreeOf(notes));
                 return ReadParagraphs(shape.Child(P, "txBody"), Environment.NewLine, skipBlank: false);
             }
             set => SetParagraphs(PowerPointTextContent.SplitParagraphs(value));

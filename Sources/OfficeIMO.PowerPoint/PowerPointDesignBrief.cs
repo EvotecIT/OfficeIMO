@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a brief from a brand accent and stable seed.
         /// </summary>
-        public static PowerPointDesignBrief FromBrand(string accentColor, string seed, string? purpose = null) {
+        public static PowerPointDesignBrief FromBrand(OfficeColor accentColor, string seed, string? purpose = null) {
             PowerPointDesignBrief brief = new(accentColor, seed);
             if (!string.IsNullOrWhiteSpace(purpose)) {
                 brief.ForPurpose(purpose!);
@@ -57,8 +57,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Creates a brief from a brand accent and stable seed.
         /// </summary>
-        public PowerPointDesignBrief(string accentColor, string seed) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(accentColor);
+        public PowerPointDesignBrief(OfficeColor accentColor, string seed) {
             ArgumentException.ThrowIfNullOrWhiteSpace(seed);
 
             AccentColor = accentColor;
@@ -68,7 +67,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Brand accent color used to derive the deck palette.
         /// </summary>
-        public string AccentColor { get; }
+        public OfficeColor AccentColor { get; }
 
         /// <summary>
         ///     Stable seed used to make generated alternatives repeatable.
@@ -118,27 +117,27 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Optional secondary accent override applied after recipe variations.
         /// </summary>
-        public string? SecondaryAccentColor { get; private set; }
+        public OfficeColor? SecondaryAccentColor { get; private set; }
 
         /// <summary>
         ///     Optional tertiary accent override applied after recipe variations.
         /// </summary>
-        public string? TertiaryAccentColor { get; private set; }
+        public OfficeColor? TertiaryAccentColor { get; private set; }
 
         /// <summary>
         ///     Optional warm accent override applied after recipe variations.
         /// </summary>
-        public string? WarmAccentColor { get; private set; }
+        public OfficeColor? WarmAccentColor { get; private set; }
 
         /// <summary>
         ///     Optional surface color override applied after recipe variations.
         /// </summary>
-        public string? SurfaceColor { get; private set; }
+        public OfficeColor? SurfaceColor { get; private set; }
 
         /// <summary>
         ///     Optional panel border color override applied after recipe variations.
         /// </summary>
-        public string? PanelBorderColor { get; private set; }
+        public OfficeColor? PanelBorderColor { get; private set; }
 
         /// <summary>
         ///     Optional supporting palette strategy applied before explicit palette color overrides.
@@ -229,14 +228,14 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Applies optional supporting palette overrides while preserving the primary brand accent.
         /// </summary>
-        public PowerPointDesignBrief Palette(string? secondaryAccentColor = null,
-            string? tertiaryAccentColor = null, string? warmAccentColor = null, string? surfaceColor = null,
-            string? panelBorderColor = null) {
-            SecondaryAccentColor = NormalizeOptionalColor(secondaryAccentColor, nameof(secondaryAccentColor));
-            TertiaryAccentColor = NormalizeOptionalColor(tertiaryAccentColor, nameof(tertiaryAccentColor));
-            WarmAccentColor = NormalizeOptionalColor(warmAccentColor, nameof(warmAccentColor));
-            SurfaceColor = NormalizeOptionalColor(surfaceColor, nameof(surfaceColor));
-            PanelBorderColor = NormalizeOptionalColor(panelBorderColor, nameof(panelBorderColor));
+        public PowerPointDesignBrief Palette(OfficeColor? secondaryAccentColor = null,
+            OfficeColor? tertiaryAccentColor = null, OfficeColor? warmAccentColor = null, OfficeColor? surfaceColor = null,
+            OfficeColor? panelBorderColor = null) {
+            SecondaryAccentColor = secondaryAccentColor;
+            TertiaryAccentColor = tertiaryAccentColor;
+            WarmAccentColor = warmAccentColor;
+            SurfaceColor = surfaceColor;
+            PanelBorderColor = panelBorderColor;
             return this;
         }
 
@@ -723,19 +722,19 @@ namespace OfficeIMO.PowerPoint {
                     design.Theme.ApplyTypographyStyle(TypographyStyle.Value, design.Seed);
                 }
                 if (SecondaryAccentColor != null) {
-                    design.Theme.Accent2Color = OfficeColor.Parse(SecondaryAccentColor, OfficeColorSyntax.Hex);
+                    design.Theme.Accent2Color = SecondaryAccentColor.Value;
                 }
                 if (TertiaryAccentColor != null) {
-                    design.Theme.Accent3Color = OfficeColor.Parse(TertiaryAccentColor, OfficeColorSyntax.Hex);
+                    design.Theme.Accent3Color = TertiaryAccentColor.Value;
                 }
                 if (WarmAccentColor != null) {
-                    design.Theme.WarningColor = OfficeColor.Parse(WarmAccentColor, OfficeColorSyntax.Hex);
+                    design.Theme.WarningColor = WarmAccentColor.Value;
                 }
                 if (SurfaceColor != null) {
-                    design.Theme.SurfaceColor = OfficeColor.Parse(SurfaceColor, OfficeColorSyntax.Hex);
+                    design.Theme.SurfaceColor = SurfaceColor.Value;
                 }
                 if (PanelBorderColor != null) {
-                    design.Theme.PanelBorderColor = OfficeColor.Parse(PanelBorderColor, OfficeColorSyntax.Hex);
+                    design.Theme.PanelBorderColor = PanelBorderColor.Value;
                 }
                 if (!string.IsNullOrWhiteSpace(HeadingFontFamily)) {
                     design.Theme.HeadingFontFamily = HeadingFontFamily!;
@@ -764,30 +763,6 @@ namespace OfficeIMO.PowerPoint {
             HeadingFontFamily = null;
             BodyFontFamily = null;
             return this;
-        }
-
-        private static string? NormalizeOptionalColor(string? value, string name) {
-            if (string.IsNullOrWhiteSpace(value)) {
-                return null;
-            }
-
-            string color = value!.Trim();
-            if (color.StartsWith("#", StringComparison.Ordinal)) {
-                color = color.Substring(1);
-            }
-            if (color.Length != 6) {
-                throw new ArgumentException("Color must be a six-character RGB hex value.", name);
-            }
-
-            for (int i = 0; i < color.Length; i++) {
-                char c = color[i];
-                bool valid = c is >= '0' and <= '9' or >= 'A' and <= 'F' or >= 'a' and <= 'f';
-                if (!valid) {
-                    throw new ArgumentException("Color must be a six-character RGB hex value.", name);
-                }
-            }
-
-            return color.ToUpperInvariant();
         }
 
         private static bool HasSlideKind(IEnumerable<PowerPointDeckPlanSlideRenderSummary> slides,

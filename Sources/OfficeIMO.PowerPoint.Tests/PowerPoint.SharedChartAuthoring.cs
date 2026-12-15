@@ -42,16 +42,14 @@ namespace OfficeIMO.Tests {
                     foreach (OfficeChartType kind in kinds) {
                         PowerPointSlide slide = presentation.AddSlide();
                         OfficeChartData data = CreateData(kind);
-                        PowerPointChart chart = slide.AddChart(kind, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(1.5), Width = global::OfficeIMO.OfficeLength.Centimeters(22.4), Height = global::OfficeIMO.OfficeLength.Centimeters(10.5), Accessibility = new PowerPointChartAccessibilityOptions {
-                                Name = kind + " Shared Chart",
-                                AlternativeText = kind + " performance chart"
-                            } });
+                        PowerPointChart chart = slide.AddChart(kind, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(1.5), Width = global::OfficeIMO.OfficeLength.Centimeters(22.4), Height = global::OfficeIMO.OfficeLength.Centimeters(10.5), AltText = kind + " performance chart", IncludeDataSummary = true });
+                        chart.Name = kind + " Shared Chart";
                         Assert.Contains("Data summary:", chart.AltText);
                         Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot), kind.ToString());
                         Assert.Equal(kind, snapshot.ChartType);
                         Assert.Equal(data.Categories, snapshot.Data.Categories);
                         if (kind == OfficeChartType.ColumnClustered) {
-                            chart.SaveDataSummary(summaryPath);
+                            File.WriteAllText(summaryPath, chart.CreateDataSummary());
                         }
                     }
 
@@ -96,9 +94,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(output)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(1.5), Width = global::OfficeIMO.OfficeLength.Centimeters(22), Height = global::OfficeIMO.OfficeLength.Centimeters(10), Accessibility = new PowerPointChartAccessibilityOptions {
-                            AlternativeText = "Revenue columns with margin line on a secondary axis"
-                        } });
+                    PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered, data, new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Centimeters(1.5), Top = global::OfficeIMO.OfficeLength.Centimeters(1.5), Width = global::OfficeIMO.OfficeLength.Centimeters(22), Height = global::OfficeIMO.OfficeLength.Centimeters(10), AltText = "Revenue columns with margin line on a secondary axis", IncludeDataSummary = true });
                     Assert.True(chart.TryGetOfficeSnapshot(out OfficeChartSnapshot snapshot));
                     Assert.Equal(2, snapshot.Data.Series.Count);
                     Assert.Equal(OfficeChartType.ColumnClustered, snapshot.Data.Series[0].ChartType);
@@ -297,7 +293,7 @@ namespace OfficeIMO.Tests {
             PowerPointChart chart = slide.AddChart(OfficeChartType.Line, initial)
                 .DataLabels(showValue: true)
                 .SetSeriesDataLabels(0, showValue: true, numberFormat: "0.0")
-                .SetSeriesTrendline(0, OfficeChartTrendlineType.Linear, displayRSquared: true);
+                .SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Linear, displayRSquared: true));
 
             chart.UpdateData(updated);
 
@@ -512,7 +508,7 @@ namespace OfficeIMO.Tests {
         public void GeneratedChartSummaryCarriesAccessibilityMarker() {
             using var stream = new MemoryStream();
             using PowerPointDocument presentation = PowerPointDocument.Create(stream, new PowerPointCreateOptions());
-            PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, CreateData(OfficeChartType.ColumnClustered), new OfficeIMO.PowerPoint.PowerPointChartOptions { Accessibility = new PowerPointChartAccessibilityOptions() });
+            PowerPointChart chart = presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered, CreateData(OfficeChartType.ColumnClustered), new OfficeIMO.PowerPoint.PowerPointChartOptions { IncludeDataSummary = true });
 
             Assert.StartsWith("Data summary:", chart.AltText, StringComparison.Ordinal);
             OfficeAccessibilityReport report = presentation.InspectAccessibility();
@@ -526,7 +522,8 @@ namespace OfficeIMO.Tests {
                 new OfficeSeries("Actual", new[] { 10D, 20D, 30D }) { XValues = new[] { 1D, 2D, 3D } }
             });
 
-            string summary = PowerPointChart.CreateDataSummary(OfficeChartType.Scatter, data);
+            using PowerPointDocument presentation = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
+            string summary = presentation.AddSlide().AddChart(OfficeChartType.Scatter, data).CreateDataSummary();
 
             Assert.Contains("Series\tX\tY", summary, StringComparison.Ordinal);
             Assert.Contains("Actual\t1\t10", summary, StringComparison.Ordinal);
@@ -577,7 +574,7 @@ namespace OfficeIMO.Tests {
                          OfficeChartType.BarStacked100
                      }) {
                 PowerPointSlide slide = presentation.AddSlide();
-                slide.AddChart(kind, CreateData(kind), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(170), Accessibility = new PowerPointChartAccessibilityOptions { AlternativeText = kind + " export proof" } });
+                slide.AddChart(kind, CreateData(kind), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(170), AltText = kind + " export proof", IncludeDataSummary = true });
                 OfficeImageExportResult png = slide.ToImage();
                 OfficeImageExportResult svg = slide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
                 Assert.True(png.Bytes.Length > 100);
@@ -587,7 +584,7 @@ namespace OfficeIMO.Tests {
                 Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             }
             PowerPointSlide comboSlide = presentation.AddSlide();
-            comboSlide.AddChart(OfficeChartType.ColumnClustered, CreateComboData(), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(170), Accessibility = new PowerPointChartAccessibilityOptions { AlternativeText = "Combo export proof" } });
+            comboSlide.AddChart(OfficeChartType.ColumnClustered, CreateComboData(), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(170), AltText = "Combo export proof", IncludeDataSummary = true });
             OfficeImageExportResult comboPng = comboSlide.ToImage();
             OfficeImageExportResult comboSvg = comboSlide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             Assert.DoesNotContain(comboPng.Diagnostics,

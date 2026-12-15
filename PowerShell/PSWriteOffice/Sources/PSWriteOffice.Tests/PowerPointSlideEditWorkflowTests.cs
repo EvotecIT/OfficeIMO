@@ -21,7 +21,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         Assert.Same(document.Slides[0], Assert.Single(result).BaseObject);
         Assert.Equal("Updated", document.Slides[0].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
         Assert.Equal(PowerPointSlideTransition.Fade, document.Slides[0].Transition);
-        Assert.Equal(document.GetThemeColor(PowerPointThemeColor.Accent2), document.Slides[0].GetBackground().Color);
+        Assert.Equal(document.GetThemeColor(OfficeColorRole.Accent2), document.Slides[0].GetBackground().Color);
         Assert.Equal("Second", document.Slides[1].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
     }
 
@@ -96,7 +96,7 @@ public sealed partial class PowerPointSlideEditWorkflowTests {
         Assert.Empty(shell.Invoke());
         Assert.False(shell.HadErrors, Errors(shell));
         Assert.Equal(string.Empty, document.Slides[0].GetPlaceholder(PowerPointPlaceholderType.Title)!.Text);
-        Assert.Equal("11223380", document.Slides[0].GetBackground().Color);
+        Assert.Equal("11223380", document.Slides[0].GetBackground().Color?.ToHex());
         Assert.Equal(PowerPointSlideTransition.Fade, document.Slides[0].Transition);
     }
 

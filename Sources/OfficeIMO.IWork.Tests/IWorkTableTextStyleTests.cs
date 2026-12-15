@@ -51,7 +51,7 @@ public sealed partial class IWorkBoundaryTests {
         var table = Assert.Single(reopened.Slides.SelectMany(slide => slide.Tables));
         for (int row = 0; row < 3; row++) for (int column = 0; column < 3; column++) {
             var paragraph = Assert.Single(table.GetCell(row, column).Paragraphs);
-            Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Center, paragraph.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Center, paragraph.Alignment);
             Assert.All(paragraph.Runs, run => {
                 Assert.Equal(OfficeLength.Points(32), run.FontSize);
                 Assert.Equal("HelveticaNeue", run.FontFamily);
@@ -130,7 +130,7 @@ public sealed partial class IWorkBoundaryTests {
             var target = Assert.Single(reopened.Slides[0].Tables);
             Assert.Equal(18, target.GetCell(0, 0).Paragraphs[0].Runs[0].FontSize?.ToPoints());
             Assert.False(target.GetCell(0, 0).Paragraphs[0].Runs[0].Bold);
-            Assert.Equal(OfficeIMO.PowerPoint.PowerPointTextAlignment.Right, target.GetCell(0, 0).Paragraphs[0].Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, target.GetCell(0, 0).Paragraphs[0].Alignment);
             Assert.Equal(20, target.GetCell(2, 1).Paragraphs[0].Runs[0].FontSize?.ToPoints());
         }
         package.Position = 0;

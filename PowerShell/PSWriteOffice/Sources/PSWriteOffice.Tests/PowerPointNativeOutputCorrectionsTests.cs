@@ -264,7 +264,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                             }
                             $item.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
                             $item.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
-                            $item.LineSpacingMultiplier = 1.3
+                            $item.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                         }
                     }
                 } else {
@@ -274,7 +274,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
                     if ($nativeEdits) { $large.FontSize = [OfficeIMO.OfficeLength]::Points(72); $large.FontFamily = 'Verdana' }
                     $paragraph.SpaceBefore = [OfficeIMO.OfficeLength]::Points(14)
                     $paragraph.SpaceAfter = [OfficeIMO.OfficeLength]::Points(18)
-                    $paragraph.LineSpacingMultiplier = 1.3
+                    $paragraph.LineSpacing = [OfficeIMO.OfficeLineSpacing]::Multiple(1.3)
                 }
             }
             """);
@@ -287,7 +287,7 @@ public sealed partial class PowerPointNativeOutputWorkflowTests {
             Assert.All(paragraph.Runs, r => { Assert.Equal(72, r.FontSize?.ToPoints()); Assert.Equal("Verdana", r.FontFamily); Assert.True(r.Bold); });
             Assert.Equal(14, paragraph.SpaceBefore?.ToPoints());
             Assert.Equal(18, paragraph.SpaceAfter?.ToPoints());
-            Assert.Equal(1.3, paragraph.LineSpacingMultiplier);
+            Assert.Equal(1.3, paragraph.LineSpacing?.MultipleValue);
         }
         foreach (var frame in frames) {
             Assert.Equal(PowerPointTextAutoFit.None, frame.TextAutoFit);

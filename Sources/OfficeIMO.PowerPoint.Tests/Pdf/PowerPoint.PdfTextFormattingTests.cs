@@ -91,7 +91,7 @@ public sealed class PowerPointPdfTextFormattingTests {
         PowerPointTextBox box = presentation.AddSlide().AddTextBox(string.Empty,global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         PowerPointParagraph paragraph = box.Paragraphs[0];
         paragraph.EditFixtureParagraph(markup => markup.RemoveAllChildren<A.Run>());
-        paragraph.AddField("1", "slidenum", "{33333333-3333-3333-3333-333333333333}");
+        paragraph.AddField("slidenum", "1", "{33333333-3333-3333-3333-333333333333}");
         paragraph.SetFixtureParagraphProperties(new A.ParagraphProperties(new A.DefaultRunProperties { Spacing = 125 }));
         Assert.Contains(presentation.ConvertToPdfWithEvidence().Report.Diagnostics,
             diagnostic => diagnostic.Code == "powerpoint-character-spacing-approximated");
@@ -162,8 +162,8 @@ public sealed class PowerPointPdfTextFormattingTests {
     [InlineData("master")]
     public void InheritedTableHighlightsUseTheConsumingSlideColorMap(string owner) {
         using var presentation = PowerPointDocument.Create();
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "FF0000");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "112233");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("FF0000"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("112233"));
         var slide = presentation.AddSlide(PowerPointSlideLayoutType.Blank);
         var map = new A.OverrideColorMapping();
         var master = PowerPointPackageFixture.MasterPart(PowerPointPackageFixture.LayoutPart(slide));
@@ -203,8 +203,8 @@ public sealed class PowerPointPdfTextFormattingTests {
             .Paragraphs[0].Runs[0];
         authored.Bold = true;
         authored.Italic = true;
-        authored.UnderlineStyle = PowerPointUnderlineStyle.Wavy;
-        authored.StrikeStyle = PowerPointStrikeStyle.Double;
+        authored.UnderlineStyle = OfficeTextDecorationStyle.Wavy;
+        authored.StrikethroughStyle = PowerPointStrikeStyle.Double;
         authored.Subscript();
         authored.Capitalization = PowerPointCapitalization.SmallCaps;
         authored.Color = OfficeColor.Parse("336699");
@@ -372,7 +372,7 @@ public sealed class PowerPointPdfTextFormattingTests {
             masterDefaults.Append(new A.LatinFont { Typeface = "Aptos" });
         });
         Assert.Single(paragraph.Runs).SetFixtureRunProperties(new A.RunProperties());
-        textBox.Paragraphs[0].AddField("i", "slidenum", "{33333333-3333-3333-3333-333333333333}");
+        textBox.Paragraphs[0].AddField("slidenum", "i", "{33333333-3333-3333-3333-333333333333}");
 
         PdfCore.PdfDocument document = presentation.ConvertToPdfWithEvidence().Value;
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(document.Blocks));

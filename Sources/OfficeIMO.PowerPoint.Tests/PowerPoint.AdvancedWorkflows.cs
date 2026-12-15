@@ -200,26 +200,23 @@ namespace OfficeIMO.Tests {
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
                     PowerPointSlide slide = presentation.AddSlide();
-                    PowerPointSmartArt process = slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                        new[] { "Discover", "Design", "Deliver" }, OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(2600000), OfficeIMO.OfficeLength.Emus(1200000));
-                    PowerPointSmartArt hierarchy = slide.AddSmartArt(PowerPointSmartArtType.BasicHierarchy,
-                        new[] { "Executive", "Platform", "Delivery" }, OfficeIMO.OfficeLength.Emus(2800000), OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(2600000), OfficeIMO.OfficeLength.Emus(1200000));
-                    PowerPointSmartArt cycle = slide.AddSmartArt(PowerPointSmartArtType.BasicCycle,
-                        new[] { "Plan", "Run", "Learn", "Improve" }, OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(1400000), OfficeIMO.OfficeLength.Emus(5200000), OfficeIMO.OfficeLength.Emus(1400000));
+                    PowerPointSmartArt process = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Design", "Deliver" }, new OfficeRect(OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(2600000), OfficeIMO.OfficeLength.Emus(1200000)));
+                    PowerPointSmartArt hierarchy = slide.AddSmartArt(OfficeDiagramKind.Hierarchy, new[] { "Executive", "Platform", "Delivery" }, new OfficeRect(OfficeIMO.OfficeLength.Emus(2800000), OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(2600000), OfficeIMO.OfficeLength.Emus(1200000)));
+                    PowerPointSmartArt cycle = slide.AddSmartArt(OfficeDiagramKind.Cycle, new[] { "Plan", "Run", "Learn", "Improve" }, new OfficeRect(OfficeIMO.OfficeLength.Emus(20), OfficeIMO.OfficeLength.Emus(1400000), OfficeIMO.OfficeLength.Emus(5200000), OfficeIMO.OfficeLength.Emus(1400000)));
 
-                    Assert.Equal(new[] { "Discover", "Design", "Deliver" }, process.GetNodeTexts());
-                    Assert.Equal(3, hierarchy.NodeCount);
-                    Assert.Equal(4, cycle.NodeCount);
-                    cycle.SetNodeText(3, "Adapt");
-                    Assert.Equal("Adapt", cycle.GetNodeText(3));
+                    Assert.Equal(new[] { "Discover", "Design", "Deliver" }, process.NodeTexts);
+                    Assert.Equal(3, hierarchy.NodeTexts.Count);
+                    Assert.Equal(4, cycle.NodeTexts.Count);
+                    cycle.NodeTexts[3] = "Adapt";
+                    Assert.Equal("Adapt", cycle.NodeTexts[3]);
                     presentation.Save();
                 }
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(path, new PowerPointLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
                     PowerPointSmartArt[] diagrams = presentation.Slides[0].SmartArts.ToArray();
                     Assert.Equal(3, diagrams.Length);
-                    Assert.Equal(new[] { "Discover", "Design", "Deliver" }, diagrams[0].GetNodeTexts());
-                    Assert.Equal(new[] { "Plan", "Run", "Learn", "Adapt" }, diagrams[2].GetNodeTexts());
+                    Assert.Equal(new[] { "Discover", "Design", "Deliver" }, diagrams[0].NodeTexts);
+                    Assert.Equal(new[] { "Plan", "Run", "Learn", "Adapt" }, diagrams[2].NodeTexts);
                     var validation = presentation.ValidateWithSchema();
                     Assert.True(validation.Count == 0, string.Join(Environment.NewLine,
                         validation.Select(error => error.Description + " | " + error.Path)));
@@ -234,8 +231,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddSmartArt(PowerPointSmartArtType.BasicCycle,
-                new[] { "Plan", "Run", "Learn", "Improve" });
+            slide.AddSmartArt(OfficeDiagramKind.Cycle, new[] { "Plan", "Run", "Learn", "Improve" });
 
             Dgm.LayoutDefinition layout = ReadLayout(slide);
             Dgm.ForEach transitions = Assert.Single(
@@ -259,8 +255,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            slide.AddSmartArt(PowerPointSmartArtType.BasicHierarchy,
-                new[] { "Executive", "Platform", "Delivery", "Operations" });
+            slide.AddSmartArt(OfficeDiagramKind.Hierarchy, new[] { "Executive", "Platform", "Delivery", "Operations" });
 
             Dgm.LayoutDefinition layout = ReadLayout(slide);
             Dgm.ForEach[] transitions = layout.Descendants<Dgm.ForEach>()
@@ -289,16 +284,15 @@ namespace OfficeIMO.Tests {
             PowerPointSlide slide = presentation.AddSlide();
 
             ArgumentOutOfRangeException exception = Assert.Throws<ArgumentOutOfRangeException>(() =>
-                slide.AddSmartArt((PowerPointSmartArtType)int.MaxValue,
-                    new[] { "Discover", "Deliver" }));
+                slide.AddSmartArt((OfficeDiagramKind)int.MaxValue, new[] { "Discover", "Deliver" }));
 
-            Assert.Equal("type", exception.ParamName);
+            Assert.Equal("kind", exception.ParamName);
             Assert.Empty(slide.SmartArts);
         }
 
         [Theory]
-        [InlineData(27273042316901L, 3200400L, "width")]
-        [InlineData(5486400L, 27273042316901L, "height")]
+        [InlineData(27273042316901L, 3200400L, "bounds")]
+        [InlineData(5486400L, 27273042316901L, "bounds")]
         public void AddSmartArtRejectsUnrepresentableExtentsBeforeMutation(
             long width, long height, string parameterName) {
             using PowerPointDocument presentation =
@@ -307,9 +301,7 @@ namespace OfficeIMO.Tests {
 
             ArgumentOutOfRangeException exception =
                 Assert.Throws<ArgumentOutOfRangeException>(() =>
-                    slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                        new[] { "Discover", "Deliver" }, width: OfficeIMO.OfficeLength.Emus(width),
-                        height: OfficeIMO.OfficeLength.Emus(height)));
+                    slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" }, new OfficeRect(OfficeLength.Zero, OfficeLength.Zero, OfficeIMO.OfficeLength.Emus(width), OfficeIMO.OfficeLength.Emus(height))));
 
             Assert.Equal(parameterName, exception.ParamName);
             Assert.Empty(slide.SmartArts);
@@ -325,9 +317,7 @@ namespace OfficeIMO.Tests {
                 PowerPointDocument.Create();
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(640),OfficeIMO.OfficeLength.Points(360));
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointSmartArt smartArt = slide.AddSmartArt(
-                PowerPointSmartArtType.BasicProcess,
-                new[] { "Discover", "Deliver" });
+            PowerPointSmartArt smartArt = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" });
             PowerPointPartRef dataPart = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
             OfficeXmlNode properties = ReadDiagramLayoutProperties(dataPart);
             properties.SetAttribute("loCatId", "picture");
@@ -346,9 +336,7 @@ namespace OfficeIMO.Tests {
         public void ImportedSmartArtRejectsModifiedRecognizedLayoutBeforeProjection() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
-                PowerPointSmartArtType.BasicProcess,
-                new[] { "Discover", "Deliver" });
+            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" });
             PowerPointPartRef part = presentation.Slides[0].PartRef.RelatedPart(PowerPointSmartArt.DiagramLayoutRelationshipType);
             part.Root.ContentDescendants(OfficeXmlNamespaces.Diagram, "shape").First().SetAttribute("type", "ellipse");
             part.MarkEdited();
@@ -364,9 +352,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointSmartArt smartArt = slide.AddSmartArt(
-                PowerPointSmartArtType.BasicProcess,
-                new[] { "Discover", "Deliver" });
+            PowerPointSmartArt smartArt = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" });
             PowerPointPartRef part = slide.PartRef.RelatedPart(modifyQuickStyle
                 ? PowerPointSmartArt.DiagramQuickStyleRelationshipType
                 : PowerPointSmartArt.DiagramColorsRelationshipType);
@@ -381,9 +367,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointSmartArt smartArt = slide.AddSmartArt(
-                PowerPointSmartArtType.BasicProcess,
-                new[] { "Discover", "Deliver" });
+            PowerPointSmartArt smartArt = slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" });
             PowerPointPartRef dataPart = slide.PartRef.RelatedPart(PowerPointSmartArt.DiagramDataRelationshipType);
             OfficeXmlNode properties = ReadDiagramLayoutProperties(dataPart);
             properties.SetAttribute("qsTypeId", "urn:vendor:quickstyle:custom");
@@ -405,14 +389,12 @@ namespace OfficeIMO.Tests {
         public void SemanticSmartArtCarriesThemeColorsAndMinorFont() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            presentation.ThemeColor(PowerPointThemeColor.Accent1,
-                "C00000");
-            presentation.ThemeColor(PowerPointThemeColor.Light1,
-                "F5F5F5");
+            presentation.ThemeColor(OfficeColorRole.Accent1,
+                OfficeColor.Parse("C00000"));
+            presentation.ThemeColor(OfficeColorRole.Background,
+                OfficeColor.Parse("F5F5F5"));
             presentation.ThemeLatinFonts("Georgia", "Aptos");
-            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
-                PowerPointSmartArtType.BasicProcess,
-                new[] { "Discover", "Deliver" });
+            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Discover", "Deliver" });
 
             Assert.True(smartArt.TryGetOfficeDiagramSnapshot(
                 out OfficeDiagramSnapshot snapshot));
@@ -424,22 +406,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(PowerPointSmartArtType.BasicHierarchy, OfficeDiagramKind.Hierarchy)]
-        [InlineData(PowerPointSmartArtType.BasicList, OfficeDiagramKind.List)]
-        [InlineData(PowerPointSmartArtType.BasicMatrix, OfficeDiagramKind.Matrix)]
-        [InlineData(PowerPointSmartArtType.BasicPyramid, OfficeDiagramKind.Pyramid)]
-        [InlineData(PowerPointSmartArtType.BasicRelationship, OfficeDiagramKind.Relationship)]
+        [InlineData(OfficeDiagramKind.Hierarchy, OfficeDiagramKind.Hierarchy)]
+        [InlineData(OfficeDiagramKind.List, OfficeDiagramKind.List)]
+        [InlineData(OfficeDiagramKind.Matrix, OfficeDiagramKind.Matrix)]
+        [InlineData(OfficeDiagramKind.Pyramid, OfficeDiagramKind.Pyramid)]
+        [InlineData(OfficeDiagramKind.Relationship, OfficeDiagramKind.Relationship)]
         public void BroaderSemanticSmartArtLayoutsRoundTripAndRender(
-            PowerPointSmartArtType type, OfficeDiagramKind expectedKind) {
+            OfficeDiagramKind type, OfficeDiagramKind expectedKind) {
             using var stream = new MemoryStream();
             using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
                 presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
-                PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(type,
-                    new[] { "Discover", "Build", "Validate", "Ship" },
-                    OfficeIMO.OfficeLength.Points(20),
-                    OfficeIMO.OfficeLength.Points(20),
-                    OfficeIMO.OfficeLength.Points(320),
-                    OfficeIMO.OfficeLength.Points(180));
+                PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(type, new[] { "Discover", "Build", "Validate", "Ship" }, new OfficeRect(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180)));
                 Assert.True(smartArt.TryGetOfficeDiagramSnapshot(
                     out OfficeDiagramSnapshot snapshot));
                 Assert.Equal(expectedKind, snapshot.Kind);
@@ -453,7 +430,7 @@ namespace OfficeIMO.Tests {
                 out OfficeDiagramSnapshot reopenedSnapshot));
             Assert.Equal(expectedKind, reopenedSnapshot.Kind);
             Assert.Equal(new[] { "Discover", "Build", "Validate", "Ship" },
-                authored.GetNodeTexts());
+                authored.NodeTexts);
             Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
             AssertSmartArtNativeLayoutContract(type, layout);
             OfficeImageExportResult png = reopened.Slides[0].ToImage();
@@ -469,18 +446,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(PowerPointSmartArtType.BasicList)]
-        [InlineData(PowerPointSmartArtType.BasicMatrix)]
-        [InlineData(PowerPointSmartArtType.BasicPyramid)]
-        [InlineData(PowerPointSmartArtType.BasicRelationship)]
+        [InlineData(OfficeDiagramKind.List)]
+        [InlineData(OfficeDiagramKind.Matrix)]
+        [InlineData(OfficeDiagramKind.Pyramid)]
+        [InlineData(OfficeDiagramKind.Relationship)]
         public void BroaderSemanticSmartArtRejectsXmlInvalidNodeTextBeforeMutation(
-            PowerPointSmartArtType type) {
+            OfficeDiagramKind type) {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
 
-            Assert.Throws<ArgumentException>(() => slide.AddSmartArt(type,
-                new[] { "Valid", "Bad\u0001node" }));
+            Assert.Throws<ArgumentException>(() => slide.AddSmartArt(type, new[] { "Valid", "Bad\u0001node" }));
 
             Assert.Empty(slide.SmartArts);
             PowerPointPackageFixture.InspectSlide(slide, savedPart =>
@@ -494,13 +470,7 @@ namespace OfficeIMO.Tests {
         public void BasicListSmartArtRemainsSemanticAfterFrameResize() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
-                PowerPointSmartArtType.BasicList,
-                new[] { "Discover", "Build", "Ship" },
-                OfficeIMO.OfficeLength.Points(20),
-                OfficeIMO.OfficeLength.Points(20),
-                OfficeIMO.OfficeLength.Points(320),
-                OfficeIMO.OfficeLength.Points(180));
+            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.List, new[] { "Discover", "Build", "Ship" }, new OfficeRect(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180)));
 
             smartArt.Width= global::OfficeIMO.OfficeLength.Points(240);
             smartArt.Height= global::OfficeIMO.OfficeLength.Points(240);
@@ -517,15 +487,14 @@ namespace OfficeIMO.Tests {
         public void SmartArtNodeMutationRejectsXmlInvalidTextWithoutChangingData() {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
-            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(
-                PowerPointSmartArtType.BasicProcess, new[] { "Original" });
+            PowerPointSmartArt smartArt = presentation.AddSlide().AddSmartArt(OfficeDiagramKind.Process, new[] { "Original" });
 
             Assert.Throws<ArgumentException>(() =>
-                smartArt.SetNodeText(0, "Bad\u0001node"));
+                smartArt.NodeTexts[0] = "Bad\u0001node");
             Assert.Throws<ArgumentException>(() =>
-                smartArt.SetNodeText(0, "   "));
+                smartArt.NodeTexts[0] = "   ");
 
-            Assert.Equal("Original", smartArt.GetNodeText(0));
+            Assert.Equal("Original", smartArt.NodeTexts[0]);
             Assert.Empty(presentation.ValidateWithSchema());
         }
 
@@ -536,10 +505,7 @@ namespace OfficeIMO.Tests {
             presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(360),OfficeIMO.OfficeLength.Points(220));
             PowerPointSlide slide = presentation.AddSlide();
             slide.BackgroundColor = OfficeColor.Parse("123456");
-            slide.AddSmartArt(PowerPointSmartArtType.BasicProcess,
-                new[] { "Start", "Finish" },
-                OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20),
-                OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180));
+            slide.AddSmartArt(OfficeDiagramKind.Process, new[] { "Start", "Finish" }, new OfficeRect(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(320), OfficeIMO.OfficeLength.Points(180)));
 
             OfficeImageExportResult png = slide.ToImage();
 
@@ -550,13 +516,13 @@ namespace OfficeIMO.Tests {
         }
 
         private static void AssertSmartArtNativeLayoutContract(
-            PowerPointSmartArtType type, Dgm.LayoutDefinition layout) {
+            OfficeDiagramKind type, Dgm.LayoutDefinition layout) {
             Dgm.AlgorithmValues expectedAlgorithm = type switch {
-                PowerPointSmartArtType.BasicHierarchy => Dgm.AlgorithmValues.Composite,
-                PowerPointSmartArtType.BasicList => Dgm.AlgorithmValues.Composite,
-                PowerPointSmartArtType.BasicMatrix => Dgm.AlgorithmValues.Composite,
-                PowerPointSmartArtType.BasicPyramid => Dgm.AlgorithmValues.Composite,
-                PowerPointSmartArtType.BasicRelationship => Dgm.AlgorithmValues.Cycle,
+                OfficeDiagramKind.Hierarchy => Dgm.AlgorithmValues.Composite,
+                OfficeDiagramKind.List => Dgm.AlgorithmValues.Composite,
+                OfficeDiagramKind.Matrix => Dgm.AlgorithmValues.Composite,
+                OfficeDiagramKind.Pyramid => Dgm.AlgorithmValues.Composite,
+                OfficeDiagramKind.Relationship => Dgm.AlgorithmValues.Cycle,
                 _ => throw new ArgumentOutOfRangeException(nameof(type))
             };
             Dgm.Algorithm algorithm = Assert.Single(layout.Descendants<Dgm.Algorithm>(),
@@ -572,7 +538,7 @@ namespace OfficeIMO.Tests {
                 constraint => Assert.Equal(Dgm.ConstraintValues.Height,
                     constraint.ReferenceType?.Value));
 
-            if (type == PowerPointSmartArtType.BasicHierarchy) {
+            if (type == OfficeDiagramKind.Hierarchy) {
                 Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
                     node.Name?.Value == "hierarchyRootNode"
                     || node.Name?.Value?.StartsWith("hierarchyChild",
@@ -581,7 +547,7 @@ namespace OfficeIMO.Tests {
                     shape.Type?.Value == "roundRect"));
                 Assert.Equal(3, layout.Descendants<Dgm.Shape>().Count(shape =>
                     shape.Type?.Value == "conn"));
-            } else if (type == PowerPointSmartArtType.BasicList) {
+            } else if (type == OfficeDiagramKind.List) {
                 Dgm.Parameter aspectRatio = Assert.Single(
                     algorithm.Elements<Dgm.Parameter>(), parameter =>
                         parameter.Type?.Value ==
@@ -611,19 +577,19 @@ namespace OfficeIMO.Tests {
                     firstHorizontalCenter.Fact?.Value ?? double.NaN, 8);
                 Assert.Equal(0.125D,
                     firstVerticalCenter.Fact?.Value ?? double.NaN, 8);
-            } else if (type == PowerPointSmartArtType.BasicMatrix) {
+            } else if (type == OfficeDiagramKind.Matrix) {
                 Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
                     node.Name?.Value?.StartsWith("matrixNode",
                         StringComparison.Ordinal) == true));
                 Assert.Equal(4, layout.Descendants<Dgm.Shape>().Count(shape =>
                     shape.Type?.Value == "roundRect"));
-            } else if (type == PowerPointSmartArtType.BasicPyramid) {
+            } else if (type == OfficeDiagramKind.Pyramid) {
                 Assert.Equal(4, layout.Descendants<Dgm.LayoutNode>().Count(node =>
                     node.Name?.Value?.StartsWith("level",
                         StringComparison.Ordinal) == true));
                 Assert.Equal(4, layout.Descendants<Dgm.Shape>().Count(shape =>
                     shape.Type?.Value == "trapezoid"));
-            } else if (type == PowerPointSmartArtType.BasicRelationship) {
+            } else if (type == OfficeDiagramKind.Relationship) {
                 Assert.Contains(algorithm.Elements<Dgm.Parameter>(), parameter =>
                     parameter.Type?.Value == Dgm.ParameterIdValues.CenterShapeMapping
                     && parameter.Val?.Value == "fNode");
@@ -633,11 +599,11 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData(PowerPointSmartArtType.BasicHierarchy)]
-        [InlineData(PowerPointSmartArtType.BasicMatrix)]
-        [InlineData(PowerPointSmartArtType.BasicPyramid)]
+        [InlineData(OfficeDiagramKind.Hierarchy)]
+        [InlineData(OfficeDiagramKind.Matrix)]
+        [InlineData(OfficeDiagramKind.Pyramid)]
         public void PositionedSmartArtLayoutsProjectEveryAuthoredNode(
-            PowerPointSmartArtType type) {
+            OfficeDiagramKind type) {
             string[] nodeTexts = Enumerable.Range(1, 7)
                 .Select(index => "Node " + index)
                 .ToArray();
@@ -650,12 +616,12 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             PowerPointSmartArt smartArt = Assert.Single(reopened.Slides[0].SmartArts);
-            Assert.Equal(nodeTexts, smartArt.GetNodeTexts());
+            Assert.Equal(nodeTexts, smartArt.NodeTexts);
             Dgm.LayoutDefinition layout = ReadLayout(reopened.Slides[0]);
             Assert.Equal(nodeTexts.Length, layout.Descendants<Dgm.Shape>().Count(shape =>
                 !string.IsNullOrWhiteSpace(shape.Type?.Value)
                 && shape.Type?.Value != "conn"));
-            if (type == PowerPointSmartArtType.BasicHierarchy) {
+            if (type == OfficeDiagramKind.Hierarchy) {
                 Assert.Equal(nodeTexts.Length - 1,
                     layout.Descendants<Dgm.Shape>().Count(shape =>
                         shape.Type?.Value == "conn"));
@@ -704,8 +670,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument withPicture = PowerPointDocument.Create(pictureStream, new PowerPointCreateOptions());
             control.AddSlide().AddTitle("Filtered thumbnail");
             withPicture.AddSlide().AddTitle("Filtered thumbnail");
-            withPicture.Slides[0].AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(255, 0, 0)),
-                OfficeIMO.OfficeImageFormat.Png, global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
+            withPicture.Slides[0].AddImage(new MemoryStream(PdfPngTestImages.CreateRgbPng(255, 0, 0)), global::OfficeIMO.OfficeLength.Points(72), global::OfficeIMO.OfficeLength.Points(72),
                 global::OfficeIMO.OfficeLength.Points(180), global::OfficeIMO.OfficeLength.Points(120));
 
             var controlOptions = new PowerPointPdfExportOptions { PageLayout = layout };
@@ -735,7 +700,7 @@ namespace OfficeIMO.Tests {
                 AddSyntheticSignature(path);
 
                 using (PowerPointDocument presentation = PowerPointDocument.Load(path)) {
-                    PowerPointSignatureReport inspection = presentation.InspectSignatures();
+                    PowerPointSignatureInfo inspection = presentation.InspectSignatures();
                     Assert.True(inspection.HasSignatureMetadata);
                     Assert.Equal(1, inspection.XmlSignaturePartCount);
                     PowerPointSignedDocumentMutationException blocked =
@@ -764,7 +729,7 @@ namespace OfficeIMO.Tests {
             using var destination = new MemoryStream();
             presentation.Slides[0].AddTextBox("Changed content");
 
-            PowerPointSignatureReport inspection = presentation.InspectSignatures();
+            PowerPointSignatureInfo inspection = presentation.InspectSignatures();
 
             Assert.True(inspection.HasOriginPart);
             Assert.Throws<PowerPointSignedDocumentMutationException>(
@@ -842,17 +807,16 @@ namespace OfficeIMO.Tests {
             string output = Path.Combine(Path.GetTempPath(), "OfficeIMO.SmartArtReference", Guid.NewGuid().ToString("N"));
             try {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(path)) {
-                    foreach (PowerPointSmartArtType type in
-                             (PowerPointSmartArtType[])Enum.GetValues(typeof(PowerPointSmartArtType))) {
-                        presentation.AddSlide().AddSmartArt(type,
-                            new[] { "Inspect", "Build", "Validate", "Ship" });
+                    foreach (OfficeDiagramKind type in
+                             (OfficeDiagramKind[])Enum.GetValues(typeof(OfficeDiagramKind))) {
+                        presentation.AddSlide().AddSmartArt(type, new[] { "Inspect", "Build", "Validate", "Ship" });
                     }
                     presentation.Save();
                 }
                 PowerPointReferenceRenderResult result = PowerPointDesktopReferenceRenderer.TryRender(path, output,
                     enabled: true);
                 Assert.True(result.IsSuccessful, result.Message);
-                Assert.Equal(Enum.GetValues(typeof(PowerPointSmartArtType)).Length,
+                Assert.Equal(Enum.GetValues(typeof(OfficeDiagramKind)).Length,
                     result.ImagePaths.Count);
             } finally {
                 if (File.Exists(path)) File.Delete(path);

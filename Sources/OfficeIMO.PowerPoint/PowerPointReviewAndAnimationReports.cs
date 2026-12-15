@@ -203,8 +203,15 @@ namespace OfficeIMO.PowerPoint {
         public int MaxXmlDepth { get; set; } = 128;
         /// <summary>Maximum animation nodes projected into the report.</summary>
         public int MaxAnimationNodes { get; set; } = 10_000;
-        /// <summary>Optional cancellation token checked during inspection.</summary>
-        public CancellationToken CancellationToken { get; set; }
+        // The caller's token for one inspection; set on a private copy.
+        internal CancellationToken CancellationToken { get; private set; }
+
+        internal PowerPointAnimationInspectionOptions WithCancellation(CancellationToken cancellationToken) => new() {
+            MaxXmlElements = MaxXmlElements,
+            MaxXmlDepth = MaxXmlDepth,
+            MaxAnimationNodes = MaxAnimationNodes,
+            CancellationToken = cancellationToken
+        };
 
         internal void Validate() {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxXmlElements);
@@ -234,12 +241,12 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>Inspects slide timing trees before any animation authoring is attempted.</summary>
-        public PowerPointAnimationReport InspectAnimations() => InspectAnimations(new PowerPointAnimationInspectionOptions());
-
-        /// <summary>Inspects slide timing trees with explicit traversal and result limits.</summary>
-        public PowerPointAnimationReport InspectAnimations(PowerPointAnimationInspectionOptions options) {
+        /// <param name="options">Traversal and result limits, or null for the defaults.</param>
+        /// <param name="cancellationToken">Checked between slides and while timing trees are walked.</param>
+        public PowerPointAnimationReport InspectAnimations(PowerPointAnimationInspectionOptions? options = null,
+            CancellationToken cancellationToken = default) {
             ThrowIfDisposed();
-            ArgumentNullException.ThrowIfNull(options);
+            options = (options ?? new PowerPointAnimationInspectionOptions()).WithCancellation(cancellationToken);
             options.Validate();
             IReadOnlyList<PowerPointSlide> slides = ReadInspectionSlides();
             var nodes = new List<PowerPointAnimationNode>();

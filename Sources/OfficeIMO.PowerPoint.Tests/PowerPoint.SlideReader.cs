@@ -373,7 +373,7 @@ namespace OfficeIMO.Tests {
                 first.Notes.Text = "First note" + Environment.NewLine + "Second note";
                 PowerPointSlide second = presentation.AddSlide();
                 second.AddTextBox("Second slide");
-                second.Hide();
+                second.Hidden = true;
                 presentation.Save();
             }
 

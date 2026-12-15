@@ -14,7 +14,7 @@ public partial class PowerPointImageExportTests {
         for (int i = 0; i < 3; i++) presentation.AddSlide();
         var options = new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg, PageSelector = OfficePageSelector.Parse("1,3") };
         var results = new List<OfficeImageExportResult>();
-        if (streaming) presentation.ToImages(results.Add, options);
+        if (streaming) results.AddRange(presentation.ToImages(options));
         else results.AddRange(presentation.ToImages(options));
         Assert.Equal(2, results.Count);
         for (int index = 0; index < results.Count; index++) {
@@ -27,7 +27,7 @@ public partial class PowerPointImageExportTests {
 
         options.PageSelector = OfficePageSelector.Parse("3,1,3");
         var ordered = new List<OfficeImageExportResult>();
-        if (streaming) presentation.ToImages(ordered.Add, options);
+        if (streaming) ordered.AddRange(presentation.ToImages(options));
         else ordered.AddRange(presentation.ToImages(options));
         Assert.Equal(new[] { "Slide 3", "Slide 1", "Slide 3" }, ordered.Select(image => image.Name));
         options.PageSelector = null;
@@ -35,7 +35,7 @@ public partial class PowerPointImageExportTests {
         options.MaxOutputs = 1;
         results.Clear();
         var failure = Assert.Throws<OfficeLimitExceededException>(() => {
-            if (streaming) presentation.ToImages(results.Add, options);
+            if (streaming) results.AddRange(presentation.ToImages(options));
             else results.AddRange(presentation.ToImages(options));
         });
         Assert.Equal(nameof(options.MaxOutputs), failure.LimitName);
@@ -46,7 +46,7 @@ public partial class PowerPointImageExportTests {
         Assert.Equal(2, presentation.ToImages(options).Count);
         options.Content |= PowerPointSlideImageContent.HiddenSlides;
         results.Clear();
-        Assert.Throws<OfficeLimitExceededException>(() => presentation.ToImages(results.Add, options));
+        Assert.Throws<OfficeLimitExceededException>(() => results.AddRange(presentation.ToImages(options)));
         Assert.Empty(results);
     }
 

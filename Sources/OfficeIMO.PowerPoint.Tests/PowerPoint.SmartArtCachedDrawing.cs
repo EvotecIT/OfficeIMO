@@ -88,7 +88,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         PowerPointSmartArt smartArt = presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointSmartArt>().Single();
         Assert.True(smartArt.TryCreateCachedDrawing(out _, out string? current), current);
 
-        smartArt.SetNodeText(0, "Explore");
+        smartArt.NodeTexts[0] = "Explore";
         Assert.True(smartArt.TryCreateCachedDrawing(out _, out string? reason), reason);
         PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "unsupported-smartart");
@@ -110,8 +110,8 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         string[] modelIds = [];
         PowerPointPackageFixture.InspectSlide(originalSlide, part => modelIds = ReadSmartArtModelIds(part));
         string[] expected = { swap ? "Represent" : "Dis cover", swap ? "Discover" : "Represent", "Round-trip", "Validate" };
-        smartArt.SetNodeText(0, expected[0]);
-        if (swap) smartArt.SetNodeText(1, expected[1]);
+        smartArt.NodeTexts[0] = expected[0];
+        if (swap) smartArt.NodeTexts[1] = expected[1];
         using var stream = new MemoryStream();
         original.Save(stream);
         stream.Position = 0;
@@ -120,7 +120,7 @@ public sealed class PowerPointSmartArtCachedDrawingTests {
         PowerPointSmartArt edited = slide.Shapes.OfType<PowerPointSmartArt>().Single();
         PowerPointPackageFixture.InspectSlide(slide, savedPart =>
             Assert.Equal(modelIds, ReadSmartArtModelIds(savedPart)));
-        Assert.Equal(expected, edited.GetNodeTexts());
+        Assert.Equal(expected, edited.NodeTexts);
         Assert.True(edited.TryCreateCachedDrawing(out PowerPointGroupShape group, out string? reason), reason);
         var labels = slide.GetGroupChildren(group).OfType<PowerPointTextBox>()
             .Where(item => !string.IsNullOrWhiteSpace(item.Text)).OrderBy(item => item.Left.ToPoints()).ToArray();

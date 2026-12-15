@@ -98,7 +98,7 @@ public sealed class PowerPointAuthoringChainsTests {
         Assert.Equal(3, table.RowCount);
         Assert.Equal(2, inserted.Cells.Count);
         var shape = table.Position(OfficeLength.Points(10), OfficeLength.Points(20))
-            .Size(OfficeLength.Points(100), OfficeLength.Points(50));
+            .Resize(OfficeLength.Points(100), OfficeLength.Points(50));
         var centerX = shape.CenterX;
         var centerY = shape.CenterY;
         Assert.Same(table, shape.Resize(OfficeLength.Points(80), OfficeLength.Points(40), PowerPointShapeAnchor.Center)

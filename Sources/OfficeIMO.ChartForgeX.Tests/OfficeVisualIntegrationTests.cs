@@ -351,7 +351,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             PowerPointImage picture = presentation.AddSlide().AddVisualArtifact(visual, OfficeLength.Points(36D), OfficeLength.Points(54D));
 
             Assert.True(picture.Decorative);
-            Assert.Null(picture.Title);
+            Assert.Null(picture.AltTextTitle);
             Assert.Null(picture.AltText);
 
             using var document = WordDocument.Create(wordPath);

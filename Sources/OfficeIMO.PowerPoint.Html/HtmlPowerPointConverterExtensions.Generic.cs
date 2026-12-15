@@ -536,7 +536,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                 occupied.Add(bounds);
             }
             for (int shapeIndex = negativeRegionShapes.Count - 1; shapeIndex >= 0; shapeIndex--) {
-                slide.SendToBack(negativeRegionShapes[shapeIndex]);
+                negativeRegionShapes[shapeIndex].SendToBack();
             }
         }
     }
@@ -608,7 +608,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             double pictureHeight = NormalizeGeometry(image.Height * 0.75D, 1D, 1D,
                 budget, result, "editable layout picture height");
             using var stream = new MemoryStream(image.Bytes);
-            PptCore.PowerPointImage picture = slide.AddImage(stream, imageType,
+            PptCore.PowerPointImage picture = slide.AddImage(stream,
                 OfficeIMO.OfficeLength.Points(pictureLeft), OfficeIMO.OfficeLength.Points(pictureTop), OfficeIMO.OfficeLength.Points(pictureWidth), OfficeIMO.OfficeLength.Points(pictureHeight));
             // The HTML layout already resolved object-fit and the visible image frame.
             picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(pictureLeft), OfficeLength.Points(pictureTop), OfficeLength.Points(pictureWidth), OfficeLength.Points(pictureHeight));
@@ -616,7 +616,7 @@ public static partial class HtmlPowerPointConverterExtensions {
             if (!string.IsNullOrWhiteSpace(image.AlternativeText)) picture.AltText = image.AlternativeText;
             if (image.Opacity < 0.999D) picture.FillOpacity = (int)Math.Round((1D - image.Opacity) * 100D);
             if (image.SourceCrop.HasCrop) {
-                picture.Crop(
+                picture.CropPercent(
                     image.SourceCrop.Left * 100D,
                     image.SourceCrop.Top * 100D,
                     image.SourceCrop.Right * 100D,
@@ -702,7 +702,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         GetGenericResourcePictureSize(resource, presentation, budget,
             out double width, out double height, out bool fitted);
         using var stream = new MemoryStream(bytes);
-        PptCore.PowerPointImage picture = slide.AddImage(stream, imagePartType, OfficeIMO.OfficeLength.Points(64D), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
+        PptCore.PowerPointImage picture = slide.AddImage(stream, OfficeIMO.OfficeLength.Points(64D), OfficeIMO.OfficeLength.Points(top), OfficeIMO.OfficeLength.Points(width), OfficeIMO.OfficeLength.Points(height));
         picture.Bounds = new OfficeIMO.OfficeRect(OfficeLength.Points(64D), OfficeLength.Points(top), OfficeLength.Points(width), OfficeLength.Points(height));
         if (!string.IsNullOrWhiteSpace(resource.AlternateText)) picture.AltText = resource.AlternateText;
         ApplyPictureHyperlink(picture, resource.Hyperlink, result, options.NormalizedHyperlinkUrlPolicy ?? options.HyperlinkUrlPolicy);

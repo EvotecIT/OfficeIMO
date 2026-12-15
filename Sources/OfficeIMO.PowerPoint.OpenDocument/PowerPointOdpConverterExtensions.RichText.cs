@@ -71,8 +71,8 @@ public static partial class PowerPointOdpConverterExtensions {
                     }
                     if (!options.IncludeBasicFormatting && HasBasicFormatting(run)) state.SkippedBasicFormatting++;
                     Uri? hyperlink = run.Hyperlink;
-                    bool clickActionRepresented = string.IsNullOrWhiteSpace(run.ClickAction)
-                        || string.Equals(run.ClickAction, "ppaction://hlinksldjump", StringComparison.OrdinalIgnoreCase);
+                    bool clickActionRepresented = run.ClickAction?.ActionUri is not { Length: > 0 } clickActionUri
+                        || string.Equals(clickActionUri, "ppaction://hlinksldjump", StringComparison.OrdinalIgnoreCase);
                     if (run.HasClickInteraction && (hyperlink == null || !clickActionRepresented
                         || run.ClickSoundName != null || run.ClickStopsSound)) {
                         state.UnsupportedRunInteractions++;
@@ -384,15 +384,15 @@ public static partial class PowerPointOdpConverterExtensions {
         return 0;
     }
 
-    private static bool HasApproximatedPowerPointUnderline(PowerPointUnderlineStyle? style) => style is
-        PowerPointUnderlineStyle.Words or
-        PowerPointUnderlineStyle.Heavy or
-        PowerPointUnderlineStyle.HeavyDotted or
-        PowerPointUnderlineStyle.DashHeavy or
-        PowerPointUnderlineStyle.DashLongHeavy or
-        PowerPointUnderlineStyle.DotDashHeavy or
-        PowerPointUnderlineStyle.DotDotDashHeavy or
-        PowerPointUnderlineStyle.WavyHeavy;
+    private static bool HasApproximatedPowerPointUnderline(OfficeTextDecorationStyle? style) => style is
+        OfficeTextDecorationStyle.Words or
+        OfficeTextDecorationStyle.Thick or
+        OfficeTextDecorationStyle.DottedHeavy or
+        OfficeTextDecorationStyle.DashedHeavy or
+        OfficeTextDecorationStyle.DashedLongHeavy or
+        OfficeTextDecorationStyle.DotDashHeavy or
+        OfficeTextDecorationStyle.DotDotDashHeavy or
+        OfficeTextDecorationStyle.WavyHeavy;
 
     private static void ApplyOdpRunSemantics(
         bool? underline,
@@ -407,7 +407,7 @@ public static partial class PowerPointOdpConverterExtensions {
         PowerPointTextRun target) {
         target.UnderlineStyle = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
-        target.StrikeStyle = !hasStrike
+        target.StrikethroughStyle = !hasStrike
             ? PowerPointStrikeStyle.None
             : strikeType == OdfTextDecorationType.Double
                 ? PowerPointStrikeStyle.Double
@@ -425,26 +425,26 @@ public static partial class PowerPointOdpConverterExtensions {
                 : PowerPointCapitalization.None;
     }
 
-    private static PowerPointUnderlineStyle? MapOdfUnderline(
+    private static OfficeTextDecorationStyle? MapOdfUnderline(
         bool? enabled,
         OdfTextDecorationStyle? style,
         OdfTextDecorationType? type) {
         if (enabled != true || style == OdfTextDecorationStyle.None || type == OdfTextDecorationType.None) {
-            return PowerPointUnderlineStyle.None;
+            return OfficeTextDecorationStyle.None;
         }
         if (type == OdfTextDecorationType.Double) {
             return style == OdfTextDecorationStyle.Wave
-                ? PowerPointUnderlineStyle.WavyDouble
-                : PowerPointUnderlineStyle.Double;
+                ? OfficeTextDecorationStyle.WavyDouble
+                : OfficeTextDecorationStyle.Double;
         }
         return style switch {
-            OdfTextDecorationStyle.Dotted => PowerPointUnderlineStyle.Dotted,
-            OdfTextDecorationStyle.Dash => PowerPointUnderlineStyle.Dash,
-            OdfTextDecorationStyle.LongDash => PowerPointUnderlineStyle.DashLong,
-            OdfTextDecorationStyle.DotDash => PowerPointUnderlineStyle.DotDash,
-            OdfTextDecorationStyle.DotDotDash => PowerPointUnderlineStyle.DotDotDash,
-            OdfTextDecorationStyle.Wave => PowerPointUnderlineStyle.Wavy,
-            _ => PowerPointUnderlineStyle.Single
+            OdfTextDecorationStyle.Dotted => OfficeTextDecorationStyle.Dotted,
+            OdfTextDecorationStyle.Dash => OfficeTextDecorationStyle.Dashed,
+            OdfTextDecorationStyle.LongDash => OfficeTextDecorationStyle.DashedLong,
+            OdfTextDecorationStyle.DotDash => OfficeTextDecorationStyle.DotDash,
+            OdfTextDecorationStyle.DotDotDash => OfficeTextDecorationStyle.DotDotDash,
+            OdfTextDecorationStyle.Wave => OfficeTextDecorationStyle.Wavy,
+            _ => OfficeTextDecorationStyle.Single
         };
     }
 

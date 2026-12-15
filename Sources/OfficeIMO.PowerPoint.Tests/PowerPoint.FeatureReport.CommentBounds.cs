@@ -10,8 +10,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             const int p = OfficeXmlNamespaces.PresentationML;
             var part = PowerPointPackageFixture.ClassicComments(slide);
             var comment = part.Root.Child(p, "cm");
@@ -33,8 +32,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             const int p = OfficeXmlNamespaces.PresentationML;
             var part = PowerPointPackageFixture.ClassicAuthors(presentation);
             var author = part.Root.Child(p, "cmAuthor");
@@ -55,10 +53,8 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Alice", "A"), "First");
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Bob", "B"), "Second");
+            slide.AddClassicComment("First", new PowerPointCommentAuthor("Alice", "A"));
+            slide.AddClassicComment("Second", new PowerPointCommentAuthor("Bob", "B"));
             const int p = OfficeXmlNamespaces.PresentationML;
             var part = PowerPointPackageFixture.ClassicAuthors(presentation);
             var authors = part.Root.Children(p, "cmAuthor").ToList().OrderBy(author => author.UInt32Attribute("id")).ToArray();

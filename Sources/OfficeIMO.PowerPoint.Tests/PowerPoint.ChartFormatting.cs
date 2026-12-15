@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
 
             try {
-                var template = new PowerPointChartDataLabelTemplate {
+                var template = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     ShowCategoryName = true,
                     Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -445,7 +445,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart();
                     chart.DataLabels(showValue: true)
-                        .DataLabelTemplate(new PowerPointChartDataLabelTemplate {
+                        .DataLabelTemplate(new OfficeChartDataLabelTemplate {
                             ShowValue = true,
                             ShowCategoryName = true,
                             Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -527,7 +527,7 @@ namespace OfficeIMO.Tests {
                 var data = new PowerPointChartData(
                     new[] { "North", "South", "West" },
                     new[] { new PowerPointChartSeries("Sales", new[] { 42d, 31d, 27d }) });
-                var template = new PowerPointChartDataLabelTemplate {
+                var template = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     ShowCategoryName = true,
                     Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -617,7 +617,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(data);
                     chart.DataLabels(showValue: true)
-                        .SetSeriesDataLabelTemplate("Forecast", new PowerPointChartDataLabelTemplate {
+                        .SetSeriesDataLabelTemplate("Forecast", new OfficeChartDataLabelTemplate {
                             ShowValue = true,
                             ShowCategoryName = true,
                             Position = OfficeChartDataLabelPosition.Top,
@@ -916,7 +916,7 @@ namespace OfficeIMO.Tests {
                 var data = new PowerPointChartData(
                     new[] { "North", "South", "West" },
                     new[] { new PowerPointChartSeries("Sales", new[] { 42d, 31d, 27d }) });
-                var template = new PowerPointChartDataLabelTemplate {
+                var template = new OfficeChartDataLabelTemplate {
                     ShowValue = true,
                     ShowCategoryName = true,
                     Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -1006,7 +1006,7 @@ namespace OfficeIMO.Tests {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddPieChart(data);
                     chart.SetSeriesDataLabels(0, showValue: true, position: OfficeChartDataLabelPosition.BestFit, numberFormat: "0.0", sourceLinked: false)
-                        .SetSeriesDataLabelTemplateForPoint(0, 1, new PowerPointChartDataLabelTemplate {
+                        .SetSeriesDataLabelTemplateForPoint(0, 1, new OfficeChartDataLabelTemplate {
                             ShowValue = true,
                             ShowCategoryName = true,
                             Position = OfficeChartDataLabelPosition.OutsideEnd,
@@ -1060,8 +1060,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddLineChart(data);
-                    chart.SetSeriesTrendline(0, OfficeChartTrendlineType.Polynomial, order: 2, forward: 1.5, backward: 0.5,
-                            intercept: 10, displayEquation: true, displayRSquared: true, lineColor: OfficeColor.Parse("ED7D31"), lineWidth: OfficeLength.Points(1.5))
+                    chart.SetSeriesTrendline(0, new OfficeChartTrendline(OfficeChartTrendlineType.Polynomial, order: 2,
+                            displayEquation: true, displayRSquared: true, color: OfficeColor.Parse("ED7D31"), width: OfficeLength.Points(1.5), intercept: 10) { Forward = 1.5, Backward = 0.5 })
                         .SetSeriesMarker(0, OfficeChartMarkerShape.Circle, size: OfficeLength.Points(7), fillColor: OfficeColor.Parse("FFFFFF"), lineColor: OfficeColor.Parse("ED7D31"));
                     presentation.Save();
                 }
@@ -1115,8 +1115,8 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     PowerPointChart chart = slide.AddScatterChart(data);
-                    chart.SetSeriesTrendline("Revenue", OfficeChartTrendlineType.Linear, lineColor: OfficeColor.Parse("5B9BD5"), lineWidth: OfficeLength.Points(2))
-                        .ClearSeriesTrendline("Revenue");
+                    chart.SetSeriesTrendline("Revenue", new OfficeChartTrendline(OfficeChartTrendlineType.Linear, color: OfficeColor.Parse("5B9BD5"), width: OfficeLength.Points(2)))
+                        .SetSeriesTrendline("Revenue", null);
                     presentation.Save();
                 }
 

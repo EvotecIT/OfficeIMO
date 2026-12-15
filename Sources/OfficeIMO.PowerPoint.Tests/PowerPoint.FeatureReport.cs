@@ -209,7 +209,7 @@ namespace OfficeIMO.Tests {
                 using (PowerPointDocument presentation = PowerPointDocument.Create(filePath)) {
                     PowerPointSlide slide = presentation.AddSlide();
                     using var image = new MemoryStream(pixel);
-                    PowerPointImage picture = slide.AddImage(image, OfficeIMO.OfficeImageFormat.Png);
+                    PowerPointImage picture = slide.AddImage(image);
                     PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(0), OfficeIMO.OfficeLength.Emus(914400), OfficeIMO.OfficeLength.Emus(914400));
                     slide.GroupShapes(new PowerPointShape[] { picture, shape });
                     presentation.Save();
@@ -1944,8 +1944,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
             commentsPart.Root.Append(PowerPointPackageFixture.ReadNode(new OpenXmlUnknownElement(
                 "vendor", "producerData", "urn:officeimo:test:comments")));
@@ -1966,9 +1965,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            PowerPointModernComment comment = presentation.AddModernComment(
-                slide, new PowerPointCommentAuthor("Reviewer", "R"),
-                "Review");
+            PowerPointModernComment comment = slide.AddComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             comment.AddReply(new PowerPointCommentAuthor("Responder", "A"),
                 "Reply");
             PowerPointPartRef part = PowerPointPackageFixture.ModernComments(slide);
@@ -1992,8 +1989,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
             OfficeXmlNode root = commentsPart.Root;
             root.SetAttribute(root.Tree!.Namespaces.GetId("urn:officeimo:test:comments"), "producerData", "1");
@@ -2014,8 +2010,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
             OfficeXmlNode root = authorsPart.Root;
             root.Append(root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor").Clone());
@@ -2033,8 +2028,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
             OfficeXmlNode author = authorsPart.Root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor");
             author.SetUInt32Attribute("clrIdx", author.UInt32Attribute("id")!.Value + 1U);
@@ -2055,8 +2049,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
             OfficeXmlNode author = authorsPart.Root.Child(OfficeXmlNamespaces.PresentationML, "cmAuthor");
             author.SetUInt32Attribute("lastIdx", author.UInt32Attribute("lastIdx")!.Value + 5U);
@@ -2077,8 +2070,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             const int p = OfficeXmlNamespaces.PresentationML;
             PowerPointPartRef commentsPart = PowerPointPackageFixture.ClassicComments(slide);
             commentsPart.Root.Child(p, "cm").SetUInt32Attribute("idx", uint.MaxValue);
@@ -2102,8 +2094,7 @@ namespace OfficeIMO.Tests {
             using PowerPointDocument presentation =
                 PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();
-            presentation.AddClassicComment(slide,
-                new PowerPointCommentAuthor("Reviewer", "R"), "Review");
+            slide.AddClassicComment("Review", new PowerPointCommentAuthor("Reviewer", "R"));
             PowerPointPartRef authorsPart = PowerPointPackageFixture.ClassicAuthors(presentation);
             authorsPart.Root.Append(PowerPointPackageFixture.ReadNode(new CommentAuthor {
                 Id = 99U,

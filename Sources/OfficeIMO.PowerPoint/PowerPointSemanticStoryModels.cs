@@ -79,7 +79,7 @@ namespace OfficeIMO.PowerPoint {
     public sealed class PowerPointImageAnnotation {
         /// <summary>Creates an annotation at normalized image coordinates from zero to one.</summary>
         public PowerPointImageAnnotation(double x, double y, string label, string? detail = null,
-            string? color = null) {
+            OfficeColor? color = null) {
             if (x < 0D || x > 1D) throw new ArgumentOutOfRangeException(nameof(x));
             if (y < 0D || y > 1D) throw new ArgumentOutOfRangeException(nameof(y));
             X = x;
@@ -100,7 +100,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Optional supporting detail.</summary>
         public string? Detail { get; }
         /// <summary>Optional accent color.</summary>
-        public string? Color { get; }
+        public OfficeColor? Color { get; }
     }
 
     /// <summary>Real image asset with crop, focal-point, caption, provenance, alt text, and annotations.</summary>
@@ -109,19 +109,19 @@ namespace OfficeIMO.PowerPoint {
         private readonly List<PowerPointImageAnnotation> _annotations = new();
 
         /// <summary>Creates a semantic image asset.</summary>
-        public PowerPointImageAsset(string path, string alternativeText) {
+        public PowerPointImageAsset(string path, string altText) {
             Path = string.IsNullOrWhiteSpace(path)
                 ? throw new ArgumentException("Image path cannot be empty.", nameof(path))
                 : path;
-            AlternativeText = string.IsNullOrWhiteSpace(alternativeText)
-                ? throw new ArgumentException("Alternative text cannot be empty.", nameof(alternativeText))
-                : alternativeText;
+            AltText = string.IsNullOrWhiteSpace(altText)
+                ? throw new ArgumentException("Alt text cannot be empty.", nameof(altText))
+                : altText;
         }
 
         /// <summary>Source image path.</summary>
         public string Path { get; }
         /// <summary>Alternative text applied to the native picture.</summary>
-        public string AlternativeText { get; }
+        public string AltText { get; }
         /// <summary>Optional visible caption.</summary>
         public string? Caption { get; set; }
         /// <summary>Optional source or provenance line.</summary>
@@ -201,7 +201,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Optional source/provenance line.</summary>
         public string? Provenance { get; set; }
         /// <summary>Alternative text applied to the native chart.</summary>
-        public string? AlternativeText { get; set; }
+        public string? AltText { get; set; }
         /// <summary>Plain-language summary of the represented data.</summary>
         public string? DataSummary { get; set; }
     }

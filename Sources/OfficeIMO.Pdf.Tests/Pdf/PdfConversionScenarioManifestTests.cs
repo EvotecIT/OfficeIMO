@@ -2481,8 +2481,8 @@ public sealed class PdfConversionScenarioManifestTests {
         using var stream = new MemoryStream();
         using PowerPointDocument presentation = PowerPointDocument.Create(stream);
         presentation.SlideSize.Size(OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(160));
-        presentation.ThemeColor(PowerPointThemeColor.Accent1, "1D4ED8");
-        presentation.ThemeColor(PowerPointThemeColor.Accent2, "16A34A");
+        presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("1D4ED8"));
+        presentation.ThemeColor(OfficeColorRole.Accent2, OfficeColor.Parse("16A34A"));
         PowerPointSlide slide = presentation.AddSlide();
         slide.BackgroundGradient(OfficeColor.Parse("172554"), OfficeColor.Parse("38BDF8"), 35D);
         PowerPointTextBox title = slide.AddTextBox("Layout Theme Group Gate",global::OfficeIMO.OfficeLength.Points(18),global::OfficeIMO.OfficeLength.Points(8),global::OfficeIMO.OfficeLength.Points(220),global::OfficeIMO.OfficeLength.Points(34));
@@ -2493,7 +2493,7 @@ public sealed class PdfConversionScenarioManifestTests {
         marker.Color = OfficeColor.Parse("0F172A");
         PowerPointAutoShape preset = slide.AddShape(OfficeIMO.Drawing.OfficePresetShapeType.Triangle, OfficeIMO.OfficeLength.Points(176), OfficeIMO.OfficeLength.Points(44), OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(36));
         preset.FillColor = OfficeColor.Parse("1F4E79");
-        preset.OutlineColor = OfficeColor.Parse("1F4E79");
+        preset.StrokeColor = OfficeColor.Parse("1F4E79");
         PowerPointAutoShape first = slide.AddRectangle(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
         first.FillColor = OfficeColor.Parse("FF0000");
         PowerPointAutoShape second = slide.AddRectangle(OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(20));
@@ -2519,7 +2519,7 @@ public sealed class PdfConversionScenarioManifestTests {
         Assert.DoesNotContain(
             result.Warnings,
             warning => warning.Code != "font-family-substitution");
-        Assert.Equal("1D4ED8", presentation.GetThemeColor(PowerPointThemeColor.Accent1));
+        Assert.Equal("1D4ED8", presentation.GetThemeColor(OfficeColorRole.Accent1)?.ToRgbHex());
         return pdf;
     }
 

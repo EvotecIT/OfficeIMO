@@ -83,8 +83,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointTextRun run = source.AddSlide().AddTextBox("Styled",global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(10),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0];
-        run.UnderlineStyle = PowerPointUnderlineStyle.WavyDouble;
-        run.StrikeStyle = PowerPointStrikeStyle.Double;
+        run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
+        run.StrikethroughStyle = PowerPointStrikeStyle.Double;
         run.Subscript();
         run.Capitalization = PowerPointCapitalization.SmallCaps;
 
@@ -99,8 +99,8 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
         using PowerPointDocument roundTrip = persisted.ToPowerPoint();
         PowerPointTextRun converted = roundTrip.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
-        Assert.Equal(PowerPointUnderlineStyle.WavyDouble, converted.UnderlineStyle);
-        Assert.Equal(PowerPointStrikeStyle.Double, converted.StrikeStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
+        Assert.Equal(PowerPointStrikeStyle.Double, converted.StrikethroughStyle);
         Assert.True(converted.BaselinePercent < 0D);
         Assert.Equal(PowerPointCapitalization.SmallCaps, converted.Capitalization);
     }

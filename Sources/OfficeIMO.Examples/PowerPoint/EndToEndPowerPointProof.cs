@@ -123,7 +123,7 @@ namespace OfficeIMO.Examples.PowerPoint {
             PowerPointCompositionResult result = presentation.Compose(plan, composition);
             PowerPointDeckRhythmReport rhythm = result.Plan.InspectRhythm(result.Design);
             PowerPointDeckPreflightReport report = result.Preflight;
-            report.SaveJson(reportPath);
+            File.WriteAllText(reportPath, report.ToJson());
             OfficeAccessibilityReport accessibility = presentation.InspectAccessibility();
             accessibility.SaveJson(accessibilityPath);
             accessibility.EnsureCompliant();
@@ -161,7 +161,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                     pdfResult.Diagnostics.Count)
                 .RecordArtifact(Path.GetFileName(htmlPath), "text/html", File.ReadAllBytes(htmlPath),
                     htmlResultReport.Diagnostics.Count);
-            visualProof.SaveJson(visualProofPath);
+            File.WriteAllText(visualProofPath, visualProof.ToJson());
 
             IReadOnlyList<OfficeOpenXmlValidationError> errors = presentation.ValidateDocument();
             if (errors.Count > 0) {

@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
         /// <param name="bullets">Text of each bullet.</param>
         /// <returns>The text box with the list.</returns>
         [PowerForge.Fluent.FluentScope]
-        public PowerPointTextBox AddBullets(IEnumerable<string> bullets) {
+        public PowerPointTextBox AddList(IEnumerable<string> bullets) {
             ArgumentNullException.ThrowIfNull(bullets);
             string[] items = bullets.ToArray();
             if (items.Length == 0) throw new ArgumentException("Add at least one bullet.", nameof(bullets));

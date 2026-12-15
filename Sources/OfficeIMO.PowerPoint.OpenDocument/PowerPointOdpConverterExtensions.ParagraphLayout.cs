@@ -26,29 +26,29 @@ public static partial class PowerPointOdpConverterExtensions {
             case OfficeAlignment.Start:
                 approximatedParagraphAlignments++;
                 target.Alignment = source.IsRightToLeft
-                    ? PowerPointTextAlignment.Right
-                    : PowerPointTextAlignment.Left;
+                    ? OfficeAlignment.Right
+                    : OfficeAlignment.Left;
                 break;
             case OfficeAlignment.End:
                 approximatedParagraphAlignments++;
                 target.Alignment = source.IsRightToLeft
-                    ? PowerPointTextAlignment.Left
-                    : PowerPointTextAlignment.Right;
+                    ? OfficeAlignment.Left
+                    : OfficeAlignment.Right;
                 break;
             case OfficeAlignment.Left:
-                target.Alignment = PowerPointTextAlignment.Left;
+                target.Alignment = OfficeAlignment.Left;
                 break;
             case OfficeAlignment.Center:
-                target.Alignment = PowerPointTextAlignment.Center;
+                target.Alignment = OfficeAlignment.Center;
                 break;
             case OfficeAlignment.Right:
-                target.Alignment = PowerPointTextAlignment.Right;
+                target.Alignment = OfficeAlignment.Right;
                 break;
             case OfficeAlignment.Justify:
-                target.Alignment = PowerPointTextAlignment.Justified;
+                target.Alignment = OfficeAlignment.Justify;
                 break;
             case OfficeAlignment.Distribute:
-                target.Alignment = PowerPointTextAlignment.Distributed;
+                target.Alignment = OfficeAlignment.Distribute;
                 break;
         }
 
@@ -59,9 +59,9 @@ public static partial class PowerPointOdpConverterExtensions {
             } else if (lexical.EndsWith("%", StringComparison.Ordinal)
                 && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(lexical.Substring(0, lexical.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage)
                 && percentage > 0D) {
-                target.LineSpacingMultiplier = percentage / 100D;
+                target.LineSpacing = OfficeLineSpacing.Multiple(percentage / 100D);
             } else if (source.LineHeight.Value.TryToPoints(out double points) && points >= 0D) {
-                target.LineSpacing = global::OfficeIMO.OfficeLength.Points(points);
+                target.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(points));
             } else {
                 unsupportedMeasurements++;
             }
@@ -78,21 +78,19 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         string? alignment = null;
         switch (source.Alignment) {
-            case PowerPointTextAlignment.Left:
+            case OfficeAlignment.Left:
                 alignment = "left";
                 break;
-            case PowerPointTextAlignment.Center:
+            case OfficeAlignment.Center:
                 alignment = "center";
                 break;
-            case PowerPointTextAlignment.Right:
+            case OfficeAlignment.Right:
                 alignment = "right";
                 break;
-            case PowerPointTextAlignment.Justified:
+            case OfficeAlignment.Justify:
                 alignment = "justify";
                 break;
-            case PowerPointTextAlignment.JustifiedLow:
-            case PowerPointTextAlignment.Distributed:
-            case PowerPointTextAlignment.ThaiDistributed:
+            case OfficeAlignment.Distribute:
                 alignment = "justify";
                 approximatedAlignment = true;
                 break;
@@ -101,13 +99,13 @@ public static partial class PowerPointOdpConverterExtensions {
             style ??= target.EnsureStyle();
             style.TextAlign = alignment;
         }
-        if (source.LineSpacingMultiplier.HasValue) {
+        if (source.LineSpacingMultiple is { } multiple) {
             style ??= target.EnsureStyle();
             style.LineHeight = OdfLength.Parse(
-                (source.LineSpacingMultiplier.Value * 100D).ToString("0.###", CultureInfo.InvariantCulture) + "%");
-        } else if (source.LineSpacing.HasValue) {
+                (multiple * 100D).ToString("0.###", CultureInfo.InvariantCulture) + "%");
+        } else if (source.ExactLineSpacing is { } exact) {
             style ??= target.EnsureStyle();
-            style.LineHeight = OdfLength.Points(source.LineSpacing.Value.ToPoints());
+            style.LineHeight = OdfLength.Points(exact.ToPoints());
         }
         return approximatedAlignment;
     }

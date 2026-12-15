@@ -76,7 +76,7 @@ internal static class PowerPointNativeTextLayoutBenchmark {
             var blocks = new PowerPointLayoutBlock[] { new PowerPointLayoutText(paragraphs) { NativeBody = body } };
             var plan = new PowerPointContentPlanSlide(Title, blocks, PowerPointLayout.Auto);
             materialization.Complete(plan, PowerPointCompositionOptions.FromDesign(
-                PowerPointDeckDesign.FromBrand("#008C95", "native-text-layout")));
+                PowerPointDeckDesign.FromBrand(OfficeColor.Parse("#008C95"), "native-text-layout")));
             document.Save(stream);
         }
         return stream.ToArray();

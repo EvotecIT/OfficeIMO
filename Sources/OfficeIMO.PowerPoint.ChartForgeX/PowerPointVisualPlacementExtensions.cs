@@ -18,7 +18,6 @@ public static class PowerPointVisualPlacementExtensions {
         using var stream = new MemoryStream(conversion.GetPlacementBytes(), writable: false);
         PowerPointImage picture = slide.AddImage(
             stream,
-            conversion.PlacementFormat == OfficeVisualMediaFormat.Svg ? OfficeImageFormat.Svg : OfficeImageFormat.Png,
             left,
             top,
             conversion.Width,
@@ -26,7 +25,7 @@ public static class PowerPointVisualPlacementExtensions {
         if (conversion.IsDecorative) {
             picture.Decorative = true;
         } else {
-            picture.Title = ResolveTitle(conversion);
+            picture.AltTextTitle = ResolveTitle(conversion);
             picture.AltText = conversion.AlternativeText;
         }
         return picture;

@@ -24,7 +24,7 @@ public sealed partial class PowerPointContentWorkflowTests {
         using var saved = PowerPointDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Empty(saved.ValidateDocument());
         Assert.All(saved.Slides, slide => {
-            Assert.Equal(saved.GetThemeColor(PowerPointThemeColor.Accent2), slide.GetBackground().Color);
+            Assert.Equal(saved.GetThemeColor(OfficeColorRole.Accent2), slide.GetBackground().Color);
             Assert.Equal(PowerPointSlideTransition.Fade, slide.Transition);
         });
         Assert.Equal(40, saved.Slides.SelectMany(slide => slide.TextBoxes).Sum(box =>

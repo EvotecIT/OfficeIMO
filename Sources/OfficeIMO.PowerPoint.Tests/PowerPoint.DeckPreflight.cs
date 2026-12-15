@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 DetectShapeCollisions = false,
                 DetectMissingVisualAssets = false,
                 IncludeVisualSnapshotDiagnostics = false,
-                MaximumDecorativeBleed = global::OfficeIMO.OfficeLength.Points(24)
+                MaxDecorativeBleed = global::OfficeIMO.OfficeLength.Points(24)
             });
 
             Assert.DoesNotContain(report.Findings, finding => finding.ShapeName == "Intentional plane");

@@ -38,7 +38,7 @@ public class PowerPointMastersWithoutSdkTests {
         byte[] saved;
         using (var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeck()))) {
             PowerPointSlideMaster master = presentation.SlideMasters[0];
-            master.AddImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
+            master.AddImage(new MemoryStream(CreatePng()), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
             master.Layouts[1].BackgroundImage(new MemoryStream(CreatePng()), OfficeImageFormat.Png);
             saved = presentation.ToBytes();
         }

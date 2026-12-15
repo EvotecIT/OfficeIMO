@@ -2,15 +2,13 @@ using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     public partial class PowerPointImage {
-        /// <summary>Fills the current shape bounds using the image's stored pixel size.</summary>
-        public void FitToBox() => FitToBox(crop: true);
-
         /// <summary>
         ///     Fits the image into the current shape bounds using the pixel size stored in the image itself.
         ///     With <paramref name="crop" /> the picture fills the box and the excess is cropped on the axis where
         ///     the image is longer; otherwise the frame shrinks to the image's aspect ratio, centred in the box.
         /// </summary>
-        public void FitToBox(bool crop) {
+        /// <param name="crop">True crops the picture to fill the box; false shrinks the frame to fit the image.</param>
+        public void FitToBox(bool crop = true) {
             if (!TryGetPixelSize(out int width, out int height)) {
                 throw new InvalidOperationException("The picture's pixel size could not be read from its image data.");
             }
@@ -22,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
             width = 0;
             height = 0;
             try {
-                return PowerPointImageSize.TryRead(GetImageBytes(), out width, out height);
+                return PowerPointImageSize.TryRead(ToBytes(), out width, out height);
             } catch (InvalidOperationException) {
                 return false;
             }
@@ -45,7 +43,7 @@ namespace OfficeIMO.PowerPoint {
                 bottom = 1D - keep - start;
             }
 
-            Crop(left * 100D, top * 100D, right * 100D, bottom * 100D);
+            CropPercent(left * 100D, top * 100D, right * 100D, bottom * 100D);
         }
 
         /// <summary>Shrinks the frame to the image's aspect ratio, centred in the current frame.</summary>

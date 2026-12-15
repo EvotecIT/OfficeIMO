@@ -140,19 +140,6 @@ namespace OfficeIMO.PowerPoint {
             return json.ToString();
         }
 
-        /// <summary>Writes the JSON report to disk, creating the destination directory when needed.</summary>
-        public void SaveJson(string path, bool indented = true) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-            string fullPath = Path.GetFullPath(path);
-            string? directory = Path.GetDirectoryName(fullPath);
-            if (!string.IsNullOrWhiteSpace(directory)) {
-                Directory.CreateDirectory(directory!);
-            }
-
-            OfficeFileCommit.WriteAllBytes(fullPath, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(ToJson(indented)));
-        }
-
         private int Count(OfficeDiagnosticSeverity severity) {
             int count = 0;
             for (int i = 0; i < _findings.Count; i++) {

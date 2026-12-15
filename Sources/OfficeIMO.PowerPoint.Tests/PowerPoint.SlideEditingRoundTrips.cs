@@ -250,8 +250,8 @@ public sealed class PowerPointSlideEditingRoundTripTests {
         using var source = PowerPointDocument.Create();
         var slide = source.AddSlide();
         var author = new PowerPointCommentAuthor("Reviewer", "R");
-        source.AddModernComment(slide, author, "Remove");
-        source.AddModernComment(slide, author, "Keep");
+        slide.AddComment("Remove", author);
+        slide.AddComment("Keep", author);
         string name = PowerPointPackageFixture.ModernComments(slide).Name.TrimStart('/');
         byte[] bytes = PackageEntries.Rewrite(source.ToBytes(), name, xml => {
             var root = XElement.Parse(xml);
@@ -259,10 +259,10 @@ public sealed class PowerPointSlideEditingRoundTripTests {
             return root.ToString(SaveOptions.DisableFormatting);
         });
         using var deck = PowerPointDocument.Load(new MemoryStream(bytes));
-        deck.GetModernComments(deck.Slides[0]).Single(comment => comment.Text == "Remove").Remove();
+        deck.Slides[0].Comments.Single(comment => comment.Text == "Remove").Remove();
 
         using var reopened = PowerPointDocument.Load(new MemoryStream(deck.ToBytes()));
-        Assert.Equal("Keep", Assert.Single(reopened.GetModernComments(reopened.Slides[0])).Text);
+        Assert.Equal("Keep", Assert.Single(reopened.Slides[0].Comments).Text);
         var saved = XElement.Parse(Encoding.UTF8.GetString(PowerPointPackageFixture.ModernComments(reopened.Slides[0]).ReadBytes()));
         Assert.Equal("producer note", Assert.Single(saved.Nodes().OfType<XComment>()).Value);
         Assert.Equal("review", Assert.Single(saved.Nodes().OfType<XProcessingInstruction>()).Data);

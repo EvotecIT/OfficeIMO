@@ -24,19 +24,64 @@ namespace OfficeIMO.PowerPoint {
         }
 
         /// <summary>
-        ///     Gets a theme color value in hex format (e.g. "FF0000").
+        ///     Gets the color in a theme slot, or null when the theme doesn't define it.
         /// </summary>
-        public string? GetThemeColor(PowerPointThemeColor color, int masterIndex = 0) {
+        /// <param name="role">A role with a theme slot: text, backgrounds, accents and hyperlinks.</param>
+        /// <param name="masterIndex">The zero-based slide master whose theme is read.</param>
+        public OfficeColor? GetThemeColor(OfficeColorRole role, int masterIndex = 0) =>
+            GetThemeColorHex(role.ToThemeSlot(), masterIndex) is { } hex && OfficeColor.TryParse(hex, out OfficeColor color)
+                ? color : null;
+
+        /// <summary>
+        ///     Sets the color in a theme slot.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColor(OfficeColorRole role, OfficeColor color, int masterIndex = 0) =>
+            SetThemeColorHex(role.ToThemeSlot(), color.ToRgbHex(), masterIndex);
+
+        /// <summary>
+        ///     Sets the color in a theme slot on every slide master.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColorForAllMasters(OfficeColorRole role, OfficeColor color) {
+            ThrowIfDisposed();
+            int masterCount = MasterCount;
+            for (int i = 0; i < masterCount; i++) {
+                SetThemeColor(role, color, i);
+            }
+        }
+
+        /// <summary>
+        ///     Sets several theme slots at once.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColors(IReadOnlyDictionary<OfficeColorRole, OfficeColor> colors, int masterIndex = 0) {
+            ArgumentNullException.ThrowIfNull(colors);
+            SetThemeColorsHex(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.ToRgbHex()), masterIndex);
+        }
+
+        /// <summary>
+        ///     Sets theme slots on every slide master.
+        /// </summary>
+        [PowerForge.Fluent.FluentMutator]
+        internal void SetThemeColorsForAllMasters(IReadOnlyDictionary<OfficeColorRole, OfficeColor> colors) {
+            ArgumentNullException.ThrowIfNull(colors);
+            SetThemeColorsHexForAllMasters(colors.ToDictionary(pair => pair.Key.ToThemeSlot(), pair => pair.Value.ToRgbHex()));
+        }
+
+        /// <summary>
+        ///     Returns the theme colors the master defines, keyed by role.
+        /// </summary>
+        public IReadOnlyDictionary<OfficeColorRole, OfficeColor> GetThemeColors(int masterIndex = 0) =>
+            PowerPointTextValueMaps.ToRoleColors(GetThemeColorHexes(masterIndex));
+
+        internal string? GetThemeColorHex(PowerPointThemeColor color, int masterIndex = 0) {
             ThrowIfDisposed();
             OfficeXmlNode scheme = ThemeElements(RequireMasterPartRef(masterIndex)).Child(ThemeNamespace, "clrScheme");
             return scheme.IsNone ? null : GetThemeColorValue(scheme.Child(ThemeNamespace, ColorElementName(color)));
         }
 
-        /// <summary>
-        ///     Sets a theme color value in hex format (e.g. "FF0000").
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetThemeColor(PowerPointThemeColor color, string hexValue, int masterIndex = 0) {
+        internal void SetThemeColorHex(PowerPointThemeColor color, string hexValue, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentException.ThrowIfNullOrWhiteSpace(hexValue);
 
@@ -53,48 +98,25 @@ namespace OfficeIMO.PowerPoint {
             RefreshLayoutTheme(masterIndex);
         }
 
-        /// <summary>
-        ///     Sets multiple theme colors at once.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetThemeColors(IDictionary<PowerPointThemeColor, string> colors, int masterIndex = 0) {
+        internal void SetThemeColorsHex(IDictionary<PowerPointThemeColor, string> colors, int masterIndex = 0) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(colors);
 
             foreach (KeyValuePair<PowerPointThemeColor, string> entry in colors) {
-                SetThemeColor(entry.Key, entry.Value, masterIndex);
+                SetThemeColorHex(entry.Key, entry.Value, masterIndex);
             }
         }
 
-        /// <summary>
-        ///     Sets a theme color value across all masters.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetThemeColorForAllMasters(PowerPointThemeColor color, string hexValue) {
-            ThrowIfDisposed();
-            int masterCount = MasterCount;
-            for (int i = 0; i < masterCount; i++) {
-                SetThemeColor(color, hexValue, i);
-            }
-        }
-
-        /// <summary>
-        ///     Sets multiple theme colors across all masters.
-        /// </summary>
-        [PowerForge.Fluent.FluentMutator]
-        internal void SetThemeColorsForAllMasters(IDictionary<PowerPointThemeColor, string> colors) {
+        internal void SetThemeColorsHexForAllMasters(IDictionary<PowerPointThemeColor, string> colors) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(colors);
             int masterCount = MasterCount;
             for (int i = 0; i < masterCount; i++) {
-                SetThemeColors(colors, i);
+                SetThemeColorsHex(colors, i);
             }
         }
 
-        /// <summary>
-        ///     Returns the theme colors that are defined on the master.
-        /// </summary>
-        public IReadOnlyDictionary<PowerPointThemeColor, string> GetThemeColors(int masterIndex = 0) {
+        internal IReadOnlyDictionary<PowerPointThemeColor, string> GetThemeColorHexes(int masterIndex = 0) {
             ThrowIfDisposed();
             OfficeXmlNode scheme = ThemeElements(RequireMasterPartRef(masterIndex)).Child(ThemeNamespace, "clrScheme");
             var colors = new Dictionary<PowerPointThemeColor, string>();

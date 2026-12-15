@@ -330,7 +330,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         using PowerPointDocument seed = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
         using (var image = new MemoryStream(png, writable: false)) {
-            seed.AddSlide().AddImage(image, OfficeImageFormat.Png);
+            seed.AddSlide().AddImage(image);
         }
         using var fixture = new PowerPointPptxFixture(seed);
         using (var image = new MemoryStream(webp, writable: false)) {
@@ -365,7 +365,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         using PowerPointDocument seed = PowerPointDocument.Create(
             new MemoryStream(), new PowerPointCreateOptions());
         using (var image = new MemoryStream(png, writable: false)) {
-            seed.AddSlide().AddImage(image, OfficeImageFormat.Png);
+            seed.AddSlide().AddImage(image);
         }
         using var fixture = new PowerPointPptxFixture(seed);
         using (var image = new MemoryStream(webp, writable: false)) {
@@ -435,7 +435,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(), new PowerPointCreateOptions());
         PowerPointSlide slide = source.AddSlide();
         using var tiff = new MemoryStream(new byte[] { 0x49, 0x49, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00 });
-        slide.AddImage(tiff, OfficeImageFormat.Tiff);
+        slide.AddImage(tiff);
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpPresentation target = conversion.Value;

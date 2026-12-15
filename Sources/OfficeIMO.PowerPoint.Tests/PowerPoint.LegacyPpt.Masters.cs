@@ -143,15 +143,15 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void NativeWriter_WritesReferencedMasterTopologyAndClassicColorSchemes() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.ThemeColors(new Dictionary<PowerPointThemeColor, string> {
-                [PowerPointThemeColor.Light1] = "F1F2F3",
-                [PowerPointThemeColor.Dark1] = "111213",
-                [PowerPointThemeColor.Accent4] = "414243",
-                [PowerPointThemeColor.Dark2] = "212223",
-                [PowerPointThemeColor.Light2] = "E1E2E3",
-                [PowerPointThemeColor.Accent1] = "A1A2A3",
-                [PowerPointThemeColor.Accent2] = "B1B2B3",
-                [PowerPointThemeColor.Accent3] = "C1C2C3"
+            presentation.ThemeColors(new Dictionary<OfficeColorRole, OfficeColor> {
+                [OfficeColorRole.Background] = OfficeColor.Parse("F1F2F3"),
+                [OfficeColorRole.Text] = OfficeColor.Parse("111213"),
+                [OfficeColorRole.Accent4] = OfficeColor.Parse("414243"),
+                [OfficeColorRole.TextMuted] = OfficeColor.Parse("212223"),
+                [OfficeColorRole.Background2] = OfficeColor.Parse("E1E2E3"),
+                [OfficeColorRole.Accent1] = OfficeColor.Parse("A1A2A3"),
+                [OfficeColorRole.Accent2] = OfficeColor.Parse("B1B2B3"),
+                [OfficeColorRole.Accent3] = OfficeColor.Parse("C1C2C3")
             });
             presentation.AddSlide();
 
@@ -174,22 +174,22 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
             Assert.Equal("F1F2F3",
-                reopened.GetThemeColor(PowerPointThemeColor.Light1));
+                reopened.GetThemeColor(OfficeColorRole.Background)?.ToRgbHex());
             Assert.Equal("111213",
-                reopened.GetThemeColor(PowerPointThemeColor.Dark1));
+                reopened.GetThemeColor(OfficeColorRole.Text)?.ToRgbHex());
             Assert.Equal("414243",
-                reopened.GetThemeColor(PowerPointThemeColor.Accent4));
+                reopened.GetThemeColor(OfficeColorRole.Accent4)?.ToRgbHex());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
         [Fact]
         public void NativeWriter_PreservesDistinctOpenXmlSlideMasters() {
             using PowerPointDocument target = PowerPointDocument.Create();
-            target.ThemeColor(PowerPointThemeColor.Accent1, "102030");
+            target.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("102030"));
             target.AddSlide();
 
             using PowerPointDocument source = PowerPointDocument.Create();
-            source.ThemeColor(PowerPointThemeColor.Accent1, "A0B0C0");
+            source.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("A0B0C0"));
             source.AddSlide();
             source.Slides[0].Layout!.Name = "Imported unique layout";
             target.ImportSlide(source, 0);
@@ -210,9 +210,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(2, savedPackage.PresentationPart!
                     .SlideMasterParts.Count()));
             Assert.Equal("102030",
-                reopened.GetThemeColor(PowerPointThemeColor.Accent1, 0));
+                reopened.GetThemeColor(OfficeColorRole.Accent1, 0)?.ToRgbHex());
             Assert.Equal("A0B0C0",
-                reopened.GetThemeColor(PowerPointThemeColor.Accent1, 1));
+                reopened.GetThemeColor(OfficeColorRole.Accent1, 1)?.ToRgbHex());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 
@@ -220,13 +220,13 @@ namespace OfficeIMO.Tests {
         public void NativeWriter_ExpandsBeyondEmbeddedSlideMasterScaffold() {
             const int masterCount = 12;
             using PowerPointDocument presentation = PowerPointDocument.Create();
-            presentation.ThemeColor(PowerPointThemeColor.Accent1, "010101");
+            presentation.ThemeColor(OfficeColorRole.Accent1, OfficeColor.Parse("010101"));
             presentation.AddSlide().Notes.Text = "Expanded topology note";
 
             for (int index = 1; index < masterCount; index++) {
                 using PowerPointDocument source = PowerPointDocument.Create();
-                source.ThemeColor(PowerPointThemeColor.Accent1,
-                    $"{index + 1:X2}{index + 1:X2}{index + 1:X2}");
+                source.ThemeColor(OfficeColorRole.Accent1,
+                    OfficeColor.Parse($"{index + 1:X2}{index + 1:X2}{index + 1:X2}"));
                 source.AddSlide().Layout!.Name = $"Imported master {index + 1}";
                 presentation.ImportSlide(source, 0);
             }
@@ -720,12 +720,12 @@ namespace OfficeIMO.Tests {
             PowerPointSlideBackground solidBackground = reopened.Slides[0].GetBackground();
             Assert.Equal(PowerPointSlideBackgroundKind.SolidColor,
                 solidBackground.Kind);
-            Assert.Equal("123456", solidBackground.Color);
+            Assert.Equal("123456", solidBackground.Color?.ToRgbHex());
             PowerPointSlideBackground gradientBackground = reopened.Slides[1].GetBackground();
             Assert.Equal(PowerPointSlideBackgroundKind.LinearGradient,
                 gradientBackground.Kind);
-            Assert.Equal("112233", gradientBackground.GradientStartColor);
-            Assert.Equal("AABBCC", gradientBackground.GradientEndColor);
+            Assert.Equal("112233", gradientBackground.GradientStartColor?.ToRgbHex());
+            Assert.Equal("AABBCC", gradientBackground.GradientEndColor?.ToRgbHex());
             Assert.Equal(45D, gradientBackground.GradientAngleDegrees);
             Assert.NotNull(PowerPointPackageFixture.ReadSlideMarkup(reopened.Slides[2]).CommonSlideData!
                 .Background!.BackgroundProperties!.GetFirstChild<A.NoFill>());
@@ -753,8 +753,8 @@ namespace OfficeIMO.Tests {
 
             using var stream = new MemoryStream(bytes);
             using PowerPointDocument reopened = PowerPointDocument.Load(stream);
-            Assert.Equal("0A0B0C", reopened.Slides[0].GetBackground().Color);
-            Assert.Equal("8899AA", reopened.Slides[1].GetBackground().Color);
+            Assert.Equal("0A0B0C", reopened.Slides[0].GetBackground().Color?.ToRgbHex());
+            Assert.Equal("8899AA", reopened.Slides[1].GetBackground().Color?.ToRgbHex());
             Assert.Empty(reopened.ValidateWithSchema());
         }
 

@@ -32,16 +32,16 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Moves a slide from one index to another.
         /// </summary>
-        /// <param name="fromIndex">Current index of the slide.</param>
-        /// <param name="toIndex">Destination index of the slide.</param>
-        public void MoveSlide(int fromIndex, int toIndex) {
-            ArgumentOutOfRangeException.ThrowIfNegative(fromIndex);
+        /// <param name="index">Current zero-based index of the slide.</param>
+        /// <param name="newIndex">Zero-based index the slide moves to.</param>
+        public void MoveSlide(int index, int newIndex) {
+            ArgumentOutOfRangeException.ThrowIfNegative(index);
             int count = Slides.Count;
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(fromIndex, count);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, count);
 
-            ArgumentOutOfRangeException.ThrowIfNegative(toIndex);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(toIndex, count);
-            if (fromIndex != toIndex) MovePackageSlide(fromIndex, toIndex);
+            ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, count);
+            if (index != newIndex) MovePackageSlide(index, newIndex);
         }
 
         /// <summary>

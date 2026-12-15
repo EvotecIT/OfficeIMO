@@ -178,7 +178,7 @@ internal static partial class PowerPointSlideImageRenderer {
             run?.Strikethrough == true,
             backgroundColor,
             MapUnderlineStyle(run?.UnderlineStyle),
-            MapStrikeStyle(run?.StrikeStyle),
+            MapStrikeStyle(run?.StrikethroughStyle),
             MapBaseline(ResolvePowerPointBaselinePercent(run, paragraph))) {
             LinkUri = hyperlink is { IsAbsoluteUri: true } ? hyperlink.AbsoluteUri : null,
             LinkDestinationName = PowerPointHyperlinkResolver.TryParseSlideFragment(hyperlink, out int targetSlide)
@@ -237,7 +237,7 @@ internal static partial class PowerPointSlideImageRenderer {
         List<OfficeDiagnostic> diagnostics) {
         bool hasWavyDoubleUnderline = cell.Paragraphs
             .SelectMany(paragraph => paragraph.InlineNodes)
-            .Any(node => node.Run?.UnderlineStyle == PowerPointUnderlineStyle.WavyDouble && !string.IsNullOrEmpty(node.Text));
+            .Any(node => node.Run?.UnderlineStyle == OfficeTextDecorationStyle.WavyDouble && !string.IsNullOrEmpty(node.Text));
         if (!hasWavyDoubleUnderline) return;
 
         diagnostics.Add(OfficeImageExportDiagnostics.Create(

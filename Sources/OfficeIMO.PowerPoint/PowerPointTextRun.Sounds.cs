@@ -10,11 +10,19 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Whether this run has mouse-over interaction markup, including hyperlinks, actions, or sounds.</summary>
         public bool HasMouseOverInteraction => GetInteraction(mouseOver: true).Exists;
 
-        /// <summary>Gets the DrawingML click action URI, when one is authored.</summary>
-        public string? ClickAction => GetInteraction(mouseOver: false).Attribute("action");
+        /// <summary>What clicking the run does in a slide show, or null when it does nothing.</summary>
+        public PowerPointAction? ClickAction => ReadAction(mouseOver: false);
 
-        /// <summary>Gets the DrawingML mouse-over action URI, when one is authored.</summary>
-        public string? MouseOverAction => GetInteraction(mouseOver: true).Attribute("action");
+        /// <summary>What pointing at the run does in a slide show (Mouse Over), or null when it does nothing.</summary>
+        public PowerPointAction? HoverAction => ReadAction(mouseOver: true);
+
+        private PowerPointAction? ReadAction(bool mouseOver) {
+            OfficeXmlNode link = GetInteraction(mouseOver);
+            if (link.IsNone) return null;
+            Uri? resolved = PowerPointHyperlinkResolver.Resolve(OwnerPartRef, SlidePartRef, link);
+            string? target = resolved == null ? null : PowerPointHyperlinkResolver.TargetText(resolved);
+            return PowerPointAction.Read(link.Attribute("action"), target, link.Attribute("tooltip"), link.BooleanAttribute("endSnd"));
+        }
 
         /// <summary>Whether clicking this run stops the currently playing sound.</summary>
         public bool ClickStopsSound => GetInteraction(mouseOver: false).BooleanAttribute("endSnd") == true;

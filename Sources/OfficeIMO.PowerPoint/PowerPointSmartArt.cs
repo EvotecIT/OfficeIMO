@@ -26,10 +26,15 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets the number of editable SmartArt nodes.
         /// </summary>
-        public int NodeCount => LoadNodeTextBodiesWithPart().textBodies.Count;
+        internal int NodeCount => LoadNodeTextBodiesWithPart().textBodies.Count;
 
-        /// <summary>Gets all editable SmartArt node texts in data-model order.</summary>
-        public IReadOnlyList<string> GetNodeTexts() {
+        /// <summary>
+        ///     Gets the texts of the editable SmartArt nodes in data-model order. Setting an item replaces that node's text;
+        ///     <see cref="TryGetTopology" /> and <see cref="UpdateTopology" /> change the nodes themselves.
+        /// </summary>
+        public PowerPointSmartArtNodeTexts NodeTexts => new(this);
+
+        internal IReadOnlyList<string> GetNodeTexts() {
             var (_, ns, textBodies, _) = LoadNodeTextBodiesWithPart();
             return textBodies.Select(body => ReadNodeText(body, ns.a))
                 .ToList().AsReadOnly();
@@ -539,7 +544,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets the text of an editable SmartArt node.
         /// </summary>
-        public string GetNodeText(int index) {
+        internal string GetNodeText(int index) {
             var (_, ns, textBodies, _) = LoadNodeTextBodiesWithPart();
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, textBodies.Count);
@@ -550,7 +555,7 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Replaces the text of an editable SmartArt node.
         /// </summary>
-        public void SetNodeText(int index, string text) {
+        internal void SetNodeText(int index, string text) {
             string normalizedText = text ?? string.Empty;
             PowerPointXmlValueValidator.ValidateCharacters(normalizedText,
                 nameof(text), "SmartArt node text");

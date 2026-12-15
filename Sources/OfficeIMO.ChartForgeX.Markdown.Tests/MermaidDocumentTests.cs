@@ -205,7 +205,7 @@ public sealed class MermaidDocumentTests {
         Assert.Equal(image.Alt, picture.AltText);
         Assert.Equal("Approval flow", picture.AltText);
         var png = Convert.FromBase64String(image.Source.Substring(image.Source.IndexOf(',') + 1));
-        Assert.Equal(png, picture.GetImageBytes());
+        Assert.Equal(png, picture.ToBytes());
         Assert.True(OfficeImageReader.TryValidateContent(png, null, out var info));
         Assert.Equal(info.Width / (double)info.Height, picture.Width.ToInches() / picture.Height.ToInches(), precision: 4);
         var caption = Assert.Single(presentation.Slides.SelectMany(slide => slide.TextBoxes), text => text.Text == "Request approval");
@@ -282,7 +282,7 @@ public sealed class MermaidDocumentTests {
         var markup = new OfficeMarkupDocument(OfficeMarkupProfile.Presentation);
         markup.Blocks.Add(new OfficeMarkupImageBlock(uri, "Embedded image"));
         using var presentation = markup.ToPowerPoint();
-        Assert.Equal(bytes, Assert.Single(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>()).GetImageBytes());
+        Assert.Equal(bytes, Assert.Single(presentation.Slides.SelectMany(slide => slide.Shapes).OfType<PowerPointImage>()).ToBytes());
         markup.Profile = OfficeMarkupProfile.Document;
         using var word = markup.ToWord();
         AssertWordImageFitsContent(word);

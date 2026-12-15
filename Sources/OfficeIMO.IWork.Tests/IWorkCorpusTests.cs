@@ -510,7 +510,7 @@ public sealed class IWorkCorpusTests {
         imageResult.Report.RequireCompleteEditableReconstruction();
         PowerPointImage picture = Assert.Single(Assert.Single(imageResult.Value.Slides).Images);
         Assert.Equal("image/png", picture.ContentType);
-        Assert.True(picture.GetImageBytes().Length > 100);
+        Assert.True(picture.ToBytes().Length > 100);
     }
 
     [Fact]

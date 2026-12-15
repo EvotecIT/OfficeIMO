@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
                 PowerPointTextBox textBox = slide.AddTextBox("Hello");
 
                 textBox.Position(OfficeIMO.OfficeLength.Centimeters(2.5),OfficeIMO.OfficeLength.Centimeters(3.5));
-                textBox.Size(OfficeIMO.OfficeLength.Centimeters(10),OfficeIMO.OfficeLength.Centimeters(4));
+                textBox.Resize(OfficeIMO.OfficeLength.Centimeters(10),OfficeIMO.OfficeLength.Centimeters(4));
 
                 Assert.Equal(global::OfficeIMO.OfficeLength.Centimeters(2.5).ToEmus(), textBox.Left.ToEmus());
                 Assert.Equal(global::OfficeIMO.OfficeLength.Centimeters(3.5).ToEmus(), textBox.Top.ToEmus());

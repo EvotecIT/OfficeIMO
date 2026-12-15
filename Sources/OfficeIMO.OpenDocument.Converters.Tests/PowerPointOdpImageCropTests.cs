@@ -22,10 +22,10 @@ public sealed class PowerPointOdpImageCropTests {
         PowerPointSlide slide = source.AddSlide();
         foreach (double width in new[] { 120D, 240D }) {
             using var stream = new MemoryStream(bytes);
-            PowerPointImage picture = slide.AddImage(stream, OfficeImageFormat.Png,
+            PowerPointImage picture = slide.AddImage(stream,
                 new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(width),OfficeIMO.OfficeLength.Points(90)));
             picture.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(width), OfficeLength.Points(90));
-            picture.Crop(25, 12.5, 12.5, 12.5);
+            picture.Crop = new OfficeImageSourceCrop(0.25, 0.125, 0.125, 0.125);
         }
 
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
@@ -70,7 +70,7 @@ public sealed class PowerPointOdpImageCropTests {
         Assert.Equal(2, pictures.Length);
         foreach (PowerPointImage picture in pictures) {
             AssertCrop(picture, .25, .125, .125, .125);
-            Assert.Equal(bytes, picture.GetImageBytes());
+            Assert.Equal(bytes, picture.ToBytes());
             Assert.Equal(20, picture.Left.ToPoints());
             Assert.Equal(30, picture.Top.ToPoints());
             Assert.Equal(90, picture.Height.ToPoints());
@@ -104,7 +104,7 @@ public sealed class PowerPointOdpImageCropTests {
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         PowerPointImage picture = Assert.Single(target.Slides[0].Images);
-        Assert.Equal(bytes, picture.GetImageBytes());
+        Assert.Equal(bytes, picture.ToBytes());
         Assert.Equal(240, picture.Width.ToPoints());
         Assert.Equal(90, picture.Height.ToPoints());
         AssertCrop(picture, 0, 0, 0, 0);
@@ -136,7 +136,7 @@ public sealed class PowerPointOdpImageCropTests {
         using PowerPointDocument source = PowerPointDocument.Create();
         PowerPointSlide slide = source.AddSlide();
         using var stream = new MemoryStream(bytes);
-        slide.AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)))
+        slide.AddImage(stream, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)))
             .Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
         using var fixture = new PowerPointPptxFixture(source);
         Picture raw = fixture.Package.PresentationPart!.SlideParts.Single().Slide!.Descendants<Picture>().Single();
@@ -160,9 +160,9 @@ public sealed class PowerPointOdpImageCropTests {
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"80\"><rect width=\"160\" height=\"80\" fill=\"red\"/></svg>");
         using PowerPointDocument source = PowerPointDocument.Create();
         using var stream = new MemoryStream(bytes);
-        PowerPointImage picture = source.AddSlide().AddImage(stream, OfficeImageFormat.Svg, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
+        PowerPointImage picture = source.AddSlide().AddImage(stream, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
         picture.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
-        picture.Crop(25, 0, 0, 0);
+        picture.Crop = new OfficeImageSourceCrop(0.25, 0, 0, 0);
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
@@ -183,7 +183,8 @@ public sealed class PowerPointOdpImageCropTests {
         byte[] bytes = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.Red));
         using PowerPointDocument source = PowerPointDocument.Create();
         using var stream = new MemoryStream(bytes);
-        source.AddSlide().AddImage(stream, OfficeImageFormat.Png, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90))).Crop(99.999, 0, 0, 0);
+        PowerPointImage cropped = source.AddSlide().AddImage(stream, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
+        cropped.Crop = new OfficeImageSourceCrop(0.99999, 0, 0, 0);
         OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
@@ -192,10 +193,10 @@ public sealed class PowerPointOdpImageCropTests {
     }
 
     private static void AssertCrop(PowerPointImage picture, double left, double top, double right, double bottom) {
-        Assert.Equal(left, picture.CropLeftRatio, 4);
-        Assert.Equal(top, picture.CropTopRatio, 4);
-        Assert.Equal(right, picture.CropRightRatio, 4);
-        Assert.Equal(bottom, picture.CropBottomRatio, 4);
+        Assert.Equal(left, picture.Crop.Left, 4);
+        Assert.Equal(top, picture.Crop.Top, 4);
+        Assert.Equal(right, picture.Crop.Right, 4);
+        Assert.Equal(bottom, picture.Crop.Bottom, 4);
     }
     private static void AssertCropLoss(OdfConversionReport report) => Assert.Contains(report.ForFeature("shape-appearance"),
         mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);

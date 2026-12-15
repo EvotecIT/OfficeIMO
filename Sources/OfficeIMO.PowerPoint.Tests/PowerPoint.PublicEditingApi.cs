@@ -73,15 +73,15 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.AddSlide();
                 PowerPointTextBox box = slide.AddTextBox("Hello ");
                 PowerPointParagraph paragraph = box.Paragraphs[0];
-                paragraph.AddFormattedText("{{na", bold: true);
-                paragraph.AddFormattedText("me}} tail", italic: true);
+                paragraph.AddText("{{na").Bold = true;
+                paragraph.AddText("me}} tail").Italic = true;
 
                 PowerPointParagraph withBreak = box.AddParagraph("{{na");
                 withBreak.AddLineBreak();
                 withBreak.AddText("me}}");
 
                 PowerPointParagraph withField = box.AddParagraph("{{na");
-                withField.AddField("1", "slidenum");
+                withField.AddField("slidenum", "1");
                 withField.AddText("me}}");
 
                 PowerPointParagraph withinWord = box.AddParagraph("prefix{{na");
