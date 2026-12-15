@@ -169,7 +169,7 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         int lines = (int)Math.Floor(fillerHeight / Line);
         WordParagraph? last = null;
         for (int index = 0; index < lines; index++) Configure(last = word.AddParagraph(), "FILL" + index);
-        if (last != null) last.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(fillerHeight - lines * Line);
+        if (last != null) last.SpacingAfter = global::OfficeIMO.OfficeLength.Points(fillerHeight - lines * Line);
         var anchor = word.AddParagraph();
         Configure(anchor, "ANCHOR WORD TWO");
         anchor.KeepWithNext = true;
@@ -194,8 +194,8 @@ public sealed class WordPdfWrappedPictureFlowContractTests {
         paragraph.Text = text;
         paragraph.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Line));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(Line));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphan = false;
     }
 

@@ -128,6 +128,7 @@
         <InternalsVisibleTo Include="OfficeIMO.Pdf.Word" />
         <InternalsVisibleTo Include="OfficeIMO.Word.Rtf" />
         <InternalsVisibleTo Include="OfficeIMO.Markup.Word" />
+        <InternalsVisibleTo Include="OfficeIMO.Reporting.Word" />
         <InternalsVisibleTo Include="OfficeIMO.LegacyImport.Tests" />
         <InternalsVisibleTo Include="OfficeIMO.Word.IWork" />
         <InternalsVisibleTo Include="OfficeIMO.VerifyTests" />

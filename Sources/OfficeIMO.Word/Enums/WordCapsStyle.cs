@@ -2,7 +2,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Specifies the capitalization style applied to text.
     /// </summary>
-    public enum WordCapsStyle {
+    internal enum WordCapsStyle {
         /// <summary>
         /// No caps, characters as written.
         /// </summary>

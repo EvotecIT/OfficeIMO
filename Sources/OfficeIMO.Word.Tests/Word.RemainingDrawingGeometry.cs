@@ -112,14 +112,14 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordLineSpacingRule.Auto, 360)]
-    [InlineData(WordLineSpacingRule.Exact, 361)]
-    [InlineData(WordLineSpacingRule.AtLeast, 362)]
-    public void RemainingGeometry_MixedSpacingAndTableWidthUnitsRemainNative(WordLineSpacingRule rule, int value) {
+    [InlineData(OfficeLineSpacingRule.Multiple, 360)]
+    [InlineData(OfficeLineSpacingRule.Exact, 361)]
+    [InlineData(OfficeLineSpacingRule.AtLeast, 362)]
+    public void RemainingGeometry_MixedSpacingAndTableWidthUnitsRemainNative(OfficeLineSpacingRule rule, int value) {
         using var output = new MemoryStream();
         using (var document = WordDocument.Create()) {
             var paragraph = document.AddParagraph("Mixed quantity");
-            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((value) / 240D) };
+            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((value) / 240D) };
             var percentage = document.AddTable(1, 1);
             percentage.WidthPercentage(37);
             var automatic = document.AddTable(1, 1);

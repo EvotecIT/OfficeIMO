@@ -27,8 +27,8 @@ public partial class Word {
         (double Baseline, int Lines) Render(bool configure) {
             using WordDocument document = CreateEmptyRunningStoryDocument("implicit", footer);
             WordParagraph body = document.AddParagraph("A");
-            body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
-            body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
+            body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
             if (footer) for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
             WordPdfExportOptions options = EmptyRunningOptions();
@@ -72,8 +72,8 @@ public partial class Word {
         for (int index = 0; index < stories.Length; index++) {
             if (index != emptyVariant) stories[index].AddParagraph("STORY" + index);
             WordParagraph body = document.AddParagraph("A");
-            body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
-            body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+            body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             if (index < 2) body.AddBreak(WordBreakType.Page);
         }
         WordPdfExportOptions options = EmptyRunningOptions();
@@ -142,8 +142,8 @@ public partial class Word {
                 });
             });
             WordParagraph body = document.AddParagraph("A");
-            body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
-            body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(footer ? 364 : 240) * 635)));
+            body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
             body.Edit(p => p.ParagraphProperties!.ParagraphStyleId = new W.ParagraphStyleId { Val = "IndependentBody" });
             if (footer) for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
@@ -182,8 +182,8 @@ public partial class Word {
         });
         WordParagraph body = document.AddParagraph("A");
         body.Hidden = false;
-        body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
-        body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+        body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         body.Edit(p => p.ParagraphProperties!.ParagraphMarkRunProperties =
             new W.ParagraphMarkRunProperties(new W.Vanish { Val = false }));
 
@@ -209,8 +209,8 @@ public partial class Word {
             spacing.Before = "400";
         });
         WordParagraph body = document.AddParagraph("A");
-        body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
-        body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+        body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double baseline = Assert.Single(pdf.GetPage(1).Letters, letter => letter.Value == "A").StartBaseLine.Y;
@@ -225,8 +225,8 @@ public partial class Word {
     public void SaveAsPdf_EmptyRunningFooterReservesItsBodyFrame(string kind, int expectedFirstPageLines) {
         using WordDocument document = CreateEmptyRunningStoryDocument(kind, footer: true);
         WordParagraph body = document.AddParagraph("A");
-        body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(364) * 635)));
-        body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(364) * 635)));
+        body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         body.KeepLinesTogether = false; body.AvoidWidowAndOrphan = false;
         for (int index = 1; index < 40; index++) body.AddBreak().AddText("A");
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -253,8 +253,8 @@ public partial class Word {
         }
         for (int index = 0; index < 3; index++) {
             WordParagraph body = source.AddParagraph("A");
-            body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
-            body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+            body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             if (index < 2) body.AddBreak(WordBreakType.Page);
         }
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
@@ -275,8 +275,8 @@ public partial class Word {
         using WordDocument document = CreateEmptyRunningStoryDocument(kind, footer: false);
         document.Sections[0].PageSetup.Margins.HeaderDistance = global::OfficeIMO.OfficeLength.Points(((uint)distance) / 20D);
         WordParagraph body = document.AddParagraph("A");
-        body.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
-        body.LineSpacingBefore = body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        body.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(240) * 635)));
+        body.SpacingBefore = body.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         string before = WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "";
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(before, WordPartXml.Headers(document).FirstOrDefault()?.OuterXml ?? "");

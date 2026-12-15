@@ -103,11 +103,11 @@ public partial class Word {
         double Measure(double spacing) {
             using WordDocument document = CreateJoinedParagraphDocument();
             WordParagraph paragraph = document.AddParagraph("PREFIX");
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before ? spacing : 0D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(before ? 0D : spacing);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(before ? spacing : 0D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(before ? 0D : spacing);
             paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
             paragraph.AddText("SUFFIX");
-            document.AddParagraph("AFTER").LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            document.AddParagraph("AFTER").SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
             var pdf = OfficeIMO.Pdf.PdfReadDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             return Assert.Single(pdf.Pages.SelectMany(page => page.GetTextSpans()),
                 span => span.Text.Contains(before ? "PREFIX" : "AFTER")).Y;

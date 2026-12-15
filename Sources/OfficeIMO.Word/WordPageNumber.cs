@@ -11,7 +11,7 @@ public sealed partial class WordPageNumber {
     /// <summary>
     /// Gets or sets the alignment of the page-number paragraph.
     /// </summary>
-    public WordParagraphAlignment? ParagraphAlignment {
+    public OfficeAlignment? Alignment {
         get {
             return this._wordParagraph.Alignment;
         }

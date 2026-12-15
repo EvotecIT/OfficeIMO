@@ -70,7 +70,7 @@ public static partial class WordIWorkConverter {
             if (qualifiedLeftOffset.HasValue && qualifiedHangingOffset.HasValue) {
                 WordListLevel numberingLevel = list.Numbering.Levels[level];
                 numberingLevel.IndentationLeft= global::OfficeIMO.OfficeLength.Points((qualifiedLeftOffset.Value) / 20D);
-                numberingLevel.IndentationHanging= global::OfficeIMO.OfficeLength.Points((qualifiedHangingOffset.Value) / 20D);
+                numberingLevel.HangingIndent= global::OfficeIMO.OfficeLength.Points((qualifiedHangingOffset.Value) / 20D);
                 numberingLevel.LevelSuffix = WordListLevelSuffix.Tab;
             }
             paragraph.SetListNumbering(list.NumberId, level);

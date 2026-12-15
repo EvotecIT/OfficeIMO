@@ -448,7 +448,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>A <c>w:spacing</c> line value and rule as written; an unknown rule reads as no spacing.</summary>
-        private static WordLineSpacing? ReadNativeWordLineSpacing(OfficeXmlNode spacing) =>
+        private static OfficeLineSpacing? ReadNativeWordLineSpacing(OfficeXmlNode spacing) =>
             spacing.IsNone ? null : WordLineSpacing.Read(spacing.WAttr("line"), spacing.WAttr("lineRule"));
 
         private static double? GetNativeStyleFontSize(OfficeXmlNode runProperties) {

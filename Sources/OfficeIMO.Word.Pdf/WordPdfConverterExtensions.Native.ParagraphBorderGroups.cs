@@ -69,8 +69,8 @@ public static partial class WordPdfConverterExtensions {
         NativeParagraphStyleDefaults neighborDefaults = GetNativeParagraphStyleDefaults(neighbor);
         return ResolveNativeParagraphBorderGroupLeft(paragraph, currentDefaults) ==
                 ResolveNativeParagraphBorderGroupLeft(neighbor, neighborDefaults) &&
-            (paragraph.IndentationAfter?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
-                (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
+            (paragraph.IndentEnd?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
+                (neighbor.IndentEnd?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
     // An empty paragraph with the same borders, drawn as a bottom rule, belongs to the paragraph's border group.
@@ -96,8 +96,8 @@ public static partial class WordPdfConverterExtensions {
         NativeParagraphStyleDefaults neighborDefaults = GetNativeParagraphStyleDefaults(neighbor);
         return ResolveNativeParagraphBorderGroupLeft(paragraph, currentDefaults) ==
                 ResolveNativeParagraphBorderGroupLeft(neighbor, neighborDefaults) &&
-            (paragraph.IndentationAfter?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
-                (neighbor.IndentationAfter?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
+            (paragraph.IndentEnd?.ToPoints() ?? currentDefaults.RightIndent ?? 0D) ==
+                (neighbor.IndentEnd?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
     private static bool HasNativeParagraphBorderFlowBreak(WordParagraph paragraph) =>
@@ -125,9 +125,9 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
-        double firstLine = paragraph.IndentationHanging?.ToPoints() is { } hanging ? -hanging :
-            paragraph.IndentationFirstLine?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;
-        return (paragraph.IndentationBefore?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D);
+        double firstLine = paragraph.HangingIndent?.ToPoints() is { } hanging ? -hanging :
+            paragraph.FirstLineIndent?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;
+        return (paragraph.IndentStart?.ToPoints() ?? defaults.LeftIndent ?? 0D) + Math.Min(firstLine, 0D);
     }
 
     private static bool NativeParagraphBordersMatch(NativeParagraphBorderSide first, NativeParagraphBorderSide second) {

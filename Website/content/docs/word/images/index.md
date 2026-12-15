@@ -114,7 +114,7 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("banner.docx");
 document.AddParagraph().AddImage("banner.png", options: new WordImageOptions {
-    Alignment = WordParagraphAlignment.Center,
+    Alignment = OfficeAlignment.Center,
     MaximumWidth = OfficeLength.Centimeters(16),
     AltText = "Product banner"
 });

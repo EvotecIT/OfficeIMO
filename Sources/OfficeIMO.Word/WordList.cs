@@ -119,8 +119,19 @@ public sealed partial class WordList : WordElement {
         set => SetNumberingRunToggle(value, "i", "iCs");
     }
 
-    /// <summary>Gets or sets the underline style of the numbering symbols.</summary>
-    public WordUnderlineStyle? Underline {
+    /// <summary>Gets or sets whether the numbering symbols are underlined.</summary>
+    public bool Underline {
+        get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
+        set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+    }
+
+    /// <summary>Gets or sets the underline style; <see langword="null"/> removes the direct value.</summary>
+    public OfficeTextDecorationStyle? UnderlineStyle {
+        get => UnderlineToken is { } style ? WordTextFormattingMaps.ToOffice(style) : null;
+        set => UnderlineToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+    }
+
+    internal WordUnderlineStyle? UnderlineToken {
         get {
             string? token = FirstNumberingRunProperties.Child(WList, "u").Attribute(WList, "val");
             return token == null ? null : WordXmlEdits.Token(

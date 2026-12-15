@@ -52,11 +52,11 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidth = new List<int> { 9360 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0]; cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(9360) * 635)));
         WordParagraph alpha = cell.AddParagraph("ALPHA", removeExistingParagraphs: true);
-        alpha.FontSize = global::OfficeIMO.OfficeLength.Points(16); alpha.Alignment = WordParagraphAlignment.Right;
-        alpha.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(80D); HideJoinMark(alpha, true);
+        alpha.FontSize = global::OfficeIMO.OfficeLength.Points(16); alpha.Alignment = OfficeAlignment.Right;
+        alpha.SpacingAfter = global::OfficeIMO.OfficeLength.Points(80D); HideJoinMark(alpha, true);
         WordParagraph beta = cell.AddParagraph("BETA"); beta.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         beta.EditRun(run => run.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END")));
-        beta.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(80D); beta.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
+        beta.SpacingBefore = global::OfficeIMO.OfficeLength.Points(80D); beta.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
         cell.AddParagraph("SECOND");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);

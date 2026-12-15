@@ -92,7 +92,7 @@ public sealed class LegacyWordImportTests {
         Assert.Equal(12d, style.FontSize?.ToPoints());
         Assert.Equal(OfficeColor.Parse("FF0000"), style.Color);
         Assert.True(style.Bold);
-        Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Left, style.Alignment);
+        Assert.Equal(OfficeIMO.OfficeAlignment.Left, style.Alignment);
         Assert.Equal(12d, style.LineSpacing?.ToPoints());
         Assert.True(style.KeepWithNext);
         Assert.True(style.KeepLinesTogether);
@@ -101,7 +101,7 @@ public sealed class LegacyWordImportTests {
         Assert.Contains(first.Runs, run => run.Bold && run.Text == "bold");
         Assert.True(first.KeepWithNext);
         Assert.Equal(12d, first.LineSpacing?.ToPoints());
-        Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.Alignment == OfficeIMO.Word.WordParagraphAlignment.Center);
+        Assert.Contains(imported.Content.Paragraphs, paragraph => paragraph.Alignment == OfficeIMO.OfficeAlignment.Center);
 
         DocumentFormat.OpenXml.Wordprocessing.Style projectedStyle = WordPackageXml.OpenSaved(imported.Value).MainDocumentPart!
             .StyleDefinitionsPart!.Styles!.Elements<DocumentFormat.OpenXml.Wordprocessing.Style>()
@@ -146,7 +146,7 @@ public sealed class LegacyWordImportTests {
 
             WordProcessorParagraphContent paragraph = Assert.Single(imported.Content.Paragraphs);
             Assert.Equal(string.Empty, paragraph.Text);
-            Assert.True(paragraph.Alignment == WordParagraphAlignment.Center || paragraph.StyleName == "Body Text");
+            Assert.True(paragraph.Alignment == OfficeAlignment.Center || paragraph.StyleName == "Body Text");
             Assert.Single(imported.Value.Paragraphs);
             imported.Report.ThrowIfLoss();
         }

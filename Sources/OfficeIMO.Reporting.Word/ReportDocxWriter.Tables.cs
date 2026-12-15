@@ -144,9 +144,9 @@ internal sealed partial class ReportDocxWriter {
                 // Word joins adjacent tables, so consecutive report tables keep a minimal paragraph between them.
                 if (_endsWithTable) {
                     var separator = _document!.AddParagraph();
-                    separator.LineSpacingBefore = OfficeLength.Zero;
-                    separator.LineSpacingAfter = OfficeLength.Zero;
-                    separator.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(1));
+                    separator.SpacingBefore = OfficeLength.Zero;
+                    separator.SpacingAfter = OfficeLength.Zero;
+                    separator.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(1));
                 }
                 table = _document!.AddTable(1, columns);
             } else {

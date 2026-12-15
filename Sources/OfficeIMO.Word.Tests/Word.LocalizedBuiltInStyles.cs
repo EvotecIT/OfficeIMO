@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
         public void BlockquoteKeepingANonQuoteStyleStaysAQuoteThroughMarkdown(int noteIndentTwips, int expectedIndentTwips) {
             using WordDocument document = WordDocument.Create();
             WordStyle note = document.Styles.AddParagraphStyle("Note", "Note");
-            if (noteIndentTwips > 0) note.IndentationBefore = OfficeLength.Points(noteIndentTwips / 20D);
+            if (noteIndentTwips > 0) note.IndentStart = OfficeLength.Points(noteIndentTwips / 20D);
 
             document.AddHtml("<blockquote class=\"Note\"><p>Class quote</p></blockquote><blockquote><p class=\"Note\">Own quote</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = true });
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
             foreach (string text in new[] { "Class quote", "Own quote" }) {
                 WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == text);
                 Assert.Equal("Note", quoted.StyleId);
-                Assert.Equal(expectedIndentTwips, checked((int?)quoted.IndentationBefore?.ToTwips()));
+                Assert.Equal(expectedIndentTwips, checked((int?)quoted.IndentStart?.ToTwips()));
             }
             string markdown = document.ToMarkdown().ToMarkdown();
             Assert.Contains("> Class quote", markdown, StringComparison.Ordinal);
@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void HtmlQuoteIndentStartsFromTheDefaultParagraphStyle(bool preferDocumentStyles) {
             using WordDocument document = WordDocument.Create();
-            document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentationBefore = OfficeLength.Points(18);
+            document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentStart = OfficeLength.Points(18);
 
             document.AddHtml("<p>Body</p><blockquote><p>Quoted</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = preferDocumentStyles, DefaultParagraphStyleId = "CorpsTexte" });
@@ -180,10 +180,10 @@ namespace OfficeIMO.Tests {
             WordParagraph body = document.Paragraphs.Single(paragraph => paragraph.Text == "Body");
             WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted");
             Assert.Equal("CorpsTexte", body.StyleId);
-            Assert.Null(body.IndentationBefore);
+            Assert.Null(body.IndentStart);
             Assert.Equal("CorpsTexte", quoted.StyleId);
             // The body style's 360 twips stay under the quotation's 720.
-            Assert.Equal(1080, checked((int?)quoted.IndentationBefore?.ToTwips()));
+            Assert.Equal(1080, checked((int?)quoted.IndentStart?.ToTwips()));
             string markdown = document.ToMarkdown().ToMarkdown();
             Assert.Contains("> Quoted", markdown, StringComparison.Ordinal);
             Assert.DoesNotContain("> Body", markdown, StringComparison.Ordinal);
@@ -194,14 +194,14 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte");
             document.Styles.AddParagraphStyle("Citation", "Quote");
-            document.Styles.AddParagraphStyle("Note", "Note").IndentationBefore = OfficeLength.Points(18);
+            document.Styles.AddParagraphStyle("Note", "Note").IndentStart = OfficeLength.Points(18);
 
             document.AddHtml("<blockquote><p class=\"Note\">Noted</p><p>Plain</p></blockquote>",
                 new HtmlWordExportOptions { PreferDocumentStyles = true, DefaultParagraphStyleId = "CorpsTexte" });
 
             WordParagraph noted = document.Paragraphs.Single(paragraph => paragraph.Text == "Noted");
             Assert.Equal("Note", noted.StyleId);
-            Assert.Equal(1080, checked((int?)noted.IndentationBefore?.ToTwips()));
+            Assert.Equal(1080, checked((int?)noted.IndentStart?.ToTwips()));
             Assert.Equal("Citation", document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").StyleId);
             Assert.Contains("> Noted", document.ToMarkdown().ToMarkdown(), StringComparison.Ordinal);
         }

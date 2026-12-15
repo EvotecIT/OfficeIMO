@@ -37,11 +37,11 @@ public sealed class WordImageAuthoringTests {
         using var source = new MemoryStream(Gif);
         var image = document.AddImage(source, OfficeLength.Pixels(32), OfficeLength.Pixels(16), new WordImageOptions {
             FileName = "sample.gif", Title = "Sample", AltText = "An embedded sample",
-            MaximumWidth = OfficeLength.Pixels(24), Alignment = WordParagraphAlignment.Center
+            MaximumWidth = OfficeLength.Pixels(24), Alignment = OfficeAlignment.Center
         });
         Assert.Equal("Sample", image.Title);
         Assert.Equal("An embedded sample", image.AltText);
-        Assert.Equal(WordParagraphAlignment.Center, image.Paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Center, image.Paragraph.Alignment);
         Assert.Equal(24d, (image.Width?.ToPixels()));
         Assert.Equal(Gif, Assert.Single(document.GetImageBytes()));
         foreach (var embedded in document.OpenImageStreams()) {

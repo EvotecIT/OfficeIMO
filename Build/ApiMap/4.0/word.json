@@ -1057,6 +1057,220 @@
           "new": "reference.InsertFormattedHyperlinkAfter(text, uri)"
         }
       ]
+    },
+    {
+      "id": "word-replace-all-one-entry",
+      "title": "Word replace has one entry point",
+      "action": "remove",
+      "old": [
+        "static WordDocument.ReplaceAll(IReadOnlyList<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options)",
+        "StringExtensions.FindAndReplace",
+        "RtfDocument.FindAndReplace(string textToFind, string textToReplace, StringComparison comparison)"
+      ],
+      "new": [
+        "WordDocument.ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options)",
+        "RtfDocument.ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options)"
+      ],
+      "replacement": "Replace text with `document.ReplaceAll(text, replacement, options)`, which covers the body, headers, footers, notes and tables; `OfficeTextSearchOptions` selects case, whole words and regular expressions. The static paragraph-list overload is gone. The global `StringExtensions` class that extended `System.String` is internal. The `OfficeIMO.Word.Rtf` workflow `rtf.FindAndReplace(find, replace, comparison)` is `rtf.ReplaceAll(text, replacement, options)`; pass `new OfficeTextSearchOptions { MatchCase = true }` for a case-sensitive comparison.",
+      "renames": [
+        {
+          "old": "rtf.FindAndReplace(\"Contoso Ltd.\", \"Contoso Europe\")",
+          "new": "rtf.ReplaceAll(\"Contoso Ltd.\", \"Contoso Europe\")"
+        }
+      ]
+    },
+    {
+      "id": "word-text-formatting-core-types",
+      "title": "Word text and paragraph formatting use the shared Office types",
+      "action": "change",
+      "old": [
+        "WordParagraph.Alignment : WordParagraphAlignment?",
+        "WordStyle.ParagraphAlignment",
+        "WordPageNumber.ParagraphAlignment",
+        "WordParagraph.Underline : WordUnderlineStyle?",
+        "WordUnderlineStyle",
+        "WordParagraph.VerticalTextAlignment",
+        "WordVerticalTextPosition",
+        "WordParagraph.CapsStyle",
+        "WordCapsStyle",
+        "WordParagraph.ThemeColor : WordThemeColor?",
+        "WordThemeColor",
+        "WordParagraphBorders.LeftThemeColor : WordThemeColor?",
+        "WordTheme.GetColor(WordThemeColor)",
+        "WordParagraph.LineSpacingBefore",
+        "WordParagraph.LineSpacingAfter",
+        "WordParagraph.IndentationBefore",
+        "WordParagraph.IndentationAfter",
+        "WordParagraph.IndentationFirstLine",
+        "WordParagraph.IndentationHanging",
+        "WordListLevel.IndentationHanging",
+        "WordParagraph.Spacing",
+        "WordParagraph.BiDi",
+        "WordParagraph.ShadingFillColor",
+        "WordEffectiveFormatting.Caps",
+        "WordEffectiveFormatting.VerticalTextPosition",
+        "WordEffectiveFormatting.FirstLineIndentation",
+        "WordEffectiveFormatting.HangingIndentation",
+        "WordProcessorRun.Underline",
+        "WordProcessorRun.VerticalPosition",
+        "AddFormattedText(string, bool, bool, WordUnderlineStyle?)"
+      ],
+      "new": [
+        "Alignment : OfficeAlignment?",
+        "JustificationVariant : WordJustificationVariant?",
+        "Underline : bool",
+        "UnderlineStyle : OfficeTextDecorationStyle?",
+        "Baseline : OfficeTextBaseline?",
+        "Capitalization : OfficeCapitalization",
+        "ThemeColor : OfficeColorRole?",
+        "WordTheme.GetColor(OfficeColorRole)",
+        "SpacingBefore",
+        "SpacingAfter",
+        "IndentStart",
+        "IndentEnd",
+        "FirstLineIndent",
+        "HangingIndent",
+        "CharacterSpacing",
+        "RightToLeft",
+        "ParagraphFillColor"
+      ],
+      "replacement": "Paragraphs, styles, lists, content controls, page numbers, effective formatting and the legacy importer contracts use the shared Office types. `Alignment` is an `OfficeAlignment?` (`Both` is `Justify`); the kashida, Thai and numeric-tab variants are on `JustificationVariant`. `Underline` is a `bool` and `UnderlineStyle` picks the line (`OfficeTextDecorationStyle`). `Baseline` replaces `VerticalTextAlignment`, `Capitalization` replaces `CapsStyle`, and theme colours are `OfficeColorRole` values (`Text1` is `Text`, `Background1` is `Background`, `Text2` is `TextMuted`). Spacing and indentation follow the Core names: `SpacingBefore`/`SpacingAfter`, `IndentStart`/`IndentEnd`, `FirstLineIndent`, `HangingIndent` and `CharacterSpacing`; `BiDi` is `RightToLeft` and the paragraph `ShadingFillColor` is `ParagraphFillColor`.",
+      "renames": [
+        {
+          "old": "paragraph.Alignment = WordParagraphAlignment.Both",
+          "new": "paragraph.Alignment = OfficeAlignment.Justify"
+        },
+        {
+          "old": "paragraph.Underline = WordUnderlineStyle.Double",
+          "new": "paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double"
+        },
+        {
+          "old": "paragraph.VerticalTextAlignment = WordVerticalTextPosition.Superscript",
+          "new": "paragraph.Baseline = OfficeTextBaseline.Superscript"
+        },
+        {
+          "old": "paragraph.CapsStyle = WordCapsStyle.SmallCaps",
+          "new": "paragraph.Capitalization = OfficeCapitalization.SmallCaps"
+        },
+        {
+          "old": "paragraph.ThemeColor = WordThemeColor.Accent1",
+          "new": "paragraph.ThemeColor = OfficeColorRole.Accent1"
+        },
+        {
+          "old": "paragraph.LineSpacingBefore",
+          "new": "paragraph.SpacingBefore"
+        },
+        {
+          "old": "paragraph.IndentationBefore",
+          "new": "paragraph.IndentStart"
+        },
+        {
+          "old": "paragraph.IndentationFirstLine",
+          "new": "paragraph.FirstLineIndent"
+        },
+        {
+          "old": "paragraph.Spacing",
+          "new": "paragraph.CharacterSpacing"
+        },
+        {
+          "old": "paragraph.BiDi",
+          "new": "paragraph.RightToLeft"
+        },
+        {
+          "old": "paragraph.ShadingFillColor",
+          "new": "paragraph.ParagraphFillColor"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.Alignment = WordParagraphAlignment.Both;\nparagraph.Underline = WordUnderlineStyle.Single;\nparagraph.LineSpacingAfter = OfficeLength.Points(6);",
+        "after": "paragraph.Alignment = OfficeAlignment.Justify;\nparagraph.UnderlineStyle = OfficeTextDecorationStyle.Single;\nparagraph.SpacingAfter = OfficeLength.Points(6);"
+      }
+    },
+    {
+      "id": "word-line-spacing-core",
+      "title": "Word line spacing uses `OfficeLineSpacing`",
+      "action": "merge",
+      "old": [
+        "WordLineSpacing",
+        "WordLineSpacingRule"
+      ],
+      "new": [
+        "OfficeLineSpacing",
+        "OfficeLineSpacingRule"
+      ],
+      "replacement": "`WordLineSpacing` is replaced by the shared `OfficeLineSpacing` value, with the same `Multiple`, `Exact` and `AtLeast` factories. The `Auto` rule is `OfficeLineSpacingRule.Multiple`.",
+      "renames": [
+        {
+          "old": "WordLineSpacing.Multiple(1.15)",
+          "new": "OfficeLineSpacing.Multiple(1.15)"
+        },
+        {
+          "old": "WordLineSpacingRule.Auto",
+          "new": "OfficeLineSpacingRule.Multiple"
+        }
+      ]
+    },
+    {
+      "id": "word-list-helpers",
+      "title": "`AddListBulleted` and `AddListNumbered` are removed",
+      "action": "remove",
+      "old": [
+        "WordDocument.AddListBulleted()",
+        "WordDocument.AddListNumbered()"
+      ],
+      "new": [
+        "WordDocument.AddList(WordListStyle)"
+      ],
+      "replacement": "Call `AddList(WordListStyle.Bulleted)` or `AddList(WordListStyle.Numbered)`.",
+      "example": {
+        "language": "csharp",
+        "before": "WordList list = document.AddListBulleted();",
+        "after": "WordList list = document.AddList(WordListStyle.Bulleted);"
+      }
+    },
+    {
+      "id": "word-paper-colors",
+      "title": "Paper style colours are `OfficeColor` values",
+      "action": "change",
+      "old": [
+        "WordPaperMetric(..., string? color)",
+        "WordPaperStyle.Ink : string",
+        "WordPaperStyle.Muted : string",
+        "WordPaperStyle.Accent : string",
+        "WordPaperStyle.Surface : string",
+        "WordPaperStyle.Border : string",
+        "WordPaperStyle.ApplyCellTone(WordTableCell, string, string?)"
+      ],
+      "new": [
+        "OfficeColor"
+      ],
+      "replacement": "`WordPaperStyle` palette properties, `WordPaperMetric` colours and `ApplyCellTone` take `OfficeColor` values instead of hex strings.",
+      "example": {
+        "language": "csharp",
+        "before": "paper.Accent = \"1F4E79\";",
+        "after": "paper.Accent = OfficeColor.FromRgb(0x1F, 0x4E, 0x79);"
+      }
+    },
+    {
+      "id": "word-powershell-value-types",
+      "title": "Word formatting value enums are internal",
+      "action": "internalize",
+      "old": [
+        "WordParagraphAlignment",
+        "WordUnderlineStyle",
+        "WordCapsStyle",
+        "WordThemeColor",
+        "WordVerticalTextPosition"
+      ],
+      "new": [
+        "OfficeAlignment",
+        "OfficeTextDecorationStyle",
+        "OfficeCapitalization",
+        "OfficeColorRole",
+        "OfficeTextBaseline"
+      ],
+      "replacement": "The Word-specific copies of these value types are internal. Use the shared Office enums listed under Word text formatting; PSWriteOffice parameters take the same shared values."
     }
   ]
 }

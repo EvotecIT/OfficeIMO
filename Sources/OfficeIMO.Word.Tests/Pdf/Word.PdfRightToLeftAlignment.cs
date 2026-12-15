@@ -125,7 +125,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_InlineShapeGroupInJustifiedRightToLeftParagraphKeepsToTheRight() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordParagraph paragraph = document.AddParagraph();
         paragraph.Edit(paragraphXml => {
             paragraphXml.ParagraphProperties ??= new W.ParagraphProperties();
@@ -155,10 +155,10 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_JustifiedParagraphWithATextBoxStillJustifiesItsText() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("LEFTREF").Alignment = WordParagraphAlignment.Left;
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("LEFTREF").Alignment = OfficeAlignment.Left;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordParagraph paragraph = document.AddParagraph("JBOX " + Filler + " JBOXEND");
-        paragraph.Alignment = WordParagraphAlignment.Both;
+        paragraph.Alignment = OfficeAlignment.Justify;
         paragraph.AddTextBox("INNER", WordImageTextWrapping.InFrontOfText);
 
         var letters = ConvertDocument(document);
@@ -171,8 +171,8 @@ public sealed class WordPdfRightToLeftAlignmentTests {
     [Fact]
     public void SaveAsPdf_RightToLeftListItemEndsAtRightMargin() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("LEFTREF").Alignment = WordParagraphAlignment.Left;
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("LEFTREF").Alignment = OfficeAlignment.Left;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordList list = document.AddList(WordListStyle.Bulleted);
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
         rightToLeft.Edit(paragraphXml => paragraphXml.ParagraphProperties!.BiDi = new W.BiDi());

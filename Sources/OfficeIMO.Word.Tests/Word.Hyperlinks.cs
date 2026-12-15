@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                 var hyperlinkElement = hyperlink.Hyperlink;
                 Assert.NotNull(hyperlinkElement);
 
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
                 Assert.True(hyperlink.Color == Color.Blue);
@@ -41,14 +41,14 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Color == Color.Blue);
 
                 hyperlink.Color = Color.Red;
-                hyperlink.Underline = WordUnderlineStyle.Dash;
+                hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
 
                 Assert.True(hyperlink.Color == Color.Red);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Dash);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Dashed);
 
                 Assert.True(hyperlinkElement!.Text == "bookmark below");
 
@@ -235,7 +235,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Null(ReadHyperlinkProperties(hyperlinkElement!)?.Bold);
 
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Bold == false);
                 Assert.True(hyperlink.Italic == false);
                 Assert.True(hyperlink.Color == Color.Blue);
@@ -245,11 +245,11 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlink.Bold);
                 Assert.True(hyperlink.Italic);
-                Assert.True(hyperlink.Underline == WordUnderlineStyle.Single);
+                Assert.True(hyperlink.UnderlineStyle == OfficeTextDecorationStyle.Single);
                 Assert.True(hyperlink.Color == Color.Blue);
 
                 hyperlink.Color = Color.Red;
-                hyperlink.Underline = WordUnderlineStyle.Dash;
+                hyperlink.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
 
 
                 var hyperlinkWithoutStyle = document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below",
@@ -278,8 +278,8 @@ namespace OfficeIMO.Tests {
                 hyperlinkWithoutStyle.Bold = true;
                 hyperlinkWithoutStyle.Italic = true;
                 hyperlinkWithoutStyle.Color = Color.Red;
-                hyperlinkWithoutStyle.Underline = WordUnderlineStyle.Dash;
-                hyperlinkWithoutStyle.Spacing = OfficeLength.Emus((long)(2) * 635);
+                hyperlinkWithoutStyle.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
+                hyperlinkWithoutStyle.CharacterSpacing = OfficeLength.Emus((long)(2) * 635);
                 hyperlinkWithoutStyle.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 hyperlinkWithoutStyle.FontFamily = "Arial";
                 hyperlinkWithoutStyle.Highlight = WordHighlightColor.Cyan;
@@ -289,9 +289,9 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(hyperlinkWithoutStyle.Bold);
                 Assert.True(hyperlinkWithoutStyle.Italic);
-                Assert.True(hyperlinkWithoutStyle.Underline == WordUnderlineStyle.Dash);
+                Assert.True(hyperlinkWithoutStyle.UnderlineStyle == OfficeTextDecorationStyle.Dashed);
                 Assert.True(hyperlinkWithoutStyle.Color == Color.Red);
-                Assert.True(hyperlinkWithoutStyle.Spacing == OfficeLength.Emus(2 * 635));
+                Assert.True(hyperlinkWithoutStyle.CharacterSpacing == OfficeLength.Emus(2 * 635));
                 Assert.True(hyperlinkWithoutStyle.FontSize?.ToPoints() == 12);
                 Assert.True(hyperlinkWithoutStyle.FontFamily == "Arial");
                 Assert.True(hyperlinkWithoutStyle.Highlight == WordHighlightColor.Cyan);

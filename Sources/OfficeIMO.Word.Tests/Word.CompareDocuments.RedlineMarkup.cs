@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_section_ppr_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Section one").Alignment = WordParagraphAlignment.Center;
+                document.AddParagraph("Section one").Alignment = OfficeAlignment.Center;
                 document.AddSection();
                 document.AddParagraph("Section two");
                 document.Save();
@@ -281,7 +281,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph thesis = removed.Rows[0].Cells[0].Paragraphs[0];
                 thesis.Text = "Positioning thesis";
                 thesis.Bold = true;
-                thesis.Alignment = WordParagraphAlignment.Center;
+                thesis.Alignment = OfficeAlignment.Center;
                 thesis.AddBreak().AddText("Word provides collaboration.");
                 removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
                 document.AddParagraph("Between");
@@ -1602,7 +1602,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Intro");
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph cell = table.Rows[0].Cells[0].Paragraphs[0];
-                cell.Alignment = WordParagraphAlignment.Center;
+                cell.Alignment = OfficeAlignment.Center;
                 cell.Text = "Bottom line";
                 cell.Bold = true;
                 cell.AddBreak();
@@ -2256,7 +2256,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_source_{formatting}.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Quarterly revenue grew");
-                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.AddParagraph().FirstLineIndent = OfficeIMO.OfficeLength.Points(12);
                 document.PageSetup.Footer!.AddParagraph("Footer");
                 document.Save();
             }
@@ -2305,14 +2305,14 @@ namespace OfficeIMO.Tests {
             using (WordDocument accepted = WordDocument.Load(outputPath)) {
                 accepted.AcceptRevisions();
                 Assert.Equal(new[] { "Hiring plans paused", "", "Office relocation scheduled", "", "" }, accepted.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
-                Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].IndentationFirstLine);
+                Assert.Null(accepted.Paragraphs[accepted.Paragraphs.Count - 1].FirstLineIndent);
             }
             string rejectedPath = Path.Combine(_directoryWithFiles, $"compare_redline_unrelated_trailing_empty_rejected_{formatting}.docx");
             using (WordDocument rejected = WordDocument.Load(outputPath)) {
                 rejected.RejectRevisions();
                 Assert.Equal(new[] { "Quarterly revenue grew", "" }, rejected.Paragraphs.Select(paragraph => paragraph.Text).ToArray());
                 // The indent and the bold mark come back only when formatting is compared and its changes tracked.
-                Assert.Equal(formatting == "tracked" ? 12 : null, rejected.Paragraphs[1].IndentationFirstLine?.ToPoints());
+                Assert.Equal(formatting == "tracked" ? 12 : null, rejected.Paragraphs[1].FirstLineIndent?.ToPoints());
                 rejected.Save(rejectedPath);
             }
             using (var package = WordprocessingDocument.Open(rejectedPath, false)) {
@@ -2326,7 +2326,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_trailing_section_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Quarterly revenue grew");
-                document.AddParagraph().IndentationFirstLine = OfficeIMO.OfficeLength.Points(12);
+                document.AddParagraph().FirstLineIndent = OfficeIMO.OfficeLength.Points(12);
                 document.PageSetup.Footer!.AddParagraph("Footer");
                 document.Save();
             }

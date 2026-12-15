@@ -22,20 +22,20 @@ public partial class Word {
     [InlineData(true, "clear-points")]
     public void SaveAsPdf_RuleWithoutValueUsesTheInheritedSpacingPair(bool nativeDoc, string route) {
         double[] baselines = InheritedLeadingBaselines(nativeDoc, false, "Arial", false,
-            lineSpacing: 440, rule: WordLineSpacingRule.Exact, route: route, ruleOnly: true);
+            lineSpacing: 440, rule: OfficeLineSpacingRule.Exact, route: route, ruleOnly: true);
         Assert.Equal(22D, baselines[0] - baselines[1], 3);
         Assert.Equal(22D, baselines[1] - baselines[2], 3);
     }
 
     [Theory]
-    [InlineData(WordParagraphStyles.Heading1, WordLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading2, WordLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading6, WordLineSpacingRule.Exact)]
-    [InlineData(WordParagraphStyles.Heading1, WordLineSpacingRule.Auto)]
-    public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyles heading, WordLineSpacingRule rule) {
+    [InlineData(WordParagraphStyles.Heading1, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyles.Heading2, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyles.Heading6, OfficeLineSpacingRule.Exact)]
+    [InlineData(WordParagraphStyles.Heading1, OfficeLineSpacingRule.Multiple)]
+    public void SaveAsPdf_BuiltInWrappedHeadingsUseDocumentDefaultLineSpacing(WordParagraphStyles heading, OfficeLineSpacingRule rule) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditStyles(source, styles => styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!.SpacingBetweenLines =
-            new SpacingBetweenLines { Line = rule == WordLineSpacingRule.Exact ? "440" : "360", LineRule = LineRule(rule) });
+            new SpacingBetweenLines { Line = rule == OfficeLineSpacingRule.Exact ? "440" : "360", LineRule = LineRule(rule) });
         WordParagraph paragraph = source.AddParagraph(string.Join(" ", Enumerable.Repeat("alpha beta gamma delta epsilon", 30)));
         paragraph.Style = heading;
         WordPartXml.EditStyles(source, styles => {
@@ -54,8 +54,8 @@ public partial class Word {
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         double[] baselines = pdf.GetPage(1).Letters.Select(letter => letter.StartBaseLine.Y).Distinct().ToArray();
         Assert.True(baselines.Length >= 3);
-        Assert.Equal(rule == WordLineSpacingRule.Exact ? 22D : 18D, baselines[0] - baselines[1], precision: 3);
-        Assert.Equal(rule == WordLineSpacingRule.Exact ? 22D : 18D, baselines[1] - baselines[2], precision: 3);
+        Assert.Equal(rule == OfficeLineSpacingRule.Exact ? 22D : 18D, baselines[0] - baselines[1], precision: 3);
+        Assert.Equal(rule == OfficeLineSpacingRule.Exact ? 22D : 18D, baselines[1] - baselines[2], precision: 3);
     }
 
     [Theory]
@@ -79,15 +79,15 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(false, false, WordLineSpacingRule.Exact)]
-    [InlineData(false, true, WordLineSpacingRule.Exact)]
-    [InlineData(true, false, WordLineSpacingRule.Exact)]
-    [InlineData(true, true, WordLineSpacingRule.Exact)]
-    [InlineData(false, false, WordLineSpacingRule.AtLeast)]
-    [InlineData(false, true, WordLineSpacingRule.AtLeast)]
-    [InlineData(true, false, WordLineSpacingRule.AtLeast)]
-    [InlineData(true, true, WordLineSpacingRule.AtLeast)]
-    public void SaveAsPdf_InheritedFixedSpacingRetainsItsPointHeight(bool nativeDoc, bool styleSpacing, WordLineSpacingRule rule) {
+    [InlineData(false, false, OfficeLineSpacingRule.Exact)]
+    [InlineData(false, true, OfficeLineSpacingRule.Exact)]
+    [InlineData(true, false, OfficeLineSpacingRule.Exact)]
+    [InlineData(true, true, OfficeLineSpacingRule.Exact)]
+    [InlineData(false, false, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(false, true, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(true, false, OfficeLineSpacingRule.AtLeast)]
+    [InlineData(true, true, OfficeLineSpacingRule.AtLeast)]
+    public void SaveAsPdf_InheritedFixedSpacingRetainsItsPointHeight(bool nativeDoc, bool styleSpacing, OfficeLineSpacingRule rule) {
         double[] baselines = InheritedLeadingBaselines(nativeDoc, styleSpacing, "Arial", false, lineSpacing: 440, rule: rule);
         Assert.Equal(3, baselines.Length);
         Assert.Equal(22D, baselines[0] - baselines[1], precision: 3);
@@ -136,7 +136,7 @@ public partial class Word {
     }
 
     private static double[] InheritedLeadingBaselines(bool nativeDoc, bool styleSpacing, string family, bool directSpacing,
-        int lineSpacing = 360, WordLineSpacingRule rule = WordLineSpacingRule.Auto, string route = "body", bool omitRule = false, bool ruleOnly = false) {
+        int lineSpacing = 360, OfficeLineSpacingRule rule = OfficeLineSpacingRule.Multiple, string route = "body", bool omitRule = false, bool ruleOnly = false) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditStyles(source, styles => {
             styles.DocDefaults = new DocDefaults(
@@ -200,12 +200,12 @@ public partial class Word {
                 }
             });
         }
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         if (ruleOnly && route is "body" or "clear-points") {
             paragraph.NativeLineSpacingRule = route == "clear-points" ? WordLineSpacingRule.AtLeast : WordLineSpacingRule.Auto;
             if (route == "clear-points") { paragraph.NativeLineSpacingValue = 360; paragraph.NativeLineSpacingValue = null; }
         }
-        if (directSpacing || omitRule) { paragraph.NativeLineSpacingValue = lineSpacing; paragraph.NativeLineSpacingRule = omitRule ? null : rule; }
+        if (directSpacing || omitRule) { paragraph.NativeLineSpacingValue = lineSpacing; paragraph.NativeLineSpacingRule = omitRule ? null : rule switch { OfficeLineSpacingRule.Exact => WordLineSpacingRule.Exact, OfficeLineSpacingRule.AtLeast => WordLineSpacingRule.AtLeast, _ => WordLineSpacingRule.Auto }; }
         string originalStyles = WordPartXml.Styles(source).OuterXml;
         byte[] documentBytes = nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes();
         Assert.Equal(originalStyles, WordPartXml.Styles(source).OuterXml);
@@ -223,9 +223,9 @@ public partial class Word {
         return letters.Select(letter => letter.StartBaseLine.Y).ToArray();
     }
 
-    private static LineSpacingRuleValues LineRule(WordLineSpacingRule rule) => rule switch {
-        WordLineSpacingRule.Exact => LineSpacingRuleValues.Exact,
-        WordLineSpacingRule.AtLeast => LineSpacingRuleValues.AtLeast,
+    private static LineSpacingRuleValues LineRule(OfficeLineSpacingRule rule) => rule switch {
+        OfficeLineSpacingRule.Exact => LineSpacingRuleValues.Exact,
+        OfficeLineSpacingRule.AtLeast => LineSpacingRuleValues.AtLeast,
         _ => LineSpacingRuleValues.Auto
     };
 }

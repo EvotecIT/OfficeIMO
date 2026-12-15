@@ -43,7 +43,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Underline style to apply.</summary>
     [Parameter]
-    public WordUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Text color. Named colors and hexadecimal values are accepted; null clears the direct override.</summary>
     [Parameter]
@@ -73,7 +73,7 @@ public sealed class SetOfficeWordTextCommand : OfficeCmdlet
 
     /// <summary>Capitalization style.</summary>
     [Parameter]
-    public WordCapsStyle? CapsStyle { get; set; }
+    public OfficeCapitalization? CapsStyle { get; set; }
 
     /// <summary>Character spacing in twentieths of a point.</summary>
     [Parameter]

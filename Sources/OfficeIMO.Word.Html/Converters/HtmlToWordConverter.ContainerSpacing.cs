@@ -34,10 +34,10 @@ namespace OfficeIMO.Word.Html {
             foreach (WordParagraph paragraph in distinctParagraphs) {
                 if (paragraphStart != 0) {
                     // Container margins add to the paragraph's own indent, including one its style gives.
-                    paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((paragraph._document.GetEffectiveIndentationBeforeTwips(paragraph) + paragraphStart) / 20D);
+                    paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points((paragraph._document.GetEffectiveIndentationBeforeTwips(paragraph) + paragraphStart) / 20D);
                 }
                 if (paragraphEnd != 0) {
-                    paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.IndentationAfter?.ToTwips())) ?? 0) + paragraphEnd) / 20D);
+                    paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.IndentEnd?.ToTwips())) ?? 0) + paragraphEnd) / 20D);
                 }
             }
 
@@ -102,7 +102,7 @@ namespace OfficeIMO.Word.Html {
                 WordParagraph? paragraph = paragraphs.FirstOrDefault(
                     candidate => candidate.Node() == first);
                 if (paragraph != null) {
-                    paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.LineSpacingBefore?.ToTwips())) ?? 0) + verticalStart) / 20D);
+                    paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.SpacingBefore?.ToTwips())) ?? 0) + verticalStart) / 20D);
                 } else {
                     WordTable? table = tables.FirstOrDefault(
                         candidate => candidate.Node() == first);
@@ -118,7 +118,7 @@ namespace OfficeIMO.Word.Html {
                 WordParagraph? paragraph = paragraphs.FirstOrDefault(
                     candidate => candidate.Node() == last);
                 if (paragraph != null) {
-                    paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.LineSpacingAfter?.ToTwips())) ?? 0) + verticalEnd) / 20D);
+                    paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(((checked((int?)(paragraph.SpacingAfter?.ToTwips())) ?? 0) + verticalEnd) / 20D);
                 } else {
                     WordTable? table = tables.FirstOrDefault(
                         candidate => candidate.Node() == last);

@@ -21,7 +21,7 @@ public partial class HtmlWordGapClosure {
             candidate => candidate.Text == "Text");
         WordParagraph run = Assert.Single(paragraph.GetRuns());
 
-        Assert.True(paragraph.BiDi);
+        Assert.True(paragraph.RightToLeft);
         Assert.NotEqual(OfficeColor.Parse("FF0000"), run.Color);
     }
 
@@ -97,9 +97,9 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Null(checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.SpacingAfter?.ToTwips())));
     }
 }

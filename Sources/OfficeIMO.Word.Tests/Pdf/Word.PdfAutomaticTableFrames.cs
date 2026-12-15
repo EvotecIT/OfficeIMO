@@ -112,8 +112,8 @@ public partial class Word {
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = "Span" + column;
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
         WordTableCell merged = row.Cells[startColumn];
         merged.MergeHorizontally(columnSpan - 1);
@@ -159,7 +159,7 @@ public partial class Word {
             var paragraph = cell.Paragraphs[0];
             paragraph.Text = column == 0 ? "ABCDEFGHIJ" : "Z";
             paragraph.FontFamily = "Courier New"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         table.GridColumnWidth = new List<int> { cachedGridTwips / 2, cachedGridTwips / 2 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

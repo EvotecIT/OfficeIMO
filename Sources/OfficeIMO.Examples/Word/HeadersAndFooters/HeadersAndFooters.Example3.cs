@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddPageBreak();
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 var section2 = document.AddSection();
@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraghInHeaderSection1.Text = "Section 1 header";
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 var section3 = document.AddSection();
@@ -46,7 +46,7 @@ namespace OfficeIMO.Examples.Word {
                 paragraghInHeaderSection3.Text = "Section 2 header";
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 // 2 section, 9 paragraphs + 7 pagebreaks = 15 paragraphs, 7 pagebreaks

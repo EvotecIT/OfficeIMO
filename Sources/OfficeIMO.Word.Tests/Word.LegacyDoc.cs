@@ -480,13 +480,13 @@ namespace OfficeIMO.Tests {
             WordParagraph firstCellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             WordParagraph secondCellParagraph = table.Rows[0].Cells[1].Paragraphs[0];
             Assert.Equal("A1", firstCellParagraph.Text);
-            Assert.Equal(WordParagraphAlignment.Center, firstCellParagraph.Alignment);
-            Assert.Equal(120, checked((int?)(firstCellParagraph.LineSpacingAfter?.ToTwips())));
-            Assert.Equal(360, checked((int?)(firstCellParagraph.IndentationBefore?.ToTwips())));
+            Assert.Equal(OfficeAlignment.Center, firstCellParagraph.Alignment);
+            Assert.Equal(120, checked((int?)(firstCellParagraph.SpacingAfter?.ToTwips())));
+            Assert.Equal(360, checked((int?)(firstCellParagraph.IndentStart?.ToTwips())));
             Assert.Equal("B1", secondCellParagraph.Text);
             Assert.Null(secondCellParagraph.Alignment);
-            Assert.Null(checked((int?)(secondCellParagraph.LineSpacingAfter?.ToTwips())));
-            Assert.Null(checked((int?)(secondCellParagraph.IndentationBefore?.ToTwips())));
+            Assert.Null(checked((int?)(secondCellParagraph.SpacingAfter?.ToTwips())));
+            Assert.Null(checked((int?)(secondCellParagraph.IndentStart?.ToTwips())));
         }
 
         [Fact]
@@ -644,7 +644,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(runs[0].VerticalTextAlignment);
             Assert.Null(runs[0].Highlight);
             Assert.Equal("under ", runs[1].Text);
-            Assert.Equal(WordUnderlineStyle.Single, runs[1].Underline);
+            Assert.Equal(OfficeTextDecorationStyle.Single, runs[1].UnderlineStyle);
             Assert.Equal("sized ", runs[2].Text);
             Assert.Equal(14, runs[2].FontSize?.ToPoints());
             FontSizeComplexScript complexScriptSize = Assert.IsType<FontSizeComplexScript>(runs[2].RunXml()?.RunProperties?.FontSizeComplexScript);
@@ -678,7 +678,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("mark ", runs[16].Text);
             Assert.Equal(WordHighlightColor.Yellow, runs[16].Highlight);
             Assert.Equal("space ", runs[17].Text);
-            Assert.Equal(OfficeLength.Emus(80L * 635), runs[17].Spacing);
+            Assert.Equal(OfficeLength.Emus(80L * 635), runs[17].CharacterSpacing);
             Assert.Equal("direct", runs[18].Text);
             Assert.Equal(OfficeColor.Parse("336699"), runs[18].Color);
         }
@@ -774,9 +774,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("left", paragraphs[0].Text);
             Assert.Null(paragraphs[0].Alignment);
             Assert.Equal("center", paragraphs[1].Text);
-            Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
+            Assert.Equal(OfficeAlignment.Center, paragraphs[1].Alignment);
             Assert.Equal("right", paragraphs[2].Text);
-            Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
+            Assert.Equal(OfficeAlignment.Right, paragraphs[2].Alignment);
         }
 
         [Fact]
@@ -789,19 +789,19 @@ namespace OfficeIMO.Tests {
             WordParagraph[] paragraphs = result.Document.Paragraphs.ToArray();
             Assert.Equal(3, paragraphs.Length);
             Assert.Equal("plain", paragraphs[0].Text);
-            Assert.Null(checked((int?)(paragraphs[0].LineSpacingBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraphs[0].IndentationBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[0].SpacingBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[0].IndentStart?.ToTwips())));
             Assert.Equal("formatted", paragraphs[1].Text);
-            Assert.Equal(240, checked((int?)(paragraphs[1].LineSpacingBefore?.ToTwips())));
-            Assert.Equal(120, checked((int?)(paragraphs[1].LineSpacingAfter?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraphs[1].SpacingBefore?.ToTwips())));
+            Assert.Equal(120, checked((int?)(paragraphs[1].SpacingAfter?.ToTwips())));
             Assert.Equal(360, paragraphs[1].NativeLineSpacingValue);
-            Assert.Equal(720, checked((int?)(paragraphs[1].IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraphs[1].IndentationAfter?.ToTwips())));
-            Assert.Equal(240, checked((int?)(paragraphs[1].IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraphs[1].IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraphs[1].IndentEnd?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraphs[1].FirstLineIndent?.ToTwips())));
             Assert.Equal("hanging", paragraphs[2].Text);
-            Assert.Equal(720, checked((int?)(paragraphs[2].IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraphs[2].IndentationHanging?.ToTwips())));
-            Assert.Null(checked((int?)(paragraphs[2].IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraphs[2].IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraphs[2].HangingIndent?.ToTwips())));
+            Assert.Null(checked((int?)(paragraphs[2].FirstLineIndent?.ToTwips())));
         }
 
         [Fact]
@@ -835,9 +835,9 @@ namespace OfficeIMO.Tests {
             WordParagraph[] paragraphs = result.Document.Paragraphs.ToArray();
             Assert.Equal(2, paragraphs.Length);
             Assert.Equal("plain", paragraphs[0].Text);
-            Assert.Null(paragraphs[0].ShadingFillColor);
+            Assert.Null(paragraphs[0].ParagraphFillColor);
             Assert.Equal("shaded", paragraphs[1].Text);
-            Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ParagraphFillColor);
         }
 
         [Fact]
@@ -1085,7 +1085,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph paragraph = Assert.Single(result.Document.Paragraphs);
             Assert.Equal("bidirectional paragraph", paragraph.Text);
-            Assert.True(paragraph.BiDi);
+            Assert.True(paragraph.RightToLeft);
         }
 
         [Fact]
@@ -2459,27 +2459,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal(expectedText, paragraph.Xml().Descendants<Text>().Select(text => text.Text).ToArray());
         }
 
-        private static void AssertHeaderFooterParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment expectedAlignment) {
+        private static void AssertHeaderFooterParagraphFormatting(WordParagraph paragraph, OfficeAlignment expectedAlignment) {
             Assert.Equal(expectedAlignment, paragraph.Alignment);
-            Assert.Equal(240, checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-            Assert.Equal(120, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+            Assert.Equal(120, checked((int?)(paragraph.SpacingAfter?.ToTwips())));
             Assert.Equal(360, paragraph.NativeLineSpacingValue);
-            Assert.Equal(720, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-            Assert.Equal(360, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-            Assert.Equal(240, checked((int?)(paragraph.IndentationFirstLine?.ToTwips())));
+            Assert.Equal(720, checked((int?)(paragraph.IndentStart?.ToTwips())));
+            Assert.Equal(360, checked((int?)(paragraph.IndentEnd?.ToTwips())));
+            Assert.Equal(240, checked((int?)(paragraph.FirstLineIndent?.ToTwips())));
         }
 
-        private static void ApplyNoteParagraphFormatting(WordParagraph paragraph, WordParagraphAlignment alignment) {
+        private static void ApplyNoteParagraphFormatting(WordParagraph paragraph, OfficeAlignment alignment) {
             paragraph.Alignment = alignment;
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-            paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-            paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+            paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
         }
 
-        private static void AssertNoteParagraphFormatting(IReadOnlyList<WordParagraph> paragraphs, string expectedText, WordParagraphAlignment expectedAlignment) {
+        private static void AssertNoteParagraphFormatting(IReadOnlyList<WordParagraph> paragraphs, string expectedText, OfficeAlignment expectedAlignment) {
             WordParagraph paragraph = Assert.Single(paragraphs, noteParagraph => noteParagraph.Text == expectedText);
             AssertHeaderFooterParagraphFormatting(paragraph, expectedAlignment);
         }
@@ -5059,22 +5059,22 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph("Body with formatted header footer paragraphs");
                     WordSection section = document.Sections[0];
                     WordParagraph header = section.PageSetup.Header.AddParagraph("Formatted header");
-                    header.Alignment = WordParagraphAlignment.Center;
-                    header.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    header.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    header.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    header.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    header.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    header.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    header.Alignment = OfficeAlignment.Center;
+                    header.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    header.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    header.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    header.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    header.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    header.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
 
                     WordParagraph footer = section.PageSetup.Footer.AddParagraph("Formatted footer");
-                    footer.Alignment = WordParagraphAlignment.Right;
-                    footer.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    footer.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    footer.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    footer.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    footer.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    footer.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    footer.Alignment = OfficeAlignment.Right;
+                    footer.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    footer.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    footer.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    footer.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    footer.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    footer.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
                 }
@@ -5087,8 +5087,8 @@ namespace OfficeIMO.Tests {
                 WordParagraph footerParagraph = Assert.Single(reloadedSection.PageSetup.Footer.Paragraphs);
                 Assert.Equal("Formatted header", headerParagraph.Text);
                 Assert.Equal("Formatted footer", footerParagraph.Text);
-                AssertHeaderFooterParagraphFormatting(headerParagraph, WordParagraphAlignment.Center);
-                AssertHeaderFooterParagraphFormatting(footerParagraph, WordParagraphAlignment.Right);
+                AssertHeaderFooterParagraphFormatting(headerParagraph, OfficeAlignment.Center);
+                AssertHeaderFooterParagraphFormatting(footerParagraph, OfficeAlignment.Right);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5350,11 +5350,11 @@ namespace OfficeIMO.Tests {
                     WordParagraph paragraph = document.AddParagraph(bodyText);
                     WordParagraph footnoteReference = paragraph.AddFootNote("Centered footnote").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Centered footnote");
-                    ApplyNoteParagraphFormatting(footnoteBody, WordParagraphAlignment.Center);
+                    ApplyNoteParagraphFormatting(footnoteBody, OfficeAlignment.Center);
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("Right endnote").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Right endnote");
-                    ApplyNoteParagraphFormatting(endnoteBody, WordParagraphAlignment.Right);
+                    ApplyNoteParagraphFormatting(endnoteBody, OfficeAlignment.Right);
 
                     document.Save(docPath);
                 }
@@ -5364,9 +5364,9 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 Assert.Equal(bodyText, Assert.Single(reloaded.Paragraphs, paragraph => !string.IsNullOrEmpty(paragraph.Text)).Text);
                 WordFootNote footnote = Assert.Single(reloaded.FootNotes);
-                AssertNoteParagraphFormatting(footnote.Paragraphs!, " Centered footnote", WordParagraphAlignment.Center);
+                AssertNoteParagraphFormatting(footnote.Paragraphs!, " Centered footnote", OfficeAlignment.Center);
                 WordEndNote endnote = Assert.Single(reloaded.EndNotes);
-                AssertNoteParagraphFormatting(endnote.Paragraphs!, " Right endnote", WordParagraphAlignment.Right);
+                AssertNoteParagraphFormatting(endnote.Paragraphs!, " Right endnote", OfficeAlignment.Right);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -5831,7 +5831,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph();
                     paragraph.AddText("plain ");
-                    paragraph.AddText("under ").Underline(WordUnderlineStyle.Single);
+                    paragraph.AddText("under ").UnderlineStyle(OfficeTextDecorationStyle.Single);
                     paragraph.AddText("sized ").FontSize(global::OfficeIMO.OfficeLength.Points(14));
                     paragraph.AddText("strike ").Strikethrough();
                     paragraph.AddText("double ").DoubleStrikethrough();
@@ -5853,13 +5853,13 @@ namespace OfficeIMO.Tests {
                         r.RunProperties ??= new RunProperties();
                         r.RunProperties.NoProof = new NoProof();
                     });
-                    paragraph.AddText("caps ").CapsStyle(WordCapsStyle.Caps);
+                    paragraph.AddText("caps ").Capitalization(OfficeCapitalization.AllCaps);
                     paragraph.AddText("small ").SmallCaps();
                     paragraph.AddText("super ").Superscript();
                     paragraph.AddText("sub ").Subscript();
                     paragraph.AddText("mark ").Highlight(WordHighlightColor.Yellow);
                     WordParagraph spaced = paragraph.AddText("space ");
-                    spaced.Spacing = OfficeLength.Emus((long)(80) * 635);
+                    spaced.CharacterSpacing = OfficeLength.Emus((long)(80) * 635);
                     paragraph.AddText("color").Color(OfficeColor.Parse("336699"));
 
                     document.Save(docPath);
@@ -5890,7 +5890,7 @@ namespace OfficeIMO.Tests {
                 Assert.Null(runs[0].VerticalTextAlignment);
                 Assert.Null(runs[0].Highlight);
                 Assert.Equal("under ", runs[1].Text);
-                Assert.Equal(WordUnderlineStyle.Single, runs[1].Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, runs[1].UnderlineStyle);
                 Assert.Equal("sized ", runs[2].Text);
                 Assert.Equal(14, runs[2].FontSize?.ToPoints());
                 Assert.Equal("strike ", runs[3].Text);
@@ -5920,7 +5920,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("mark ", runs[15].Text);
                 Assert.Equal(WordHighlightColor.Yellow, runs[15].Highlight);
                 Assert.Equal("space ", runs[16].Text);
-                Assert.Equal(OfficeLength.Emus(80L * 635), runs[16].Spacing);
+                Assert.Equal(OfficeLength.Emus(80L * 635), runs[16].CharacterSpacing);
                 Assert.Equal("color", runs[17].Text);
                 Assert.Equal(OfficeColor.Parse("336699"), runs[17].Color);
             } finally {
@@ -6534,8 +6534,8 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("left");
-                    document.AddParagraph("center").Alignment = WordParagraphAlignment.Center;
-                    document.AddParagraph("right").Alignment = WordParagraphAlignment.Right;
+                    document.AddParagraph("center").Alignment = OfficeAlignment.Center;
+                    document.AddParagraph("right").Alignment = OfficeAlignment.Right;
 
                     document.Save(docPath);
                 }
@@ -6548,9 +6548,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("left", paragraphs[0].Text);
                 Assert.Null(paragraphs[0].Alignment);
                 Assert.Equal("center", paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Center, paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Center, paragraphs[1].Alignment);
                 Assert.Equal("right", paragraphs[2].Text);
-                Assert.Equal(WordParagraphAlignment.Right, paragraphs[2].Alignment);
+                Assert.Equal(OfficeAlignment.Right, paragraphs[2].Alignment);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6564,15 +6564,15 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("plain");
                     WordParagraph formatted = document.AddParagraph("formatted");
-                    formatted.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-                    formatted.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    formatted.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.5);
-                    formatted.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    formatted.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
-                    formatted.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
+                    formatted.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+                    formatted.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    formatted.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.5);
+                    formatted.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    formatted.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D);
+                    formatted.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
                     WordParagraph hanging = document.AddParagraph("hanging");
-                    hanging.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-                    hanging.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D);
+                    hanging.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+                    hanging.HangingIndent = global::OfficeIMO.OfficeLength.Points(18D);
 
                     document.Save(docPath);
                 }
@@ -6583,19 +6583,19 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] paragraphs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(3, paragraphs.Length);
                 Assert.Equal("plain", paragraphs[0].Text);
-                Assert.Null(checked((int?)(paragraphs[0].LineSpacingBefore?.ToTwips())));
-                Assert.Null(checked((int?)(paragraphs[0].IndentationBefore?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[0].SpacingBefore?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[0].IndentStart?.ToTwips())));
                 Assert.Equal("formatted", paragraphs[1].Text);
-                Assert.Equal(240, checked((int?)(paragraphs[1].LineSpacingBefore?.ToTwips())));
-                Assert.Equal(120, checked((int?)(paragraphs[1].LineSpacingAfter?.ToTwips())));
+                Assert.Equal(240, checked((int?)(paragraphs[1].SpacingBefore?.ToTwips())));
+                Assert.Equal(120, checked((int?)(paragraphs[1].SpacingAfter?.ToTwips())));
                 Assert.Equal(360, paragraphs[1].NativeLineSpacingValue);
-                Assert.Equal(720, checked((int?)(paragraphs[1].IndentationBefore?.ToTwips())));
-                Assert.Equal(360, checked((int?)(paragraphs[1].IndentationAfter?.ToTwips())));
-                Assert.Equal(240, checked((int?)(paragraphs[1].IndentationFirstLine?.ToTwips())));
+                Assert.Equal(720, checked((int?)(paragraphs[1].IndentStart?.ToTwips())));
+                Assert.Equal(360, checked((int?)(paragraphs[1].IndentEnd?.ToTwips())));
+                Assert.Equal(240, checked((int?)(paragraphs[1].FirstLineIndent?.ToTwips())));
                 Assert.Equal("hanging", paragraphs[2].Text);
-                Assert.Equal(720, checked((int?)(paragraphs[2].IndentationBefore?.ToTwips())));
-                Assert.Equal(360, checked((int?)(paragraphs[2].IndentationHanging?.ToTwips())));
-                Assert.Null(checked((int?)(paragraphs[2].IndentationFirstLine?.ToTwips())));
+                Assert.Equal(720, checked((int?)(paragraphs[2].IndentStart?.ToTwips())));
+                Assert.Equal(360, checked((int?)(paragraphs[2].HangingIndent?.ToTwips())));
+                Assert.Null(checked((int?)(paragraphs[2].FirstLineIndent?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6892,7 +6892,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create()) {
                     WordParagraph paragraph = document.AddParagraph("bidirectional paragraph");
-                    paragraph.BiDi = true;
+                    paragraph.RightToLeft = true;
 
                     document.Save(docPath);
                 }
@@ -6907,7 +6907,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(reloaded.SourceFormat == WordFileFormat.Doc);
                 WordParagraph reloadedParagraph = Assert.Single(reloaded.Paragraphs);
                 Assert.Equal("bidirectional paragraph", reloadedParagraph.Text);
-                Assert.True(reloadedParagraph.BiDi);
+                Assert.True(reloadedParagraph.RightToLeft);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -6957,7 +6957,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("plain");
                     WordParagraph shaded = document.AddParagraph("shaded");
-                    shaded.ShadingFillColor = OfficeColor.Parse("FF0000");
+                    shaded.ParagraphFillColor = OfficeColor.Parse("FF0000");
 
                     document.Save(docPath);
                 }
@@ -6973,9 +6973,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph[] paragraphs = reloaded.Paragraphs.ToArray();
                 Assert.Equal(2, paragraphs.Length);
                 Assert.Equal("plain", paragraphs[0].Text);
-                Assert.Null(paragraphs[0].ShadingFillColor);
+                Assert.Null(paragraphs[0].ParagraphFillColor);
                 Assert.Equal("shaded", paragraphs[1].Text);
-                Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ShadingFillColor);
+                Assert.Equal(OfficeColor.Parse("FF0000"), paragraphs[1].ParagraphFillColor);
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -8259,9 +8259,9 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     WordParagraph formatted = table.Rows[0].Cells[0].AddParagraph("Centered", removeExistingParagraphs: true);
-                    formatted.Alignment = WordParagraphAlignment.Center;
-                    formatted.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
-                    formatted.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D);
+                    formatted.Alignment = OfficeAlignment.Center;
+                    formatted.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                    formatted.IndentStart = global::OfficeIMO.OfficeLength.Points(18D);
                     table.Rows[0].Cells[1].AddParagraph("Plain", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -8274,12 +8274,12 @@ namespace OfficeIMO.Tests {
                 WordParagraph formattedCellParagraph = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 WordParagraph plainCellParagraph = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("Centered", formattedCellParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, formattedCellParagraph.Alignment);
-                Assert.Equal(120, checked((int?)(formattedCellParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(formattedCellParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, formattedCellParagraph.Alignment);
+                Assert.Equal(120, checked((int?)(formattedCellParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(formattedCellParagraph.IndentStart?.ToTwips())));
                 Assert.Equal("Plain", plainCellParagraph.Text);
                 Assert.Null(plainCellParagraph.Alignment);
-                Assert.Equal(0, checked((int?)(plainCellParagraph.LineSpacingAfter?.ToTwips())));
+                Assert.Equal(0, checked((int?)(plainCellParagraph.SpacingAfter?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -9688,8 +9688,8 @@ namespace OfficeIMO.Tests {
                     });
                     table.Rows[0].Cells[0].AddParagraph("A1", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
-                    directOverride.Alignment = WordParagraphAlignment.Right;
-                    directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+                    directOverride.Alignment = OfficeAlignment.Right;
+                    directOverride.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
                     table.Rows[1].Cells[0].AddParagraph("A2", removeExistingParagraphs: true);
                     table.Rows[1].Cells[1].AddParagraph("B2", removeExistingParagraphs: true);
 
@@ -9702,21 +9702,21 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordParagraph firstStyled = reloadedTable.Rows[0].Cells[0].Paragraphs[0];
                 Assert.Equal("A1", firstStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Center, firstStyled.Alignment);
-                Assert.Equal(120, checked((int?)(firstStyled.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(firstStyled.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, firstStyled.Alignment);
+                Assert.Equal(120, checked((int?)(firstStyled.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(firstStyled.IndentStart?.ToTwips())));
 
                 WordParagraph directStyled = reloadedTable.Rows[0].Cells[1].Paragraphs[0];
                 Assert.Equal("B1", directStyled.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directStyled.Alignment);
-                Assert.Equal(240, checked((int?)(directStyled.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(directStyled.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Right, directStyled.Alignment);
+                Assert.Equal(240, checked((int?)(directStyled.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(directStyled.IndentStart?.ToTwips())));
 
                 WordParagraph unstyled = reloadedTable.Rows[1].Cells[0].Paragraphs[0];
                 Assert.Equal("A2", unstyled.Text);
                 Assert.Null(unstyled.Alignment);
-                Assert.Null(checked((int?)(unstyled.LineSpacingAfter?.ToTwips())));
-                Assert.Null(checked((int?)(unstyled.IndentationBefore?.ToTwips())));
+                Assert.Null(checked((int?)(unstyled.SpacingAfter?.ToTwips())));
+                Assert.Null(checked((int?)(unstyled.IndentStart?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10241,8 +10241,8 @@ namespace OfficeIMO.Tests {
                     table.Edit(t => t.TableProperties!.TableStyle = new TableStyle { Val = styleId });
                     table.Rows[0].Cells[0].AddParagraph("Inherited", removeExistingParagraphs: true);
                     WordParagraph directOverride = table.Rows[0].Cells[1].AddParagraph("Direct", removeExistingParagraphs: true);
-                    directOverride.Alignment = WordParagraphAlignment.Right;
-                    directOverride.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
+                    directOverride.Alignment = OfficeAlignment.Right;
+                    directOverride.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12D);
 
                     document.Save(docPath);
                 }
@@ -10254,15 +10254,15 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 WordParagraph inheritedParagraph = row.Cells[0].Paragraphs[0];
                 Assert.Equal("Inherited", inheritedParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, inheritedParagraph.Alignment);
-                Assert.Equal(120, checked((int?)(inheritedParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(inheritedParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Center, inheritedParagraph.Alignment);
+                Assert.Equal(120, checked((int?)(inheritedParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(inheritedParagraph.IndentStart?.ToTwips())));
 
                 WordParagraph directParagraph = row.Cells[1].Paragraphs[0];
                 Assert.Equal("Direct", directParagraph.Text);
-                Assert.Equal(WordParagraphAlignment.Right, directParagraph.Alignment);
-                Assert.Equal(240, checked((int?)(directParagraph.LineSpacingAfter?.ToTwips())));
-                Assert.Equal(360, checked((int?)(directParagraph.IndentationBefore?.ToTwips())));
+                Assert.Equal(OfficeAlignment.Right, directParagraph.Alignment);
+                Assert.Equal(240, checked((int?)(directParagraph.SpacingAfter?.ToTwips())));
+                Assert.Equal(360, checked((int?)(directParagraph.IndentStart?.ToTwips())));
             } finally {
                 DeleteIfExists(docPath);
             }
@@ -10523,7 +10523,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("First", removeExistingParagraphs: true);
                     WordParagraph second = table.Rows[0].Cells[0].AddParagraph("Second");
-                    second.Alignment = WordParagraphAlignment.Right;
+                    second.Alignment = OfficeAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("Single", removeExistingParagraphs: true);
 
                     document.Save(docPath);
@@ -10539,7 +10539,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("First", row.Cells[0].Paragraphs[0].Text);
                 Assert.Null(row.Cells[0].Paragraphs[0].Alignment);
                 Assert.Equal("Second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Single(row.Cells[1].Paragraphs);
                 Assert.Equal("Single", row.Cells[1].Paragraphs[0].Text);
             } finally {
@@ -11907,7 +11907,7 @@ namespace OfficeIMO.Tests {
                     WordTable table = document.AddTable(1, 2, WordTableStyle.TableGrid);
                     table.Rows[0].Cells[0].AddParagraph("A1 first", removeExistingParagraphs: true);
                     WordParagraph secondCellParagraph = table.Rows[0].Cells[0].AddParagraph("A1 second");
-                    secondCellParagraph.Alignment = WordParagraphAlignment.Right;
+                    secondCellParagraph.Alignment = OfficeAlignment.Right;
                     table.Rows[0].Cells[1].AddParagraph("B1", removeExistingParagraphs: true);
 
                     WordSection secondSection = document.AddSection(WordSectionBreakType.NextPage);
@@ -11927,7 +11927,7 @@ namespace OfficeIMO.Tests {
                 WordTableRow row = Assert.Single(reloadedTable.Rows);
                 Assert.Equal("A1 first", row.Cells[0].Paragraphs[0].Text);
                 Assert.Equal("A1 second", row.Cells[0].Paragraphs[1].Text);
-                Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
+                Assert.Equal(OfficeAlignment.Right, row.Cells[0].Paragraphs[1].Alignment);
                 Assert.Equal("B1", row.Cells[1].Paragraphs[0].Text);
                 Assert.Equal("Landscape after rich table", Assert.Single(reloaded.Sections[1].Paragraphs).Text);
                 Assert.Equal(OfficePageOrientation.Landscape, reloaded.Sections[1].PageSetup.Orientation);

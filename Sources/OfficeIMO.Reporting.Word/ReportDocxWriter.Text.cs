@@ -34,10 +34,10 @@ internal sealed partial class ReportDocxWriter {
     }
 
     private void WriteText(WordParagraph paragraph, PlacedReportText source, string location, bool writeLabel = true) {
-        WordParagraphAlignment? alignment = source.Alignment switch {
-            ReportTextAlignment.Right => WordParagraphAlignment.Right,
-            ReportTextAlignment.Center => WordParagraphAlignment.Center,
-            ReportTextAlignment.Justify => WordParagraphAlignment.Both,
+        OfficeAlignment? alignment = source.Alignment switch {
+            ReportTextAlignment.Right => OfficeAlignment.Right,
+            ReportTextAlignment.Center => OfficeAlignment.Center,
+            ReportTextAlignment.Justify => OfficeAlignment.Justify,
             _ => null
         };
         if (alignment is not null) paragraph.Alignment = alignment;
@@ -56,7 +56,7 @@ internal sealed partial class ReportDocxWriter {
         Charge((long)target.Length + (hint?.Length ?? 0));
         VerifyText(target, location);
         if (hint is not null) VerifyText(hint, location);
-        return WordHyperlink.AddHyperlink(paragraph, string.Empty, new Uri(target, UriKind.Absolute), tooltip: hint ?? string.Empty);
+        return WordHyperlink.AddHyperlink(paragraph, string.Empty, new Uri(target, UriKind.Absolute), new WordHyperlinkOptions { Tooltip = hint ?? string.Empty });
     }
 
     private void WriteTextRun(WordParagraph run, PlacedReportText source, PlacedReportTextRun part, string location) {
@@ -70,7 +70,7 @@ internal sealed partial class ReportDocxWriter {
         if (part.TextRgb is int rgb) run.Color = Color(rgb);
         run.FontSize = OfficeLength.Points(halfPoints / 2);
         run.FontSizeComplexScript = OfficeLength.Points(halfPoints / 2);
-        if (source.Decoration.Underline) run.Underline = WordUnderlineStyle.Single;
+        if (source.Decoration.Underline) run.UnderlineStyle = OfficeTextDecorationStyle.Single;
         if (source.Appearance.BackgroundRgb is int fill) run.BackgroundColor = Color(fill);
     }
 

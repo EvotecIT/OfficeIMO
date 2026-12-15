@@ -26,8 +26,8 @@ public partial class Word {
                 p.Append(TextLine(((char)('A' + index)).ToString(), 10, index + 1 < count));
         });
         paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((480) / 240D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((480) / 240D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphanOverride = false;
         paragraph.Edit(p => {
             p.ParagraphProperties!.KeepLines = new KeepLines { Val = keep };

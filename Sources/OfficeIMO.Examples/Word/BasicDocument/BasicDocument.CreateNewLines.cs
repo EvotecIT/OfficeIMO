@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine("Paragraph count (expected 2): " + document.Paragraphs.Count);
 
                 var paragraph3 = document.AddParagraph("This is a start \t\t And more");
-                paragraph3.Underline = WordUnderlineStyle.DashLong;
+                paragraph3.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
 
                 Console.WriteLine("Paragraph count (expected 3): " + document.Paragraphs.Count);
 

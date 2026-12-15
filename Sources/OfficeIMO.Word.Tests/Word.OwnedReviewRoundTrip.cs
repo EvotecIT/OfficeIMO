@@ -124,7 +124,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using WordDocument document = WordDocument.Load(fixture);
         document.ConvertRevisionsToMarkup();
         WordParagraph retained = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Visible addition");
-        Assert.Equal(WordUnderlineStyle.Single, retained.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, retained.UnderlineStyle);
         document.RejectRevisions(new WordRevisionFilter { RevisionType = WordReviewRevisionType.RunFormatting });
         byte[] bytes = document.ToBytes();
 

@@ -70,7 +70,7 @@ public partial class Word {
         // The level is built on its own and becomes the numbering part's element when it is added; the part writes
         // w:left, as Word does, and the getters read it back.
         Assert.Equal(720, level.IndentationLeft.ToTwips());
-        Assert.Equal(360, level.IndentationHanging.ToTwips());
+        Assert.Equal(360, level.HangingIndent.ToTwips());
         Level added = level.ReadOpenXmlLevel();
         Assert.Equal(level.Node, list.Numbering.Levels[0].Node);
         var numberingXml = System.Xml.Linq.XElement.Parse(System.Text.Encoding.UTF8.GetString(level.Node.OuterXml()));

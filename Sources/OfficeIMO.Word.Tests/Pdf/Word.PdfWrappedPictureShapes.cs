@@ -90,7 +90,7 @@ public sealed class PdfWrappedPictureShapeTests {
             anchor.DistanceFromLeft = anchor.DistanceFromRight = anchor.DistanceFromTop = anchor.DistanceFromBottom = 0U;
         });
         // A 63pt column: the notch's tip leaves 43pt beside it, the polygon's full width none.
-        document.Paragraphs[0].IndentationAfter = OfficeLength.Points(405D);
+        document.Paragraphs[0].IndentEnd = OfficeLength.Points(405D);
         using (document) {
             byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
             using var pdf = PdfPigDocument.Open(bytes);

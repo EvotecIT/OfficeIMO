@@ -22,17 +22,17 @@ public partial class Word {
             boundaryProperties.AddChild(new ParagraphMarkRunProperties(new Bold(), new FontSize { Val = "30" }), true);
         });
         WordParagraph second = document.AddParagraph("Second");
-        second.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
+        second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
         second.PageBreakBeforeOverride = !pageBreakBefore;
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordParagraph boundary = Assert.Single(loaded.Paragraphs, paragraph => string.IsNullOrEmpty(paragraph.Text));
         Assert.Equal(boundary.ParagraphNode, loaded.Sections[0].SectionNode.Parent.Parent);
         Assert.Equal(3, WordPartXml.Body(loaded).Elements<Paragraph>().Count());
         Assert.Equal(pageBreakBefore, boundary.PageBreakBeforeOverride);
-        Assert.Equal(12D, boundary.LineSpacingBefore?.ToPoints());
+        Assert.Equal(12D, boundary.SpacingBefore?.ToPoints());
         Assert.Equal("30", boundary.Xml().ParagraphProperties?.ParagraphMarkRunProperties?.GetFirstChild<FontSize>()?.Val?.Value);
         WordParagraph reloadedSecond = Assert.Single(loaded.Paragraphs, paragraph => paragraph.Text == "Second");
-        Assert.Equal(6D, reloadedSecond.LineSpacingBefore?.ToPoints());
+        Assert.Equal(6D, reloadedSecond.SpacingBefore?.ToPoints());
         Assert.Equal(!pageBreakBefore, reloadedSecond.PageBreakBeforeOverride);
         Assert.Equal(2, loaded.Sections.Count);
     }

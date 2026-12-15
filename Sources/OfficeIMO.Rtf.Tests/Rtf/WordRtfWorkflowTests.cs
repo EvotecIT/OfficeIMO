@@ -27,7 +27,7 @@ public class WordRtfWorkflowTests {
         paragraph.AddText("Hello ").Bold();
         paragraph.AddText("World").Italic();
 
-        RtfWordWorkflowResult<int> result = document.FindAndReplace("Hello World", "Goodbye");
+        RtfWordWorkflowResult<int> result = document.ReplaceAll("Hello World", "Goodbye");
 
         Assert.Equal(1, result.WorkflowResult);
         Assert.Contains("Goodbye", PlainText(result.Document), StringComparison.Ordinal);
@@ -81,7 +81,7 @@ public class WordRtfWorkflowTests {
         const string rtf = @"{\rtf1\ansi{\*\vendorprivate hidden}\pard Hello\par}";
         RtfDocument read = RtfDocument.Parse(rtf);
 
-        RtfWordWorkflowResult<int> result = read.FindAndReplace("Hello", "Hi");
+        RtfWordWorkflowResult<int> result = read.ReplaceAll("Hello", "Hi");
 
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == "RTF101" && diagnostic.SourcePath == "source");
         Assert.Contains("Hi", PlainText(result.Document), StringComparison.Ordinal);

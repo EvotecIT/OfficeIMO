@@ -49,10 +49,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(run, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) run.Bold();
             if (fmt.Italic) run.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) run.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) run.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) run.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) run.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) run.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
             if (!string.IsNullOrEmpty(defaultFont)) run.FontFamily(defaultFont!);
             if (!string.IsNullOrEmpty(defaultTextColorHex)) run.Color(OfficeIMO.OfficeColor.Parse(defaultTextColorHex!));
         }
@@ -81,10 +81,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(wrapper, fmt, omitFont: forceMonospace || !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) wrapper.Bold();
             if (fmt.Italic) wrapper.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) wrapper.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) wrapper.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) wrapper.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) wrapper.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) wrapper.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
 
             if (forceMonospace) {
                 wrapper.FontFamily(WordFontResolver.Resolve("monospace") ?? "Consolas");
@@ -616,10 +616,10 @@ namespace OfficeIMO.Word.Markdown {
             ApplyNativeTableRunDefaults(hyperlink, fmt, omitFont: !string.IsNullOrEmpty(defaultFont));
             if (fmt.Bold) hyperlink.Bold();
             if (fmt.Italic) hyperlink.Italic();
-            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.Underline(fmt.Underline.Value);
+            if (fmt.Underline.HasValue && fmt.Underline.Value != WordUnderlineStyle.None) hyperlink.SetUnderline(fmt.Underline.Value);
             if (fmt.Strike) hyperlink.Strikethrough();
             if (fmt.Highlight.HasValue && fmt.Highlight.Value != WordHighlightColor.None) hyperlink.Highlight(fmt.Highlight.Value);
-            if (fmt.VerticalTextAlignment.HasValue) hyperlink.VerticalTextAlignment(fmt.VerticalTextAlignment.Value);
+            if (fmt.VerticalTextAlignment.HasValue) hyperlink.SetVerticalTextAlignment(fmt.VerticalTextAlignment.Value);
             if (!string.IsNullOrEmpty(defaultFont)) hyperlink.FontFamily(defaultFont!);
             string? accentHex = ResolveLinkColor(options);
             if (!string.IsNullOrEmpty(accentHex)) hyperlink.Color(OfficeIMO.OfficeColor.Parse(accentHex!));

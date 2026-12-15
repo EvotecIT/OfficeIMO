@@ -864,8 +864,8 @@ namespace OfficeIMO.Pdf.Word {
         }
 
         private static void ApplyCompactSpacing(WordParagraph paragraph) {
-            paragraph.LineSpacingBefore = OfficeLength.Zero;
-            paragraph.LineSpacingAfter = OfficeLength.Zero;
+            paragraph.SpacingBefore = OfficeLength.Zero;
+            paragraph.SpacingAfter = OfficeLength.Zero;
         }
 
         private static void AddTable(
@@ -916,7 +916,7 @@ namespace OfficeIMO.Pdf.Word {
         private static void AddTableSeparator(WordDocument document) {
             WordParagraph separator = document.AddParagraph();
             ApplyCompactSpacing(separator);
-            separator.LineSpacingAfter = OfficeLength.Points(6D);
+            separator.SpacingAfter = OfficeLength.Points(6D);
         }
 
         private static bool HasHeaderRow(PdfCore.PdfLogicalTableData data) {
@@ -1078,7 +1078,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 if (style != null) ApplyCellStyle(cells[columnIndex], paragraph, style);
                 if (alignNumericColumns && data.IsNumericColumn(columnIndex)) {
-                    paragraph.Alignment = WordParagraphAlignment.Right;
+                    paragraph.Alignment = OfficeAlignment.Right;
                 }
             }
         }

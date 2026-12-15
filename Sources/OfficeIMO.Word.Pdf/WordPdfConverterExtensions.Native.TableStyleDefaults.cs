@@ -449,7 +449,7 @@ namespace OfficeIMO.Word.Pdf {
             return ReadNativeTableStyleLineSpacing(spacing)?.Height?.ToPoints();
         }
 
-        private static WordLineSpacing? ReadNativeTableStyleLineSpacing(OfficeXmlNode spacing) =>
+        private static OfficeLineSpacing? ReadNativeTableStyleLineSpacing(OfficeXmlNode spacing) =>
             spacing.IsNone ? null : WordLineSpacing.Read(spacing.WAttr("line"), spacing.WAttr("lineRule"));
 
         private static IReadOnlyList<OfficeXmlNode> GetNativeTableStyleChain(WordDocument document, string? styleId) {

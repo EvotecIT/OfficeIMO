@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word
             {
                 var image = await document.AddImageAsync(new Uri("https://raw.githubusercontent.com/EvotecIT/OfficeIMO/master/Sources/OfficeIMO.Examples/Images/Kulek.jpg"));
                 image.WrapText = WordImageTextWrapping.Tight;
-                image.Paragraph.Alignment = WordParagraphAlignment.Right;
+                image.Paragraph.Alignment = OfficeAlignment.Right;
                 document.Save();
             }
 

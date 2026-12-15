@@ -627,7 +627,7 @@ public enum WordListLevelSuffix {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordLineSpacingRule {
+internal enum WordLineSpacingRule {
     /// <summary>Represents the Open XML value <c>auto</c>.</summary>
     Auto,
     /// <summary>Represents the Open XML value <c>exact</c>.</summary>
@@ -945,7 +945,7 @@ public enum WordTableWidthUnit {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordThemeColor {
+internal enum WordThemeColor {
     /// <summary>Represents the Open XML value <c>dark1</c>.</summary>
     Dark1,
     /// <summary>Represents the Open XML value <c>light1</c>.</summary>
@@ -1009,7 +1009,7 @@ public enum WordTableVerticalAnchor {
 }
 
 /// <summary>Defines values used in Open XML wordprocessing markup.</summary>
-public enum WordVerticalTextPosition {
+internal enum WordVerticalTextPosition {
     /// <summary>Represents the Open XML value <c>baseline</c>.</summary>
     Baseline,
     /// <summary>Represents the Open XML value <c>superscript</c>.</summary>

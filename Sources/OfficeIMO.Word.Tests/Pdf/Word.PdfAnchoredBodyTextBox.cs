@@ -81,7 +81,7 @@ public partial class Word {
         static double TitleTop(bool withBox) {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("TITLE");
-            paragraph.LineSpacingBefore = OfficeLength.Points(24D);
+            paragraph.SpacingBefore = OfficeLength.Points(24D);
             if (withBox) {
                 WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
                 box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;

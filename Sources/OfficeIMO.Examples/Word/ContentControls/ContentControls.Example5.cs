@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 var sdt1 = para1.AddStructuredDocumentTag(text: "Property styled", alias: "AliasProps", tag: "TagProps");
                 sdt1.Bold = true;
                 sdt1.Italic = true;
-                sdt1.Underline = WordUnderlineStyle.Single;
+                sdt1.UnderlineStyle = OfficeTextDecorationStyle.Single;
                 sdt1.FontFamily = "Calibri";
                 sdt1.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 sdt1.Color = OfficeColor.Parse("2F5597");
@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
                 para2.AddStructuredDocumentTag(text: "Fluent styled", alias: "AliasFluent", tag: "TagFluent")
                     .Bold()
                     .Italic()
-                    .Underline(WordUnderlineStyle.Single)
+                    .UnderlineStyle(OfficeTextDecorationStyle.Single)
                     .FontFamily("Calibri")
                     .FontSize(global::OfficeIMO.OfficeLength.Points(14))
                     .Color(OfficeColor.Parse("C00000"))
@@ -37,7 +37,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine($"Props control: {props.Text} bold={props.Bold} font={props.FontFamily} size={props.FontSize}");
 
                 var fluent = Guard.NotNull(document.GetStructuredDocumentTagByTag("TagFluent"), "Structured document tag 'TagFluent' was not found.");
-                fluent.Underline(WordUnderlineStyle.Double)
+                fluent.UnderlineStyle(OfficeTextDecorationStyle.Double)
                     .Color(OfficeColor.Parse("0070C0"));
 
                 document.Save();

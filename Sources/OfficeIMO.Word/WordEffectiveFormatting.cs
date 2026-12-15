@@ -32,9 +32,9 @@ namespace OfficeIMO.Word {
             Hidden = StyleToggle(toggleSources, "vanish");
             bool caps = StyleToggle(toggleSources, "caps");
             bool smallCaps = StyleToggle(toggleSources, "smallCaps");
-            Caps = caps ? WordCapsStyle.Caps : smallCaps ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
+            Capitalization = caps ? OfficeCapitalization.AllCaps : smallCaps ? OfficeCapitalization.SmallCaps : OfficeCapitalization.None;
             if (First(run, "u").WVal() is { } underline && WordUnderlineStyleTokens.TryParse(underline, out WordUnderlineStyle underlineStyle)) {
-                Underline = underlineStyle == WordUnderlineStyle.None ? null : underlineStyle;
+                UnderlineStyle = underlineStyle == WordUnderlineStyle.None ? null : WordTextFormattingMaps.ToOffice(underlineStyle);
             }
             OfficeXmlNode color = First(run, "color");
             if (color.Exists && (color.WVal() != "auto" || color.WAttr("themeColor") != null)) {
@@ -43,21 +43,22 @@ namespace OfficeIMO.Word {
             if (First(run, "highlight").WVal() is { } highlight && highlight != "none" &&
                 WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(highlight, out WordHighlightColor highlightColor)) Highlight = highlightColor;
             if (First(run, "vertAlign").WVal() is { } position &&
-                WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(position, out WordVerticalTextPosition textPosition)) VerticalTextPosition = textPosition;
+                WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(position, out WordVerticalTextPosition textPosition)) Baseline = WordTextFormattingMaps.ToOffice(textPosition);
             if (Number(First(run, "spacing").WVal()) is int spacing) CharacterSpacing = Twips(spacing);
 
             if (First(block, "jc").WVal() is { } alignment && WordParagraphAlignmentTokens.TryParse(alignment, out WordParagraphAlignment paragraphAlignment)) {
-                Alignment = paragraphAlignment;
+                Alignment = WordTextFormattingMaps.ToOffice(paragraphAlignment);
+                JustificationVariant = WordTextFormattingMaps.Variant(paragraphAlignment);
             }
             SpacingBefore = TwipsAttribute(block, "spacing", "before");
             SpacingAfter = TwipsAttribute(block, "spacing", "after");
             OfficeXmlNode line = First(block, "spacing", node => node.WAttr("line") != null);
             if (line.Exists) LineSpacing = WordLineSpacing.Read(line.WAttr("line"), line.WAttr("lineRule"));
-            IndentationBefore = TwipsAttribute(block, "ind", "left", "start");
-            IndentationAfter = TwipsAttribute(block, "ind", "right", "end");
+            IndentStart = TwipsAttribute(block, "ind", "left", "start");
+            IndentEnd = TwipsAttribute(block, "ind", "right", "end");
             OfficeXmlNode firstLine = First(block, "ind", node => node.WAttr("firstLine") != null || node.WAttr("hanging") != null);
-            if (Number(firstLine.WAttr("hanging")) is int hanging) HangingIndentation = Twips(hanging);
-            else if (Number(firstLine.WAttr("firstLine")) is int first) FirstLineIndentation = Twips(first);
+            if (Number(firstLine.WAttr("hanging")) is int hanging) HangingIndent = Twips(hanging);
+            else if (Number(firstLine.WAttr("firstLine")) is int first) FirstLineIndent = Twips(first);
             KeepWithNext = Toggle(block, "keepNext");
             KeepLinesTogether = Toggle(block, "keepLines");
             PageBreakBefore = Toggle(block, "pageBreakBefore");
@@ -76,8 +77,11 @@ namespace OfficeIMO.Word {
         /// <summary>Whether the text is italic.</summary>
         public bool Italic { get; }
 
-        /// <summary>The underline, or null for none.</summary>
-        public WordUnderlineStyle? Underline { get; }
+        /// <summary>Whether the text is underlined.</summary>
+        public bool Underline => UnderlineStyle != null;
+
+        /// <summary>The underline style, or null for none.</summary>
+        public OfficeTextDecorationStyle? UnderlineStyle { get; }
 
         /// <summary>Whether the text is struck through.</summary>
         public bool Strike { get; }
@@ -89,7 +93,7 @@ namespace OfficeIMO.Word {
         public bool Hidden { get; }
 
         /// <summary>Whether the text shows in capitals or small capitals.</summary>
-        public WordCapsStyle Caps { get; }
+        public OfficeCapitalization Capitalization { get; }
 
         /// <summary>The text colour with theme colours resolved, or null for automatic.</summary>
         public OfficeColor? Color { get; }
@@ -97,14 +101,17 @@ namespace OfficeIMO.Word {
         /// <summary>The highlight, or null for none.</summary>
         public WordHighlightColor? Highlight { get; }
 
-        /// <summary>Superscript or subscript, or null for the baseline.</summary>
-        public WordVerticalTextPosition? VerticalTextPosition { get; }
+        /// <summary>Superscript or subscript, or null when not set.</summary>
+        public OfficeTextBaseline? Baseline { get; }
 
         /// <summary>The extra space between characters, negative when condensed.</summary>
         public OfficeLength? CharacterSpacing { get; }
 
         /// <summary>The paragraph alignment.</summary>
-        public WordParagraphAlignment? Alignment { get; }
+        public OfficeAlignment? Alignment { get; }
+
+        /// <summary>The Word-specific justification variant, such as kashida elongation, or null for none.</summary>
+        public WordJustificationVariant? JustificationVariant { get; }
 
         /// <summary>The space before the paragraph.</summary>
         public OfficeLength? SpacingBefore { get; }
@@ -113,19 +120,19 @@ namespace OfficeIMO.Word {
         public OfficeLength? SpacingAfter { get; }
 
         /// <summary>The line spacing.</summary>
-        public WordLineSpacing? LineSpacing { get; }
+        public OfficeLineSpacing? LineSpacing { get; }
 
         /// <summary>The indentation before the paragraph (left, in left-to-right text).</summary>
-        public OfficeLength? IndentationBefore { get; }
+        public OfficeLength? IndentStart { get; }
 
         /// <summary>The indentation after the paragraph (right, in left-to-right text).</summary>
-        public OfficeLength? IndentationAfter { get; }
+        public OfficeLength? IndentEnd { get; }
 
         /// <summary>The extra indentation of the first line, or null when it has none or hangs.</summary>
-        public OfficeLength? FirstLineIndentation { get; }
+        public OfficeLength? FirstLineIndent { get; }
 
         /// <summary>How far the lines after the first are indented past it, or null when the first line doesn't hang.</summary>
-        public OfficeLength? HangingIndentation { get; }
+        public OfficeLength? HangingIndent { get; }
 
         /// <summary>Whether the paragraph stays on the same page as the next one.</summary>
         public bool KeepWithNext { get; }

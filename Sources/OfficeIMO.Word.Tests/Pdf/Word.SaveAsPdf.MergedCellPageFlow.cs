@@ -27,8 +27,8 @@ public partial class Word {
                 cell.MarginTop = cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                    paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
+                    paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                    paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
                     paragraph.KeepLinesTogetherOverride = false; paragraph.KeepWithNextOverride = false;
                     paragraph.AvoidWidowAndOrphanOverride = false;
                 }
@@ -70,8 +70,8 @@ public partial class Word {
                 foreach (WordParagraph paragraph in cell.Paragraphs) {
                     paragraph.FontFamily = "Arial";
                     paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                    paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                    paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+                    paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                    paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
                 }
             }
         }

@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Tables10_StyleModificationWithCentimeters.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var title = document.AddParagraph("Table Styles with Twips and Centimeters");
-                title.Alignment = WordParagraphAlignment.Center;
+                title.Alignment = OfficeAlignment.Center;
                 title.Bold = true;
                 title.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                 document.AddParagraph();

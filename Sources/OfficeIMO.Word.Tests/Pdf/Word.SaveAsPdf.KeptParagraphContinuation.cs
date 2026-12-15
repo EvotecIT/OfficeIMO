@@ -53,14 +53,14 @@ public partial class Word {
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
             list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(12D);
-            list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(12D);
+            list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
             paragraph = list.AddItem(text);
         } else {
             paragraph = document.AddParagraph(text);
         }
         ConfigurePartialColumnParagraph(paragraph);
         paragraph.KeepLinesTogetherOverride = true;
-        if (decoration == "shading") paragraph.ShadingFillColor = OfficeColor.Parse("00FFFF");
+        if (decoration == "shading") paragraph.ParagraphFillColor = OfficeColor.Parse("00FFFF");
         if (decoration == "border") {
             paragraph.Borders.TopStyle = paragraph.Borders.BottomStyle =
                 paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = WordBorderStyle.Single;
@@ -116,7 +116,7 @@ public partial class Word {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(12D);
-        list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(12D);
+        list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(12D);
         foreach (int item in Enumerable.Range(0, 2)) {
             WordParagraph paragraph = list.AddItem($"Marker{item * 2 + 1:D3}\nMarker{item * 2 + 2:D3}");
             ConfigurePartialColumnParagraph(paragraph);
@@ -171,7 +171,7 @@ public partial class Word {
         ConfigurePartialColumnParagraph(paragraph);
         paragraph.KeepLinesTogetherOverride = keepTogether;
         paragraph.AvoidWidowAndOrphanOverride = widowControl;
-        if (decoration == "shading") paragraph.ShadingFillColor = OfficeColor.Parse("00FFFF");
+        if (decoration == "shading") paragraph.ParagraphFillColor = OfficeColor.Parse("00FFFF");
         if (decoration == "border") {
             paragraph.Borders.TopStyle = paragraph.Borders.BottomStyle =
                 paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = WordBorderStyle.Single;

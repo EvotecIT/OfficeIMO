@@ -87,7 +87,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             paragraph => paragraph.Text == "Side reset");
 
-        Assert.Null(background.ShadingFillColor);
+        Assert.Null(background.ParagraphFillColor);
         Assert.Null(border.Borders.TopStyle);
         Assert.Null(border.Borders.LeftStyle);
         Assert.Null(side.Borders.LeftStyle);
@@ -106,7 +106,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Inherited frame");
 
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.LeftColor);
     }
@@ -122,10 +122,10 @@ public partial class HtmlWordGapClosure {
         WordParagraph ltr = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "LTR start");
         WordParagraph rtl = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "RTL start");
 
-        Assert.Equal(-150, checked((int?)(ltr.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(ltr.IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(rtl.IndentationBefore?.ToTwips())));
-        Assert.Equal(-180, checked((int?)(rtl.IndentationAfter?.ToTwips())));
+        Assert.Equal(-150, checked((int?)(ltr.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(ltr.IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(rtl.IndentStart?.ToTwips())));
+        Assert.Equal(-180, checked((int?)(rtl.IndentEnd?.ToTwips())));
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public partial class HtmlWordGapClosure {
             candidate => candidate.Text == "Framed");
 
         Assert.True(paragraph.IsListItem);
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.BottomStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.LeftColor);
@@ -242,13 +242,13 @@ public partial class HtmlWordGapClosure {
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
 
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.TopColor);
         // The text sits inside the 1px border and the 4px padding, which becomes the border's w:space.
-        Assert.Equal(75, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(75, checked((int?)(paragraph.IndentStart?.ToTwips())));
         Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSpace);
-        Assert.Equal(75, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
+        Assert.Equal(75, checked((int?)(paragraph.IndentEnd?.ToTwips())));
     }
 
     [Fact]
@@ -336,8 +336,8 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Inherited padding");
 
-        Assert.Equal(300, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(paragraph.IndentationAfter?.ToTwips())));
+        Assert.Equal(300, checked((int?)(paragraph.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(paragraph.IndentEnd?.ToTwips())));
     }
 
     [Fact]
@@ -356,9 +356,9 @@ public partial class HtmlWordGapClosure {
             candidate => candidate.Text == "Negative pair");
         CssStyleMapper.CssProperties negativeMargin = CssStyleMapper.ParseStyles("margin:-5px");
 
-        Assert.Equal(300, checked((int?)(longhand.IndentationBefore?.ToTwips())));
-        Assert.Equal(300, checked((int?)(pair.LineSpacingBefore?.ToTwips())));
-        Assert.Null(checked((int?)(pair.LineSpacingAfter?.ToTwips())));
+        Assert.Equal(300, checked((int?)(longhand.IndentStart?.ToTwips())));
+        Assert.Equal(300, checked((int?)(pair.SpacingBefore?.ToTwips())));
+        Assert.Null(checked((int?)(pair.SpacingAfter?.ToTwips())));
         Assert.Equal(-75, negativeMargin.MarginLeft);
     }
 
@@ -371,13 +371,13 @@ public partial class HtmlWordGapClosure {
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord();
         WordParagraph paragraph = Assert.Single(document.Paragraphs);
 
-        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("ABCDEF"), paragraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, paragraph.Borders.TopStyle);
         Assert.Equal(OfficeColor.Parse("123456"), paragraph.Borders.TopColor);
         // The text sits inside the 1px border and the 4px padding, which becomes the border's w:space.
-        Assert.Equal(75, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(75, checked((int?)(paragraph.IndentStart?.ToTwips())));
         Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSpace);
-        Assert.Equal(75, checked((int?)(paragraph.IndentationAfter?.ToTwips())));
+        Assert.Equal(75, checked((int?)(paragraph.IndentEnd?.ToTwips())));
     }
 
     [Fact]
@@ -441,7 +441,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Cleared");
 
-        Assert.Null(paragraph.ShadingFillColor);
+        Assert.Null(paragraph.ParagraphFillColor);
     }
 
     [Fact]
@@ -457,15 +457,15 @@ public partial class HtmlWordGapClosure {
         WordParagraph logical = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Logical reset");
         WordParagraph shorthand = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Shorthand reset");
 
-        Assert.Null(checked((int?)(physical.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(physical.IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(logical.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(logical.LineSpacingBefore?.ToTwips())));
-        Assert.Null(checked((int?)(logical.LineSpacingAfter?.ToTwips())));
-        Assert.Null(checked((int?)(shorthand.IndentationBefore?.ToTwips())));
-        Assert.Null(checked((int?)(shorthand.IndentationAfter?.ToTwips())));
-        Assert.Null(checked((int?)(shorthand.LineSpacingBefore?.ToTwips())));
-        Assert.Null(checked((int?)(shorthand.LineSpacingAfter?.ToTwips())));
+        Assert.Null(checked((int?)(physical.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(physical.IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(logical.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(logical.SpacingBefore?.ToTwips())));
+        Assert.Null(checked((int?)(logical.SpacingAfter?.ToTwips())));
+        Assert.Null(checked((int?)(shorthand.IndentStart?.ToTwips())));
+        Assert.Null(checked((int?)(shorthand.IndentEnd?.ToTwips())));
+        Assert.Null(checked((int?)(shorthand.SpacingBefore?.ToTwips())));
+        Assert.Null(checked((int?)(shorthand.SpacingAfter?.ToTwips())));
     }
 
     [Fact]

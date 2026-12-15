@@ -335,7 +335,6 @@ public sealed class PublicApiNamingContracts {
         Assembly wordAssembly = typeof(WordDocument).Assembly;
         Type[] exportedTypes = wordAssembly.GetExportedTypes();
 
-        Assert.Contains(typeof(WordParagraphAlignment), exportedTypes);
         Assert.Contains(typeof(WordTableAlignment), exportedTypes);
         Assert.Contains(typeof(WordTextBoxHorizontalAlignment), exportedTypes);
         Assert.Contains(typeof(WordTableLayoutMode), exportedTypes);
@@ -378,7 +377,6 @@ public sealed class PublicApiNamingContracts {
     public void FormatSpecificPublicTypesUseFormatSpecificNames() {
         Type[] canonicalTypes = {
             typeof(WordApplicationProperties),
-            typeof(WordCapsStyle),
             typeof(WordCompatibilityMode),
             typeof(WordCoverPageTemplate),
             typeof(WordDocumentCleanupOptions),

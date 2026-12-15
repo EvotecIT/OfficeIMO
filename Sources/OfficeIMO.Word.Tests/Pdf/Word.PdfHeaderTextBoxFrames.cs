@@ -138,7 +138,7 @@ public partial class Word {
         box.Height = global::OfficeIMO.OfficeLength.Points(40);
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
-        box.Paragraphs.Single().ShadingFillColor = global::OfficeIMO.OfficeColor.Parse("FF0000");
+        box.Paragraphs.Single().ParagraphFillColor = global::OfficeIMO.OfficeColor.Parse("FF0000");
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "native-mixed-text-box-layout-approximated");
@@ -223,8 +223,8 @@ public partial class Word {
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Indented", WordImageTextWrapping.InFrontOfText, width: 75D);
         WordParagraph inner = box.Paragraphs.Single();
-        inner.IndentationBefore = global::OfficeIMO.OfficeLength.Points(45);
-        inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(25);
+        inner.IndentStart = global::OfficeIMO.OfficeLength.Points(45);
+        inner.IndentEnd = global::OfficeIMO.OfficeLength.Points(25);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -243,8 +243,8 @@ public partial class Word {
         });
         // 75pt less the 7.2pt default insets leaves 0.6pt beside 45pt and 15pt indents; the 2pt outline takes the rest.
         WordParagraph inner = box.Paragraphs.Single();
-        inner.IndentationBefore = global::OfficeIMO.OfficeLength.Points(45);
-        inner.IndentationAfter = global::OfficeIMO.OfficeLength.Points(15);
+        inner.IndentStart = global::OfficeIMO.OfficeLength.Points(45);
+        inner.IndentEnd = global::OfficeIMO.OfficeLength.Points(15);
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -394,7 +394,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Body");
         WordParagraph anchorParagraph = document.PageSetup.Header.AddParagraph("Shaded header");
-        anchorParagraph.ShadingFillColor = global::OfficeIMO.OfficeColor.Parse("00FF00");
+        anchorParagraph.ParagraphFillColor = global::OfficeIMO.OfficeColor.Parse("00FF00");
         AddPlacedHeaderBox(anchorParagraph, "Box", WordImageTextWrapping.InFrontOfText);
 
         var result = document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false });

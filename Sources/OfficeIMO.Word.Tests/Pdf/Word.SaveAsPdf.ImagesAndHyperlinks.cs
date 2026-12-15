@@ -88,15 +88,15 @@ public partial class Word {
 
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordParagraph left = document.AddParagraph();
-            left.Alignment = WordParagraphAlignment.Left;
+            left.Alignment = OfficeAlignment.Left;
             left.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph center = document.AddParagraph();
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
             center.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             WordParagraph right = document.AddParagraph();
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
             right.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(48));
 
             document.Save();
@@ -206,7 +206,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             document.AddParagraph("Logo content control:");
             WordParagraph picture = document.AddParagraph();
-            picture.Alignment = WordParagraphAlignment.Center;
+            picture.Alignment = OfficeAlignment.Center;
             picture.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Logo", "LogoTag");
 
             document.Save();
@@ -302,7 +302,7 @@ public partial class Word {
             table.ColumnWidth = new[] { 7200 }.ToList().Select(value => (WordTableWidth?)WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(value) * 635)))).ToList();
             WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
             paragraph.Text = "Logo content control in a table";
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.AddPictureControl(imagePath, OfficeLength.Pixels(48), OfficeLength.Pixels(48), "Cell Logo", "CellLogo");
 
             document.Save();

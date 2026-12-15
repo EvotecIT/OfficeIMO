@@ -129,11 +129,11 @@ public partial class Word {
             WordParagraph paragraph = story.Paragraphs.First();
             paragraph.StyleId("Normal");
             paragraph.ContextualSpacing = true;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
             WordParagraph next = story.AddParagraph("NEXT");
             next.StyleId("Normal");
             next.ContextualSpacing = true;
-            next.LineSpacingBefore = next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            next.SpacingBefore = next.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         string[] before = AnchoredRunningStoryXml(document);
         string[] controlBefore = AnchoredRunningStoryXml(control);

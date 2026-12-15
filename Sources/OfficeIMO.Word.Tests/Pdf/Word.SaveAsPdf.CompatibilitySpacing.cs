@@ -52,8 +52,8 @@ public partial class Word {
         WordParagraph paragraph = document.AddParagraph("LINEA");
         paragraph.FontFamily = "Arial";
         paragraph.FontSize = OfficeIMO.OfficeLength.Points(24);
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1D);
+        paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
         foreach (string token in new[] { "LINEB", "LINEC" }) {
             WordParagraph run = paragraph.AddText(token);
             run.FontFamily = "Arial";
@@ -70,7 +70,7 @@ public partial class Word {
 
     private static (double First, double Second, double After) MeasureCellSpacing(bool automatic, bool contentControl = false) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Intro").LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
+        document.AddParagraph("Intro").SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
         WordTable table = document.AddTable(1, 1);
         WordParagraph first = table.Rows[0].Cells[0].Paragraphs[0];
         first.Text = "CELLA";
@@ -96,7 +96,7 @@ public partial class Word {
             });
         }
         WordParagraph after = document.AddParagraph("AFTER");
-        after.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        after.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -118,8 +118,8 @@ public partial class Word {
             WordParagraph paragraph = document.AddParagraph(token);
             paragraph.FontFamily = font;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(size);
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1D);
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
         }
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes(WordFileFormat.Docx)));
         using PdfPigDocument pdf = PdfPigDocument.Open(loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })

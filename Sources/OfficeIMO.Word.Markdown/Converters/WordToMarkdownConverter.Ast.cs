@@ -1540,7 +1540,7 @@ namespace OfficeIMO.Word.Markdown {
                 || run.Strikethrough
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Superscript
                 || run.VerticalTextAlignment == WordVerticalTextPosition.Subscript
-                || (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None)
+                || (options.IncludeUnderline && run.Underline)
                 || (options.IncludeHighlight && run.Highlight.HasValue && run.Highlight.Value != WordHighlightColor.None)
                 || IsCodeRun(run, preferredCodeFont, implicitCodeFont)
                 || (run.IsHyperlink && GetHyperlinkTarget(run.Hyperlink) != null);
@@ -1562,7 +1562,7 @@ namespace OfficeIMO.Word.Markdown {
                 node = WrapInline("sub", node);
             }
 
-            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+            if (options.IncludeUnderline && run.Underline) {
                 node = WrapInline("u", node);
             }
 
@@ -1825,15 +1825,15 @@ namespace OfficeIMO.Word.Markdown {
 
         private static MarkdownColumnAlignment GetAlignment(WordTableCell cell) {
             var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
-            if (alignment == WordParagraphAlignment.Center) {
+            if (alignment == OfficeAlignment.Center) {
                 return MarkdownColumnAlignment.Center;
             }
 
-            if (alignment == WordParagraphAlignment.Right || alignment == WordParagraphAlignment.End) {
+            if (alignment == OfficeAlignment.Right || alignment == OfficeAlignment.End) {
                 return MarkdownColumnAlignment.Right;
             }
 
-            if (alignment == WordParagraphAlignment.Left || alignment == WordParagraphAlignment.Start) {
+            if (alignment == OfficeAlignment.Left || alignment == OfficeAlignment.Start) {
                 return MarkdownColumnAlignment.Left;
             }
 

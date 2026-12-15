@@ -18,10 +18,10 @@ public sealed class OpenDocumentTextFormattingConversionTests {
     public void WordAndOdtPreserveNativeDecorationScriptAndCapsSemantics() {
         using WordDocument source = WordDocument.Create();
         WordParagraph run = source.AddParagraph("Styled");
-        run.Underline = WordUnderlineStyle.WavyDouble;
+        run.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble;
         run.DoubleStrikethrough = true;
-        run.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
-        run.CapsStyle = WordCapsStyle.SmallCaps;
+        run.Baseline = OfficeTextBaseline.Superscript;
+        run.Capitalization = OfficeCapitalization.SmallCaps;
 
         OdtDocument persisted = OdtDocument.Load(new MemoryStream(source.ToOdt().ToBytes()));
         OdtSpan odtRun = Assert.Single(Assert.Single(persisted.Paragraphs).Spans);
@@ -35,10 +35,10 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using WordDocument roundTrip = persisted.ToWord();
         WordRunInfo converted = Assert.Single(Assert.Single(roundTrip.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>()).Runs);
-        Assert.Equal(WordUnderlineStyle.WavyDouble, converted.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, converted.UnderlineStyle);
         Assert.True(converted.DoubleStrikethrough);
-        Assert.Equal(nameof(WordVerticalTextPosition.Superscript), converted.VerticalTextAlignment);
-        Assert.Equal(nameof(WordCapsStyle.SmallCaps), converted.CapsStyle);
+        Assert.Equal(nameof(OfficeTextBaseline.Superscript), converted.VerticalTextAlignment);
+        Assert.Equal(nameof(OfficeCapitalization.SmallCaps), converted.CapsStyle);
     }
 
     [Fact]

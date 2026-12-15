@@ -26,7 +26,7 @@ public sealed class PdfNumberingTabCompatibilityTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordNodeXml.Edit<Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new Tabs(
                 new TabStop { Val = TabStopValues.Number, Position = 3000 }), 0);

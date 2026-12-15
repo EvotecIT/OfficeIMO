@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 var sdt1 = para1.AddStructuredDocumentTag("Styled", "AliasProps", "TagProps");
                 sdt1.Bold = true;
                 sdt1.Italic = true;
-                sdt1.Underline = WordUnderlineStyle.Single;
+                sdt1.UnderlineStyle = OfficeTextDecorationStyle.Single;
                 sdt1.FontFamily = "Calibri";
                 sdt1.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 sdt1.Color = OfficeColor.Parse("2F5597");
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
                 para2.AddStructuredDocumentTag("Fluent", "AliasFluent", "TagFluent")
                     .Bold()
                     .Italic()
-                    .Underline(WordUnderlineStyle.Single)
+                    .UnderlineStyle(OfficeTextDecorationStyle.Single)
                     .FontFamily("Calibri")
                     .FontSize(global::OfficeIMO.OfficeLength.Points(14))
                     .Color(OfficeColor.Parse("C00000"))
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(props);
                 Assert.True(props!.Bold);
                 Assert.True(props.Italic);
-                Assert.Equal(WordUnderlineStyle.Single, props.Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, props.UnderlineStyle);
                 Assert.Equal(12, props.FontSize?.ToPoints());
                 Assert.Equal("Calibri", props.FontFamily);
                 Assert.Equal(OfficeColor.Parse("2F5597"), props.Color);
@@ -126,7 +126,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotNull(fluent);
                 Assert.True(fluent!.Bold);
                 Assert.True(fluent.Italic);
-                Assert.Equal(WordUnderlineStyle.Single, fluent.Underline);
+                Assert.Equal(OfficeTextDecorationStyle.Single, fluent.UnderlineStyle);
                 Assert.Equal(14, fluent.FontSize?.ToPoints());
                 Assert.Equal("Calibri", fluent.FontFamily);
                 Assert.Equal(OfficeColor.Parse("C00000"), fluent.Color);

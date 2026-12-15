@@ -91,7 +91,7 @@ namespace OfficeIMO.Tests {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
                 bulletList.AddItem("Wrapped native bullet item with enough body text to flow onto a second line so the generated PDF can prove the continuation aligns with the Word text position.");
 
                 document.Save();
@@ -132,12 +132,12 @@ namespace OfficeIMO.Tests {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularIndentMarker");
                 WordParagraph wideIndent = bulletList.AddItem("WideIndentMarker");
-                wideIndent.IndentationBefore = global::OfficeIMO.OfficeLength.Points(72D);
-                wideIndent.IndentationHanging = global::OfficeIMO.OfficeLength.Points(36D);
+                wideIndent.IndentStart = global::OfficeIMO.OfficeLength.Points(72D);
+                wideIndent.HangingIndent = global::OfficeIMO.OfficeLength.Points(36D);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 WordListLevel level = bulletList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 bulletList.AddItem("RegularStyleFallbackMarker");
                 WordParagraph styledIndent = bulletList.AddItem("StyledIndentMarker");
@@ -237,7 +237,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph intro = document.AddParagraph("ListChainIntro");
-                intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
+                intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
                 bulletList.AddItem("ListChainFirst").StyleId(styleId);
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 }));
 
                 WordParagraph intro = document.AddParagraph("ParagraphListChainIntro");
-                intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
+                intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(120D);
                 document.AddParagraph("ParagraphListChainLead").StyleId(styleId);
 
                 WordList bulletList = document.AddList(WordListStyle.Bulleted);
@@ -327,9 +327,9 @@ namespace OfficeIMO.Tests {
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerLetterDot));
                 list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.LowerRomanDot));
                 list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-                list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
                 list.Numbering.Levels[1].IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                list.Numbering.Levels[1].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+                list.Numbering.Levels[1].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
 
                 list.AddItem("Lower alpha item");
                 list.AddItem("Nested roman item", 1);
@@ -455,8 +455,8 @@ namespace OfficeIMO.Tests {
                 item.AddText(firstMarker).CharacterStyleId(styleId);
                 item.AddBreak();
                 item.AddText(secondMarker).CharacterStyleId(styleId);
-                item.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                item.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
+                item.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                item.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -810,7 +810,7 @@ namespace OfficeIMO.Tests {
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 WordNodeXml.Edit<Level>(document, level.Node, xml => xml.LevelJustification = new LevelJustification { Val = justification });
                 numberedList.AddItem(bodyText);
 
@@ -844,7 +844,7 @@ namespace OfficeIMO.Tests {
                 numberedList.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
                 WordListLevel level = numberedList.Numbering.Levels[0];
                 level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
                 level.LevelSuffix = suffix;
                 numberedList.AddItem(bodyText);
 

@@ -319,7 +319,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the physical number position for this level.</summary>
-        public OfficeLength IndentationHanging {
+        public OfficeLength HangingIndent {
             get => ReadTwips(GetIndentationElement().Attribute(W, "hanging"));
             set {
                 string twips = checked((int)value.ToTwips()).ToString(CultureInfo.InvariantCulture);

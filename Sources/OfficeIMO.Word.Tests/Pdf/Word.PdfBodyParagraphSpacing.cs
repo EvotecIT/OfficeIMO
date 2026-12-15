@@ -60,8 +60,8 @@ public partial class Word {
             ClearRunningStory(story);
             for (int line = 0; line < 3; line++) {
                 WordParagraph paragraph = story.AddParagraph();
-                paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = OfficeLength.Zero;
-                paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(16D));
+                paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeLength.Zero;
+                paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(16D));
                 if (!addGroup || line != 0) continue;
                 paragraph.AddShapeGroup(new[] {
                     new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero,

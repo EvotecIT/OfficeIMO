@@ -350,7 +350,7 @@ public partial class Word {
     [Fact]
     public void InlineEditing_ReattachesDetachedListItemBeforeSaving() {
         using var document = WordDocument.Create();
-        WordList list = document.AddListBulleted();
+        WordList list = document.AddList(WordListStyle.Bulleted);
         WordParagraph item = list.AddItem("List item");
         document.AddParagraph("Outside");
         item.ParagraphNode.Remove();

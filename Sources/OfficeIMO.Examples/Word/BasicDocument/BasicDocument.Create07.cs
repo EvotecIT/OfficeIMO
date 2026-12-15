@@ -12,11 +12,11 @@ namespace OfficeIMO.Examples.Word {
 
                 var par = document.AddParagraph("This should be Tahoma 20");
                 par.FontFamily = "Tahoma";
-                par.AddText("SuperScript").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+                par.AddText("SuperScript").Baseline(OfficeTextBaseline.Superscript);
                 par.AddText("Continue 1 ");
-                par.AddText("Baseline").VerticalTextAlignment(WordVerticalTextPosition.Baseline);
+                par.AddText("Baseline").Baseline(OfficeTextBaseline.Normal);
                 par.AddText("Continue 2 ");
-                par.AddText("SubScript").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+                par.AddText("SubScript").Baseline(OfficeTextBaseline.Subscript);
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

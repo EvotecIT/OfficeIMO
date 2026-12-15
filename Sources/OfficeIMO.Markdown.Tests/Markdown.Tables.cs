@@ -17,9 +17,9 @@ namespace OfficeIMO.Tests {
             var centerParagraph = table.Rows[1].Cells[1].Paragraphs[0];
             var rightParagraph = table.Rows[1].Cells[2].Paragraphs[0];
 
-            Assert.Equal(WordParagraphAlignment.Left, leftParagraph.Alignment);
-            Assert.Equal(WordParagraphAlignment.Center, centerParagraph.Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, rightParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Left, leftParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Center, centerParagraph.Alignment);
+            Assert.Equal(OfficeAlignment.Right, rightParagraph.Alignment);
 
             Assert.Contains(leftParagraph.GetRuns(), r => r.Bold);
             Assert.Contains(centerParagraph.GetRuns(), r => r.Italic);
@@ -174,7 +174,7 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var codeParagraph = doc.Paragraphs.First(p => p.Text.Contains("Console.WriteLine", System.StringComparison.Ordinal));
-            Assert.Null(codeParagraph.ShadingFillColor);
+            Assert.Null(codeParagraph.ParagraphFillColor);
         }
 
         [Fact]
@@ -212,7 +212,7 @@ Console.WriteLine("ready");
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var title = doc.Paragraphs.First(p => p.Text == "Heads up");
-            Assert.Null(title.ShadingFillColor);
+            Assert.Null(title.ParagraphFillColor);
         }
 
         [Fact]
@@ -222,15 +222,15 @@ Console.WriteLine("ready");
 
             var left = table.Rows[0].Cells[0].Paragraphs[0];
             left.Text = "Left";
-            left.Alignment = WordParagraphAlignment.Left;
+            left.Alignment = OfficeAlignment.Left;
 
             var center = table.Rows[0].Cells[1].Paragraphs[0];
             center.Text = "Center";
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
 
             var right = table.Rows[0].Cells[2].Paragraphs[0];
             right.Text = "Right";
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "A";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "B";

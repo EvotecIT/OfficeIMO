@@ -64,9 +64,9 @@ namespace OfficeIMO.Word {
                 containerWidth = Math.Min(containerWidth, twips / 20D);
             }
 
-            double before = Math.Max(0D, IndentationBefore?.ToPoints() ?? 0D);
-            double after = Math.Max(0D, IndentationAfter?.ToPoints() ?? 0D);
-            double firstLine = IndentationHanging?.ToPoints() > 0D ? 0D : Math.Max(0D, IndentationFirstLine?.ToPoints() ?? 0D);
+            double before = Math.Max(0D, IndentStart?.ToPoints() ?? 0D);
+            double after = Math.Max(0D, IndentEnd?.ToPoints() ?? 0D);
+            double firstLine = HangingIndent?.ToPoints() > 0D ? 0D : Math.Max(0D, FirstLineIndent?.ToPoints() ?? 0D);
             double width = containerWidth - before - after - firstLine;
             if (width <= 0D) {
                 throw new InvalidOperationException("The paragraph margins and indents leave no positive content width. Use explicit drawing dimensions.");

@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
             var docRuns = doc.Paragraphs;
 
             var subRun = docRuns.First(r => r.Text == "2");
-            Assert.Equal(OfficeIMO.Word.WordVerticalTextPosition.Subscript, subRun.VerticalTextAlignment);
+            Assert.Equal(OfficeIMO.OfficeTextBaseline.Subscript, subRun.Baseline);
 
             var supRun = docRuns.First(r => r.Text == "1");
-            Assert.Equal(OfficeIMO.Word.WordVerticalTextPosition.Superscript, supRun.VerticalTextAlignment);
+            Assert.Equal(OfficeIMO.OfficeTextBaseline.Superscript, supRun.Baseline);
 
             string roundTrip = doc.ToHtml();
             Assert.Contains("<sub>2</sub>", roundTrip);

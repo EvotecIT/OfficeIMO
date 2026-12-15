@@ -82,7 +82,7 @@ public sealed class WordPaperFooterFormattingTests {
     [Fact]
     public void PaperPageChromeUsesTheGenericFieldTypographyContract() {
         using WordDocument document = WordDocument.Create();
-        new WordPaperStyle { FontFamily = "Arial", Muted = "506070" }.AddPageChrome(document, "Title", "Product", "Scope");
+        new WordPaperStyle { FontFamily = "Arial", Muted = OfficeColor.FromRgb(0x50, 0x60, 0x70) }.AddPageChrome(document, "Title", "Product", "Scope");
         document.AddParagraph("Body");
         using var serialized = new MemoryStream();
         document.Save(serialized);

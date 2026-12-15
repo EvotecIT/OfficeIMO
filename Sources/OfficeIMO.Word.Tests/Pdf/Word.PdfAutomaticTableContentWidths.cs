@@ -41,8 +41,8 @@ public partial class Word {
                 paragraph.Text = text[row, column];
                 paragraph.FontFamily = "Courier New";
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             }
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {

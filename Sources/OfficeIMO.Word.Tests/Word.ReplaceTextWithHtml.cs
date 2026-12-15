@@ -166,7 +166,7 @@ namespace OfficeIMO.Tests {
         public void ReplaceTextWithHtmlFragment_KeepsNestedListIndentationWithoutAddingABullet() {
             using WordDocument document = WordDocument.Create();
             WordParagraph original = document.AddList(WordListStyle.Bulleted).AddItem("before TOKEN after", level: 2);
-            original.IndentationAfter = global::OfficeIMO.OfficeLength.Points(12);
+            original.IndentEnd = global::OfficeIMO.OfficeLength.Points(12);
             var sourceIndentation = WordDocumentTraversal.GetListInfo(original)?.LeftIndentTwips;
             Assert.True(sourceIndentation > 0);
 
@@ -178,9 +178,9 @@ namespace OfficeIMO.Tests {
             Assert.False(paragraphs[1].IsListItem);
             Assert.Equal("before ", paragraphs[0].Text);
             Assert.Equal(" after", paragraphs[1].Text);
-            Assert.Equal((long)sourceIndentation!.Value, paragraphs[1].IndentationBefore!.Value.ToTwips());
-            Assert.Equal(original.IndentationAfter, paragraphs[1].IndentationAfter);
-            Assert.Null(paragraphs[1].IndentationHanging);
+            Assert.Equal((long)sourceIndentation!.Value, paragraphs[1].IndentStart!.Value.ToTwips());
+            Assert.Equal(original.IndentEnd, paragraphs[1].IndentEnd);
+            Assert.Null(paragraphs[1].HangingIndent);
         }
 
         [Theory]

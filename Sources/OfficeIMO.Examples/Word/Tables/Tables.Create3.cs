@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Word {
                 var listOfTablesStyles = (WordTableStyle[])Enum.GetValues(typeof(WordTableStyle));
                 foreach (var tableStyle in listOfTablesStyles) {
                     var paragraph = document.AddParagraph(tableStyle.ToString());
-                    paragraph.Alignment = WordParagraphAlignment.Center;
+                    paragraph.Alignment = OfficeAlignment.Center;
 
                     WordTable wordTable = document.AddTable(4, 4, tableStyle);
                     wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";

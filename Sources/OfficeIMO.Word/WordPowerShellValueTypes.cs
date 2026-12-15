@@ -12,7 +12,7 @@ public enum WordBreakType {
 }
 
 /// <summary>Specifies paragraph justification.</summary>
-public enum WordParagraphAlignment {
+internal enum WordParagraphAlignment {
     /// <summary>Aligns content to the left edge.</summary>
     Left,
     /// <summary>Aligns content to the logical start edge.</summary>
@@ -40,7 +40,7 @@ public enum WordParagraphAlignment {
 }
 
 /// <summary>Specifies an underline style.</summary>
-public enum WordUnderlineStyle {
+internal enum WordUnderlineStyle {
     /// <summary>Single underline.</summary>
     Single,
     /// <summary>Underlines words only.</summary>

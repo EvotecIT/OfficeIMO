@@ -6,8 +6,8 @@ public sealed class WordPaperMetric {
     /// <param name="label">Small label describing the value.</param>
     /// <param name="value">Formatted value displayed prominently.</param>
     /// <param name="qualifier">Optional context below the label.</param>
-    /// <param name="color">Optional semantic RGB value without a leading hash.</param>
-    public WordPaperMetric(string label, string value, string? qualifier = null, string? color = null) {
+    /// <param name="color">Optional semantic value color.</param>
+    public WordPaperMetric(string label, string value, string? qualifier = null, global::OfficeIMO.OfficeColor? color = null) {
         Label = label;
         Value = value;
         Qualifier = qualifier;
@@ -20,5 +20,5 @@ public sealed class WordPaperMetric {
     /// <summary>Gets the explanatory qualifier.</summary>
     public string? Qualifier { get; }
     /// <summary>Gets the optional value color.</summary>
-    public string? Color { get; }
+    public global::OfficeIMO.OfficeColor? Color { get; }
 }

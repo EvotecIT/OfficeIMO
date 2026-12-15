@@ -47,7 +47,7 @@ public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
     public SwitchParameter Strikethrough { get; set; }
     /// <summary>Underline for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
-    public WordUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
     /// <summary>Color for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     [OfficeColorTransformation]

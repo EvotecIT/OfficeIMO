@@ -15,7 +15,7 @@ public sealed class WordPdfTextFormattingTests {
         WordParagraph authored = document.AddParagraph("Styled");
         authored.Bold = true;
         authored.Italic = true;
-        authored.Underline = WordUnderlineStyle.Dotted;
+        authored.UnderlineStyle = OfficeTextDecorationStyle.Dotted;
         authored.DoubleStrikethrough = true;
         authored.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
         authored.CapsStyle = WordCapsStyle.Caps;

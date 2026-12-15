@@ -93,8 +93,8 @@ namespace OfficeIMO.Tests {
         public void StrictDocument_ReadsStrictValueForms() {
             using WordDocument document = WordDocument.Load(new MemoryStream(CreateHandBuiltStrictDocument()));
 
-            Assert.Equal(WordParagraphAlignment.Left, document.Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, document.Paragraphs[1].Alignment);
+            Assert.Equal(OfficeAlignment.Left, document.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Right, document.Paragraphs[1].Alignment);
 
             WordTable table = Assert.Single(document.Tables);
             Assert.Equal(WordTableAlignment.Right, table.Alignment);

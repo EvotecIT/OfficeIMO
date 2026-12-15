@@ -153,7 +153,7 @@ namespace OfficeIMO.Tests
                 paragraph5 = paragraph5.AddText(" ");
                 paragraph5.AddFormattedText("I", italic: true);
                 paragraph5 = paragraph5.AddText(" ");
-                paragraph5.AddFormattedText("U", underline: WordUnderlineStyle.Single);
+                paragraph5.AddFormattedText("U", underline: OfficeTextDecorationStyle.Single);
                 paragraph5 = paragraph5.AddText(" ");
                 paragraph5.AddText("S").Strikethrough();
                 paragraph5 = paragraph5.AddText(" ");

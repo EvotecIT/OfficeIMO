@@ -45,9 +45,9 @@ public partial class Word {
                 WordParagraph paragraph = document.AddParagraph(text);
                 paragraph.FontFamily = "Arial";
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-                paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
-                paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(400) * 635)));
+                paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 paragraph.AvoidWidowAndOrphanOverride = false;
             }
         }

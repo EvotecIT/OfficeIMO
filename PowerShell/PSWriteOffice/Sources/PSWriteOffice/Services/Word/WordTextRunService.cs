@@ -56,7 +56,7 @@ internal static class WordTextRunService
 
         if (!string.IsNullOrWhiteSpace(spec.LinkDestinationName))
         {
-            paragraph.AddHyperlink(text, spec.LinkDestinationName!, true, spec.LinkContents ?? string.Empty, true);
+            paragraph.AddBookmarkLink(text, spec.LinkDestinationName!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents });
             return;
         }
 
@@ -65,10 +65,10 @@ internal static class WordTextRunService
             throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(spec.LinkUri));
         }
 
-        paragraph.AddHyperlink(text, uri, true, spec.LinkContents ?? string.Empty, true);
+        paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents });
     }
 
-    private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, WordUnderlineStyle? underline)
+    private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, OfficeTextDecorationStyle? underline)
     {
         if (hyperlink == null) return;
         foreach (var run in hyperlink.Runs) {
@@ -115,7 +115,7 @@ internal static class WordTextRunService
         }
     }
 
-    private static WordVerticalTextPosition? ResolveBaseline(string? baseline)
+    private static OfficeTextBaseline? ResolveBaseline(string? baseline)
     {
         if (string.IsNullOrWhiteSpace(baseline))
         {
@@ -130,10 +130,10 @@ internal static class WordTextRunService
             case "superscript":
             case "super":
             case "sup":
-                return WordVerticalTextPosition.Superscript;
+                return OfficeTextBaseline.Superscript;
             case "subscript":
             case "sub":
-                return WordVerticalTextPosition.Subscript;
+                return OfficeTextBaseline.Subscript;
             default:
                 throw new PSArgumentException($"Unsupported Word baseline '{baseline}'.", nameof(baseline));
         }
@@ -194,7 +194,7 @@ internal static class WordTextRunService
         };
     }
 
-    private static WordUnderlineStyle? ResolveUnderline(bool underline, string? underlineStyle)
+    private static OfficeTextDecorationStyle? ResolveUnderline(bool underline, string? underlineStyle)
     {
         if (!underline)
         {
@@ -203,10 +203,10 @@ internal static class WordTextRunService
 
         if (string.IsNullOrWhiteSpace(underlineStyle))
         {
-            return WordUnderlineStyle.Single;
+            return OfficeTextDecorationStyle.Single;
         }
 
-        return OpenXmlValueParser.TryParse<WordUnderlineStyle>(underlineStyle, out var parsed)
+        return OpenXmlValueParser.TryParse<OfficeTextDecorationStyle>(underlineStyle, out var parsed)
             ? parsed
             : throw new PSArgumentException($"Unsupported Word underline style '{underlineStyle}'.", nameof(underlineStyle));
     }

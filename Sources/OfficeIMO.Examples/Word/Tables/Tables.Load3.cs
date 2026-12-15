@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word {
                     Console.WriteLine("Tables " + i + " width: " + document.Tables[i].Width);
                 }
                 //var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                //paragraph.Alignment = WordParagraphAlignment.Center;
+                //paragraph.Alignment = OfficeAlignment.Center;
 
                 //WordTable wordTable = document.AddTable(3, 4, WordTableStyle.GridTable1LightAccent5);
                 //wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";

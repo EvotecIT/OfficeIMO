@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_HiddenBookmarkTargetedByLink_KeepsItsId() {
             using var document = WordDocument.Create();
             WordBookmark.AddBookmark(document.AddParagraph("Target"), "_Ref100");
-            document.AddHyperlink("See target", "_Ref100");
+            document.AddBookmarkLink("See target", "_Ref100");
 
             IDocument page = ParseExport(document);
 
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph("Noted").AddFootNote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
-            document.AddHyperlink("Go to bookmark", "fn1");
+            document.AddBookmarkLink("Go to bookmark", "fn1");
 
             IDocument page = ParseExport(document, new WordHtmlExportOptions { IncludeFootnotes = true });
 
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph("Noted").AddFootNote("Footnote text");
             WordBookmark.AddBookmark(document.AddParagraph("Bookmarked"), "fn1");
-            document.AddHyperlink("Go to bookmark", "fn1");
+            document.AddBookmarkLink("Go to bookmark", "fn1");
 
             string html = document.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
             using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord();

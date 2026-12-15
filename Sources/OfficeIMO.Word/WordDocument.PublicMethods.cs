@@ -163,22 +163,6 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a bulleted list using the default bulleted style.
-        /// </summary>
-        /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddListBulleted() {
-            return AddList(WordListStyle.Bulleted);
-        }
-
-        /// <summary>
-        /// Adds a numbered list using the default numbering style.
-        /// </summary>
-        /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddListNumbered() {
-            return AddList(WordListStyle.Numbered);
-        }
-
-        /// <summary>
         /// Adds a custom bullet list with formatting options.
         /// </summary>
         /// <param name="symbol">Bullet symbol.</param>

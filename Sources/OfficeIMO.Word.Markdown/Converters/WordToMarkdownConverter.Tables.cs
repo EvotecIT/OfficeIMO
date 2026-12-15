@@ -60,13 +60,13 @@ namespace OfficeIMO.Word.Markdown {
 
         private static string GetAlignmentMarker(WordTableCell cell) {
             var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
-            if (alignment == WordParagraphAlignment.Center) {
+            if (alignment == OfficeAlignment.Center) {
                 return ":---:";
             }
-            if (alignment == WordParagraphAlignment.Right || alignment == WordParagraphAlignment.End) {
+            if (alignment == OfficeAlignment.Right || alignment == OfficeAlignment.End) {
                 return "---:";
             }
-            if (alignment == WordParagraphAlignment.Left || alignment == WordParagraphAlignment.Start) {
+            if (alignment == OfficeAlignment.Left || alignment == OfficeAlignment.Start) {
                 return ":---";
             }
             return "---";

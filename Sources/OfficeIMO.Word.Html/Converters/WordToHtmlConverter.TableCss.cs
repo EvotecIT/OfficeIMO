@@ -280,8 +280,8 @@ namespace OfficeIMO.Word.Html {
                         continue;
                     }
                     if (align == null) {
-                        align = p.Alignment;
-                    } else if (align != p.Alignment) {
+                        align = p.Justification;
+                    } else if (align != p.Justification) {
                         return null;
                     }
                 }

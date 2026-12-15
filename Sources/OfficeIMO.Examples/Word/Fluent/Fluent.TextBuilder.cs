@@ -18,11 +18,11 @@ namespace OfficeIMO.Examples.Word
                     paragraph1.Italic();
                     paragraph1.Color(OfficeColor.Parse("#ff0000"));
                     paragraph1 = paragraph1.AddText(" Formatting");
-                    paragraph1.Underline(WordUnderlineStyle.Single);
+                    paragraph1.UnderlineStyle(OfficeTextDecorationStyle.Single);
                     paragraph1.Highlight(WordHighlightColor.Yellow);
                     paragraph1.FontSize(global::OfficeIMO.OfficeLength.Points(18));
                     paragraph1.FontFamily("Arial");
-                    paragraph1.CapsStyle(WordCapsStyle.SmallCaps);
+                    paragraph1.Capitalization(OfficeCapitalization.SmallCaps);
                     paragraph1.Strikethrough();
                     document.Save();
                 }

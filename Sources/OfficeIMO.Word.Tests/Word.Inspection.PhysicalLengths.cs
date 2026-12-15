@@ -9,9 +9,9 @@ public sealed class WordInspectionPhysicalLengthTests {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Measured text");
         paragraph.FontSize = OfficeLength.Points(11.5);
-        paragraph.IndentationHanging = OfficeLength.Points(3.45);
-        paragraph.LineSpacingBefore = OfficeLength.Points(2.35);
-        paragraph.LineSpacingAfter = OfficeLength.Zero;
+        paragraph.HangingIndent = OfficeLength.Points(3.45);
+        paragraph.SpacingBefore = OfficeLength.Points(2.35);
+        paragraph.SpacingAfter = OfficeLength.Zero;
         paragraph.Borders.TopStyle = WordBorderStyle.Single;
         paragraph.Borders.TopSize = OfficeLength.Points(1);
         paragraph.Borders.TopSpace = OfficeLength.Points(0);

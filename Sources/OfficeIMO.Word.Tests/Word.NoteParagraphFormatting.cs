@@ -82,9 +82,9 @@ public partial class Word {
         WordParagraph body = document.AddParagraph("Reference");
         var noteParagraph = new WordParagraph(document) { Text = "Note content" };
         if (explicitStyle) noteParagraph.Style = WordParagraphStyles.Heading2;
-        noteParagraph.Alignment = WordParagraphAlignment.Right;
-        noteParagraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-        noteParagraph.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D);
+        noteParagraph.Alignment = OfficeAlignment.Right;
+        noteParagraph.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+        noteParagraph.HangingIndent = global::OfficeIMO.OfficeLength.Points(18D);
         noteParagraph.KeepWithNext = true;
         string? expectedStyle = noteParagraph.StyleId;
 

@@ -61,7 +61,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         var paragraph = document.AddParagraph("Retained text");
         paragraph.FontSize = OfficeLength.Points(14);
         paragraph.Color = OfficeColor.Parse("112233");
-        paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(18));
+        paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(18));
         paragraph.LineSpacingBefore = OfficeLength.Points(6);
         paragraph.IndentationBefore = OfficeLength.Points(18);
         using var runspace = OpenRunspace();
@@ -97,18 +97,18 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void PhysicalLineSpacingCannotBeReinterpretedAsAnAutomaticMultipleOrPartiallyChangeTheParagraph() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Unchanged");
-        paragraph.Alignment = WordParagraphAlignment.Left;
-        paragraph.LineSpacing = WordLineSpacing.Multiple(1.5);
+        paragraph.Alignment = OfficeAlignment.Left;
+        paragraph.LineSpacing = OfficeLineSpacing.Multiple(1.5);
         using var runspace = OpenRunspace();
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
         shell.AddCommand("Set-OfficeWordParagraph").AddParameter("Paragraph", paragraph)
             .AddParameter("Alignment", OfficeAlignment.Right).AddParameter("LineSpacing", "14pt")
-            .AddParameter("LineSpacingRule", WordLineSpacingRule.Auto);
+            .AddParameter("LineSpacingRule", OfficeLineSpacingRule.Multiple);
         var exception = Record.Exception(() => shell.Invoke());
         Assert.True(exception != null || shell.HadErrors);
         string errors = exception?.ToString() ?? string.Join(Environment.NewLine, shell.Streams.Error);
         Assert.Contains("physical height", errors, StringComparison.Ordinal);
-        Assert.Equal(WordParagraphAlignment.Left, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Left, paragraph.Alignment);
         Assert.Equal(1.5, paragraph.LineSpacing!.Value.MultipleValue);
     }
 }

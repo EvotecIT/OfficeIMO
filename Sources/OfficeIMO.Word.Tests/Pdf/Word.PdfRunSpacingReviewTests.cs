@@ -45,10 +45,10 @@ public sealed class WordPdfRunSpacingReviewTests {
         document.AddParagraph("Main");
         foreach (string literal in new[] { "{page}", "{pages}", "{documentpages}" }) {
             WordParagraph paragraph = document.PageSetup.Header.AddParagraph(literal);
-            if (spaced) paragraph.Spacing = OfficeLength.Emus((long)(20) * 635);
+            if (spaced) paragraph.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         }
         WordParagraph mixed = document.PageSetup.Header.AddParagraph("{page}");
-        mixed.Spacing = OfficeLength.Emus((long)(20) * 635);
+        mixed.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         mixed.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " PAGE " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         string text = pdf.GetPage(1).Text;
@@ -63,7 +63,7 @@ public sealed class WordPdfRunSpacingReviewTests {
     public void NaturalDocumentPageFieldKeepsItsValueInAStyledHeaderZone() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Main");
-        document.PageSetup.Header.AddParagraph("Styled label").Spacing = OfficeLength.Emus((long)(20) * 635);
+        document.PageSetup.Header.AddParagraph("Styled label").CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         WordParagraph count = document.PageSetup.Header.AddParagraph();
         count.Edit(p => p.Append(new SimpleField(new Run(new Text("888"))) { Instruction = " NUMPAGES " }));
         using var pdf = PdfPigDocument.Open(document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -119,7 +119,7 @@ public sealed class WordPdfRunSpacingReviewTests {
         level.LevelJustification = WordListLevelAlignment.Right;
         level.LevelSuffix = WordListLevelSuffix.Tab;
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(54D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         if (markerScale.HasValue) {
             var properties = new NumberingSymbolRunProperties(new Spacing { Val = markerSpacing }, new CharacterScale { Val = markerScale.Value });
             if (fullOverride) {

@@ -1378,7 +1378,7 @@ namespace OfficeIMO.Word.Html {
                 if (IsCodeParagraph(para)) {
                     var pre = CreateOutputElement(htmlDoc, "pre");
                     ApplyBookmarkId(pre, para);
-                    if (para.IndentationBefore is OfficeLength codeIndent && codeIndent > OfficeLength.Zero) {
+                    if (para.IndentStart is OfficeLength codeIndent && codeIndent > OfficeLength.Zero) {
                         // Code inside a list item keeps the item's indent.
                         SetOutputAttribute(pre, "style", $"margin-left:{FormatTwips(checked((int)codeIndent.ToTwips()))}", "CodeBlock:indent");
                     }
@@ -1403,12 +1403,12 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(element, "class", GetSafeStyleClassName(para.StyleId), "Paragraph:class");
                     paragraphStyles.Add(para.StyleId!);
                 }
-                if (para.BiDi) {
+                if (para.RightToLeft) {
                     SetOutputAttribute(element, "dir", "rtl", "Paragraph:direction");
                 }
                 // Inline paragraph styles: alignment, shading background, and paragraph borders
                 List<string> pStyles = new();
-                var alignCss = GetTextAlignCss(para.Alignment);
+                var alignCss = GetTextAlignCss(para.Justification);
                 if (!string.IsNullOrEmpty(alignCss)) {
                     pStyles.Add($"text-align:{alignCss}");
                 }
@@ -1445,20 +1445,20 @@ namespace OfficeIMO.Word.Html {
                 if (!inBorderGroup && (!isBlockQuote || options.IncludeParagraphIndentationStyles)) {
                     // Word keeps the text at its indent and draws a side border outside it, past the
                     // border's w:space, so the margin gives up the space and the border's width.
-                    int leftTwips = checked((int)(para.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                    int leftTwips = checked((int)(para.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
                     if (leftTwips != 0) {
                         pStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                     }
-                    int rightTwips = checked((int)(para.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                    int rightTwips = checked((int)(para.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
                     if (rightTwips != 0) {
                         pStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                     }
                 }
                 if (options.IncludeParagraphIndentationStyles) {
-                    if (para.IndentationFirstLine.HasValue && para.IndentationFirstLine.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(checked((int)para.IndentationFirstLine.Value.ToTwips()))}");
-                    } else if (para.IndentationHanging.HasValue && para.IndentationHanging.Value != OfficeLength.Zero) {
-                        pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.IndentationHanging.Value.ToTwips()))}");
+                    if (para.FirstLineIndent.HasValue && para.FirstLineIndent.Value != OfficeLength.Zero) {
+                        pStyles.Add($"text-indent:{FormatTwips(checked((int)para.FirstLineIndent.Value.ToTwips()))}");
+                    } else if (para.HangingIndent.HasValue && para.HangingIndent.Value != OfficeLength.Zero) {
+                        pStyles.Add($"text-indent:{FormatTwips(-checked((int)para.HangingIndent.Value.ToTwips()))}");
                     }
                 }
                 // The spacing before a group and after it lies outside the box, on the group itself.
@@ -1472,18 +1472,18 @@ namespace OfficeIMO.Word.Html {
                     if (groupPart != BorderGroupPart.First) {
                         if (SuppressesContextualSpacing(para, before: true)) {
                             pStyles.Add("margin-top:0");
-                        } else if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                        } else if (para.SpacingBefore.HasValue && checked((int)(para.SpacingBefore.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.SpacingBefore.Value.ToTwips())))}");
                         }
                     }
                     if (groupPart != BorderGroupPart.Last) {
                         if (SuppressesContextualSpacing(para, before: false)) {
                             pStyles.Add("margin-bottom:0");
-                        } else if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
-                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                        } else if (para.SpacingAfter.HasValue && checked((int)(para.SpacingAfter.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.SpacingAfter.Value.ToTwips())))}");
                         }
                     }
-                    if (para.LineSpacing is WordLineSpacing lineSpacing) {
+                    if (para.LineSpacing is OfficeLineSpacing lineSpacing) {
                         if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
                             // Word's single line is the font's own line height, not 1em.
                             double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
@@ -1506,13 +1506,13 @@ namespace OfficeIMO.Word.Html {
                     // Tab stops count from the text column's edge; the first line starts at its exported indents
                     // and later lines at the exported left indent.
                     int lineStart = 0;
-                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentationBefore is OfficeLength indent) {
+                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentStart is OfficeLength indent) {
                         lineStart += checked((int)indent.ToTwips());
                     }
                     int continuationLineStart = lineStart;
                     if (options.IncludeParagraphIndentationStyles) {
-                        if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
-                        else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
+                        if (para.FirstLineIndent is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
+                        else if (para.HangingIndent is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
                     }
                     LayOutTabs(element, para, lineStart, continuationLineStart);
                 }
@@ -1594,23 +1594,23 @@ namespace OfficeIMO.Word.Html {
                 groupStyles.AddRange(GetParagraphBorderCss(first));
                 var borderBox = GetParagraphBorderBox(first);
                 groupStyles.AddRange(borderBox.Padding);
-                int leftTwips = checked((int)(first.IndentationBefore?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
+                int leftTwips = checked((int)(first.IndentStart?.ToTwips() ?? 0)) - borderBox.LeftOutsetTwips;
                 if (leftTwips != 0) {
                     groupStyles.Add($"margin-left:{FormatTwips(leftTwips)}");
                 }
-                int rightTwips = checked((int)(first.IndentationAfter?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
+                int rightTwips = checked((int)(first.IndentEnd?.ToTwips() ?? 0)) - borderBox.RightOutsetTwips;
                 if (rightTwips != 0) {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
                 // The group's outer spacing is its first and last paragraph's, which contextual spacing drops next to the same style.
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(first, before: true)) {
                     groupStyles.Add("margin-top:0");
-                } else if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
+                } else if (options.IncludeParagraphSpacingStyles && first.SpacingBefore is OfficeLength before && before.ToTwips() != 0) {
                     groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
                 }
                 if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(last, before: false)) {
                     groupStyles.Add("margin-bottom:0");
-                } else if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
+                } else if (options.IncludeParagraphSpacingStyles && last.SpacingAfter is OfficeLength after && after.ToTwips() != 0) {
                     groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
                 } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.
@@ -1642,7 +1642,7 @@ namespace OfficeIMO.Word.Html {
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
-                if (para.BiDi) {
+                if (para.RightToLeft) {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
                 AppendRuns(item, para);
@@ -1679,7 +1679,7 @@ namespace OfficeIMO.Word.Html {
             void AppendTableCaption(IElement tableElement, WordParagraph captionParagraph) {
                 var caption = CreateOutputElement(htmlDoc, "caption");
                 ApplyBookmarkId(caption, captionParagraph);
-                if (captionParagraph.BiDi) {
+                if (captionParagraph.RightToLeft) {
                     SetOutputAttribute(caption, "dir", "rtl", "TableCaption:direction");
                 }
                 if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(captionParagraph.StyleId)) {
@@ -2188,7 +2188,7 @@ namespace OfficeIMO.Word.Html {
                 AppendRuns(li, paragraph);
                 // A list item's text starts at its left indent, where Word puts the text after the number: the paragraph's
                 // own indent, otherwise its numbering level's.
-                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent
+                int listLineStart = paragraph.IndentStart is OfficeLength listIndent
                     ? checked((int)listIndent.ToTwips())
                     : listInfo.LeftIndentTwips ?? 0;
                 LayOutTabs(li, paragraph, listLineStart, listLineStart);

@@ -161,7 +161,7 @@ namespace OfficeIMO.Tests {
                 //var pageNumber = document.Header!.Default.AddPageNumber(WordPageNumberStyle.Circle);
                 var footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
                 var pageNumber = footer.AddPageNumber(WordPageNumberStyle.VerticalOutline2);
-                pageNumber.ParagraphAlignment = WordParagraphAlignment.Center;
+                pageNumber.Alignment = OfficeAlignment.Center;
 
                 document.AddPageBreak();
 

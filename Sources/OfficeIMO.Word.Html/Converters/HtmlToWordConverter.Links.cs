@@ -333,7 +333,7 @@ namespace OfficeIMO.Word.Html {
         private void ApplyBidiIfPresent(IElement element, WordParagraph paragraph) {
             var bidi = GetBidiFromDir(element);
             if (bidi.HasValue) {
-                paragraph.BiDi = bidi.Value;
+                paragraph.RightToLeft = bidi.Value;
             }
         }
     }

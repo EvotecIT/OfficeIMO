@@ -72,7 +72,7 @@ public sealed class PdfShortNumberingTabTests {
     private static void ConfigureShortNumbering(WordDocument document, WordList list, bool authored) {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
-        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
+        level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D); level.HangingIndent= global::OfficeIMO.OfficeLength.Points(54D);
         WordNodeXml.Edit<Level>(document, level.Node, xml => {
             if (authored) xml.PreviousParagraphProperties!.InsertAt(new Tabs(
                 new TabStop { Val = TabStopValues.Number, Position = 720 }), 0);
@@ -118,7 +118,7 @@ public sealed class PdfShortNumberingTabTests {
         WordList list = scope == "header" ? document.PageSetup.Header.AddList(WordListStyle.Custom) : document.AddCustomList();
         ConfigureShortNumbering(document, list, false);
         WordListLevel level = list.Numbering.Levels[0];
-        level.StartNumberingValue(9); level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D); level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.StartNumberingValue(9); level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(90D); level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment; level.LevelSuffix = suffix;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties!.FontSize = new FontSize { Val = "36" });
         WordTableCell? cell = scope == "table" ? document.AddTable(1, 1).Rows[0].Cells[0] : null;
@@ -167,7 +167,7 @@ public sealed class PdfShortNumberingTabTests {
         WordList list = normal.AddList(WordListStyle.Custom);
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         list.Numbering.Levels[0].IndentationLeft= global::OfficeIMO.OfficeLength.Points(36D);
-        list.Numbering.Levels[0].IndentationHanging= global::OfficeIMO.OfficeLength.Points(18D);
+        list.Numbering.Levels[0].HangingIndent= global::OfficeIMO.OfficeLength.Points(18D);
         WordParagraph numbered = list.AddItem("RUNNING");
         WordHeaderFooter siblingStory = normal;
         if (route == "first-variant") {

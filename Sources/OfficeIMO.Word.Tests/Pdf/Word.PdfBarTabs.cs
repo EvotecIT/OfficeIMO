@@ -64,7 +64,7 @@ public sealed class WordPdfBarTabTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(54D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(54D);
         WordNodeXml.Edit<W.Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new W.Tabs(Tab(W.TabStopValues.Number)), 0);
             xml.NumberingSymbolRunProperties = new W.NumberingSymbolRunProperties(

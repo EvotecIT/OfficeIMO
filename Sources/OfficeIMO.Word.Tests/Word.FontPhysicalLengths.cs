@@ -26,9 +26,9 @@ public sealed class WordFontPhysicalLengthsTests {
         using WordDocument document = WordDocument.Create();
         WordStyle style = document.Styles.AddParagraphStyle("PhysicalStyle");
         style.FontSize = global::OfficeIMO.OfficeLength.Points(11.25);
-        style.IndentationBefore = global::OfficeIMO.OfficeLength.Points(-1.03);
-        style.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(2.03);
-        style.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        style.IndentStart = global::OfficeIMO.OfficeLength.Points(-1.03);
+        style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(2.03);
+        style.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         var native = style.Node;
         Assert.Equal("23", native.WChild("rPr").WChild("sz").WVal());
         Assert.Equal("-21", native.WChild("pPr").WChild("ind").WAttr("left"));
@@ -39,8 +39,8 @@ public sealed class WordFontPhysicalLengthsTests {
         using WordDocument reopened = WordDocument.Load(stream);
         WordStyle readback = reopened.Styles["PhysicalStyle"];
         Assert.Equal(global::OfficeIMO.OfficeLength.Points(11.5), readback.FontSize);
-        Assert.Equal(global::OfficeIMO.OfficeLength.Points(-1.05), readback.IndentationBefore);
-        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2.05), readback.LineSpacingBefore);
-        Assert.Equal(global::OfficeIMO.OfficeLength.Zero, readback.LineSpacingAfter);
+        Assert.Equal(global::OfficeIMO.OfficeLength.Points(-1.05), readback.IndentStart);
+        Assert.Equal(global::OfficeIMO.OfficeLength.Points(2.05), readback.SpacingBefore);
+        Assert.Equal(global::OfficeIMO.OfficeLength.Zero, readback.SpacingAfter);
     }
 }

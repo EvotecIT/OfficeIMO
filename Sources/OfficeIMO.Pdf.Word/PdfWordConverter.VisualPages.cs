@@ -110,8 +110,8 @@ internal static partial class PdfWordConverter {
                 section.PageSetup.Margins.Top = section.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Zero;
                 section.PageSetup.Margins.HeaderDistance = section.PageSetup.Margins.FooterDistance = global::OfficeIMO.OfficeLength.Zero;
                 WordParagraph paragraph = target.AddParagraph();
-                paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-                paragraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1));
+                paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                paragraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(1));
                 using var stream = new MemoryStream(bytes, writable: false);
                 WordImage image = paragraph.AddImage(stream, "page-" + page.PageNumber + (page.Format == OfficeImageExportFormat.Jpeg ? ".jpg" : ".png"), OfficeIMO.OfficeLength.Pixels(width * 96D / 72D), OfficeIMO.OfficeLength.Pixels(height * 96D / 72D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText, AltText = "PDF page " + page.PageNumber });
                 image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;

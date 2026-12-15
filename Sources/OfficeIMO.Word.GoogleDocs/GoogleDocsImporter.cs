@@ -172,9 +172,9 @@ namespace OfficeIMO.Word.GoogleDocs {
                 _ => paragraph.Style,
             };
             paragraph.Alignment = style.Alignment switch {
-                "CENTER" => WordParagraphAlignment.Center,
-                "END" => WordParagraphAlignment.Right,
-                "JUSTIFIED" => WordParagraphAlignment.Both,
+                "CENTER" => OfficeAlignment.Center,
+                "END" => OfficeAlignment.Right,
+                "JUSTIFIED" => OfficeAlignment.Justify,
                 _ => paragraph.Alignment,
             };
         }
@@ -183,16 +183,16 @@ namespace OfficeIMO.Word.GoogleDocs {
             if (style == null) return;
             if (style.Bold == true) run.Bold();
             if (style.Italic == true) run.Italic();
-            if (style.Underline == true) run.Underline(WordUnderlineStyle.Single);
+            if (style.Underline == true) run.UnderlineStyle = OfficeTextDecorationStyle.Single;
             if (style.Strikethrough == true) run.Strikethrough();
             if (style.FontSize?.Magnitude is double size && size > 0) run.FontSize(global::OfficeIMO.OfficeLength.Points((int)Math.Round(size)));
             if (!string.IsNullOrWhiteSpace(style.WeightedFontFamily?.FontFamily)) run.FontFamily(style.WeightedFontFamily!.FontFamily);
             if (style.ForegroundColor?.Color.RgbColor is GoogleDocsApiRgbColorPayload color) run.Color(OfficeIMO.OfficeColor.Parse(ToHex(color)));
-            if (style.SmallCaps == true) run.CapsStyle = WordCapsStyle.SmallCaps;
-            run.VerticalTextAlignment = style.BaselineOffset switch {
-                "SUPERSCRIPT" => WordVerticalTextPosition.Superscript,
-                "SUBSCRIPT" => WordVerticalTextPosition.Subscript,
-                _ => run.VerticalTextAlignment,
+            if (style.SmallCaps == true) run.Capitalization = OfficeCapitalization.SmallCaps;
+            run.Baseline = style.BaselineOffset switch {
+                "SUPERSCRIPT" => OfficeTextBaseline.Superscript,
+                "SUBSCRIPT" => OfficeTextBaseline.Subscript,
+                _ => run.Baseline,
             };
             if (style.Link != null) {
                 report.AddUnique(OfficeDiagnosticSeverity.Warning, "Links", "Native links are detected, but exact tab/bookmark hyperlink reconstruction currently uses the Drive-export fallback.",

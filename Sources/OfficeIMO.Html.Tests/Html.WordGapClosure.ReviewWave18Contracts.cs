@@ -73,7 +73,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             paragraph => string.IsNullOrEmpty(paragraph.Text));
 
-        Assert.Equal(300, checked((int?)(spacing.LineSpacingBefore?.ToTwips())));
-        Assert.Equal(300, checked((int?)(spacing.LineSpacingAfter?.ToTwips())));
+        Assert.Equal(300, checked((int?)(spacing.SpacingBefore?.ToTwips())));
+        Assert.Equal(300, checked((int?)(spacing.SpacingAfter?.ToTwips())));
     }
 }

@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             var run = document.AddParagraph().AddText("Formatted");
             run.FontSize = OfficeLength.Points(14);
-            run.CapsStyle = WordCapsStyle.SmallCaps;
+            run.Capitalization = OfficeCapitalization.SmallCaps;
             run.Color = OfficeColor.Parse("1f4e79");
             run.Highlight = WordHighlightColor.Yellow;
 

@@ -226,16 +226,16 @@ namespace OfficeIMO.Word {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
                 snapshot.Alignment = NormalizeInspectionToken(paragraph.ParagraphNode.WChild("pPr").WChild("jc").WVal());
-                snapshot.IndentStart = paragraph.IndentationBefore;
-                snapshot.IndentEnd = paragraph.IndentationAfter;
+                snapshot.IndentStart = paragraph.IndentStart;
+                snapshot.IndentEnd = paragraph.IndentEnd;
                 snapshot.IndentFirstLine = ResolveIndentFirstLine(paragraph);
-                snapshot.SpaceAbove = paragraph.LineSpacingBefore;
-                snapshot.SpaceBelow = paragraph.LineSpacingAfter;
+                snapshot.SpaceAbove = paragraph.SpacingBefore;
+                snapshot.SpaceBelow = paragraph.SpacingAfter;
                 snapshot.LineSpacing = paragraph.LineSpacing;
                 snapshot.LineSpacingValue = paragraph.NativeLineSpacingValue;
                 snapshot.LineSpacingRule = paragraph.NativeLineSpacingRule?.ToString()
                     ?? paragraph.ParagraphNode.WChild("pPr").WChild("spacing").WAttr("lineRule");
-                snapshot.ShadingFillColor = paragraph.ShadingFillColor;
+                snapshot.ShadingFillColor = paragraph.ParagraphFillColor;
                 snapshot.ShadingPattern = paragraph.ShadingPattern;
                 snapshot.LeftBorder = BuildParagraphBorderSnapshot(
                     NormalizeInspectionToken(borders.LeftStyle?.ToString()),
@@ -257,7 +257,7 @@ namespace OfficeIMO.Word {
                     borders.BottomColorValue,
                     borders.BottomSize,
                     borders.BottomSpace);
-                snapshot.IsRightToLeft = paragraph.BiDi;
+                snapshot.IsRightToLeft = paragraph.RightToLeft;
                 snapshot.KeepWithNext = paragraph.KeepWithNext;
                 snapshot.KeepLinesTogether = paragraph.KeepLinesTogether;
                 snapshot.AvoidWidowAndOrphan = paragraph.AvoidWidowAndOrphan;
@@ -319,8 +319,8 @@ namespace OfficeIMO.Word {
                     NonTextBreaks = nonTextBreaks,
                     Bold = run.Bold,
                     Italic = run.Italic,
-                    Underline = run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None,
-                    UnderlineStyle = run.Underline,
+                    Underline = run.Underline,
+                    UnderlineStyle = run.UnderlineStyle,
                     Strikethrough = run.Strikethrough || run.DoubleStrikethrough,
                     DoubleStrikethrough = run.DoubleStrikethrough,
                     FontSize = run.FontSize,
@@ -620,12 +620,12 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeLength? ResolveIndentFirstLine(WordParagraph paragraph) {
-            if (paragraph.IndentationFirstLine.HasValue) {
-                return paragraph.IndentationFirstLine.Value;
+            if (paragraph.FirstLineIndent.HasValue) {
+                return paragraph.FirstLineIndent.Value;
             }
 
-            if (paragraph.IndentationHanging.HasValue) {
-                return OfficeLength.Zero - paragraph.IndentationHanging.Value;
+            if (paragraph.HangingIndent.HasValue) {
+                return OfficeLength.Zero - paragraph.HangingIndent.Value;
             }
 
             return null;

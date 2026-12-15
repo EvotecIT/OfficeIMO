@@ -18,8 +18,8 @@ public partial class Word {
         if (dataFirst) table.Rows[0].Cells[0].Paragraphs[0].Text = "Revenue";
         table.Rows[1].Cells[1].Paragraphs[0].Text = "Reported";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
-        Assert.Equal(WordParagraphAlignment.Right, loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0].Alignment);
-        Assert.Equal(WordParagraphAlignment.Right, loaded.Tables[0].Rows[0].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Right, loaded.Tables[0].Rows[0].Cells[0].Paragraphs[0].Alignment);
         Assert.Null(loaded.Tables[0].Rows[1].Cells[1].Paragraphs[0].Alignment);
         Assert.Equal(value, loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0].Text);
         Assert.Empty(loaded.ValidateDocument());
@@ -30,10 +30,10 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         var modern = document.AddTable(3, 2, WordTableStyle.OfficeIMOModern);
         var header = modern.Rows[0].Cells[0].Paragraphs[0];
-        header.Alignment = WordParagraphAlignment.Left;
+        header.Alignment = OfficeAlignment.Left;
         header.Text = "Revenue";
         var explicitAlignment = modern.Rows[1].Cells[0].Paragraphs[0];
-        explicitAlignment.Alignment = WordParagraphAlignment.Center;
+        explicitAlignment.Alignment = OfficeAlignment.Center;
         explicitAlignment.Text = "1250";
         var rich = modern.Rows[1].Cells[1].Paragraphs[0];
         rich.AddText("Label ");
@@ -44,8 +44,8 @@ public partial class Word {
         var plain = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0];
         plain.Text = "1250";
         using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(WordParagraphAlignment.Center, loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0].Alignment);
-        Assert.Equal(WordParagraphAlignment.Left, loaded.Tables[0].Rows[0].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, loaded.Tables[0].Rows[1].Cells[0].Paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Left, loaded.Tables[0].Rows[0].Cells[0].Paragraphs[0].Alignment);
         Assert.Null(loaded.Tables[0].Rows[1].Cells[1].Paragraphs[0].Alignment);
         Assert.Null(loaded.Tables[0].Rows[2].Cells[0].Paragraphs[0].Alignment);
         Assert.Null(loaded.Tables[1].Rows[0].Cells[0].Paragraphs[0].Alignment);

@@ -23,14 +23,14 @@ public class BasicDocumentTests {
     public async Task BasicWord() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Adding paragraph with some text");
-        paragraph.Alignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = OfficeAlignment.Center;
 
         paragraph.Color = Color.Red;
 
         paragraph = document.AddParagraph("Adding another paragraph with some more text");
         paragraph.Bold = true;
         paragraph = paragraph.AddText(" , but now we also decided to add more text to this paragraph using different style");
-        paragraph.Underline = WordUnderlineStyle.DashLong;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.DashedLong;
         paragraph = paragraph.AddText(" , and we still continue adding more text to existing paragraph.");
         paragraph.Color = Color.CornflowerBlue;
 
@@ -87,7 +87,7 @@ public class BasicDocumentTests {
 
         const string title = "INSTRUMENTO PARTICULAR DE CONSTITUIÇÃO DE GARANTIA DE ALIENAÇÃO FIDUCIÁRIA DE IMÓVEL";
 
-        document.AddParagraph(title).Bold().Alignment = WordParagraphAlignment.Center;
+        document.AddParagraph(title).Bold().Alignment = OfficeAlignment.Center;
 
         await Verifier.Verify(document);
     }

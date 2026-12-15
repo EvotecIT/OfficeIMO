@@ -119,7 +119,7 @@ public class RtfParagraphFormattingTests {
     public void Word_To_Rtf_Bridge_Carries_Paragraph_Shading_And_Borders() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Boxed");
-        paragraph.ShadingFillColor = OfficeColor.Parse("E6F2FF");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("E6F2FF");
         paragraph.Borders.TopStyle = WordBorderStyle.Single;
         paragraph.Borders.TopSize = OfficeLength.Points(1.5);
         paragraph.Borders.TopColor = OfficeColor.Parse("4472C4");
@@ -144,7 +144,7 @@ public class RtfParagraphFormattingTests {
         Assert.Contains($@"\brdrl\brdrdb\brdrw20\brdrcf{rtfParagraph.LeftBorder.ColorIndex}", rtf, StringComparison.Ordinal);
 
         WordParagraph roundTripParagraph = Assert.Single(roundTrip.Paragraphs);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripParagraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripParagraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, roundTripParagraph.Borders.TopStyle);
         Assert.Equal(OfficeLength.Points(1.5), roundTripParagraph.Borders.TopSize);
         Assert.Equal(OfficeColor.Parse("4472C4"), roundTripParagraph.Borders.TopColor);
@@ -167,7 +167,7 @@ public class RtfParagraphFormattingTests {
         using WordDocument word = document.ToWord();
 
         WordParagraph wordParagraph = Assert.Single(word.Paragraphs);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), wordParagraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), wordParagraph.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, wordParagraph.Borders.TopStyle);
         Assert.Equal(OfficeLength.Points(1.5), wordParagraph.Borders.TopSize);
         Assert.Equal(OfficeColor.Parse("4472C4"), wordParagraph.Borders.TopColor);
@@ -180,7 +180,7 @@ public class RtfParagraphFormattingTests {
     public void Word_To_Rtf_Bridge_Carries_Paragraph_Shading_Pattern_And_Foreground() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Pattern");
-        paragraph.ShadingFillColor = OfficeColor.Parse("E6F2FF");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("E6F2FF");
         paragraph.ShadingPattern = WordShadingPattern.Percent37;
         paragraph.Edit(xml => xml.ParagraphProperties!.Shading!.Color = "4472C4");
 
@@ -196,7 +196,7 @@ public class RtfParagraphFormattingTests {
         Assert.Contains($@"\cbpat{rtfParagraph.BackgroundColorIndex}\cfpat{rtfParagraph.ShadingForegroundColorIndex}\shading3750", rtf, StringComparison.Ordinal);
 
         WordParagraph roundTripParagraph = Assert.Single(roundTrip.Paragraphs);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripParagraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), roundTripParagraph.ParagraphFillColor);
         Assert.Equal("4472C4", roundTripParagraph.Xml().ParagraphProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.Percent37, roundTripParagraph.ShadingPattern);
     }
@@ -212,7 +212,7 @@ public class RtfParagraphFormattingTests {
         using WordDocument word = document.ToWord();
 
         WordParagraph wordParagraph = Assert.Single(word.Paragraphs);
-        Assert.Equal(OfficeColor.Parse("E6F2FF"), wordParagraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("E6F2FF"), wordParagraph.ParagraphFillColor);
         Assert.Equal("4472C4", wordParagraph.Xml().ParagraphProperties?.Shading?.Color?.Value);
         Assert.Equal(WordShadingPattern.DiagonalStripe, wordParagraph.ShadingPattern);
     }

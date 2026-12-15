@@ -55,7 +55,7 @@ namespace OfficeIMO.Examples.Utils {
                     tb.RelativeHeightPercentage = 0;
                     var para = tb.Paragraphs.Count > 0 ? tb.Paragraphs[0] : document.AddParagraph("");
                     para.Text(item.name)
-                        .Alignment(WordParagraphAlignment.Center);
+                        .Alignment(OfficeAlignment.Center);
                 }
             }
 
@@ -115,7 +115,7 @@ namespace OfficeIMO.Examples.Utils {
                 tb.RelativeHeightPercentage = 0;
                 var para = tb.Paragraphs.Count > 0 ? tb.Paragraphs[0] : document.AddParagraph("");
                 para.Text(legend)
-                    .Alignment(WordParagraphAlignment.Center);
+                    .Alignment(OfficeAlignment.Center);
             }
 
             if (elbowConnector != null) {

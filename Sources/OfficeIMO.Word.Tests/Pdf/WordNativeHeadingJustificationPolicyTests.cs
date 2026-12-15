@@ -12,16 +12,17 @@ namespace OfficeIMO.Tests;
 [Collection("WordTests")]
 public sealed class WordNativeHeadingJustificationPolicyTests {
     [Theory]
-    [InlineData(WordParagraphAlignment.HighKashida, false)]
-    [InlineData(WordParagraphAlignment.MediumKashida, false)]
-    [InlineData(WordParagraphAlignment.LowKashida, false)]
-    [InlineData(WordParagraphAlignment.ThaiDistribute, false)]
-    [InlineData(WordParagraphAlignment.HighKashida, true)]
-    [InlineData(WordParagraphAlignment.MediumKashida, true)]
-    [InlineData(WordParagraphAlignment.LowKashida, true)]
-    [InlineData(WordParagraphAlignment.ThaiDistribute, true)]
+    [InlineData(WordJustificationVariant.HighKashida, false)]
+    [InlineData(WordJustificationVariant.MediumKashida, false)]
+    [InlineData(WordJustificationVariant.LowKashida, false)]
+    [InlineData(WordJustificationVariant.ThaiDistribute, false)]
+    [InlineData(WordJustificationVariant.HighKashida, true)]
+    [InlineData(WordJustificationVariant.MediumKashida, true)]
+    [InlineData(WordJustificationVariant.LowKashida, true)]
+    [InlineData(WordJustificationVariant.ThaiDistribute, true)]
     public void SaveAsPdf_HeadingOutsideWordSpacingProfileRetainsItsAlignmentFallback(
-        WordParagraphAlignment alignment, bool inherited) {
+        WordJustificationVariant variant, bool inherited) {
+        WordParagraphAlignment alignment = WordTextFormattingMaps.ToWord(OfficeAlignment.Justify, variant);
         List<Letter> RenderFallback(bool leftControl) {
             using WordDocument document = WordDocument.Create();
             WordParagraph target = document.AddParagraph();
@@ -41,11 +42,11 @@ public sealed class WordNativeHeadingJustificationPolicyTests {
                         _ => throw new ArgumentOutOfRangeException(nameof(authoredAlignment))
                     } };
                 });
-                target.Alignment = null;
-                Assert.Null(target.Alignment);
+                target.Justification = null;
+                Assert.Null(target.Justification);
             } else {
-                target.Alignment = authoredAlignment;
-                Assert.Equal(authoredAlignment, target.Alignment);
+                target.Justification = authoredAlignment;
+                Assert.Equal(authoredAlignment, target.Justification);
             }
             target.Edit(p => p.Append(Run("Fallback heading words")));
             Assert.Empty(document.ValidateDocument());

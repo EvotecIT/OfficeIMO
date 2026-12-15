@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse("> Source quote\n").ToWord(
                 new MarkdownWordExportOptions { Theme = themed ? OfficeIMO.Markdown.MarkdownVisualTheme.Default() : null });
             var quote = Assert.Single(document.Paragraphs, paragraph => paragraph.Text == "Source quote");
-            Assert.True(quote.IndentationBefore > OfficeLength.Zero);
+            Assert.True(quote.IndentStart > OfficeLength.Zero);
             Assert.Equal(themed ? WordBorderStyle.Single : (WordBorderStyle?)null, quote.Borders.LeftStyle);
         }
 
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                 Assert.All(cell.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()), run => Assert.False(run.Bold));
             }
             Assert.Null(table.Rows[1].Cells[1].Paragraphs[0].Alignment);
-            Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[2].Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Right, table.Rows[1].Cells[2].Paragraphs[0].Alignment);
         }
 
         [Theory]

@@ -101,9 +101,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
         MarkdownDocument source = OfficeIMO.Markdown.MarkdownDocument.Parse("Before ++new++ and ^up^ plus H~down~O", options.CreateReaderOptions());
         using var document = source.ToWord(options);
 
-        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.Underline == OfficeIMO.Word.WordUnderlineStyle.Single);
-        Assert.Contains(document.Paragraphs, run => run.Text == "up" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Superscript);
-        Assert.Contains(document.Paragraphs, run => run.Text == "down" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Single);
+        Assert.Contains(document.Paragraphs, run => run.Text == "up" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "down" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]
@@ -118,9 +118,9 @@ public sealed class Markdown_CurrentHead_Review_Tests {
 
         using var document = markdown.ToWord();
 
-        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.Underline == OfficeIMO.Word.WordUnderlineStyle.Single);
-        Assert.Contains(document.Paragraphs, run => run.Text == "2" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Superscript);
-        Assert.Contains(document.Paragraphs, run => run.Text == "n" && run.VerticalTextAlignment == OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "new" && run.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Single);
+        Assert.Contains(document.Paragraphs, run => run.Text == "2" && run.Baseline == OfficeIMO.OfficeTextBaseline.Superscript);
+        Assert.Contains(document.Paragraphs, run => run.Text == "n" && run.Baseline == OfficeIMO.OfficeTextBaseline.Subscript);
     }
 
     [Fact]

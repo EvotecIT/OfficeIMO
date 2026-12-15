@@ -12,7 +12,7 @@ internal static partial class Paragraphs {
             var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
             foreach (var style in listOfStyles) {
                 var paragraph = document.AddParagraph(style.ToString());
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Style = style;
             }
 

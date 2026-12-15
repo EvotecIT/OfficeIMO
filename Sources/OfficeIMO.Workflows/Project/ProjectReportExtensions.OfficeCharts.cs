@@ -25,7 +25,7 @@ public static partial class ProjectReportExtensions {
             AddRenderingFindings(image, view, findings);
             var paragraph = document.AddParagraph();
             paragraph.PageBreakBefore = index++ > 0;
-            paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             double scale = Math.Min((view.PageWidth.ToPoints() - 2 * view.PageMargin.ToPoints()) / image.Width,
                 (view.PageHeight.ToPoints() - 2 * view.PageMargin.ToPoints() - 20) / image.Height);
             using var stream = new MemoryStream(image.Bytes);

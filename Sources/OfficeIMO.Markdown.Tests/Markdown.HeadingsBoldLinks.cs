@@ -98,10 +98,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, hyperlinkRuns.Count(r => string.Equals(r.Text, "\"", StringComparison.Ordinal)));
             Assert.Contains(hyperlinkRuns, r =>
                 string.Equals(r.Text, "2", StringComparison.Ordinal) &&
-                r.VerticalTextAlignment == WordVerticalTextPosition.Superscript);
+                r.Baseline == OfficeTextBaseline.Superscript);
             Assert.Contains(hyperlinkRuns, r =>
                 string.Equals(r.Text, "2", StringComparison.Ordinal) &&
-                r.VerticalTextAlignment == WordVerticalTextPosition.Subscript);
+                r.Baseline == OfficeTextBaseline.Subscript);
         }
 
         [Fact]

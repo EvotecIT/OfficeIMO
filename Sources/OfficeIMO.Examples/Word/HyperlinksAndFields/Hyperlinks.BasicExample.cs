@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
                 var test = document.AddParagraph("Test Email Address ").AddHyperlink("Przemysław Klys", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"), true).Paragraph;
                 test.Bold = true;
                 test.Italic = true;
-                test.Underline = WordUnderlineStyle.Dash;
+                test.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
                 test.Color = Color.Green;
 
                 // this hyperlink will have no style at all

@@ -164,7 +164,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets the authored line-spacing rule.</summary>
         internal string? LineSpacingRule { get; set; }
         /// <summary>Gets directly authored spacing in line multiples or physical height.</summary>
-        public WordLineSpacing? LineSpacing { get; internal set; }
+        public OfficeLineSpacing? LineSpacing { get; internal set; }
         /// <summary>Gets the authored paragraph-shading fill color; automatic fills read as <see langword="null"/>.</summary>
         public OfficeColor? ShadingFillColor { get; internal set; }
         /// <summary>Paragraph shading pattern, when explicitly authored.</summary>
@@ -253,7 +253,7 @@ namespace OfficeIMO.Word {
         /// <summary>Gets whether underline formatting is authored directly on the run.</summary>
         public bool Underline { get; internal set; }
         /// <summary>Gets the authored underline style.</summary>
-        public WordUnderlineStyle? UnderlineStyle { get; internal set; }
+        public OfficeTextDecorationStyle? UnderlineStyle { get; internal set; }
         /// <summary>Gets whether single or double strikethrough is authored directly on the run.</summary>
         public bool Strikethrough { get; internal set; }
         /// <summary>Gets whether double strikethrough is authored directly on the run.</summary>

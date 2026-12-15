@@ -74,10 +74,10 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordParagraphAlignment.Left)]
-    [InlineData(WordParagraphAlignment.Center)]
-    [InlineData(WordParagraphAlignment.Right)]
-    public void SaveAsPdf_UprightCellPicturesRetainSizeAndPhysicalParagraphAlignment(WordParagraphAlignment alignment) {
+    [InlineData(OfficeAlignment.Left)]
+    [InlineData(OfficeAlignment.Center)]
+    [InlineData(OfficeAlignment.Right)]
+    public void SaveAsPdf_UprightCellPicturesRetainSizeAndPhysicalParagraphAlignment(OfficeAlignment alignment) {
         var clockwise = CellDirectionImageBounds(WordTextDirection.TopToBottomRightToLeft, alignment);
         var counterclockwise = CellDirectionImageBounds(WordTextDirection.BottomToTopLeftToRight, alignment);
         Assert.Equal(40D, clockwise.Width, 3);
@@ -139,13 +139,13 @@ public partial class Word {
             new W.ParagraphMarkRunProperties(new W.FontSize { Val = (markSize * 2).ToString(System.Globalization.CultureInfo.InvariantCulture) }));
         WordParagraph after = document.AddParagraph("After");
         after.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        after.LineSpacingBefore = after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        after.SpacingBefore = after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return Assert.Single(Assert.Single(pdf.GetPages()).GetWords(), word => word.Text == "After")
             .Letters[0].StartBaseLine.Y;
     }
 
-    private static (double Width, double Height, double Top) CellDirectionImageBounds(WordTextDirection direction, WordParagraphAlignment alignment) {
+    private static (double Width, double Height, double Top) CellDirectionImageBounds(WordTextDirection direction, OfficeAlignment alignment) {
         using WordDocument document = WordDocument.Create();
         WordTable table = CreateBorderFrameControl(document, 1, 1, 0);
         table.Rows[0].Height = global::OfficeIMO.OfficeLength.Points(120D);
@@ -175,7 +175,7 @@ public partial class Word {
         cell.TextDirection = direction;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(300) * 635)));
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(300) * 635)));
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         // The 109.2-point content frame retains the partially visible eighth 15-point column.
         var page = Assert.Single(pdf.GetPages());

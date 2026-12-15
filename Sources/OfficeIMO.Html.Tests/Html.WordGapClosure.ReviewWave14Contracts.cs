@@ -77,12 +77,12 @@ public partial class HtmlWordGapClosure {
 
         using WordDocument document = HtmlConversionDocument.Parse(html).ToWord(options);
 
-        Assert.Equal(240, checked((int?)(FindParagraph(document, "rem").IndentationBefore?.ToTwips())));
-        Assert.Equal(1440, checked((int?)(FindParagraph(document, "in").LineSpacingBefore?.ToTwips())));
-        Assert.Equal(567, checked((int?)(FindParagraph(document, "cm").IndentationBefore?.ToTwips())));
-        Assert.Equal(57, checked((int?)(FindParagraph(document, "mm").IndentationBefore?.ToTwips())));
-        Assert.Equal(240, checked((int?)(FindParagraph(document, "pc").IndentationBefore?.ToTwips())));
-        Assert.Equal(14, checked((int?)(FindParagraph(document, "q").IndentationBefore?.ToTwips())));
+        Assert.Equal(240, checked((int?)(FindParagraph(document, "rem").IndentStart?.ToTwips())));
+        Assert.Equal(1440, checked((int?)(FindParagraph(document, "in").SpacingBefore?.ToTwips())));
+        Assert.Equal(567, checked((int?)(FindParagraph(document, "cm").IndentStart?.ToTwips())));
+        Assert.Equal(57, checked((int?)(FindParagraph(document, "mm").IndentStart?.ToTwips())));
+        Assert.Equal(240, checked((int?)(FindParagraph(document, "pc").IndentStart?.ToTwips())));
+        Assert.Equal(14, checked((int?)(FindParagraph(document, "q").IndentStart?.ToTwips())));
     }
 
     private static WordParagraph FindParagraph(WordDocument document, string text) =>

@@ -191,7 +191,7 @@ public class OfficeMarkupTextFormattingTests {
         Assert.All(paragraphs.Where(item => item.Text.Contains("Root", StringComparison.Ordinal)), paragraph => {
             WordRunInfo run = Assert.Single(paragraph.Runs);
             Assert.Equal("Consolas", run.FontFamily);
-            Assert.Equal(WordUnderlineStyle.Double, run.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
         });
         Assert.All(paragraphs.Where(item => item.Text.Contains("Nested", StringComparison.Ordinal)), paragraph => {
             WordRunInfo run = Assert.Single(paragraph.Runs);
@@ -231,7 +231,7 @@ public class OfficeMarkupTextFormattingTests {
             Assert.Equal("MIXED CASE", run.Text);
             Assert.True(run.Bold);
             Assert.True(run.Italic);
-            Assert.Equal(WordUnderlineStyle.Double, run.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
             Assert.True(run.DoubleStrikethrough);
             Assert.Equal("Superscript", run.VerticalTextAlignment);
             Assert.Equal("SmallCaps", run.CapsStyle);

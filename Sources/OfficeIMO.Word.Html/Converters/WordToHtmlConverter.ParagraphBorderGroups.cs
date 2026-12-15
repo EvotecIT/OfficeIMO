@@ -38,8 +38,8 @@ namespace OfficeIMO.Word.Html {
                     .Append(edge.WAttr("shadow")).Append('|')
                     .Append(edge.WAttr("frame")).Append(';');
             }
-            key.Append(paragraph.IndentationBefore?.ToTwips().ToString(CultureInfo.InvariantCulture)).Append(';')
-                .Append(paragraph.IndentationAfter?.ToTwips().ToString(CultureInfo.InvariantCulture));
+            key.Append(paragraph.IndentStart?.ToTwips().ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(paragraph.IndentEnd?.ToTwips().ToString(CultureInfo.InvariantCulture));
             return key.ToString();
         }
 

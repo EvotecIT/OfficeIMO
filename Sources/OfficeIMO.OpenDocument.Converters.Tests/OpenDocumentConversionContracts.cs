@@ -32,7 +32,7 @@ public sealed class OpenDocumentConversionContracts {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("Native OpenDocument conversion").Style = WordParagraphStyles.Heading1;
         source.AddParagraph("Paragraph with structured content.").Bold = true;
-        source.AddListNumbered().AddItem("First item");
+        source.AddList(WordListStyle.Numbered).AddItem("First item");
         WordTable sourceTable = source.AddTable(2, 2);
         sourceTable.Rows[0].Cells[0].Paragraphs[0].Text = "A";
         sourceTable.Rows[1].Cells[1].Paragraphs[0].Text = "B";
@@ -63,16 +63,16 @@ public sealed class OpenDocumentConversionContracts {
     public void WordAndOdtRoundTripCommonParagraphAndRunFormatting() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Styled text");
-        paragraph.Alignment = WordParagraphAlignment.Center;
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D);
-        paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(9D);
-        paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(12D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
-        paragraph.ShadingFillColor = OfficeColor.Parse("EAF2F8");
+        paragraph.Alignment = OfficeAlignment.Center;
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(18D);
+        paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(9D);
+        paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(12D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
+        paragraph.ParagraphFillColor = OfficeColor.Parse("EAF2F8");
         paragraph.Bold = true;
         paragraph.Italic = true;
-        paragraph.Underline = WordUnderlineStyle.Single;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Single;
         paragraph.Strikethrough = true;
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         paragraph.FontFamily = "Aptos";

@@ -23,7 +23,7 @@ public static partial class ProjectReportExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 var heading = document.AddParagraph(part.Title); heading.FontFamily = "Arial"; heading.FontSize = global::OfficeIMO.OfficeLength.Points(13);
                 heading.Bold = true; heading.Color = OfficeIMO.OfficeColor.Parse("183047"); heading.KeepWithNext = true;
-                heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(10D); heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                heading.SpacingBefore = global::OfficeIMO.OfficeLength.Points(10D); heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
                 var table = document.AddTable(part.Rows.Length + 1, part.Headers.Length, WordTableStyle.TableGrid);
                 table.ColumnWidthsPercentage(ColumnWeights(part.Headers));
                 table.StyleDetails!.BordersForAllSides(WordBorderStyle.Single, global::OfficeIMO.OfficeLength.Points(0.5), OfficeColor.Parse("#E3EAF0"));

@@ -70,7 +70,7 @@ namespace OfficeIMO.Pdf.Word {
                 for (int level = 0; level < MaximumLevels; level++) {
                     WordListLevel listLevel = list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.Bullet));
                     listLevel.IndentationLeft = OfficeLength.Points(36D + level * 18D);
-                    listLevel.IndentationHanging = OfficeLength.Points(18D);
+                    listLevel.HangingIndent = OfficeLength.Points(18D);
                     _markers[level] = null;
                     _starts[level] = 1;
                     _counters[level] = null;

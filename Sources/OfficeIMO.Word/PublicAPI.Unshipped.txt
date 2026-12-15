@@ -224,6 +224,10 @@
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentProperties.Version.set -> void
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentProperties.WordBuiltinDocumentProperties(OfficeIMO.Word.WordDocument! document) -> void
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent
+*REMOVED*OfficeIMO.Word.WordCapsStyle
+*REMOVED*OfficeIMO.Word.WordCapsStyle.Caps = 1 -> OfficeIMO.Word.WordCapsStyle
+*REMOVED*OfficeIMO.Word.WordCapsStyle.None = 0 -> OfficeIMO.Word.WordCapsStyle
+*REMOVED*OfficeIMO.Word.WordCapsStyle.SmallCaps = 2 -> OfficeIMO.Word.WordCapsStyle
 *REMOVED*OfficeIMO.Word.WordChart.AddLegend(OfficeIMO.Drawing.OfficeChartLegendPosition legendPosition) -> OfficeIMO.Word.WordChartLegend!
 *REMOVED*OfficeIMO.Word.WordChart.RadialLayout.get -> OfficeIMO.Drawing.OfficeChartRadialLayout!
 *REMOVED*OfficeIMO.Word.WordChart.SaveAsImage(System.IO.Stream! stream, OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -279,6 +283,8 @@
 *REMOVED*OfficeIMO.Word.WordDocument.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordDocument.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordDocument.AddImageAsync(System.Uri! uri, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions? remoteImageOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordImage!>!
+*REMOVED*OfficeIMO.Word.WordDocument.AddListBulleted() -> OfficeIMO.Word.WordList!
+*REMOVED*OfficeIMO.Word.WordDocument.AddListNumbered() -> OfficeIMO.Word.WordList!
 *REMOVED*OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.LegacyDocWriteAssessment!
 *REMOVED*OfficeIMO.Word.WordDocument.CustomProperties.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordCustomProperty!>!
 *REMOVED*OfficeIMO.Word.WordDocument.ExtractMacros() -> byte[]!
@@ -381,8 +387,23 @@
 *REMOVED*OfficeIMO.Word.WordImage.ToStream() -> System.IO.MemoryStream!
 *REMOVED*OfficeIMO.Word.WordImageOptimizationItem.Final.get -> OfficeIMO.Drawing.OfficeImageInfo!
 *REMOVED*OfficeIMO.Word.WordImageOptimizationItem.Original.get -> OfficeIMO.Drawing.OfficeImageInfo!
+*REMOVED*OfficeIMO.Word.WordImageOptions.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+*REMOVED*OfficeIMO.Word.WordLineSpacing
+*REMOVED*OfficeIMO.Word.WordLineSpacing.Equals(OfficeIMO.Word.WordLineSpacing other) -> bool
+*REMOVED*OfficeIMO.Word.WordLineSpacing.Height.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordLineSpacing.MultipleValue.get -> double?
+*REMOVED*OfficeIMO.Word.WordLineSpacing.Rule.get -> OfficeIMO.Word.WordLineSpacingRule
+*REMOVED*OfficeIMO.Word.WordLineSpacing.WordLineSpacing() -> void
+*REMOVED*OfficeIMO.Word.WordLineSpacingRule
+*REMOVED*OfficeIMO.Word.WordLineSpacingRule.AtLeast = 2 -> OfficeIMO.Word.WordLineSpacingRule
+*REMOVED*OfficeIMO.Word.WordLineSpacingRule.Auto = 0 -> OfficeIMO.Word.WordLineSpacingRule
+*REMOVED*OfficeIMO.Word.WordLineSpacingRule.Exact = 1 -> OfficeIMO.Word.WordLineSpacingRule
 *REMOVED*OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordList.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.WordListLevel.IndentationHanging.get -> OfficeIMO.OfficeLength
+*REMOVED*OfficeIMO.Word.WordListLevel.IndentationHanging.set -> void
 *REMOVED*OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, bool addStyle = false, int level = 0, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
+*REMOVED*OfficeIMO.Word.WordListScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordListScope!
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
@@ -392,25 +413,96 @@
 *REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
 *REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMailMergeControlField = 9 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
 *REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.UnsupportedMergeFieldFormatting = 10 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
+*REMOVED*OfficeIMO.Word.WordPageNumber.ParagraphAlignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+*REMOVED*OfficeIMO.Word.WordPageNumber.ParagraphAlignment.set -> void
+*REMOVED*OfficeIMO.Word.WordPageNumberScope.ParagraphAlignment(OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordPageNumberScope!
 *REMOVED*OfficeIMO.Word.WordPageSetup.GetFooter(OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordFooter?
 *REMOVED*OfficeIMO.Word.WordPageSetup.GetHeader(OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordHeader?
+*REMOVED*OfficeIMO.Word.WordPaperMetric.Color.get -> string?
+*REMOVED*OfficeIMO.Word.WordPaperMetric.WordPaperMetric(string! label, string! value, string? qualifier = null, string? color = null) -> void
+*REMOVED*OfficeIMO.Word.WordPaperStyle.Accent.get -> string!
+*REMOVED*OfficeIMO.Word.WordPaperStyle.ApplyCellTone(OfficeIMO.Word.WordTableCell! cell, string! tone, string? tint = null) -> void
+*REMOVED*OfficeIMO.Word.WordPaperStyle.Border.get -> string!
+*REMOVED*OfficeIMO.Word.WordPaperStyle.Ink.get -> string!
+*REMOVED*OfficeIMO.Word.WordPaperStyle.Muted.get -> string!
+*REMOVED*OfficeIMO.Word.WordPaperStyle.Surface.get -> string!
 *REMOVED*OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordParagraph.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordParagraph.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddFormattedText(string! text, bool bold = false, bool italic = false, OfficeIMO.Word.WordUnderlineStyle? underline = null) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordParagraph.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordParagraph.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordParagraph.BiDi.get -> bool
+*REMOVED*OfficeIMO.Word.WordParagraph.BiDi.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.CapsStyle.get -> OfficeIMO.Word.WordCapsStyle
+*REMOVED*OfficeIMO.Word.WordParagraph.CapsStyle.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.GetListStyle() -> OfficeIMO.Word.WordListStyle?
 *REMOVED*OfficeIMO.Word.WordParagraph.Hyperlink.get -> OfficeIMO.Word.WordHyperLink?
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationAfter.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationBefore.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationFirstLine.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationFirstLine.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationHanging.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.IndentationHanging.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.IsHyperLink.get -> bool
+*REMOVED*OfficeIMO.Word.WordParagraph.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+*REMOVED*OfficeIMO.Word.WordParagraph.LineSpacingAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.LineSpacingAfter.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.LineSpacingBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.LineSpacingBefore.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.ParagraphAlignment.get -> OfficeIMO.Word.WordParagraphAlignment?
 *REMOVED*OfficeIMO.Word.WordParagraph.ParagraphAlignment.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.RemoveHyperLink(bool includingParagraph = false) -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.ShadingFillColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.WordParagraph.ShadingFillColor.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.Spacing.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordParagraph.Spacing.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.ThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraph.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.WordParagraph.VerticalTextAlignment.get -> OfficeIMO.Word.WordVerticalTextPosition?
+*REMOVED*OfficeIMO.Word.WordParagraph.VerticalTextAlignment.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Both = 5 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Center = 2 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Distribute = 7 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.End = 4 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.HighKashida = 9 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Left = 0 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.LowKashida = 10 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.MediumKashida = 6 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.NumTab = 8 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Right = 3 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.Start = 1 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphAlignment.ThaiDistribute = 11 -> OfficeIMO.Word.WordParagraphAlignment
+*REMOVED*OfficeIMO.Word.WordParagraphBorders.BottomThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraphBorders.LeftThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraphBorders.RightThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraphBorders.TopThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordParagraphInfo.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.Word.WordParagraphAlignment alignment) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.BiDi(bool value = true) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.CapsStyle(OfficeIMO.Word.WordCapsStyle capsStyle) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Chart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Hyperlink(System.Action<OfficeIMO.Word.WordHyperLink!>! configure) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.IndentationAfter(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.IndentationBefore(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.IndentationFirstLine(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.IndentationHanging(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.LineSpacing(OfficeIMO.Word.WordLineSpacing? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.LineSpacingAfter(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.LineSpacingBefore(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.ParagraphAlignment(OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.ShadingFillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Spacing(OfficeIMO.OfficeLength? spacing) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.ThemeColor(OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Underline(OfficeIMO.Word.WordUnderlineStyle underline) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition? verticalPositionValue) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(System.Uri! uri) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(string! anchor) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordReviewInfo
@@ -424,6 +516,7 @@
 *REMOVED*OfficeIMO.Word.WordReviewInfo.Revisions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnresolvedCommentCount.get -> int
 *REMOVED*OfficeIMO.Word.WordReviewInfo.UnsupportedMetadata.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.set -> void
 *REMOVED*OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.Word.WordHeaderFooterType type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
@@ -434,18 +527,85 @@
 *REMOVED*OfficeIMO.Word.WordSection.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 *REMOVED*OfficeIMO.Word.WordSectionScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 *REMOVED*OfficeIMO.Word.WordSectionScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
+*REMOVED*OfficeIMO.Word.WordStructuredDocumentTag.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.WordStyle.CapsStyle.get -> OfficeIMO.Word.WordCapsStyle?
+*REMOVED*OfficeIMO.Word.WordStyle.CapsStyle.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationAfter.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationBefore.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationFirstLine.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationFirstLine.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationHanging.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.IndentationHanging.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+*REMOVED*OfficeIMO.Word.WordStyle.LineSpacingAfter.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.LineSpacingAfter.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.LineSpacingBefore.get -> OfficeIMO.OfficeLength?
+*REMOVED*OfficeIMO.Word.WordStyle.LineSpacingBefore.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.ParagraphAlignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+*REMOVED*OfficeIMO.Word.WordStyle.ParagraphAlignment.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.ShadingFillColor.get -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.WordStyle.ShadingFillColor.set -> void
+*REMOVED*OfficeIMO.Word.WordStyle.ThemeColor.get -> OfficeIMO.Word.WordThemeColor?
+*REMOVED*OfficeIMO.Word.WordStyle.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.Word.WordTableVerticalAlignment?
 *REMOVED*OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Bottom = 2 -> OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Center = 1 -> OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Top = 0 -> OfficeIMO.Word.WordTableVerticalAlignment
+*REMOVED*OfficeIMO.Word.WordTheme.GetColor(OfficeIMO.Word.WordThemeColor color) -> OfficeIMO.OfficeColor?
+*REMOVED*OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent1 = 4 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent2 = 5 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent3 = 6 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent4 = 7 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent5 = 8 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Accent6 = 9 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Background1 = 13 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Background2 = 15 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Dark1 = 0 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Dark2 = 2 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.FollowedHyperlink = 11 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Hyperlink = 10 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Light1 = 1 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Light2 = 3 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.None = 12 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Text1 = 14 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordThemeColor.Text2 = 16 -> OfficeIMO.Word.WordThemeColor
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Dash = 6 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DashDotDotHeavy = 13 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DashDotHeavy = 11 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DashLong = 8 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DashLongHeavy = 9 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DashedHeavy = 7 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DotDash = 10 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DotDotDash = 12 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Dotted = 4 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.DottedHeavy = 5 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Double = 2 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.None = 17 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Single = 0 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Thick = 3 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Wave = 14 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.WavyDouble = 16 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.WavyHeavy = 15 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordUnderlineStyle.Words = 1 -> OfficeIMO.Word.WordUnderlineStyle
+*REMOVED*OfficeIMO.Word.WordVerticalTextPosition
+*REMOVED*OfficeIMO.Word.WordVerticalTextPosition.Baseline = 0 -> OfficeIMO.Word.WordVerticalTextPosition
+*REMOVED*OfficeIMO.Word.WordVerticalTextPosition.Subscript = 2 -> OfficeIMO.Word.WordVerticalTextPosition
+*REMOVED*OfficeIMO.Word.WordVerticalTextPosition.Superscript = 1 -> OfficeIMO.Word.WordVerticalTextPosition
 *REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.get -> int
 *REMOVED*OfficeIMO.Word.WordWriterOptions.MaximumResources.set -> void
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.get -> bool
 *REMOVED*OfficeIMO.Word.WordWriterOptions.NoClobber.set -> void
+*REMOVED*StringExtensions
 *REMOVED*const OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes = 536870912 -> long
 *REMOVED*override OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic.ToString() -> string!
+*REMOVED*override OfficeIMO.Word.WordLineSpacing.Equals(object? obj) -> bool
+*REMOVED*override OfficeIMO.Word.WordLineSpacing.GetHashCode() -> int
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.FormatHint(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.Word.Legacy.LegacyWordFormat? value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, OfficeIMO.OfficeLegacyImportLimits! value) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImportOptionsFluent.Limits(this OfficeIMO.Word.Legacy.LegacyWordImportOptions! legacyWordImportOptions, System.Action<OfficeIMO.OfficeLegacyImportLimits!>! configure) -> OfficeIMO.Word.Legacy.LegacyWordImportOptions!
@@ -483,6 +643,7 @@
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options = null) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocument.ReplaceAll(System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>! paragraphs, string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 *REMOVED*static OfficeIMO.Word.WordDocumentFluent.Properties(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordBuiltinDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordFooter.RemoveFooters(OfficeIMO.Word.WordDocument! document, params OfficeIMO.Word.WordHeaderFooterType[]! types) -> void
@@ -502,6 +663,14 @@
 *REMOVED*static OfficeIMO.Word.WordHyperLinkFluent.Text(this OfficeIMO.Word.WordHyperLink! wordHyperLink, string! value) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*static OfficeIMO.Word.WordHyperLinkFluent.Tooltip(this OfficeIMO.Word.WordHyperLink! wordHyperLink, string? value) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*static OfficeIMO.Word.WordHyperLinkFluent.Uri(this OfficeIMO.Word.WordHyperLink! wordHyperLink, System.Uri? value) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*static OfficeIMO.Word.WordImageOptionsFluent.Alignment(this OfficeIMO.Word.WordImageOptions! wordImageOptions, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordImageOptions!
+*REMOVED*static OfficeIMO.Word.WordLineSpacing.AtLeast(OfficeIMO.OfficeLength height) -> OfficeIMO.Word.WordLineSpacing
+*REMOVED*static OfficeIMO.Word.WordLineSpacing.Exact(OfficeIMO.OfficeLength height) -> OfficeIMO.Word.WordLineSpacing
+*REMOVED*static OfficeIMO.Word.WordLineSpacing.Multiple(double value) -> OfficeIMO.Word.WordLineSpacing
+*REMOVED*static OfficeIMO.Word.WordLineSpacing.operator !=(OfficeIMO.Word.WordLineSpacing left, OfficeIMO.Word.WordLineSpacing right) -> bool
+*REMOVED*static OfficeIMO.Word.WordLineSpacing.operator ==(OfficeIMO.Word.WordLineSpacing left, OfficeIMO.Word.WordLineSpacing right) -> bool
+*REMOVED*static OfficeIMO.Word.WordListFluent.Underline(this OfficeIMO.Word.WordList! wordList, OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordList!
+*REMOVED*static OfficeIMO.Word.WordListLevelFluent.IndentationHanging(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.FailOnLoss(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, bool value = true) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeOpenXmlLoadSettings? value) -> OfficeIMO.Word.WordLoadOptions!
 *REMOVED*static OfficeIMO.Word.WordLoadOptionsFluent.OpenSettings(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.OfficeOpenXmlLoadSettings!>! configure) -> OfficeIMO.Word.WordLoadOptions!
@@ -510,12 +679,53 @@
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteBatchWithReport(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
 *REMOVED*static OfficeIMO.Word.WordMailMerge.ExecuteWithReport(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
 *REMOVED*static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maximumDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+*REMOVED*static OfficeIMO.Word.WordPageNumberFluent.ParagraphAlignment(this OfficeIMO.Word.WordPageNumber! wordPageNumber, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordPageNumber!
+*REMOVED*static OfficeIMO.Word.WordPaperStyleFluent.Accent(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, string! value) -> OfficeIMO.Word.WordPaperStyle!
+*REMOVED*static OfficeIMO.Word.WordPaperStyleFluent.Border(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, string! value) -> OfficeIMO.Word.WordPaperStyle!
+*REMOVED*static OfficeIMO.Word.WordPaperStyleFluent.Ink(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, string! value) -> OfficeIMO.Word.WordPaperStyle!
+*REMOVED*static OfficeIMO.Word.WordPaperStyleFluent.Muted(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, string! value) -> OfficeIMO.Word.WordPaperStyle!
+*REMOVED*static OfficeIMO.Word.WordPaperStyleFluent.Surface(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, string! value) -> OfficeIMO.Word.WordPaperStyle!
+*REMOVED*static OfficeIMO.Word.WordParagraphBordersFluent.BottomThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraphBorders!
+*REMOVED*static OfficeIMO.Word.WordParagraphBordersFluent.LeftThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraphBorders!
+*REMOVED*static OfficeIMO.Word.WordParagraphBordersFluent.RightThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraphBorders!
+*REMOVED*static OfficeIMO.Word.WordParagraphBordersFluent.TopThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraphBorders!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.Alignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordParagraphAlignment alignment) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.BiDi(this OfficeIMO.Word.WordParagraph! wordParagraph, bool value = true) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.CapsStyle(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordCapsStyle capsStyle) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*static OfficeIMO.Word.WordParagraphFluent.Hyperlink(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordHyperLink!>! configure) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.IndentationAfter(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.IndentationBefore(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.IndentationFirstLine(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.IndentationHanging(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.LineSpacing(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordLineSpacing? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.LineSpacingAfter(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.LineSpacingBefore(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*static OfficeIMO.Word.WordParagraphFluent.ParagraphAlignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.ShadingFillColor(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.Spacing(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? spacing) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.ThemeColor(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.Underline(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordUnderlineStyle underline) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.Underline(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*static OfficeIMO.Word.WordParagraphFluent.VerticalTextAlignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordVerticalTextPosition? verticalPositionValue) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*static OfficeIMO.Word.WordReviewReport.From(OfficeIMO.Word.WordReviewInfo! review, params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
 *REMOVED*static OfficeIMO.Word.WordSaveOptions.Default.get -> OfficeIMO.Word.WordSaveOptions!
 *REMOVED*static OfficeIMO.Word.WordSaveOptionsFluent.AllowLoss(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, bool value = true) -> OfficeIMO.Word.WordSaveOptions!
+*REMOVED*static OfficeIMO.Word.WordStructuredDocumentTagFluent.Underline(this OfficeIMO.Word.WordStructuredDocumentTag! wordStructuredDocumentTag, OfficeIMO.Word.WordUnderlineStyle? underline) -> OfficeIMO.Word.WordStructuredDocumentTag!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.CapsStyle(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.Word.WordCapsStyle? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.IndentationAfter(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.IndentationBefore(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.IndentationFirstLine(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.IndentationHanging(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.LineSpacing(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.Word.WordLineSpacing? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.LineSpacingAfter(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.LineSpacingBefore(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.ParagraphAlignment(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.ShadingFillColor(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.ThemeColor(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.Word.WordThemeColor? value) -> OfficeIMO.Word.WordStyle!
+*REMOVED*static OfficeIMO.Word.WordStyleFluent.Underline(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordStyle!
 *REMOVED*static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
+*REMOVED*static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.Word.WordThemeColor color, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!
+*REMOVED*static StringExtensions.FindAndReplace(this string! str, string! oldValue, string! newValue, System.StringComparison comparisonType, ref int count) -> string!
 OfficeIMO.Word.Legacy.DocCompoundFeature
 OfficeIMO.Word.Legacy.DocCompoundFeature.Code.get -> string!
 OfficeIMO.Word.Legacy.DocCompoundFeature.Description.get -> string!
@@ -649,7 +859,7 @@ OfficeIMO.Word.Legacy.WordProcessorNoteKind.Comment = 3 -> OfficeIMO.Word.Legacy
 OfficeIMO.Word.Legacy.WordProcessorNoteKind.Endnote = 1 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
 OfficeIMO.Word.Legacy.WordProcessorNoteKind.Footnote = 0 -> OfficeIMO.Word.Legacy.WordProcessorNoteKind
 OfficeIMO.Word.Legacy.WordProcessorParagraphContent
-OfficeIMO.Word.Legacy.WordProcessorParagraphContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.Legacy.WordProcessorParagraphContent.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Word.Legacy.WordProcessorParagraphContent.IsList.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorParagraphContent.KeepLinesTogether.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorParagraphContent.KeepWithNext.get -> bool
@@ -665,6 +875,7 @@ OfficeIMO.Word.Legacy.WordProcessorResourceReference
 OfficeIMO.Word.Legacy.WordProcessorResourceReference.Kind.get -> string!
 OfficeIMO.Word.Legacy.WordProcessorResourceReference.Reference.get -> string!
 OfficeIMO.Word.Legacy.WordProcessorRunContent
+OfficeIMO.Word.Legacy.WordProcessorRunContent.Baseline.get -> OfficeIMO.OfficeTextBaseline?
 OfficeIMO.Word.Legacy.WordProcessorRunContent.Bold.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorRunContent.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.Legacy.WordProcessorRunContent.FontFamily.get -> string?
@@ -674,8 +885,7 @@ OfficeIMO.Word.Legacy.WordProcessorRunContent.Italic.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorRunContent.NoteIndex.get -> int?
 OfficeIMO.Word.Legacy.WordProcessorRunContent.Strikethrough.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorRunContent.Text.get -> string!
-OfficeIMO.Word.Legacy.WordProcessorRunContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
-OfficeIMO.Word.Legacy.WordProcessorRunContent.VerticalPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
+OfficeIMO.Word.Legacy.WordProcessorRunContent.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.Legacy.WordProcessorSectionContent
 OfficeIMO.Word.Legacy.WordProcessorSectionContent.Blocks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorBlockContent!>!
 OfficeIMO.Word.Legacy.WordProcessorSectionContent.HeadersAndFooters.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorHeaderFooterContent!>!
@@ -687,7 +897,7 @@ OfficeIMO.Word.Legacy.WordProcessorSectionContent.PageHeight.get -> OfficeIMO.Of
 OfficeIMO.Word.Legacy.WordProcessorSectionContent.PageWidth.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.Legacy.WordProcessorSectionContent.StartsNewPage.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorStyleContent
-OfficeIMO.Word.Legacy.WordProcessorStyleContent.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.Bold.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.FontFamily.get -> string?
@@ -700,7 +910,7 @@ OfficeIMO.Word.Legacy.WordProcessorStyleContent.Name.get -> string!
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.PageBreakBefore.get -> bool
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.SpacingAfter.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.Legacy.WordProcessorStyleContent.SpacingBefore.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.Legacy.WordProcessorStyleContent.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+OfficeIMO.Word.Legacy.WordProcessorStyleContent.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.Legacy.WordProcessorTableCellContent
 OfficeIMO.Word.Legacy.WordProcessorTableCellContent.ColumnSpan.get -> int
 OfficeIMO.Word.Legacy.WordProcessorTableCellContent.Paragraphs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorParagraphContent!>!
@@ -858,31 +1068,33 @@ OfficeIMO.Word.WordEditableRegion.IsEditableByEveryone.get -> bool
 OfficeIMO.Word.WordEditableRegion.Remove() -> void
 OfficeIMO.Word.WordEditableRegion.Text.get -> string!
 OfficeIMO.Word.WordEffectiveFormatting
-OfficeIMO.Word.WordEffectiveFormatting.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.WordEffectiveFormatting.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Word.WordEffectiveFormatting.Baseline.get -> OfficeIMO.OfficeTextBaseline?
 OfficeIMO.Word.WordEffectiveFormatting.Bold.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Caps.get -> OfficeIMO.Word.WordCapsStyle
+OfficeIMO.Word.WordEffectiveFormatting.Capitalization.get -> OfficeIMO.OfficeCapitalization
 OfficeIMO.Word.WordEffectiveFormatting.CharacterSpacing.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.Color.get -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.WordEffectiveFormatting.DoubleStrike.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.FirstLineIndentation.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.FirstLineIndent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.FontFamily.get -> string?
 OfficeIMO.Word.WordEffectiveFormatting.FontSize.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.HangingIndentation.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.HangingIndent.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.Hidden.get -> bool
 OfficeIMO.Word.WordEffectiveFormatting.Highlight.get -> OfficeIMO.Word.WordHighlightColor?
-OfficeIMO.Word.WordEffectiveFormatting.IndentationAfter.get -> OfficeIMO.OfficeLength?
-OfficeIMO.Word.WordEffectiveFormatting.IndentationBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordEffectiveFormatting.IndentStart.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.Italic.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.JustificationVariant.get -> OfficeIMO.Word.WordJustificationVariant?
 OfficeIMO.Word.WordEffectiveFormatting.KeepLinesTogether.get -> bool
 OfficeIMO.Word.WordEffectiveFormatting.KeepWithNext.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.LineSpacing.get -> OfficeIMO.Word.WordLineSpacing?
+OfficeIMO.Word.WordEffectiveFormatting.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
 OfficeIMO.Word.WordEffectiveFormatting.OutlineLevel.get -> int?
 OfficeIMO.Word.WordEffectiveFormatting.PageBreakBefore.get -> bool
 OfficeIMO.Word.WordEffectiveFormatting.SpacingAfter.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.SpacingBefore.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordEffectiveFormatting.Strike.get -> bool
-OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
-OfficeIMO.Word.WordEffectiveFormatting.VerticalTextPosition.get -> OfficeIMO.Word.WordVerticalTextPosition?
+OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> bool
+OfficeIMO.Word.WordEffectiveFormatting.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordFooterScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFormField
@@ -988,6 +1200,13 @@ OfficeIMO.Word.WordImage.ReplaceImage(System.IO.Stream! imageStream, string! fil
 OfficeIMO.Word.WordImage.ReplaceImage(string! filePath) -> void
 OfficeIMO.Word.WordImageOptimizationItem.Final.get -> OfficeIMO.OfficeImageInfo!
 OfficeIMO.Word.WordImageOptimizationItem.Original.get -> OfficeIMO.OfficeImageInfo!
+OfficeIMO.Word.WordImageOptions.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordJustificationVariant.HighKashida = 1 -> OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordJustificationVariant.LowKashida = 2 -> OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordJustificationVariant.MediumKashida = 0 -> OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordJustificationVariant.NumericTab = 4 -> OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordJustificationVariant.ThaiDistribute = 3 -> OfficeIMO.Word.WordJustificationVariant
 OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.Continuous = 2 -> OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.NewPage = 0 -> OfficeIMO.Word.WordLineNumberRestart
@@ -1005,7 +1224,14 @@ OfficeIMO.Word.WordLineNumbering.Start.get -> int
 OfficeIMO.Word.WordLineNumbering.Start.set -> void
 OfficeIMO.Word.WordLineNumberingFluent
 OfficeIMO.Word.WordList.AddLinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordParagraph!
+OfficeIMO.Word.WordList.Underline.get -> bool
+OfficeIMO.Word.WordList.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Word.WordList.UnderlineStyle.set -> void
+OfficeIMO.Word.WordListLevel.HangingIndent.get -> OfficeIMO.OfficeLength
+OfficeIMO.Word.WordListLevel.HangingIndent.set -> void
 OfficeIMO.Word.WordListScope.LinkItem(string! text, System.Uri! destination, int level = 0, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordListScope!
+OfficeIMO.Word.WordListScope.Underline(bool value = true) -> OfficeIMO.Word.WordListScope!
+OfficeIMO.Word.WordListScope.UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordListScope!
 OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.get -> bool
 OfficeIMO.Word.WordLoadOptions.CaptureSourcePackageSecurity.set -> void
 OfficeIMO.Word.WordLoadOptions.LossPolicy.get -> OfficeIMO.OfficeLossPolicy
@@ -1042,28 +1268,90 @@ OfficeIMO.Word.WordPackageRelationship.IsExternal.get -> bool
 OfficeIMO.Word.WordPackageRelationship.Target.get -> string!
 OfficeIMO.Word.WordPackageRelationship.TargetUri.get -> string?
 OfficeIMO.Word.WordPackageRelationship.Type.get -> string!
+OfficeIMO.Word.WordPageNumber.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Word.WordPageNumber.Alignment.set -> void
+OfficeIMO.Word.WordPageNumberScope.Alignment(OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordPageNumberScope!
 OfficeIMO.Word.WordPageSetup.GetFooter(OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordFooter?
 OfficeIMO.Word.WordPageSetup.GetHeader(OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordHeader?
 OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.OfficeHeaderFooterKind type) -> bool
 OfficeIMO.Word.WordPageSetup.IsHeaderLinkedToPrevious(OfficeIMO.OfficeHeaderFooterKind type) -> bool
 OfficeIMO.Word.WordPageSetup.LinkFooterToPrevious(OfficeIMO.OfficeHeaderFooterKind type, bool linked = true) -> void
 OfficeIMO.Word.WordPageSetup.LinkHeaderToPrevious(OfficeIMO.OfficeHeaderFooterKind type, bool linked = true) -> void
+OfficeIMO.Word.WordPaperMetric.Color.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordPaperMetric.WordPaperMetric(string! label, string! value, string? qualifier = null, OfficeIMO.OfficeColor? color = null) -> void
+OfficeIMO.Word.WordPaperStyle.Accent.get -> OfficeIMO.OfficeColor
+OfficeIMO.Word.WordPaperStyle.ApplyCellTone(OfficeIMO.Word.WordTableCell! cell, OfficeIMO.OfficeColor tone, OfficeIMO.OfficeColor? tint = null) -> void
+OfficeIMO.Word.WordPaperStyle.Border.get -> OfficeIMO.OfficeColor
+OfficeIMO.Word.WordPaperStyle.Ink.get -> OfficeIMO.OfficeColor
+OfficeIMO.Word.WordPaperStyle.Muted.get -> OfficeIMO.OfficeColor
+OfficeIMO.Word.WordPaperStyle.Surface.get -> OfficeIMO.OfficeColor
 OfficeIMO.Word.WordParagraph.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
+OfficeIMO.Word.WordParagraph.AddFormattedText(string! text, bool bold = false, bool italic = false, OfficeIMO.OfficeTextDecorationStyle? underline = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordParagraph.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
-OfficeIMO.Word.WordParagraph.Alignment.get -> OfficeIMO.Word.WordParagraphAlignment?
+OfficeIMO.Word.WordParagraph.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Word.WordParagraph.Alignment.set -> void
+OfficeIMO.Word.WordParagraph.Baseline.get -> OfficeIMO.OfficeTextBaseline?
+OfficeIMO.Word.WordParagraph.Baseline.set -> void
+OfficeIMO.Word.WordParagraph.Capitalization.get -> OfficeIMO.OfficeCapitalization
+OfficeIMO.Word.WordParagraph.Capitalization.set -> void
+OfficeIMO.Word.WordParagraph.CharacterSpacing.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.CharacterSpacing.set -> void
 OfficeIMO.Word.WordParagraph.EffectiveFormatting.get -> OfficeIMO.Word.WordEffectiveFormatting!
+OfficeIMO.Word.WordParagraph.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.FirstLineIndent.set -> void
+OfficeIMO.Word.WordParagraph.HangingIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.HangingIndent.set -> void
 OfficeIMO.Word.WordParagraph.Hyperlink.get -> OfficeIMO.Word.WordHyperlink?
+OfficeIMO.Word.WordParagraph.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.IndentEnd.set -> void
+OfficeIMO.Word.WordParagraph.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.IndentStart.set -> void
 OfficeIMO.Word.WordParagraph.IsHyperlink.get -> bool
+OfficeIMO.Word.WordParagraph.JustificationVariant.get -> OfficeIMO.Word.WordJustificationVariant?
+OfficeIMO.Word.WordParagraph.JustificationVariant.set -> void
+OfficeIMO.Word.WordParagraph.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
+OfficeIMO.Word.WordParagraph.ParagraphFillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordParagraph.ParagraphFillColor.set -> void
 OfficeIMO.Word.WordParagraph.RemoveHyperlink(bool includingParagraph = false) -> void
-OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraph.RightToLeft.get -> bool
+OfficeIMO.Word.WordParagraph.RightToLeft.set -> void
+OfficeIMO.Word.WordParagraph.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.SpacingAfter.set -> void
+OfficeIMO.Word.WordParagraph.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordParagraph.SpacingBefore.set -> void
+OfficeIMO.Word.WordParagraph.ThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraph.Underline.get -> bool
+OfficeIMO.Word.WordParagraph.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Word.WordParagraph.UnderlineStyle.set -> void
+OfficeIMO.Word.WordParagraphBorders.BottomThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraphBorders.LeftThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraphBorders.RightThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraphBorders.TopThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordParagraphInfo.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
+OfficeIMO.Word.WordParagraphScope.Alignment(OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Baseline(OfficeIMO.OfficeTextBaseline? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Capitalization(OfficeIMO.OfficeCapitalization value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.CharacterSpacing(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.FirstLineIndent(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.HangingIndent(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Hyperlink(System.Action<OfficeIMO.Word.WordHyperlink!>! configure) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.IndentEnd(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.IndentStart(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.JustificationVariant(OfficeIMO.Word.WordJustificationVariant? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.LineSpacing(OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.ParagraphFillColor(OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.RightToLeft(bool value = true) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.SpacingAfter(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.SpacingBefore(OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.ThemeColor(OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Underline(bool value = true) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordRange.AddBookmarkLink(string! bookmarkName) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
 OfficeIMO.Word.WordRange.AddHyperlink(System.Uri! uri) -> OfficeIMO.Word.WordHyperlink!
@@ -1072,6 +1360,7 @@ OfficeIMO.Word.WordReviewReport.HasReviewMetadata.get -> bool
 OfficeIMO.Word.WordReviewReport.ReplyCount.get -> int
 OfficeIMO.Word.WordReviewReport.ResolvedCommentCount.get -> int
 OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
+OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
 OfficeIMO.Word.WordSection.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
@@ -1110,6 +1399,32 @@ OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string
 OfficeIMO.Word.WordStructuredDocumentTag.DataBindingStoreItemId.get -> string?
 OfficeIMO.Word.WordStructuredDocumentTag.DataBindingXPath.get -> string?
 OfficeIMO.Word.WordStructuredDocumentTag.RemoveDataBinding() -> void
+OfficeIMO.Word.WordStructuredDocumentTag.Underline.get -> bool
+OfficeIMO.Word.WordStructuredDocumentTag.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Word.WordStructuredDocumentTag.UnderlineStyle.set -> void
+OfficeIMO.Word.WordStyle.Alignment.get -> OfficeIMO.OfficeAlignment?
+OfficeIMO.Word.WordStyle.Alignment.set -> void
+OfficeIMO.Word.WordStyle.Capitalization.get -> OfficeIMO.OfficeCapitalization?
+OfficeIMO.Word.WordStyle.Capitalization.set -> void
+OfficeIMO.Word.WordStyle.FirstLineIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.FirstLineIndent.set -> void
+OfficeIMO.Word.WordStyle.HangingIndent.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.HangingIndent.set -> void
+OfficeIMO.Word.WordStyle.IndentEnd.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.IndentEnd.set -> void
+OfficeIMO.Word.WordStyle.IndentStart.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.IndentStart.set -> void
+OfficeIMO.Word.WordStyle.LineSpacing.get -> OfficeIMO.OfficeLineSpacing?
+OfficeIMO.Word.WordStyle.ParagraphFillColor.get -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordStyle.ParagraphFillColor.set -> void
+OfficeIMO.Word.WordStyle.SpacingAfter.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.SpacingAfter.set -> void
+OfficeIMO.Word.WordStyle.SpacingBefore.get -> OfficeIMO.OfficeLength?
+OfficeIMO.Word.WordStyle.SpacingBefore.set -> void
+OfficeIMO.Word.WordStyle.ThemeColor.get -> OfficeIMO.OfficeColorRole?
+OfficeIMO.Word.WordStyle.Underline.get -> bool?
+OfficeIMO.Word.WordStyle.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
+OfficeIMO.Word.WordStyle.UnderlineStyle.set -> void
 OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
 OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
 OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
@@ -1137,6 +1452,7 @@ OfficeIMO.Word.WordTextWarp.SlantDown = 9 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.SlantUp = 8 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Triangle = 10 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
+OfficeIMO.Word.WordTheme.GetColor(OfficeIMO.OfficeColorRole role) -> OfficeIMO.OfficeColor?
 OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
 OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
 OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
@@ -1199,11 +1515,15 @@ static OfficeIMO.Word.WordHyperlinkFluent.Uri(this OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlinkOptionsFluent.ApplyStyle(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, bool value = true) -> OfficeIMO.Word.WordHyperlinkOptions!
 static OfficeIMO.Word.WordHyperlinkOptionsFluent.History(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, bool value = true) -> OfficeIMO.Word.WordHyperlinkOptions!
 static OfficeIMO.Word.WordHyperlinkOptionsFluent.Tooltip(this OfficeIMO.Word.WordHyperlinkOptions! wordHyperlinkOptions, string? value) -> OfficeIMO.Word.WordHyperlinkOptions!
+static OfficeIMO.Word.WordImageOptionsFluent.Alignment(this OfficeIMO.Word.WordImageOptions! wordImageOptions, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordImageOptions!
 static OfficeIMO.Word.WordLineNumberingFluent.CountBy(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Distance(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Enabled(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, bool value = true) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Restart(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, OfficeIMO.Word.WordLineNumberRestart value) -> OfficeIMO.Word.WordLineNumbering!
 static OfficeIMO.Word.WordLineNumberingFluent.Start(this OfficeIMO.Word.WordLineNumbering! wordLineNumbering, int value) -> OfficeIMO.Word.WordLineNumbering!
+static OfficeIMO.Word.WordListFluent.Underline(this OfficeIMO.Word.WordList! wordList, bool value = true) -> OfficeIMO.Word.WordList!
+static OfficeIMO.Word.WordListFluent.UnderlineStyle(this OfficeIMO.Word.WordList! wordList, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordList!
+static OfficeIMO.Word.WordListLevelFluent.HangingIndent(this OfficeIMO.Word.WordListLevel! wordListLevel, OfficeIMO.OfficeLength value) -> OfficeIMO.Word.WordListLevel!
 static OfficeIMO.Word.WordLoadOptions.DefaultMaxInputBytes.get -> long
 static OfficeIMO.Word.WordLoadOptionsFluent.Configure(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, System.Action<OfficeIMO.Word.WordLoadOptions!>! configure) -> OfficeIMO.Word.WordLoadOptions!
 static OfficeIMO.Word.WordLoadOptionsFluent.LossPolicy(this OfficeIMO.Word.WordLoadOptions! wordLoadOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.WordLoadOptions!
@@ -1212,8 +1532,34 @@ static OfficeIMO.Word.WordLoadOptionsFluent.PackageOptions(this OfficeIMO.Word.W
 static OfficeIMO.Word.WordMailMerge.Execute(OfficeIMO.Word.WordDocument! document, System.Collections.Generic.IDictionary<string!, string!>! values, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeExecutionReport!
 static OfficeIMO.Word.WordMailMerge.ExecuteBatch(string! templatePath, System.Collections.Generic.IEnumerable<System.Collections.Generic.IDictionary<string!, string!>!>! records, System.Func<int, System.Collections.Generic.IDictionary<string!, string!>!, string!>! outputPathFactory, bool removeFields = true) -> OfficeIMO.Word.WordMailMergeBatchResult!
 static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
-static OfficeIMO.Word.WordParagraphFluent.Alignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordPageNumberFluent.Alignment(this OfficeIMO.Word.WordPageNumber! wordPageNumber, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordPageNumber!
+static OfficeIMO.Word.WordPaperStyleFluent.Accent(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordPaperStyle!
+static OfficeIMO.Word.WordPaperStyleFluent.Border(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordPaperStyle!
+static OfficeIMO.Word.WordPaperStyleFluent.Ink(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordPaperStyle!
+static OfficeIMO.Word.WordPaperStyleFluent.Muted(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordPaperStyle!
+static OfficeIMO.Word.WordPaperStyleFluent.Surface(this OfficeIMO.Word.WordPaperStyle! wordPaperStyle, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordPaperStyle!
+static OfficeIMO.Word.WordParagraphBordersFluent.BottomThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphBorders!
+static OfficeIMO.Word.WordParagraphBordersFluent.LeftThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphBorders!
+static OfficeIMO.Word.WordParagraphBordersFluent.RightThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphBorders!
+static OfficeIMO.Word.WordParagraphBordersFluent.TopThemeColor(this OfficeIMO.Word.WordParagraphBorders! wordParagraphBorders, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphBorders!
+static OfficeIMO.Word.WordParagraphFluent.Alignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.Baseline(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeTextBaseline? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.Capitalization(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeCapitalization value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.CharacterSpacing(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.FirstLineIndent(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.HangingIndent(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Hyperlink(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordHyperlink!>! configure) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.IndentEnd(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.IndentStart(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.JustificationVariant(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordJustificationVariant? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.LineSpacing(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.ParagraphFillColor(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.RightToLeft(this OfficeIMO.Word.WordParagraph! wordParagraph, bool value = true) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.SpacingAfter(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.SpacingBefore(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.ThemeColor(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.Underline(this OfficeIMO.Word.WordParagraph! wordParagraph, bool value = true) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordParagraphFluent.UnderlineStyle(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordSaveOptionsFluent.Configure(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<OfficeIMO.Word.WordSaveOptions!>! configure) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Action<System.Globalization.CultureInfo!>! configure) -> OfficeIMO.Word.WordSaveOptions!
 static OfficeIMO.Word.WordSaveOptionsFluent.Culture(this OfficeIMO.Word.WordSaveOptions! wordSaveOptions, System.Globalization.CultureInfo? value) -> OfficeIMO.Word.WordSaveOptions!
@@ -1229,6 +1575,21 @@ static OfficeIMO.Word.WordSettingsFluent.ConsecutiveHyphenLimit(this OfficeIMO.W
 static OfficeIMO.Word.WordSettingsFluent.DoNotHyphenateCaps(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.HyphenationZone(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordSettings!
 static OfficeIMO.Word.WordSettingsFluent.LinkStyles(this OfficeIMO.Word.WordSettings! wordSettings, bool value = true) -> OfficeIMO.Word.WordSettings!
+static OfficeIMO.Word.WordStructuredDocumentTagFluent.Underline(this OfficeIMO.Word.WordStructuredDocumentTag! wordStructuredDocumentTag, bool value = true) -> OfficeIMO.Word.WordStructuredDocumentTag!
+static OfficeIMO.Word.WordStructuredDocumentTagFluent.UnderlineStyle(this OfficeIMO.Word.WordStructuredDocumentTag! wordStructuredDocumentTag, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordStructuredDocumentTag!
+static OfficeIMO.Word.WordStyleFluent.Alignment(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.Capitalization(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeCapitalization? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.FirstLineIndent(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.HangingIndent(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.IndentEnd(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.IndentStart(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.LineSpacing(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLineSpacing? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.ParagraphFillColor(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.SpacingAfter(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.SpacingBefore(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.ThemeColor(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.Underline(this OfficeIMO.Word.WordStyle! wordStyle, bool? value = true) -> OfficeIMO.Word.WordStyle!
+static OfficeIMO.Word.WordStyleFluent.UnderlineStyle(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordStyle!
 static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
 static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
@@ -1237,3 +1598,4 @@ static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkTooltips(this 
 static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchCase(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.MatchMode(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, OfficeIMO.OfficeTextMatchMode value) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.WholeWords(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
+static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.OfficeColorRole role, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!

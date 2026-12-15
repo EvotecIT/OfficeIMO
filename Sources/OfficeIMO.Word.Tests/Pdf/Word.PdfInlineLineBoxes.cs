@@ -15,12 +15,12 @@ public partial class Word {
 
     // Word sizes superscript and subscript runs without their shift, so they never change the line pitch.
     [Theory]
-    [InlineData(WordVerticalTextPosition.Superscript)]
-    [InlineData(WordVerticalTextPosition.Subscript)]
-    public void SaveAsPdf_ShiftedRunKeepsTheParagraphLinePitch(WordVerticalTextPosition position) {
+    [InlineData(OfficeTextBaseline.Superscript)]
+    [InlineData(OfficeTextBaseline.Subscript)]
+    public void SaveAsPdf_ShiftedRunKeepsTheParagraphLinePitch(OfficeTextBaseline position) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta x");
-        paragraph.AddText("2").VerticalTextAlignment(position);
+        paragraph.AddText("2").Baseline = position;
         paragraph.AddText(" gamma");
         paragraph.AddBreak();
         paragraph.AddText("Delta");
@@ -34,12 +34,12 @@ public partial class Word {
     // Word sizes and places superscript and subscript text from the font's OS/2 script metrics: the
     // size rounded to half a point, the offset limited to 35% (super) or 8% (sub) of the run size.
     [Theory]
-    [InlineData(WordVerticalTextPosition.Superscript, 6D, 3D)]
-    [InlineData(WordVerticalTextPosition.Subscript, 6D, -0.5D)]
-    public void SaveAsPdf_ShiftedRunTakesItsSizeAndOffsetFromTheFont(WordVerticalTextPosition position, double size, double offset) {
+    [InlineData(OfficeTextBaseline.Superscript, 6D, 3D)]
+    [InlineData(OfficeTextBaseline.Subscript, 6D, -0.5D)]
+    public void SaveAsPdf_ShiftedRunTakesItsSizeAndOffsetFromTheFont(OfficeTextBaseline position, double size, double offset) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         paragraph.AddText("Beta x");
-        paragraph.AddText("2").VerticalTextAlignment(position);
+        paragraph.AddText("2").Baseline = position;
 
         // Script size 0.6 em; superscript offset 0.3 em; subscript offset 0.05 em.
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
@@ -61,10 +61,10 @@ public partial class Word {
     public void SaveAsPdf_LineOfOnlyRaisedTextKeepsTheParagraphBaseline(bool fontScriptMetrics, double offset) {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
         // The raised text ends its paragraph, so no break run lends the line a plain-text ascent.
-        paragraph.AddText("Beta").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        paragraph.AddText("Beta").Baseline(OfficeTextBaseline.Superscript);
         WordParagraph next = document.AddParagraph("Delta");
-        next.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
-        next.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        next.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.2D);
+        next.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
         if (fontScriptMetrics)
             ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
@@ -81,10 +81,10 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_LargerLineOfOnlyRaisedTextAdvancesByItsStatedSize() {
         using WordDocument document = CreateInlineLineBoxDocument(out WordParagraph paragraph);
-        paragraph.AddText("Beta").FontSize(global::OfficeIMO.OfficeLength.Points(24)).VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+        paragraph.AddText("Beta").FontSize(global::OfficeIMO.OfficeLength.Points(24)).Baseline(OfficeTextBaseline.Superscript);
         WordParagraph next = document.AddParagraph("Delta");
-        next.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
-        next.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        next.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.2D);
+        next.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; next.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         byte[] font = ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -500, 0, 500, Enumerable.Range(32, 95).ToArray());
         ManagedTextShapingTestAssets.WithScriptMetrics(font, subscriptSize: 600, subscriptOffset: 50, superscriptSize: 600, superscriptOffset: 300);
 
@@ -99,10 +99,10 @@ public partial class Word {
     public void SaveAsPdf_RaisedTextContinuedInAWiderColumnStaysLevel() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.2D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AddText(string.Join(" ", Enumerable.Repeat("Raised", 100)))
-            .FontSize(global::OfficeIMO.OfficeLength.Points(24)).VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            .FontSize(global::OfficeIMO.OfficeLength.Points(24)).Baseline(OfficeTextBaseline.Superscript);
         WordPartXml.EditBody(document, body => {
             var section = body.Elements<DocumentFormat.OpenXml.Wordprocessing.SectionProperties>().Single();
             section.RemoveAllChildren<DocumentFormat.OpenXml.Wordprocessing.Columns>();
@@ -152,8 +152,8 @@ public partial class Word {
     private static WordDocument CreateInlineLineBoxDocument(out WordParagraph paragraph) {
         WordDocument document = WordDocument.Create();
         paragraph = document.AddParagraph("Alpha");
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(1.2D);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1.2D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         paragraph.AddBreak();
         return document;
     }

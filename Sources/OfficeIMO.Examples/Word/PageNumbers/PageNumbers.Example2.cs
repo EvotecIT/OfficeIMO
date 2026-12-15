@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
 
                 table.Rows[0].Cells[0].AddParagraph("Confidential");
                 var para = table.Rows[0].Cells[1].AddParagraph();
-                para.Alignment = WordParagraphAlignment.Right;
+                para.Alignment = OfficeAlignment.Right;
                 para.AddPageNumber(includeTotalPages: true, separator: " / ");
 
                 document.Save();

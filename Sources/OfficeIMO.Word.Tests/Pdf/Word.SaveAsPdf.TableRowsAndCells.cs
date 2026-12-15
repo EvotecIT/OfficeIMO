@@ -219,7 +219,7 @@ public partial class Word {
             }));
 
             WordParagraph intro = document.AddParagraph("ParagraphTableChainIntro");
-            intro.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
+            intro.SpacingAfter = global::OfficeIMO.OfficeLength.Points(100D);
             document.AddParagraph("ParagraphTableChainLead").StyleId(styleId);
             WordTable table = document.AddTable(3, 1, WordTableStyle.TableGrid);
             table.Edit(t => t.GetFirstChild<TableProperties>()!.TableStyle?.Remove());
@@ -545,11 +545,11 @@ public partial class Word {
 
             if (includeSpacingParagraph) {
                 WordParagraph blank = document.AddParagraph();
-                blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
+                blank.SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D);
             }
 
             WordParagraph after = document.AddParagraph(afterMarker);
-            after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -586,7 +586,7 @@ public partial class Word {
             cell.Paragraphs[0].Text = tableMarker + " Alpha Beta Gamma Delta Epsilon";
 
             WordParagraph after = document.AddParagraph(afterMarker);
-            after.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            after.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -665,8 +665,8 @@ public partial class Word {
 
             WordParagraph paragraph = cell.Paragraphs[0];
             paragraph.Text = firstMarker + " " + secondMarker;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineSpacingPoints));
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(lineSpacingPoints));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -712,8 +712,8 @@ public partial class Word {
             paragraph.AddText(firstMarker).CharacterStyleId(styleId);
             paragraph.AddBreak();
             paragraph.AddText(secondMarker).CharacterStyleId(styleId);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(18D));
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1074,7 +1074,7 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "PlainCellIndent";
             WordParagraph indented = table.Rows[1].Cells[0].Paragraphs[0];
             indented.Text = "IndentedCellIndent";
-            indented.IndentationBefore = global::OfficeIMO.OfficeLength.Points(42D);
+            indented.IndentStart = global::OfficeIMO.OfficeLength.Points(42D);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1110,12 +1110,12 @@ public partial class Word {
             table.Rows[0].Cells[0].Paragraphs[0].Text = "P0";
             WordParagraph negative = table.Rows[1].Cells[0].Paragraphs[0];
             negative.Text = "N0";
-            negative.IndentationBefore = global::OfficeIMO.OfficeLength.Points(-30D);
-            negative.IndentationAfter = global::OfficeIMO.OfficeLength.Points(-30D);
+            negative.IndentStart = global::OfficeIMO.OfficeLength.Points(-30D);
+            negative.IndentEnd = global::OfficeIMO.OfficeLength.Points(-30D);
 
             WordParagraph hanging = table.Rows[2].Cells[0].Paragraphs[0];
             hanging.Text = "H0 a b c d e f g h i j k l m";
-            hanging.IndentationHanging = global::OfficeIMO.OfficeLength.Points(36D);
+            hanging.HangingIndent = global::OfficeIMO.OfficeLength.Points(36D);
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1391,10 +1391,10 @@ public partial class Word {
             table.Rows[0].Cells[0].Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Paragraphs[0].Text = firstMarker;
-            cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(firstSpacingAfter);
+            cell.Paragraphs[0].SpacingAfter = global::OfficeIMO.OfficeLength.Points(firstSpacingAfter);
             WordParagraph second = cell.AddParagraph(secondMarker);
-            second.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(secondSpacingBefore);
-            second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(secondSpacingBefore);
+            second.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1435,11 +1435,11 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(3200) * 635)));
             cell.Paragraphs[0].AddText(firstMarker).CharacterStyleId(styleId);
-            cell.Paragraphs[0].LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            cell.Paragraphs[0].SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph second = cell.AddParagraph(string.Empty);
             second.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).Append(new SpacingBetweenLines { BeforeLines = 100 }));
             second.AddText(secondMarker).CharacterStyleId(styleId);
-            second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            second.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1513,7 +1513,7 @@ public partial class Word {
         other.Text = "Neighbour";
         other.StyleId(nextCellUsesSameStyle ? "SpacedContextual" : "PlainCell");
         // The neighbour carries no spacing of its own, so only the marker paragraph's spacing can raise the row.
-        other.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        other.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         WordParagraph rowTwo = table.Rows[1].Cells[0].Paragraphs[0];
         rowTwo.Text = "RowTwoMarker";
         rowTwo.StyleId("SpacedContextual");
@@ -1623,17 +1623,17 @@ public partial class Word {
             leftCell.Paragraphs[0].Text = "TOP";
             leftCell.AddParagraph("PAD");
             leftCell.AddParagraph("PAD");
-            leftCell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[1].Alignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[2].Alignment = WordParagraphAlignment.Left;
+            leftCell.Paragraphs[0].Alignment = OfficeAlignment.Left;
+            leftCell.Paragraphs[1].Alignment = OfficeAlignment.Left;
+            leftCell.Paragraphs[2].Alignment = OfficeAlignment.Left;
             leftCell.VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             centerCell.Paragraphs[0].Text = "MID";
-            centerCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            centerCell.Paragraphs[0].Alignment = OfficeAlignment.Center;
             centerCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             rightCell.Paragraphs[0].Text = "END";
-            rightCell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            rightCell.Paragraphs[0].Alignment = OfficeAlignment.Right;
             rightCell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
@@ -1671,11 +1671,11 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             cell.Paragraphs[0].Text = "LeftMix";
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Left;
             WordParagraph center = cell.AddParagraph("CenterMix");
-            center.Alignment = WordParagraphAlignment.Center;
+            center.Alignment = OfficeAlignment.Center;
             WordParagraph right = cell.AddParagraph("RightMix");
-            right.Alignment = WordParagraphAlignment.Right;
+            right.Alignment = OfficeAlignment.Right;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1787,13 +1787,13 @@ public partial class Word {
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TopPeer";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Left2";
-            table.Rows[0].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            table.Rows[0].Cells[1].Paragraphs[0].Alignment = OfficeAlignment.Left;
             table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "TopCell";
             table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "R2";
-            table.Rows[1].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            table.Rows[1].Cells[1].Paragraphs[0].Alignment = OfficeAlignment.Right;
             table.Rows[1].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
@@ -1831,7 +1831,7 @@ public partial class Word {
             }
 
             table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Column span metadata" });
-            table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            table.Rows[0].Cells[0].Paragraphs[0].Alignment = OfficeAlignment.Center;
             table.Rows[0].Cells[2].Paragraphs[0].Text = "TopTail";
 
             table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Row span metadata" });

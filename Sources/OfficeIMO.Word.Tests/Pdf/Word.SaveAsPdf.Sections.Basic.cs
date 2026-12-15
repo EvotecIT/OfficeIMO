@@ -429,9 +429,9 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph centeredHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("NativeCenterHeader");
-            centeredHeader.Alignment = WordParagraphAlignment.Center;
+            centeredHeader.Alignment = OfficeAlignment.Center;
             WordParagraph rightFooter = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("NativeRightFooter");
-            rightFooter.Alignment = WordParagraphAlignment.Right;
+            rightFooter.Alignment = OfficeAlignment.Right;
             document.AddParagraph("NativeAlignedBody");
 
             document.Save();

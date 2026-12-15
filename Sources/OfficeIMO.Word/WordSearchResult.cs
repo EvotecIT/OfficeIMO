@@ -118,10 +118,11 @@ namespace OfficeIMO.Word {
 
 
 
+namespace OfficeIMO.Word {
 /// <summary>
 /// Provides helper string extensions used by the library.
 /// </summary>
-public static class StringExtensions {
+internal static class WordStringExtensions {
     /// <summary>
     /// Replaces all occurrences of <paramref name="oldValue"/> with <paramref name="newValue"/> using the specified comparison type.
     /// </summary>
@@ -196,4 +197,5 @@ public static class StringExtensions {
         resultStringBuilder.Append(str, startSearchFromIndex, charsUntilStringEnd);
         return resultStringBuilder.ToString();
     }
+}
 }

@@ -95,7 +95,7 @@ internal sealed class OfficeMarkupWordExporter {
 
     private static void AddList(WordExportContext context, OfficeMarkupListBlock list, int depth) {
         WordList? wordList = context.CurrentSection == null
-            ? list.Ordered ? context.Document.AddListNumbered() : context.Document.AddListBulleted()
+            ? list.Ordered ? context.Document.AddList(WordListStyle.Numbered) : context.Document.AddList(WordListStyle.Bulleted)
             : null;
         if (wordList != null && list.Ordered && list.Start != 1) wordList.StartNumberingValue(list.Start, depth);
         for (int index = 0; index < list.Items.Count; index++) {
@@ -118,55 +118,29 @@ internal sealed class OfficeMarkupWordExporter {
         if (style.FontSize != null) paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSize.Value);
         if (style.Bold != null) paragraph.Bold = style.Bold.Value;
         if (style.Italic != null) paragraph.Italic = style.Italic.Value;
-        if (style.UnderlineStyle != null) paragraph.Underline = ToWordUnderline(style.UnderlineStyle.Value);
+        if (style.UnderlineStyle != null) paragraph.UnderlineStyle = style.UnderlineStyle.Value;
         if (style.StrikethroughStyle != null) {
             paragraph.Strikethrough = style.StrikethroughStyle is not OfficeTextDecorationStyle.None and not OfficeTextDecorationStyle.Double;
             paragraph.DoubleStrikethrough = style.StrikethroughStyle == OfficeTextDecorationStyle.Double;
         }
-        if (style.Baseline != null) paragraph.VerticalTextAlignment = style.Baseline.Value switch {
-            OfficeTextBaseline.Normal => WordVerticalTextPosition.Baseline,
-            OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
-            OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,
-            _ => throw new ArgumentOutOfRangeException(nameof(style))
-        };
+        if (style.Baseline != null) paragraph.Baseline = style.Baseline.Value;
         if (style.TextCase is { } textCase && textCase != OfficeTextCase.None) paragraph.TransformTextCase(textCase, CultureInfo.InvariantCulture);
-        if (style.SmallCaps != null) paragraph.CapsStyle = style.SmallCaps.Value ? WordCapsStyle.SmallCaps : WordCapsStyle.None;
+        if (style.SmallCaps != null) paragraph.Capitalization = style.SmallCaps.Value ? OfficeCapitalization.SmallCaps : OfficeCapitalization.None;
         if (OfficeIMO.OfficeColor.TryParse(style.TextColor, out OfficeIMO.OfficeColor textColor)) paragraph.Color = textColor;
         if (OfficeIMO.OfficeColor.TryParse(style.HighlightColor, out OfficeIMO.OfficeColor highlightColor)) paragraph.BackgroundColor = highlightColor;
-        if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ShadingFillColor = fillColor;
-        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.Alignment = alignment;
+        if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ParagraphFillColor = fillColor;
+        if (TryParseAlignment(style.TextAlign, out OfficeAlignment alignment)) paragraph.Alignment = alignment;
     }
 
-    private static WordUnderlineStyle ToWordUnderline(OfficeTextDecorationStyle style) => style switch {
-        OfficeTextDecorationStyle.None => WordUnderlineStyle.None,
-        OfficeTextDecorationStyle.Single => WordUnderlineStyle.Single,
-        OfficeTextDecorationStyle.Double => WordUnderlineStyle.Double,
-        OfficeTextDecorationStyle.Dotted => WordUnderlineStyle.Dotted,
-        OfficeTextDecorationStyle.Dashed => WordUnderlineStyle.Dash,
-        OfficeTextDecorationStyle.Wavy => WordUnderlineStyle.Wave,
-        OfficeTextDecorationStyle.Words => WordUnderlineStyle.Words,
-        OfficeTextDecorationStyle.Thick => WordUnderlineStyle.Thick,
-        OfficeTextDecorationStyle.DottedHeavy => WordUnderlineStyle.DottedHeavy,
-        OfficeTextDecorationStyle.DashedHeavy => WordUnderlineStyle.DashedHeavy,
-        OfficeTextDecorationStyle.DashedLong => WordUnderlineStyle.DashLong,
-        OfficeTextDecorationStyle.DashedLongHeavy => WordUnderlineStyle.DashLongHeavy,
-        OfficeTextDecorationStyle.DotDash => WordUnderlineStyle.DotDash,
-        OfficeTextDecorationStyle.DotDashHeavy => WordUnderlineStyle.DashDotHeavy,
-        OfficeTextDecorationStyle.DotDotDash => WordUnderlineStyle.DotDotDash,
-        OfficeTextDecorationStyle.DotDotDashHeavy => WordUnderlineStyle.DashDotDotHeavy,
-        OfficeTextDecorationStyle.WavyHeavy => WordUnderlineStyle.WavyHeavy,
-        OfficeTextDecorationStyle.WavyDouble => WordUnderlineStyle.WavyDouble,
-        _ => throw new ArgumentOutOfRangeException(nameof(style))
-    };
 
-    private static bool TryParseAlignment(string? value, out WordParagraphAlignment alignment) {
+    private static bool TryParseAlignment(string? value, out OfficeAlignment alignment) {
         switch (Normalize(value)) {
-            case "left": alignment = WordParagraphAlignment.Left; return true;
-            case "center": alignment = WordParagraphAlignment.Center; return true;
-            case "right": alignment = WordParagraphAlignment.Right; return true;
+            case "left": alignment = OfficeAlignment.Left; return true;
+            case "center": alignment = OfficeAlignment.Center; return true;
+            case "right": alignment = OfficeAlignment.Right; return true;
             case "justify":
-            case "both": alignment = WordParagraphAlignment.Both; return true;
-            default: alignment = WordParagraphAlignment.Left; return false;
+            case "both": alignment = OfficeAlignment.Justify; return true;
+            default: alignment = OfficeAlignment.Left; return false;
         }
     }
 

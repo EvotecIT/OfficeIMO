@@ -34,8 +34,8 @@ public partial class Word {
             WordParagraph formatted = document.AddParagraph("Centered Bold Italic Underlined");
             formatted.Bold = true;
             formatted.Italic = true;
-            formatted.Underline = WordUnderlineStyle.Single;
-            formatted.Alignment = WordParagraphAlignment.Center;
+            formatted.UnderlineStyle = OfficeTextDecorationStyle.Single;
+            formatted.Alignment = OfficeAlignment.Center;
 
             WordList list = document.AddList(WordListStyle.ArticleSections);
             list.AddItem("Numbered Item 1");

@@ -99,11 +99,11 @@ public partial class Word {
 
     private static double MeasureContinuousAfterColumnsTarget(int columnAfter, string before, int continuousColumns) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("First").LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
+        document.AddParagraph("First").SpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
         WordSection columns = document.AddSection(WordSectionBreakType.NextPage);
         columns.ColumnCount = 2;
         WordParagraph columnText = columns.AddParagraph("Columns");
-        columnText.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(columnAfter / 20D);
+        columnText.SpacingAfter = global::OfficeIMO.OfficeLength.Points(columnAfter / 20D);
         WordSection continuous = document.AddSection(WordSectionBreakType.Continuous);
         continuous.ColumnCount = continuousColumns;
         // As Word writes it, the column text's own paragraph carries the section break.
@@ -137,7 +137,7 @@ public partial class Word {
         document.Sections[0].AddEndnoteProperties(WordNumberFormat.Decimal, WordEndnotePosition.SectionEnd,
             WordNoteNumberRestart.Continuous, startNumber: 1);
         WordParagraph body = document.AddParagraph("First");
-        body.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(bodyAfter / 20D);
+        body.SpacingAfter = global::OfficeIMO.OfficeLength.Points(bodyAfter / 20D);
         body.AddEndNote("Note");
         WordSection next = document.AddSection(WordSectionBreakType.Continuous);
         next.AddEndnoteProperties(WordNumberFormat.Decimal, WordEndnotePosition.SectionEnd, WordNoteNumberRestart.Continuous, startNumber: 1);
@@ -209,7 +209,7 @@ public partial class Word {
                     WordNoteNumberRestart.Continuous, startNumber: 1);
             }
             WordParagraph last = document.AddParagraph("First");
-            last.LineSpacingAfter = after;
+            last.SpacingAfter = after;
             if (layout == "afterSectionEndnotes") last.AddEndNote("Note");
         }
         WordSection target = layout == "throughEmptySection" ? document.Sections[2]
@@ -238,7 +238,7 @@ public partial class Word {
         }
         split.AddBreak(WordBreakType.Column);
         WordParagraph target = document.AddParagraph("Target");
-        target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         return FindPageTopBaseline(RenderPageTopPdf(document), "Target").Baseline;
     }
 
@@ -323,17 +323,17 @@ public partial class Word {
         SetPageTopAutomaticSpacing(first, before: true, after: true);
         WordParagraph second = document.AddParagraph("Second");
         SetPageTopAutomaticSpacing(second, before: true, after: false);
-        second.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-        document.AddParagraph("Third").LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        second.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
+        document.AddParagraph("Third").SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
 
         using WordDocument reference = WordDocument.Create();
         WordParagraph referenceFirst = reference.AddParagraph("First");
-        referenceFirst.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
-        referenceFirst.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(14D);
+        referenceFirst.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        referenceFirst.SpacingAfter = global::OfficeIMO.OfficeLength.Points(14D);
         WordParagraph referenceSecond = reference.AddParagraph("Second");
-        referenceSecond.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(14D);
-        referenceSecond.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-        reference.AddParagraph("Third").LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+        referenceSecond.SpacingBefore = global::OfficeIMO.OfficeLength.Points(14D);
+        referenceSecond.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
+        reference.AddParagraph("Third").SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
 
         // Automatic spacing is 14 pt, omitted before the first paragraph, and
         // collapses with the neighbouring value like authored spacing.
@@ -356,12 +356,12 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         document.Sections[0].ColumnCount = 2;
         WordParagraph first = document.AddParagraph("First");
-        first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(breakAfter / 20D);
+        first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(breakAfter / 20D);
         if (!breakInsideTarget) first.AddBreak(WordBreakType.Column);
         WordParagraph target = document.AddParagraph();
         if (breakInsideTarget) target.AddBreak(WordBreakType.Column);
         target.AddText("Target");
-        target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(targetBefore / 20D);
+        target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(targetBefore / 20D);
         document.AddParagraph("After");
         return FindPageTopBaseline(RenderPageTopPdf(document), "Target").Baseline;
     }
@@ -405,7 +405,7 @@ public partial class Word {
     private static double MeasureSectionStartTarget(int previousAfter, string before, string styleId) {
         using WordDocument document = WordDocument.Create();
         WordParagraph last = document.AddParagraph("First");
-        last.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(previousAfter / 20D);
+        last.SpacingAfter = global::OfficeIMO.OfficeLength.Points(previousAfter / 20D);
         WordSection second = document.AddSection(WordSectionBreakType.NextPage);
         ApplyPageTopSpacing(document, second.AddParagraph("Target"), styleId, before);
         (int page, double baseline) = FindPageTopBaseline(RenderPageTopPdf(document), "Target");
@@ -419,7 +419,7 @@ public partial class Word {
         document.AddParagraph("First");
         WordParagraph target = document.AddParagraph("Target");
         target.PageBreakBeforeOverride = true;
-        target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(int.Parse(before, System.Globalization.CultureInfo.InvariantCulture) / 20D);
+        target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(int.Parse(before, System.Globalization.CultureInfo.InvariantCulture) / 20D);
         (int page, double baseline) = FindPageTopBaseline(RenderPageTopPdf(document), "Target");
         Assert.Equal(2, page);
         return baseline;
@@ -429,7 +429,7 @@ public partial class Word {
     private static void ApplyPageTopSpacing(WordDocument document, WordParagraph target, string styleId, string before) {
         target.Style = ParsePageTopStyle(styleId);
         if (styleId == "Normal") {
-            target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(int.Parse(before, System.Globalization.CultureInfo.InvariantCulture) / 20D);
+            target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(int.Parse(before, System.Globalization.CultureInfo.InvariantCulture) / 20D);
         } else {
             SetPageTopStyleSpacing(document, styleId, before);
         }

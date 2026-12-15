@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeColor.Parse("FF0000"), paragraph.Color);
             Assert.Equal(18, paragraph.FontSize?.ToPoints());
-            Assert.Equal(OfficeColor.Parse("FFFF00"), paragraph.ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FFFF00"), paragraph.ParagraphFillColor);
         }
 
         [Fact]
@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeColor.Parse("FF0000"), paragraph.Color);
             Assert.Equal(15, paragraph.FontSize?.ToPoints());
-            Assert.Equal(OfficeColor.Parse("00FFFF"), paragraph.ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("00FFFF"), paragraph.ParagraphFillColor);
         }
     }
 }

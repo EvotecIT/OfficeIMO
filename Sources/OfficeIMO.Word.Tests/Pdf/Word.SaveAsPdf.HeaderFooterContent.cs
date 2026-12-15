@@ -57,16 +57,16 @@ public partial class Word {
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
             header.AddParagraph("LeftHeaderOverflowMarker");
             WordParagraph centeredHeader = header.AddParagraph("CenterHeaderOverflowMarker");
-            centeredHeader.Alignment = WordParagraphAlignment.Center;
+            centeredHeader.Alignment = OfficeAlignment.Center;
             WordParagraph rightHeader = header.AddParagraph("RightHeaderOverflowMarker");
-            rightHeader.Alignment = WordParagraphAlignment.Right;
+            rightHeader.Alignment = OfficeAlignment.Right;
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             footer.AddParagraph("LeftFooterOverflowMarker");
             WordParagraph centeredFooter = footer.AddParagraph("CenterFooterOverflowMarker");
-            centeredFooter.Alignment = WordParagraphAlignment.Center;
+            centeredFooter.Alignment = OfficeAlignment.Center;
             WordParagraph rightFooter = footer.AddParagraph("RightFooterOverflowMarker");
-            rightFooter.Alignment = WordParagraphAlignment.Right;
+            rightFooter.Alignment = OfficeAlignment.Right;
 
             document.AddParagraph("Wide header footer body");
             document.Save();
@@ -351,7 +351,7 @@ public partial class Word {
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             WordParagraph footerParagraph = footer.AddParagraph();
-            footerParagraph.Alignment = WordParagraphAlignment.Right;
+            footerParagraph.Alignment = OfficeAlignment.Right;
             footerParagraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(34), OfficeIMO.OfficeLength.Points(14), OfficeIMO.OfficeColor.Parse("#ffe699"), OfficeIMO.OfficeColor.Parse("#663300"), OfficeIMO.OfficeLength.Points(1.25));
 
             document.AddParagraph("Native header footer shape body");
@@ -386,7 +386,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("Native image header");
-            headerParagraph.Alignment = WordParagraphAlignment.Center;
+            headerParagraph.Alignment = OfficeAlignment.Center;
             headerParagraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);
@@ -426,7 +426,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("Native picture-control header");
-            headerParagraph.Alignment = WordParagraphAlignment.Center;
+            headerParagraph.Alignment = OfficeAlignment.Center;
             headerParagraph.AddPictureControl(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32), "Header Logo", "HeaderLogo");
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);

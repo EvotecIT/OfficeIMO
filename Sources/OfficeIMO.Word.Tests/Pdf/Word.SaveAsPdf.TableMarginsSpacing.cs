@@ -87,12 +87,12 @@ public partial class Word {
             WordTable table = document.AddTable(1, 2);
             WordParagraph plain = table.Rows[0].Cells[0].Paragraphs[0];
             plain.Text = "NoBefore";
-            plain.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-            plain.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            plain.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            plain.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             WordParagraph spaced = table.Rows[0].Cells[1].Paragraphs[0];
             spaced.Text = "FiveBefore";
-            spaced.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(5D);
-            spaced.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
+            spaced.SpacingBefore = global::OfficeIMO.OfficeLength.Points(5D);
+            spaced.SpacingAfter = global::OfficeIMO.OfficeLength.Points(5D);
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions());
         }
@@ -114,8 +114,8 @@ public partial class Word {
                 WordTable table = document.AddTable(2, 1);
                 WordParagraph first = table.Rows[0].Cells[0].Paragraphs[0];
                 first.Text = "FirstRow";
-                first.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(5D);
-                first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(variant == 0 ? 0D : 5D);
+                first.SpacingBefore = global::OfficeIMO.OfficeLength.Points(5D);
+                first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(variant == 0 ? 0D : 5D);
                 table.Rows[1].Cells[0].Paragraphs[0].Text = "SecondRow";
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions());

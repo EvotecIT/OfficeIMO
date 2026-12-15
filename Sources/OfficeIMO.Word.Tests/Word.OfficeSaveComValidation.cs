@@ -233,8 +233,8 @@ namespace OfficeIMO.Tests {
                 ? document.Styles["ValidationBody"]
                 : document.Styles.AddParagraphStyle("ValidationBody", "Validation Body");
             body.FontFamily = "Georgia";
-            body.LineSpacingAfter = OfficeLength.Points(6);
-            body.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
+            body.SpacingAfter = OfficeLength.Points(6);
+            body.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
             body.Borders.BottomStyle = WordBorderStyle.Single;
             body.Borders.BottomSize = OfficeLength.Points(1);
 

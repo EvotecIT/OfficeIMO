@@ -10,9 +10,9 @@ public sealed class WordParagraphContentWidthTests {
         using var document = WordDocument.Create();
         SetPage(document.Sections[0], 12000);
         WordParagraph first = document.AddParagraph("First section");
-        first.IndentationBefore = global::OfficeIMO.OfficeLength.Points(20D);
-        first.IndentationAfter = global::OfficeIMO.OfficeLength.Points(10D);
-        first.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(15D);
+        first.IndentStart = global::OfficeIMO.OfficeLength.Points(20D);
+        first.IndentEnd = global::OfficeIMO.OfficeLength.Points(10D);
+        first.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(15D);
         WordSection second = document.AddSection();
         SetPage(second, 18000);
         WordParagraph last = document.AddParagraph("Second section");
@@ -30,10 +30,10 @@ public sealed class WordParagraphContentWidthTests {
         using var document = WordDocument.Create();
         SetPage(document.Sections[0], 12000);
         WordParagraph paragraph = document.AddParagraph("Hanging paragraph");
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(30D);
-        paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(10D);
-        paragraph.IndentationHanging = global::OfficeIMO.OfficeLength.Points(15D);
-        paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(25D);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(30D);
+        paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(10D);
+        paragraph.HangingIndent = global::OfficeIMO.OfficeLength.Points(15D);
+        paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(25D);
 
         Assert.Equal(OfficeIMO.OfficeLength.Points(460D), paragraph.GetContentWidth());
     }
@@ -74,7 +74,7 @@ public sealed class WordParagraphContentWidthTests {
         WordParagraph paragraph = cell.AddParagraph("Cell content");
         double initialWidth = paragraph.GetContentWidth().ToPoints();
         Assert.InRange(initialWidth, 90D, 110D);
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(10D);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(10D);
         Assert.Equal(OfficeIMO.OfficeLength.Points(initialWidth - 10D), paragraph.GetContentWidth());
 
         if (gridSpan) {
@@ -144,7 +144,7 @@ public sealed class WordParagraphContentWidthTests {
         using var document = WordDocument.Create();
         SetPage(document.Sections[0], 12000);
         WordParagraph paragraph = document.AddParagraph("No usable space");
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(500D);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(500D);
         Assert.Throws<InvalidOperationException>(() => paragraph.GetContentWidth().ToPoints());
     }
 

@@ -128,11 +128,11 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
         if (Alignment.HasValue)
         {
             paragraph.Alignment = Alignment.Value switch {
-                OfficeAlignment.Left or OfficeAlignment.Start => WordParagraphAlignment.Left,
-                OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
-                OfficeAlignment.Center => WordParagraphAlignment.Center,
-                OfficeAlignment.Justify => WordParagraphAlignment.Both,
-                OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
+                OfficeAlignment.Left or OfficeAlignment.Start => OfficeAlignment.Left,
+                OfficeAlignment.Right or OfficeAlignment.End => OfficeAlignment.Right,
+                OfficeAlignment.Center => OfficeAlignment.Center,
+                OfficeAlignment.Justify => OfficeAlignment.Justify,
+                OfficeAlignment.Distribute => OfficeAlignment.Distribute,
                 _ => throw new PSArgumentException("Unsupported paragraph alignment.", nameof(Alignment))
             };
         }

@@ -676,7 +676,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             Assert.Equal(8D, (image.Width?.ToPixels()));
             Assert.Equal(4D, (image.Height?.ToPixels()));
             OfficeIMO.Word.WordParagraph anchor = Assert.Single(word.Value.Paragraphs);
-            Assert.Equal(OfficeIMO.Word.WordLineSpacing.Exact(OfficeLength.Points(0.05)), anchor.LineSpacing);
+            Assert.Equal(OfficeIMO.OfficeLineSpacing.Exact(OfficeLength.Points(0.05)), anchor.LineSpacing);
         }
     }
 

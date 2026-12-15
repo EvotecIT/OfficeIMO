@@ -317,7 +317,7 @@ namespace OfficeIMO.Tests {
             p.AddText(" and ");
             p.AddText("italic").Italic = true;
             p.AddText(" and ");
-            p.AddText("underline").Underline = WordUnderlineStyle.Single;
+            p.AddText("underline").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
             var link = doc.AddParagraph();
             link.AddHyperlink("GitHub", new Uri("https://github.com"));
@@ -338,7 +338,7 @@ namespace OfficeIMO.Tests {
             var target = doc.AddParagraph("Target");
             WordBookmark.AddBookmark(target, "anchor");
             var link = doc.AddParagraph();
-            link.AddHyperlink("Go", "anchor");
+            link.AddBookmarkLink("Go", "anchor");
 
             string html = doc.ToHtml();
 
@@ -1228,7 +1228,7 @@ namespace OfficeIMO.Tests {
 
             var cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Percent((2500) / 50d);
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Center;
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
             cell.Borders.TopStyle = WordBorderStyle.Single;
@@ -1346,7 +1346,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var table = doc.AddTable(1, 1);
             var cell = table.Rows[0].Cells[0];
-            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            cell.Paragraphs[0].Alignment = OfficeAlignment.Right;
             cell.ShadingFillColor = OfficeColor.Parse("FF0000");
             cell.Borders.LeftStyle = WordBorderStyle.Single;
             cell.Borders.RightStyle = WordBorderStyle.Single;
@@ -1372,7 +1372,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_Blockquote() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Quoted text");
-            p.IndentationBefore = OfficeLength.Points(36);
+            p.IndentStart = OfficeLength.Points(36);
             p.Borders.LeftStyle = WordBorderStyle.Single;
 
             string html = doc.ToHtml();
@@ -1386,13 +1386,13 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             var heading = doc.AddParagraph("Monthly review");
             heading.Style = WordParagraphStyles.Heading1;
-            heading.IndentationBefore = OfficeLength.Points(24.0);
-            heading.IndentationAfter = OfficeLength.Points(24.0);
+            heading.IndentStart = OfficeLength.Points(24.0);
+            heading.IndentEnd = OfficeLength.Points(24.0);
             var body = doc.AddParagraph("Indented body");
-            body.IndentationBefore = OfficeLength.Points(36.0);
+            body.IndentStart = OfficeLength.Points(36.0);
             var boxed = doc.AddParagraph("Boxed note");
-            boxed.IndentationBefore = OfficeLength.Points(24.0);
-            boxed.IndentationAfter = OfficeLength.Points(24.0);
+            boxed.IndentStart = OfficeLength.Points(24.0);
+            boxed.IndentEnd = OfficeLength.Points(24.0);
             boxed.Borders.TopStyle = WordBorderStyle.Single;
 
             string html = doc.ToHtml();
@@ -1582,12 +1582,12 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ParagraphSpacingAndIndentationStyles() {
             using var doc = WordDocument.Create();
             var p = doc.AddParagraph("Spacing");
-            p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
-            p.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+            p.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            p.SpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
+            p.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
             p.FontFamily = "Georgia";
-            p.IndentationAfter = global::OfficeIMO.OfficeLength.Points(36D);
-            p.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D);
+            p.IndentEnd = global::OfficeIMO.OfficeLength.Points(36D);
+            p.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(18D);
 
             string html = doc.ToHtml(new WordHtmlExportOptions {
                 IncludeParagraphSpacingStyles = true,
@@ -1743,10 +1743,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1080U, checked((uint)(roundTripSecond.PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
             Assert.Equal(1200U, checked((uint)(roundTripSecond.PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
             var paragraph = Assert.Single(roundTripSecond.Paragraphs, paragraph => string.Equals(paragraph.Text, "Second section", StringComparison.Ordinal));
-            Assert.Null(checked((int?)(paragraph.IndentationBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.IndentationAfter?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.LineSpacingBefore?.ToTwips())));
-            Assert.Null(checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.IndentStart?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.IndentEnd?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.SpacingBefore?.ToTwips())));
+            Assert.Null(checked((int?)(paragraph.SpacingAfter?.ToTwips())));
             Assert.DoesNotContain(conversion.Report.Diagnostics, diagnostic => diagnostic.Code.StartsWith("unsupported-css-", StringComparison.OrdinalIgnoreCase));
         }
     }

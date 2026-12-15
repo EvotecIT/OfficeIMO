@@ -15,9 +15,9 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph(string.Join("\n", Enumerable.Range(1, 24).Select(i => $"Marker{i:D3}")));
         ConfigureAsymmetricBorderParagraph(paragraph);
-        paragraph.IndentationBefore = OfficeLength.Points(left);
-        paragraph.IndentationAfter = OfficeLength.Points(18);
-        if (firstLine < 0D) paragraph.IndentationHanging = OfficeLength.Points(-firstLine);
+        paragraph.IndentStart = OfficeLength.Points(left);
+        paragraph.IndentEnd = OfficeLength.Points(18);
+        if (firstLine < 0D) paragraph.HangingIndent = OfficeLength.Points(-firstLine);
         paragraph.Borders.LeftStyle = paragraph.Borders.RightStyle = WordBorderStyle.Single;
         paragraph.Borders.LeftSize = paragraph.Borders.RightSize = OfficeLength.Points((8) / 8d);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(format)));

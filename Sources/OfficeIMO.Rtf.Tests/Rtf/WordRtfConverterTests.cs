@@ -15,7 +15,7 @@ public partial class WordRtfConverterTests {
         paragraph.AddText("Hello ");
         paragraph.AddText("RTF").Bold();
         paragraph.AddText(" at ");
-        paragraph.AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+        paragraph.AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), new WordHyperlinkOptions { ApplyStyle = true });
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });

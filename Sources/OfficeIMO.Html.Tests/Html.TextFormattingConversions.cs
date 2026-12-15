@@ -205,7 +205,7 @@ public class HtmlTextFormattingConversionTests {
     public void WordHtmlRoundTripRetainsNativeUnderlineDoubleStrikeBaselineCapsAndFontProperties() {
         using WordDocument source = WordDocument.Create();
         WordParagraph authored = source.AddParagraph("Styled");
-        authored.Bold().Italic().Underline(WordUnderlineStyle.WavyDouble)
+        authored.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.WavyDouble)
             .DoubleStrikethrough().Superscript().SmallCaps()
             .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
 
@@ -222,10 +222,10 @@ public class HtmlTextFormattingConversionTests {
         WordParagraph actual = Assert.Single(imported.Paragraphs);
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
-        Assert.Equal(WordUnderlineStyle.WavyDouble, actual.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
         Assert.True(actual.DoubleStrikethrough);
-        Assert.Equal(WordVerticalTextPosition.Superscript, actual.VerticalTextAlignment);
-        Assert.Equal(WordCapsStyle.SmallCaps, actual.CapsStyle);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Baseline);
+        Assert.Equal(OfficeCapitalization.SmallCaps, actual.Capitalization);
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(OfficeColor.Parse("336699"), actual.Color);
     }
@@ -916,7 +916,7 @@ public class HtmlTextFormattingConversionTests {
     public void StyledWordDocumentReachesEveryDirectAndPdfBackedImageFormat() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Styled").Bold().Italic()
-            .Underline(WordUnderlineStyle.WavyDouble).DoubleStrikethrough()
+            .UnderlineStyle(OfficeTextDecorationStyle.WavyDouble).DoubleStrikethrough()
             .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(18)).Color(OfficeColor.Parse("336699"));
         OfficeImageExportFormat[] formats = {
             OfficeImageExportFormat.Png,

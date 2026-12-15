@@ -10,14 +10,14 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(11, WordLineSpacingRule.Auto, 240, 18D)]
-    [InlineData(20, WordLineSpacingRule.Auto, 240, 36D)]
-    [InlineData(11, WordLineSpacingRule.Auto, 360, 27D)]
-    [InlineData(20, WordLineSpacingRule.Auto, 360, 36D)]
-    [InlineData(11, WordLineSpacingRule.AtLeast, 600, 30D)]
-    [InlineData(20, WordLineSpacingRule.AtLeast, 600, 36D)]
-    [InlineData(11, WordLineSpacingRule.Exact, 240, 12D)]
-    public void SaveAsPdf_LineGridUsesNaturalLineBoxesAndAuthoredSpacing(int size, WordLineSpacingRule rule, int line, double expected) {
+    [InlineData(11, OfficeLineSpacingRule.Multiple, 240, 18D)]
+    [InlineData(20, OfficeLineSpacingRule.Multiple, 240, 36D)]
+    [InlineData(11, OfficeLineSpacingRule.Multiple, 360, 27D)]
+    [InlineData(20, OfficeLineSpacingRule.Multiple, 360, 36D)]
+    [InlineData(11, OfficeLineSpacingRule.AtLeast, 600, 30D)]
+    [InlineData(20, OfficeLineSpacingRule.AtLeast, 600, 36D)]
+    [InlineData(11, OfficeLineSpacingRule.Exact, 240, 12D)]
+    public void SaveAsPdf_LineGridUsesNaturalLineBoxesAndAuthoredSpacing(int size, OfficeLineSpacingRule rule, int line, double expected) {
         double[] baselines = ExportGridBaselines(size, rule, line, "body");
         Assert.Equal(expected, baselines[0] - baselines[1], 3);
         Assert.Equal(expected, baselines[1] - baselines[2], 3);
@@ -34,19 +34,19 @@ public partial class Word {
     [InlineData("table-direct-enabled", 18D)]
     [InlineData("table-conditional-disabled", 16.5D)]
     public void SaveAsPdf_LineGridRespectsParagraphOverridesAndTableCompatibility(string route, double expected) {
-        double[] baselines = ExportGridBaselines(11, WordLineSpacingRule.Auto, 240, route);
+        double[] baselines = ExportGridBaselines(11, OfficeLineSpacingRule.Multiple, 240, route);
         Assert.Equal(expected, baselines[0] - baselines[1], 3);
         Assert.Equal(expected, baselines[1] - baselines[2], 3);
     }
 
     [Fact]
     public void SaveAsPdf_LineGridPositionsTheBaselineInsideTheExpandedLineBox() {
-        double baseline = ExportGridBaselines(11, WordLineSpacingRule.Auto, 240, "disabled")[0];
-        Assert.Equal(.75D, baseline - ExportGridBaselines(11, WordLineSpacingRule.Auto, 240, "body")[0], 3);
-        Assert.Equal(12.75D, baseline - ExportGridBaselines(11, WordLineSpacingRule.AtLeast, 600, "body")[0], 3);
+        double baseline = ExportGridBaselines(11, OfficeLineSpacingRule.Multiple, 240, "disabled")[0];
+        Assert.Equal(.75D, baseline - ExportGridBaselines(11, OfficeLineSpacingRule.Multiple, 240, "body")[0], 3);
+        Assert.Equal(12.75D, baseline - ExportGridBaselines(11, OfficeLineSpacingRule.AtLeast, 600, "body")[0], 3);
     }
 
-    private static double[] ExportGridBaselines(int size, WordLineSpacingRule rule, int line, string route) {
+    private static double[] ExportGridBaselines(int size, OfficeLineSpacingRule rule, int line, string route) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
         // Style edits go in while the package is still owned: the paragraph edits below move the document to the SDK.
@@ -77,8 +77,8 @@ public partial class Word {
             p.Append(new Run(new RunProperties(new FontSize { Val = (size * 2).ToString() },
                 new RunFonts { Ascii = "Arial", HighAnsi = "Arial" }), new Text("A"), new Break(), new Text("B"), new Break(), new Text("C")));
         });
-        paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((line) / 240D) };
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((line) / 240D) };
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         if (route == "disabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
         if (route == "direct-enabled") paragraph.Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = true }));
         if (route is "table-adjust" or "table-style-disabled" or "table-direct-enabled" or "table-conditional-disabled") WordPartXml.EditSettings(source, settings => settings

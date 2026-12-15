@@ -34,7 +34,7 @@ code
 
             Assert.Equal(WordParagraphStyles.Heading1, doc.Paragraphs[0].Style);
             var quoteParagraph = doc.Paragraphs.First(p => p.Text.Contains("Quote line"));
-            Assert.True(checked((int?)(quoteParagraph.IndentationBefore?.ToTwips())) > 0);
+            Assert.True(checked((int?)(quoteParagraph.IndentStart?.ToTwips())) > 0);
 
             var codeParagraph = doc.Paragraphs.First(p => p.Text.Contains("code"));
             // Code blocks use a real paragraph style that records the fence language.

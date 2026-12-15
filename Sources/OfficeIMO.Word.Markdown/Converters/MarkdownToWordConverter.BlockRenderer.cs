@@ -203,7 +203,7 @@ namespace OfficeIMO.Word.Markdown {
                 ApplyBlockParagraphFormatting(paragraph, _quoteDepth, _alignment, _options);
                 if (_listLevel > 0) {
                     int baseIndent = _document.GetEffectiveIndentationBeforeTwips(paragraph);
-                    paragraph.IndentationBefore = OfficeLength.Points((baseIndent + _listLevel * IndentTwipsPerLevel) / 20D);
+                    paragraph.IndentStart = OfficeLength.Points((baseIndent + _listLevel * IndentTwipsPerLevel) / 20D);
                 }
             }
 

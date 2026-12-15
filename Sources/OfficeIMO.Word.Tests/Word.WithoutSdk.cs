@@ -348,7 +348,7 @@ public sealed class WordWithoutSdkTests {
             paragraph.Language = "pl-PL";
             paragraph.KeepWithNext = true;
             paragraph.ShadingPattern = WordShadingPattern.Percent10;
-            paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(14));
+            paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(14));
         });
 
         using WordprocessingDocument package = WordprocessingDocument.Open(new MemoryStream(saved), false);
@@ -378,7 +378,7 @@ public sealed class WordWithoutSdkTests {
         WordTextDirection[] directions = Enum.GetValues(typeof(WordTextDirection)).Cast<WordTextDirection>().ToArray();
         byte[] saved;
         using (WordDocument document = WordDocument.Create()) {
-            foreach (WordUnderlineStyle underline in underlines) document.AddParagraph("u").Underline = underline;
+            foreach (WordUnderlineStyle underline in underlines) document.AddParagraph("u").UnderlineToken = underline;
             foreach (WordHighlightColor highlight in highlights) document.AddParagraph("h").Highlight = highlight;
             foreach (WordTextDirection direction in directions) document.AddParagraph("d").TextDirection = direction;
             saved = document.ToBytes();
@@ -392,7 +392,7 @@ public sealed class WordWithoutSdkTests {
         }
         using WordDocument reopened = WordDocument.Load(new MemoryStream(saved));
         IReadOnlyList<WordParagraph> paragraphs = reopened.Paragraphs;
-        Assert.Equal(underlines, paragraphs.Where(paragraph => paragraph.Text == "u").Select(paragraph => paragraph.Underline!.Value));
+        Assert.Equal(underlines, paragraphs.Where(paragraph => paragraph.Text == "u").Select(paragraph => paragraph.UnderlineToken!.Value));
         Assert.Equal(highlights, paragraphs.Where(paragraph => paragraph.Text == "h").Select(paragraph => paragraph.Highlight!.Value));
         Assert.Equal(directions, paragraphs.Where(paragraph => paragraph.Text == "d").Select(paragraph => paragraph.TextDirection!.Value));
     }
@@ -505,7 +505,7 @@ public sealed class WordWithoutSdkTests {
         Assert.Equal("First", paragraphs[0].Text);
         Assert.Equal("Second, edited", paragraphs[1].Text);
         Assert.Equal("Added", added.Text);
-        Assert.Equal(WordParagraphAlignment.Center, paragraphs[0].Alignment);
+        Assert.Equal(OfficeAlignment.Center, paragraphs[0].Alignment);
         Assert.False(paragraphs[0].KeepWithNext);
         Assert.True(paragraphs[0].IsLastRun);
         Assert.Equal("Second, edited", paragraphs[1].Text);
@@ -534,14 +534,14 @@ public sealed class WordWithoutSdkTests {
         using (WordDocument document = WordDocument.Create(stream)) {
             WordParagraph plain = document.AddParagraph("Plain");
             plain.Color = OfficeColor.Parse("#FF0000");
-            plain.ThemeColor = WordThemeColor.Accent1;
+            plain.ThemeColor = OfficeColorRole.Accent1;
             document.AddParagraph("Link: ").AddHyperlink("site", new Uri("https://example.com"));
-            document.Paragraphs.Single(paragraph => paragraph.IsHyperlink).ThemeColor = WordThemeColor.Accent2;
+            document.Paragraphs.Single(paragraph => paragraph.IsHyperlink).ThemeColor = OfficeColorRole.Accent2;
             WordParagraph cleared = document.AddParagraph("Cleared");
-            cleared.ThemeColor = WordThemeColor.Dark1;
+            cleared.ThemeColor = OfficeColorRole.Text;
             cleared.ThemeColor = null;
 
-            Assert.Equal(WordThemeColor.Accent1, plain.ThemeColor);
+            Assert.Equal(OfficeColorRole.Accent1, plain.ThemeColor);
             document.Save();
         }
 

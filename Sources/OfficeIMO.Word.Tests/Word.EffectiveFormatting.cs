@@ -11,8 +11,8 @@ namespace OfficeIMO.Tests {
             WordStyle body = document.Styles.AddParagraphStyle("ReportBody", "Report Body");
             body.ThemeFont = WordThemeFont.Major;
             body.FontSize = OfficeLength.Points(13);
-            body.ParagraphAlignment = WordParagraphAlignment.Center;
-            body.LineSpacingAfter = OfficeLength.Points(9);
+            body.Alignment = OfficeAlignment.Center;
+            body.SpacingAfter = OfficeLength.Points(9);
             WordStyle note = document.Styles.AddParagraphStyle("ReportNote", "Report Note");
             note.BasedOnStyleId = body.StyleId;
             note.Italic = true;
@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             WordParagraph inherited = document.AddParagraph("Inherited").Style(note);
             WordParagraph direct = inherited.AddText(" direct").CharacterStyle(term);
             direct.Italic = false;
-            direct.Alignment = WordParagraphAlignment.Right;
+            direct.Alignment = OfficeAlignment.Right;
 
             WordEffectiveFormatting fromStyles = inherited.EffectiveFormatting;
             Assert.Equal(document.Theme.MajorFont, fromStyles.FontFamily);
@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests {
             WordEffectiveFormatting overridden = direct.EffectiveFormatting;
             Assert.True(overridden.Bold);
             Assert.False(overridden.Italic);
-            Assert.Equal(WordParagraphAlignment.Right, overridden.Alignment);
+            Assert.Equal(OfficeAlignment.Right, overridden.Alignment);
 
             WordParagraph plain = document.AddParagraph("Plain");
             WordEffectiveFormatting defaults = plain.EffectiveFormatting;
@@ -112,8 +112,8 @@ namespace OfficeIMO.Tests {
 
             using WordDocument document = WordDocument.Load(stream);
             WordEffectiveFormatting formatting = document.Paragraphs[0].EffectiveFormatting;
-            Assert.Equal(before, formatting.IndentationBefore!.Value.ToPoints(), 3);
-            Assert.Equal(after, formatting.IndentationAfter!.Value.ToPoints(), 3);
+            Assert.Equal(before, formatting.IndentStart!.Value.ToPoints(), 3);
+            Assert.Equal(after, formatting.IndentEnd!.Value.ToPoints(), 3);
         }
 
         private static Sdk.Indentation IndentationElement(string beforeName, string before, string afterName, string after) {

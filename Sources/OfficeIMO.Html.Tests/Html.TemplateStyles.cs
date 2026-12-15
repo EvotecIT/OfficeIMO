@@ -82,7 +82,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void AddHtml_ByDefault_LetsClassAndQuoteStylesOwnTheirLayout() {
             using WordDocument document = WordDocument.Create();
-            document.Styles.AddParagraphStyle("Quote").IndentationBefore = OfficeLength.Points(48);
+            document.Styles.AddParagraphStyle("Quote").IndentStart = OfficeLength.Points(48);
             var options = new HtmlWordExportOptions();
             options.ClassStyles["term"] = WordParagraphStyles.Heading4;
             options.ClassStyles["detail"] = WordParagraphStyles.ListParagraph;
@@ -91,16 +91,16 @@ namespace OfficeIMO.Tests {
 
             WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted");
             Assert.Equal("Quote", quoted.StyleId);
-            Assert.Null(quoted.IndentationBefore);
+            Assert.Null(quoted.IndentStart);
             Assert.Equal("Heading4", document.Paragraphs.Single(paragraph => paragraph.Text == "Term").StyleId);
             WordParagraph detail = document.Paragraphs.Single(paragraph => paragraph.Text == "Detail");
             Assert.Equal("ListParagraph", detail.StyleId);
-            Assert.Null(detail.IndentationBefore);
+            Assert.Null(detail.IndentStart);
             Assert.Equal("HtmlDefinitionTerm", document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").StyleId);
             string html = document.ToHtml();
             Assert.Contains("<dt>Term</dt>", html, StringComparison.Ordinal);
             Assert.Contains("<dd>Detail</dd>", html, StringComparison.Ordinal);
-            Assert.Equal(720, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Plain detail").IndentationBefore?.ToTwips()));
+            Assert.Equal(720, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Plain detail").IndentStart?.ToTwips()));
         }
 
         [Fact]
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
 
             WordParagraph quoted = document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted");
             Assert.Null(quoted.StyleId);
-            Assert.Equal(720, checked((int?)quoted.IndentationBefore?.ToTwips()));
+            Assert.Equal(720, checked((int?)quoted.IndentStart?.ToTwips()));
         }
 
         [Fact]
@@ -169,18 +169,18 @@ namespace OfficeIMO.Tests {
 
             WordParagraph second = document.Paragraphs.Single(paragraph => paragraph.Text == "Second");
             Assert.Null(second.StyleId);
-            Assert.Equal(720, checked((int?)second.IndentationBefore?.ToTwips()));
+            Assert.Equal(720, checked((int?)second.IndentStart?.ToTwips()));
         }
 
         [Fact]
         public void AddHtml_ContainerMarginsAddToTheStyleIndent() {
             using WordDocument document = WordDocument.Create();
-            document.Styles.AddParagraphStyle("Note", "Note").IndentationBefore = OfficeLength.Points(18);
+            document.Styles.AddParagraphStyle("Note", "Note").IndentStart = OfficeLength.Points(18);
 
             document.AddHtml("<div style=\"margin-left: 15pt\"><p class=\"Note\">Inside</p></div>",
                 new HtmlWordExportOptions { PreferDocumentStyles = true, DefaultParagraphStyleId = "Note" });
 
-            Assert.Equal(660, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Inside").IndentationBefore?.ToTwips()));
+            Assert.Equal(660, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Inside").IndentStart?.ToTwips()));
         }
 
         [Fact]
@@ -193,9 +193,9 @@ namespace OfficeIMO.Tests {
 
             WordParagraph pulled = document.Paragraphs.Single(paragraph => paragraph.Text == "Pulled");
             Assert.Equal("ListParagraph", pulled.StyleId);
-            Assert.Equal(720, checked((int?)pulled.IndentationBefore?.ToTwips()));
+            Assert.Equal(720, checked((int?)pulled.IndentStart?.ToTwips()));
             // The class style keeps its own 36pt indent and the quotation adds 36pt on top.
-            Assert.Equal(1440, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").IndentationBefore?.ToTwips()));
+            Assert.Equal(1440, checked((int?)document.Paragraphs.Single(paragraph => paragraph.Text == "Plain").IndentStart?.ToTwips()));
         }
 
         [Fact]

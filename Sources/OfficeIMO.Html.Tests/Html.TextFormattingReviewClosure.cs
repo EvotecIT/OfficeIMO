@@ -298,7 +298,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
             .ConvertToWordWithEvidence()
             .RequireValue();
         WordParagraph actual = Assert.Single(imported.Paragraphs);
-        Assert.Equal(WordUnderlineStyle.Wave, actual.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Wavy, actual.UnderlineStyle);
         Assert.True(actual.DoubleStrikethrough);
     }
 
@@ -345,8 +345,8 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         paragraph.StyleId("ParagraphDecoratedScript");
         paragraph.AddText("Inherited");
         WordParagraph reset = paragraph.AddText("Reset")
-            .Underline(WordUnderlineStyle.None)
-            .VerticalTextAlignment(WordVerticalTextPosition.Baseline);
+            .UnderlineStyle(OfficeTextDecorationStyle.None)
+            .Baseline(OfficeTextBaseline.Normal);
         reset.EditRun(xml => xml.RunProperties!.Strike = new Strike { Val = false });
 
         string html = source.ToHtml(new WordHtmlExportOptions { IncludeParagraphClasses = true, DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });

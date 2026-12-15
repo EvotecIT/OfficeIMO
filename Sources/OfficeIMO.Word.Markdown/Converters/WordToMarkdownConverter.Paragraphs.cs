@@ -126,7 +126,7 @@ namespace OfficeIMO.Word.Markdown {
                 text = $"*{text}*";
             }
 
-            if (options.IncludeUnderline && run.Underline.HasValue && run.Underline.Value != WordUnderlineStyle.None) {
+            if (options.IncludeUnderline && run.Underline) {
                 text = $"<u>{text}</u>";
             }
 
@@ -228,10 +228,10 @@ namespace OfficeIMO.Word.Markdown {
         /// indent, plus one when that style is the document's quote style, found by its built-in name.
         /// </summary>
         private static int GetBlockquoteDepth(WordParagraph paragraph) {
-            int direct = paragraph.IndentationBefore.HasValue ? checked((int)paragraph.IndentationBefore.Value.ToTwips()) : 0;
+            int direct = paragraph.IndentStart.HasValue ? checked((int)paragraph.IndentStart.Value.ToTwips()) : 0;
             string? styleId = paragraph.StyleId;
             int styleIndent = paragraph._document?.GetStyleIndentationBeforeTwips(styleId) ?? 0;
-            int nested = paragraph.IndentationBefore.HasValue && direct > styleIndent ? GetBoundedBlockquoteDepth(direct - styleIndent) : 0;
+            int nested = paragraph.IndentStart.HasValue && direct > styleIndent ? GetBoundedBlockquoteDepth(direct - styleIndent) : 0;
             if (paragraph.BuiltInStyleId is "Quote" or "IntenseQuote") {
                 return Math.Min(MaximumBlockquoteDepth, 1 + nested);
             }

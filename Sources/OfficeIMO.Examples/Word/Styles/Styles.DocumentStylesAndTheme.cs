@@ -15,8 +15,8 @@ internal static class Styles {
         using (WordDocument template = WordDocument.Create(templatePath)) {
             // The theme drives every style below that selects a theme colour or theme font.
             template.Theme.Name = "Contoso";
-            template.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
-            template.Theme.Color(WordThemeColor.Accent2, OfficeColor.Parse("#E69138"));
+            template.Theme.Color(OfficeColorRole.Accent1, OfficeColor.Parse("#0B5394"));
+            template.Theme.Color(OfficeColorRole.Accent2, OfficeColor.Parse("#E69138"));
             template.Theme.MajorFont = "Georgia";
             template.Theme.MinorFont = "Verdana";
 
@@ -26,10 +26,10 @@ internal static class Styles {
 
             WordStyle heading = template.Styles.GetOrAdd(WordParagraphStyles.Heading1);
             heading.ThemeFont = WordThemeFont.Major;
-            heading.ThemeColor = WordThemeColor.Accent1;
+            heading.ThemeColor = OfficeColorRole.Accent1;
             heading.Borders.BottomStyle = WordBorderStyle.Single;
             heading.Borders.BottomSize = OfficeLength.Points(1);
-            heading.Borders.BottomThemeColor = WordThemeColor.Accent1;
+            heading.Borders.BottomThemeColor = OfficeColorRole.Accent1;
 
             WordStyle note = template.Styles.AddParagraphStyle("CalloutNote", "Callout Note");
             note.IndentationBefore = OfficeLength.Centimeters(1);
@@ -43,7 +43,7 @@ internal static class Styles {
 
             WordStyle keyTerm = template.Styles.AddCharacterStyle("KeyTerm", "Key Term");
             keyTerm.Bold = true;
-            keyTerm.ThemeColor = WordThemeColor.Accent2;
+            keyTerm.ThemeColor = OfficeColorRole.Accent2;
 
             WordStyle grid = template.Styles.AddTableStyle("ContosoGrid", "Contoso Grid");
             grid.TableBorders(WordBorderStyle.Single, OfficeLength.Points(0.5), OfficeColor.Parse("#9FC5E8"));

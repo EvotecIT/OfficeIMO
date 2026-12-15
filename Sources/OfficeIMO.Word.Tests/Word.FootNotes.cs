@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Bookmarks.Count == 0);
 
                 var paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph.AddText(" continuing").AddFootNote("2nd footnote!");
 

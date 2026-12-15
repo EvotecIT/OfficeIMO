@@ -67,7 +67,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
 
     /// <summary>Line spacing calculation rule.</summary>
     [Parameter]
-    public WordLineSpacingRule? LineSpacingRule { get; set; }
+    public OfficeLineSpacingRule? LineSpacingRule { get; set; }
 
     /// <summary>Start the paragraph on a new page.</summary>
     [Parameter]
@@ -106,36 +106,36 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
             throw new PSInvalidOperationException("Provide a Word paragraph or run this command inside a Word paragraph DSL scope.");
         }
 
-        WordParagraphAlignment? alignment = Alignment switch {
+        OfficeAlignment? alignment = Alignment switch {
             null => null,
-            OfficeAlignment.Left => WordParagraphAlignment.Left,
-            OfficeAlignment.Start => WordParagraphAlignment.Start,
-            OfficeAlignment.Right => WordParagraphAlignment.Right,
-            OfficeAlignment.End => WordParagraphAlignment.End,
-            OfficeAlignment.Center => WordParagraphAlignment.Center,
-            OfficeAlignment.Justify => WordParagraphAlignment.Both,
-            OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
+            OfficeAlignment.Left => OfficeAlignment.Left,
+            OfficeAlignment.Start => OfficeAlignment.Start,
+            OfficeAlignment.Right => OfficeAlignment.Right,
+            OfficeAlignment.End => OfficeAlignment.End,
+            OfficeAlignment.Center => OfficeAlignment.Center,
+            OfficeAlignment.Justify => OfficeAlignment.Justify,
+            OfficeAlignment.Distribute => OfficeAlignment.Distribute,
             _ => throw new PSArgumentException("Alignment must be a horizontal paragraph alignment.")
         };
         bool spacingBound = IsBound(nameof(LineSpacing)) || LineSpacingRule.HasValue;
-        WordLineSpacing? spacing = paragraph.LineSpacing;
+        OfficeLineSpacing? spacing = paragraph.LineSpacing;
         if (IsBound(nameof(LineSpacing))) {
             if (!LineSpacing.HasValue) {
                 if (LineSpacingRule.HasValue) throw new PSArgumentException("Provide a line height with LineSpacingRule.");
                 spacing = null;
             } else {
-                WordLineSpacingRule rule = LineSpacingRule ?? (spacing?.Rule == WordLineSpacingRule.AtLeast ? WordLineSpacingRule.AtLeast : WordLineSpacingRule.Exact);
+                OfficeLineSpacingRule rule = LineSpacingRule ?? (spacing?.Rule == OfficeLineSpacingRule.AtLeast ? OfficeLineSpacingRule.AtLeast : OfficeLineSpacingRule.Exact);
                 spacing = rule switch {
-                    WordLineSpacingRule.Exact => WordLineSpacing.Exact(LineSpacing.Value),
-                    WordLineSpacingRule.AtLeast => WordLineSpacing.AtLeast(LineSpacing.Value),
+                    OfficeLineSpacingRule.Exact => OfficeLineSpacing.Exact(LineSpacing.Value),
+                    OfficeLineSpacingRule.AtLeast => OfficeLineSpacing.AtLeast(LineSpacing.Value),
                     _ => throw new PSArgumentException("LineSpacing is a physical height; select Exact or AtLeast instead of Auto.")
                 };
             }
         } else if (LineSpacingRule.HasValue) {
             spacing = LineSpacingRule.Value switch {
-                WordLineSpacingRule.Auto when spacing?.MultipleValue is double multiple => WordLineSpacing.Multiple(multiple),
-                WordLineSpacingRule.Exact when spacing?.Height is OfficeLength height => WordLineSpacing.Exact(height),
-                WordLineSpacingRule.AtLeast when spacing?.Height is OfficeLength minimum => WordLineSpacing.AtLeast(minimum),
+                OfficeLineSpacingRule.Multiple when spacing?.MultipleValue is double multiple => OfficeLineSpacing.Multiple(multiple),
+                OfficeLineSpacingRule.Exact when spacing?.Height is OfficeLength height => OfficeLineSpacing.Exact(height),
+                OfficeLineSpacingRule.AtLeast when spacing?.Height is OfficeLength minimum => OfficeLineSpacing.AtLeast(minimum),
                 _ => throw new PSArgumentException("Provide LineSpacing when changing between a line multiple and a physical height.")
             };
         }

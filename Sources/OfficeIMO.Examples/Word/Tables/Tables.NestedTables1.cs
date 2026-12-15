@@ -8,9 +8,9 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Nested Tables.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable = document.AddTable(4, 4, WordTableStyle.GridTable1LightAccent1);
                 SetCellText(wordTable, 0, 0, "Test 1");
@@ -42,9 +42,9 @@ namespace OfficeIMO.Examples.Word {
                 }
 
                 var paragraph1 = document.AddParagraph("Lets add table number 2 ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable1 = document.AddTable(5, 5, WordTableStyle.GridTable1LightAccent1);
                 SetCellText(wordTable1, 1, 0, "Test 1.2");
@@ -54,9 +54,9 @@ namespace OfficeIMO.Examples.Word {
 
 
                 var paragraph2 = document.AddParagraph("Lets add table number 3 ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable2 = document.AddTable(5, 5, WordTableStyle.GridTable1LightAccent1);
                 SetCellText(wordTable2, 1, 0, "Test 2.2");

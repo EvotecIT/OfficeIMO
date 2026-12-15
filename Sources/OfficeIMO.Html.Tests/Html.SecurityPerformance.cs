@@ -33,7 +33,7 @@ public partial class Html {
 
         Assert.Equal(paragraphCount, document.Paragraphs.Count);
         Assert.All(document.Paragraphs, paragraph =>
-            Assert.Equal(OfficeColor.Parse("800080"), paragraph.ShadingFillColor));
+            Assert.Equal(OfficeColor.Parse("800080"), paragraph.ParagraphFillColor));
         Assert.Equal(3, converter.InlineStyleParseCount);
     }
 

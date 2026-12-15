@@ -60,10 +60,10 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create(filePath)) {
                     var paragraph = document.AddParagraph();
                     paragraph.AddFormattedText("We are ");
-                    var underlined = paragraph.AddFormattedText("\t\tJohn Doe and Jane Doe\t\t", underline: WordUnderlineStyle.Single);
+                    var underlined = paragraph.AddFormattedText("\t\tJohn Doe and Jane Doe\t\t", underline: OfficeTextDecorationStyle.Single);
 
                     Assert.Equal("\t\tJohn Doe and Jane Doe\t\t", underlined.Text);
-                    Assert.Equal(WordUnderlineStyle.Single, underlined.Underline);
+                    Assert.Equal(OfficeTextDecorationStyle.Single, underlined.UnderlineStyle);
 
                     document.Save();
                 }
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create(filePath)) {
                     var paragraph = document.AddParagraph();
-                    paragraph.AddFormattedText("placeholder", underline: WordUnderlineStyle.Single);
+                    paragraph.AddFormattedText("placeholder", underline: OfficeTextDecorationStyle.Single);
                     document.Save();
                 }
 
@@ -149,7 +149,7 @@ namespace OfficeIMO.Tests {
             try {
                 using (WordDocument document = WordDocument.Create(filePath)) {
                     var paragraph = document.AddParagraph();
-                    paragraph.AddFormattedText("placeholder", underline: WordUnderlineStyle.Single);
+                    paragraph.AddFormattedText("placeholder", underline: OfficeTextDecorationStyle.Single);
                     document.Save();
                 }
 

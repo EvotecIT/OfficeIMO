@@ -8,10 +8,10 @@ namespace OfficeIMO.Tests {
         public void Test_ListHelpers() {
             var filePath = Path.Combine(_directoryWithFiles, "ListHelpers.docx");
             using (var document = WordDocument.Create(filePath)) {
-                var bullet = document.AddListBulleted();
+                var bullet = document.AddList(WordListStyle.Bulleted);
                 bullet.AddItem("One");
 
-                var numbered = document.AddListNumbered();
+                var numbered = document.AddList(WordListStyle.Numbered);
                 numbered.AddItem("First");
                 document.Save();
             }

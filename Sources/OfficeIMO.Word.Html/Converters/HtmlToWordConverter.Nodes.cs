@@ -312,9 +312,9 @@ namespace OfficeIMO.Word.Html {
                             // A class style, or a document definition of the semantic style, owns its own layout.
                             // The description indent goes on top of the indent the paragraph has from its style.
                             int descriptionIndent = doc.GetStyleIndentationBeforeTwips(paragraph.StyleId) + 720;
-                            var currentIndent = checked((int?)(paragraph.IndentationBefore?.ToTwips())) ?? 0;
+                            var currentIndent = checked((int?)(paragraph.IndentStart?.ToTwips())) ?? 0;
                             if (!classStyled && !doc.StyleExists(HtmlSemanticStyleIds.DefinitionDescription) && currentIndent < descriptionIndent) {
-                                paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(descriptionIndent / 20D);
+                                paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(descriptionIndent / 20D);
                             }
                             foreach (var child in element.ChildNodes) {
                                 ProcessNode(child, doc, section, options, paragraph, listStack, fmt, cell, headerFooter, headingList);
@@ -354,7 +354,7 @@ namespace OfficeIMO.Word.Html {
                                 string? classStyleId = classStyled ? para.StyleId : null;
                                 if (!inBorderGroup && para.BuiltInStyleId is not ("Quote" or "IntenseQuote")) {
                                     int styleIndent = doc.GetStyleIndentationBeforeTwips(para.StyleId);
-                                    para.IndentationBefore = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
+                                    para.IndentStart = global::OfficeIMO.OfficeLength.Points((styleIndent + 720) / 20D);
                                 }
                                 HtmlSemanticMetadata.MarkBlockquote(para);
                                 ApplyParagraphStyleFromCss(
@@ -605,13 +605,13 @@ namespace OfficeIMO.Word.Html {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                             var fmt = formatting;
                             ApplySpanStyles(element, ref fmt);
-                            var open = currentParagraph.AddFormattedText(options.QuotePrefix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
+                            var open = currentParagraph.AddFormattedText(options.QuotePrefix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt) is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null);
                             ApplyFormatting(open, fmt, options);
                             open.CharacterStyleId("HtmlQuote");
                             foreach (var child in element.ChildNodes) {
                                 ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
                             }
-                            var close = currentParagraph.AddFormattedText(options.QuoteSuffix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt));
+                            var close = currentParagraph.AddFormattedText(options.QuoteSuffix, fmt.Bold ?? false, fmt.Italic ?? false, GetUnderlineValue(fmt) is { } closeUnderline ? WordTextFormattingMaps.ToOffice(closeUnderline) : null);
                             ApplyFormatting(close, fmt, options);
                             close.CharacterStyleId("HtmlQuote");
                             break;

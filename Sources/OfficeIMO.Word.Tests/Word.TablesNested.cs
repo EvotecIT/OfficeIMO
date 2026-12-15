@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithNestedTables.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table ");
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
                 paragraph.Bold = true;
-                paragraph.Underline = WordUnderlineStyle.DotDash;
+                paragraph.UnderlineStyle = OfficeTextDecorationStyle.DotDash;
 
                 WordTable wordTable = document.AddTable(4, 4, WordTableStyle.GridTable1LightAccent1);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";

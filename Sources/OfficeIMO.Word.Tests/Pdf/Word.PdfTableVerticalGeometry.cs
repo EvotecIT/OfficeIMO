@@ -70,8 +70,8 @@ public partial class Word {
         var second = cell.AddParagraph("Second");
         SetVerticalGeometryCellText(first, "First");
         SetVerticalGeometryCellText(second, "Second");
-        first.LineSpacingAfter = OfficeLength.Points(18D);
-        second.LineSpacingBefore = OfficeLength.Points(12D);
+        first.SpacingAfter = OfficeLength.Points(18D);
+        second.SpacingBefore = OfficeLength.Points(12D);
         first.Edit(p => p.ParagraphProperties!.AddChild(new ContextualSpacing()));
         second.Edit(p => p.ParagraphProperties!.AddChild(new ContextualSpacing()));
 

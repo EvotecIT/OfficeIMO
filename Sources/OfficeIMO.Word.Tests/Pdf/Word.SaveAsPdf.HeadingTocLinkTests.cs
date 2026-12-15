@@ -441,9 +441,9 @@ namespace OfficeIMO.Tests {
             WordParagraph heading = document.AddParagraph(string.Join(" ", Enumerable.Repeat("Native declared heading formatting", 12)))
                 .Style(WordParagraphStyles.Heading1);
             heading.FontSize = global::OfficeIMO.OfficeLength.Points(30);
-            heading.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
-            heading.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
-            heading.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D));
+            heading.SpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
+            heading.SpacingAfter = global::OfficeIMO.OfficeLength.Points(3D);
+            heading.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(36D));
             using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
             var letters = pdf.GetPage(1).Letters;
             Assert.All(letters, letter => Assert.Equal(30D, letter.FontSize, 3));

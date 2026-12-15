@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
                         target.AddParagraph("Details");
                         target.AddParagraph("");
                         var closing = target.AddParagraph();
-                        closing.Alignment = WordParagraphAlignment.Center;
+                        closing.Alignment = OfficeAlignment.Center;
                         closing.Edit(p => p.Append(CreateRunContentControl("End", "end", "Closing")));
                         break;
                     case "replace_text_with_controls":
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             if (scenario == "aligned_control") {
                 using var restored = WordDocument.Load(rejectedPath);
                 using var edited = WordDocument.Load(acceptedPath);
-                Assert.Equal(WordParagraphAlignment.Center, edited.Paragraphs.Last().Alignment);
+                Assert.Equal(OfficeAlignment.Center, edited.Paragraphs.Last().Alignment);
                 Assert.Null(restored.Paragraphs.First().Alignment);
             }
             if (scenario == "heading_section") {

@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Html {
                     // Use standard numbered list style for ordered lists in all contexts
                     listInstance = cell != null ? cell.AddList(WordListStyle.Numbered)
                         : headerFooter != null ? headerFooter.AddList(WordListStyle.Numbered)
-                        : doc.AddListNumbered();
+                        : doc.AddList(WordListStyle.Numbered);
                     if (allowContinue && options.ContinueNumbering && parentDepth == 0 && cell == null && headerFooter == null) {
                         _orderedListNumberId = listInstance.NumberId;
                     }
@@ -34,7 +34,7 @@ namespace OfficeIMO.Word.Html {
             WordList CreateBulletedList() {
                 return cell != null ? cell.AddList(WordListStyle.Bulleted)
                     : headerFooter != null ? headerFooter.AddList(WordListStyle.Bulleted)
-                    : doc.AddListBulleted();
+                    : doc.AddList(WordListStyle.Bulleted);
             }
 
             string? listStyleType = GetListStyleType(element);
@@ -261,7 +261,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (TryGetTwipsAttribute(element, "data-hanging-indent-twips", out var hangingIndentTwips)) {
-                level.IndentationHanging= global::OfficeIMO.OfficeLength.Points((hangingIndentTwips) / 20D);
+                level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingIndentTwips) / 20D);
             }
         }
 
@@ -377,7 +377,7 @@ namespace OfficeIMO.Word.Html {
             AddBookmarkIfPresent(element, paragraph);
             var bidi = GetBidiFromDir(element);
             if (bidi.HasValue) {
-                paragraph.BiDi = bidi.Value;
+                paragraph.RightToLeft = bidi.Value;
             }
             foreach (var child in element.ChildNodes) {
                 if (IsListItemTableChild(child)) {

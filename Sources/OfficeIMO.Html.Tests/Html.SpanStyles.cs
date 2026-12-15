@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             Assert.True(strikeRun.Strikethrough);
 
             var underRun = runs.First(r => r.Text == "under");
-            Assert.Equal(WordUnderlineStyle.Single, underRun.Underline);
+            Assert.Equal(OfficeTextDecorationStyle.Single, underRun.UnderlineStyle);
 
             var markRun = runs.First(r => r.Text == "mark");
             Assert.Equal(OfficeColor.Parse("FFFF00"), markRun.BackgroundColor);
@@ -53,10 +53,10 @@ namespace OfficeIMO.Tests {
             var runs = doc.Paragraphs;
 
             var supRun = runs.First(r => r.Text == "sup");
-            Assert.Equal(WordVerticalTextPosition.Superscript, supRun.VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Superscript, supRun.Baseline);
 
             var subRun = runs.First(r => r.Text == "sub");
-            Assert.Equal(WordVerticalTextPosition.Subscript, subRun.VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Subscript, subRun.Baseline);
         }
 
         [Fact]
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var run = doc.Paragraphs[0].GetRuns().First();
 
-            Assert.Equal(WordCapsStyle.SmallCaps, run.CapsStyle);
+            Assert.Equal(OfficeCapitalization.SmallCaps, run.Capitalization);
         }
     }
 }

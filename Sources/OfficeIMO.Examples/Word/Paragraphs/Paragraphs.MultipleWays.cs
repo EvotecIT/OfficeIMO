@@ -16,9 +16,9 @@ internal static partial class Paragraphs {
 
             paragraph = document.AddParagraph();
             paragraph.Text = "2nd Test Third Paragraph, ";
-            paragraph.Underline = WordUnderlineStyle.None;
+            paragraph.UnderlineStyle = OfficeTextDecorationStyle.None;
             var paragraph2 = paragraph.AddText("3rd continuing?");
-            paragraph2.Underline = WordUnderlineStyle.Double;
+            paragraph2.UnderlineStyle = OfficeTextDecorationStyle.Double;
             paragraph2.Bold = true;
             paragraph2.Spacing = OfficeLength.Emus((long)(200) * 635);
 
@@ -33,16 +33,16 @@ internal static partial class Paragraphs {
 
             paragraph = document.AddParagraph("5th Test gmarmmar, this shouldnt show up as baddly written.");
             paragraph.DoNotCheckSpellingOrGrammar = true;
-            paragraph.CapsStyle = WordCapsStyle.Caps;
+            paragraph.Capitalization = OfficeCapitalization.AllCaps;
 
             paragraph = document.AddParagraph("6th Test gmarmmar, this should show up as baddly written.");
             paragraph.DoNotCheckSpellingOrGrammar = false;
-            paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+            paragraph.Capitalization = OfficeCapitalization.SmallCaps;
 
             paragraph = document.AddParagraph("7th Highlight me on a new page?");
             paragraph.Highlight = WordHighlightColor.Yellow;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
             paragraph.PageBreakBefore = true;
 
 
@@ -95,8 +95,8 @@ internal static partial class Paragraphs {
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("4F48E2");
             paragraph.FontFamily = "Tahoma";
-            paragraph.Alignment = WordParagraphAlignment.Center;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(6.25);
+            paragraph.Alignment = OfficeAlignment.Center;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(6.25);
 
             Console.WriteLine("Found paragraphs in document: " + document.Paragraphs.Count);
 

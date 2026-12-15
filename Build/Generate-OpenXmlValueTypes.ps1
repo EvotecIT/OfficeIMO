@@ -3,6 +3,8 @@ param(
     [Parameter(Mandatory)] [string[]] $Types,
     # Types declared by another generator; only their token tables (and mappings) are emitted here.
     [string[]] $SharedTypes = @(),
+    # Types emitted as internal enums: the library reads and writes their XML tokens, while the public API uses a shared Core type.
+    [string[]] $InternalTypes = @(),
     [Parameter(Mandatory)] [string] $Namespace,
     [Parameter(Mandatory)] [string] $ExtensionClassName,
     [Parameter(Mandatory)] [string] $OutputPath,
@@ -57,7 +59,8 @@ $builder = [System.Text.StringBuilder]::new()
 foreach ($model in $models) {
     if (-not $model.EmitEnum) { continue }
     [void] $builder.AppendLine("/// <summary>Defines values used in Open XML $MarkupKind markup.</summary>")
-    [void] $builder.AppendLine("public enum $($model.OfficeType) {")
+    $visibility = if ($InternalTypes -contains $model.OfficeType) { 'internal' } else { 'public' }
+    [void] $builder.AppendLine("$visibility enum $($model.OfficeType) {")
     foreach ($member in $model.Members) {
         $escapedToken = $member.Token.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
         [void] $builder.AppendLine("    /// <summary>Represents the Open XML value <c>$escapedToken</c>.</summary>")

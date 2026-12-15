@@ -2,10 +2,22 @@
   "$schema": "../changes.schema.json",
   "kind": "changed",
   "packages": [
-    "OfficeIMO.Word"
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Word.OpenDocument",
+    "PSWriteOffice"
   ],
-  "description": "",
+  "description": "Word APIs use the shared 4.0 shapes: links to bookmarks use `AddBookmarkLink` and `AddHyperlink` takes a `Uri`, text and paragraph formatting use the shared Office types and names, line spacing is `OfficeLineSpacing`, and replace has one entry point.",
   "breaking": [
-    "word/word-bookmark-links"
+    "word/word-bookmark-links",
+    "word/word-replace-all-one-entry",
+    "word/word-text-formatting-core-types",
+    "word/word-line-spacing-core",
+    "word/word-list-helpers",
+    "word/word-paper-colors",
+    "word/word-powershell-value-types"
   ]
 }

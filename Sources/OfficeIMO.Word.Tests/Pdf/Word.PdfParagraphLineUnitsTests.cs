@@ -6,16 +6,16 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(true, WordLineSpacingRule.Auto, 240, false, 36D)]
-    [InlineData(true, WordLineSpacingRule.Auto, 240, true, 36D)]
-    [InlineData(true, WordLineSpacingRule.Auto, 360, false, 45D)]
-    [InlineData(true, WordLineSpacingRule.AtLeast, 600, false, 48D)]
-    [InlineData(true, WordLineSpacingRule.Exact, 240, false, 30D)]
-    [InlineData(false, WordLineSpacingRule.Auto, 240, false, 28.5D)]
-    [InlineData(false, WordLineSpacingRule.Auto, 360, false, 36.75D)]
-    [InlineData(false, WordLineSpacingRule.Exact, 240, false, 24D)]
+    [InlineData(true, OfficeLineSpacingRule.Multiple, 240, false, 36D)]
+    [InlineData(true, OfficeLineSpacingRule.Multiple, 240, true, 36D)]
+    [InlineData(true, OfficeLineSpacingRule.Multiple, 360, false, 45D)]
+    [InlineData(true, OfficeLineSpacingRule.AtLeast, 600, false, 48D)]
+    [InlineData(true, OfficeLineSpacingRule.Exact, 240, false, 30D)]
+    [InlineData(false, OfficeLineSpacingRule.Multiple, 240, false, 28.5D)]
+    [InlineData(false, OfficeLineSpacingRule.Multiple, 360, false, 36.75D)]
+    [InlineData(false, OfficeLineSpacingRule.Exact, 240, false, 24D)]
     public void SaveAsPdf_ParagraphSpacingInLinesUsesSectionUnitsRatherThanTheLineAdvance(
-        bool grid, WordLineSpacingRule rule, int line, bool after, double expected) {
+        bool grid, OfficeLineSpacingRule rule, int line, bool after, double expected) {
         using WordDocument source = CreateLineUnitsDocument(grid, rule, line);
         foreach (WordParagraph paragraph in source.Paragraphs) {
             paragraph.Edit(p => {
@@ -33,7 +33,7 @@ public partial class Word {
     [InlineData("document", 36D)]
     [InlineData("snap-disabled", 34.5D)]
     public void SaveAsPdf_InheritedLineUnitsTakePrecedenceOverDirectPointSpacing(string route, double expected) {
-        using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240);
+        using WordDocument source = CreateLineUnitsDocument(true, OfficeLineSpacingRule.Multiple, 240);
         WordPartXml.EditStyles(source, styles => {
             if (route == "document") {
                 ParagraphPropertiesBaseStyle defaults = styles.DocDefaults!.ParagraphPropertiesDefault!.ParagraphPropertiesBaseStyle!;
@@ -53,7 +53,7 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_TableParagraphLineUnitsUseTheGridPitchWithoutEnablingTableLineHeightAdjustment() {
-        using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240);
+        using WordDocument source = CreateLineUnitsDocument(true, OfficeLineSpacingRule.Multiple, 240);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();
         source.AddTable(1, 1);
         foreach (WordParagraph paragraph in paragraphs) {
@@ -74,8 +74,8 @@ public partial class Word {
     [InlineData("list", 18D)]
     public void SaveAsPdf_InitialParagraphSpacingIsPreservedAndSuppressedAtLaterPageStarts(string route, double expected) {
         bool grid = route is "line-units" or "columns" or "list";
-        using WordDocument plain = CreateLineUnitsDocument(grid, WordLineSpacingRule.Auto, 240, route);
-        using WordDocument spaced = CreateLineUnitsDocument(grid, WordLineSpacingRule.Auto, 240, route);
+        using WordDocument plain = CreateLineUnitsDocument(grid, OfficeLineSpacingRule.Multiple, 240, route);
+        using WordDocument spaced = CreateLineUnitsDocument(grid, OfficeLineSpacingRule.Multiple, 240, route);
         if (route == "columns") { plain.Sections[0].ColumnCount = 2; spaced.Sections[0].ColumnCount = 2; }
         if (route == "automatic-break") {
             WordPartXml.EditSectionProperties(plain.Sections[0], properties => properties.GetFirstChild<PageSize>()!.Height = 5000);
@@ -84,7 +84,7 @@ public partial class Word {
         WordParagraph[] paragraphs = spaced.Paragraphs.ToArray();
         for (int index = 0; index < paragraphs.Length; index++) {
             if (grid) paragraphs[index].Edit(p => p.ParagraphProperties!.SpacingBetweenLines!.BeforeLines = 100);
-            else paragraphs[index].LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(30D);
+            else paragraphs[index].SpacingBefore = global::OfficeIMO.OfficeLength.Points(30D);
             if (route == "explicit-break" && index > 0) {
                 paragraphs[index].Edit(p => p.ParagraphProperties!.Append(new PageBreakBefore()));
                 plain.Paragraphs[index].Edit(p => p.ParagraphProperties!.Append(new PageBreakBefore()));
@@ -102,8 +102,8 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_ListItemsRetainIndividualGridSnappingWhenTheirMinimumAdvancesMatch() {
-        using WordDocument snapped = CreateLineUnitsDocument(true, WordLineSpacingRule.AtLeast, 600, "list");
-        using WordDocument mixed = CreateLineUnitsDocument(true, WordLineSpacingRule.AtLeast, 600, "list");
+        using WordDocument snapped = CreateLineUnitsDocument(true, OfficeLineSpacingRule.AtLeast, 600, "list");
+        using WordDocument mixed = CreateLineUnitsDocument(true, OfficeLineSpacingRule.AtLeast, 600, "list");
         mixed.Paragraphs[1].Edit(p => p.ParagraphProperties!.Append(new SnapToGrid { Val = false }));
         double[] original = ExportGridDocumentBaselines(snapped);
         double[] result = ExportGridDocumentBaselines(mixed);
@@ -121,7 +121,7 @@ public partial class Word {
     [InlineData(false, 100, 50, true, 16.5D)]
     public void SaveAsPdf_ListParagraphLineUnitsPreserveCollapsedItemSpacing(
         bool grid, int before, int after, bool contextual, double expected) {
-        using WordDocument source = CreateLineUnitsDocument(grid, WordLineSpacingRule.Auto, 240, "list");
+        using WordDocument source = CreateLineUnitsDocument(grid, OfficeLineSpacingRule.Multiple, 240, "list");
         foreach (WordParagraph paragraph in source.Paragraphs) {
             paragraph.Edit(p => {
                 SpacingBetweenLines spacing = p.ParagraphProperties!.SpacingBetweenLines!;
@@ -146,7 +146,7 @@ public partial class Word {
     [InlineData("table", "101", 25.5D, 25.5D)]
     public void SaveAsPdf_ParagraphLineUnitsHonorEachItemsContextualSpacing(
         string route, string flags, double firstAdvance, double secondAdvance) {
-        using WordDocument source = CreateLineUnitsDocument(true, WordLineSpacingRule.Auto, 240, route);
+        using WordDocument source = CreateLineUnitsDocument(true, OfficeLineSpacingRule.Multiple, 240, route);
         WordParagraph[] paragraphs = source.Paragraphs.ToArray();
         for (int i = 0; i < paragraphs.Length; i++) {
             bool contextual = flags[i] == '1';
@@ -184,7 +184,7 @@ public partial class Word {
     }
 
     private static WordDocument CreateOmittedAutomaticLineUnitsDocument(string location, bool explicitRule) {
-        WordDocument document = CreateLineUnitsDocument(false, WordLineSpacingRule.Auto, 360);
+        WordDocument document = CreateLineUnitsDocument(false, OfficeLineSpacingRule.Multiple, 360);
         WordPartXml.EditStyles(document, styles => {
             foreach (Style style in styles.Elements<Style>())
                 if (style.StyleParagraphProperties != null) style.StyleParagraphProperties.SpacingBetweenLines = null;
@@ -228,7 +228,7 @@ public partial class Word {
         });
     }
 
-    private static WordDocument CreateLineUnitsDocument(bool grid, WordLineSpacingRule rule, int line, string route = "body") {
+    private static WordDocument CreateLineUnitsDocument(bool grid, OfficeLineSpacingRule rule, int line, string route = "body") {
         WordDocument source = WordDocument.Create();
         if (grid) WordPartXml.EditSectionProperties(source.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = 360 }));
         WordList? list = route is "list" or "inline" ? source.AddCustomList() : null;
@@ -239,8 +239,8 @@ public partial class Word {
             WordParagraph paragraph = list?.AddItem(text.ToString()) ?? source.AddParagraph(text.ToString());
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
             paragraph.FontFamily = "Arial";
-            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((line) / 240D) };
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = (rule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(line) * 635))), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((line) / 240D) };
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         return source;
     }

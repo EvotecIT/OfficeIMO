@@ -51,8 +51,8 @@ public static partial class WordOdtConverterExtensions {
                 WordListLevel? definition = _lists[list].List.Numbering.Levels
                     .FirstOrDefault(value => value.LevelIndex == level);
                 if (definition != null) {
-                    continuation.IndentationBefore = global::OfficeIMO.OfficeLength.Points((checked((int)(definition.IndentationLeft.ToTwips()))) / 20D);
-                    continuation.IndentationFirstLine = global::OfficeIMO.OfficeLength.Zero;
+                    continuation.IndentStart = global::OfficeIMO.OfficeLength.Points((checked((int)(definition.IndentationLeft.ToTwips()))) / 20D);
+                    continuation.FirstLineIndent = global::OfficeIMO.OfficeLength.Zero;
                 }
                 return continuation;
             }

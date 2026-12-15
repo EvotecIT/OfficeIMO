@@ -22,29 +22,29 @@ public static partial class WordOdtConverterExtensions {
     private static int ApplyOdtParagraphFormatting(OdtParagraph source, WordParagraph target) {
         int unsupported = 0;
         switch (source.Alignment) {
-            case OfficeAlignment.Start: target.Alignment = WordParagraphAlignment.Start; break;
-            case OfficeAlignment.Left: target.Alignment = WordParagraphAlignment.Left; break;
-            case OfficeAlignment.Center: target.Alignment = WordParagraphAlignment.Center; break;
-            case OfficeAlignment.Right: target.Alignment = WordParagraphAlignment.Right; break;
-            case OfficeAlignment.End: target.Alignment = WordParagraphAlignment.End; break;
-            case OfficeAlignment.Justify: target.Alignment = WordParagraphAlignment.Both; break;
-            case OfficeAlignment.Distribute: target.Alignment = WordParagraphAlignment.Distribute; break;
+            case OfficeAlignment.Start: target.Alignment = OfficeAlignment.Start; break;
+            case OfficeAlignment.Left: target.Alignment = OfficeAlignment.Left; break;
+            case OfficeAlignment.Center: target.Alignment = OfficeAlignment.Center; break;
+            case OfficeAlignment.Right: target.Alignment = OfficeAlignment.Right; break;
+            case OfficeAlignment.End: target.Alignment = OfficeAlignment.End; break;
+            case OfficeAlignment.Justify: target.Alignment = OfficeAlignment.Justify; break;
+            case OfficeAlignment.Distribute: target.Alignment = OfficeAlignment.Distribute; break;
         }
-        target.BiDi = source.IsRightToLeft;
+        target.RightToLeft = source.IsRightToLeft;
         if (source.IndentStart.HasValue) {
-            if (source.IndentStart.Value.TryToPoints(out double points)) target.IndentationBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+            if (source.IndentStart.Value.TryToPoints(out double points)) target.IndentStart = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         if (source.IndentEnd.HasValue) {
-            if (source.IndentEnd.Value.TryToPoints(out double points)) target.IndentationAfter = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+            if (source.IndentEnd.Value.TryToPoints(out double points)) target.IndentEnd = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         if (source.FirstLineIndent.HasValue) {
-            if (source.FirstLineIndent.Value.TryToPoints(out double points)) target.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+            if (source.FirstLineIndent.Value.TryToPoints(out double points)) target.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         if (source.SpaceAbove.HasValue) {
-            if (source.SpaceAbove.Value.TryToPoints(out double points)) target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+            if (source.SpaceAbove.Value.TryToPoints(out double points)) target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         if (source.SpaceBelow.HasValue) {
-            if (source.SpaceBelow.Value.TryToPoints(out double points)) target.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
+            if (source.SpaceBelow.Value.TryToPoints(out double points)) target.SpacingAfter = global::OfficeIMO.OfficeLength.Points(points); else unsupported++;
         }
         unsupported += ApplyOdtLineHeight(source.LineHeight, target);
         if (source.BackgroundColor.HasValue) target.ShadingFillValue = source.BackgroundColor.Value.ToString();
@@ -58,11 +58,11 @@ public static partial class WordOdtConverterExtensions {
         if (lexical.EndsWith("%", StringComparison.Ordinal)
             && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(lexical.Substring(0, lexical.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage)
             && percentage > 0D && percentage <= int.MaxValue * 100D / 240D) {
-            target.LineSpacing = WordLineSpacing.Multiple(percentage / 100D);
+            target.LineSpacing = OfficeLineSpacing.Multiple(percentage / 100D);
             return 0;
         }
         if (lineHeight.Value.TryToPoints(out double points) && points >= 0D) {
-            target.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(points));
+            target.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(points));
             return 0;
         }
         return 1;
@@ -70,12 +70,12 @@ public static partial class WordOdtConverterExtensions {
 
     private static bool TryMapWordLineHeight(WordParagraphInfo source, out OdfLength lineHeight) {
         lineHeight = default;
-        if (source.LineSpacing is not WordLineSpacing spacing) return false;
+        if (source.LineSpacing is not OfficeLineSpacing spacing) return false;
         if (spacing.MultipleValue is double multiple) {
             lineHeight = OdfLength.Parse((multiple * 100D).ToString("0.###", CultureInfo.InvariantCulture) + "%");
             return true;
         }
-        if (spacing.Rule == WordLineSpacingRule.Exact && spacing.Height.HasValue) {
+        if (spacing.Rule == OfficeLineSpacingRule.Exact && spacing.Height.HasValue) {
             lineHeight = OdfLength.Points(spacing.Height.Value.ToPoints());
             return true;
         }

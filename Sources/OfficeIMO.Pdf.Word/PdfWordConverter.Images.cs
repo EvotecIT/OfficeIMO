@@ -200,7 +200,7 @@ namespace OfficeIMO.Pdf.Word {
                 // text keep their page position unless the caller asked for positioned placement.
                 bool floatImage = canFloat && (options.PositionsImages || hasOverlappingTextAfter);
                 if (floatImage) {
-                    imageParagraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(0.05));
+                    imageParagraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(0.05));
                     PdfCore.PdfSelectionQuad visual = page.MapUserSpaceRectangleToVisual(
                         visibleX,
                         visibleY,

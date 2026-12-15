@@ -14,7 +14,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = WordListLevelAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
@@ -60,7 +60,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = WordListLevelAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => {
             xml.PreviousParagraphProperties!.InsertAt(new Tabs(
@@ -122,7 +122,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
@@ -163,7 +163,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Zero;
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Zero;
         level.LevelJustification = WordListLevelAlignment.Left;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
@@ -201,7 +201,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(9));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = alignment;
         level.LevelSuffix = suffix;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
@@ -247,7 +247,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points(36D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points(36D);
         level.LevelJustification = WordListLevelAlignment.Right;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
@@ -255,7 +255,7 @@ public sealed class PdfListMarkerAnchorTests {
         paragraph.Text = "MARKER BODY";
         paragraph.FontFamily = "Courier New";
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.Spacing = OfficeLength.Emus((long)(20) * 635);
+        paragraph.CharacterSpacing = OfficeLength.Emus((long)(20) * 635);
         paragraph.Edit(paragraphXml => {
             paragraphXml.ParagraphProperties ??= new ParagraphProperties();
             paragraphXml.ParagraphProperties.NumberingProperties = new NumberingProperties(
@@ -288,7 +288,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }));
@@ -331,7 +331,7 @@ public sealed class PdfListMarkerAnchorTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot).StartNumberingValue(12));
         WordListLevel level = list.Numbering.Levels[0];
         level.IndentationLeft= global::OfficeIMO.OfficeLength.Points(72D);
-        level.IndentationHanging= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
+        level.HangingIndent= global::OfficeIMO.OfficeLength.Points((hangingTwips) / 20D);
         level.LevelJustification = alignment;
         WordNodeXml.Edit<Level>(document, level.Node, xml => xml.NumberingSymbolRunProperties = new NumberingSymbolRunProperties(
             new RunFonts { Ascii = "Courier New", HighAnsi = "Courier New" }, new FontSize { Val = "24" }, new CharacterScale { Val = 100 }));

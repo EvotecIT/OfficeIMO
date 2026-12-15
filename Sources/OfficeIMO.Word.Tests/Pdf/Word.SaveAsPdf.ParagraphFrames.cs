@@ -131,7 +131,7 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         // The frame's text sits at its right edge, so text running under the frame stays readable.
         WordParagraph framedParagraph = document.AddParagraph("FRAMED");
-        framedParagraph.Alignment = WordParagraphAlignment.Right;
+        framedParagraph.Alignment = OfficeAlignment.Right;
         AddFrameParagraph(framedParagraph, wrap, "text", "margin", x: 1, width: 2880);
         document.AddParagraph("FOLLOWING text");
         using PdfPigDocument pdf = RenderFramePdf(document);
@@ -158,13 +158,13 @@ public partial class Word {
     private static double MeasureNotBesideFrameTarget(bool sectionStart, int previousAfter, double before) {
         using WordDocument document = CreateFrameDocument();
         WordParagraph first = document.AddParagraph("First");
-        first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(previousAfter / 20D);
+        first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(previousAfter / 20D);
         WordSection section = sectionStart ? document.AddSection(WordSectionBreakType.NextPage) : document.Sections[0];
         WordParagraph framed = section.AddParagraph("FRAMED");
-        framed.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
+        framed.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8D);
         AddFrameParagraph(framed, "notBeside", "text", "margin", x: 1, width: 2880);
         WordParagraph target = section.AddParagraph("TARGET");
-        target.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
+        target.SpacingBefore = global::OfficeIMO.OfficeLength.Points(before);
         using PdfPigDocument pdf = RenderFramePdf(document);
         return FindFrameWord(pdf, "TARGET").Letters[0].StartBaseLine.Y;
     }

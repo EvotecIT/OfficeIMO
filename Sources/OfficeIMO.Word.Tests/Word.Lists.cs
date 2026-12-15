@@ -12,7 +12,7 @@ public partial class Word {
         var filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithLists.docx");
         using (var document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("First List");
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
 
             Assert.False(document.Paragraphs[0].IsEmpty, "Paragraph is empty");
 
@@ -38,7 +38,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is second list")
                 .Color(Color.OrangeRed)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList2 = document.AddList(WordListStyle.ArticleSections);
             wordList2.AddItem("Temp 2");
@@ -50,7 +50,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is third list")
                 .Color(Color.Blue)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList3 = document.AddList(WordListStyle.BulletedChars);
             wordList3.AddItem("Text 3");
@@ -60,7 +60,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is fourth list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList4 = document.AddList(WordListStyle.Numbered);
             wordList4.AddItem("Text 4");
@@ -70,7 +70,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is five list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             WordList wordList5 = document.AddList(WordListStyle.Headings111Shifted);
             wordList5.AddItem("Text 5");
@@ -80,7 +80,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is 6th list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList6 = document.AddList(WordListStyle.Chapters);
             wordList6.AddItem("Text 6");
@@ -90,7 +90,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is 7th list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList7 = document.AddList(WordListStyle.HeadingIA1);
             wordList7.AddItem("Text 7");
@@ -127,7 +127,7 @@ public partial class Word {
             var paragraph = document
                 .AddParagraph("This is 9th list")
                 .Color(Color.MediumAquamarine)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList8 = document.AddList(WordListStyle.Bulleted);
 
@@ -142,7 +142,7 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is 10th list")
                 .Color(Color.ForestGreen)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList2 = document.AddList(WordListStyle.Numbered);
             wordList2.AddItem("Temp 10");
@@ -157,7 +157,7 @@ public partial class Word {
 
             paragraph = document
                 .AddParagraph("This is 10th list")
-                .Color(Color.ForestGreen).Underline(WordUnderlineStyle.Double);
+                .Color(Color.ForestGreen).UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList3 = document.AddList(WordListStyle.Numbered);
             wordList3.AddItem("Temp 11");
@@ -210,10 +210,10 @@ public partial class Word {
         var filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithLists2.docx");
         using (var document = WordDocument.Create(filePath)) {
             var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
 
             var wordList = document.AddList(WordListStyle.Numbered);
-            wordList.AddItem("Text 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList.AddItem("Text 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList.AddItem("Text 2.1", 1).Color(Color.Brown);
             wordList.AddItem("Text 2.2", 1).Color(Color.Brown);
             wordList.AddItem("Text 2.3", 1).Color(Color.Brown);
@@ -228,10 +228,10 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is second list")
                 .Color(Color.OrangeRed)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             WordList wordList1 = document.AddList(WordListStyle.HeadingIA1);
-            wordList1.AddItem("Temp 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList1.AddItem("Temp 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList1.AddItem("Temp 2.1", 1).Color(Color.Brown);
             wordList1.AddItem("Temp 2.2", 1).Color(Color.Brown);
             wordList1.AddItem("Temp 2.3", 1).Color(Color.Brown);
@@ -245,10 +245,10 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is third list")
                 .Color(Color.Blue)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList2 = document.AddList(WordListStyle.BulletedChars);
-            wordList2.AddItem("Oops 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList2.AddItem("Oops 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList2.AddItem("Oops 2.1", 1).Color(Color.Brown);
             wordList2.AddItem("Oops 2.2", 1).Color(Color.Brown);
             wordList2.AddItem("Oops 2.3", 1).Color(Color.Brown);
@@ -260,10 +260,10 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is fourth list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList3 = document.AddList(WordListStyle.Heading1ai);
-            wordList3.AddItem("4th 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList3.AddItem("4th 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList3.AddItem("4th 2.1", 1).Color(Color.Brown);
             wordList3.AddItem("4th 2.2", 1).Color(Color.Brown);
             wordList3.AddItem("4th 2.3", 1).Color(Color.Brown);
@@ -275,10 +275,10 @@ public partial class Word {
             paragraph = document
                 .AddParagraph("This is five list")
                 .Color(Color.DeepPink)
-                .Underline(WordUnderlineStyle.Double);
+                .UnderlineStyle(OfficeTextDecorationStyle.Double);
 
             var wordList4 = document.AddList(WordListStyle.Headings111Shifted);
-            wordList4.AddItem("5th 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList4.AddItem("5th 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList4.AddItem("5th 2.1", 1).Color(Color.Brown);
             wordList4.AddItem("5th 2.2", 1).Color(Color.Brown);
             wordList4.AddItem("5th 2.3", 1).Color(Color.Brown);
@@ -327,7 +327,7 @@ public partial class Word {
             Assert.Empty(document.Sections[1].Lists);
 
             var wordList5 = document.AddList(WordListStyle.Numbered);
-            wordList5.AddItem("Section 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList5.AddItem("Section 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList5.AddItem("Section 2.1", 1).Color(Color.Brown);
             wordList5.AddItem("Section 2.2", 1).Color(Color.Brown);
 
@@ -346,7 +346,7 @@ public partial class Word {
             Assert.Single(document.Sections[1].Lists);
 
             var wordList6 = document.AddList(WordListStyle.Numbered);
-            wordList6.AddItem("Section 1").CapsStyle(WordCapsStyle.SmallCaps);
+            wordList6.AddItem("Section 1").Capitalization(OfficeCapitalization.SmallCaps);
             wordList6.AddItem("Section 2.1", 1).Color(Color.Brown);
             wordList6.AddItem("Section 2.2", 1).Color(Color.Brown);
 
@@ -377,7 +377,7 @@ public partial class Word {
             foreach (var listStyle in wordListStyles) {
                 var paragraph = document.AddParagraph(listStyle.ToString());
                 paragraph.Color(Color.Red).Bold();
-                paragraph.Alignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = OfficeAlignment.Center;
 
                 var wordList1 = document.AddList(listStyle);
                 wordList1.AddItem("Text 1");
@@ -646,7 +646,7 @@ public partial class Word {
         using (var document = WordDocument.Create(filePath)) {
             // Add header paragraph first
             var paragraph = document.AddParagraph("List with LowerLetterWithBracket style");
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
 
             // Create list
             WordList wordList1 = document.AddList(WordListStyle.LowerLetterWithBracket);
@@ -678,7 +678,7 @@ public partial class Word {
             paragraph.Bold = true;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(16);
             paragraph.Color = Color.AliceBlue;
-            paragraph.Alignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = OfficeAlignment.Center;
 
             listItem3.Bold = false;
             listItem3.FontSize = global::OfficeIMO.OfficeLength.Points(12);

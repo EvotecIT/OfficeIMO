@@ -9,10 +9,10 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"margin:10pt 20pt\">Test</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(10d, paragraph.LineSpacingBefore?.ToPoints());
-            Assert.Equal(10d, paragraph.LineSpacingAfter?.ToPoints());
-            Assert.Equal(20d, paragraph.IndentationBefore?.ToPoints());
-            Assert.Equal(20d, paragraph.IndentationAfter?.ToPoints());
+            Assert.Equal(10d, paragraph.SpacingBefore?.ToPoints());
+            Assert.Equal(10d, paragraph.SpacingAfter?.ToPoints());
+            Assert.Equal(20d, paragraph.IndentStart?.ToPoints());
+            Assert.Equal(20d, paragraph.IndentEnd?.ToPoints());
         }
 
         [Fact]
@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"background-color:#ffff00\">Mark</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(OfficeColor.Parse("FFFF00"), paragraph.ShadingFillColor);
+            Assert.Equal(OfficeColor.Parse("FFFF00"), paragraph.ParagraphFillColor);
         }
 
         [Fact]
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             string html = "<p><span style=\"text-decoration:underline line-through\">styled</span></p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var run = doc.Paragraphs[0].GetRuns().First();
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Single, run.Underline);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Single, run.UnderlineStyle);
             Assert.True(run.Strikethrough);
         }
 
@@ -49,8 +49,8 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var runs = doc.Paragraphs[0].GetRuns().ToArray();
 
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Dotted, runs[0].Underline);
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Wave, runs[1].Underline);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Dotted, runs[0].UnderlineStyle);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Wavy, runs[1].UnderlineStyle);
         }
 
         [Fact]
@@ -60,8 +60,8 @@ namespace OfficeIMO.Tests {
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var runs = doc.Paragraphs[0].GetRuns().ToArray();
 
-            Assert.Equal(OfficeIMO.Word.WordUnderlineStyle.Double, runs[0].Underline);
-            Assert.True(runs[1].Underline is null or OfficeIMO.Word.WordUnderlineStyle.None);
+            Assert.Equal(OfficeIMO.OfficeTextDecorationStyle.Double, runs[0].UnderlineStyle);
+            Assert.False(runs[1].Underline);
         }
     }
 }

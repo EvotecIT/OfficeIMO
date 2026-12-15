@@ -176,7 +176,7 @@ public partial class Word {
             });
         }
         var first = document.AddParagraph("A");
-        if (!wide) first.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
+        if (!wide) first.SpacingAfter = global::OfficeIMO.OfficeLength.Points(610D);
         var p = document.AddParagraph();
         p.Edit(xml => xml.ParagraphProperties = wide
             ? new W.ParagraphProperties(new W.SpacingBetweenLines { Line = "1600", LineRule = W.LineSpacingRuleValues.AtLeast })
@@ -193,11 +193,11 @@ public partial class Word {
         Action<UglyToad.PdfPig.Content.Page>? inspect = null) {
         using WordDocument document = WordDocument.Create();
         SetObjectMarkNormalStyle(document);
-        document.AddParagraph("A").LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
+        document.AddParagraph("A").SpacingAfter = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
         if (kind != "none") {
             void AddBlank() {
                 WordParagraph blank = document.AddParagraph();
-                if (spacedBlank) { blank.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); blank.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D); }
+                if (spacedBlank) { blank.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); blank.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D); }
             }
             if (blankBefore) AddBlank();
             WordParagraph p = document.AddParagraph();
@@ -210,8 +210,8 @@ public partial class Word {
                     }));
                     p.StyleId("ObjectSpacing");
                 } else {
-                    p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
-                    p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
+                    p.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20D);
+                    p.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
                 }
             }
             if (minimumHeight > 0D) {
@@ -262,7 +262,7 @@ public partial class Word {
             }
             if (followingBlank) AddBlank();
         }
-        document.AddParagraph("B").LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
+        document.AddParagraph("B").SpacingBefore = global::OfficeIMO.OfficeLength.Points(neighborSpacing);
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }

@@ -176,9 +176,9 @@ public static partial class WordProcessorImporter {
         paragraph.KeepWithNext = source.KeepWithNext;
         paragraph.KeepLinesTogether = source.KeepLinesTogether;
         paragraph.LineSpacing = source.LineSpacingPoints.HasValue
-            ? WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(source.LineSpacingPoints.Value)) : null;
-        if ((source.SpacingBeforePoints) is { } wordLength11132) { paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength11132); }
-        if ((source.SpacingAfterPoints) is { } wordLength11203) { paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength11203); }
+            ? OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(source.LineSpacingPoints.Value)) : null;
+        if ((source.SpacingBeforePoints) is { } wordLength11132) { paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength11132); }
+        if ((source.SpacingAfterPoints) is { } wordLength11203) { paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength11203); }
         if (!string.IsNullOrWhiteSpace(source.StyleName)) {
             string styleId = GetOrCreateLegacyStyleId(source.StyleName!, styleIds, usedStyleIds);
             paragraph.SetStyleId(styleId);
@@ -202,7 +202,7 @@ public static partial class WordProcessorImporter {
             if (segmentLength > 0 || normalized.Length == 0) {
                 WordParagraph run = paragraph.AddFormattedText(
                     normalized.Substring(segmentStart, segmentLength),
-                    sourceRun.Bold, sourceRun.Italic, sourceRun.Underline);
+                    sourceRun.Bold, sourceRun.Italic, sourceRun.Underline is { } underline ? WordTextFormattingMaps.ToOffice(underline) : null);
                 if (sourceRun.Strike) run.SetStrikethrough();
                 if (sourceRun.VerticalPosition.HasValue) run.SetVerticalTextAlignment(sourceRun.VerticalPosition);
                 if (sourceRun.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(sourceRun.FontSizePoints.Value);

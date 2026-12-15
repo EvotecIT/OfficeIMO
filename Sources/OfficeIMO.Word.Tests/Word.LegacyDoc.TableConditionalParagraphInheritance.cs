@@ -45,7 +45,7 @@ public partial class Word {
         Assert.Equal("Inherited", paragraph.Text);
         Assert.Equal(420, paragraph.NativeLineSpacingValue);
         Assert.Equal(WordLineSpacingRule.Auto, paragraph.NativeLineSpacingRule);
-        Assert.Equal(4, paragraph.LineSpacingAfter?.ToPoints());
+        Assert.Equal(4, paragraph.SpacingAfter?.ToPoints());
         Assert.Equal(JustificationValues.Center, paragraph.Xml().ParagraphProperties!.Justification!.Val!.Value);
     }
 }

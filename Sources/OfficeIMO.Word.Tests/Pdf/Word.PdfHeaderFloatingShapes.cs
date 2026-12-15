@@ -17,7 +17,7 @@ public partial class Word {
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph address = header.AddParagraph("ADDRESS");
-        address.IndentationBefore = OfficeIMO.OfficeLength.Points(216);
+        address.IndentStart = OfficeIMO.OfficeLength.Points(216);
         WordParagraph rule = header.AddParagraph();
         rule.AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(300), OfficeIMO.OfficeLength.Points(2),
             OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(60));

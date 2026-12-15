@@ -24,7 +24,7 @@ public partial class Word {
             new RunFonts { Ascii = family, HighAnsi = family }, new FontSize { Val = "16" }));
         var paragraph = list.AddItem("B");
         paragraph.FontFamily = family; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8);
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
         paragraph.Edit(p => p.ParagraphProperties!.TextAlignment = new TextAlignment { Val = new VerticalTextAlignmentValues(alignment) });
         var options = new PdfCreateOptions();
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDeviceMetrics()));
@@ -85,7 +85,7 @@ public partial class Word {
     }
 
     private static byte[] CreateLineAlignmentPdf(string route, string alignment, bool nativeDoc, bool table,
-        WordLineSpacingRule lineSpacingRule = WordLineSpacingRule.Exact) {
+        OfficeLineSpacingRule lineSpacingRule = OfficeLineSpacingRule.Exact) {
         const string family = "OfficeIMO device alignment";
         using WordDocument source = WordDocument.Create();
         var value = new VerticalTextAlignmentValues(alignment);
@@ -135,7 +135,7 @@ public partial class Word {
             cellTable.ConditionalFormattingFirstRow = true;
         }
         // A direct spacing declaration must not erase alignment inherited from elsewhere.
-        paragraph.LineSpacing = (lineSpacingRule) switch { global::OfficeIMO.Word.WordLineSpacingRule.Exact => global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40)), global::OfficeIMO.Word.WordLineSpacingRule.AtLeast => global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(40)), _ => global::OfficeIMO.Word.WordLineSpacing.Multiple((40) / 12D) };
+        paragraph.LineSpacing = (lineSpacingRule) switch { global::OfficeIMO.OfficeLineSpacingRule.Exact => global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(40)), global::OfficeIMO.OfficeLineSpacingRule.AtLeast => global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Points(40)), _ => global::OfficeIMO.OfficeLineSpacing.Multiple((40) / 12D) };
         using WordDocument document = WordDocument.Load(new MemoryStream(nativeDoc ? source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : source.ToBytes()));
         var options = new PdfCreateOptions();
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFontWithDeviceMetrics()));

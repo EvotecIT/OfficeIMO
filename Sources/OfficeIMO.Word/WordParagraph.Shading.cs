@@ -29,7 +29,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Get or set the paragraph shading fill color. Setting <see langword="null"/> removes the shading.
         /// </summary>
-        public Color? ShadingFillColor {
+        public Color? ParagraphFillColor {
             get {
                 string fill = ShadingFillValue;
                 return fill.Length > 0 && OfficeIMO.OfficeColor.TryParse(fill, OfficeColorSyntax.Hex, out OfficeIMO.OfficeColor color) ? color : null;

@@ -22,7 +22,7 @@ public sealed class WordContentBlockTests {
         using var package = WordprocessingDocument.Open(stream, false);
         var main = package.MainDocumentPart!;
         Assert.IsType<SdtBlock>(main.Document!.Body!.FirstChild);
-        Assert.Equal(OfficeTheme.Dark.Palette.Warning.ToRgbHex(), callout.ShadingFillColor!.Value.ToRgbHex());
+        Assert.Equal(OfficeTheme.Dark.Palette.Warning.ToRgbHex(), callout.ParagraphFillColor!.Value.ToRgbHex());
         Assert.Equal("OfficeIMOCodeBlock", code.StyleId);
         Assert.Contains(main.StyleDefinitionsPart!.Styles!.Elements<Style>(), style => style.StyleId == code.StyleId && style.StyleRunProperties?.RunFonts != null);
         Assert.Single(main.Document!.Descendants<DocumentFormat.OpenXml.Office2010.Word.SdtContentCheckBox>());

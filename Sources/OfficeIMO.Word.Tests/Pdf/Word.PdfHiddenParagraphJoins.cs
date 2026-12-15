@@ -75,9 +75,9 @@ public partial class Word {
     [InlineData(true)]
     public void SaveAsPdf_HiddenMarkChainRetainsFirstAlignmentAndFinalSpacing(bool nativeDoc) {
         using WordDocument source = CreateJoinedParagraphDocument();
-        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.Alignment = WordParagraphAlignment.Right;
-        alpha.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); alpha.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(80D); HideJoinMark(alpha, true);
-        WordParagraph beta = source.AddParagraph("BETA"); beta.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(80D); beta.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
+        WordParagraph alpha = source.AddParagraph("ALPHA"); alpha.Alignment = OfficeAlignment.Right;
+        alpha.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20D); alpha.SpacingAfter = global::OfficeIMO.OfficeLength.Points(80D); HideJoinMark(alpha, true);
+        WordParagraph beta = source.AddParagraph("BETA"); beta.SpacingBefore = global::OfficeIMO.OfficeLength.Points(80D); beta.SpacingAfter = global::OfficeIMO.OfficeLength.Points(20D);
         source.AddParagraph("SECOND");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes(nativeDoc ? WordFileFormat.Doc : WordFileFormat.Docx)));
         using var pdf = OpenJoinedParagraphPdf(document);

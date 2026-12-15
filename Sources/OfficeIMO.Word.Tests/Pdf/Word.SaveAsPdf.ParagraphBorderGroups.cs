@@ -38,8 +38,8 @@ public partial class Word {
         foreach (WordParagraph paragraph in new[] { ordinary, special }) {
             ConfigureAsymmetricBorderParagraph(paragraph);
             ConfigureMatchingParagraphBorders(paragraph, "box");
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.IndentationHanging = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.HangingIndent = global::OfficeIMO.OfficeLength.Zero;
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -252,11 +252,11 @@ public partial class Word {
         }
         WordParagraph middle = paragraphs[1];
         switch (variant) {
-            case "first-line": middle.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D); break;
-            case "hanging": middle.IndentationHanging = global::OfficeIMO.OfficeLength.Points(18D); break;
+            case "first-line": middle.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(18D); break;
+            case "hanging": middle.HangingIndent = global::OfficeIMO.OfficeLength.Points(18D); break;
             case "font": middle.FontFamily = "Times New Roman"; break;
-            case "left": middle.IndentationBefore = global::OfficeIMO.OfficeLength.Points(18D); break;
-            case "right": middle.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D); break;
+            case "left": middle.IndentStart = global::OfficeIMO.OfficeLength.Points(18D); break;
+            case "right": middle.IndentEnd = global::OfficeIMO.OfficeLength.Points(18D); break;
             case "between-space": middle.Edit(paragraphXml => paragraphXml.ParagraphProperties!.ParagraphBorders!.BetweenBorder!.Space = 0); break;
             case "frame":
             case "auto-color":

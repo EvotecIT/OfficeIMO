@@ -71,7 +71,7 @@ public static partial class WordProcessorImporter {
                 if (block is LegacyWordParagraph paragraph) {
                     WordParagraph projected;
                     if (paragraph.IsList) {
-                        list ??= document.AddListBulleted();
+                        list ??= document.AddList(WordListStyle.Bulleted);
                         projected = list.AddItem(string.Empty, Math.Max(0, Math.Min(8, paragraph.ListLevel)));
                     } else { list = null; projected = target.AddParagraph(); }
                     ProjectParagraph(paragraph, projected, document, styleIds, usedStyleIds, recoveredStyles, cancellation, model);

@@ -114,8 +114,19 @@ namespace OfficeIMO.Word {
             set => ToggleRunProperty(value, "i", "iCs");
         }
 
-        /// <summary>Gets or sets the underline style for the content control text.</summary>
-        public WordUnderlineStyle? Underline {
+        /// <summary>Gets or sets whether the content control text is underlined.</summary>
+        public bool Underline {
+            get => UnderlineToken is { } style && style != WordUnderlineStyle.None;
+            set => UnderlineToken = value ? (UnderlineToken is { } style && style != WordUnderlineStyle.None ? style : WordUnderlineStyle.Single) : null;
+        }
+
+        /// <summary>Gets or sets the underline style; <see langword="null"/> removes the direct value.</summary>
+        public OfficeTextDecorationStyle? UnderlineStyle {
+            get => UnderlineToken is { } style ? WordTextFormattingMaps.ToOffice(style) : null;
+            set => UnderlineToken = value == null ? null : WordTextFormattingMaps.ToWord(value.Value);
+        }
+
+        internal WordUnderlineStyle? UnderlineToken {
             get {
                 string? token = RunProperties.WChild("u").WVal();
                 return token == null ? null : WordXmlEdits.Token(WordUnderlineStyleTokens.TryParse(token, out WordUnderlineStyle style), style, token);
@@ -203,9 +214,8 @@ namespace OfficeIMO.Word {
         /// Sets the underline style and returns the instance for chaining.
         /// </summary>
         /// <param name="underline">Underline style, or <c>null</c> to clear.</param>
-        [PowerForge.Fluent.FluentMutator]
         internal WordStructuredDocumentTag SetUnderline(WordUnderlineStyle? underline) {
-            Underline = underline;
+            UnderlineToken = underline;
             return this;
         }
 

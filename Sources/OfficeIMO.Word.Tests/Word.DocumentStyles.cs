@@ -125,15 +125,15 @@ public partial class Word {
             WordList list = document.AddList(WordListStyle.Numbered);
             WordStyle baseStyle = document.Styles.AddParagraphStyle("ReportBody", "Report Body");
             baseStyle.FontFamily = "Georgia";
-            baseStyle.LineSpacing = WordLineSpacing.Multiple(1.5);
+            baseStyle.LineSpacing = OfficeLineSpacing.Multiple(1.5);
 
             WordStyle step = document.Styles.AddParagraphStyle("ReportStep", "Report Step");
             step.BasedOnStyleId = baseStyle.StyleId;
             step.NextStyleId = baseStyle.StyleId;
-            step.Underline = WordUnderlineStyle.Double;
-            step.IndentationAfter = OfficeLength.Points(18);
-            step.IndentationFirstLine = OfficeLength.Points(9);
-            step.ShadingFillColor = OfficeColor.Parse("#FFF2CC");
+            step.UnderlineStyle = OfficeTextDecorationStyle.Double;
+            step.IndentEnd = OfficeLength.Points(18);
+            step.FirstLineIndent = OfficeLength.Points(9);
+            step.ParagraphFillColor = OfficeColor.Parse("#FFF2CC");
             step.Borders.BottomStyle = WordBorderStyle.Single;
             step.Borders.BottomSize = OfficeLength.Points(1);
             step.List(list, level: 1);
@@ -164,14 +164,14 @@ public partial class Word {
         Assert.Equal("ReportBody", saved.BasedOnStyleId);
         Assert.Equal("ReportBody", saved.NextStyleId);
         Assert.Equal("ReportTerm", saved.LinkedStyleId);
-        Assert.Equal(WordUnderlineStyle.Double, saved.Underline);
-        Assert.Equal(OfficeLength.Points(18), saved.IndentationAfter);
-        Assert.Equal(OfficeLength.Points(9), saved.IndentationFirstLine);
-        Assert.Equal(OfficeColor.Parse("#FFF2CC"), saved.ShadingFillColor);
+        Assert.Equal(OfficeTextDecorationStyle.Double, saved.UnderlineStyle);
+        Assert.Equal(OfficeLength.Points(18), saved.IndentEnd);
+        Assert.Equal(OfficeLength.Points(9), saved.FirstLineIndent);
+        Assert.Equal(OfficeColor.Parse("#FFF2CC"), saved.ParagraphFillColor);
         Assert.Equal(WordBorderStyle.Single, saved.Borders.BottomStyle);
         Assert.Equal(1, saved.ListLevel);
         Assert.NotNull(saved.List);
-        Assert.Equal(WordLineSpacing.Multiple(1.5), reopened.Styles["ReportBody"].LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Multiple(1.5), reopened.Styles["ReportBody"].LineSpacing);
         Assert.Equal("Georgia", reopened.Styles["ReportBody"].FontFamily);
         Assert.Equal(WordCapsStyle.SmallCaps, reopened.Styles["ReportTerm"].CapsStyle);
         Assert.True(reopened.Styles["ReportGrid"].GetTableRegion(WordTableStyleRegion.FirstRow).Bold);
@@ -391,7 +391,7 @@ public partial class Word {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading2);
-            heading.ThemeColor = WordThemeColor.Accent2;
+            heading.ThemeColor = OfficeColorRole.Accent2;
             Assert.Equal(heading.Node, document.Styles.GetOrAdd(WordParagraphStyles.Heading2).Node);
             Assert.Equal(WordStyleType.Table, document.Styles.GetOrAdd(WordTableStyle.GridTable1Light).Type);
             document.AddParagraph("Styled").Style = WordParagraphStyles.Heading2;
@@ -400,7 +400,7 @@ public partial class Word {
 
         stream.Position = 0;
         using WordDocument reopened = WordDocument.Load(stream);
-        Assert.Equal(WordThemeColor.Accent2, reopened.Styles["Heading2"].ThemeColor);
-        Assert.Equal(reopened.Theme.GetColor(WordThemeColor.Accent2), reopened.Styles["Heading2"].Color);
+        Assert.Equal(OfficeColorRole.Accent2, reopened.Styles["Heading2"].ThemeColor);
+        Assert.Equal(reopened.Theme.GetColor(OfficeColorRole.Accent2), reopened.Styles["Heading2"].Color);
     }
 }

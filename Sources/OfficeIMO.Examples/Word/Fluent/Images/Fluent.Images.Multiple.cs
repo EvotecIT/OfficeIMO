@@ -15,10 +15,10 @@ namespace OfficeIMO.Examples.Word
                 {
                     var image2 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "PrzemyslawKlysAndKulkozaurr.jpg"));
                     image2.Width = OfficeIMO.OfficeLength.Pixels(200);
-                    image2.Paragraph.Alignment(WordParagraphAlignment.Left);
+                    image2.Paragraph.Alignment(OfficeAlignment.Left);
                     var image3 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "Kulek.jpg"));
                     image3.MaximumWidth(OfficeLength.Pixels(300));
-                    image3.Paragraph.Alignment(WordParagraphAlignment.Right);
+                    image3.Paragraph.Alignment(OfficeAlignment.Right);
                 }
 
                 document.Save();

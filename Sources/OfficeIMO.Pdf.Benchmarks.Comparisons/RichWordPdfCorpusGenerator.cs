@@ -62,7 +62,7 @@ internal static class RichWordPdfCorpusGenerator {
                         .AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
                 }
 
-                WordList list = document.AddListBulleted();
+                WordList list = document.AddList(WordListStyle.Bulleted);
                 list.AddItem($"Page {page:D3} validates list layout");
                 list.AddItem("The fixture is reproducible and contains no private data");
                 if (page < PageCount) {

@@ -16,14 +16,14 @@ public partial class Word {
     [InlineData("exact", 0)]
     [InlineData("atLeast", 0)]
     public void MixedSpacing_SavesTheNativePairAndReopens(string rule, int value) {
-        var expected = rule == "auto" ? WordLineSpacing.Multiple(value / 240D)
-            : rule == "exact" ? WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(value * 635L))
-            : WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(value * 635L));
+        var expected = rule == "auto" ? OfficeLineSpacing.Multiple(value / 240D)
+            : rule == "exact" ? OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(value * 635L))
+            : OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(value * 635L));
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Mixed spacing");
         paragraph.LineSpacing = expected;
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(10);
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(12);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(10);
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(12);
         byte[] bytes = document.ToBytes();
         using (var package = WordprocessingDocument.Open(new MemoryStream(bytes), false)) {
             var spacing = package.MainDocumentPart!.Document.Body!.Elements<Paragraph>().First().ParagraphProperties!.SpacingBetweenLines!;
@@ -42,11 +42,11 @@ public partial class Word {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Automatic");
         paragraph.Edit(p => (p.ParagraphProperties ??= new ParagraphProperties()).SpacingBetweenLines = new SpacingBetweenLines { Line = "240" });
-        Assert.Equal(WordLineSpacing.Multiple(1), paragraph.LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Multiple(1), paragraph.LineSpacing);
         Assert.Null(paragraph.LineSpacing!.Value.Height);
         Assert.Null(paragraph.Xml().ParagraphProperties!.SpacingBetweenLines!.LineRule);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(WordLineSpacing.Multiple(1), reopened.Paragraphs[0].LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Multiple(1), reopened.Paragraphs[0].LineSpacing);
         Assert.Null(reopened.Paragraphs[0].Xml().ParagraphProperties!.SpacingBetweenLines!.LineRule);
     }
 
@@ -85,12 +85,12 @@ public partial class Word {
             Before = "200", After = "240", BeforeLines = 100, AfterLines = 200,
             BeforeAutoSpacing = true, AfterAutoSpacing = false
         });
-        paragraph.LineSpacing = WordLineSpacing.Multiple(1.0020833333333334);
+        paragraph.LineSpacing = OfficeLineSpacing.Multiple(1.0020833333333334);
         Assert.Equal(241, paragraph.NativeLineSpacingValue);
-        paragraph.LineSpacing = WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(953));
+        paragraph.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(953));
         Assert.Equal(2, paragraph.NativeLineSpacingValue);
-        paragraph.LineSpacing = WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Zero);
-        Assert.Equal(WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Zero), paragraph.LineSpacing);
+        paragraph.LineSpacing = OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Zero);
+        Assert.Equal(OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Zero), paragraph.LineSpacing);
         paragraph.LineSpacing = null;
         Assert.Null(paragraph.NativeLineSpacingValue);
         Assert.Null(paragraph.NativeLineSpacingRule);
@@ -104,9 +104,9 @@ public partial class Word {
         Assert.Equal(200, spacing.AfterLines!.Value);
         Assert.True(spacing.BeforeAutoSpacing!.Value);
         Assert.False(spacing.AfterAutoSpacing!.Value);
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => WordLineSpacing.Multiple(double.NaN));
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => WordLineSpacing.Multiple(-1));
-        Assert.Throws<System.ArgumentOutOfRangeException>(() => WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(-1)));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => OfficeLineSpacing.Multiple(double.NaN));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => OfficeLineSpacing.Multiple(-1));
+        Assert.Throws<System.ArgumentOutOfRangeException>(() => OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(-1)));
     }
 
     [Fact]
@@ -116,10 +116,10 @@ public partial class Word {
         absent.LineSpacing = null;
         Assert.Null(absent.Xml().ParagraphProperties?.SpacingBetweenLines);
         var zero = document.AddParagraph("Explicit zero");
-        zero.LineSpacing = default(WordLineSpacing);
+        zero.LineSpacing = default(OfficeLineSpacing);
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Null(reopened.Paragraphs[0].LineSpacing);
-        Assert.Equal(WordLineSpacing.Multiple(0), reopened.Paragraphs[1].LineSpacing);
+        Assert.Equal(OfficeLineSpacing.Multiple(0), reopened.Paragraphs[1].LineSpacing);
         var spacing = reopened.Paragraphs[1].Xml().ParagraphProperties!.SpacingBetweenLines!;
         Assert.Equal("0", spacing.Line!.Value);
         Assert.Equal("auto", spacing.LineRule!.InnerText);

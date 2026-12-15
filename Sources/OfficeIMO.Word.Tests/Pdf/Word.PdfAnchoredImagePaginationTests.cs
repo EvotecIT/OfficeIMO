@@ -41,7 +41,7 @@ public sealed class PdfAnchoredImagePaginationTests {
                 anchor.Borders.BottomColor = OfficeColor.Parse("FF0000");
                 anchor.Borders.BottomSize = OfficeLength.Points(2);
             }
-            if (decoration == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
+            if (decoration == "panel") anchor.ParagraphFillColor = OfficeColor.Parse("E6F2FF");
             if (decoration == "heading") anchor.Style(WordParagraphStyles.Heading1);
             var pdf = PdfCore.PdfDocument.Load(word.ToPdf().ToBytes());
             var placement = Assert.Single(pdf.Images.GetPlacements());
@@ -81,7 +81,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         for (int index = 0; index < 16; index++) {
             var filler = word.AddParagraph("Filler " + index);
             filler.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            filler.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            filler.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         }
         var anchor = kind == "list" ? word.AddList(WordListStyle.Bulleted).AddItem(string.Empty) : word.AddParagraph();
         anchor.FontSize = global::OfficeIMO.OfficeLength.Points(12);
@@ -89,7 +89,7 @@ public sealed class PdfAnchoredImagePaginationTests {
         if (kind != "split") anchor.Edit(p => p.ParagraphProperties.KeepLines = new KeepLines());
         if (kind == "keepnext") anchor.Edit(p => p.ParagraphProperties.KeepNext = new KeepNext());
         if (kind == "heading") anchor.Style(WordParagraphStyles.Heading1);
-        if (kind == "panel") anchor.ShadingFillColor = OfficeColor.Parse("E6F2FF");
+        if (kind == "panel") anchor.ParagraphFillColor = OfficeColor.Parse("E6F2FF");
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
         using var stream = new MemoryStream(bytes);

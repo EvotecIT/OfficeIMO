@@ -94,9 +94,7 @@ namespace OfficeIMO.Word {
         /// Hyperlink display text is document text; addresses, anchors and screen tips are replaced only when
         /// <see cref="WordTextSearchOptions"/> selects them.
         /// </remarks>
-#pragma warning disable RS0026 // Document and paragraph-scoped ReplaceAll overloads both keep the options parameter optional.
         public int ReplaceAll(string text, string replacement, OfficeTextSearchOptions? options = null) {
-#pragma warning restore RS0026
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
             StringComparison comparison = OfficeTextSearch.GetComparison(options);
             bool wholeWords = options?.WholeWords == true;
@@ -256,9 +254,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Comparison settings. <c>null</c> matches ordinally, ignoring case, inside or across words.</param>
         /// <returns>The number of replaced matches.</returns>
         /// <remarks>Matching follows <see cref="ReplaceAll(string, string, OfficeTextSearchOptions?)"/>, limited to <paramref name="paragraphs"/>.</remarks>
-#pragma warning disable RS0026 // Paragraph-scoped overload of the document ReplaceAll; both keep the options parameter optional.
-        public static int ReplaceAll(IReadOnlyList<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options = null) {
-#pragma warning restore RS0026
+        internal static int ReplaceAll(IReadOnlyList<WordParagraph> paragraphs, string text, string replacement, OfficeTextSearchOptions? options = null) {
             ArgumentNullException.ThrowIfNull(paragraphs);
             int count = 0;
             if (OfficeTextSearch.IsRegularExpression(options)) {

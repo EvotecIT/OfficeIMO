@@ -153,10 +153,10 @@ namespace OfficeIMO.Word.Html {
                         if (alignment.HasValue) {
                             // Cell alignment is inherited; a paragraph's own text-align wins.
                             foreach (var p in wordCell.Paragraphs) {
-                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.Alignment ??= alignment.Value;
+                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.Justification ??= alignment.Value;
                             }
                         } else if (htmlCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)) {
-                            foreach (var p in wordCell.Paragraphs) p.Alignment ??= WordParagraphAlignment.Center;
+                            foreach (var p in wordCell.Paragraphs) p.Alignment ??= OfficeAlignment.Center;
                         }
 
                         if (rowSpan > 1 || colSpan > 1) {

@@ -171,8 +171,8 @@ public partial class Word {
         document.Sections[0].PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points(70D);
         document.Settings.MirrorMargins = true;
         WordParagraph paragraph = document.AddParagraph("Before");
-        paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(30D);
-        paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(20D);
+        paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(30D);
+        paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(20D);
         paragraph.AddBreak(WordBreakType.Page).AddText("After");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(2, pdf.NumberOfPages);

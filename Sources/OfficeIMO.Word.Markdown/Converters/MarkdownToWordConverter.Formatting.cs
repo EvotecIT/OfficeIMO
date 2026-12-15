@@ -103,7 +103,7 @@ namespace OfficeIMO.Word.Markdown {
                 int levels = quoteStyled ? quoteDepth - 1 : quoteDepth;
                 if (levels > 0) {
                     int styleIndent = paragraph._document?.GetStyleIndentationBeforeTwips(paragraph.StyleId) ?? 0;
-                    paragraph.IndentationBefore = OfficeLength.Points((styleIndent + IndentTwipsPerLevel * levels) / 20D);
+                    paragraph.IndentStart = OfficeLength.Points((styleIndent + IndentTwipsPerLevel * levels) / 20D);
                 }
                 if (ResolveTheme(options) is { } theme) {
                     paragraph.Borders.LeftStyle = WordBorderStyle.Single;
@@ -176,8 +176,8 @@ namespace OfficeIMO.Word.Markdown {
             paragraph.Borders.LeftSize = OfficeLength.Points(0.5D);
             // Keep the rule off the code and give the block room above and below.
             paragraph.Borders.LeftSpace = OfficeLength.Points(6);
-            paragraph.LineSpacingBefore ??= OfficeLength.Points(6);
-            paragraph.LineSpacingAfter ??= OfficeLength.Points(6);
+            paragraph.SpacingBefore ??= OfficeLength.Points(6);
+            paragraph.SpacingAfter ??= OfficeLength.Points(6);
             foreach (var run in paragraph.GetRuns()) {
                 run.Color(palette.Text);
             }
@@ -264,7 +264,7 @@ namespace OfficeIMO.Word.Markdown {
                     cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     foreach (var cellParagraph in cell.Paragraphs) {
                         // Body spacing after would make every row tall with the text at the top.
-                        cellParagraph.LineSpacingAfter ??= OfficeLength.Zero;
+                        cellParagraph.SpacingAfter ??= OfficeLength.Zero;
                     }
 
                     if (header && tableStyle.EmphasizeHeader) {
@@ -315,9 +315,9 @@ namespace OfficeIMO.Word.Markdown {
 
         private static void ApplyAlignment(Omd.MarkdownColumnAlignment align, WordParagraph para) {
             switch (align) {
-                case Omd.MarkdownColumnAlignment.Left: para.Alignment = WordParagraphAlignment.Left; break;
-                case Omd.MarkdownColumnAlignment.Center: para.Alignment = WordParagraphAlignment.Center; break;
-                case Omd.MarkdownColumnAlignment.Right: para.Alignment = WordParagraphAlignment.Right; break;
+                case Omd.MarkdownColumnAlignment.Left: para.Alignment = OfficeAlignment.Left; break;
+                case Omd.MarkdownColumnAlignment.Center: para.Alignment = OfficeAlignment.Center; break;
+                case Omd.MarkdownColumnAlignment.Right: para.Alignment = OfficeAlignment.Right; break;
             }
         }
     }

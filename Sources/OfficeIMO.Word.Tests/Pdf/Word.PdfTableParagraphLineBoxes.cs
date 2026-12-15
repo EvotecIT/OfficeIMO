@@ -28,9 +28,9 @@ public sealed class WordPdfTableParagraphLineBoxTests {
             paragraph.Text = row == 0 ? "A" : "B";
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(8);
             paragraph.FontFamily = "Arial";
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10));
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(10));
         }
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,

@@ -44,7 +44,7 @@ public static partial class WordPdfConverterExtensions {
                 }
                 before.PageBreakBeforeOverride = false;
                 before.KeepWithNextOverride = false;
-                before.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+                before.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 RenderNativeParagraph(pdf, before, marker, getMarker, System.Array.Empty<int>(), footnoteNumbersById,
                     options, headingDestinations, nativeDefaults, nativeFontMap, null);
                 marker = null;
@@ -79,7 +79,7 @@ public static partial class WordPdfConverterExtensions {
                 options?.DiagnosedBarTabElements.Add(afterNode);
             }
             after.PageBreakBeforeOverride = false;
-            after.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+            after.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
             OfficeXmlNode properties = after.Node().GetOrPrependChild(WordXml.W, "pPr");
             // The continuation is the same paragraph, so it has no space before; an explicit
             // off also stops a style or document default from turning automatic spacing back on.

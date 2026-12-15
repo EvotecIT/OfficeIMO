@@ -14,13 +14,13 @@ public sealed class WordPdfListJustificationTests {
     // A justified list item fills each of its lines to the right margin, as Word does, and leaves
     // the last line natural. A distributed item spreads the last line as well.
     [Theory]
-    [InlineData(WordListStyle.Bulleted, 0, WordParagraphAlignment.Both)]
-    [InlineData(WordListStyle.Numbered, 0, WordParagraphAlignment.Both)]
-    [InlineData(WordListStyle.Bulleted, 1, WordParagraphAlignment.Both)]
-    [InlineData(WordListStyle.Numbered, 0, WordParagraphAlignment.Distribute)]
-    public void SaveAsPdf_JustifiedListItemFillsItsLines(WordListStyle listStyle, int level, WordParagraphAlignment alignment) {
+    [InlineData(WordListStyle.Bulleted, 0, OfficeAlignment.Justify)]
+    [InlineData(WordListStyle.Numbered, 0, OfficeAlignment.Justify)]
+    [InlineData(WordListStyle.Bulleted, 1, OfficeAlignment.Justify)]
+    [InlineData(WordListStyle.Numbered, 0, OfficeAlignment.Distribute)]
+    public void SaveAsPdf_JustifiedListItemFillsItsLines(WordListStyle listStyle, int level, OfficeAlignment alignment) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordList list = document.AddList(listStyle);
         list.AddItem("JLIST " + Filler + " JLISTEND", level).Alignment = alignment;
 
@@ -31,7 +31,7 @@ public sealed class WordPdfListJustificationTests {
         foreach (List<Letter> line in item.Take(item.Count - 1))
             Assert.InRange(line.Last().EndBaseLine.X, right - .05D, right + .05D);
         double lastEnd = item.Last().Last().EndBaseLine.X;
-        if (alignment == WordParagraphAlignment.Distribute) Assert.InRange(lastEnd, right - .05D, right + .05D);
+        if (alignment == OfficeAlignment.Distribute) Assert.InRange(lastEnd, right - .05D, right + .05D);
         else Assert.True(lastEnd < right - 20D, $"The last line ends at {lastEnd:F2}.");
     }
 
@@ -39,9 +39,9 @@ public sealed class WordPdfListJustificationTests {
     [Fact]
     public void SaveAsPdf_ListItemsKeepJustificationAndDirection() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("RIGHTREF").Alignment = WordParagraphAlignment.Right;
+        document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordList list = document.AddList(WordListStyle.Bulleted);
-        list.AddItem("JLIST " + Filler + " JLISTEND").Alignment = WordParagraphAlignment.Both;
+        list.AddItem("JLIST " + Filler + " JLISTEND").Alignment = OfficeAlignment.Justify;
         WordParagraph rightToLeft = list.AddItem("RTLITEM");
         rightToLeft.Edit(p => p.ParagraphProperties!.BiDi = new DocumentFormat.OpenXml.Wordprocessing.BiDi());
 

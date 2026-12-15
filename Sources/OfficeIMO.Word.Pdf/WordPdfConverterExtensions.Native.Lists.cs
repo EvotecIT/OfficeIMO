@@ -209,10 +209,10 @@ namespace OfficeIMO.Word.Pdf {
             double numberingHangingIndent = ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ??
                 defaultHangingIndent;
             bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            double textIndent = paragraph.IndentationBefore?.ToPoints() ??
+            double textIndent = paragraph.IndentStart?.ToPoints() ??
                 (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                 numberingTextIndent;
-            double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                 (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                 numberingHangingIndent;
             double markerIndent = Math.Max(0D, textIndent - hangingIndent);
@@ -248,8 +248,8 @@ namespace OfficeIMO.Word.Pdf {
             var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
             if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingInLines.Before.Value);
-            } else if (paragraph.LineSpacingBefore.HasValue) {
-                style.SpacingBefore = paragraph.LineSpacingBefore.Value;
+            } else if (paragraph.SpacingBefore.HasValue) {
+                style.SpacingBefore = paragraph.SpacingBefore.Value;
             } else if (GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) is { } directSpacingBefore) {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(directSpacingBefore);
             } else if (styleDefaults.SpacingBefore.HasValue) {
@@ -261,8 +261,8 @@ namespace OfficeIMO.Word.Pdf {
             if (spacingInLines.After.HasValue) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingInLines.After.Value);
                 itemSpacingDeclared = true;
-            } else if (paragraph.LineSpacingAfter.HasValue) {
-                style.SpacingAfter = paragraph.LineSpacingAfter.Value;
+            } else if (paragraph.SpacingAfter.HasValue) {
+                style.SpacingAfter = paragraph.SpacingAfter.Value;
                 itemSpacingDeclared = true;
             } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(directSpacingAfter);
@@ -345,15 +345,15 @@ namespace OfficeIMO.Word.Pdf {
 
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
             bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            style.IndentStart = global::OfficeIMO.OfficeLength.Points(paragraph.IndentationBefore?.ToPoints() ??
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(paragraph.IndentStart?.ToPoints() ??
                 (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
                 ConvertNativeTwipsToPoints(info.Value.LeftIndentTwips ?? ((info.Value.Level + 1) * 720)) ?? 0D);
-            double hangingIndent = paragraph.IndentationHanging?.ToPoints() ??
+            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
                 (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
                 ConvertNativeTwipsToPoints(info.Value.HangingIndentTwips ?? 360) ?? 0D;
-            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.IndentationHanging.HasValue
+            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.HangingIndent.HasValue
                 ? -hangingIndent
-                : paragraph.IndentationFirstLine?.ToPoints() ??
+                : paragraph.FirstLineIndent?.ToPoints() ??
                     (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent);
             // Rebase against the resolved continuation frame, after numbering
             // indentation has replaced the paragraph style's provisional value.

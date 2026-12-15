@@ -141,11 +141,11 @@ using OfficeIMO;
 using OfficeIMO.Word;
 
 using var document = WordDocument.Create("Report.docx");
-document.Theme.Color(WordThemeColor.Accent1, OfficeColor.Parse("#0B5394"));
+document.Theme.Color(OfficeColorRole.Accent1, OfficeColor.Parse("#0B5394"));
 document.Theme.MajorFont = "Georgia";
 
 WordStyle heading = document.Styles.GetOrAdd(WordParagraphStyles.Heading1);
-heading.ThemeColor = WordThemeColor.Accent1;   // follows later theme changes
+heading.ThemeColor = OfficeColorRole.Accent1;   // follows later theme changes
 heading.ThemeFont = WordThemeFont.Major;
 
 WordStyle note = document.Styles.AddParagraphStyle("Note", "Note");
@@ -492,7 +492,7 @@ For paper tables, call `WordPaperStyle.FitTableColumnsToHeaders(table, relativeW
 
 `WordTableOfContent.TitleParagraph` exposes the existing contents heading for ordinary paragraph styling and pagination. For example, set its `Style` to `WordParagraphStyles.Heading2` and `PageBreakBefore` to `true` to begin a dedicated contents page. Refreshing entries retains the authored heading, and PDF conversion honors its paragraph formatting.
 
-Use `LineSpacing = 360` with `LineSpacingRule = WordLineSpacingRule.Auto` for 1.5 lines. `LineSpacingPoints = 18` selects exact spacing when the paragraph has no explicit rule; declare `AtLeast` to use an 18-point minimum. Assigning `null` to `LineSpacingPoints` removes its numeric value and retains an authored rule in DOCX. Word applies a spacing rule only with a numeric value in the same declaration; otherwise the complete value/rule pair is inherited. Native DOC saving carries document-default spacing into root paragraph styles without changing the source styles.
+Use `LineSpacing = 360` with `LineSpacingRule = OfficeLineSpacingRule.Multiple` for 1.5 lines. `LineSpacingPoints = 18` selects exact spacing when the paragraph has no explicit rule; declare `AtLeast` to use an 18-point minimum. Assigning `null` to `LineSpacingPoints` removes its numeric value and retains an authored rule in DOCX. Word applies a spacing rule only with a numeric value in the same declaration; otherwise the complete value/rule pair is inherited. Native DOC saving carries document-default spacing into root paragraph styles without changing the source styles.
 
 Paragraph pagination controls support explicit on, off, and inherited values. Use the nullable `*Override` properties to disable a setting enabled by a paragraph style, or set them to `null` to remove direct formatting:
 

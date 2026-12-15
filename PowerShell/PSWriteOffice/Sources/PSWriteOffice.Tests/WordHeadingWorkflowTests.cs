@@ -31,7 +31,7 @@ public sealed class WordHeadingWorkflowTests {
         using var reopened = WordDocument.Load(saved);
         Assert.Equal(WordParagraphStyles.Heading2, reopened.Paragraphs[1].Style);
         Assert.Equal(WordParagraphStyles.Heading3, reopened.Paragraphs[2].Style);
-        Assert.Equal(WordParagraphAlignment.Center, reopened.Paragraphs[1].Alignment);
+        Assert.Equal(OfficeAlignment.Center, reopened.Paragraphs[1].Alignment);
         Assert.True(reopened.Paragraphs[2].GetRuns().Last().Bold);
         using var packageBytes = new MemoryStream(saved.ToArray());
         using var package = WordprocessingDocument.Open(packageBytes, false);

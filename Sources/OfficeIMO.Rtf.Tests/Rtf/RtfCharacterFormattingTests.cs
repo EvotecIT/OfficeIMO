@@ -97,7 +97,7 @@ public class RtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Rich_Underline_Style_And_Color() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        WordParagraph styled = paragraph.AddText("Styled").Underline(WordUnderlineStyle.WavyDouble);
+        WordParagraph styled = paragraph.AddText("Styled").UnderlineStyle(OfficeTextDecorationStyle.WavyDouble);
         styled.EditRun(xml => xml.RunProperties!.Underline!.Color = "4472C4");
         paragraph.AddText("Plain");
 
@@ -111,7 +111,7 @@ public class RtfCharacterFormattingTests {
         Assert.Contains(@"\uldbwave", rtf, StringComparison.Ordinal);
         Assert.Contains($@"\ulc{rtfRun.UnderlineColorIndex}", rtf, StringComparison.Ordinal);
         WordParagraph roundTripRun = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Styled");
-        Assert.Equal(WordUnderlineStyle.WavyDouble, roundTripRun.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, roundTripRun.UnderlineStyle);
         Assert.Equal("4472C4", roundTripRun.RunXml().RunProperties?.Underline?.Color?.Value);
     }
 
@@ -126,7 +126,7 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = rtfDocument.ToWord();
 
         WordParagraph styled = Assert.Single(word.Paragraphs, run => run.Text == "Styled");
-        Assert.Equal(WordUnderlineStyle.DashDotDotHeavy, styled.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.DotDotDashHeavy, styled.UnderlineStyle);
         Assert.Equal("4472C4", styled.RunXml().RunProperties?.Underline?.Color?.Value);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
         Assert.Null(plain.Underline);
@@ -263,7 +263,7 @@ public class RtfCharacterFormattingTests {
     public void Word_Rtf_Bridge_Carries_Character_Spacing_Scale_Kerning_And_Offset() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
-        WordParagraph styled = paragraph.AddText("Styled").Spacing(OfficeLength.Points(2));
+        WordParagraph styled = paragraph.AddText("Styled").CharacterSpacing(OfficeLength.Points(2));
         styled.EditRun(xml => xml.RunProperties ??= new RunProperties());
         styled.EditRun(xml => xml.RunProperties.CharacterScale = new CharacterScale { Val = 80 });
         styled.EditRun(xml => xml.RunProperties.Kern = new Kern { Val = 24U });
@@ -285,12 +285,12 @@ public class RtfCharacterFormattingTests {
         Assert.Contains(@"\up6", rtf, StringComparison.Ordinal);
 
         WordParagraph roundTripRun = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Styled");
-        Assert.Equal(OfficeLength.Emus(40L * 635), roundTripRun.Spacing);
+        Assert.Equal(OfficeLength.Emus(40L * 635), roundTripRun.CharacterSpacing);
         Assert.Equal(80, roundTripRun.RunXml().RunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(24U, roundTripRun.RunXml().RunProperties?.Kern?.Val?.Value);
         Assert.Equal("6", roundTripRun.RunXml().RunProperties?.Position?.Val?.Value);
         WordParagraph plain = Assert.Single(roundTrip.Paragraphs, run => run.Text == "Plain");
-        Assert.Null(plain.Spacing);
+        Assert.Null(plain.CharacterSpacing);
         Assert.Null(plain.RunXml().RunProperties?.CharacterScale);
         Assert.Null(plain.RunXml().RunProperties?.Kern);
         Assert.Null(plain.RunXml().RunProperties?.Position);
@@ -310,12 +310,12 @@ public class RtfCharacterFormattingTests {
         using WordDocument word = rtfDocument.ToWord();
 
         WordParagraph styled = Assert.Single(word.Paragraphs, run => run.Text == "Styled");
-        Assert.Equal(OfficeLength.Emus(-30L * 635), styled.Spacing);
+        Assert.Equal(OfficeLength.Emus(-30L * 635), styled.CharacterSpacing);
         Assert.Equal(120, styled.RunXml().RunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(18U, styled.RunXml().RunProperties?.Kern?.Val?.Value);
         Assert.Equal("-5", styled.RunXml().RunProperties?.Position?.Val?.Value);
         WordParagraph plain = Assert.Single(word.Paragraphs, run => run.Text == "Plain");
-        Assert.Null(plain.Spacing);
+        Assert.Null(plain.CharacterSpacing);
         Assert.Null(plain.RunXml().RunProperties?.CharacterScale);
         Assert.Null(plain.RunXml().RunProperties?.Kern);
         Assert.Null(plain.RunXml().RunProperties?.Position);

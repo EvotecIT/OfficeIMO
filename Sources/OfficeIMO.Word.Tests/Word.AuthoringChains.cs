@@ -12,11 +12,11 @@ public sealed class WordAuthoringChainsTests {
     public void TypographyAndThemeColorPersistThroughTheRunHandle() {
         using var document = WordDocument.Create();
         var run = document.AddParagraph("Styled");
-        Assert.Same(run, run.Bold().Italic().Underline(WordUnderlineStyle.Double)
+        Assert.Same(run, run.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.Double)
             .Strikethrough().Strikethrough(false).DoubleStrikethrough()
             .Superscript().Subscript().FontFamily("Aptos")
             .FontSize(OfficeLength.Points(13)).Color(OfficeColor.Accent3)
-            .Alignment(WordParagraphAlignment.Center));
+            .Alignment(OfficeAlignment.Center));
 
         byte[] bytes = document.ToBytes();
         using var package = WordprocessingDocument.Open(new MemoryStream(bytes), false);
@@ -33,7 +33,7 @@ public sealed class WordAuthoringChainsTests {
         Assert.True(actual.DoubleStrikethrough);
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(OfficeLength.Points(13), actual.FontSize);
-        Assert.Equal(WordParagraphAlignment.Center, actual.Alignment);
+        Assert.Equal(OfficeAlignment.Center, actual.Alignment);
     }
 
     [Theory]

@@ -348,8 +348,8 @@ public static partial class WordIWorkConverter {
                     sourceParagraph.ListLabel, qualifiedLayout
                         ? IWorkDecimalListLayout.MarkerFontName(sourceParagraph) : sourceParagraph.ListFontName,
                     sourceParagraph.ListMarkerKind, startsNewList, sourceParagraph.ListNumber,
-                    qualifiedLayout ? checked((int?)(paragraph.IndentationBefore?.ToTwips())) : null,
-                    qualifiedLayout ? checked((int?)(paragraph.IndentationHanging?.ToTwips())) : null,
+                    qualifiedLayout ? checked((int?)(paragraph.IndentStart?.ToTwips())) : null,
+                    qualifiedLayout ? checked((int?)(paragraph.HangingIndent?.ToTwips())) : null,
                     qualifiedLayout ? markerSize : null);
                 previousListIdentifier = sourceParagraph.ListIdentifier;
                 hasPreviousListParagraph = true;
@@ -396,41 +396,41 @@ public static partial class WordIWorkConverter {
             double offset = Math.Round(source.ListLayout!.TextIndentEm
                 * source.Style.TextStyle.FontSizePoints!.Value * 20d,
                 MidpointRounding.AwayFromZero) / 20d;
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(Math.Round((source.ListLayout.MarkerIndentPoints
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(Math.Round((source.ListLayout.MarkerIndentPoints
                 + source.ListLayout.TextIndentEm * source.Style.TextStyle.FontSizePoints!.Value) * 20d,
                 MidpointRounding.AwayFromZero) / 20d);
-            paragraph.IndentationFirstLine= null;
-            paragraph.IndentationHanging = global::OfficeIMO.OfficeLength.Points(offset);
+            paragraph.FirstLineIndent= null;
+            paragraph.HangingIndent = global::OfficeIMO.OfficeLength.Points(offset);
         }
     }
 
     private static void InitializeParagraphSpacing(WordParagraph paragraph) {
         // Start with native defaults before layering table and rich-text styles.
         // Blank header/footer stories must not inherit destination template spacing.
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
     }
 
     private static void ApplyParagraphStyle(WordParagraph paragraph, IWorkParagraphStyle style, string text) {
-        paragraph.BiDi = OfficeTextElements.ResolveBaseDirection(text)
+        paragraph.RightToLeft = OfficeTextElements.ResolveBaseDirection(text)
             == OfficeTextDirection.RightToLeft;
         if (style.Alignment.HasValue) {
             paragraph.Alignment = style.Alignment.Value switch {
-                IWorkTextAlignment.Natural => WordParagraphAlignment.Start,
-                IWorkTextAlignment.Left => WordParagraphAlignment.Left,
-                IWorkTextAlignment.Center => WordParagraphAlignment.Center,
-                IWorkTextAlignment.Right => WordParagraphAlignment.Right,
-                IWorkTextAlignment.Justified => WordParagraphAlignment.Both,
+                IWorkTextAlignment.Natural => OfficeAlignment.Start,
+                IWorkTextAlignment.Left => OfficeAlignment.Left,
+                IWorkTextAlignment.Center => OfficeAlignment.Center,
+                IWorkTextAlignment.Right => OfficeAlignment.Right,
+                IWorkTextAlignment.Justified => OfficeAlignment.Justify,
                 _ => throw new InvalidOperationException("Unsupported iWork paragraph alignment.")
             };
         }
-        if (style.FirstLineIndentPoints.HasValue) if ((style.FirstLineIndentPoints) is { } wordLength30336) { paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(wordLength30336); }
-        if (style.LeftIndentPoints.HasValue) if ((style.LeftIndentPoints) is { } wordLength30446) { paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(wordLength30446); }
-        if (style.RightIndentPoints.HasValue) if ((style.RightIndentPoints) is { } wordLength30551) { paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(wordLength30551); }
-        if (style.SpaceBeforePoints.HasValue) if ((style.SpaceBeforePoints) is { } wordLength30658) { paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength30658); }
-        if (style.SpaceAfterPoints.HasValue) if ((style.SpaceAfterPoints) is { } wordLength30763) { paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength30763); }
+        if (style.FirstLineIndentPoints.HasValue) if ((style.FirstLineIndentPoints) is { } wordLength30336) { paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(wordLength30336); }
+        if (style.LeftIndentPoints.HasValue) if ((style.LeftIndentPoints) is { } wordLength30446) { paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(wordLength30446); }
+        if (style.RightIndentPoints.HasValue) if ((style.RightIndentPoints) is { } wordLength30551) { paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(wordLength30551); }
+        if (style.SpaceBeforePoints.HasValue) if ((style.SpaceBeforePoints) is { } wordLength30658) { paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(wordLength30658); }
+        if (style.SpaceAfterPoints.HasValue) if ((style.SpaceAfterPoints) is { } wordLength30763) { paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(wordLength30763); }
         if (style.LineSpacingMultiplier is double multiplier) {
-            paragraph.LineSpacing = WordLineSpacing.Multiple(multiplier);
+            paragraph.LineSpacing = OfficeLineSpacing.Multiple(multiplier);
         }
         if (style.TabStops != null) {
             paragraph.ClearTabStops();
@@ -455,10 +455,10 @@ public static partial class WordIWorkConverter {
     private static void ApplyTextStyle(WordParagraph run, IWorkTextStyle style) {
         if (style.Bold.HasValue) run.Bold = style.Bold.Value;
         if (style.Italic.HasValue) run.Italic = style.Italic.Value;
-        if (style.Underline.HasValue) run.Underline = style.Underline.Value ? WordUnderlineStyle.Single : null;
+        if (style.Underline.HasValue) run.Underline = style.Underline.Value;
         if (style.Strikethrough.HasValue) run.Strikethrough = style.Strikethrough.Value;
         if (style.FontSizePoints.HasValue) run.FontSize = global::OfficeIMO.OfficeLength.Points(style.FontSizePoints.Value);
-        if (style.CharacterSpacingPoints is double spacing) run.Spacing = OfficeLength.Emus((long)ToCharacterSpacingTwips(spacing) * 635);
+        if (style.CharacterSpacingPoints is double spacing) run.CharacterSpacing = OfficeLength.Emus((long)ToCharacterSpacingTwips(spacing) * 635);
         if (!string.IsNullOrWhiteSpace(style.FontName)) run.FontFamily = style.FontName;
         if (style.Color != null) run.RunColorValue = style.Color.RgbHex;
         if (style.BackgroundColor != null) run.RunShadingFillValue = style.BackgroundColor.RgbHex;

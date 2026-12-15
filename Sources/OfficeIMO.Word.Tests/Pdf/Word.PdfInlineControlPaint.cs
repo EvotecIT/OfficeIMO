@@ -22,7 +22,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         using WordDocument source = CreateDocument(false, out WordParagraph paragraph);
         using WordDocument reference = CreateDocument(false, out WordParagraph referenceParagraph);
         foreach (WordParagraph target in new[] { paragraph, referenceParagraph }) {
-            target.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
+            target.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(30));
             target.Edit(paragraphXml => paragraphXml.ParagraphProperties!.TextAlignment = new W.TextAlignment {
                 Val = new VerticalTextAlignmentValues(alignment)
             });

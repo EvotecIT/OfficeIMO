@@ -16,7 +16,7 @@ public sealed class WordImageOptions {
     /// <summary>Gets or sets an optional displayed width limit.</summary>
     public OfficeLength? MaximumWidth { get; set; }
     /// <summary>Gets or sets the image paragraph's alignment.</summary>
-    public WordParagraphAlignment? Alignment { get; set; }
+    public OfficeAlignment? Alignment { get; set; }
 
     /// <summary>Gets or sets whether to embed legacy VML markup instead of DrawingML.</summary>
     public bool Vml { get; set; }

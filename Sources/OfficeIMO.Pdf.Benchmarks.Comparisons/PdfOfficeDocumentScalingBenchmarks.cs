@@ -100,12 +100,12 @@ public class PdfOfficeDocumentScalingBenchmarks {
                 }
             }
 
-            WordList numbered = document.AddListNumbered();
+            WordList numbered = document.AddList(WordListStyle.Numbered);
             for (int item = 1; item <= 5; item++) {
                 numbered.AddItem("Numbered item " + item.ToString(CultureInfo.InvariantCulture));
             }
 
-            WordList bullets = document.AddListBulleted();
+            WordList bullets = document.AddList(WordListStyle.Bulleted);
             bullets.AddItem("First bullet");
             bullets.AddItem("Second bullet");
 

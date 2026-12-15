@@ -23,7 +23,7 @@ Supported text, tabs, breaks, images and note references retain their order when
 ## Run Word workflows from RTF
 
 ```csharp
-RtfWordWorkflowResult<int> result = rtf.FindAndReplace(
+RtfWordWorkflowResult<int> result = rtf.ReplaceAll(
     "Contoso Ltd.",
     "Contoso Europe");
 
@@ -35,7 +35,7 @@ result.Document.Save("updated.rtf");
 The workflows are:
 
 - `MailMerge`
-- `FindAndReplace`
+- `ReplaceAll`
 - `UpdateFields`
 - `Merge`
 - `Compare`

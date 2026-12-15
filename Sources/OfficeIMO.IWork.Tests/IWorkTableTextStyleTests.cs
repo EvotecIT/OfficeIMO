@@ -113,7 +113,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = OfficeIMO.Word.WordDocument.Load(saved);
             var numeric = reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0];
             Assert.Equal("42", numeric.Text); Assert.False(numeric.Bold); Assert.Equal(18, numeric.FontSize?.ToPoints());
-            Assert.Equal(OfficeIMO.Word.WordParagraphAlignment.Right, numeric.Alignment);
+            Assert.Equal(OfficeIMO.OfficeAlignment.Right, numeric.Alignment);
             Assert.Equal(20, reopened.Tables[0].Rows[2].Cells[1].Paragraphs[0].FontSize?.ToPoints());
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = source.ConvertToExcel(policy); Assert.False(result.IsVisualFallback);
@@ -298,11 +298,11 @@ public sealed partial class IWorkBoundaryTests {
         var cells = reopened.Tables[0].Rows[0].Cells;
         Assert.Contains("Styled", cells[0].Paragraphs.Select(paragraph => paragraph.Text));
         Assert.All(cells[0].Paragraphs, paragraph => {
-            Assert.Equal(expectedBefore, paragraph.LineSpacingBefore?.ToPoints());
-            Assert.Equal(expectedAfter, paragraph.LineSpacingAfter?.ToPoints());
+            Assert.Equal(expectedBefore, paragraph.SpacingBefore?.ToPoints());
+            Assert.Equal(expectedAfter, paragraph.SpacingAfter?.ToPoints());
         });
-        Assert.Equal(12d, cells[1].Paragraphs[0].LineSpacingBefore?.ToPoints());
-        Assert.Equal(8d, cells[1].Paragraphs[0].LineSpacingAfter?.ToPoints());
+        Assert.Equal(12d, cells[1].Paragraphs[0].SpacingBefore?.ToPoints());
+        Assert.Equal(8d, cells[1].Paragraphs[0].SpacingAfter?.ToPoints());
     }
 
     [Theory]

@@ -155,7 +155,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         Assert.False(paragraph.KeepWithNext);
         Assert.False(paragraph.KeepLinesTogether);
         Assert.False(paragraph.AvoidWidowAndOrphan);
-        Assert.False(paragraph.BiDi);
+        Assert.False(paragraph.RightToLeft);
 
         WordParagraphInfo snapshot = Assert.IsType<WordParagraphInfo>(
             Assert.Single(Assert.Single(document.Inspect().Sections).Elements));

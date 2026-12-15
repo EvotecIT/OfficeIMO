@@ -14,7 +14,7 @@ namespace OfficeIMO.Tests {
                 template.Styles.AddParagraphStyle("Titre1", "heading 1").Bold = true;
                 WordStyle quoteStyle = template.Styles.AddParagraphStyle("Citation", "Quote");
                 quoteStyle.Italic = true;
-                quoteStyle.IndentationBefore = OfficeLength.Points(48);
+                quoteStyle.IndentStart = OfficeLength.Points(48);
                 template.AddParagraph("PLACEHOLDER").AddBookmark("Content");
                 template.Save();
             }
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
         public void MarkdownIntoTemplate_QuotesOnAnIndentedBodyStyleRoundTrip(bool preferDocumentStyles) {
             using var stream = new MemoryStream();
             using (WordDocument template = WordDocument.Create(stream)) {
-                template.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentationBefore = OfficeLength.Points(18);
+                template.Styles.AddParagraphStyle("CorpsTexte", "Corps de texte").IndentStart = OfficeLength.Points(18);
                 template.AddParagraph("PLACEHOLDER").AddBookmark("Content");
                 template.Save();
             }
@@ -135,7 +135,7 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (WordDocument template = WordDocument.Create(stream)) {
                 template.Styles.Remove("Heading1");
-                template.Styles.AddParagraphStyle("Titre1", "heading 1").IndentationBefore = OfficeLength.Points(18);
+                template.Styles.AddParagraphStyle("Titre1", "heading 1").IndentStart = OfficeLength.Points(18);
                 template.AddParagraph("PLACEHOLDER").AddBookmark("Content");
                 template.Save();
             }

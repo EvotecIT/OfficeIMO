@@ -13,7 +13,7 @@ public static partial class WordRtfConverterExtensions {
         run.DirectBold = ReadToggle(scopedProperties.ModelChild("b"));
         run.DirectItalic = ReadToggle(scopedProperties.ModelChild("i"));
         run.DirectUnderlineStyle = scopedProperties.ModelChild("u").Exists
-            ? ToRtfUnderlineStyle(wordRun.Underline) : null;
+            ? ToRtfUnderlineStyle(wordRun.UnderlineToken) : null;
         if (TryGetUnderlineColor(wordRun, out byte underlineRed, out byte underlineGreen, out byte underlineBlue)) {
             run.UnderlineColorIndex = GetOrAddColor(rtfDocument, underlineRed, underlineGreen, underlineBlue);
         }
@@ -42,7 +42,7 @@ public static partial class WordRtfConverterExtensions {
             run.HighlightColorIndex = GetOrAddColor(rtfDocument, highlightRed, highlightGreen, highlightBlue);
         }
 
-        run.CharacterSpacingTwips = wordRun.Spacing == OfficeLength.Zero ? null : checked((int?)wordRun.Spacing?.ToTwips());
+        run.CharacterSpacingTwips = wordRun.CharacterSpacing == OfficeLength.Zero ? null : checked((int?)wordRun.CharacterSpacing?.ToTwips());
         run.CharacterScalePercent = GetCharacterScale(wordRun);
         run.KerningHalfPoints = GetKerningHalfPoints(wordRun);
         run.CharacterOffsetHalfPoints = GetCharacterOffsetHalfPoints(wordRun);
@@ -64,7 +64,7 @@ public static partial class WordRtfConverterExtensions {
         wordRun.ApplyDirectEmphasis(run.DirectBold, run.DirectItalic,
             run.DirectUnderlineStyle.HasValue ? ToWordUnderlineStyle(run.UnderlineStyle) : null);
         if (run.UnderlineStyle != RtfUnderlineStyle.None) {
-            wordRun.Underline(ToWordUnderlineStyle(run.UnderlineStyle));
+            wordRun.UnderlineToken = ToWordUnderlineStyle(run.UnderlineStyle);
             if (run.UnderlineColorIndex.HasValue && rtfDocument != null) {
                 string? underlineColor = GetColorHex(rtfDocument, run.UnderlineColorIndex.Value);
                 if (underlineColor != null) {
@@ -110,7 +110,7 @@ public static partial class WordRtfConverterExtensions {
             wordRun.Highlight(highlight);
         }
 
-        wordRun.Spacing = run.CharacterSpacingTwips is int nativeSpacing ? OfficeLength.Emus((long)nativeSpacing * 635) : null;
+        wordRun.CharacterSpacing = run.CharacterSpacingTwips is int nativeSpacing ? OfficeLength.Emus((long)nativeSpacing * 635) : null;
         if (run.CharacterScalePercent.HasValue) {
             SetCharacterScale(wordRun, run.CharacterScalePercent.Value);
         }
@@ -128,9 +128,9 @@ public static partial class WordRtfConverterExtensions {
         }
 
         if (run.VerticalPosition == RtfVerticalPosition.Superscript) {
-            wordRun.VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            wordRun.SetVerticalTextAlignment(WordVerticalTextPosition.Superscript);
         } else if (run.VerticalPosition == RtfVerticalPosition.Subscript) {
-            wordRun.VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+            wordRun.SetVerticalTextAlignment(WordVerticalTextPosition.Subscript);
         }
 
         if (run.FontSize is OfficeLength rtfFontSize) {

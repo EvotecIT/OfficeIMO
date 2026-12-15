@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 var textBox2 = document.AddTextBox("My textbox on the right");
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox2.HorizontalPositionOffset = OfficeLength.Centimeters(3);
-                textBox2.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+                textBox2.Paragraphs[0].Alignment = OfficeAlignment.Right;
                 textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
 
                 Assert.True(document.Paragraphs.Count == 3);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("My textbox on the right", document.TextBoxes[1].Paragraphs[0].Text.TrimEnd('\n'));
 
-                Assert.True(document.TextBoxes[1].Paragraphs[0].Alignment == WordParagraphAlignment.Right);
+                Assert.True(document.TextBoxes[1].Paragraphs[0].Alignment == OfficeAlignment.Right);
 
                 Assert.True(document.TextBoxes[0].HorizontalPositionRelativeFrom == WordHorizontalRelativePosition.Page);
 

@@ -13,7 +13,7 @@ public partial class Word {
     public void TransformTextCasePreservesRunFormatting() {
         using WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "TextCase.docx"));
         WordParagraph run = document.AddParagraph("Styled");
-        run.Bold().Italic().Underline(WordUnderlineStyle.WavyDouble)
+        run.Bold().Italic().UnderlineStyle(OfficeTextDecorationStyle.WavyDouble)
             .DoubleStrikethrough().Superscript().Color(OfficeColor.FromRgb(51, 102, 153)).FontFamily("Aptos");
 
         run.TransformTextCase(OfficeTextCase.ToggleCase);
@@ -22,7 +22,7 @@ public partial class Word {
         Assert.Equal("sTYLED", actual.Text);
         Assert.True(actual.Bold);
         Assert.True(actual.Italic);
-        Assert.Equal(WordUnderlineStyle.WavyDouble, actual.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.WavyDouble, actual.UnderlineStyle);
         Assert.True(actual.DoubleStrikethrough);
         Assert.Equal(WordVerticalTextPosition.Superscript, actual.VerticalTextAlignment);
         Assert.Equal("Aptos", actual.FontFamily);

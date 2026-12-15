@@ -77,7 +77,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordDecorationVariantsArePreservedWithoutFalseLoss() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Decorated");
-        paragraph.Underline = WordUnderlineStyle.Double;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Double;
         paragraph.DoubleStrikethrough = true;
 
         WordRunInfo authored = Assert.Single(source.Inspect().Sections
@@ -85,7 +85,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtSpan converted = Assert.Single(conversion.Value.Paragraphs.Single().Spans);
 
-        Assert.Equal(WordUnderlineStyle.Double, authored.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, authored.UnderlineStyle);
         Assert.True(authored.DoubleStrikethrough);
         Assert.True(converted.Underline);
         Assert.True(converted.Strikethrough);
@@ -100,7 +100,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordPatternedParagraphShadingIsFlattenedAndReported() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Patterned");
-        paragraph.ShadingFillColor = OfficeColor.Parse("D9EAF7");
+        paragraph.ParagraphFillColor = OfficeColor.Parse("D9EAF7");
         paragraph.ShadingPattern = WordShadingPattern.Percent20;
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
@@ -155,7 +155,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "Decorated cell";
-        paragraph.Underline = WordUnderlineStyle.Single;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Single;
         paragraph.Strikethrough = true;
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
@@ -181,7 +181,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             paragraph => paragraph.Text == "Decorated cell");
 
         Assert.Equal("Decorated cell", converted.Text);
-        Assert.Equal(WordUnderlineStyle.Single, converted.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, converted.UnderlineStyle);
         Assert.True(converted.Strikethrough);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "inline-formatting" &&
             mapping.Status != OdfConversionMappingStatus.Converted);
@@ -224,8 +224,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         Assert.Equal("Start", converted.Alignment);
         Assert.True(converted.IsRightToLeft);
-        Assert.Equal(global::OfficeIMO.Word.WordLineSpacing.Multiple(2), converted.LineSpacing);
-        Assert.Equal(WordLineSpacingRule.Auto, converted.LineSpacing?.Rule);
+        Assert.Equal(global::OfficeIMO.OfficeLineSpacing.Multiple(2), converted.LineSpacing);
+        Assert.Equal(OfficeLineSpacingRule.Multiple, converted.LineSpacing?.Rule);
         Assert.Equal("Liberation Sans", Assert.Single(converted.Runs).FontFamily);
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature is "writing-mode" or "relative-measurements"
@@ -295,8 +295,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void WordLogicalLayoutProjectsBackToOdt() {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddParagraph("Logical layout");
-        paragraph.BiDi = true;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+        paragraph.RightToLeft = true;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = Assert.Single(conversion.Value.Paragraphs);
@@ -603,7 +603,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         WordParagraph run = Assert.Single(target.Paragraphs.Single().GetRuns());
         Assert.Contains("Body", run.Text, StringComparison.Ordinal);
-        Assert.Equal(WordUnderlineStyle.Single, run.Underline);
+        Assert.Equal(OfficeTextDecorationStyle.Single, run.UnderlineStyle);
         Assert.True(run.Strikethrough);
         Assert.Equal(WordHighlightColor.Yellow, run.Highlight);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "relative-measurements"
@@ -724,14 +724,14 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void WordToOdtNestsListLevelsAndStartsSeparateLists() {
         using WordDocument source = WordDocument.Create();
-        WordList list = source.AddListNumbered();
+        WordList list = source.AddList(WordListStyle.Numbered);
         list.AddItem("Parent");
         list.AddItem("Child", 1);
         list.AddItem("Sibling");
         source.AddParagraph("Between");
-        source.AddListBulleted().AddItem("Bullet");
+        source.AddList(WordListStyle.Bulleted).AddItem("Bullet");
         source.AddParagraph("Later");
-        WordList later = source.AddListNumbered();
+        WordList later = source.AddList(WordListStyle.Numbered);
         later.Numbering.Levels[0].StartNumberingValue = 3;
         later.AddItem("Third");
         later.AddItem("Fourth");
@@ -756,7 +756,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     [Fact]
     public void WordToOdtReportsListItemsThatSkipALevel() {
         using WordDocument source = WordDocument.Create();
-        WordList list = source.AddListBulleted();
+        WordList list = source.AddList(WordListStyle.Bulleted);
         list.AddItem("Parent");
         list.AddItem("Deep", 2);
 

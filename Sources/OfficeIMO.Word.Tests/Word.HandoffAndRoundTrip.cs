@@ -77,7 +77,7 @@ public partial class Word {
         const int itemsPerList = 100;
         using var document = WordDocument.Create();
         for (int listIndex = 0; listIndex < listCount; listIndex++) {
-            WordList list = document.AddListNumbered();
+            WordList list = document.AddList(WordListStyle.Numbered);
             for (int itemIndex = 0; itemIndex < itemsPerList; itemIndex++) {
                 list.AddItem("Numbered item");
             }

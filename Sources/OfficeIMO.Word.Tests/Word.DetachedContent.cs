@@ -29,7 +29,7 @@ public partial class Word {
         var created = withoutDocument ? new WordParagraph() : new WordParagraph(document);
         WordParagraph added = created.AddText("Added");
         WordParagraph more = created.AddText(" more");
-        created.Alignment = WordParagraphAlignment.Center;
+        created.Alignment = OfficeAlignment.Center;
 
         WordParagraph attached = route switch {
             "body" => document.AddParagraph(created),
@@ -42,7 +42,7 @@ public partial class Word {
         Assert.Same(created, attached);
         added.Bold = true;
         more.Italic = true;
-        created.AddText(" tail").Underline = WordUnderlineStyle.Single;
+        created.AddText(" tail").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
         XElement paragraph = SavedStoryParagraphs(document.ToBytes(), route.StartsWith("header", StringComparison.Ordinal))
             .Single(p => DetachedText(p) == "Added more tail");

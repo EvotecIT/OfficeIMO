@@ -76,9 +76,9 @@ public partial class Word {
         cell.WrapText = false;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = new string('W', 40);
-        if (indent == "left") paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
-        else if (indent == "right") paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(36D);
-        else paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(36D);
+        if (indent == "left") paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(36D);
+        else if (indent == "right") paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(36D);
+        else paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(36D);
 
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var letters = pdf.GetPage(1).Letters;
@@ -178,7 +178,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = CreateAutomaticWidthControl(document, 2400).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Text = "A " + string.Concat(Enumerable.Repeat("東京", 24));
-        paragraph.LineSpacing = minimumSpacing ? WordLineSpacing.AtLeast(OfficeLength.Points(12)) : WordLineSpacing.Multiple(1);
+        paragraph.LineSpacing = minimumSpacing ? OfficeLineSpacing.AtLeast(OfficeLength.Points(12)) : OfficeLineSpacing.Multiple(1);
         var options = CreateAutomaticGridFallbackFontOptions();
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
@@ -208,8 +208,8 @@ public partial class Word {
         WordParagraph paragraph = numbered ? cell.AddList(WordListStyle.Numbered).AddItem(string.Empty) : cell.Paragraphs[0];
         paragraph.Text = "東京\n東京\n東京";
         paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-        paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((spacing) / 240D);
+        paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+        paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((spacing) / 240D);
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
             PdfOptions = (CreateAutomaticGridFallbackFontOptions()).With(configured => { configured.ResourcePolicy = OfficeIMO.Pdf.PdfResourcePolicy.CreatePortableDeterministic(); })
@@ -243,8 +243,8 @@ public partial class Word {
             cell.MarginTop = global::OfficeIMO.OfficeLength.Zero; cell.MarginBottom = global::OfficeIMO.OfficeLength.Zero;
             var paragraph = cell.Paragraphs[0];
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((240) / 240D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((240) / 240D);
         }
         table.GridColumnWidth = gridTwips.ToList().Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         return table;

@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
                 //var pageNumber = document.Footer!.Default.AddPageNumber(WordPageNumberStyle.VerticalOutline2);
                 //var pageNumber = document.Footer!.Default.AddPageNumber(WordPageNumberStyle.Dots);
 
-                pageNumber.ParagraphAlignment = WordParagraphAlignment.Center;
+                pageNumber.Alignment = OfficeAlignment.Center;
 
                 document.AddPageBreak();
 
@@ -43,7 +43,7 @@ namespace OfficeIMO.Examples.Word {
                 wordListToc.AddItem("Text 2.2", 2);
 
                 var para = document.AddParagraph("Let's show everyone how to create a list within already defined list");
-                para.CapsStyle = WordCapsStyle.Caps;
+                para.Capitalization = OfficeCapitalization.AllCaps;
                 para.Highlight = WordHighlightColor.DarkMagenta;
 
                 var wordList = document.AddList(WordListStyle.Bulleted);

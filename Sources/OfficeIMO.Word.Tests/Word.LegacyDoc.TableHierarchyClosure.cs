@@ -35,14 +35,14 @@ public partial class Word {
         });
         WordParagraph header = table.Rows[0].Cells[0].Paragraphs[0];
         header.Text = "Header";
-        if (direct) { header.Color = OfficeColor.Parse("FF00FF"); header.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(3D); }
+        if (direct) { header.Color = OfficeColor.Parse("FF00FF"); header.SpacingAfter = global::OfficeIMO.OfficeLength.Points(3D); }
         table.Rows[1].Cells[0].Paragraphs[0].Text = "Body";
         using WordDocument restored = WordDocument.Load(new MemoryStream(document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordTable result = Assert.Single(restored.Tables);
         Assert.Equal(OfficeColor.Parse(direct ? "FF00FF" : derived ? "0000FF" : "FF0000"), result.Rows[0].Cells[0].Paragraphs[0].Color);
-        Assert.Equal(direct ? 60 : derived ? 360 : 240, checked((int?)(result.Rows[0].Cells[0].Paragraphs[0].LineSpacingAfter?.ToTwips())));
+        Assert.Equal(direct ? 60 : derived ? 360 : 240, checked((int?)(result.Rows[0].Cells[0].Paragraphs[0].SpacingAfter?.ToTwips())));
         Assert.Equal(OfficeColor.Parse("00FF00"), result.Rows[1].Cells[0].Paragraphs[0].Color);
-        Assert.Equal(80, checked((int?)(result.Rows[1].Cells[0].Paragraphs[0].LineSpacingAfter?.ToTwips())));
+        Assert.Equal(80, checked((int?)(result.Rows[1].Cells[0].Paragraphs[0].SpacingAfter?.ToTwips())));
     }
 
     [Theory]
@@ -108,6 +108,6 @@ public partial class Word {
         Assert.Null(cell.ShadingFillColor);
         Assert.Equal((short)0, checked((short?)(cell.MarginTop?.ToTwips())));
         Assert.Null(cell.Paragraphs[0].Color);
-        Assert.Equal(0, checked((int?)(cell.Paragraphs[0].LineSpacingBefore?.ToTwips())) ?? 0);
+        Assert.Equal(0, checked((int?)(cell.Paragraphs[0].SpacingBefore?.ToTwips())) ?? 0);
     }
 }

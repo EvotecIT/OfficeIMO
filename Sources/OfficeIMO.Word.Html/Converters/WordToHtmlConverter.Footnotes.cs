@@ -101,11 +101,11 @@ namespace OfficeIMO.Word.Html {
             }
 
             // An imported blockquote citation is stored as a cite-reference note and survives a save.
-            if (paragraph.IndentationBefore > OfficeLength.Zero && headingLevel == 0 && TryGetBlockquoteCiteAttribute(paragraph, out _)) {
+            if (paragraph.IndentStart > OfficeLength.Zero && headingLevel == 0 && TryGetBlockquoteCiteAttribute(paragraph, out _)) {
                 return true;
             }
 
-            if (headingLevel > 0 || !(paragraph.IndentationBefore > OfficeLength.Zero) || paragraph.IndentationAfter > OfficeLength.Zero) {
+            if (headingLevel > 0 || !(paragraph.IndentStart > OfficeLength.Zero) || paragraph.IndentEnd > OfficeLength.Zero) {
                 return false;
             }
 

@@ -82,7 +82,7 @@ public partial class Word {
             framed = document.Paragraphs.Last(paragraph => paragraph.Chart != null);
         } else {
             framed = document.AddParagraph("FRAMED");
-            if (content == "shading") framed.ShadingFillColor = OfficeIMO.OfficeColor.Parse("E6F2FF");
+            if (content == "shading") framed.ParagraphFillColor = OfficeIMO.OfficeColor.Parse("E6F2FF");
             else {
                 framed.Borders.BottomStyle = WordBorderStyle.Single;
                 framed.Borders.BottomColor = OfficeIMO.OfficeColor.Parse("FF0000");
@@ -350,14 +350,14 @@ public partial class Word {
         using WordDocument document = CreateFrameDocument();
         document.Sections[0].PageSetup.Margins.FooterDistance = OfficeIMO.OfficeLength.Points(18D);
         WordParagraph framed = document.PageSetup.Footer.AddParagraph("TALLFRAME");
-        framed.LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+        framed.SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, y: 1, width: 2880);
         document.PageSetup.Footer.Edit(document, footer => {
             var frame = footer.Descendants<DocumentFormat.OpenXml.Wordprocessing.FrameProperties>().Single();
             frame.Height = 800U;
             frame.HeightType = DocumentFormat.OpenXml.Wordprocessing.HeightRuleValues.Exact;
         });
-        document.PageSetup.Footer.AddParagraph("FOOTANCHOR").LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+        document.PageSetup.Footer.AddParagraph("FOOTANCHOR").SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
         document.AddParagraph("Body.");
         double alone = MeasureFooterAnchorWithoutFrame();
 
@@ -371,7 +371,7 @@ public partial class Word {
         double MeasureFooterAnchorWithoutFrame() {
             using WordDocument plain = CreateFrameDocument();
             plain.Sections[0].PageSetup.Margins.FooterDistance = OfficeIMO.OfficeLength.Points(18D);
-            plain.PageSetup.Footer.AddParagraph("FOOTANCHOR").LineSpacingAfter = OfficeIMO.OfficeLength.Points(0D);
+            plain.PageSetup.Footer.AddParagraph("FOOTANCHOR").SpacingAfter = OfficeIMO.OfficeLength.Points(0D);
             plain.AddParagraph("Body.");
             using PdfPigDocument plainPdf = RenderFramePdf(plain);
             return FindFrameWord(plainPdf, "FOOTANCHOR").Letters[0].StartBaseLine.Y;

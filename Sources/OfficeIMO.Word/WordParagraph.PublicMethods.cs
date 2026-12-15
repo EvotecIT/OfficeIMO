@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         /// <param name="italic">Whether the text should be italic.</param>
         /// <param name="underline">Optional underline style.</param>
         /// <returns>The run containing the formatted text.</returns>
-        public WordParagraph AddFormattedText(string text, bool bold = false, bool italic = false, WordUnderlineStyle? underline = null) {
+        public WordParagraph AddFormattedText(string text, bool bold = false, bool italic = false, OfficeTextDecorationStyle? underline = null) {
             var run = AddText(text);
             if (bold) {
                 run.SetBold();
@@ -33,7 +33,7 @@ namespace OfficeIMO.Word {
                 run.SetItalic();
             }
             if (underline != null) {
-                run.SetUnderline(underline.Value);
+                run.UnderlineStyle = underline.Value;
             }
             return run;
         }

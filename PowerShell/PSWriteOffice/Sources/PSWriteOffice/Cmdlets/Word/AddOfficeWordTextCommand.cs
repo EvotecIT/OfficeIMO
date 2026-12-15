@@ -41,7 +41,7 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
 
     /// <summary>Underline style.</summary>
     [Parameter]
-    public WordUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Text color, including a semantic theme role.</summary>
     [Parameter, OfficeColorTransformation, ArgumentCompleter(typeof(OfficeColorCompleter))]
@@ -170,9 +170,9 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
             else { run.Highlight = null; run.BackgroundColor = null; }
         }
         if (baseline.HasValue) run.VerticalTextAlignment = baseline.Value switch {
-            OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
-            OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,
-            _ => WordVerticalTextPosition.Baseline
+            OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
+            _ => OfficeTextBaseline.Normal
         };
     };
     }

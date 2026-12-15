@@ -94,9 +94,9 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_ToMarkdownDocument_BuildsTypedAstDirectly() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Water");
-            paragraph.AddText("2").VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition.Subscript);
+            paragraph.AddText("2").Baseline(OfficeIMO.OfficeTextBaseline.Subscript);
             paragraph.AddText(" and ");
-            paragraph.AddText("important").Underline = OfficeIMO.Word.WordUnderlineStyle.Single;
+            paragraph.AddText("important").UnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.Single;
 
             MarkdownDocument markdown = doc.ToMarkdown(new WordMarkdownExportOptions { IncludeUnderline = true });
             var block = Assert.IsType<ParagraphBlock>(Assert.Single(markdown.Blocks));

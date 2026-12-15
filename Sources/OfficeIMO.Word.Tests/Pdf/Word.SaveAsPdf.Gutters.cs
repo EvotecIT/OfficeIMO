@@ -61,8 +61,8 @@ public partial class Word {
         foreach (string marker in new[] { "LeftMarker", "RightMarker" }) {
             var paragraph = document.AddParagraph(marker);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            if (marker == "RightMarker") paragraph.Alignment = WordParagraphAlignment.Right;
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            if (marker == "RightMarker") paragraph.Alignment = OfficeAlignment.Right;
         }
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);

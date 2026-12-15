@@ -9,7 +9,7 @@ public static partial class WordOdtConverterExtensions {
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold ?? paragraph.Bold ?? false;
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
-        target.Underline = (source.Underline ?? paragraph.Underline) == true
+        target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
@@ -40,7 +40,7 @@ public static partial class WordOdtConverterExtensions {
         ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold == true;
         target.Italic = source.Italic == true;
-        target.Underline = source.Underline == true ? WordUnderlineStyle.Single : (WordUnderlineStyle?)null;
+        target.UnderlineToken = source.Underline == true ? WordUnderlineStyle.Single : null;
         target.Strikethrough = source.Strikethrough == true;
         ApplyOdfRunSemantics(
             source.Underline,
@@ -66,7 +66,7 @@ public static partial class WordOdtConverterExtensions {
         WordParagraph target, ref int approximatedFontFamilyLists, ref int unsupportedFontFamilies) {
         target.Bold = source.Bold ?? paragraph.Bold ?? false;
         target.Italic = source.Italic ?? paragraph.Italic ?? false;
-        target.Underline = (source.Underline ?? paragraph.Underline) == true
+        target.UnderlineToken = (source.Underline ?? paragraph.Underline) == true
             ? WordUnderlineStyle.Single
             : (WordUnderlineStyle?)null;
         target.Strikethrough = (source.Strikethrough ?? paragraph.Strikethrough) == true;
@@ -131,7 +131,7 @@ public static partial class WordOdtConverterExtensions {
         OdfTextTransform? transform,
         bool? smallCaps,
         WordParagraph target) {
-        target.Underline = MapOdfUnderline(underline, underlineStyle, underlineType);
+        target.UnderlineToken = MapOdfUnderline(underline, underlineStyle, underlineType);
         bool hasStrike = strike == true && strikeStyle != OdfTextDecorationStyle.None && strikeType != OdfTextDecorationType.None;
         target.DoubleStrikethrough = hasStrike && strikeType == OdfTextDecorationType.Double;
         target.Strikethrough = hasStrike && !target.DoubleStrikethrough;

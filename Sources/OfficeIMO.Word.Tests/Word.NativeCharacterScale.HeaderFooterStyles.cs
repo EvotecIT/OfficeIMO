@@ -23,7 +23,7 @@ public partial class Word {
             style.StyleRunProperties.AddChild(new CharacterScale { Val = 200L }, true);
             style.StyleRunProperties.AddChild(new Spacing { Val = 20 }, true);
         });
-        if (directReset) { paragraph.CharacterScale = 100; paragraph.Spacing = OfficeLength.Emus((long)(0) * 635); }
+        if (directReset) { paragraph.CharacterScale = 100; paragraph.CharacterSpacing = OfficeLength.Emus((long)(0) * 635); }
         string SourceStyleXml() => WordPartXml.Styles(source).Elements<Style>().Single(item => item.StyleId == styleId).OuterXml;
         string before = SourceStyleXml();
         Assert.Empty(source.ValidateDocument());
@@ -36,7 +36,7 @@ public partial class Word {
         Assert.Equal(200L, imported.StyleRunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(20, imported.StyleRunProperties?.Spacing?.Val?.Value);
         Assert.Equal(directReset ? 100 : (int?)null, actual.CharacterScale);
-        Assert.Equal(directReset ? OfficeLength.Zero : (OfficeLength?)null, actual.Spacing);
+        Assert.Equal(directReset ? OfficeLength.Zero : (OfficeLength?)null, actual.CharacterSpacing);
         Assert.Equal(before, SourceStyleXml());
         Assert.Empty(loaded.ValidateDocument());
 
@@ -49,7 +49,7 @@ public partial class Word {
         Assert.Equal(200L, repeatedStyle.StyleRunProperties?.CharacterScale?.Val?.Value);
         Assert.Equal(20, repeatedStyle.StyleRunProperties?.Spacing?.Val?.Value);
         Assert.Equal(directReset ? 100 : (int?)null, repeated.CharacterScale);
-        Assert.Equal(directReset ? OfficeLength.Zero : (OfficeLength?)null, repeated.Spacing);
+        Assert.Equal(directReset ? OfficeLength.Zero : (OfficeLength?)null, repeated.CharacterSpacing);
         Assert.Contains(savedAgain.Paragraphs, item => item.Text == "Edited body");
         Assert.Empty(savedAgain.ValidateDocument());
     }

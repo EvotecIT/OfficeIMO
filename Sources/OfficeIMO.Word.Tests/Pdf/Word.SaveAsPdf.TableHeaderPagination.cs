@@ -69,8 +69,8 @@ public partial class Word {
 
     private static void SetHeaderFlowParagraph(WordParagraph paragraph, int lineHeight) {
         paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(12);
-        paragraph.LineSpacing = WordLineSpacing.Exact(OfficeLength.Points(lineHeight));
-        paragraph.LineSpacingBefore = paragraph.LineSpacingAfter = OfficeLength.Zero;
+        paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight));
+        paragraph.SpacingBefore = paragraph.SpacingAfter = OfficeLength.Zero;
         paragraph.AvoidWidowAndOrphanOverride = false;
         paragraph.KeepWithNextOverride = false; paragraph.KeepLinesTogetherOverride = false;
     }

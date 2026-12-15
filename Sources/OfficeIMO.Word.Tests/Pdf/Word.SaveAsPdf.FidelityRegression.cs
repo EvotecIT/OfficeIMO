@@ -433,7 +433,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_UnderlinesTheSpaceWithinAnUnderlinedWordRun() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Single;
+        document.AddParagraph("Elite Performance").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
         string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
@@ -448,7 +448,7 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_WordsUnderlineIntentionallyLeavesTheSpaceClear() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Elite Performance").Underline = WordUnderlineStyle.Words;
+        document.AddParagraph("Elite Performance").UnderlineStyle = OfficeTextDecorationStyle.Words;
 
         string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");

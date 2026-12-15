@@ -195,7 +195,7 @@ public static partial class WordOdtConverterExtensions {
             WordParagraph converted;
             if (block.IsListItem) {
                 converted = listState.AddParagraph(block,
-                    ordered => ordered ? target.AddListNumbered() : target.AddListBulleted(),
+                    ordered => ordered ? target.AddList(WordListStyle.Numbered) : target.AddList(WordListStyle.Bulleted),
                     () => target.AddParagraph(), paragraph => {
                         paragraph.ParagraphNode.Remove();
                         target.AddParagraph(paragraph);
@@ -564,7 +564,7 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static void ApplyWordDecoration(WordRunInfo source, OdfStyle target) {
-        (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle);
+        (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
         target.LineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
         target.LineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
         target.TextPosition = MapWordTextPosition(source.VerticalTextAlignment);
@@ -720,10 +720,10 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static bool HasUnsupportedRunFormatting(WordRunInfo run) =>
-        run.UnderlineStyle is WordUnderlineStyle.Words or WordUnderlineStyle.Thick or
-            WordUnderlineStyle.DottedHeavy or WordUnderlineStyle.DashedHeavy or
-            WordUnderlineStyle.DashLongHeavy or WordUnderlineStyle.DashDotHeavy or
-            WordUnderlineStyle.DashDotDotHeavy or WordUnderlineStyle.WavyHeavy ||
+        run.UnderlineStyle is OfficeTextDecorationStyle.Words or OfficeTextDecorationStyle.Thick or
+            OfficeTextDecorationStyle.DottedHeavy or OfficeTextDecorationStyle.DashedHeavy or
+            OfficeTextDecorationStyle.DashedLongHeavy or OfficeTextDecorationStyle.DotDashHeavy or
+            OfficeTextDecorationStyle.DotDotDashHeavy or OfficeTextDecorationStyle.WavyHeavy ||
         (run.RunShadingPattern.HasValue && run.RunShadingPattern.Value != WordShadingPattern.Nil &&
             run.RunShadingPattern.Value != WordShadingPattern.Clear) ||
         (!string.IsNullOrWhiteSpace(run.BackgroundColor?.ToRgbHex()) && !string.IsNullOrWhiteSpace(run.HighlightColor));

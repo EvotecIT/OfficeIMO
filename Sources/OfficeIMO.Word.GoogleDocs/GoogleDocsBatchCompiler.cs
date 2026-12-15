@@ -84,7 +84,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             styleNoticeAdded = true;
                         }
 
-                        if (!capsNoticeAdded && paragraph.Runs.Any(run => string.Equals(run.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase))) {
+                        if (!capsNoticeAdded && paragraph.Runs.Any(run => string.Equals(run.CapsStyle, "Caps", StringComparison.OrdinalIgnoreCase))) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "TextStyles",
@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                         if (paragraph.LineSpacingValue.HasValue
                             && CanMapLineSpacing(paragraph)
-                            && paragraph.LineSpacing?.Rule != WordLineSpacingRule.Auto) {
+                            && paragraph.LineSpacing?.Rule != OfficeLineSpacingRule.Multiple) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "ParagraphStyles",
@@ -407,7 +407,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         }
 
         private static double? ResolveLineSpacingPercent(WordParagraphInfo paragraph) {
-            if (paragraph.LineSpacing is not WordLineSpacing spacing) return null;
+            if (paragraph.LineSpacing is not OfficeLineSpacing spacing) return null;
             // Google Docs has only percentages. Preserve the established 12pt reference-line
             // approximation for physical heights and its existing flattening diagnostic.
             double multiple = spacing.MultipleValue ?? (spacing.Height!.Value.ToPoints() / 12d);
@@ -450,7 +450,7 @@ namespace OfficeIMO.Word.GoogleDocs {
             };
 
             foreach (var run in paragraph.Runs) {
-                string text = string.Equals(run.CapsStyle, nameof(WordCapsStyle.Caps), StringComparison.OrdinalIgnoreCase)
+                string text = string.Equals(run.CapsStyle, "Caps", StringComparison.OrdinalIgnoreCase)
                     ? (run.Text ?? string.Empty).ToUpperInvariant()
                     : run.Text ?? string.Empty;
                 text = MaterializeTabLeaders(text, paragraph.TabStops);

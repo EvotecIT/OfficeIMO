@@ -6,9 +6,9 @@ public static partial class WordRtfConverterExtensions {
     private static void CopyParagraphLayout(WordParagraph source, RtfParagraph destination) {
         OfficeXmlNode properties = source.ParagraphPropertiesNode();
         destination.DirectAlignment = ToRtfTextAlignment(properties.ModelChild("jc").WVal());
-        destination.LeftIndentTwips = checked((int?)(source.IndentationBefore?.ToTwips()));
-        destination.RightIndentTwips = checked((int?)(source.IndentationAfter?.ToTwips()));
-        destination.FirstLineIndentTwips = checked((int?)(source.IndentationFirstLine?.ToTwips())) ?? Negate(checked((int?)(source.IndentationHanging?.ToTwips())));
+        destination.LeftIndentTwips = checked((int?)(source.IndentStart?.ToTwips()));
+        destination.RightIndentTwips = checked((int?)(source.IndentEnd?.ToTwips()));
+        destination.FirstLineIndentTwips = checked((int?)(source.FirstLineIndent?.ToTwips())) ?? Negate(checked((int?)(source.HangingIndent?.ToTwips())));
         destination.DirectPageBreakBefore = ReadToggle(properties.ModelChild("pageBreakBefore"));
         destination.DirectKeepWithNext = ReadToggle(properties.ModelChild("keepNext"));
         destination.DirectKeepLinesTogether = ReadToggle(properties.ModelChild("keepLines"));
@@ -19,15 +19,15 @@ public static partial class WordRtfConverterExtensions {
         destination.SnapToLineGrid = ReadToggle(properties.ModelChild("snapToGrid"));
         destination.WidowControl = ReadToggle(properties.ModelChild("widowControl"));
         destination.OutlineLevel = WordXml.ParseInt32(properties.ModelChild("outlineLvl").WVal());
-        destination.SpaceBeforeTwips = checked((int?)(source.LineSpacingBefore?.ToTwips()));
-        destination.SpaceAfterTwips = checked((int?)(source.LineSpacingAfter?.ToTwips()));
+        destination.SpaceBeforeTwips = checked((int?)(source.SpacingBefore?.ToTwips()));
+        destination.SpaceAfterTwips = checked((int?)(source.SpacingAfter?.ToTwips()));
         OfficeXmlNode spacing = properties.ModelChild("spacing");
         destination.SpaceBeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing"));
         destination.SpaceAfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing"));
         string? lineRule = spacing.WAttr("lineRule");
         destination.LineSpacingTwips = ToRtfLineSpacingValue(source.NativeLineSpacingValue, lineRule);
         destination.LineSpacingMultiple = ToRtfLineSpacingMultiple(source.NativeLineSpacingValue, lineRule);
-        destination.Direction = source.BiDi ? RtfTextDirection.RightToLeft : null;
+        destination.Direction = source.RightToLeft ? RtfTextDirection.RightToLeft : null;
     }
 
     private static void ApplyParagraphLayout(WordParagraph destination, RtfParagraph source) {
@@ -67,15 +67,15 @@ public static partial class WordRtfConverterExtensions {
         }
 
         if (source.Direction.HasValue) {
-            destination.BiDi = source.Direction.Value == RtfTextDirection.RightToLeft;
+            destination.RightToLeft = source.Direction.Value == RtfTextDirection.RightToLeft;
         }
 
         if (source.SpaceBeforeTwips.HasValue) {
-            destination.LineSpacingBefore= ((source.SpaceBeforeTwips.Value) is { } wordLength4961 ? global::OfficeIMO.OfficeLength.Points((wordLength4961) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+            destination.SpacingBefore= ((source.SpaceBeforeTwips.Value) is { } wordLength4961 ? global::OfficeIMO.OfficeLength.Points((wordLength4961) / 20D) : (global::OfficeIMO.OfficeLength?)null);
         }
 
         if (source.SpaceAfterTwips.HasValue) {
-            destination.LineSpacingAfter= ((source.SpaceAfterTwips.Value) is { } wordLength5093 ? global::OfficeIMO.OfficeLength.Points((wordLength5093) / 20D) : (global::OfficeIMO.OfficeLength?)null);
+            destination.SpacingAfter= ((source.SpaceAfterTwips.Value) is { } wordLength5093 ? global::OfficeIMO.OfficeLength.Points((wordLength5093) / 20D) : (global::OfficeIMO.OfficeLength?)null);
         }
 
         if (source.SpaceBeforeAuto.HasValue || source.SpaceAfterAuto.HasValue) {

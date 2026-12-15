@@ -37,8 +37,8 @@ public sealed partial class IWorkBoundaryTests {
             candidate => candidate.Text == "مرحبا بالعالم");
 
         Assert.False(result.IsVisualFallback);
-        Assert.Equal(WordParagraphAlignment.Start, paragraph.Alignment);
-        Assert.True(paragraph.BiDi);
+        Assert.Equal(OfficeAlignment.Start, paragraph.Alignment);
+        Assert.True(paragraph.RightToLeft);
     }
 
     [Theory]

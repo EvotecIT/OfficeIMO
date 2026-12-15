@@ -3669,7 +3669,7 @@ namespace OfficeIMO.Tests {
 
             var intro = document.AddParagraph("Intro ");
             intro.Style = WordParagraphStyles.Heading1;
-            intro.Alignment = WordParagraphAlignment.Center;
+            intro.Alignment = OfficeAlignment.Center;
             intro.AddFormattedText("Bold", bold: true);
             intro.AddHyperlink(" Portal", new Uri("https://example.com"));
 
@@ -3723,9 +3723,9 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Baseline";
 
             var paragraph = document.AddParagraph("Base ");
-            paragraph.AddText("Super").VerticalTextAlignment(WordVerticalTextPosition.Superscript);
+            paragraph.AddText("Super").Baseline(OfficeTextBaseline.Superscript);
             paragraph.AddText(" and ");
-            paragraph.AddText("Sub").VerticalTextAlignment(WordVerticalTextPosition.Subscript);
+            paragraph.AddText("Sub").Baseline(OfficeTextBaseline.Subscript);
 
             return document;
         }
@@ -3737,7 +3737,7 @@ namespace OfficeIMO.Tests {
             var paragraph = document.AddParagraph("Base ");
             paragraph.AddText("Small").SmallCaps();
             paragraph.AddText(" and ");
-            paragraph.AddText("Caps").CapsStyle(WordCapsStyle.Caps);
+            paragraph.AddText("Caps").Capitalization(OfficeCapitalization.AllCaps);
 
             return document;
         }
@@ -3758,11 +3758,11 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Paragraph Layout";
 
             var paragraph = document.AddParagraph("Indented paragraph");
-            paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points(24D);
-            paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points(12D);
-            paragraph.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D);
-            paragraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
-            paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(9D);
+            paragraph.IndentStart = global::OfficeIMO.OfficeLength.Points(24D);
+            paragraph.IndentEnd = global::OfficeIMO.OfficeLength.Points(12D);
+            paragraph.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(18D);
+            paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Points(6D);
+            paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Points(9D);
 
             return document;
         }
@@ -3772,7 +3772,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs RTL Paragraph";
 
             var paragraph = document.AddParagraph("RTL paragraph");
-            paragraph.BiDi = true;
+            paragraph.RightToLeft = true;
 
             return document;
         }
@@ -3782,7 +3782,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Auto Line Spacing";
 
             var paragraph = document.AddParagraph("Auto spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple((360) / 240D);
 
             return document;
         }
@@ -3854,7 +3854,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Exact Line Spacing";
 
             var paragraph = document.AddParagraph("Exact spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
 
             return document;
         }
@@ -3864,7 +3864,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs AtLeast Line Spacing";
 
             var paragraph = document.AddParagraph("AtLeast spaced paragraph");
-            paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
+            paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.AtLeast(global::OfficeIMO.OfficeLength.Emus(checked((long)(360) * 635)));
 
             return document;
         }
@@ -3874,7 +3874,7 @@ namespace OfficeIMO.Tests {
             document.Properties.Title = "Google Docs Paragraph Shading";
 
             var paragraph = document.AddParagraph("Shaded paragraph");
-            paragraph.ShadingFillColor = OfficeColor.Parse("D9EAF7");
+            paragraph.ParagraphFillColor = OfficeColor.Parse("D9EAF7");
 
             return document;
         }

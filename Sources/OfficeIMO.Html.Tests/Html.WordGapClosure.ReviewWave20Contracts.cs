@@ -39,7 +39,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "blended");
 
-        Assert.Equal(OfficeColor.Parse("0000FF"), paragraph.ShadingFillColor);
+        Assert.Equal(OfficeColor.Parse("0000FF"), paragraph.ParagraphFillColor);
         Assert.Equal(OfficeColor.Parse("800080"), paragraph.BackgroundColor);
     }
 

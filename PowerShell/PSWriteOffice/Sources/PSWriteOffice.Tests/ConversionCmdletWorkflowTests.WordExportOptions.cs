@@ -15,7 +15,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         string root = Directory.CreateTempSubdirectory("officeimo-word-export-options-").FullName;
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Underlined evidence");
-        paragraph.Underline = WordUnderlineStyle.Single;
+        paragraph.UnderlineStyle = OfficeTextDecorationStyle.Single;
         document.AddParagraph("Footnote anchor").AddFootNote("Distinct footnote evidence");
         try {
             string images = Path.Combine(root, "images");
@@ -53,7 +53,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             var markdownOptions = Assert.IsType<WordMarkdownExportOptions>(output[4].BaseObject);
             Assert.Equal(images, markdownOptions.ImageDirectory); Assert.False(markdownOptions.IncludeHighlight);
             Assert.Equal(OfficeImageExportMode.Files, markdownOptions.ImageExportMode);
-            Assert.Equal(WordUnderlineStyle.Single, paragraph.Underline);
+            Assert.Equal(OfficeTextDecorationStyle.Single, paragraph.Underline);
             Assert.Contains(paragraph, document.Paragraphs);
         } finally { Directory.Delete(root, true); }
     }

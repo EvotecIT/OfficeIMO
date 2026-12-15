@@ -539,7 +539,7 @@ public sealed class AddOfficeWordTableCommand : PSCmdlet
         }
 
         if (!string.IsNullOrWhiteSpace(style.Align) &&
-            OpenXmlValueParser.TryParse<WordParagraphAlignment>(style.Align, out var alignment))
+            OpenXmlValueParser.TryParse<OfficeAlignment>(style.Align, out var alignment))
         {
             paragraph.Alignment = alignment;
         }

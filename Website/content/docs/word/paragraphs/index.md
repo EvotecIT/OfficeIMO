@@ -74,11 +74,11 @@ paragraph.AddText("immediately").Italic();
 WordParagraph note = document.AddParagraph("Read this first");
 note.FontFamily = "Arial";
 note.FontSize = OfficeLength.Points(14);
-note.Underline = WordUnderlineStyle.Single;
+note.UnderlineStyle = OfficeTextDecorationStyle.Single;
 note.Highlight = WordHighlightColor.Yellow;
 
 WordParagraph formula = document.AddParagraph("H");
-formula.AddText("2").VerticalTextAlignment = WordVerticalTextPosition.Subscript;
+formula.AddText("2").Baseline = OfficeTextBaseline.Subscript;
 formula.AddText("O");
 
 document.Save();
@@ -102,7 +102,7 @@ New-OfficeWord -Path .\formatting.docx -Theme Modern {
 
 ## Set alignment, spacing, and indentation
 
-Spacing and indentation take an `OfficeLength`, so the unit is explicit. `WordLineSpacing.Multiple(1.5)` sets line spacing relative to the font; `Exact` and `AtLeast` set a fixed height.
+Spacing and indentation take an `OfficeLength`, so the unit is explicit. `OfficeLineSpacing.Multiple(1.5)` sets line spacing relative to the font; `Exact` and `AtLeast` set a fixed height.
 
 ### C#
 
@@ -113,12 +113,12 @@ using OfficeIMO.Word;
 using WordDocument document = WordDocument.Create("layout.docx");
 
 WordParagraph title = document.AddParagraph("Annual report");
-title.Alignment = WordParagraphAlignment.Center;
+title.Alignment = OfficeAlignment.Center;
 title.LineSpacingAfter = OfficeLength.Points(12);
 
 WordParagraph body = document.AddParagraph("Justified text fills the full line width and wraps evenly.");
-body.Alignment = WordParagraphAlignment.Both;
-body.LineSpacing = WordLineSpacing.Multiple(1.5);
+body.Alignment = OfficeAlignment.Justify;
+body.LineSpacing = OfficeLineSpacing.Multiple(1.5);
 body.IndentationFirstLine = OfficeLength.Inches(0.5);
 
 WordParagraph quote = document.AddParagraph("Indented quotation.");

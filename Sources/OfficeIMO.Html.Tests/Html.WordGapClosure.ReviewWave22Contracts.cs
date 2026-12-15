@@ -16,7 +16,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(480, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(480, checked((int?)(paragraph.IndentStart?.ToTwips())));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(300, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(300, checked((int?)(paragraph.IndentStart?.ToTwips())));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(480, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(480, checked((int?)(paragraph.IndentStart?.ToTwips())));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(480, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(480, checked((int?)(paragraph.IndentStart?.ToTwips())));
     }
 
     [Theory]
@@ -110,6 +110,6 @@ public partial class HtmlWordGapClosure {
             document.Paragraphs,
             candidate => candidate.Text == "Text");
 
-        Assert.Equal(expectedIndentation, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
+        Assert.Equal(expectedIndentation, checked((int?)(paragraph.IndentStart?.ToTwips())));
     }
 }
