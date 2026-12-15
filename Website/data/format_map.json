@@ -855,7 +855,7 @@
       "package": "OfficeIMO.Workflows",
       "support": "Targeted",
       "fidelity": "Semantic",
-      "api": "BookProject.LoadProject(bytes).Export(options)",
+      "api": "BookProject.LoadProject(bytes).SaveAsEpub(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -1221,7 +1221,7 @@
       "package": "OfficeIMO.Word.OpenDocument",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "WordDocument.Load(stream).SaveAsOpenDocument(output, options)",
+      "api": "WordDocument.Load(stream).SaveAsOdt(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3279,7 +3279,7 @@
       "package": "OfficeIMO.OpenDocument.Odg.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdgDocument.Load(stream) or LoadFlatXml(stream), then SaveAsPdf(output, options)",
+      "api": "OdgDocument.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3341,7 +3341,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })",
+      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3353,7 +3353,7 @@
       "package": "OfficeIMO.OpenDocument.Odp.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream) or LoadFlatXml(stream).SaveAsPdf(output, options)",
+      "api": "OdpPresentation.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3367,7 +3367,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })",
+      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3379,7 +3379,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "OdpPresentation.Load(stream) or LoadFlatXml(stream).SaveAsPowerPoint(output, options)",
+      "api": "OdpPresentation.Load(stream).SaveAsPowerPoint(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3396,7 +3396,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })",
+      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3408,7 +3408,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })",
+      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3420,7 +3420,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })",
+      "api": "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3432,7 +3432,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })",
+      "api": "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3444,7 +3444,7 @@
       "package": "OfficeIMO.OpenDocument.Ods.Pdf",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream) or LoadFlatXml(stream).SaveAsPdf(output, options)",
+      "api": "OdsDocument.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3458,7 +3458,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })",
+      "api": "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3470,7 +3470,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })",
+      "api": "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3482,7 +3482,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })",
+      "api": "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3494,7 +3494,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "FixedLayout",
-      "api": "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })",
+      "api": "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3506,7 +3506,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "OdsDocument.Load(stream) or LoadFlatXml(stream).SaveAsExcel(output, options)",
+      "api": "OdsDocument.Load(stream).SaveAsExcel(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3523,7 +3523,7 @@
       "package": "OfficeIMO.Word.OpenDocument",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "OdtDocument.Load(stream) or LoadFlatXml(stream).SaveAsWord(output, options)",
+      "api": "OdtDocument.Load(stream).SaveAsWord(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3557,7 +3557,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })",
+      "api": "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3569,7 +3569,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream) or LoadFlatXml(stream).SaveAsPdf(output, options)",
+      "api": "OdtDocument.Load(stream).SaveAsPdf(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -3583,7 +3583,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })",
+      "api": "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3595,7 +3595,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })",
+      "api": "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3607,7 +3607,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })",
+      "api": "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -3619,7 +3619,7 @@
       "package": "OfficeIMO.OpenDocument.Odt.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })",
+      "api": "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })",
       "surfaces": [
         "dotnet"
       ]
@@ -4085,7 +4085,7 @@
       "package": "OfficeIMO.PowerPoint.OpenDocument",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "PowerPointDocument.Load(stream).SaveAsOpenDocument(output, options)",
+      "api": "PowerPointDocument.Load(stream).SaveAsOdp(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
@@ -4756,7 +4756,7 @@
       "package": "OfficeIMO.Visio.Pdf",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "var imported = VisioDocument.LoadLegacyBinary(sourcePath); var importReport = imported.Report; var saved = imported.Value.SaveAsPdf(output, new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages })",
+      "api": "var saved = VisioDocument.Load(sourcePath, new VisioLoadOptions { OnReport = importReports.Add }).SaveAsPdf(output, new VisioPdfExportOptions { Mode = VisioPdfProjectionMode.DiagramPages })",
       "surfaces": [
         "dotnet"
       ]
@@ -4768,7 +4768,7 @@
       "package": "OfficeIMO.Visio",
       "support": "Targeted",
       "fidelity": "FixedLayout",
-      "api": "var imported = VisioDocument.LoadLegacyBinary(sourcePath); var importReport = imported.Report; var svg = imported.Value.ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg })",
+      "api": "var svg = VisioDocument.Load(sourcePath, new VisioLoadOptions { OnReport = importReports.Add }).ToImage(new VisioImageExportOptions { Format = OfficeImageExportFormat.Svg })",
       "surfaces": [
         "dotnet"
       ]
@@ -4780,7 +4780,7 @@
       "package": "OfficeIMO.Visio",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "var imported = VisioDocument.LoadLegacyBinary(stream); var importReport = imported.Report; imported.Value.Save(output)",
+      "api": "VisioDocument.Load(stream, new VisioLoadOptions { OnReport = importReports.Add }).Save(output)",
       "surfaces": [
         "dotnet"
       ]
@@ -4792,7 +4792,7 @@
       "package": "OfficeIMO.Visio",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "var imported = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Stencil); var importReport = imported.Report; imported.Value.Save(output)",
+      "api": "VisioDocument.Load(stream, new VisioLoadOptions { PackageType = VisioPackageType.Stencil, OnReport = importReports.Add }).Save(output)",
       "surfaces": [
         "dotnet"
       ]
@@ -4804,7 +4804,7 @@
       "package": "OfficeIMO.Visio",
       "support": "Targeted",
       "fidelity": "Editable",
-      "api": "var imported = VisioDocument.LoadLegacyBinary(stream, VisioPackageType.Template); var importReport = imported.Report; imported.Value.Save(output)",
+      "api": "VisioDocument.Load(stream, new VisioLoadOptions { PackageType = VisioPackageType.Template, OnReport = importReports.Add }).Save(output)",
       "surfaces": [
         "dotnet"
       ]
@@ -5038,7 +5038,7 @@
       "package": "OfficeIMO.Excel.OpenDocument",
       "support": "Established",
       "fidelity": "Editable",
-      "api": "ExcelDocument.Load(stream).SaveAsOpenDocument(output, options)",
+      "api": "ExcelDocument.Load(stream).SaveAsOds(output, options)",
       "surfaces": [
         "dotnet",
         "cli",
