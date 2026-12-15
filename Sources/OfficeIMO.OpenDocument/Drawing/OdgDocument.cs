@@ -12,7 +12,7 @@ public sealed partial class OdgDocument : OdfDocument {
     public static OdgDocument Create() => new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics), null);
 
     /// <summary>Creates an empty ODF 1.4 drawing associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Graphics });
+    public static OdgDocument Create(string path) => (OdgDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Graphics);
     /// <summary>Loads an ODG package or flat .fodg drawing from a path.</summary>
     public new static OdgDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
@@ -36,7 +36,7 @@ public sealed partial class OdgDocument : OdfDocument {
     public IReadOnlyList<OdgPage> Pages => DrawingBody.Elements(OdfNamespaces.Draw + "page").Select(element => new OdgPage(this, element)).ToList();
 
     /// <summary>Adds a page with its own layout and master. Dimensions default to A4 portrait.</summary>
-    public OdgPage AddPage(string? name = null, OdfLength? width = null, OdfLength? height = null) {
+    public OdgPage AddPage(string? name = null, OfficeLength? width = null, OfficeLength? height = null) {
         string pageName = name ?? NextName(Pages.Select(page => page.Name), "Page");
         if (string.IsNullOrWhiteSpace(pageName)) throw new ArgumentException("Page name cannot be empty.", nameof(name));
         if (Pages.Any(page => page.Name == pageName)) throw new ArgumentException("Page names must be unique.", nameof(name));
@@ -65,14 +65,14 @@ public sealed partial class OdgDocument : OdfDocument {
         page.Element.Remove(); MarkPartDirty("content.xml");
     }
     /// <summary>Moves a page to a zero-based position.</summary>
-    public void MovePage(int sourceIndex, int destinationIndex) {
+    public void MovePage(int index, int newIndex) {
         var pages = DrawingBody.Elements(OdfNamespaces.Draw + "page").ToList();
-        ArgumentOutOfRangeException.ThrowIfNegative(sourceIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(sourceIndex, pages.Count);
-        ArgumentOutOfRangeException.ThrowIfNegative(destinationIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(destinationIndex, pages.Count);
-        XElement page = pages[sourceIndex]; page.Remove(); pages.RemoveAt(sourceIndex);
-        if (destinationIndex == pages.Count) DrawingBody.Add(page); else pages[destinationIndex].AddBeforeSelf(page);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, pages.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, pages.Count);
+        XElement page = pages[index]; page.Remove(); pages.RemoveAt(index);
+        if (newIndex == pages.Count) DrawingBody.Add(page); else pages[newIndex].AddBeforeSelf(page);
         MarkPartDirty("content.xml");
     }
     internal static string NextName(IEnumerable<string> existing, string prefix) {

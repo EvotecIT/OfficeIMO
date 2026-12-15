@@ -20,7 +20,7 @@ public sealed class OdfTextList {
         var item = new XElement(OdfNamespaces.Text + "list-item", paragraph); _element.Add(item); _document.MarkPartDirty(_document.GetPartPath(_graphic)); return new OdfTextListItem(_document, item, _graphic);
     }
     /// <summary>Returns a detached copy of the native list.</summary>
-    public XElement ToXml() => new XElement(_element);
+    internal XElement ToXml() => new XElement(_element);
 }
 
 /// <summary>A native list item containing paragraphs and optionally nested lists.</summary>
@@ -55,5 +55,5 @@ public sealed class OdfTextListItem {
         _element.Add(list); _document.MarkPartDirty(_document.GetPartPath(_graphic)); return new OdfTextList(_document, list, _graphic);
     }
     /// <summary>Returns a detached copy of the native item, including numbering overrides.</summary>
-    public XElement ToXml() => new XElement(_element);
+    internal XElement ToXml() => new XElement(_element);
 }

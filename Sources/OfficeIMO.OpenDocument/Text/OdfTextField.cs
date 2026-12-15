@@ -39,7 +39,7 @@ public sealed partial class OdfTextField {
         }
     }
     /// <summary>Returns a detached copy including native date/time values, style names and offsets.</summary>
-    public XElement ToXml() => new XElement(_element);
+    internal XElement ToXml() => new XElement(_element);
 
     internal static bool IsField(XName name) => TryGetKind(name, out _);
     internal static bool TryGetKind(XName name, out OdfTextFieldKind kind) {

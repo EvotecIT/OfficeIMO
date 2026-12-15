@@ -17,7 +17,7 @@ public class OpenDocumentOdgConnectorTransformTests {
         var connector = page.Shapes.AddConnector(new OfficePoint(30, 40), new OfficePoint(250, 100), OdgConnectorKind.Curve);
         connector.ConnectorRoute(new[] { OfficePathCommand.MoveTo(30, 40), OfficePathCommand.LineTo(30, 140),
             OfficePathCommand.QuadraticBezierTo(70, 160, 120, 80), OfficePathCommand.CubicBezierTo(140, 0, 200, 160, 250, 100) });
-        connector.Name = "Retained connector"; connector.StrokeColor = OdfColor.Parse("BB2233"); connector.StrokeWidth = OdfLength.Points(2);
+        connector.Name = "Retained connector"; connector.StrokeColor = OfficeColor.Parse("BB2233"); connector.StrokeWidth = OfficeLength.Points(2);
         connector.Element.Add(new System.Xml.Linq.XElement(OdfNamespaces.Svg + "title", "Route metadata"));
         connector.Element.SetAttributeValue(OdfNamespaces.Draw + "line-skew", "2cm 3cm");
         connector.Transform = expression;
@@ -29,8 +29,8 @@ public class OpenDocumentOdgConnectorTransformTests {
         foreach (var read in RoundTrips(document)) {
             var saved = read.Pages[0].Shapes[0]; Assert.Null(saved.Transform);
             Assert.Equal(OdgConnectorKind.Curve, saved.ConnectorKind); Assert.Null(saved.StartShapeId); Assert.Null(saved.EndShapeId);
-            Assert.Equal("Retained connector", saved.Name); Assert.Equal(OdfLength.Points(2), saved.StrokeWidth);
-            Assert.Equal(OdfColor.Parse("BB2233"), saved.StrokeColor);
+            Assert.Equal("Retained connector", saved.Name); Assert.Equal(OfficeLength.Points(2), saved.StrokeWidth);
+            Assert.Equal(OfficeColor.Parse("BB2233"), saved.StrokeColor);
             Assert.Equal("Route metadata", saved.Element.Element(OdfNamespaces.Svg + "title")!.Value);
             Assert.Null(saved.Element.Attribute(OdfNamespaces.Draw + "line-skew"));
             AssertCommands(expected, saved.ConnectorRouteCommands);
@@ -142,5 +142,5 @@ public class OpenDocumentOdgConnectorTransformTests {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
-    private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
+    private static OfficeRect Rect(double x, double y, double w, double h) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(w), OfficeLength.Points(h));
 }

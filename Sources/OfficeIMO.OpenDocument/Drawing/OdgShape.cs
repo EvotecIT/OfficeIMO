@@ -15,7 +15,7 @@ public sealed partial class OdgShape : OdfShape {
     /// <summary>Layer name. Layer definitions and visibility remain preserved in the document XML.</summary>
     public string? Layer { get => (string?)Element.Attribute(OdfNamespaces.Draw + "layer"); set { Element.SetAttributeValue(OdfNamespaces.Draw + "layer", value); Dirty(); } }
     /// <summary>Geometry for rectangular shapes. Lines use endpoints; groups use child geometry and transforms.</summary>
-    public override OdfRect Bounds {
+    public override OfficeRect Bounds {
         get => base.Bounds;
         set {
             if (IsGroup || ElementName is "line" or "connector") throw new NotSupportedException("Use child geometry or line endpoints.");
@@ -34,23 +34,24 @@ public sealed partial class OdgShape : OdfShape {
             Dirty();
         }
     }
+    internal OdfLength? FontSizeValue { get => Resolve(style => style.FontSizeValue); set => EnsureGraphicStyle().FontSizeValue = value; }
     /// <summary>Uniform font size for the shape's plain text profile.</summary>
-    public OdfLength? FontSize { get => Resolve(style => style.FontSize); set => EnsureGraphicStyle().FontSize = value; }
+    public OfficeLength? FontSize { get => OdfLength.ToOfficeLength(Resolve(style => style.FontSizeValue)); set => EnsureGraphicStyle().FontSize = value; }
     /// <summary>Uniform font family for the shape's plain text profile.</summary>
     public string? FontFamily {
         get => TextStyles.Select(style => style.FontFamily).FirstOrDefault(value => value != null);
         set => EnsureGraphicStyle().FontFamily = value;
     }
     /// <summary>Uniform text color for the shape's plain text profile.</summary>
-    public OdfColor? TextColor { get => Resolve(style => style.Color); set => EnsureGraphicStyle().Color = value; }
+    public OfficeColor? TextColor { get => Resolve(style => style.Color); set => EnsureGraphicStyle().Color = value; }
     /// <summary>Line start horizontal coordinate.</summary>
-    public OdfLength X1 { get => ReadEndpoint("x1"); set => SetEndpoint("x1", value); }
+    public OfficeLength X1 { get => ReadEndpoint("x1"); set => SetEndpoint("x1", value); }
     /// <summary>Line start vertical coordinate.</summary>
-    public OdfLength Y1 { get => ReadEndpoint("y1"); set => SetEndpoint("y1", value); }
+    public OfficeLength Y1 { get => ReadEndpoint("y1"); set => SetEndpoint("y1", value); }
     /// <summary>Line end horizontal coordinate.</summary>
-    public OdfLength X2 { get => ReadEndpoint("x2"); set => SetEndpoint("x2", value); }
+    public OfficeLength X2 { get => ReadEndpoint("x2"); set => SetEndpoint("x2", value); }
     /// <summary>Line end vertical coordinate.</summary>
-    public OdfLength Y2 { get => ReadEndpoint("y2"); set => SetEndpoint("y2", value); }
+    public OfficeLength Y2 { get => ReadEndpoint("y2"); set => SetEndpoint("y2", value); }
     /// <summary>Returns embedded image bytes without resolving external image references.</summary>
     public byte[]? GetImageBytes() {
         string? path = (string?)Element.Element(OdfNamespaces.Draw + "image")?.Attribute(OdfNamespaces.XLink + "href");
@@ -58,7 +59,7 @@ public sealed partial class OdgShape : OdfShape {
         return path != null && Document.Package.ContainsEntry(path) ? Document.GetPackageEntryBytes(path) : null;
     }
     /// <summary>Returns a detached copy of the native element for inspection.</summary>
-    public XElement ToXml() => new XElement(Element);
+    internal XElement ToXml() => new XElement(Element);
     internal XElement TextRoot => Element.Element(OdfNamespaces.Draw + "text-box") ?? Element.Element(OdfNamespaces.Draw + "image") ?? Element;
     private static bool IsParagraph(XElement element) => element.Name == OdfNamespaces.Text + "p" || element.Name == OdfNamespaces.Text + "h";
     private static bool IsTextContainer(XElement element) => IsParagraph(element) || element.Name == OdfNamespaces.Text + "list";
@@ -70,9 +71,9 @@ public sealed partial class OdgShape : OdfShape {
         }
     }
     private T? Resolve<T>(Func<OdfStyle, T?> selector) where T : struct => TextStyles.Select(selector).FirstOrDefault(value => value.HasValue);
-    private OdfLength ReadEndpoint(string name) {
+    private OfficeLength ReadEndpoint(string name) {
         if (ElementName is not ("line" or "connector")) throw new InvalidOperationException("Only lines and connectors have editable endpoints.");
-        return AttachedCoordinate(name) ?? OdfLength.Parse((string?)Element.Attribute(OdfNamespaces.Svg + name) ?? "0cm");
+        return (AttachedCoordinate(name) ?? OdfLength.Parse((string?)Element.Attribute(OdfNamespaces.Svg + name) ?? "0cm")).ToOfficeLength();
     }
     private void SetEndpoint(string name, OdfLength value) {
         if (ElementName is not ("line" or "connector")) throw new InvalidOperationException("Only lines and connectors have editable endpoints.");

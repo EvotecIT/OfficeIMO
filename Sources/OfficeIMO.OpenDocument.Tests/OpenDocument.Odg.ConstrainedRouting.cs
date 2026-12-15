@@ -241,5 +241,5 @@ public class OpenDocumentOdgConstrainedRoutingTests {
         yield return document; yield return OdgDocument.Load(new MemoryStream(document.ToBytes()));
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
-    private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
+    private static OfficeRect Rect(double x, double y, double w, double h) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(w), OfficeLength.Points(h));
 }

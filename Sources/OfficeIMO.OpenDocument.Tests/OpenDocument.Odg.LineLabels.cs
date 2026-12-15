@@ -47,7 +47,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         double x1, double y1, double x2, double y2) {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var line = connector ? page.Shapes.AddConnector(new OfficePoint(x1, y1), new OfficePoint(x2, y2)) :
-            page.Shapes.AddLine(OdfLength.Points(x1), OdfLength.Points(y1), OdfLength.Points(x2), OdfLength.Points(y2));
+            page.Shapes.AddLine(OfficeLength.Points(x1), OfficeLength.Points(y1), OfficeLength.Points(x2), OfficeLength.Points(y2));
         AddLabel(document, line);
         string source = document.GetXml("content.xml").ToString();
         foreach (var read in RoundTrips(document)) {
@@ -124,13 +124,13 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
 
         static OfficeDrawing Caption(bool rotated) {
             var document = OdgDocument.Create(); var page = document.AddPage();
-            page.Width = page.Height = OdfLength.Points(200);
-            var line = page.Shapes.AddLine(OdfLength.Points(rotated ? 100 : 50), OdfLength.Points(rotated ? 50 : 100),
-                OdfLength.Points(rotated ? 100 : 150), OdfLength.Points(rotated ? 150 : 100));
+            page.Width = page.Height = OfficeLength.Points(200);
+            var line = page.Shapes.AddLine(OfficeLength.Points(rotated ? 100 : 50), OfficeLength.Points(rotated ? 50 : 100),
+                OfficeLength.Points(rotated ? 100 : 150), OfficeLength.Points(rotated ? 150 : 100));
             line.StrokeColor = null;
             var paragraph = line.AddParagraph("Condensed glyphs");
-            paragraph.FontSize = OdfLength.Points(12); paragraph.LineHeight = OdfLength.Points(8);
-            paragraph.TextAlign = "center"; paragraph.Color = OdfColor.Parse("#FF0000");
+            paragraph.FontSize = OfficeLength.Points(12); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(8));
+            paragraph.TextAlign = "center"; paragraph.Color = OfficeColor.Parse("#FF0000");
             Graphic(document, line).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
             var result = page.ProjectDrawing();
             Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":text-clipped", StringComparison.Ordinal) &&
@@ -159,8 +159,8 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [InlineData(false, false, true, true)]
     public void GraphicWritingDirectionsAreReportedForLinesAndOrdinaryShapeText(bool rectangle, bool inherited, bool pageDirection, bool paragraphDefault) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = rectangle ? page.Shapes.AddRectangle(new OdfRect(OdfLength.Points(40), OdfLength.Points(40),
-            OdfLength.Points(100), OdfLength.Points(40))) : page.Shapes.AddConnector(new OfficePoint(40, 40), new OfficePoint(160, 80));
+        var shape = rectangle ? page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(40), OfficeLength.Points(40),
+            OfficeLength.Points(100), OfficeLength.Points(40))) : page.Shapes.AddConnector(new OfficePoint(40, 40), new OfficePoint(160, 80));
         AddLabel(document, shape);
         var style = Graphic(document, shape);
         if (inherited) {
@@ -224,9 +224,9 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
 
     private static void AddLabel(OdgDocument document, OdgShape shape) {
         shape.FontFamily = "Liberation Sans";
-        var p = shape.AddParagraph("Primary "); p.FontSize = OdfLength.Points(12); p.TextAlign = "center";
-        var run = p.AddRun("emphasized"); run.Bold = true; run.Color = OdfColor.Parse("#BA1234");
-        var second = shape.AddParagraph("Second line"); second.FontSize = OdfLength.Points(12); second.TextAlign = "center";
+        var p = shape.AddParagraph("Primary "); p.FontSize = OfficeLength.Points(12); p.TextAlign = "center";
+        var run = p.AddRun("emphasized"); run.Bold = true; run.Color = OfficeColor.Parse("#BA1234");
+        var second = shape.AddParagraph("Second line"); second.FontSize = OfficeLength.Points(12); second.TextAlign = "center";
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         Graphic(document, shape).SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "textarea-vertical-align", "middle");
     }

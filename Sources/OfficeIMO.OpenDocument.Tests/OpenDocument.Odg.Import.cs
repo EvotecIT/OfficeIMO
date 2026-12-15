@@ -7,15 +7,15 @@ namespace OfficeIMO.OpenDocument.Tests;
 public sealed partial class OpenDocumentOdgImportTests {
     [Fact]
     public void ImportsConnectedImagePageWithIndependentResourcesStylesLayoutAndExistingWrappers() {
-        var source = OdgDocument.Create(); var page = source.AddPage("Source", OdfLength.Points(300), OdfLength.Points(200));
-        var a = page.Shapes.AddRectangle(Rect(10, 10, 40, 30), "Start"); a.FillColor = OdfColor.Parse("123456"); a.Text = "Original";
+        var source = OdgDocument.Create(); var page = source.AddPage("Source", OfficeLength.Points(300), OfficeLength.Points(200));
+        var a = page.Shapes.AddRectangle(Rect(10, 10, 40, 30), "Start"); a.FillColor = OfficeColor.Parse("123456"); a.Text = "Original";
         var b = page.Shapes.AddRectangle(Rect(150, 10, 40, 30), "End");
         page.Shapes.AddConnector(a.AddGluePoint(OdgGluePointAlignment.Right), b.AddGluePoint(OdgGluePointAlignment.Left), "Link");
         byte[] pixel = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        page.Shapes.AddImage(pixel, "pixel.png", Rect(10, 70, 25, 25)); page.Shapes.AddImage(pixel, "pixel.png", Rect(50, 70, 25, 25));
+        page.Shapes.AddImage(pixel, Rect(10, 70, 25, 25), new OdfImageOptions { FileName = "pixel.png" }); page.Shapes.AddImage(pixel, Rect(50, 70, 25, 25), new OdfImageOptions { FileName = "pixel.png" });
         source.Layers.Add("Hidden", OdgLayerDisplay.None); source.Layers.Find("Hidden")!.IsProtected = true; b.Layer = "Hidden";
         var destination = OdgDocument.Create(); var existing = destination.AddPage("Source");
-        var existingShape = existing.Shapes.AddRectangle(Rect(0, 0, 50, 20)); existingShape.FillColor = OdfColor.Parse("abcdef");
+        var existingShape = existing.Shapes.AddRectangle(Rect(0, 0, 50, 20)); existingShape.FillColor = OfficeColor.Parse("abcdef");
         destination.Package.AddOrReplaceEntry("Pictures/odgImport1.png", new byte[] { 1, 2, 3 }, "image/png");
         string[] sourceParts = Parts(source);
         string before = Svg(page);
@@ -26,12 +26,12 @@ public sealed partial class OpenDocumentOdgImportTests {
         Assert.Equal(2, destination.Package.Entries.Count(entry => entry.Name.StartsWith("Pictures/", StringComparison.Ordinal)));
         Assert.Equal(OdgLayerDisplay.None, imported.EffectiveLayers.Find("Hidden")!.Display); Assert.True(imported.EffectiveLayers.Find("Hidden")!.IsProtected);
         var link = imported.Shapes[2]; Assert.Equal(imported.Shapes[0].XmlId, link.StartShapeId); Assert.Equal(imported.Shapes[1].XmlId, link.EndShapeId);
-        imported.Width = OdfLength.Points(420); imported.Shapes[0].FillColor = OdfColor.Parse("ff0000"); imported.Shapes[0].Text = "Updated";
+        imported.Width = OfficeLength.Points(420); imported.Shapes[0].FillColor = OfficeColor.Parse("ff0000"); imported.Shapes[0].Text = "Updated";
         existingShape.Text = "Still attached";
         foreach (var read in RoundTrips(destination)) {
             Assert.Equal("Still attached", read.Pages[0].Shapes[0].Text); Assert.Equal("Updated", read.Pages[1].Shapes[0].Text);
-            Assert.Equal(420, read.Pages[1].Width.ToPoints(), 3); Assert.Equal(OdfColor.Parse("ff0000"), read.Pages[1].Shapes[0].FillColor);
-            Assert.Equal(OdfColor.Parse("abcdef"), read.Pages[0].Shapes[0].FillColor);
+            Assert.Equal(420, read.Pages[1].Width.ToPoints(), 3); Assert.Equal(OfficeColor.Parse("ff0000"), read.Pages[1].Shapes[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("abcdef"), read.Pages[0].Shapes[0].FillColor);
         }
         Assert.Equal(300, page.Width.ToPoints(), 3); Assert.Equal("Original", a.Text); Assert.Equal(sourceParts, Parts(source));
     }
@@ -76,22 +76,22 @@ public sealed partial class OpenDocumentOdgImportTests {
     [Fact]
     public void ImportsReachablePaintListAndFontDefinitionsWithoutUnusedStyles() {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        source.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("ff0000"), OdfColor.Parse("0000ff"), 45));
+        source.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("ff0000"), OfficeColor.Parse("0000ff"), 45));
         source.Styles.CreateMarker("Arrow", new OdfMarkerGeometry(new OdfViewBox(0, 0, 20, 30), "M10 0L0 30H20Z"));
         SetFill(source.Styles.CreateNamed("Unused", OdfStyleFamily.Graphic), "#bbbbbb");
         var shape = page.Shapes.AddRectangle(Rect(0, 0, 40, 30)); shape.FillGradientName = "Paint";
-        var line = page.Shapes.AddLine(OdfLength.Points(0), OdfLength.Points(80), OdfLength.Points(80), OdfLength.Points(80)); line.StrokeEndMarkerName = "Arrow";
+        var line = page.Shapes.AddLine(OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(80), OfficeLength.Points(80)); line.StrokeEndMarkerName = "Arrow";
         var text = page.Shapes.AddTextBox(Rect(0, 100, 100, 30), "");
         string listName = OdfListStyleStore.Create(source, true);
         text.Element.Element(OdfNamespaces.Draw + "text-box")!.RemoveNodes();
         text.Element.Element(OdfNamespaces.Draw + "text-box")!.Add(new XElement(OdfNamespaces.Text + "list", new XAttribute(OdfNamespaces.Text + "style-name", listName),
             new XElement(OdfNamespaces.Text + "list-item", new XElement(OdfNamespaces.Text + "p", new XElement(OdfNamespaces.Text + "span", new XAttribute(OdfNamespaces.Text + "style-name", "Run"), "Item")))));
-        var run = source.Styles.CreateNamed("Run", OdfStyleFamily.Text); run.FontSize = OdfLength.Points(14);
+        var run = source.Styles.CreateNamed("Run", OdfStyleFamily.Text); run.FontSize = OfficeLength.Points(14);
         run.Element.Element(OdfNamespaces.Style + "text-properties")!.SetAttributeValue(OdfNamespaces.Style + "font-name", "Face");
         source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "font-face-decls")!.Add(new XElement(OdfNamespaces.Style + "font-face",
             new XAttribute(OdfNamespaces.Style + "name", "Face"), new XAttribute(OdfNamespaces.Svg + "font-family", "'DejaVu Sans'")));
         source.MarkPartDirty("content.xml"); source.MarkPartDirty("styles.xml");
-        var destination = OdgDocument.Create(); destination.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Radial, OdfColor.Parse("ffffff"), OdfColor.Parse("000000")));
+        var destination = OdgDocument.Create(); destination.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Radial, OfficeColor.Parse("ffffff"), OfficeColor.Parse("000000")));
         var imported = destination.ImportPage(source, 0);
         Assert.Equal(Svg(page), Svg(imported));
         Assert.Equal(2, destination.Styles.Gradients.Count); Assert.Single(destination.Styles.Markers);
@@ -144,7 +144,7 @@ public sealed partial class OpenDocumentOdgImportTests {
             case "destinationDefault": Default(destination, "graphic", new XAttribute(OdfNamespaces.Draw + "fill-color", "#ff0000")); break;
             case "otherMaster": page.Master!.SetAttributeValue(OdfNamespaces.Style + "next-style-name", source.AddPage().MasterPageName); break;
             case "legacyAngle":
-                source.Styles.CreateGradient("Angle", new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("ff0000"), OdfColor.Parse("0000ff")));
+                source.Styles.CreateGradient("Angle", new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("ff0000"), OfficeColor.Parse("0000ff")));
                 source.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "gradient").Single().SetAttributeValue(OdfNamespaces.Draw + "angle", "450"); shape.FillGradientName = "Angle";
                 using (var flat = new MemoryStream()) { source.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); string xml = System.Text.Encoding.UTF8.GetString(flat.ToArray()).Replace("office:version=\"1.4\"", "office:version=\"1.2\""); source = OdgDocument.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(xml))); } break;
             case "destinationVersion": destination = OdgDocument.Load(new MemoryStream(destination.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.Odf13 }))); break;
@@ -185,7 +185,7 @@ public sealed partial class OpenDocumentOdgImportTests {
     [InlineData("inline")]
     public void SourceFamilyDefaultsDoNotOverrideExplicitEnclosingGraphicText(string mode) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        var box = page.Shapes.AddTextBox(Rect(0, 0, 200, 60), "Large text"); box.FontSize = OdfLength.Points(28);
+        var box = page.Shapes.AddTextBox(Rect(0, 0, 200, 60), "Large text"); box.FontSize = OfficeLength.Points(28);
         XElement paragraph = box.Element.Descendants(OdfNamespaces.Text + "p").Single();
         foreach (string family in new[] { "paragraph", "text", "graphic" }) source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(
             new XElement(OdfNamespaces.Style + "default-style", new XAttribute(OdfNamespaces.Style + "family", family),
@@ -196,7 +196,7 @@ public sealed partial class OpenDocumentOdgImportTests {
         var target = OdgDocument.Create(); var imported = target.ImportPage(source, 0);
         Assert.Equal(Svg(page), Svg(imported));
         foreach (var read in RoundTrips(target)) Assert.Equal(Svg(page), Svg(read.Pages[0]));
-        imported.Shapes[0].FontSize = OdfLength.Points(35);
+        imported.Shapes[0].FontSize = OfficeLength.Points(35);
         Assert.All(imported.ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(text => text.Paragraphs).SelectMany(paragraph => paragraph.Runs), run => Assert.Equal(35, run.FontSize.ToPoints()));
     }
 
@@ -216,9 +216,9 @@ public sealed partial class OpenDocumentOdgImportTests {
             automatic.Elements(OdfNamespaces.Style + "style").Single(element => (string?)element.Attribute(OdfNamespaces.Style + "name") == "Base").Remove();
             active.Element.SetAttributeValue(OdfNamespaces.Style + "name", "Base"); shape.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", "Base"); source.MarkPartDirty("content.xml");
         }
-        Assert.Equal(OdfColor.Parse("ff0000"), shape.FillColor);
+        Assert.Equal(OfficeColor.Parse("ff0000"), shape.FillColor);
         var target = OdgDocument.Create(); var imported = target.ImportPage(source, 0);
-        Assert.Equal(OdfColor.Parse("ff0000"), imported.Shapes[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("ff0000"), imported.Shapes[0].FillColor);
         string importedStyle = (string)imported.Shapes[0].Element.Attribute(OdfNamespaces.Draw + "style-name")!;
         var parent = target.Styles.Find(OdfStyleFamily.Graphic, target.Styles.Find(OdfStyleFamily.Graphic, importedStyle)!.ParentStyleName!)!;
         Assert.False(parent.IsAutomatic);
@@ -269,7 +269,7 @@ public sealed partial class OpenDocumentOdgImportTests {
     }
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static string Svg(OdgPage page) => OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
-    private static OdfRect Rect(double x, double y, double width, double height) => new OdfRect(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) => new OfficeRect(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
         return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };

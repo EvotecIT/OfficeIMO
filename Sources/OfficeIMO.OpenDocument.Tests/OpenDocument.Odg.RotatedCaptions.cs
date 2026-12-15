@@ -15,7 +15,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
     [InlineData(true, 180)]
     public void RotatedStraightCaptionsUseTransformedEndpointsWithoutScalingTheirFonts(bool line, double degrees) {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var shape = line ? page.Shapes.AddLine(OdfLength.Points(80), OdfLength.Points(40), OdfLength.Points(180), OdfLength.Points(40)) :
+        var shape = line ? page.Shapes.AddLine(OfficeLength.Points(80), OfficeLength.Points(40), OfficeLength.Points(180), OfficeLength.Points(40)) :
             page.Shapes.AddConnector(new OfficePoint(80, 40), new OfficePoint(180, 40));
         AddLabel(document, shape);
         shape.Transform = "rotate(" + (degrees * Math.PI / 180).ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ") translate(220pt 250pt)";
@@ -47,8 +47,8 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
         var shape = page.Shapes.AddConnector(new OfficePoint(40, 40), new OfficePoint(160, 80));
         shape.Name = "Transform boundary"; AddLabel(document, shape);
         if (transform == "attached-rotation") {
-            shape.AttachStartToShape(page.Shapes.AddRectangle(new OdfRect(OdfLength.Points(20), OdfLength.Points(20),
-                OdfLength.Points(40), OdfLength.Points(40))));
+            shape.AttachStartToShape(page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20),
+                OfficeLength.Points(40), OfficeLength.Points(40))));
             shape.Transform = "rotate(0.2)";
         } else shape.Transform = transform;
         string content = document.GetXml("content.xml").ToString();

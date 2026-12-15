@@ -29,7 +29,7 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void TargetedEditsRetainLinksFieldsNestedListsAndOpaqueInlineContent() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 15, 10), string.Empty);
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 15, 10), string.Empty);
         shape.Element.Element(OdfNamespaces.Draw + "text-box")!.Elements().Remove();
         var paragraph = shape.AddParagraph("Before ");
         var run = paragraph.AddRun("old"); run.Bold = true;
@@ -65,9 +65,9 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void EffectiveFormattingResolvesNestedParagraphAndShapeDefaultsAndEditsCopyOnWrite() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
-        shape.FontFamily = "Liberation Sans"; shape.FontSize = OdfLength.Points(18);
-        var paragraphStyle = document.Styles.CreateNamed("Paragraph", OdfStyleFamily.Paragraph); paragraphStyle.Color = OdfColor.Parse("#123456"); paragraphStyle.Bold = true;
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
+        shape.FontFamily = "Liberation Sans"; shape.FontSize = OfficeLength.Points(18);
+        var paragraphStyle = document.Styles.CreateNamed("Paragraph", OdfStyleFamily.Paragraph); paragraphStyle.Color = OfficeColor.Parse("#123456"); paragraphStyle.Bold = true;
         var spanStyle = document.Styles.CreateAutomatic(OdfStyleFamily.Text); spanStyle.Italic = true;
         var paragraph = shape.AddParagraph(); paragraph.StyleName = paragraphStyle.Name;
         var parent = paragraph.AddRun(); parent.StyleName = spanStyle.Name;
@@ -76,9 +76,9 @@ public class OpenDocumentOdgRichTextTests {
         Assert.Equal(paragraphStyle.Color, nested.Color); Assert.True(nested.Bold); Assert.True(nested.Italic);
         sibling.Bold = false;
         Assert.True(parent.Bold); Assert.False(sibling.Bold); Assert.NotEqual(spanStyle.Name, sibling.StyleName); Assert.Null(spanStyle.Bold);
-        paragraph.TextAlign = "center"; paragraph.MarginLeft = OdfLength.Centimeters(.25);
+        paragraph.TextAlign = "center"; paragraph.MarginLeft = OfficeLength.Centimeters(.25);
         Assert.Null(paragraphStyle.TextAlign);
-        var link = parent.AddHyperlink("Highlight", "#anchor"); parent.BackgroundColor = OdfColor.Parse("#FFCC00");
+        var link = parent.AddHyperlink("Highlight", "#anchor"); parent.BackgroundColor = OfficeColor.Parse("#FFCC00");
         link.StyleName = document.Styles.CreateNamed("Transparent", OdfStyleFamily.Text).Name;
         document.Styles.Find(OdfStyleFamily.Text, link.StyleName!)!.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Fo + "background-color", "transparent");
         Assert.Null(link.BackgroundColor);
@@ -91,7 +91,7 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void InvalidEditsDoNotMutateNativeTextAndCaseTransformationKeepsStoriesSeparate() {
-        var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
+        var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
         var paragraph = shape.AddParagraph("Abc "); var link = paragraph.AddHyperlink("Link", "#a"); var nested = link.AddRun("Nested");
         var count = paragraph.AddField(OdfTextFieldKind.PageCount, "1");
         string before = document.GetXml("content.xml").ToString();
@@ -109,7 +109,7 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void ShapeTextAndInlineViewsShareAnAggregateDecodedCharacterLimit() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
         for (int i = 0; i < 2; i++) shape.AddParagraph().Element.Add(new XElement(OdfNamespaces.Text + "s", new XAttribute(OdfNamespaces.Text + "c", OdfTextCodec.MaximumDecodedCharacters / 2)));
         OfficeLimitExceededException joined = Assert.Throws<OfficeLimitExceededException>(() => shape.Text);
         Assert.Equal("opendocument", joined.Owner); Assert.Equal("MaximumDecodedCharacters", joined.LimitName); Assert.Equal(OdfTextCodec.MaximumDecodedCharacters, joined.Limit);
@@ -124,7 +124,7 @@ public class OpenDocumentOdgRichTextTests {
     [InlineData(OdfTextFieldKind.Date)]
     [InlineData(OdfTextFieldKind.Time)]
     public void BasicFieldCacheEditPreservesNativeAttributesAndTextOnlyContent(OdfTextFieldKind kind) {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
         var paragraph = shape.AddParagraph(); var field = paragraph.AddField(kind, "cached");
         XElement element = paragraph.Element.Elements().Single();
         if (kind == OdfTextFieldKind.Date) element.SetAttributeValue(OdfNamespaces.Text + "date-value", "2026-10-05");
@@ -154,12 +154,12 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void ParagraphStyleEditsDoNotChangeOtherParagraphsUsingShapeInheritance() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
-        var shared = document.Styles.CreateAutomatic(OdfStyleFamily.Paragraph); shared.Bold = true; shared.FontSize = OdfLength.Points(18);
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
+        var shared = document.Styles.CreateAutomatic(OdfStyleFamily.Paragraph); shared.Bold = true; shared.FontSize = OfficeLength.Points(18);
         shape.Element.SetAttributeValue(OdfNamespaces.Draw + "text-style-name", shared.Name);
         var explicitParagraph = shape.AddParagraph("Explicit"); explicitParagraph.StyleName = shared.Name;
         var inheritedParagraph = shape.AddParagraph("Inherited"); Assert.True(inheritedParagraph.Bold);
-        explicitParagraph.Bold = false; explicitParagraph.FontSize = OdfLength.Points(22);
+        explicitParagraph.Bold = false; explicitParagraph.FontSize = OfficeLength.Points(22);
         Assert.True(shared.Bold); Assert.True(inheritedParagraph.Bold); Assert.Equal(18, inheritedParagraph.FontSize?.ToPoints());
         foreach (var read in RoundTrips(document)) {
             var paragraphs = read.Pages[0].Shapes[0].Paragraphs; Assert.False(paragraphs[0].Bold); Assert.True(paragraphs[1].Bold);
@@ -169,12 +169,12 @@ public class OpenDocumentOdgRichTextTests {
 
     [Fact]
     public void ExplicitGraphicPropertiesPrecedeFinalParagraphDefaults() {
-        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 8, 4));
+        var document = OdgDocument.Create(); var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 8, 4));
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Style + "default-style",
             new XAttribute(OdfNamespaces.Style + "family", "paragraph"), new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "12pt"))));
-        shape.FontSize = OdfLength.Points(28); var paragraph = shape.AddParagraph(); var run = paragraph.AddRun("Inherited");
+        shape.FontSize = OfficeLength.Points(28); var paragraph = shape.AddParagraph(); var run = paragraph.AddRun("Inherited");
         Assert.Equal(28, paragraph.FontSize?.ToPoints()); Assert.Equal(28, run.FontSize?.ToPoints());
-        paragraph.FontSize = OdfLength.Points(32); Assert.Equal(32, run.FontSize?.ToPoints());
+        paragraph.FontSize = OfficeLength.Points(32); Assert.Equal(32, run.FontSize?.ToPoints());
         shape.FontSize = null; paragraph.FontSize = null; Assert.Equal(12, run.FontSize?.ToPoints());
         document.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!.Add(new XElement(OdfNamespaces.Style + "default-style",
             new XAttribute(OdfNamespaces.Style + "family", "text"), new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "10pt"))));

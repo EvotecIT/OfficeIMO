@@ -5,7 +5,7 @@ namespace OfficeIMO.OpenDocument.Tests;
 public sealed class OpenDocumentSlideNamingTests {
     [Fact]
     public void GeneratedSlideNamesFillTheLowestFreeIndexAndSurviveSave() {
-        var presentation = OdpPresentation.Create();
+        var presentation = OdpDocument.Create();
         for (int i = 0; i < 4; i++) presentation.AddSlide();
         presentation.RemoveSlide(1);
         presentation.AddSlide("Slide01");
@@ -14,14 +14,14 @@ public sealed class OpenDocumentSlideNamingTests {
         Assert.Equal("Slide2", presentation.AddSlide().Name);
         Assert.Equal("Slide5", presentation.AddSlide().Name);
 
-        OdpPresentation loaded = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+        OdpDocument loaded = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.Equal(new[] { "Slide1", "Slide3", "Slide4", "Slide01", "Intro", "Slide2", "Slide5" },
             loaded.Slides.Select(slide => slide.Name).ToArray());
     }
 
     [Fact]
     public void ExplicitSlideNameMustBeUnique() {
-        var presentation = OdpPresentation.Create();
+        var presentation = OdpDocument.Create();
         presentation.AddSlide();
         presentation.AddSlide("Summary");
 

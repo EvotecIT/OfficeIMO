@@ -156,15 +156,16 @@ public sealed class OdtParagraph {
     public bool UsesNonSolidLineThroughStyle =>
         ResolveStyleValue(style => style.UsesNonSolidLineThroughStyle) == true;
 
+    internal OdfLength? FontSizeValue => ResolveStyleValue(style => style.FontSizeValue);
     /// <summary>Explicit or inherited font size.</summary>
-    public OdfLength? FontSize {
-        get => ResolveStyleValue(style => style.FontSize);
+    public OfficeLength? FontSize {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.FontSizeValue));
         set => EnsureStyle().FontSize = value;
     }
     /// <summary>Explicit or inherited baseline placement.</summary>
-    public OdfTextPosition? TextPosition {
-        get => ResolveStyleValue(style => style.TextPosition);
-        set => EnsureStyle().TextPosition = value;
+    public OfficeTextBaseline? Baseline {
+        get => ResolveStyleValue(style => style.Baseline);
+        set => EnsureStyle().Baseline = value;
     }
     /// <summary>Explicit or inherited display-time case transformation.</summary>
     public OdfTextTransform? TextTransform {
@@ -179,13 +180,13 @@ public sealed class OdtParagraph {
     }
 
     /// <summary>Explicit or inherited text color.</summary>
-    public OdfColor? Color {
+    public OfficeColor? Color {
         get => ResolveStyleValue(style => style.Color);
         set => EnsureStyle().Color = value;
     }
 
     /// <summary>Explicit or inherited text background color.</summary>
-    public OdfColor? TextBackgroundColor {
+    public OfficeColor? TextBackgroundColor {
         get {
             OdfStyle? style = StyleName == null ? null : _document.Styles.FindInPart(
                 OdfStyleFamily.Paragraph, StyleName, _partPath);
@@ -201,7 +202,7 @@ public sealed class OdtParagraph {
     }
 
     /// <summary>Explicit or inherited paragraph background color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get {
             OdfStyle? style = StyleName == null ? null : _document.Styles.FindInPart(
                 OdfStyleFamily.Paragraph, StyleName, _partPath);
@@ -226,39 +227,44 @@ public sealed class OdtParagraph {
     public bool IsRightToLeft => string.Equals(WritingMode, "rl", StringComparison.OrdinalIgnoreCase)
         || string.Equals(WritingMode, "rl-tb", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Effective paragraph line height, including absolute and percentage values.</summary>
-    public OdfLength? LineHeight {
-        get => ResolveStyleValue(style => style.LineHeight);
-        set => EnsureStyle().LineHeight = value;
+    /// <summary>Effective paragraph line spacing.</summary>
+    public OfficeLineSpacing? LineSpacing {
+        get => ResolveStyleValue(style => style.LineSpacing);
+        set => EnsureStyle().LineSpacing = value;
     }
 
+    internal OdfLength? IndentStartValue => ResolveStyleValue(style => style.MarginLeftValue);
     /// <summary>Explicit or inherited paragraph start indentation.</summary>
-    public OdfLength? IndentStart {
-        get => ResolveStyleValue(style => style.MarginLeft);
+    public OfficeLength? IndentStart {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginLeftValue));
         set => EnsureStyle().MarginLeft = value;
     }
 
+    internal OdfLength? IndentEndValue => ResolveStyleValue(style => style.MarginRightValue);
     /// <summary>Explicit or inherited paragraph end indentation.</summary>
-    public OdfLength? IndentEnd {
-        get => ResolveStyleValue(style => style.MarginRight);
+    public OfficeLength? IndentEnd {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginRightValue));
         set => EnsureStyle().MarginRight = value;
     }
 
+    internal OdfLength? FirstLineIndentValue => ResolveStyleValue(style => style.TextIndentValue);
     /// <summary>Explicit or inherited first-line indentation.</summary>
-    public OdfLength? FirstLineIndent {
-        get => ResolveStyleValue(style => style.TextIndent);
+    public OfficeLength? FirstLineIndent {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.TextIndentValue));
         set => EnsureStyle().TextIndent = value;
     }
 
+    internal OdfLength? SpaceAboveValue => ResolveStyleValue(style => style.MarginTopValue);
     /// <summary>Explicit or inherited spacing above the paragraph.</summary>
-    public OdfLength? SpaceAbove {
-        get => ResolveStyleValue(style => style.MarginTop);
+    public OfficeLength? SpaceAbove {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginTopValue));
         set => EnsureStyle().MarginTop = value;
     }
 
+    internal OdfLength? SpaceBelowValue => ResolveStyleValue(style => style.MarginBottomValue);
     /// <summary>Explicit or inherited spacing below the paragraph.</summary>
-    public OdfLength? SpaceBelow {
-        get => ResolveStyleValue(style => style.MarginBottom);
+    public OfficeLength? SpaceBelow {
+        get => OdfLength.ToOfficeLength(ResolveStyleValue(style => style.MarginBottomValue));
         set => EnsureStyle().MarginBottom = value;
     }
 
@@ -357,11 +363,26 @@ public sealed class OdtParagraph {
         return _document.AddNote(_element, _partPath, kind, text);
     }
 
-    /// <summary>Appends an inline or paragraph-anchored image.</summary>
-    public OdtImage AddImage(byte[] data, string fileName, OdfLength width, OdfLength height,
-        OdtImageAnchor anchor = OdtImageAnchor.Inline) {
+    /// <summary>Adds an embedded image from a file. The format is detected from the content.</summary>
+    public OdtImage AddImage(string path, OfficeLength width, OfficeLength height, OdtImageOptions? options = null) {
+        string? fileName = options?.FileName;
+        byte[] data = OdfImageStore.ReadFile(path, ref fileName);
+        return AddImageCore(data, fileName, width, height, options);
+    }
+
+    /// <summary>Adds an embedded image from a stream. The format is detected from the content; the stream stays open.</summary>
+    public OdtImage AddImage(Stream stream, OfficeLength width, OfficeLength height, OdtImageOptions? options = null) =>
+        AddImageCore(OdfImageStore.ReadStream(stream), options?.FileName, width, height, options);
+
+    /// <summary>Adds an embedded image from bytes. The format is detected from the content; the bytes are copied.</summary>
+    public OdtImage AddImage(byte[] bytes, OfficeLength width, OfficeLength height, OdtImageOptions? options = null) =>
+        AddImageCore(bytes, options?.FileName, width, height, options);
+
+    private OdtImage AddImageCore(byte[] data, string? fileName, OfficeLength width, OfficeLength height, OdtImageOptions? options) {
+        OdtImageAnchor anchor = options?.Anchor ?? OdtImageAnchor.Inline;
+        if (!Enum.IsDefined(typeof(OdtImageAnchor), anchor)) throw new ArgumentOutOfRangeException(nameof(options), anchor, "Unknown image anchor.");
         EnsureMaterialized();
-        OdtImage image = OdtImage.Create(_document, data, fileName, width, height, anchor);
+        OdtImage image = OdtImage.Create(_document, data, fileName, width, height, anchor, options?.Name);
         _element.Add(image.Element);
         Dirty();
         return image;

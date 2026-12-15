@@ -33,8 +33,8 @@ public sealed class OpenDocumentDecodedTextBudgetTests {
             var text = OdtDocument.Create(); OdtParagraph paragraph = text.AddParagraph("visible");
             document = text; read = () => _ = paragraph.InlineNodes; readText = () => paragraph.Text;
         } else {
-            var presentation = OdpPresentation.Create();
-            OdpParagraph paragraph = presentation.AddSlide("Slide").AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3), null, "Body").AddParagraph("visible");
+            var presentation = OdpDocument.Create();
+            OdpParagraph paragraph = presentation.AddSlide("Slide").AddTextBox(OdfTestGeometry.Cm(1, 1, 10, 3), null, "Body").AddParagraph("visible");
             document = presentation; read = () => _ = paragraph.InlineNodes; readText = () => paragraph.Text;
         }
         XElement element = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "p").Single();

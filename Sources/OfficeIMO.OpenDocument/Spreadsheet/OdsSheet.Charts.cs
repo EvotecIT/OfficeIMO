@@ -6,7 +6,7 @@ public sealed partial class OdsSheet {
     /// <summary>Adds a bounded chart linked to existing ODS cells and anchored in this sheet.</summary>
     public OdsChart AddChart(OdsChartType type, string categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, long anchorRow, long anchorColumn,
-        OdfRect bounds, string? title = null, string? name = null) {
+        OfficeRect bounds, string? title = null, string? name = null) {
         if (!Enum.IsDefined(typeof(OdsChartType), type)) throw new ArgumentOutOfRangeException(nameof(type));
         ArgumentOutOfRangeException.ThrowIfNegative(anchorRow);
         ArgumentOutOfRangeException.ThrowIfNegative(anchorColumn);
@@ -27,10 +27,9 @@ public sealed partial class OdsSheet {
                 throw new NotSupportedException("Native line chart point styles require visible point symbols.");
             OdsChartPointStyles.Validate(item.PointStyles);
         }
-        if (!bounds.X.TryToPoints(out double x) || !bounds.Y.TryToPoints(out double y) ||
-            !bounds.Width.TryToPoints(out double width) || !bounds.Height.TryToPoints(out double height) ||
-            x < 0 || y < 0 || width <= 0 || height <= 0 || width > 1500 || height > 1500)
-            throw new ArgumentOutOfRangeException(nameof(bounds), "Chart bounds require positive absolute sizes up to 1500 points.");
+        double x = bounds.Left.ToPoints(), y = bounds.Top.ToPoints(), width = bounds.Width.ToPoints(), height = bounds.Height.ToPoints();
+        if (x < 0 || y < 0 || width <= 0 || height <= 0 || width > 1500 || height > 1500)
+            throw new ArgumentOutOfRangeException(nameof(bounds), "Chart bounds require positive sizes up to 1500 points.");
         if (title?.Length > 32767) throw new ArgumentOutOfRangeException(nameof(title));
         OdsCell anchor = Cell(anchorRow, anchorColumn);
         if (anchor.IsCovered) throw new InvalidOperationException("A chart cannot be anchored in a covered cell.");
@@ -84,8 +83,8 @@ public sealed partial class OdsSheet {
         var chartElement = new XElement(chart + "chart",
             new XAttribute(chart + "class", chartClass),
             new XAttribute(chart + "style-name", "ChartStyle"),
-            new XAttribute(OdfNamespaces.Svg + "width", bounds.Width.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "height", bounds.Height.ToString()));
+            new XAttribute(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString()));
         if (!string.IsNullOrEmpty(title)) {
             var paragraph = new XElement(OdfNamespaces.Text + "p");
             OdfTextCodec.Append(paragraph, title);
@@ -116,10 +115,10 @@ public sealed partial class OdsSheet {
         var part = new XDocument(new XDeclaration("1.0", "UTF-8", null), root);
         var frame = new XElement(OdfNamespaces.Draw + "frame",
             new XAttribute(OdfNamespaces.Draw + "name", chartName),
-            new XAttribute(OdfNamespaces.Svg + "x", bounds.X.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "y", bounds.Y.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "width", bounds.Width.ToString()),
-            new XAttribute(OdfNamespaces.Svg + "height", bounds.Height.ToString()),
+            new XAttribute(OdfNamespaces.Svg + "x", OdfLength.From(bounds.Left).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "y", OdfLength.From(bounds.Top).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString()),
+            new XAttribute(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString()),
             new XElement(OdfNamespaces.Draw + "object",
                 new XAttribute(OdfNamespaces.XLink + "href", directory),
                 new XAttribute(OdfNamespaces.XLink + "type", "simple"),

@@ -11,7 +11,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
         var source = OdgDocument.Create(); var page = source.AddPage();
         var body = page.Shapes.AddTextBox(Bounds(), "Body", "Body").Paragraphs[0];
         var master = page.MasterShapes.AddTextBox(Bounds(), "Master", "Master").Paragraphs[0];
-        if (commonShadow) source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("0000ff");
+        if (commonShadow) source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("0000ff");
         AddAutomaticTextStyle(source, "content.xml", "Leader", "#ff0000");
         AddAutomaticTextStyle(source, "styles.xml", "Leader", "#00ff00");
         SetAutomaticLeader(body, "Leader"); SetAutomaticLeader(master, "Leader");
@@ -36,7 +36,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
     [InlineData("default", "#0000FF")]
     public void PageImportRemapsLeaderStylesFromTheirOriginalAutomaticCommonOrDefaultScope(string origin, string expected) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("0000ff");
+        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("0000ff");
         AddAutomaticTextStyle(source, "content.xml", "Leader", "#ff0000");
         AddAutomaticTextStyle(source, "styles.xml", "Leader", "#00ff00");
         var paragraph = (origin == "master-automatic" ? page.MasterShapes : page.Shapes)
@@ -52,7 +52,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
         }
         string[] before = Parts(source);
         var target = OdgDocument.Create(); target.AddPage("Existing");
-        target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("ffff00");
+        target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("ffff00");
         var imported = target.ImportPage(source, 0);
         Assert.Equal(expected, LeaderColor(target, (origin == "master-automatic" ? imported.MasterShapes : imported.Shapes)[0].Paragraphs[0]));
         foreach (var read in RoundTrips(target)) {
@@ -68,7 +68,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
     [InlineData("default", "#0000FF")]
     public void GraphicParagraphPropertiesRetainLeaderStyleOriginsAcrossBothContainersAndPageImport(string origin, string expected) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("0000ff");
+        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("0000ff");
         AddAutomaticTextStyle(source, "content.xml", "Leader", "#ff0000");
         AddAutomaticTextStyle(source, "styles.xml", "Leader", "#00ff00");
         var shape = page.Shapes.AddTextBox(Bounds(), "Row", "Row");
@@ -88,7 +88,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
         foreach (var read in sources) {
             string[] readBefore = Parts(read);
             var target = OdgDocument.Create(); target.AddPage("Existing");
-            target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("ffff00");
+            target.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("ffff00");
             AddAutomaticTextStyle(target, "content.xml", "Leader", "#ff00ff");
             var imported = target.ImportPage(read, 0);
             Assert.Equal(expected, LeaderColor(target, imported.Shapes[0]));
@@ -120,7 +120,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
     [Fact]
     public void LeaderOutsideParagraphPropertiesRejectsImportBeforeMutatingEitherDocument() {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OdfColor.Parse("0000ff");
+        source.Styles.CreateNamed("Leader", OdfStyleFamily.Text).Color = OfficeColor.Parse("0000ff");
         var shape = page.Shapes.AddTextBox(Bounds(), "Row");
         OdfStyle graphic = shape.EnsureGraphicStyle();
         // The binding has a captured origin, but tab stops are outside their supported property context.
@@ -134,7 +134,7 @@ public sealed class OpenDocumentLeaderTextStyleTests {
     }
 
     private static void SetAutomaticLeader(OdfTextParagraph paragraph, string name) {
-        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".") });
+        paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(80)).WithLeader(".") });
         OdfStyle style = paragraph.EnsureStyle();
         style.Element.Descendants(OdfNamespaces.Style + "tab-stop").Single().SetAttributeValue(OdfNamespaces.Style + "leader-text-style", name);
         paragraph.Document.MarkPartDirty(style.PartPath);
@@ -181,5 +181,5 @@ public sealed class OpenDocumentLeaderTextStyleTests {
 
     private static string[] Parts(OdgDocument document) => new[] { "content.xml", "styles.xml" }
         .Select(part => document.GetXml(part).ToString(SaveOptions.DisableFormatting)).ToArray();
-    private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 15, 3);
+    private static OfficeRect Bounds() => OdfTestGeometry.Cm(1, 1, 15, 3);
 }

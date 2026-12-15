@@ -6,9 +6,9 @@ public abstract partial class OdfShape {
     /// <summary>Effective end marker. Setting null explicitly disables it, including an inherited marker.</summary>
     public string? StrokeEndMarkerName { get => ReadMarkerName("end"); set => WriteMarkerName("end", value); }
     /// <summary>Inherited absolute start-marker width; zero suppresses painting. Null removes the local override.</summary>
-    public OdfLength? StrokeStartMarkerWidth { get => ReadMarkerWidth("start"); set => WriteMarkerWidth("start", value); }
+    public OfficeLength? StrokeStartMarkerWidth { get => ReadMarkerWidth("start"); set => WriteMarkerWidth("start", value); }
     /// <summary>Inherited absolute end-marker width; zero suppresses painting. Null removes the local override.</summary>
-    public OdfLength? StrokeEndMarkerWidth { get => ReadMarkerWidth("end"); set => WriteMarkerWidth("end", value); }
+    public OfficeLength? StrokeEndMarkerWidth { get => ReadMarkerWidth("end"); set => WriteMarkerWidth("end", value); }
     /// <summary>Whether the start marker is centered on its endpoint. Null removes the local override.</summary>
     public bool? StrokeStartMarkerCentered { get => ReadMarkerCenter("start"); set => WriteMarkerCenter("start", value); }
     /// <summary>Whether the end marker is centered on its endpoint. Null removes the local override.</summary>
@@ -26,9 +26,9 @@ public abstract partial class OdfShape {
         }
         EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "marker-" + end, name ?? string.Empty);
     }
-    private OdfLength? ReadMarkerWidth(string end) {
+    private OfficeLength? ReadMarkerWidth(string end) {
         string? value = ReadGraphicProperty(OdfNamespaces.Draw + "marker-" + end + "-width");
-        return value == null ? null : OdfLength.Parse(value);
+        return OdfLength.ParseOfficeLength(value);
     }
     private void WriteMarkerWidth(string end, OdfLength? value) {
         if (value.HasValue) ValidateMarkerWidth(value.Value);

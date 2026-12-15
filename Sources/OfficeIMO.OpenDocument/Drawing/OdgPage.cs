@@ -31,13 +31,13 @@ public sealed partial class OdgPage {
         }
     }
     /// <summary>Page width. Changing a shared layout affects all pages referencing it.</summary>
-    public OdfLength Width { get => ReadDimension("page-width"); set => SetDimension("page-width", value); }
+    public OfficeLength Width { get => ReadDimension("page-width"); set => SetDimension("page-width", value); }
     /// <summary>Page height. Changing a shared layout affects all pages referencing it.</summary>
-    public OdfLength Height { get => ReadDimension("page-height"); set => SetDimension("page-height", value); }
+    public OfficeLength Height { get => ReadDimension("page-height"); set => SetDimension("page-height", value); }
     internal XElement? Master => FindMaster(MasterPageName);
     private XElement LayoutProperties => ResolveLayoutProperties(Master);
-    private OdfLength ReadDimension(string name) => OdfLength.Parse((string?)LayoutProperties.Attribute(OdfNamespaces.Fo + name)
-        ?? throw new InvalidDataException("Page layout is missing " + name + "."));
+    private OfficeLength ReadDimension(string name) => OdfLength.Parse((string?)LayoutProperties.Attribute(OdfNamespaces.Fo + name)
+        ?? throw new InvalidDataException("Page layout is missing " + name + ".")).ToOfficeLength();
     private void SetDimension(string name, OdfLength value) {
         OdgDocument.ValidateDimension(value); LayoutProperties.SetAttributeValue(OdfNamespaces.Fo + name, value); _document.MarkPartDirty("styles.xml");
     }

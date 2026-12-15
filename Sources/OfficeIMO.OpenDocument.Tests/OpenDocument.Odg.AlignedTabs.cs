@@ -7,11 +7,11 @@ namespace OfficeIMO.OpenDocument.Tests;
 public sealed class OpenDocumentOdgAlignedTabTests {
     private static OdgDocument Document(string alignment, string type = "left", double indent = 0, bool hardBreaks = false) {
         var doc = OdgDocument.Create();
-        var paragraph = doc.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 15, 5), "").Paragraphs[0];
+        var paragraph = doc.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 15, 5), "").Paragraphs[0];
         paragraph.Text = hardBreaks ? "Before\nA\t123,45\nAfter" : "A\t123,45";
-        paragraph.TextAlign = alignment; paragraph.FontSize = OdfLength.Points(12);
-        paragraph.EnsureStyle().TextIndent = OdfLength.Points(indent);
-        paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(220), type, ",").WithLeader(".") });
+        paragraph.TextAlign = alignment; paragraph.FontSize = OfficeLength.Points(12);
+        paragraph.EnsureStyle().TextIndent = OfficeLength.Points(indent);
+        paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(220), type, ",").WithLeader(".") });
         return doc;
     }
 
@@ -63,7 +63,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("end")]
     public void CenteredOrRightHangingIndentRemainsExplicitlyUnqualified(string alignment) {
         var document = Document(alignment, indent: -25);
-        document.Pages[0].Shapes[0].Paragraphs[0].MarginLeft = OdfLength.Points(25);
+        document.Pages[0].Shapes[0].Paragraphs[0].MarginLeft = OfficeLength.Points(25);
         string before = document.GetXml("content.xml").ToString();
         var result = document.Pages[0].ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
@@ -86,9 +86,9 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("right")]
     [InlineData("justify")]
     public void NonLeftListBodyTabsRetainTheUnqualifiedSelectionReport(string alignment) {
-        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 15, 5), "");
+        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 15, 5), "");
         var p = box.AddList(ordered: true).AddItem("A\t123,45").Paragraphs[0]; p.TextAlign = alignment;
-        p.TabStops(new[] { new OdfTabStop(OdfLength.Points(220)) });
+        p.TabStops(new[] { new OdfTabStop(OfficeLength.Points(220)) });
         string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ProjectDrawing();
         Assert.Contains(result.Report.Mappings, m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => document.Pages[0].ProjectDrawing().RequireSupported());

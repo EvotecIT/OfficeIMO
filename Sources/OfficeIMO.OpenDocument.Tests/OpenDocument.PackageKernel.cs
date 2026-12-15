@@ -124,10 +124,10 @@ public class OpenDocumentPackageKernelTests {
     public void RejectsPackageBeyondConfiguredBudget() {
         OdtDocument document = OdtDocument.Create();
         byte[] bytes = document.ToBytes();
-        var options = new OdfLoadOptions { MaxPackageBytes = bytes.Length - 1 };
+        var options = new OdfLoadOptions { MaxInputBytes = bytes.Length - 1 };
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => OdtDocument.Load(new MemoryStream(bytes), options));
-        Assert.Equal("opendocument", error.Owner); Assert.Equal("MaxPackageBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Limit);
+        Assert.Equal("opendocument", error.Owner); Assert.Equal("MaxInputBytes", error.LimitName); Assert.Equal(bytes.Length - 1, error.Limit);
     }
 
     [Fact]
@@ -288,7 +288,7 @@ public class OpenDocumentPackageKernelTests {
         switch (kind) {
             case OdfDocumentKind.Text: return OdtDocument.Create();
             case OdfDocumentKind.Spreadsheet: return OdsDocument.Create();
-            default: return OdpPresentation.Create();
+            default: return OdpDocument.Create();
         }
     }
 
@@ -297,7 +297,7 @@ public class OpenDocumentPackageKernelTests {
         switch (kind) {
             case OdfDocumentKind.Text: return OdtDocument.Load(stream);
             case OdfDocumentKind.Spreadsheet: return OdsDocument.Load(stream);
-            default: return OdpPresentation.Load(stream);
+            default: return OdpDocument.Load(stream);
         }
     }
 

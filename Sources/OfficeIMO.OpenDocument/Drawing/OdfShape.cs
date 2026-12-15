@@ -53,26 +53,30 @@ public abstract partial class OdfShape {
         }
     }
     /// <summary>Solid shape fill color.</summary>
-    public OdfColor? FillColor {
+    public OfficeColor? FillColor {
         get => ReadGraphicColor(OdfNamespaces.Draw + "fill", OdfNamespaces.Draw + "fill-color");
         set {
             OdfStyle style = EnsureGraphicStyle();
             style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill", value.HasValue ? "solid" : "none");
-            style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-color", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-color", OdfColor.Format(value));
         }
     }
     /// <summary>Shape stroke color, including dashed strokes.</summary>
-    public OdfColor? StrokeColor {
+    public OfficeColor? StrokeColor {
         get => ReadGraphicColor(OdfNamespaces.Draw + "stroke", OdfNamespaces.Svg + "stroke-color");
         set {
             string mode = value.HasValue ? ReadGraphicProperty(OdfNamespaces.Draw + "stroke") == "dash" ? "dash" : "solid" : "none";
             OdfStyle style = EnsureGraphicStyle();
             style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "stroke", mode);
-            style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Svg + "stroke-color", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Svg + "stroke-color", OdfColor.Format(value));
         }
     }
     /// <summary>Shape stroke width.</summary>
-    public OdfLength? StrokeWidth {
+    public OfficeLength? StrokeWidth {
+        get => OdfLength.ToOfficeLength(StrokeWidthValue);
+        set => EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Svg + "stroke-width", OdfLength.Format(value));
+    }
+    internal OdfLength? StrokeWidthValue {
         get {
             OdfStyle? style = GetGraphicStyle();
             string? value = style == null ? null : Document.Styles.Resolve(style)
@@ -80,23 +84,31 @@ public abstract partial class OdfShape {
                     .Element(OdfNamespaces.Style + "graphic-properties")?.Attribute(OdfNamespaces.Svg + "stroke-width"))
                 .FirstOrDefault(width => width != null);
             value ??= (string?)GetDefaultGraphicProperties()?.Attribute(OdfNamespaces.Svg + "stroke-width");
-            return value == null ? (OdfLength?)null : OdfLength.Parse(value);
+            return value == null ? null : OdfLength.Parse(value);
         }
-        set => EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Svg + "stroke-width", value?.ToString());
     }
     /// <summary>Position and size for shapes exposing SVG bounds.</summary>
-    public virtual OdfRect Bounds {
-        get => new OdfRect(ReadLength("x"), ReadLength("y"), ReadLength("width"), ReadLength("height"));
+    public virtual OfficeRect Bounds {
+        get => new OfficeRect(ReadLength("x").ToOfficeLength(), ReadLength("y").ToOfficeLength(), ReadLength("width").ToOfficeLength(), ReadLength("height").ToOfficeLength());
         set { ApplyBounds(Element, value); Dirty(); }
+    }
+    internal OdfPointBounds ReadPointBounds() => new(ReadLength("x").ToPoints(), ReadLength("y").ToPoints(),
+        ReadLength("width").ToPoints(), ReadLength("height").ToPoints());
+    internal bool TryReadBounds(out OfficeRect bounds) {
+        bounds = default;
+        if (!ReadLength("x").TryToOfficeLength(out OfficeLength x) || !ReadLength("y").TryToOfficeLength(out OfficeLength y) ||
+            !ReadLength("width").TryToOfficeLength(out OfficeLength width) || !ReadLength("height").TryToOfficeLength(out OfficeLength height)) return false;
+        bounds = new OfficeRect(x, y, width, height);
+        return true;
     }
     internal OdfDocument Document { get; }
     internal XElement Element { get; }
     internal string PartPath => Document.GetPartPath(Element);
-    internal static void ApplyBounds(XElement element, OdfRect bounds) {
-        element.SetAttributeValue(OdfNamespaces.Svg + "x", bounds.X.ToString());
-        element.SetAttributeValue(OdfNamespaces.Svg + "y", bounds.Y.ToString());
-        element.SetAttributeValue(OdfNamespaces.Svg + "width", bounds.Width.ToString());
-        element.SetAttributeValue(OdfNamespaces.Svg + "height", bounds.Height.ToString());
+    internal static void ApplyBounds(XElement element, OfficeRect bounds) {
+        element.SetAttributeValue(OdfNamespaces.Svg + "x", OdfLength.From(bounds.Left).ToString());
+        element.SetAttributeValue(OdfNamespaces.Svg + "y", OdfLength.From(bounds.Top).ToString());
+        element.SetAttributeValue(OdfNamespaces.Svg + "width", OdfLength.From(bounds.Width).ToString());
+        element.SetAttributeValue(OdfNamespaces.Svg + "height", OdfLength.From(bounds.Height).ToString());
     }
     internal void Dirty() => Document.MarkPartDirty(PartPath);
     internal OdfStyle EnsureGraphicStyle() => Document.Styles.EnsureAutomaticStyle(Element, OdfNamespaces.Draw + "style-name", OdfStyleFamily.Graphic, "ofGr", PartPath);

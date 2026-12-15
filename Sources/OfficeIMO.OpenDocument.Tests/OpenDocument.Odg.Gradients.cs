@@ -6,7 +6,7 @@ using Xunit;
 namespace OfficeIMO.OpenDocument.Tests;
 
 public class OpenDocumentOdgGradientTests {
-    private static readonly OdfColor Red = OdfColor.Parse("#DC3020"), Blue = OdfColor.Parse("#2040E0");
+    private static readonly OfficeColor Red = OfficeColor.Parse("#DC3020"), Blue = OfficeColor.Parse("#2040E0");
     private static readonly XNamespace LoExt = "urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0";
 
     [Theory]
@@ -37,7 +37,7 @@ public class OpenDocumentOdgGradientTests {
         parent.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-gradient-name", "Paint");
         parent.SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "gradient-step-count", "12");
         first.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
-        var peer = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 1, 1)); peer.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
+        var peer = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 1, 1)); peer.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", parent.Name);
         document.MarkPartDirty("content.xml");
         first.GradientStepCount = 0; Assert.Equal(0, first.GradientStepCount); Assert.Equal(12, peer.GradientStepCount);
         first.GradientStepCount = null; Assert.Equal(12, first.GradientStepCount);
@@ -49,7 +49,7 @@ public class OpenDocumentOdgGradientTests {
     [Fact]
     public void SharedDefinitionReplacementPreservesMetadataAndEquivalentProducerStops() {
         var (document, page, _) = Scene(new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue));
-        var peer = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 1, 1)); peer.FillGradientName = "Paint";
+        var peer = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 1, 1)); peer.FillGradientName = "Paint";
         XElement raw = Definition(document); raw.SetAttributeValue(OdfNamespaces.Draw + "display-name", "Friendly paint");
         raw.SetAttributeValue(XNamespace.Get("urn:test") + "metadata", "keep");
         raw.Add(Stop(0, Red), Stop(1, Blue)); raw.Elements().First().SetAttributeValue(XNamespace.Get("urn:test") + "metadata", "endpoint");
@@ -140,7 +140,7 @@ public class OpenDocumentOdgGradientTests {
     [Fact]
     public void OpenPathDoesNotResolveAnInactiveBrokenGradient() {
         var document = OdgDocument.Create(); var page = document.AddPage();
-        var path = page.Shapes.AddPath(new OdfRect(P(10), P(10), P(100), P(60)), new OdfViewBox(0, 0, 100, 60), "M0 0L100 60");
+        var path = page.Shapes.AddPath(new OfficeRect(P(10), P(10), P(100), P(60)), new OdfViewBox(0, 0, 100, 60), "M0 0L100 60");
         path.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill", "gradient");
         path.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Draw + "fill-gradient-name", "Missing");
         var result = page.ProjectDrawing().RequireSupported();
@@ -151,7 +151,7 @@ public class OpenDocumentOdgGradientTests {
     [Fact]
     public void LegacyUnitlessAnglesAreReportedRatherThanGuessed() {
         var document = new OdgDocument(OdfPackage.Create(OdfDocumentKind.Graphics, OdfVersion.V1_2), null); var page = document.AddPage();
-        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue)); var shape = page.Shapes.AddRectangle(new OdfRect(P(40), P(40), P(160), P(60)), "Gradient"); shape.FillGradientName = "Paint";
+        document.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Linear, Red, Blue)); var shape = page.Shapes.AddRectangle(new OfficeRect(P(40), P(40), P(160), P(60)), "Gradient"); shape.FillGradientName = "Paint";
         Definition(document).SetAttributeValue(OdfNamespaces.Draw + "angle", "900"); document.MarkPartDirty("styles.xml");
         Assert.True(page.ProjectDrawing().Report.HasSkippedOrUnsupported);
         Assert.Throws<InvalidOperationException>(() => document.ToBytes());
@@ -232,17 +232,17 @@ public class OpenDocumentOdgGradientTests {
 
     [Fact]
     public void SharedPresentationModelKeepsGradientDefinitionAndBinding() {
-        var presentation = OdpPresentation.Create(); presentation.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue));
-        presentation.AddSlide("Gradient").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)).FillGradientName = "Paint";
+        var presentation = OdpDocument.Create(); presentation.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue));
+        presentation.AddSlide("Gradient").AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2)).FillGradientName = "Paint";
         using var flat = new MemoryStream(); presentation.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
-        var read = OdpPresentation.Load(flat); Assert.Equal("Paint", read.Slides[0].Shapes[0].FillGradientName); Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
+        var read = OdpDocument.Load(flat); Assert.Equal("Paint", read.Slides[0].Shapes[0].FillGradientName); Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
     }
 
     private static (OdgDocument Document, OdgPage Page, OdgShape Shape) Scene(OdfGradientPattern pattern) {
         var document = OdgDocument.Create(); var page = document.AddPage("Gradient", P(240), P(140)); document.Styles.CreateGradient("Paint", pattern);
-        var shape = page.Shapes.AddRectangle(new OdfRect(P(40), P(40), P(160), P(60)), "Gradient"); shape.FillGradientName = "Paint"; return (document, page, shape);
+        var shape = page.Shapes.AddRectangle(new OfficeRect(P(40), P(40), P(160), P(60)), "Gradient"); shape.FillGradientName = "Paint"; return (document, page, shape);
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
     private static XElement Definition(OdgDocument document) => document.GetXml("styles.xml").Descendants(OdfNamespaces.Draw + "gradient").Single();
     private static XElement Stop(double offset, OdfColor color) => new XElement(LoExt + "gradient-stop", new XAttribute(OdfNamespaces.Svg + "offset", offset), new XAttribute(LoExt + "color-type", "rgb"), new XAttribute(LoExt + "color-value", color.ToString()));
     private static string Xml(OdgDocument document) => document.GetXml("content.xml").ToString() + document.GetXml("styles.xml");

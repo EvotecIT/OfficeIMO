@@ -13,7 +13,7 @@ public sealed partial class OdsDocument : OdfDocument {
     public static OdsDocument Create() => new OdsDocument(OdfPackage.Create(OdfDocumentKind.Spreadsheet), null);
 
     /// <summary>Creates an empty ODF 1.4 spreadsheet associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Spreadsheet });
+    public static OdsDocument Create(string path) => (OdsDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Spreadsheet);
 
     /// <summary>Loads an ODS package or flat .fods document from a path.</summary>
     public new static OdsDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {

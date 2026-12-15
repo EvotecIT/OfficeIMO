@@ -10,7 +10,7 @@ public class OpenDocumentOdgMasterLayerTests {
         var document = OdgDocument.Create();
         document.Layers.Add("Review", OdgLayerDisplay.None);
         document.Layers.Add("Output", OdgLayerDisplay.None);
-        var source = document.AddPage("Source", OdfLength.Points(300), OdfLength.Points(200));
+        var source = document.AddPage("Source", OfficeLength.Points(300), OfficeLength.Points(200));
         var shared = document.AddPage("Shared");
         var overridden = document.AddPage("Override");
         var other = document.AddPage("Other");
@@ -22,11 +22,11 @@ public class OpenDocumentOdgMasterLayerTests {
         overridden.Layers.Add("Output", OdgLayerDisplay.Screen);
         foreach (OdgPage page in document.Pages) {
             foreach (string name in new[] { "Review", "Output" }) {
-                var shape = page.Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2), name);
+                var shape = page.Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2), name);
                 shape.Text = name; shape.Layer = name;
             }
         }
-        shared.Width = OdfLength.Points(400);
+        shared.Width = OfficeLength.Points(400);
         foreach (var read in RoundTrips(document)) {
             Assert.Equal(400, read.Pages[0].Width.ToPoints(), 3);
             Assert.Equal(400, read.Pages[1].Width.ToPoints(), 3);

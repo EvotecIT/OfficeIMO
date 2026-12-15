@@ -87,10 +87,10 @@ public sealed class OpenDocumentOdgRenderingProfileTests {
         Configure(document.AddPage().Shapes.AddTextBox(Bounds(), OdfTextFittingTestFonts.Body, "Body"));
         return document;
     }
-    private static OdfRect Bounds() => new OdfRect(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(40), OdfLength.Points(20));
+    private static OfficeRect Bounds() => new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(20));
     private static void Configure(OdgShape shape) {
-        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OdfLength.Points(12);
-        shape.WrapText = true; shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        shape.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family; shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
+        shape.WrapText = true; shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
     }
     private static string[] XmlState(OdfDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
 }

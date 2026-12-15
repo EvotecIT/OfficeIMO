@@ -20,7 +20,7 @@ public enum OdfGradientStyle {
 /// <remarks>Fractions use one for 100%. The model retains all six styles; drawing projection has a narrower, reported profile.</remarks>
 public sealed class OdfGradientPattern {
     /// <summary>Creates a two-color gradient. Centers may lie outside the filled area.</summary>
-    public OdfGradientPattern(OdfGradientStyle style, OdfColor startColor, OdfColor endColor,
+    public OdfGradientPattern(OdfGradientStyle style, OfficeColor startColor, OfficeColor endColor,
         double angleDegrees = 0, double border = 0, double startIntensity = 1, double endIntensity = 1,
         double centerX = 0.5, double centerY = 0.5) {
         if (!Enum.IsDefined(typeof(OdfGradientStyle), style)) throw new ArgumentOutOfRangeException(nameof(style));
@@ -33,9 +33,9 @@ public sealed class OdfGradientPattern {
     /// <summary>Native interpolation style.</summary>
     public OdfGradientStyle Style { get; }
     /// <summary>Declared start color before intensity adjustment.</summary>
-    public OdfColor StartColor { get; }
+    public OfficeColor StartColor { get; }
     /// <summary>Declared end color before intensity adjustment.</summary>
-    public OdfColor EndColor { get; }
+    public OfficeColor EndColor { get; }
     /// <summary>Clockwise angle from vertical in degrees, ignored for radial gradients.</summary>
     public double AngleDegrees { get; }
     /// <summary>Solid border fraction from zero to one.</summary>

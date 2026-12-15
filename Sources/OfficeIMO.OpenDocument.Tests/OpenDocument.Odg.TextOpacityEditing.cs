@@ -20,7 +20,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
             var run = read.Pages[0].Shapes[0].Paragraphs[0].Runs.Single();
             Assert.Equal(opacity, run.TextOpacity);
             Assert.Equal("asdf", run.Text);
-            Assert.Equal(OdfColor.Parse("#FF0000"), run.Color);
+            Assert.Equal(OfficeColor.Parse("#FF0000"), run.Color);
             var projected = read.Pages[0].ProjectDrawing();
             Assert.Equal(alpha, Text(projected.Value).Paragraphs.Single().Runs.Single().Color.A);
             Assert.DoesNotContain(projected.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal));
@@ -31,8 +31,8 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     public void LocalEditsDetachSharedStylesAndClearingExposesTheParent() {
         var doc = OdgDocument.Create(); var shape = Shape(doc);
         var parent = doc.Styles.CreateNamed("Body", OdfStyleFamily.Paragraph);
-        parent.Color = OdfColor.Parse("#FF0000"); parent.FontFamily = "Arial";
-        parent.FontSize = OdfLength.Points(14); parent.TextOpacity = 0.5D;
+        parent.Color = OfficeColor.Parse("#FF0000"); parent.FontFamily = "Arial";
+        parent.FontSize = OfficeLength.Points(14); parent.TextOpacity = 0.5D;
         var p = shape.AddParagraph(); p.StyleName = parent.Name;
         var shared = doc.Styles.CreateAutomatic(OdfStyleFamily.Text);
         shared.TextOpacity = 0.25D; shared.Bold = true;
@@ -64,7 +64,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     [InlineData("101%", true)]
     public void ImportedAliasesAreReadWithoutMutationAndAnEditRepairsOnlyOpacity(string legacy, bool invalid) {
         var doc = OdgDocument.Create(); var shape = Shape(doc);
-        var p = shape.AddParagraph("Aliases"); p.Color = OdfColor.Parse("#FF0000");
+        var p = shape.AddParagraph("Aliases"); p.Color = OfficeColor.Parse("#FF0000");
         var style = p.EnsureStyle(); style.Bold = true;
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.LoExt + "opacity", "50%");
         style.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Draw + "opacity", legacy);
@@ -96,7 +96,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     [Fact]
     public void AValidLocalOverrideStopsAnInvalidAncestorUntilItIsCleared() {
         var doc = OdgDocument.Create(); var shape = Shape(doc);
-        var p = shape.AddParagraph(); p.Color = OdfColor.Parse("#FF0000");
+        var p = shape.AddParagraph(); p.Color = OfficeColor.Parse("#FF0000");
         p.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.LoExt + "opacity", "101%");
         var run = p.AddRun("Nearest"); run.TextOpacity = 1D;
         Assert.Equal(1D, run.TextOpacity);
@@ -127,7 +127,7 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     [Fact]
     public void PercentageSerializationKeepsSmallValidFractionsAndNormalizesNegativeZero() {
         var doc = OdgDocument.Create(); var shape = Shape(doc); var p = shape.AddParagraph("Small");
-        p.Color = OdfColor.Parse("#FF0000"); p.TextOpacity = 1e-20D; shape.FillOpacity = 1e-20D;
+        p.Color = OfficeColor.Parse("#FF0000"); p.TextOpacity = 1e-20D; shape.FillOpacity = 1e-20D;
         foreach (var read in RoundTrips(doc)) {
             var actual = read.Pages[0].Shapes.Single(); var text = actual.Paragraphs.Single();
             Assert.InRange(Math.Abs(text.TextOpacity!.Value / 1e-20D - 1D), 0D, 1e-15D);
@@ -139,8 +139,8 @@ public sealed class OpenDocumentOdgTextOpacityEditingTests {
     }
 
     private static OdgShape Shape(OdgDocument doc) {
-        var shape = doc.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
-        shape.FontFamily = "Arial"; shape.FontSize = OdfLength.Points(14);
+        var shape = doc.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8));
+        shape.FontFamily = "Arial"; shape.FontSize = OfficeLength.Points(14);
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         return shape;
     }

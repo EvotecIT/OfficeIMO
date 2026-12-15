@@ -33,7 +33,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
     [Fact]
     public void FlatMasterShapeNamesDoNotImportUnrelatedBodyDataStyles() {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        page.MasterShapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Header", "BodyDate");
+        page.MasterShapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "Header", "BodyDate");
         source.GetXml("content.xml").Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(
             new XElement(OdfNamespaces.Number + "date-style", new XAttribute(OdfNamespaces.Style + "name", "BodyDate"), new XElement(OdfNamespaces.Number + "year")));
         using var flat = new MemoryStream(); source.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0; var read = OdgDocument.Load(flat);
@@ -83,7 +83,7 @@ public sealed class OpenDocumentFlatStyleScopeTests {
 
     private static OdgDocument ConditionalDataStyles(bool automaticCondition) {
         var source = OdgDocument.Create(); var page = source.AddPage();
-        var paragraph = page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "").Paragraphs[0];
+        var paragraph = page.Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 5, 2), "").Paragraphs[0];
         paragraph.AddField(OdfTextFieldKind.Date, "conditional-cache").DataStyleName = "ConditionalDate";
         paragraph.AddField(OdfTextFieldKind.Date, "automatic-cache").DataStyleName = "TargetDate";
         XElement common = source.GetXml("styles.xml").Root!.Element(OdfNamespaces.Office + "styles")!;

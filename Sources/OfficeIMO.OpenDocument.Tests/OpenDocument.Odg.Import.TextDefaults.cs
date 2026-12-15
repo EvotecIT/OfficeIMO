@@ -27,9 +27,9 @@ public sealed partial class OpenDocumentOdgImportTests {
     public void RelativeFontSizesRetainTheirSourceDefaultBase(string mode, double expected) {
         var source = OdgDocument.Create(); var page = source.AddPage(); var shape = page.Shapes.AddTextBox(Rect(0, 0, 200, 60), "Relative size");
         XElement paragraph = shape.Element.Descendants(OdfNamespaces.Text + "p").Single();
-        if (mode == "graphic") shape.FontSize = OdfLength.Parse("150%");
+        if (mode == "graphic") shape.FontSizeValue = OdfLength.Parse("150%");
         else {
-            source.Styles.CreateNamed("Relative", OdfStyleFamily.Text).FontSize = OdfLength.Parse("150%");
+            source.Styles.CreateNamed("Relative", OdfStyleFamily.Text).FontSizeValue = OdfLength.Parse("150%");
             XElement span = new XElement(OdfNamespaces.Text + "span", new XAttribute(OdfNamespaces.Text + "style-name", "Relative"), "Relative size");
             if (mode == "nested") span = new XElement(OdfNamespaces.Text + "span", new XAttribute(OdfNamespaces.Text + "style-name", "Relative"), span);
             paragraph.RemoveNodes(); paragraph.Add(span); source.MarkPartDirty("content.xml");
@@ -43,13 +43,13 @@ public sealed partial class OpenDocumentOdgImportTests {
     [Fact]
     public void PercentageWithExplicitParagraphBaseRemainsRelativeAndEditable() {
         var source = OdgDocument.Create(); var page = source.AddPage(); var shape = page.Shapes.AddTextBox(Rect(0, 0, 200, 60), "Explicit base");
-        source.Styles.CreateNamed("Paragraph", OdfStyleFamily.Paragraph).FontSize = OdfLength.Points(20);
-        source.Styles.CreateNamed("Relative", OdfStyleFamily.Text).FontSize = OdfLength.Parse("150%");
+        source.Styles.CreateNamed("Paragraph", OdfStyleFamily.Paragraph).FontSize = OfficeLength.Points(20);
+        source.Styles.CreateNamed("Relative", OdfStyleFamily.Text).FontSizeValue = OdfLength.Parse("150%");
         XElement paragraph = shape.Element.Descendants(OdfNamespaces.Text + "p").Single(); paragraph.SetAttributeValue(OdfNamespaces.Text + "style-name", "Paragraph");
         paragraph.RemoveNodes(); paragraph.Add(new XElement(OdfNamespaces.Text + "span", new XAttribute(OdfNamespaces.Text + "style-name", "Relative"), "Explicit base")); source.MarkPartDirty("content.xml");
         var target = OdgDocument.Create(); var imported = target.ImportPage(source, 0); Assert.Equal(Svg(page), Svg(imported));
         XElement importedParagraph = imported.Shapes[0].Element.Descendants(OdfNamespaces.Text + "p").Single();
-        target.Styles.FindInPart(OdfStyleFamily.Paragraph, (string)importedParagraph.Attribute(OdfNamespaces.Text + "style-name")!, "content.xml")!.FontSize = OdfLength.Points(24);
+        target.Styles.FindInPart(OdfStyleFamily.Paragraph, (string)importedParagraph.Attribute(OdfNamespaces.Text + "style-name")!, "content.xml")!.FontSize = OfficeLength.Points(24);
         Assert.All(DrawingRuns(imported), run => Assert.Equal(36, run.FontSize.ToPoints()));
         foreach (var read in RoundTrips(target)) Assert.All(DrawingRuns(read.Pages[0]), run => Assert.Equal(36, run.FontSize.ToPoints()));
     }
@@ -81,7 +81,7 @@ public sealed partial class OpenDocumentOdgImportTests {
     [Fact]
     public void PercentageFontCombinedWithRelativeSizeChangeIsRejectedBeforeAttachment() {
         var source = OdgDocument.Create(); var shape = source.AddPage().Shapes.AddTextBox(Rect(0, 0, 200, 60), "Relative change");
-        shape.FontSize = OdfLength.Parse("150%"); GraphicStyle(source, shape).SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "font-size-rel", "2pt");
+        shape.FontSizeValue = OdfLength.Parse("150%"); GraphicStyle(source, shape).SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "font-size-rel", "2pt");
         var target = OdgDocument.Create(); string[] before = Parts(target);
         Assert.Throws<System.NotSupportedException>(() => target.ImportPage(source, 0)); Assert.Equal(before, Parts(target));
     }

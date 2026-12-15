@@ -30,7 +30,7 @@ public sealed class OpenDocumentOdtNotesTests {
         OdtDocument loaded = OdtDocument.Load(new MemoryStream(document.ToBytes()));
         byte[] before = loaded.ToBytes();
 
-        Assert.Throws<NotSupportedException>(() => loaded.Tables.Single().Merge(0, 0, 2, 1));
+        Assert.Throws<NotSupportedException>(() => loaded.Tables.Single().MergeCells(0, 0, 2, 1));
         Assert.Equal(before, loaded.ToBytes());
     }
 
@@ -323,8 +323,7 @@ public sealed class OpenDocumentOdtNotesTests {
         body.AddRun(" emphasis").Bold = true;
         body.AddHyperlink(" link", "https://example.com");
         body.AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
 
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(source.ToBytes()));
         OdtParagraph reopenedAnchor = Assert.Single(reopened.Paragraphs);

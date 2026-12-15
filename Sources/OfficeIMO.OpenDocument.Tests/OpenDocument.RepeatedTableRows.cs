@@ -44,8 +44,8 @@ public sealed class OpenDocumentRepeatedTableRowTests {
 
     [Fact]
     public void ReadingPresentationParagraphsStaysSparseAndRunEditsAreLogical() {
-        OdpPresentation document = OdpPresentation.Create();
-        OdpTable table = document.AddSlide("Repeated").AddTable(OdfRect.FromCentimeters(1, 1, 8, 4), 1, 1);
+        OdpDocument document = OdpDocument.Create();
+        OdpTable table = document.AddSlide("Repeated").AddTable(OdfTestGeometry.Cm(1, 1, 8, 4), 1, 1);
         table.Cell(0, 0).Paragraphs.Single().AddRun("original");
         table.Element.Descendants(OdfNamespaces.Table + "table-cell").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 3);
@@ -55,7 +55,7 @@ public sealed class OpenDocumentRepeatedTableRowTests {
         _ = middle.InlineNodes;
         Assert.Equal(before, table.Element.ToString());
         middle.Runs.Single().Text = "changed";
-        OdpTable reopened = OdpPresentation.Load(new MemoryStream(document.ToBytes())).Slides.Single().Shapes.OfType<OdpTable>().Single();
+        OdpTable reopened = OdpDocument.Load(new MemoryStream(document.ToBytes())).Slides.Single().Shapes.OfType<OdpTable>().Single();
         Assert.Equal(new[] { "original", "changed", "original" }, reopened.Rows[0].Cells.Select(cell => cell.Text));
     }
 
@@ -66,9 +66,9 @@ public sealed class OpenDocumentRepeatedTableRowTests {
         textTable.Element.Elements(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1000001);
 
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpTable presentationTable = presentation.AddSlide("Bounded").AddTable(
-            OdfRect.FromCentimeters(1, 1, 8, 4), 1, 1, "BoundedPresentation");
+            OdfTestGeometry.Cm(1, 1, 8, 4), 1, 1, "BoundedPresentation");
         presentationTable.Element.Descendants(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1000001);
 
@@ -84,9 +84,9 @@ public sealed class OpenDocumentRepeatedTableRowTests {
         textTable.Element.Elements(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 3);
 
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpTable presentationTable = presentation.AddSlide("Repeated").AddTable(
-            OdfRect.FromCentimeters(1, 1, 8, 4), 1, 1, "RepeatedPresentation");
+            OdfTestGeometry.Cm(1, 1, 8, 4), 1, 1, "RepeatedPresentation");
         presentationTable.Cell(0, 0).Text = "Slide row";
         presentationTable.Element.Descendants(OdfNamespaces.Table + "table-row").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 3);
@@ -105,7 +105,7 @@ public sealed class OpenDocumentRepeatedTableRowTests {
             presentationTable.Rows.Select(row => row.Cells[0].Text));
 
         OdtDocument reopenedText = OdtDocument.Load(new MemoryStream(text.ToBytes()));
-        OdpPresentation reopenedPresentation = OdpPresentation.Load(new MemoryStream(presentation.ToBytes()));
+        OdpDocument reopenedPresentation = OdpDocument.Load(new MemoryStream(presentation.ToBytes()));
         Assert.Equal(new[] { "Text row", "Changed text row", "Text row" },
             reopenedText.Tables.Single().Rows.Select(row => row.Cells[0].Text));
         Assert.Equal(new[] { "Slide row", "Changed slide row", "Slide row" }, reopenedPresentation.Slides.Single()
@@ -121,9 +121,9 @@ public sealed class OpenDocumentRepeatedTableRowTests {
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 3);
         IReadOnlyList<OdtTableCell> textCells = textTable.Rows[0].Cells;
 
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpTable presentationTable = presentation.AddSlide("RepeatedCells").AddTable(
-            OdfRect.FromCentimeters(1, 1, 8, 4), 1, 1, "RepeatedPresentationCells");
+            OdfTestGeometry.Cm(1, 1, 8, 4), 1, 1, "RepeatedPresentationCells");
         presentationTable.Cell(0, 0).Text = "Original";
         presentationTable.Element.Descendants(OdfNamespaces.Table + "table-cell").Single()
             .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 3);

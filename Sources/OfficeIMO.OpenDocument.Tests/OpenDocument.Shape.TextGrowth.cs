@@ -14,8 +14,8 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void WidthGrowthHonorsHardBreaksAndKeepsSourceAndFixedHeight(bool flat, bool wrap) {
         var document = Create("Alpha beta gamma delta END\nShort", height: 60); var box = document.Pages[0].Shapes[0];
         box.AutoGrowWidth = true; box.WrapText = wrap;
-        box.Paragraphs[0].MarginLeft = OdfLength.Points(8); box.Paragraphs[0].MarginRight = OdfLength.Points(6);
-        box.Paragraphs[0].EnsureStyle().TextIndent = OdfLength.Points(4); box.Paragraphs[0].TextAlign = "right";
+        box.Paragraphs[0].MarginLeft = OfficeLength.Points(8); box.Paragraphs[0].MarginRight = OfficeLength.Points(6);
+        box.Paragraphs[0].EnsureStyle().TextIndent = OfficeLength.Points(4); box.Paragraphs[0].TextAlign = "right";
         using var stream = new MemoryStream();
         if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream);
         stream.Position = 0; var loaded = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
@@ -39,13 +39,13 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         Assert.True(!probe.Report.HasSkippedOrUnsupported, string.Join("\n", probe.Report.Mappings.Select(m => m.Feature + " " + m.Status + " " + m.Message)));
         var unrestricted = Paint(probe);
         Assert.True(unrestricted.Shape.Width > 400); Assert.Equal(24, unrestricted.Shape.Height);
-        box.TextBoxMinimumWidth = OdfLength.Points(40); box.TextBoxMaximumWidth = OdfLength.Points(160);
-        box.TextBoxMinimumHeight = OdfLength.Points(24); box.TextBoxMaximumHeight = OdfLength.Points(400);
+        box.TextBoxMinimumWidth = OfficeLength.Points(40); box.TextBoxMaximumWidth = OfficeLength.Points(160);
+        box.TextBoxMinimumHeight = OfficeLength.Points(24); box.TextBoxMaximumHeight = OfficeLength.Points(400);
         string[] before = XmlState(document);
         var capped = Paint(page.ProjectDrawing().RequireSupported());
         Assert.Equal(160, capped.Shape.Width); Assert.InRange(capped.Shape.Height, 24.001, 399);
         Assert.Equal(before, XmlState(document));
-        box.TextBoxMaximumHeight = OdfLength.Points(24);
+        box.TextBoxMaximumHeight = OfficeLength.Points(24);
         var clipped = page.ProjectDrawing(); Assert.Equal(24, Paint(clipped).Shape.Height); AssertClipped(clipped.Report);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
     }
@@ -56,7 +56,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void WidthCapReportsHorizontalOrVerticalClippingWhenHeightIsFixed(bool wrap) {
         var document = Create("Alpha beta gamma delta END", height: 24); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowWidth = true; box.WrapText = wrap;
-        box.TextBoxMinimumWidth = OdfLength.Points(40); box.TextBoxMaximumWidth = OdfLength.Points(60);
+        box.TextBoxMinimumWidth = OfficeLength.Points(40); box.TextBoxMaximumWidth = OfficeLength.Points(60);
         string[] before = XmlState(document); var result = page.ProjectDrawing();
         Assert.Equal(60, Paint(result).Shape.Width); Assert.Equal(24, Paint(result).Shape.Height); AssertClipped(result.Report);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported());
@@ -67,9 +67,9 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void WidthMeasurementUsesCompleteBodyAndCurrentFontBeforeAttachmentResolution() {
         var document = Create(OdfTextFittingTestFonts.Body, height: 40); var page = document.Pages[0]; var box = page.Shapes[0];
         box.AutoGrowWidth = true; box.Paragraphs[0].FontFamily = OdfTextFittingTestFonts.Family;
-        var target = page.Shapes.AddRectangle(new OdfRect(OdfLength.Points(500), OdfLength.Points(30), OdfLength.Points(40), OdfLength.Points(40)), "Target");
+        var target = page.Shapes.AddRectangle(new OfficeRect(OfficeLength.Points(500), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(40)), "Target");
         var connector = page.Shapes.AddConnector(new OfficePoint(60, 50), new OfficePoint(500, 50));
-        connector.StrokeColor = OdfColor.Parse("#204060");
+        connector.StrokeColor = OfficeColor.Parse("#204060");
         connector.AttachStart(box.AddGluePoint(OdgGluePointAlignment.Right)); connector.AttachEnd(target.AddGluePoint(OdgGluePointAlignment.Left));
         string[] before = XmlState(document); double[] widths = new double[2];
         foreach (bool wide in new[] { false, true }) {
@@ -85,7 +85,7 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     public void BothAxesCanGrowFromZeroInstanceMinima() {
         var document = Create("Body", height: 24); var box = document.Pages[0].Shapes[0];
         box.AutoGrowWidth = true; box.AutoGrowHeight = true;
-        box.TextBoxMinimumWidth = OdfLength.Points(0); box.TextBoxMinimumHeight = OdfLength.Points(0);
+        box.TextBoxMinimumWidth = OfficeLength.Points(0); box.TextBoxMinimumHeight = OfficeLength.Points(0);
         var result = document.Pages[0].ProjectDrawing().RequireSupported();
         Assert.InRange(Paint(result).Shape.Width, 1, 39.999); Assert.InRange(Paint(result).Shape.Height, 1, 23.999);
     }
@@ -117,12 +117,12 @@ public sealed class OpenDocumentShapeTextGrowthTests {
     }
 
     private static OdgDocument Create(string text, double height) {
-        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(new OdfRect(
-            OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(40), OdfLength.Points(height)), text, "Growth");
+        var document = OdgDocument.Create(); var box = document.AddPage().Shapes.AddTextBox(new OfficeRect(
+            OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(40), OfficeLength.Points(height)), text, "Growth");
         box.AutoGrowWidth = false; box.AutoGrowHeight = false; box.WrapText = true;
         box.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
-        box.TextPadding = new OdfInsets(OdfLength.Points(2), OdfLength.Points(2), OdfLength.Points(2), OdfLength.Points(2));
-        box.Paragraphs[0].FontSize = OdfLength.Points(12); box.FillColor = OdfColor.Parse("#e0f0ff");
+        box.TextPadding = new OfficeInsets(OfficeLength.Points(2), OfficeLength.Points(2), OfficeLength.Points(2), OfficeLength.Points(2));
+        box.Paragraphs[0].FontSize = OfficeLength.Points(12); box.FillColor = OfficeColor.Parse("#e0f0ff");
         return document;
     }
     private static OfficeDrawingShape Paint(OdfConversionResult<OfficeDrawing> result) => Shapes(result.Value).Single(s => s.Shape.Kind == OfficeShapeKind.Rectangle);

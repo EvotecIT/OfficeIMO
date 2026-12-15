@@ -44,17 +44,16 @@ public sealed class OpenDocumentReviewRegressionTests {
     [Fact]
     public void ExistingHeaderImageEditsRewriteStylesPart() {
         OdtDocument source = OdtDocument.Create();
-        source.PageLayout.Header.AddParagraph().AddImage(TinyPng, "header.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        source.PageLayout.Header.AddParagraph().AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "header.png" });
 
         OdtDocument edited = OdtDocument.Load(new MemoryStream(source.ToBytes()));
-        edited.PageLayout.Header.Paragraphs.Single().Images.Single().Width = OdfLength.Centimeters(2);
+        edited.PageLayout.Header.Paragraphs.Single().Images.Single().Width = OfficeLength.Centimeters(2);
         OdfSaveResult save = edited.Serialize();
         byte[] output = save.Value;
 
         Assert.Contains("styles.xml", save.Report.RewrittenEntries);
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(output));
-        Assert.Equal(OdfLength.Centimeters(2), reopened.PageLayout.Header.Paragraphs.Single().Images.Single().Width);
+        Assert.Equal(OfficeLength.Centimeters(2), reopened.PageLayout.Header.Paragraphs.Single().Images.Single().Width);
     }
 
     [Fact]
@@ -90,15 +89,14 @@ public sealed class OpenDocumentReviewRegressionTests {
     [Fact]
     public void ImageBytesResolveRelativeAndEscapedPackageHrefs() {
         OdtDocument document = OdtDocument.Create();
-        OdtImage image = document.AddParagraph("Image").AddImage(TinyPng, "pixel.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        OdtImage image = document.AddParagraph("Image").AddImage(TinyPng, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         XElement imageElement = document.Package.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "image").Single();
         imageElement.SetAttributeValue(OdfNamespaces.XLink + "href", "./" + image.Path.Replace(".", "%2E"));
         document.Package.MarkXmlDirty("content.xml");
 
         OdtDocument reopened = OdtDocument.Load(new MemoryStream(document.ToBytes()));
 
-        Assert.Equal(TinyPng, reopened.Paragraphs.Single().Images.Single().GetImageBytes());
+        Assert.Equal(TinyPng, reopened.Paragraphs.Single().Images.Single().ToBytes());
         Assert.True(reopened.Validate().IsValid);
     }
 
@@ -143,9 +141,9 @@ public sealed class OpenDocumentReviewRegressionTests {
         properties.SetAttributeValue(OdfNamespaces.Fo + "margin", "2cm");
         document.Package.MarkXmlDirty("styles.xml");
 
-        Assert.Equal(OdfLength.Centimeters(21), document.PageLayout.Width);
-        Assert.Equal(OdfLength.Centimeters(29.7), document.PageLayout.Height);
-        Assert.Equal(OdfLength.Centimeters(2), document.PageLayout.MarginLeft);
+        Assert.Equal(OfficeLength.Centimeters(21), document.PageLayout.Width);
+        Assert.Equal(OfficeLength.Centimeters(29.7), document.PageLayout.Height);
+        Assert.Equal(OfficeLength.Centimeters(2), document.PageLayout.MarginLeft);
     }
 
     [Fact]
@@ -195,7 +193,7 @@ public sealed class OpenDocumentReviewRegressionTests {
     public void RepeatedCoveredOdtTableCellsAreLogicalCells() {
         OdtDocument document = OdtDocument.Create();
         OdtTable table = document.AddTable(1, 3, "Merged");
-        table.Merge(0, 0, 1, 3).Text = "Anchor";
+        table.MergeCells(0, 0, 1, 3).Text = "Anchor";
         XElement[] covered = table.Element.Descendants(OdfNamespaces.Table + "covered-table-cell").ToArray();
         covered[0].SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 2);
         covered[1].Remove();

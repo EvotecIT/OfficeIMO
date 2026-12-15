@@ -22,7 +22,7 @@ public sealed class OdsChart {
     private OdsChart(string name, string chartClass, string? title, string? titleCellRangeAddress,
         string? categoriesAddress,
         IReadOnlyList<OdsChartSeries> series, bool isStacked, bool isPercentage, bool isThreeDimensional,
-        bool? verticalBars, OdfRect bounds, long? anchorRow, long? anchorColumn) {
+        bool? verticalBars, OfficeRect bounds, long? anchorRow, long? anchorColumn) {
         Name = name;
         ChartClass = chartClass;
         Title = title;
@@ -59,7 +59,7 @@ public sealed class OdsChart {
     /// <summary>For bar charts, true means horizontal bars; false means vertical columns.</summary>
     public bool? VerticalBars { get; }
     /// <summary>Frame position and size in the parent worksheet.</summary>
-    public OdfRect Bounds { get; }
+    public OfficeRect Bounds { get; }
     /// <summary>Zero-based row containing the chart frame, or null for a sheet-level shape.</summary>
     public long? AnchorRow { get; }
     /// <summary>Zero-based column containing the chart frame, or null for a sheet-level shape.</summary>
@@ -191,11 +191,11 @@ public sealed class OdsChart {
     }
 
     internal OdsChart WithFrame(XElement frame, long? anchorRow, long? anchorColumn) {
-        var bounds = new OdfRect(
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "x") ?? "0cm"),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "y") ?? "0cm"),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "width") ?? "0cm"),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "height") ?? "0cm"));
+        var bounds = new OfficeRect(
+            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "x") ?? "0cm").ToOfficeLength(),
+            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "y") ?? "0cm").ToOfficeLength(),
+            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "width") ?? "0cm").ToOfficeLength(),
+            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "height") ?? "0cm").ToOfficeLength());
         return new OdsChart((string?)frame.Attribute(OdfNamespaces.Draw + "name") ?? string.Empty,
             ChartClass, Title, TitleCellRangeAddress, CategoriesAddress, Series, IsStacked, IsPercentage,
             IsThreeDimensional, VerticalBars, bounds, anchorRow, anchorColumn);

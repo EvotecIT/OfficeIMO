@@ -51,7 +51,7 @@ public sealed class OpenDocumentOdgListLabelTests {
         Assert.Contains(result.Report.Mappings, m => m.Feature == "shape:Lists:text" && m.Status == OdfConversionMappingStatus.Skipped);
     }
     private static OdgShape Shape(OdgDocument document) {
-        var shape = document.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 14, 15), "", "Lists");
+        var shape = document.AddPage().Shapes.AddTextBox(OdfTestGeometry.Cm(1, 1, 14, 15), "", "Lists");
         shape.TextRoot.RemoveNodes(); return shape;
     }
     private static OfficeDrawingRichText Project(OdgDocument document) => Assert.Single(document.Pages[0].ProjectDrawing().Value.Elements.OfType<OfficeDrawingRichText>());
@@ -115,7 +115,7 @@ public sealed class OpenDocumentOdgListLabelTests {
 
     [Fact]
     public void LabelFontPercentageAndAlignmentAreIndependentOfBodyRuns() {
-        var document = OdgDocument.Create(); var list = Shape(document).AddList(false); var p = list.AddItem("Body").Paragraphs[0]; p.FontSize = OdfLength.Points(20);
+        var document = OdgDocument.Create(); var list = Shape(document).AddList(false); var p = list.AddItem("Body").Paragraphs[0]; p.FontSize = OfficeLength.Points(20);
         XElement level = Style(document, list).Elements().Single(); level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "font-size", "50%"),
             new XAttribute(OdfNamespaces.Fo + "font-family", "Liberation Serif"), new XAttribute(OdfNamespaces.Fo + "color", "#FF0000")));
         var text = Project(document); Assert.Equal(10, text.Paragraphs[0].Label!.Run.FontSize.ToPoints()); Assert.Equal(20, text.Paragraphs[0].Runs[0].FontSize.ToPoints());
@@ -127,14 +127,14 @@ public sealed class OpenDocumentOdgListLabelTests {
 
     [Fact]
     public void ModernLabelAlignmentUsesParagraphOverridesAndReportsTabStopApproximation() {
-        var document = OdgDocument.Create(); var list = Shape(document).AddList(true); var p = list.AddItem("Body").Paragraphs[0]; p.MarginLeft = OdfLength.Points(40);
+        var document = OdgDocument.Create(); var list = Shape(document).AddList(true); var p = list.AddItem("Body").Paragraphs[0]; p.MarginLeft = OfficeLength.Points(40);
         XElement properties = Style(document, list).Elements().Single().Element(OdfNamespaces.Style + "list-level-properties")!;
         properties.ReplaceAttributes(new XAttribute(OdfNamespaces.Text + "list-level-position-and-space-mode", "label-alignment"));
         properties.Add(new XElement(OdfNamespaces.Style + "list-level-label-alignment", new XAttribute(OdfNamespaces.Fo + "margin-left", "30pt"),
             new XAttribute(OdfNamespaces.Fo + "text-indent", "-15pt"), new XAttribute(OdfNamespaces.Text + "label-followed-by", "space")));
         var text = Project(document); Assert.Equal(40, text.Paragraphs[0].Margins.Left); Assert.Equal(25, text.Paragraphs[0].Label!.Position);
         Assert.Equal(OfficeTextParagraphLabelFollowedBy.Space, text.Paragraphs[0].Label!.FollowedBy);
-        p.MarginLeft = null; p.EnsureStyle().TextIndent = OdfLength.Points(-15);
+        p.MarginLeft = null; p.EnsureStyle().TextIndent = OfficeLength.Points(-15);
         Assert.Equal(15, Project(document).Paragraphs[0].Label!.Position); // A list-level margin supplies the base for a paragraph-only hanging override.
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "label-followed-by", "listtab");
         properties.Elements().Single().SetAttributeValue(OdfNamespaces.Text + "list-tab-stop-position", "40pt");

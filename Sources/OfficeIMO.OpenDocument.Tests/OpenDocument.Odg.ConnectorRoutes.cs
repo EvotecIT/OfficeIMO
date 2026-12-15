@@ -52,7 +52,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         var commands = kind == OdgConnectorKind.Curve
             ? new[] { OfficePathCommand.MoveTo(20, 30), OfficePathCommand.CubicBezierTo(60, 10, 100, 120, 140, 90) }
             : new[] { OfficePathCommand.MoveTo(20, 30), OfficePathCommand.LineTo(70, 30), OfficePathCommand.LineTo(70, 90), OfficePathCommand.LineTo(140, 90) };
-        connector.ConnectorRoute(commands); connector.FillColor = OdfColor.Parse("FF0000");
+        connector.ConnectorRoute(commands); connector.FillColor = OfficeColor.Parse("FF0000");
         foreach (var read in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), FlatRoundTrip(document) }) {
             var shape = read.Pages[0].Shapes[0];
             Assert.Equal(commands.Length, shape.ConnectorRouteCommands.Count);
@@ -106,7 +106,7 @@ public class OpenDocumentOdgConnectorRouteTests {
         connector.Element.SetAttributeValue(OdfNamespaces.Svg + "d", "M-10 -20C20 -20 40 30 90 30");
         var route = connector.ConnectorRouteCommands;
         AssertClose(new OfficePoint(30, 40), route[0].Point); AssertClose(new OfficePoint(130, 90), route[1].Point);
-        connector.X2 = OdfLength.Points(150);
+        connector.X2 = OfficeLength.Points(150);
         Assert.Null(connector.Element.Attribute(OdfNamespaces.Svg + "d"));
         Assert.Throws<NotSupportedException>(() => connector.ConnectorRouteCommands);
         connector.ConnectorKind = OdgConnectorKind.Line;
@@ -208,7 +208,7 @@ public class OpenDocumentOdgConnectorRouteTests {
     }
 
     private static OdgDocument LoadFixture(string name) => OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", name));
-    private static OdfRect Rect(double x, double y, double width, double height) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(width), OdfLength.Points(height));
+    private static OfficeRect Rect(double x, double y, double width, double height) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(width), OfficeLength.Points(height));
     private static OdgDocument FlatRoundTrip(OdgDocument document) { using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; return OdgDocument.Load(stream); }
     private static void AssertClose(OfficePoint expected, OfficePoint actual) { Assert.InRange(Math.Abs(expected.X - actual.X), 0, 0.1); Assert.InRange(Math.Abs(expected.Y - actual.Y), 0, 0.1); }
 }

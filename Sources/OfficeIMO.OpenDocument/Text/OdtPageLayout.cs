@@ -16,34 +16,34 @@ public sealed class OdtPageLayout {
     }
 
     /// <summary>Page width.</summary>
-    public OdfLength Width {
+    public OfficeLength Width {
         get => ReadLength(OdfNamespaces.Fo + "page-width", "21cm", useCommonMargin: false);
-        set => Set(OdfNamespaces.Fo + "page-width", value.ToString());
+        set => Set(OdfNamespaces.Fo + "page-width", OdfLength.From(value).ToString());
     }
     /// <summary>Page height.</summary>
-    public OdfLength Height {
+    public OfficeLength Height {
         get => ReadLength(OdfNamespaces.Fo + "page-height", "29.7cm", useCommonMargin: false);
-        set => Set(OdfNamespaces.Fo + "page-height", value.ToString());
+        set => Set(OdfNamespaces.Fo + "page-height", OdfLength.From(value).ToString());
     }
     /// <summary>Top page margin.</summary>
-    public OdfLength MarginTop {
+    public OfficeLength MarginTop {
         get => ReadLength(OdfNamespaces.Fo + "margin-top", "2cm");
-        set => Set(OdfNamespaces.Fo + "margin-top", value.ToString());
+        set => Set(OdfNamespaces.Fo + "margin-top", OdfLength.From(value).ToString());
     }
     /// <summary>Bottom page margin.</summary>
-    public OdfLength MarginBottom {
+    public OfficeLength MarginBottom {
         get => ReadLength(OdfNamespaces.Fo + "margin-bottom", "2cm");
-        set => Set(OdfNamespaces.Fo + "margin-bottom", value.ToString());
+        set => Set(OdfNamespaces.Fo + "margin-bottom", OdfLength.From(value).ToString());
     }
     /// <summary>Left page margin.</summary>
-    public OdfLength MarginLeft {
+    public OfficeLength MarginLeft {
         get => ReadLength(OdfNamespaces.Fo + "margin-left", "2cm");
-        set => Set(OdfNamespaces.Fo + "margin-left", value.ToString());
+        set => Set(OdfNamespaces.Fo + "margin-left", OdfLength.From(value).ToString());
     }
     /// <summary>Right page margin.</summary>
-    public OdfLength MarginRight {
+    public OfficeLength MarginRight {
         get => ReadLength(OdfNamespaces.Fo + "margin-right", "2cm");
-        set => Set(OdfNamespaces.Fo + "margin-right", value.ToString());
+        set => Set(OdfNamespaces.Fo + "margin-right", OdfLength.From(value).ToString());
     }
     /// <summary>Master-page header content.</summary>
     public OdtHeaderFooter Header => GetHeaderFooter(OdfNamespaces.Style + "header");
@@ -143,10 +143,10 @@ public sealed class OdtPageLayout {
         return element == null ? null : new OdtHeaderFooter(_document, element);
     }
 
-    private OdfLength ReadLength(XName name, string fallback, bool useCommonMargin = true) {
+    private OfficeLength ReadLength(XName name, string fallback, bool useCommonMargin = true) {
         string? value = (string?)_properties.Attribute(name);
         if (value == null && useCommonMargin) value = (string?)_properties.Attribute(OdfNamespaces.Fo + "margin");
-        return OdfLength.Parse(value ?? fallback);
+        return OdfLength.Parse(value ?? fallback).ToOfficeLength();
     }
 
     private void Set(XName name, string value) {

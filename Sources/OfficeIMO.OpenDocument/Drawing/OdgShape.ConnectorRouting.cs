@@ -10,8 +10,8 @@ public sealed partial class OdgShape {
          (EndShapeId != null && Element.Attribute(OdfNamespaces.Draw + "end-glue-point") == null));
 
     private static IEnumerable<OfficePoint> StandardGluePoints(OdgShape shape) {
-        OdfRect bounds = shape.AttachmentBounds;
-        double x = bounds.X.ToPoints(), y = bounds.Y.ToPoints(), w = bounds.Width.ToPoints(), h = bounds.Height.ToPoints();
+        OdfPointBounds bounds = shape.AttachmentBounds;
+        double x = bounds.Left, y = bounds.Top, w = bounds.Width, h = bounds.Height;
         if (!Finite(x) || !Finite(y) || !Finite(w) || !Finite(h) || w < 0 || h < 0)
             throw new InvalidDataException("Attachment bounds must be finite and nonnegative.");
         OfficeTransform transform = shape.PageTransform;
@@ -46,9 +46,9 @@ public sealed partial class OdgShape {
             var otherShape = AttachmentShape(element);
             if (otherShape.ElementName is "line" or "connector")
                 throw new NotSupportedException("Automatic glue selection requires bounded attachment shapes.");
-            OdfRect bounds = otherShape.AttachmentBounds;
+            OdfPointBounds bounds = otherShape.AttachmentBounds;
             other = otherShape.PageTransform.TransformPoint(new OfficePoint(
-                bounds.X.ToPoints() + bounds.Width.ToPoints() / 2, bounds.Y.ToPoints() + bounds.Height.ToPoints() / 2));
+                bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2));
         }
         return points.OrderBy(point => DistanceSquared(point, other)).First();
     }

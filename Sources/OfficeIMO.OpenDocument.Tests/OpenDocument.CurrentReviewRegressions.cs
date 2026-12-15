@@ -28,7 +28,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         OdtSpan span = paragraph.AddRun("Styled");
         OdfStyle parent = document.Styles.CreateNamed("ParagraphParent", OdfStyleFamily.Paragraph);
         parent.WritingMode = "rl-tb";
-        parent.LineHeight = OdfLength.Parse("175%");
+        parent.LineSpacing = OfficeLineSpacing.Multiple(1.75);
         document.Styles.CreateNamed("ParagraphChild", OdfStyleFamily.Paragraph, parent.Name);
         paragraph.StyleName = "ParagraphChild";
 
@@ -51,7 +51,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         Assert.Equal("rl-tb", reopenedParagraph.WritingMode);
         Assert.True(reopenedParagraph.IsRightToLeft);
-        Assert.Equal("175%", reopenedParagraph.LineHeight?.ToString());
+        Assert.Equal(OfficeLineSpacing.Multiple(1.75), reopenedParagraph.LineSpacing);
         Assert.Equal("Liberation Sans", Assert.Single(reopenedParagraph.Spans).FontFamily);
     }
 
@@ -139,9 +139,9 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         textTable.Cell(1, 0).Text = "Text body";
         WrapFirstRowAsHeader(textTable.Element);
 
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpTable presentationTable = presentation.AddSlide("Table").AddTable(
-            OdfRect.FromCentimeters(1, 1, 8, 4), 2, 1, "PresentationTable");
+            OdfTestGeometry.Cm(1, 1, 8, 4), 2, 1, "PresentationTable");
         presentationTable.Cell(0, 0).Text = "Slide header";
         presentationTable.Cell(1, 0).Text = "Slide body";
         WrapFirstRowAsHeader(presentationTable.Element.Element(OdfNamespaces.Table + "table")!);
@@ -188,8 +188,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void FlatImageExtractionPreservesSupportedMimeType() {
         byte[] webp = OfficeWebpCodec.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         OdtDocument document = OdtDocument.Create();
-        document.AddParagraph().AddImage(webp, "pixel.webp",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        document.AddParagraph().AddImage(webp, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.webp" });
         using var stream = new MemoryStream();
 
         document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
@@ -198,7 +197,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".webp", image.Path, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(webp, image.GetImageBytes());
+        Assert.Equal(webp, image.ToBytes());
     }
 
     [Fact]
@@ -207,11 +206,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
             new OfficeRasterImage(1, 1, OfficeColor.White),
             OfficeImageExportFormat.Tiff);
         OdtDocument document = OdtDocument.Create();
-        document.AddParagraph().AddImage(
-            tiff,
-            "pixel.tif",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        document.AddParagraph().AddImage(tiff, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.tif" });
         using var stream = new MemoryStream();
 
         document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
@@ -220,7 +215,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".tiff", image.Path, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(tiff, image.GetImageBytes());
+        Assert.Equal(tiff, image.ToBytes());
     }
 
     [Fact]
@@ -232,16 +227,8 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         Array.Resize(ref truncatedTiff, truncatedTiff.Length - 1);
         OdtDocument document = OdtDocument.Create();
 
-        Assert.Throws<ArgumentException>(() => document.AddParagraph().AddImage(
-            png,
-            "photo.tiff",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1)));
-        Assert.Throws<ArgumentException>(() => document.AddParagraph().AddImage(
-            truncatedTiff,
-            "broken.tiff",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1)));
+        Assert.Throws<ArgumentException>(() => document.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "photo.tiff" }));
+        Assert.Throws<ArgumentException>(() => document.AddParagraph().AddImage(truncatedTiff, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "broken.tiff" }));
     }
 
     [Fact]
@@ -252,11 +239,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         Array.Resize(ref tiff, tiff.Length - 1);
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(
-            png,
-            "pixel.png",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         XDocument flat = source.ToFlatXml();
         XElement imageElement = Assert.Single(flat.Descendants(OdfNamespaces.Draw + "image"));
         imageElement.SetAttributeValue(OdfNamespaces.Draw + "mime-type", "image/tiff");
@@ -272,11 +255,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void FlatImageExtractionNormalizesDeclaredMediaToDetectedContent() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(
-            png,
-            "pixel.png",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         XDocument flat = source.ToFlatXml();
         XElement imageElement = Assert.Single(flat.Descendants(OdfNamespaces.Draw + "image"));
         imageElement.SetAttributeValue(OdfNamespaces.Draw + "mime-type", "image/tiff");
@@ -288,7 +267,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".png", image.Path, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(png, image.GetImageBytes());
+        Assert.Equal(png, image.ToBytes());
     }
 
     [Fact]
@@ -305,11 +284,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         WriteUInt32LittleEndian(icon, 18, 22);
         Buffer.BlockCopy(png, 0, icon, 22, png.Length);
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(
-            png,
-            "pixel.png",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         XDocument flat = source.ToFlatXml();
         XElement imageElement = Assert.Single(flat.Descendants(OdfNamespaces.Draw + "image"));
         imageElement.SetAttributeValue(OdfNamespaces.Draw + "mime-type", "image/png");
@@ -326,11 +301,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         const string safeSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><rect width='10' height='10' fill='red'/></svg>";
         const string activeSvg = "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10'><script>alert(1)</script><rect width='10' height='10' fill='red' onclick='alert(2)'/></svg>";
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(
-            Encoding.UTF8.GetBytes(safeSvg),
-            "shape.svg",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(Encoding.UTF8.GetBytes(safeSvg), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "shape.svg" });
         XDocument flat = source.ToFlatXml();
         XElement imageElement = Assert.Single(flat.Descendants(OdfNamespaces.Draw + "image"));
         imageElement.SetAttributeValue(OdfNamespaces.Draw + "mime-type", "image/svg+xml");
@@ -342,7 +313,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
         OdtDocument reopened = OdtDocument.Load(stream);
         string packagedSvg = Encoding.UTF8.GetString(
-            reopened.Paragraphs.Single().Images.Single().GetImageBytes());
+            reopened.Paragraphs.Single().Images.Single().ToBytes());
 
         Assert.Contains("<rect", packagedSvg, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("<script", packagedSvg, StringComparison.OrdinalIgnoreCase);
@@ -363,11 +334,11 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
     [Fact]
     public void GraphicColorsAreHiddenWhenFillOrStrokeModeIsNone() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpRectangle rectangle = presentation.AddSlide("Shape").AddRectangle(
-            OdfRect.FromCentimeters(1, 1, 4, 2));
-        rectangle.FillColor = OdfColor.Parse("#112233");
-        rectangle.StrokeColor = OdfColor.Parse("#445566");
+            OdfTestGeometry.Cm(1, 1, 4, 2));
+        rectangle.FillColor = OfficeColor.Parse("#112233");
+        rectangle.StrokeColor = OfficeColor.Parse("#445566");
         string styleName = (string)rectangle.Element.Attribute(OdfNamespaces.Draw + "style-name")!;
         XElement properties = presentation.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Style + "style")
@@ -382,12 +353,12 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
 
     [Fact]
     public void PresentationBackgroundsHonorFillModeAndReferencedMasterPageLayout() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpMasterPage unused = presentation.AddMasterPage("Unused");
         OdpMasterPage selected = presentation.AddMasterPage("Selected");
         OdpSlide slide = presentation.AddSlide("Slide");
         slide.MasterPageName = selected.Name;
-        slide.BackgroundColor = OdfColor.Parse("#112233");
+        slide.BackgroundColor = OfficeColor.Parse("#112233");
 
         XElement styles = presentation.Package.GetXml("styles.xml").Root!;
         XElement automatic = styles.Element(OdfNamespaces.Office + "automatic-styles")!;
@@ -706,15 +677,15 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void TransparentTextBackgroundStopsParentStyleInheritance() {
         OdtDocument document = OdtDocument.Create();
         OdfStyle parent = document.Styles.CreateNamed("ParentText", OdfStyleFamily.Text);
-        parent.TextBackgroundColor = OdfColor.Parse("#FF0000");
+        parent.TextBackgroundColor = OfficeColor.Parse("#FF0000");
         OdfStyle child = document.Styles.CreateNamed("ChildText", OdfStyleFamily.Text, parent.Name);
-        child.TextBackgroundColor = OdfColor.Parse("#000000");
+        child.TextBackgroundColor = OfficeColor.Parse("#000000");
         child.Element.Element(OdfNamespaces.Style + "text-properties")!
             .SetAttributeValue(OdfNamespaces.Fo + "background-color", "transparent");
         OdtSpan span = document.AddParagraph().AddRun("Not highlighted");
         span.StyleName = child.Name;
 
-        Assert.Equal(OdfColor.Parse("#FF0000"), parent.TextBackgroundColor);
+        Assert.Equal(OfficeColor.Parse("#FF0000"), parent.TextBackgroundColor);
         Assert.Null(child.TextBackgroundColor);
         Assert.Null(span.BackgroundColor);
     }
@@ -723,9 +694,9 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
     public void TransparentCellBackgroundStopsParentStyleInheritance() {
         OdsDocument document = OdsDocument.Create();
         OdfStyle parent = document.Styles.CreateNamed("ParentCell", OdfStyleFamily.TableCell);
-        parent.BackgroundColor = OdfColor.Parse("#00FF00");
+        parent.BackgroundColor = OfficeColor.Parse("#00FF00");
         OdfStyle child = document.Styles.CreateNamed("ChildCell", OdfStyleFamily.TableCell, parent.Name);
-        child.BackgroundColor = OdfColor.Parse("#000000");
+        child.BackgroundColor = OfficeColor.Parse("#000000");
         child.Element.Element(OdfNamespaces.Style + "table-cell-properties")!
             .SetAttributeValue(OdfNamespaces.Fo + "background-color", "transparent");
         OdsCell cell = document.AddSheet("Data").Cell(0, 0);

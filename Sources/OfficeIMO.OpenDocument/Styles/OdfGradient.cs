@@ -35,8 +35,8 @@ public sealed class OdfGradient {
             WritePattern(_element, value);
             XElement[] stops = _element.Elements().ToArray();
             if (stops.Length == 2) {
-                stops[0].SetAttributeValue(LoExt + "color-value", value.StartColor.ToString());
-                stops[1].SetAttributeValue(LoExt + "color-value", value.EndColor.ToString());
+                stops[0].SetAttributeValue(LoExt + "color-value", OdfColor.Format(value.StartColor));
+                stops[1].SetAttributeValue(LoExt + "color-value", OdfColor.Format(value.EndColor));
             }
             _document.MarkPartDirty("styles.xml");
         }
@@ -45,8 +45,8 @@ public sealed class OdfGradient {
         OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(Read("angle"), NumberStyles.Float, CultureInfo.InvariantCulture, out double angle) && angle != 0;
     internal static void WritePattern(XElement element, OdfGradientPattern pattern) {
         element.SetAttributeValue(OdfNamespaces.Draw + "style", pattern.Style.ToString().ToLowerInvariant());
-        element.SetAttributeValue(OdfNamespaces.Draw + "start-color", pattern.StartColor.ToString());
-        element.SetAttributeValue(OdfNamespaces.Draw + "end-color", pattern.EndColor.ToString());
+        element.SetAttributeValue(OdfNamespaces.Draw + "start-color", OdfColor.Format(pattern.StartColor));
+        element.SetAttributeValue(OdfNamespaces.Draw + "end-color", OdfColor.Format(pattern.EndColor));
         element.SetAttributeValue(OdfNamespaces.Draw + "angle", OfficeIMO.Core.Internal.OfficeRoundTripText.Format(pattern.AngleDegrees, CultureInfo.InvariantCulture) + "deg");
         WritePercent("border", pattern.Border); WritePercent("start-intensity", pattern.StartIntensity); WritePercent("end-intensity", pattern.EndIntensity);
         WritePercent("cx", pattern.CenterX); WritePercent("cy", pattern.CenterY);

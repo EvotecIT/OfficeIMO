@@ -126,14 +126,14 @@ public sealed partial class OdgShape {
         point.Attributes().OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal), point.Nodes());
 
     private static string NativeSegmentOffset(OdgShape shape, OdgGluePointEscapeDirection direction, OfficePoint bend) {
-        OdfRect bounds = shape.Bounds;
+        OfficeRect bounds = shape.Bounds;
         OfficePoint nativeBend = NativeConnectorPoint(bend);
         // Derive offsets from the same rounded bend written to svg:d, so repeated encoding cannot drift.
         double offset = direction switch {
-            OdgGluePointEscapeDirection.Left => nativeBend.X - bounds.X.ToPoints() * 2540 / 72,
-            OdgGluePointEscapeDirection.Right => nativeBend.X - (bounds.X.ToPoints() + bounds.Width.ToPoints()) * 2540 / 72,
-            OdgGluePointEscapeDirection.Up => nativeBend.Y - bounds.Y.ToPoints() * 2540 / 72,
-            _ => nativeBend.Y - (bounds.Y.ToPoints() + bounds.Height.ToPoints()) * 2540 / 72
+            OdgGluePointEscapeDirection.Left => nativeBend.X - bounds.Left.ToPoints() * 2540 / 72,
+            OdgGluePointEscapeDirection.Right => nativeBend.X - (bounds.Left.ToPoints() + bounds.Width.ToPoints()) * 2540 / 72,
+            OdgGluePointEscapeDirection.Up => nativeBend.Y - bounds.Top.ToPoints() * 2540 / 72,
+            _ => nativeBend.Y - (bounds.Top.ToPoints() + bounds.Height.ToPoints()) * 2540 / 72
         };
         if (!Finite(offset) || Math.Abs(offset) > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(bend), "Native segment offset exceeds signed 32-bit coordinates.");

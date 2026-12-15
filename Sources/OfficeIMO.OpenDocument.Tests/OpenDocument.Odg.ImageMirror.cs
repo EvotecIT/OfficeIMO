@@ -17,7 +17,7 @@ public class OpenDocumentOdgImageMirrorTests {
     public void NativeMirrorUsesTheCurrentPageAfterCloningAndReopening(OdfImageMirror mirror) {
         var (document, _, image, bytes) = Scene();
         image.Mirror = mirror;
-        document.ClonePage(0, "Even");
+        document.DuplicatePage(0, "Even");
         foreach (var read in RoundTrips(document)) {
             for (int i = 0; i < 2; i++) {
                 var page = read.Pages[i];
@@ -82,7 +82,7 @@ public class OpenDocumentOdgImageMirrorTests {
         OdfStyle parent = document.Styles.CreateNamed("MirrorParent",OdfStyleFamily.Graphic);
         parent.SetProperty(OdfNamespaces.Style+"graphic-properties",OdfNamespaces.Style+"mirror","horizontal");
         image.Element.SetAttributeValue(OdfNamespaces.Draw+"style-name",parent.Name);
-        var sibling = page.Shapes.AddImage(bytes,"sibling.png",image.Bounds); sibling.Element.SetAttributeValue(OdfNamespaces.Draw+"style-name",parent.Name);
+        var sibling = page.Shapes.AddImage(bytes, image.Bounds, new OdfImageOptions { FileName = "sibling.png" }); sibling.Element.SetAttributeValue(OdfNamespaces.Draw+"style-name",parent.Name);
         Assert.Equal(OdfImageMirror.Horizontal,image.Mirror); image.Mirror = OdfImageMirror.None;
         Assert.Equal(OdfImageMirror.Horizontal,sibling.Mirror); Assert.Equal(OdfImageMirror.None,image.Mirror);
         image.Mirror = null; Assert.Equal(OdfImageMirror.Horizontal,image.Mirror); Assert.Equal(bytes,image.GetImageBytes());
@@ -129,10 +129,10 @@ public class OpenDocumentOdgImageMirrorTests {
         OfficeColor[] colors={OfficeColor.FromRgb(255,0,0),OfficeColor.FromRgb(0,255,0),OfficeColor.FromRgb(0,0,255),OfficeColor.FromRgb(255,255,0)};
         for(int i=0;i<colors.Length;i++)canvas.FillRectangle(i*40,0,40,80,colors[i]);
         byte[] bytes=OfficePngWriter.Encode(raster,new OfficePngEncodeOptions{DpiX=96,DpiY=96});
-        return(document,page,page.Shapes.AddImage(bytes,"mirror.png",new OdfRect(P(40),P(40),P(120),P(60)),"Mirror"),bytes);
+        return(document,page,page.Shapes.AddImage(bytes, new OfficeRect(P(40),P(40),P(120),P(60)), new OdfImageOptions { FileName = "mirror.png", Name = "Mirror" }),bytes);
     }
-    private static OdfLength P(double n)=>OdfLength.Points(n);
-    private static OdfInsets Insets(double top,double right,double bottom,double left)=>new OdfInsets(P(top),P(right),P(bottom),P(left));
+    private static OfficeLength P(double n) => OfficeLength.Points(n);
+    private static OfficeInsets Insets(double top,double right,double bottom,double left)=>new OfficeInsets(P(left), P(top), P(right), P(bottom));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         using var flat=new MemoryStream();document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });flat.Position=0;
         return new[]{OdgDocument.Load(new MemoryStream(document.ToBytes())),OdgDocument.Load(flat)};

@@ -9,25 +9,25 @@ public sealed class OpenDocumentOdgMasterEditingTests {
     public void SharedArtworkEditsPersistAndClonedMasterStylesDetachWithoutChangingPageContent() {
         var document = OdgDocument.Create(); var page = document.AddPage("Shared", P(240), P(180));
         var shape = page.MasterShapes.AddRectangle(R(10, 10, 30, 20), "Artwork");
-        shape.FillColor = OdfColor.Parse("#2040e0"); shape.Layer = "layout";
-        page.Shapes.AddRectangle(R(80, 10, 30, 20), "Local").FillColor = OdfColor.Parse("#e07020");
-        var other = document.ClonePage(0, "Other");
+        shape.FillColor = OfficeColor.Parse("#2040e0"); shape.Layer = "layout";
+        page.Shapes.AddRectangle(R(80, 10, 30, 20), "Local").FillColor = OfficeColor.Parse("#e07020");
+        var other = document.DuplicatePage(0, "Other");
         document = Reopen(document); page = document.Pages[0]; other = document.Pages[1];
         byte[] content = document.GetPackageEntryBytes("content.xml")!;
         other.MasterShapes[0].Bounds = R(20, 20, 40, 30);
-        other.MasterShapes[0].FillColor = OdfColor.Parse("#00ff00");
+        other.MasterShapes[0].FillColor = OfficeColor.Parse("#00ff00");
         Assert.Equal(content, document.GetPackageEntryBytes("content.xml"));
         Assert.Equal(other.MasterShapes[0].Bounds, page.MasterShapes[0].Bounds);
-        other.MasterPageName = document.CloneMasterPage(page.MasterPageName, "Independent");
-        other.MasterShapes[0].FillColor = OdfColor.Parse("#ff0000"); other.MasterShapes[0].FillOpacity = .5;
+        other.MasterPageName = document.DuplicateMasterPage(page.MasterPageName, "Independent");
+        other.MasterShapes[0].FillColor = OfficeColor.Parse("#ff0000"); other.MasterShapes[0].FillOpacity = .5;
         foreach (var read in RoundTrips(document)) {
-            Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[0].MasterShapes[0].FillColor);
-            Assert.Equal(OdfColor.Parse("#ff0000"), read.Pages[1].MasterShapes[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("#00ff00"), read.Pages[0].MasterShapes[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("#ff0000"), read.Pages[1].MasterShapes[0].FillColor);
             Assert.Equal(.5, read.Pages[1].MasterShapes[0].FillOpacity);
             Assert.Equal("layout", read.Pages[1].MasterShapes[0].Layer);
-            Assert.Equal(20, read.Pages[0].MasterShapes[0].Bounds.X.ToPoints());
-            Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[0].Shapes[0].FillColor);
-            Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[1].Shapes[0].FillColor);
+            Assert.Equal(20, read.Pages[0].MasterShapes[0].Bounds.Left.ToPoints());
+            Assert.Equal(OfficeColor.Parse("#e07020"), read.Pages[0].Shapes[0].FillColor);
+            Assert.Equal(OfficeColor.Parse("#e07020"), read.Pages[1].Shapes[0].FillColor);
         }
     }
 
@@ -43,7 +43,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         Assert.Throws<ArgumentException>(() => page.Shapes.AddConnector(left.GluePoints[0], right.GluePoints[0]));
         var group = page.MasterShapes.AddGroup("Group");
         group.Children.AddPath(R(10, 60, 30, 20), new OdfViewBox(0, 0, 30, 20), "M0 0 L30 0 L15 20 Z", "Path");
-        group.Children.AddImage(Image(), "master.png", R(50, 60, 20, 20), "Image");
+        group.Children.AddImage(Image(), R(50, 60, 20, 20), new OdfImageOptions { FileName = "master.png", Name = "Image" });
         group.TransformChildren("translate(5pt 10pt)");
         document = Reopen(document); page = document.Pages[0];
         page.MasterShapes.Move(3, 0);
@@ -67,14 +67,14 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         page.Shapes.AddTextBox(R(10, 150, 160, 40), "Local").AddList().AddItem("Local bullet");
         var paragraph = shape.Paragraphs[0]; paragraph.FontSize = P(12); paragraph.TextAlign = "center";
         paragraph.TabStops(new[] { new OdfTabStop(P(30)) });
-        var run = paragraph.AddRun("Styled"); run.Bold = true; run.Color = OdfColor.Parse("#2040e0");
+        var run = paragraph.AddRun("Styled"); run.Bold = true; run.Color = OfficeColor.Parse("#2040e0");
         var link = paragraph.AddHyperlink("Link", "https://example.invalid/master"); link.Italic = true;
         var list = shape.AddList(true); var item = list.AddItem("First"); item.StartValue = 3;
         item.AddParagraph("Continuation"); item.AddList().AddItem("Nested");
-        var copy = document.ClonePage(0); copy.MasterPageName = document.CloneMasterPage(page.MasterPageName);
+        var copy = document.DuplicatePage(0); copy.MasterPageName = document.DuplicateMasterPage(page.MasterPageName);
         document = Reopen(document); page = document.Pages[0]; copy = document.Pages[1];
         var edited = copy.MasterShapes[0].Paragraphs[0]; edited.Runs[0].Bold = false;
-        edited.Runs[0].Color = OdfColor.Parse("#ff0000"); edited.Hyperlinks[0].Href = "https://example.invalid/edited";
+        edited.Runs[0].Color = OfficeColor.Parse("#ff0000"); edited.Hyperlinks[0].Href = "https://example.invalid/edited";
         edited.TabStops(new[] { new OdfTabStop(P(40)) });
         copy.MasterShapes[0].Lists[0].Items[0].StartValue = 7;
         copy.MasterShapes[0].Lists[0].Items[0].AddParagraph("Added");
@@ -82,8 +82,8 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         foreach (var read in RoundTrips(document)) {
             var original = read.Pages[0].MasterShapes[0]; var changed = read.Pages[1].MasterShapes[0];
             Assert.True(original.Paragraphs[0].Runs[0].Bold); Assert.False(changed.Paragraphs[0].Runs[0].Bold);
-            Assert.Equal(OdfColor.Parse("#2040e0"), original.Paragraphs[0].Runs[0].Color);
-            Assert.Equal(OdfColor.Parse("#ff0000"), changed.Paragraphs[0].Runs[0].Color);
+            Assert.Equal(OfficeColor.Parse("#2040e0"), original.Paragraphs[0].Runs[0].Color);
+            Assert.Equal(OfficeColor.Parse("#ff0000"), changed.Paragraphs[0].Runs[0].Color);
             Assert.Equal("https://example.invalid/edited", changed.Paragraphs[0].Hyperlinks[0].Href);
             Assert.Equal("https://example.invalid/master", original.Paragraphs[0].Hyperlinks[0].Href);
             Assert.False(read.Pages[0].Shapes[0].Lists[0].IsOrdered);
@@ -115,7 +115,7 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         var opaque = page.MasterShapes.Where(s => s.ElementName == "custom-shape").Select(s => s.ToXml().ToString()).ToArray();
         Assert.NotEmpty(opaque);
         var text = page.MasterShapes.Last(); text.Name = "EditedHeading"; text.Text = "Edited native master"; text.FontSize = P(14);
-        var added = page.MasterShapes.AddImage(Image(), "added.png", R(10, 10, 20, 20), "Added");
+        var added = page.MasterShapes.AddImage(Image(), R(10, 10, 20, 20), new OdfImageOptions { FileName = "added.png", Name = "Added" });
         foreach (var read in RoundTrips(document)) {
             var master = read.Pages[0].MasterShapes;
             Assert.Equal("Edited native master", master.Single(s => s.Name == text.Name).Text);
@@ -174,8 +174,8 @@ public sealed class OpenDocumentOdgMasterEditingTests {
         yield return Reopen(document);
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
-    private static OdfRect R(double x, double y, double width, double height) => new OdfRect(P(x), P(y), P(width), P(height));
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
+    private static OfficeRect R(double x, double y, double width, double height) => new OfficeRect(P(x), P(y), P(width), P(height));
     private static byte[] Image() {
         var bitmap = new OfficeRasterImage(2, 2); bitmap.Fill(OfficeColor.Parse("#2040e0")); return OfficePngWriter.Encode(bitmap);
     }

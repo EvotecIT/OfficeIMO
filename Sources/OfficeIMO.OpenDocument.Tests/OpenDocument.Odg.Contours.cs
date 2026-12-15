@@ -29,12 +29,12 @@ public class OpenDocumentOdgContourTests {
     [InlineData(true)]
     public void ClosedCompoundFillRetainsHolesAndOpenShapesKeepInactiveFillInXml(bool open) {
         var (document, page, path) = Path("M0 0L160 0L160 60L0 60Z M20 10L20 50L140 50L140 10Z" + (open ? " M30 20L130 20" : ""));
-        path.FillColor = OdfColor.Parse("#FFCC88"); Bind(path);
+        path.FillColor = OfficeColor.Parse("#FFCC88"); Bind(path);
         var result = page.ProjectDrawing().RequireSupported();
         var bitmap = OfficeDrawingRasterRenderer.Render(result.Value);
         Assert.Equal(open ? 0 : 255, bitmap.GetPixel(50, 70).A);
         Assert.Equal(0, bitmap.GetPixel(120, 70).A);
-        Assert.Equal(OdfColor.Parse("#FFCC88"), OdgDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes[0].FillColor);
+        Assert.Equal(OfficeColor.Parse("#FFCC88"), OdgDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes[0].FillColor);
         Assert.Equal(open, result.Report.ForFeature("shape:Contours:inactive-fill").Any());
     }
 
@@ -58,7 +58,7 @@ public class OpenDocumentOdgContourTests {
         for (int i = 0; i < 50; i++) data.Append("M0 ").Append(i*5).Append(" L10 ").Append(i*5).Append(' ');
         var (document, page, path) = Path(data.ToString());
         page.Width = page.Height = P(1200);
-        path.Bounds = new OdfRect(P(20), P(20), P(1000), P(1000)); path.ViewBox = new OdfViewBox(0, 0, 1000, 1000);
+        path.Bounds = new OfficeRect(P(20), P(20), P(1000), P(1000)); path.ViewBox = new OdfViewBox(0, 0, 1000, 1000);
         path.StrokeOpacity = .5; if (markers) Bind(path);
         var bitmap = OfficeDrawingRasterRenderer.Render(page.ProjectDrawing().RequireSupported().Value,
             new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 2_000_000 });
@@ -86,13 +86,13 @@ public class OpenDocumentOdgContourTests {
     private static (OdgDocument Document, OdgPage Page, OdgShape Shape) Path(string data) {
         var document = OdgDocument.Create(); document.Styles.CreateMarker("Arrow", new OdfMarkerGeometry(new OdfViewBox(0, 0, 20, 30), "M10 0L0 30H20Z"));
         var page = document.AddPage("Contours", P(240), P(140));
-        var path = page.Shapes.AddPath(new OdfRect(P(40), P(40), P(160), P(60)), new OdfViewBox(0, 0, 160, 60), data, "Contours");
-        path.FillColor = null; path.StrokeColor = OdfColor.Parse("#2244BB"); path.StrokeWidth = P(2);
+        var path = page.Shapes.AddPath(new OfficeRect(P(40), P(40), P(160), P(60)), new OdfViewBox(0, 0, 160, 60), data, "Contours");
+        path.FillColor = null; path.StrokeColor = OfficeColor.Parse("#2244BB"); path.StrokeWidth = P(2);
         return (document, page, path);
     }
     private static void Bind(OdgShape path) {
         path.StrokeStartMarkerName = path.StrokeEndMarkerName = "Arrow";
         path.StrokeStartMarkerWidth = path.StrokeEndMarkerWidth = P(20);
     }
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
 }

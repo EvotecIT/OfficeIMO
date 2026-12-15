@@ -69,7 +69,7 @@ public sealed partial class OdgPage {
         if (strike is OdfTextDecorationStyle.LongDash or OdfTextDecorationStyle.DotDash or OdfTextDecorationStyle.DotDotDash) losses.Add("line-through-pattern");
         if (source.UnderlineStyle is OdfTextDecorationStyle.LongDash or OdfTextDecorationStyle.DotDash or OdfTextDecorationStyle.DotDotDash) losses.Add("underline-pattern");
         if (source.SmallCaps == true) losses.Add("small-caps");
-        if (source.TextPosition is OdfTextPosition.Superscript or OdfTextPosition.Subscript) losses.Add("baseline-metrics");
+        if (source.Baseline is OfficeTextBaseline.Superscript or OfficeTextBaseline.Subscript) losses.Add("baseline-metrics");
         OfficeTextCase textCase = source.TextTransform switch {
             OdfTextTransform.Uppercase => OfficeTextCase.Uppercase,
             OdfTextTransform.Lowercase => OfficeTextCase.Lowercase,
@@ -99,7 +99,7 @@ public sealed partial class OdgPage {
                     if (attribute.Name == OdfNamespaces.Style + ("text-" + decoration + "-width") && attribute.Value != "auto")
                         losses.Add(decoration + "-width");
                     if (attribute.Name == OdfNamespaces.Style + ("text-" + decoration + "-color") && attribute.Value != "font-color" &&
-                        !string.Equals(attribute.Value, source.Color?.ToString() ?? "#000000", StringComparison.OrdinalIgnoreCase))
+                        !string.Equals(attribute.Value, OdfColor.Format(source.Color) ?? "#000000", StringComparison.OrdinalIgnoreCase))
                         losses.Add(decoration + "-color");
                 }
             }
@@ -108,8 +108,8 @@ public sealed partial class OdgPage {
             source.Bold ?? false, source.Italic ?? false, underline != OfficeTextDecorationStyle.None,
             source.FontFamily ?? "Arial", source.Strikethrough ?? false, ToColor(source.BackgroundColor), underlineStyle: underline,
             strikethroughStyle: source.Strikethrough == true ? strikeStyle : OfficeTextDecorationStyle.None,
-            baseline: source.TextPosition switch { OdfTextPosition.Superscript => OfficeTextBaseline.Superscript,
-                OdfTextPosition.Subscript => OfficeTextBaseline.Subscript, _ => OfficeTextBaseline.Normal });
+            baseline: source.Baseline switch { OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+                OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript, _ => OfficeTextBaseline.Normal });
         return result.WithTextCase(textCase, CultureInfo.InvariantCulture);
     }
 

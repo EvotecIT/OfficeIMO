@@ -22,7 +22,7 @@ public sealed class OdsColumnRun {
     /// <summary>Default cell style for cells without a row or explicit cell style in this column run.</summary>
     public string? DefaultCellStyleName { get; }
     /// <summary>Explicit prototype column width.</summary>
-    public OdfLength? Width => new OdsColumn(_document, _element).Width;
+    public OfficeLength? Width => new OdsColumn(_document, _element).Width;
 }
 
 /// <summary>An editable ODS column definition after sparse run splitting.</summary>
@@ -56,15 +56,15 @@ public sealed class OdsColumn {
         set { _element.SetAttributeValue(OdfNamespaces.Table + "default-cell-style-name", value); Dirty(); }
     }
     /// <summary>Explicit column width.</summary>
-    public OdfLength? Width {
+    public OfficeLength? Width {
         get {
             OdfStyle? style = StyleName == null ? null : _document.Styles.Find(OdfStyleFamily.TableColumn, StyleName);
             string? lexical = (string?)style?.Element.Element(OdfNamespaces.Style + "table-column-properties")?.Attribute(OdfNamespaces.Style + "column-width");
-            return lexical == null ? (OdfLength?)null : OdfLength.Parse(lexical);
+            return OdfLength.ParseOfficeLength(lexical);
         }
         set {
             OdfStyle style = _document.Styles.EnsureAutomaticStyle(_element, OdfNamespaces.Table + "style-name", OdfStyleFamily.TableColumn, "ofC");
-            style.SetProperty(OdfNamespaces.Style + "table-column-properties", OdfNamespaces.Style + "column-width", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "table-column-properties", OdfNamespaces.Style + "column-width", OdfLength.Format(value));
         }
     }
     private void Dirty() => _document.MarkPartDirty("content.xml");

@@ -7,7 +7,7 @@ namespace OfficeIMO.OpenDocument;
 public sealed class OdfTabStop {
     /// <summary>Creates an absolute tab position with left, center, right or character alignment.</summary>
     /// <remarks>The native type token is left, center, right or char. A char stop requires one Unicode scalar delimiter.</remarks>
-    public OdfTabStop(OdfLength position, string type = "left", string? character = null) {
+    public OdfTabStop(OfficeLength position, string type = "left", string? character = null) {
         OfficeTextTabAlignment alignment = type switch {
             "left" => OfficeTextTabAlignment.Left, "center" => OfficeTextTabAlignment.Center,
             "right" => OfficeTextTabAlignment.Right, "char" => OfficeTextTabAlignment.Character,
@@ -18,7 +18,7 @@ public sealed class OdfTabStop {
         Position = position; Type = type; Character = character;
     }
     /// <summary>Absolute distance from the native paragraph tab origin.</summary>
-    public OdfLength Position { get; }
+    public OfficeLength Position { get; }
     /// <summary>Native alignment token.</summary>
     public string Type { get; }
     /// <summary>Character delimiter, or null for non-character stops.</summary>
@@ -45,7 +45,7 @@ public sealed class OdfTabStop {
         return new OdfTabStop(Position, Type, Character) { LeaderText = LeaderText, LineLeader = LineLeader, LeaderTextStyle = style };
     }
     internal XElement ToElement() => new XElement(OdfNamespaces.Style + "tab-stop",
-        new XAttribute(OdfNamespaces.Style + "position", Position), new XAttribute(OdfNamespaces.Style + "type", Type),
+        new XAttribute(OdfNamespaces.Style + "position", OdfLength.From(Position).ToString()), new XAttribute(OdfNamespaces.Style + "type", Type),
         Type == "char" ? new XAttribute(OdfNamespaces.Style + "char", Character!) : null,
         LeaderText != null ? new XAttribute(OdfNamespaces.Style + "leader-text", LeaderText) : null,
         LeaderTextStyle != null ? new XAttribute(OdfNamespaces.Style + "leader-text-style", LeaderTextStyle.Name) : null,
@@ -55,5 +55,5 @@ public sealed class OdfTabStop {
             LeaderText != null ? new XAttribute(OdfNamespaces.Style + "leader-style", string.IsNullOrWhiteSpace(LeaderText) ? "none" : "solid") : null,
         LineLeader != null ? new XAttribute(OdfNamespaces.Style + "leader-type", LineLeader.Type) : null,
         LineLeader != null ? new XAttribute(OdfNamespaces.Style + "leader-width", LineLeader.Width) : null,
-        LineLeader != null ? new XAttribute(OdfNamespaces.Style + "leader-color", LineLeader.Color?.ToString() ?? "font-color") : null);
+        LineLeader != null ? new XAttribute(OdfNamespaces.Style + "leader-color", OdfColor.Format(LineLeader.Color) ?? "font-color") : null);
 }

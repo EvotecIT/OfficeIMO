@@ -80,8 +80,8 @@ public sealed class OpenDocumentOdtFieldTests {
         Assert.Contains(odtFindings, finding => finding.Support == OdfFeatureSupport.Editable && finding.Count == 1);
         Assert.Contains(odtFindings, finding => finding.Support == OdfFeatureSupport.Inspected && finding.Count == 4);
 
-        OdpPresentation presentation = OdpPresentation.Create();
-        presentation.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2), "Today");
+        OdpDocument presentation = OdpDocument.Create();
+        presentation.AddSlide().AddTextBox(OdfTestGeometry.Cm(1, 1, 4, 2), "Today");
         XElement paragraph = presentation.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "p").Single();
         paragraph.Add(new XElement(OdfNamespaces.Text + "date", "Today"));

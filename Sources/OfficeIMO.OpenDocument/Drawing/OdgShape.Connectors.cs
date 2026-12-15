@@ -23,7 +23,7 @@ public sealed partial class OdgShape {
     /// Adds an attachment point with absolute offsets from the selected edge or corner.
     /// Bottom uses a native relative point because ODF has no bottom-center alignment token; its offsets must be zero.
     /// </summary>
-    public OdgGluePoint AddGluePoint(OdgGluePointAlignment alignment = OdgGluePointAlignment.Center, OdfLength? offsetX = null, OdfLength? offsetY = null) {
+    public OdgGluePoint AddGluePoint(OdgGluePointAlignment alignment = OdgGluePointAlignment.Center, OfficeLength? offsetX = null, OfficeLength? offsetY = null) {
         if (IsGroup || ElementName is "line" or "connector") throw new NotSupportedException("Add a glue point to a bounded shape.");
         if (!Enum.IsDefined(typeof(OdgGluePointAlignment), alignment)) throw new ArgumentOutOfRangeException(nameof(alignment));
         OdfLength x = offsetX ?? OdfLength.Points(0), y = offsetY ?? OdfLength.Points(0);

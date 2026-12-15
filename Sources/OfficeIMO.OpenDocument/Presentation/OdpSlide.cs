@@ -3,8 +3,8 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>An XML-backed ODP slide.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdpSlide {
-    private readonly OdpPresentation _presentation;
-    internal OdpSlide(OdpPresentation presentation, XElement element) { _presentation = presentation; Element = element; }
+    private readonly OdpDocument _presentation;
+    internal OdpSlide(OdpDocument presentation, XElement element) { _presentation = presentation; Element = element; }
 
     /// <summary>Slide name.</summary>
     public string Name {
@@ -41,7 +41,7 @@ public sealed class OdpSlide {
         }
     }
     /// <summary>Slide background fill color.</summary>
-    public OdfColor? BackgroundColor {
+    public OfficeColor? BackgroundColor {
         get {
             OdfStyle? style = GetDrawingPageStyle();
             IReadOnlyList<OdfStyle> chain = style == null ? Array.Empty<OdfStyle>() : _presentation.Styles.Resolve(style);
@@ -78,31 +78,42 @@ public sealed class OdpSlide {
     }
 
     /// <summary>Adds a text box.</summary>
-    public OdpTextBox AddTextBox(OdfRect bounds, string? text = null, string? name = null) {
+    public OdpTextBox AddTextBox(OfficeRect bounds, string? text = null, string? name = null) {
         OdpTextBox box = OdpTextBox.Create(_presentation, bounds, text, name ?? NextShapeName("TextBox")); AddShapeElement(box.Element); Dirty(); return box;
     }
     /// <summary>Adds a rectangle.</summary>
-    public OdpRectangle AddRectangle(OdfRect bounds, string? name = null) {
+    public OdpRectangle AddRectangle(OfficeRect bounds, string? name = null) {
         OdpRectangle shape = OdpRectangle.Create(_presentation, bounds, name ?? NextShapeName("Rectangle")); AddShapeElement(shape.Element); Dirty(); return shape;
     }
     /// <summary>Adds an ellipse.</summary>
-    public OdpEllipse AddEllipse(OdfRect bounds, string? name = null) {
+    public OdpEllipse AddEllipse(OfficeRect bounds, string? name = null) {
         OdpEllipse shape = OdpEllipse.Create(_presentation, bounds, name ?? NextShapeName("Ellipse")); AddShapeElement(shape.Element); Dirty(); return shape;
     }
     /// <summary>Adds a line.</summary>
-    public OdpLine AddLine(OdfLength x1, OdfLength y1, OdfLength x2, OdfLength y2, string? name = null) {
+    public OdpLine AddLine(OfficeLength x1, OfficeLength y1, OfficeLength x2, OfficeLength y2, string? name = null) {
         OdpLine shape = OdpLine.Create(_presentation, x1, y1, x2, y2, name ?? NextShapeName("Line")); AddShapeElement(shape.Element); Dirty(); return shape;
     }
     /// <summary>Adds a group.</summary>
     public OdpGroup AddGroup(string? name = null) {
         OdpGroup group = OdpGroup.Create(_presentation, name ?? NextShapeName("Group")); AddShapeElement(group.Element); Dirty(); return group;
     }
-    /// <summary>Adds an image frame.</summary>
-    public OdpImage AddImage(byte[] data, string fileName, OdfRect bounds, string? name = null) {
-        OdpImage image = OdpImage.Create(_presentation, data, fileName, bounds, name ?? NextShapeName("Image")); AddShapeElement(image.Element); Dirty(); return image;
+    /// <summary>Adds an embedded image frame from a file. The format is detected from the content.</summary>
+    public OdpImage AddImage(string path, OfficeRect bounds, OdfImageOptions? options = null) {
+        string? fileName = options?.FileName;
+        byte[] data = OdfImageStore.ReadFile(path, ref fileName);
+        return AddImageCore(data, fileName, bounds, options);
+    }
+    /// <summary>Adds an embedded image frame from a stream. The format is detected from the content; the stream stays open.</summary>
+    public OdpImage AddImage(Stream stream, OfficeRect bounds, OdfImageOptions? options = null) =>
+        AddImageCore(OdfImageStore.ReadStream(stream), options?.FileName, bounds, options);
+    /// <summary>Adds an embedded image frame from bytes. The format is detected from the content; the bytes are copied.</summary>
+    public OdpImage AddImage(byte[] bytes, OfficeRect bounds, OdfImageOptions? options = null) =>
+        AddImageCore(bytes, options?.FileName, bounds, options);
+    private OdpImage AddImageCore(byte[] data, string? fileName, OfficeRect bounds, OdfImageOptions? options) {
+        OdpImage image = OdpImage.Create(_presentation, data, fileName, bounds, options?.Name ?? NextShapeName("Image")); AddShapeElement(image.Element); Dirty(); return image;
     }
     /// <summary>Adds a presentation table frame.</summary>
-    public OdpTable AddTable(OdfRect bounds, int rows, int columns, string? name = null) {
+    public OdpTable AddTable(OfficeRect bounds, int rows, int columns, string? name = null) {
         OdpTable table = OdpTable.Create(_presentation, bounds, rows, columns, name ?? NextShapeName("Table")); AddShapeElement(table.Element); Dirty(); return table;
     }
     /// <summary>Adds a bounded basic animation effect for a shape attribute.</summary>

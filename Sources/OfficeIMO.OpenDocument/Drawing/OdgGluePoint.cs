@@ -69,8 +69,8 @@ public sealed class OdgGluePoint {
     }
     internal OfficePoint Position {
         get {
-            OdfRect bounds = Shape.AttachmentBounds;
-            double w = bounds.Width.ToPoints(), h = bounds.Height.ToPoints();
+            OdfPointBounds bounds = Shape.AttachmentBounds;
+            double w = bounds.Width, h = bounds.Height;
             string? alignment = (string?)Element.Attribute(OdfNamespaces.Draw + "align");
             double x = ReadOffset("x", w, alignment), y = ReadOffset("y", h, alignment);
             (double ax, double ay) = alignment switch {
@@ -78,7 +78,7 @@ public sealed class OdgGluePoint {
                 "left" => (0, 0.5), "right" => (1, 0.5), "bottom-left" => (0, 1), "bottom" => (0.5, 1), "bottom-right" => (1, 1),
                 _ => throw new NotSupportedException("Unsupported glue point alignment.")
             };
-            return Shape.PageTransform.TransformPoint(new OfficePoint(bounds.X.ToPoints() + ax * w + x, bounds.Y.ToPoints() + ay * h + y));
+            return Shape.PageTransform.TransformPoint(new OfficePoint(bounds.Left + ax * w + x, bounds.Top + ay * h + y));
         }
     }
     private double ReadOffset(string name, double dimension, string? alignment) {

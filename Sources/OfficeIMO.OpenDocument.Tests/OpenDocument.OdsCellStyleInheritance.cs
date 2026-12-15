@@ -113,7 +113,7 @@ public sealed class OdsCellStyleInheritanceTests {
 
         Assert.True(cell.Bold);
         Assert.Equal("#123456", cell.Color?.ToString());
-        Assert.Equal(OdfLength.Points(13), cell.FontSize);
+        Assert.Equal(OfficeLength.Points(13), cell.FontSize);
         Assert.Equal("#FFCC00", cell.BackgroundColor?.ToString());
     }
 

@@ -14,5 +14,5 @@ public sealed class OdfDataStyle {
     /// <summary>Whether the definition is part-local automatic styling.</summary>
     public bool IsAutomatic => Element.Parent?.Name == OdfNamespaces.Office + "automatic-styles";
     /// <summary>Returns an independent inspection copy of all native attributes and components.</summary>
-    public XElement ToXml() => new(Element);
+    internal XElement ToXml() => new(Element);
 }

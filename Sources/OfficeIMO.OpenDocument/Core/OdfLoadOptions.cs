@@ -16,8 +16,8 @@ public sealed class OdfLoadOptions {
     /// </remarks>
     public string? Password { get; set; }
 
-    /// <summary>Maximum source package size in bytes.</summary>
-    public long MaxPackageBytes { get; set; } = 256L * 1024L * 1024L;
+    /// <summary>Maximum input size in bytes: the package, flat XML file or stream.</summary>
+    public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
 
     /// <summary>Maximum number of ZIP entries.</summary>
     public int MaxEntries { get; set; } = 10000;
@@ -48,7 +48,7 @@ public sealed class OdfLoadOptions {
         return new OdfLoadOptions {
             DeferBinaryPayloads = DeferBinaryPayloads,
             Password = Password,
-            MaxPackageBytes = Math.Max(1L, MaxPackageBytes),
+            MaxInputBytes = Math.Max(1L, MaxInputBytes),
             MaxEntries = Math.Max(1, MaxEntries),
             MaxEntryUncompressedBytes = Math.Max(1L, MaxEntryUncompressedBytes),
             MaxTotalUncompressedBytes = Math.Max(1L, MaxTotalUncompressedBytes),

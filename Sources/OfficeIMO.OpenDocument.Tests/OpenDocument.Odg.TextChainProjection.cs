@@ -61,12 +61,12 @@ public sealed class OpenDocumentOdgTextChainProjectionTests {
     }
 
     private static OdgShape Box(OdgShapes shapes, string name, string text) {
-        var shape = shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20),
-            OdfLength.Points(120), OdfLength.Points(48)), text, name);
+        var shape = shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20),
+            OfficeLength.Points(120), OfficeLength.Points(48)), text, name);
         shape.AutoGrowHeight = true; shape.AutoGrowWidth = false; shape.WrapText = true;
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
         shape.TextFitMode = OdfTextFitMode.None;
-        if (shape.Paragraphs.Count > 0) shape.Paragraphs[0].FontSize = OdfLength.Points(12);
+        if (shape.Paragraphs.Count > 0) shape.Paragraphs[0].FontSize = OfficeLength.Points(12);
         return shape;
     }
 

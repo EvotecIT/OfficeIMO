@@ -30,16 +30,6 @@ public enum OdfTextDecorationType {
     Double
 }
 
-/// <summary>Native ODF text baseline placement.</summary>
-public enum OdfTextPosition {
-    /// <summary>Normal baseline.</summary>
-    Normal,
-    /// <summary>Superscript baseline.</summary>
-    Superscript,
-    /// <summary>Subscript baseline.</summary>
-    Subscript
-}
-
 /// <summary>Native ODF display-time text transformations.</summary>
 public enum OdfTextTransform {
     /// <summary>No display-time transformation.</summary>

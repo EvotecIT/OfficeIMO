@@ -229,7 +229,7 @@ public abstract partial class OdfDocument {
                     }
                 }
                 break;
-            case OdpPresentation presentation:
+            case OdpDocument presentation:
                 foreach (OdpSlide slide in presentation.Slides) {
                     string location = "Slide '" + slide.Name + "'";
                     if (slide.Hidden) {
@@ -294,7 +294,7 @@ public abstract partial class OdfDocument {
         .Select(style => (string?)style.Attribute(OdfNamespaces.Style + "name") ?? string.Empty), StringComparer.Ordinal);
 
     private void CollectOdfSpeakerNotes(OfficeHiddenDataCollector collector) {
-        if (this is not OdpPresentation presentation) return;
+        if (this is not OdpDocument presentation) return;
         foreach (OdpSlide slide in presentation.Slides) {
             foreach (XElement notes in slide.Element.Elements(OdfNamespaces.Presentation + "notes").ToList()) {
                 collector.Add(OfficeHiddenDataKind.SpeakerNotes, "Slide '" + slide.Name + "'", "Speaker notes",

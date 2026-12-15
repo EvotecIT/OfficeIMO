@@ -13,7 +13,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         shape.Bounds = Rect(10, 20, 80, 20);
         AssertClose(new OfficePoint(50, 40), point.Position);
         string before = shape.ToXml().ToString();
-        Assert.Throws<NotSupportedException>(() => shape.AddGluePoint(OdgGluePointAlignment.Bottom, offsetX: OdfLength.Points(5)));
+        Assert.Throws<NotSupportedException>(() => shape.AddGluePoint(OdgGluePointAlignment.Bottom, offsetX: OfficeLength.Points(5)));
         Assert.Equal(before, shape.ToXml().ToString());
     }
 
@@ -39,7 +39,7 @@ public class OpenDocumentOdgNativeRoutingTests {
         var document = OdgDocument.Create(); var page = document.AddPage();
         var start = page.Shapes.AddRectangle(Rect(30, 80, 40, 40)); var end = page.Shapes.AddEllipse(Rect(340, 80, 40, 40));
         var a = start.AddGluePoint(OdgGluePointAlignment.Right); var b = end.AddGluePoint(OdgGluePointAlignment.Left);
-        var connector = page.Shapes.AddConnector(a, b); connector.StrokeColor = OdfColor.Parse("#BB2233");
+        var connector = page.Shapes.AddConnector(a, b); connector.StrokeColor = OfficeColor.Parse("#BB2233");
         var other = page.Shapes.AddConnector(a, b);
         string styleName = (string)connector.Element.Attribute(OdfNamespaces.Draw + "style-name")!;
         other.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", styleName);
@@ -186,6 +186,6 @@ public class OpenDocumentOdgNativeRoutingTests {
         using var stream = new MemoryStream(); document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); stream.Position = 0; yield return OdgDocument.Load(stream);
     }
     private static OfficePathCommand[] Route(params OfficePoint[] points) => points.Select((point, index) => index == 0 ? OfficePathCommand.MoveTo(point) : OfficePathCommand.LineTo(point)).ToArray();
-    private static OdfRect Rect(double x, double y, double w, double h) => new(OdfLength.Points(x), OdfLength.Points(y), OdfLength.Points(w), OdfLength.Points(h));
+    private static OfficeRect Rect(double x, double y, double w, double h) => new(OfficeLength.Points(x), OfficeLength.Points(y), OfficeLength.Points(w), OfficeLength.Points(h));
     private static void AssertClose(OfficePoint expected, OfficePoint actual) { Assert.InRange(Math.Abs(expected.X - actual.X), 0, 0.1); Assert.InRange(Math.Abs(expected.Y - actual.Y), 0, 0.1); }
 }

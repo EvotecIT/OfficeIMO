@@ -5,18 +5,10 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Common package lifecycle for ODT, ODS, and ODP documents.</summary>
 [PowerForge.Fluent.Fluent]
 public abstract partial class OdfDocument {
-    /// <summary>Creates an empty ODF 1.4 document in memory, without an associated file.</summary>
-    /// <param name="options">The document kind to create, or null for a text document.</param>
-    public static OdfDocument Create(OdfCreateOptions? options = null) =>
-        CreateForPackage(OdfPackage.Create(OdfCreateOptions.Resolve(options)), null);
-
-    /// <summary>Creates an empty ODF 1.4 document associated with a path, without writing the file. <see cref="Save(OdfSaveOptions?, CancellationToken)"/> writes it there.</summary>
-    /// <param name="path">The file the document is saved to. A .fodt, .fods, .fodp or .fodg extension saves flat XML.</param>
-    /// <param name="options">The document kind to create, or null for a text document.</param>
-    public static OdfDocument Create(string path, OdfCreateOptions? options = null) {
+    internal static OdfDocument CreateAt(string path, OdfDocumentKind kind) {
         EnsurePath(path);
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "OpenDocument", OdfExtensions, null);
-        return CreateForPackage(OdfPackage.Create(OdfCreateOptions.Resolve(options)), Path.GetFullPath(path));
+        return CreateForPackage(OdfPackage.Create(kind), Path.GetFullPath(path));
     }
 
     private string? _sourcePath;
@@ -299,7 +291,7 @@ public abstract partial class OdfDocument {
         switch (package.Kind) {
             case OdfDocumentKind.Text: return new OdtDocument(package, sourcePath);
             case OdfDocumentKind.Spreadsheet: return new OdsDocument(package, sourcePath);
-            case OdfDocumentKind.Presentation: return new OdpPresentation(package, sourcePath);
+            case OdfDocumentKind.Presentation: return new OdpDocument(package, sourcePath);
             case OdfDocumentKind.Graphics: return new OdgDocument(package, sourcePath);
             default: throw new InvalidDataException("Unsupported OpenDocument package kind.");
         }
@@ -316,10 +308,10 @@ public abstract partial class OdfDocument {
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(
                 stream,
                 cancellationToken,
-                effective.MaxPackageBytes).ConfigureAwait(false);
+                effective.MaxInputBytes).ConfigureAwait(false);
             return OdfPackage.LoadSnapshot(bytes, effective, cancellationToken);
         } catch (InvalidDataException ex) when (OfficeStreamReader.IsSizeLimitException(ex)) {
-            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes, ex);
+            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes, ex);
         }
     }
 

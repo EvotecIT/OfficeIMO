@@ -78,16 +78,16 @@ public sealed partial class OdgPage {
                     if (shape.UsesAutomaticGlue) report.Add(feature + ":automatic-glue", OdfConversionMappingStatus.Approximated,
                         message: "Automatic attachment retains a saved edge center when valid, otherwise selects the nearest edge center; native obstacle routing is not recalculated.");
                 } else if (shape.ElementName == "custom-shape") {
-                    OdfRect bounds = shape.Bounds;
-                    x = bounds.X.ToPoints(); y = bounds.Y.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
+                    OfficeRect bounds = shape.Bounds;
+                    x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
                     geometry = ProjectEnhancedGeometry(shape, w, h, report, feature);
                 } else if (shape.ElementName is "rect" or "ellipse" or "circle" || shape.HasLocalGeometry || shape.IsImage || shape.Element.Element(OdfNamespaces.Draw + "text-box") != null) {
-                    OdfRect bounds = shape.Bounds;
-                    x = bounds.X.ToPoints(); y = bounds.Y.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
+                    OfficeRect bounds = shape.Bounds;
+                    x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
                     if (!shape.IsImage) geometry = shape.CreateDrawingGeometry(w, h);
                 } else if (OdfTextTraversal.Paragraphs(shape.TextRoot).Any()) {
-                    OdfRect bounds = shape.Bounds;
-                    x = bounds.X.ToPoints(); y = bounds.Y.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
+                    OfficeRect bounds = shape.Bounds;
+                    x = bounds.Left.ToPoints(); y = bounds.Top.ToPoints(); w = bounds.Width.ToPoints(); h = bounds.Height.ToPoints();
                     report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Native " + shape.ElementName + " geometry is preserved in ODG but not projected; supported text is projected separately.");
                 } else {
                     report.Add(feature, OdfConversionMappingStatus.Skipped, message: "Native " + shape.ElementName + " is preserved in ODG but not projected."); continue;

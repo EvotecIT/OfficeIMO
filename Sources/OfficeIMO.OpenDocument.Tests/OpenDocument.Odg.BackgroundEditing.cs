@@ -8,13 +8,13 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [Fact]
     public void PageBackgroundEditsCopySharedStylesAndNoFillRestoresSharedMasterPaint() {
         var document = Drawing(); var page = document.Pages[0];
-        page.MasterBackground.FillColor = OdfColor.Parse("#e07020"); page.MasterBackgroundSize = OdgBackgroundSize.Full;
-        page.Background.FillColor = OdfColor.Parse("#2040e0"); page.Background.FillOpacity = .5;
-        var copy = document.ClonePage(0, "Copy");
-        copy.Background.FillColor = OdfColor.Parse("#00ff00"); copy.Background.FillOpacity = 1;
+        page.MasterBackground.FillColor = OfficeColor.Parse("#e07020"); page.MasterBackgroundSize = OdgBackgroundSize.Full;
+        page.Background.FillColor = OfficeColor.Parse("#2040e0"); page.Background.FillOpacity = .5;
+        var copy = document.DuplicatePage(0, "Copy");
+        copy.Background.FillColor = OfficeColor.Parse("#00ff00"); copy.Background.FillOpacity = 1;
         foreach (var read in RoundTrips(document)) {
-            Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[0].Background.FillColor); Assert.Equal(.5, read.Pages[0].Background.FillOpacity);
-            Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[1].Background.FillColor); Assert.Equal(1, read.Pages[1].Background.FillOpacity);
+            Assert.Equal(OfficeColor.Parse("#2040e0"), read.Pages[0].Background.FillColor); Assert.Equal(.5, read.Pages[0].Background.FillOpacity);
+            Assert.Equal(OfficeColor.Parse("#00ff00"), read.Pages[1].Background.FillColor); Assert.Equal(1, read.Pages[1].Background.FillOpacity);
             read.Pages[1].Background.NoFill(); Assert.Equal("none", read.Pages[1].Background.FillMode);
             var paint = Assert.Single(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>());
             Assert.Equal(OfficeColor.Parse("#e07020"), paint.Shape.FillColor);
@@ -24,14 +24,14 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [Fact]
     public void MasterEditsAreSharedUntilTheMasterIsClonedIncludingItsPaintArea() {
         var document = Drawing(); var page = document.Pages[0];
-        page.MasterBackground.FillColor = OdfColor.Parse("#e07020"); var copy = document.ClonePage(0, "Copy");
-        copy.MasterBackground.FillColor = OdfColor.Parse("#2040e0"); copy.MasterBackgroundSize = OdgBackgroundSize.Full;
+        page.MasterBackground.FillColor = OfficeColor.Parse("#e07020"); var copy = document.DuplicatePage(0, "Copy");
+        copy.MasterBackground.FillColor = OfficeColor.Parse("#2040e0"); copy.MasterBackgroundSize = OdgBackgroundSize.Full;
         Assert.Equal(copy.MasterBackground.FillColor, page.MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Full, page.MasterBackgroundSize);
-        copy.MasterPageName = document.CloneMasterPage(page.MasterPageName, "Independent");
-        copy.MasterBackground.FillColor = OdfColor.Parse("#00ff00"); copy.MasterBackgroundSize = OdgBackgroundSize.Border;
+        copy.MasterPageName = document.DuplicateMasterPage(page.MasterPageName, "Independent");
+        copy.MasterBackground.FillColor = OfficeColor.Parse("#00ff00"); copy.MasterBackgroundSize = OdgBackgroundSize.Border;
         foreach (var read in RoundTrips(document)) {
-            Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[0].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Full, read.Pages[0].MasterBackgroundSize);
-            Assert.Equal(OdfColor.Parse("#00ff00"), read.Pages[1].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Border, read.Pages[1].MasterBackgroundSize);
+            Assert.Equal(OfficeColor.Parse("#2040e0"), read.Pages[0].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Full, read.Pages[0].MasterBackgroundSize);
+            Assert.Equal(OfficeColor.Parse("#00ff00"), read.Pages[1].MasterBackground.FillColor); Assert.Equal(OdgBackgroundSize.Border, read.Pages[1].MasterBackgroundSize);
             read.Pages[1].MasterBackground.FillColor = null; Assert.Empty(read.Pages[1].ProjectDrawing().Value.Elements);
         }
     }
@@ -46,7 +46,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         properties.SetAttributeValue(custom + "metadata", "retained");
         properties.Parent!.SetAttributeValue(OdfNamespaces.Style + "parent-style-name", parent.Name);
         properties.Parent.Add(new XElement(custom + "opaque", "payload")); document.MarkPartDirty("content.xml");
-        var copy = document.ClonePage(0); copy.Background.FillOpacity = .8; copy.Background.FillColor = OdfColor.Parse("#00ff00");
+        var copy = document.DuplicatePage(0); copy.Background.FillOpacity = .8; copy.Background.FillColor = OfficeColor.Parse("#00ff00");
         foreach (var read in RoundTrips(document)) {
             var selected = read.Pages[1].Element;
             var style = read.Styles.FindInPart(OdfStyleFamily.DrawingPage, (string)selected.Attribute(OdfNamespaces.Draw + "style-name")!, "content.xml")!;
@@ -64,9 +64,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill", "solid");
         style.SetProperty(OdfNamespaces.Style + "drawing-page-properties", OdfNamespaces.Draw + "fill-color", "#e07020");
         page.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", style.Name); document.MarkPartDirty("content.xml");
-        var copy = document.ClonePage(0); copy.Background.FillColor = OdfColor.Parse("#2040e0");
+        var copy = document.DuplicatePage(0); copy.Background.FillColor = OfficeColor.Parse("#2040e0");
         foreach (var read in RoundTrips(document)) {
-            Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[0].Background.FillColor); Assert.Equal(OdfColor.Parse("#2040e0"), read.Pages[1].Background.FillColor);
+            Assert.Equal(OfficeColor.Parse("#e07020"), read.Pages[0].Background.FillColor); Assert.Equal(OfficeColor.Parse("#2040e0"), read.Pages[1].Background.FillColor);
             Assert.Equal("#e07020", (string?)read.Styles.Find(OdfStyleFamily.DrawingPage, "CommonPaint")!.Element
                 .Element(OdfNamespaces.Style + "drawing-page-properties")!.Attribute(OdfNamespaces.Draw + "fill-color"));
         }
@@ -75,9 +75,9 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
     [Fact]
     public void GradientBindingsEditIndependentlyWhileDefinitionsRemainShared() {
         var document = Drawing(); var page = document.Pages[0];
-        var pattern = new OdfGradientPattern(OdfGradientStyle.Linear, OdfColor.Parse("#e07020"), OdfColor.Parse("#2040e0"), 90);
+        var pattern = new OdfGradientPattern(OdfGradientStyle.Linear, OfficeColor.Parse("#e07020"), OfficeColor.Parse("#2040e0"), 90);
         var gradient = document.Styles.CreateGradient("Paint", pattern); document.Styles.CreateGradient("Other", pattern);
-        page.Background.FillGradientName = gradient.Name; page.Background.GradientStepCount = 0; var copy = document.ClonePage(0);
+        page.Background.FillGradientName = gradient.Name; page.Background.GradientStepCount = 0; var copy = document.DuplicatePage(0);
         copy.Background.FillGradientName = "Other"; copy.Background.GradientStepCount = 12;
         gradient.Pattern = new OdfGradientPattern(OdfGradientStyle.Radial, pattern.StartColor, pattern.EndColor, centerX: .5, centerY: .5);
         foreach (var read in RoundTrips(document)) {
@@ -95,7 +95,7 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
         var document = Drawing(); var page = document.Pages[0];
         byte[] replacement = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.CornflowerBlue));
         page.Background.Bitmap(Png); page.Background.FillOpacity = .5;
-        var copy = document.ClonePage(0); copy.Background.Bitmap(Png); Assert.Single(document.PackageEntries, path => path.StartsWith("Pictures/", StringComparison.Ordinal));
+        var copy = document.DuplicatePage(0); copy.Background.Bitmap(Png); Assert.Single(document.PackageEntries, path => path.StartsWith("Pictures/", StringComparison.Ordinal));
         Assert.NotEqual(page.Background.FillImageName, copy.Background.FillImageName); copy.Background.Bitmap(replacement);
         Assert.Equal(2, document.PackageEntries.Count(path => path.StartsWith("Pictures/", StringComparison.Ordinal)));
         foreach (var read in RoundTrips(document)) {
@@ -108,12 +108,12 @@ public sealed partial class OpenDocumentOdgBackgroundTests {
 
     [Fact]
     public void AuthoredBackgroundResourcesAndMasterPaintImportWithoutChangingTheirSource() {
-        var source = Drawing(); var original = source.Pages[0]; original.Background.Bitmap(Png); original.MasterBackground.FillColor = OdfColor.Parse("#e07020");
+        var source = Drawing(); var original = source.Pages[0]; original.Background.Bitmap(Png); original.MasterBackground.FillColor = OfficeColor.Parse("#e07020");
         original.MasterBackgroundSize = OdgBackgroundSize.Full; string[] before = Parts(source);
         var destination = Drawing(); destination.Pages[0].Background.Bitmap(Png); var imported = destination.ImportPage(source, 0);
         Assert.Equal(before, Parts(source)); imported.Background.NoFill();
         foreach (var read in RoundTrips(destination)) {
-            Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(OdfColor.Parse("#e07020"), read.Pages[1].MasterBackground.FillColor);
+            Assert.Equal(Png, read.Pages[0].Background.GetBitmapBytes()); Assert.Equal(OfficeColor.Parse("#e07020"), read.Pages[1].MasterBackground.FillColor);
             Assert.Equal(OdgBackgroundSize.Full, read.Pages[1].MasterBackgroundSize);
             Assert.Equal(OfficeColor.Parse("#e07020"), Assert.Single(read.Pages[1].ProjectDrawing().Value.Elements.OfType<OfficeDrawingShape>()).Shape.FillColor);
         }

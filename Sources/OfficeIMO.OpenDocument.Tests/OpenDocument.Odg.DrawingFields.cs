@@ -64,7 +64,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         var paragraph = first.MasterShapes.AddTextBox(Bounds(), "Page ", "Header").Paragraphs[0];
         paragraph.AddField(OdfTextFieldKind.PageNumber, "stale").NumberFormat = "1";
         paragraph.AddText(" of "); paragraph.AddField(OdfTextFieldKind.PageCount, "99").NumberFormat = "1";
-        document.ClonePage(0, "Copy"); document.MovePage(2, 0);
+        document.DuplicatePage(0, "Copy"); document.MovePage(2, 0);
         foreach (var read in RoundTrips(document)) {
             string[] source = Parts(read);
             for (int index = 0; index < read.Pages.Count; index++) {
@@ -83,10 +83,10 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         var document = OdgDocument.Create(); document.AddPage(); var page = document.AddPage();
         var grouped = page.MasterShapes.AddGroup("Group").Children.AddRectangle(Bounds(), "Body");
         var raster = new OfficeRasterImage(2, 2); raster.Fill(OfficeColor.Parse("#2460a0"));
-        var image = page.Shapes.AddImage(OfficePngWriter.Encode(raster), "caption.png", Bounds(), "Image");
-        var line = page.Shapes.AddLine(OdfLength.Points(20), OdfLength.Points(400), OdfLength.Points(400), OdfLength.Points(400), "Line");
+        var image = page.Shapes.AddImage(OfficePngWriter.Encode(raster), Bounds(), new OdfImageOptions { FileName = "caption.png", Name = "Image" });
+        var line = page.Shapes.AddLine(OfficeLength.Points(20), OfficeLength.Points(400), OfficeLength.Points(400), OfficeLength.Points(400), "Line");
         foreach (var shape in new[] { grouped, image, line }) {
-            var p = shape.AddParagraph(shape.Name + " "); p.FontFamily = "Arial"; p.FontSize = OdfLength.Points(12); p.Color = OdfColor.Parse("#000000");
+            var p = shape.AddParagraph(shape.Name + " "); p.FontFamily = "Arial"; p.FontSize = OfficeLength.Points(12); p.Color = OfficeColor.Parse("#000000");
             p.AddField(OdfTextFieldKind.PageNumber, "").NumberFormat = "1";
         }
         foreach (var read in RoundTrips(document)) {
@@ -150,7 +150,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
     [Fact]
     public void EmptyFieldCachesResolveBeforeWhitespaceAndRetainSpanAndHyperlinkStyles() {
         var document = OdgDocument.Create(); var page = document.AddPage(); var shape = page.MasterShapes.AddTextBox(Bounds(), "");
-        var p = shape.Paragraphs[0]; p.FontSize = OdfLength.Points(14); p.FontFamily = "Liberation Sans";
+        var p = shape.Paragraphs[0]; p.FontSize = OfficeLength.Points(14); p.FontFamily = "Liberation Sans";
         p.Element.Add(new XText("Page "));
         var span = p.AddRun(); span.Bold = true; span.AddField(OdfTextFieldKind.PageNumber, string.Empty).NumberFormat = "1";
         p.Element.Add(new XText(" of "));
@@ -242,7 +242,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("nesting limit"));
     }
 
-    private static OdfRect Bounds() => OdfRect.FromCentimeters(1, 1, 14, 8);
+    private static OfficeRect Bounds() => OdfTestGeometry.Cm(1, 1, 14, 8);
     private static string Text(OdgPage page) => Assert.Single(page.ProjectDrawing().RequireSupported().Value.Elements.OfType<OfficeDrawingRichText>()).PlainText;
     private static string[] Parts(OdgDocument document) => new[] { document.GetXml("content.xml").ToString(), document.GetXml("styles.xml").ToString() };
     private static OdgDocument[] RoundTrips(OdgDocument document) {

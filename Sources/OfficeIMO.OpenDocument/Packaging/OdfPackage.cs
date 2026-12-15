@@ -49,18 +49,18 @@ internal sealed partial class OdfPackage {
         if (!File.Exists(fullPath)) throw new FileNotFoundException($"OpenDocument file '{fullPath}' does not exist.", fullPath);
         OdfLoadOptions effective = (options ?? new OdfLoadOptions()).Normalize();
         var info = new FileInfo(fullPath);
-        if (info.Length > effective.MaxPackageBytes) {
-            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes);
+        if (info.Length > effective.MaxInputBytes) {
+            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes);
         }
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return LoadSnapshot(OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes, cancellationToken), effective, cancellationToken);
+        return LoadSnapshot(OdfAdmission.ReadSnapshot(stream, effective.MaxInputBytes, cancellationToken), effective, cancellationToken);
     }
 
     internal static OdfPackage Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("OpenDocument stream must be readable.", nameof(stream));
         OdfLoadOptions effective = (options ?? new OdfLoadOptions()).Normalize();
-        byte[] bytes = OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes, cancellationToken);
+        byte[] bytes = OdfAdmission.ReadSnapshot(stream, effective.MaxInputBytes, cancellationToken);
         return LoadSnapshot(bytes, effective, cancellationToken);
     }
 
@@ -75,16 +75,16 @@ internal sealed partial class OdfPackage {
     internal static OdfPackage Load(byte[] packageBytes, OdfLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(packageBytes);
         OdfLoadOptions effective = (options ?? new OdfLoadOptions()).Normalize();
-        if (packageBytes.LongLength > effective.MaxPackageBytes) {
-            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes);
+        if (packageBytes.LongLength > effective.MaxInputBytes) {
+            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes);
         }
         return LoadOwnedSnapshot(effective.DeferBinaryPayloads ? (byte[])packageBytes.Clone() : packageBytes, effective);
     }
 
     // Stream and path loaders already own the snapshot. Deferred entry ranges can keep it directly.
     internal static OdfPackage LoadOwnedSnapshot(byte[] compressedSnapshot, OdfLoadOptions effective, CancellationToken cancellationToken = default) {
-        if (compressedSnapshot.LongLength > effective.MaxPackageBytes) {
-            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes);
+        if (compressedSnapshot.LongLength > effective.MaxInputBytes) {
+            throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxInputBytes), effective.MaxInputBytes);
         }
         using var packageStream = new MemoryStream(compressedSnapshot, writable: false);
         OdfZipHeaderInspector.ValidateMimetypeEntry(packageStream);

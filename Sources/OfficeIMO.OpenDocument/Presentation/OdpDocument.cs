@@ -3,36 +3,36 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Native OpenDocument Presentation document.</summary>
-public sealed partial class OdpPresentation : OdfDocument {
-    internal OdpPresentation(OdfPackage package, string? sourcePath) : base(package, sourcePath) {
+public sealed partial class OdpDocument : OdfDocument {
+    internal OdpDocument(OdfPackage package, string? sourcePath) : base(package, sourcePath) {
         if (package.Kind != OdfDocumentKind.Presentation) throw new InvalidDataException("Package is not an OpenDocument Presentation document.");
     }
 
     /// <summary>Creates an empty ODF 1.4 presentation.</summary>
-    public static OdpPresentation Create() => new OdpPresentation(OdfPackage.Create(OdfDocumentKind.Presentation), null);
+    public static OdpDocument Create() => new OdpDocument(OdfPackage.Create(OdfDocumentKind.Presentation), null);
 
     /// <summary>Creates an empty ODF 1.4 presentation associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
-    public static OdpPresentation Create(string path) => (OdpPresentation)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Presentation });
+    public static OdpDocument Create(string path) => (OdpDocument)OdfDocument.CreateAt(path, OdfDocumentKind.Presentation);
 
     /// <summary>Loads an ODP package or flat .fodp document from a path.</summary>
-    public new static OdpPresentation Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+    public new static OdpDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
         OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
-        return new OdpPresentation(package, fullPath);
+        return new OdpDocument(package, fullPath);
     });
 
     /// <summary>Loads an ODP package or flat ODP XML from a stream.</summary>
-    public new static OdpPresentation Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdpPresentation(OdfPackage.Load(stream, options, cancellationToken), null));
+    public new static OdpDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdpDocument(OdfPackage.Load(stream, options, cancellationToken), null));
 
     /// <summary>Asynchronously loads an ODP document from a path.</summary>
-    public new static Task<OdpPresentation> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+    public new static Task<OdpDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfDocument document = await OdfDocument.LoadAsync(path, options, cancellationToken).ConfigureAwait(false);
-        return document as OdpPresentation ?? throw new InvalidDataException("Package is not an OpenDocument Presentation document.");
+        return document as OdpDocument ?? throw new InvalidDataException("Package is not an OpenDocument Presentation document.");
     });
 
     /// <summary>Asynchronously loads an ODP document from a caller-owned stream.</summary>
-    public new static Task<OdpPresentation> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
+    public new static Task<OdpDocument> LoadAsync(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
         OdfPackage package = await LoadPackageAsync(stream, options, cancellationToken).ConfigureAwait(false);
-        return new OdpPresentation(package, null);
+        return new OdpDocument(package, null);
     });
 
     internal XElement PresentationBody => GetBody(OdfNamespaces.Office + "presentation");
@@ -50,15 +50,18 @@ public sealed partial class OdpPresentation : OdfDocument {
     public IReadOnlyList<OdpPresentationLayout> Layouts => GetStylesContainer(OdfNamespaces.Office + "styles")
         .Elements(OdfNamespaces.Style + "presentation-page-layout").Select(element => new OdpPresentationLayout(this, element)).ToList();
 
+    internal OdfLength PageWidthValue => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-width", "33.867cm");
+    internal OdfLength PageHeightValue => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-height", "19.05cm");
+
     /// <summary>Width of the default presentation page.</summary>
-    public OdfLength PageWidth {
-        get => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-width", "33.867cm");
+    public OfficeLength PageWidth {
+        get => PageWidthValue.ToOfficeLength();
         set => GetPageLayoutProperties().SetLength(OdfNamespaces.Fo + "page-width", value);
     }
 
     /// <summary>Height of the default presentation page.</summary>
-    public OdfLength PageHeight {
-        get => GetPageLayoutProperties().ReadLength(OdfNamespaces.Fo + "page-height", "19.05cm");
+    public OfficeLength PageHeight {
+        get => PageHeightValue.ToOfficeLength();
         set => GetPageLayoutProperties().SetLength(OdfNamespaces.Fo + "page-height", value);
     }
 
@@ -84,14 +87,14 @@ public sealed partial class OdpPresentation : OdfDocument {
     }
 
     /// <summary>Moves a slide to a zero-based position.</summary>
-    public void MoveSlide(int sourceIndex, int destinationIndex) {
+    public void MoveSlide(int index, int newIndex) {
         List<XElement> slides = PresentationBody.Elements(OdfNamespaces.Draw + "page").ToList();
-        ArgumentOutOfRangeException.ThrowIfNegative(sourceIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(sourceIndex, slides.Count);
-        ArgumentOutOfRangeException.ThrowIfNegative(destinationIndex);
-        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(destinationIndex, slides.Count);
-        XElement moving = slides[sourceIndex]; moving.Remove(); slides.RemoveAt(sourceIndex);
-        if (destinationIndex >= slides.Count) PresentationBody.Add(moving); else slides[destinationIndex].AddBeforeSelf(moving);
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, slides.Count);
+        ArgumentOutOfRangeException.ThrowIfNegative(newIndex);
+        ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(newIndex, slides.Count);
+        XElement moving = slides[index]; moving.Remove(); slides.RemoveAt(index);
+        if (newIndex >= slides.Count) PresentationBody.Add(moving); else slides[newIndex].AddBeforeSelf(moving);
         MarkPartDirty("content.xml");
     }
 

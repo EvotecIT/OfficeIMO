@@ -13,7 +13,7 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
     [InlineData("100%", "invalid")]
     public void UnsupportedWindowPolicyLossIsIndependentOfBodyOpacityAndRetainsFallbackPaint(string? opacity, string policy) {
         var document = OdgDocument.Create(); var paragraph = Shape(document).AddParagraph("Window");
-        paragraph.Color = OdfColor.Parse("#FF0000");
+        paragraph.Color = OfficeColor.Parse("#FF0000");
         var style = paragraph.EnsureStyle(); SetWindowPolicy(style, policy); SetOpacity(style, opacity);
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
@@ -43,12 +43,12 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
     public void NearestForegroundOverridesRetainTheExistingNestedStyleCascade(string? policy, string? color, bool windowColor) {
         var document = OdgDocument.Create(); var shape = Shape(document);
         var parent = document.Styles.CreateNamed("WindowParent", OdfStyleFamily.Paragraph);
-        parent.Color = OdfColor.Parse("#FF0000"); parent.TextOpacity = .5D; SetWindowPolicy(parent, "true");
+        parent.Color = OfficeColor.Parse("#FF0000"); parent.TextOpacity = .5D; SetWindowPolicy(parent, "true");
         var paragraph = shape.AddParagraph(); paragraph.StyleName = parent.Name;
         var outer = paragraph.AddRun(); outer.Bold = true;
         var nested = outer.AddRun("Nested");
         if (policy != null) SetWindowPolicy(nested.EnsureStyle(), policy);
-        if (color != null) nested.Color = OdfColor.Parse(color);
+        if (color != null) nested.Color = OfficeColor.Parse(color);
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
             var result = read.Pages[0].ProjectDrawing();
@@ -77,18 +77,18 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
         var document = OdgDocument.Create(); var shape = Shape(document);
         bool label = target == "label", windowColor = policy is "true" or "1";
         if (label) {
-            shape.AddList(true).AddItem("Body"); shape.Paragraphs.Single().Color = OdfColor.Parse("#FF0000");
+            shape.AddList(true).AddItem("Body"); shape.Paragraphs.Single().Color = OfficeColor.Parse("#FF0000");
             var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
             level.Add(new XElement(OdfNamespaces.Style + "text-properties",
                 new XAttribute(OdfNamespaces.Fo + "color", "#0000FF"),
                 new XAttribute(OdfNamespaces.Style + "use-window-font-color", policy),
                 opacity == null ? null : new XAttribute(OdfNamespaces.LoExt + "opacity", opacity)));
         } else {
-            var paragraph = shape.AddParagraph("A\tB"); paragraph.Color = OdfColor.Parse("#FF0000");
+            var paragraph = shape.AddParagraph("A\tB"); paragraph.Color = OfficeColor.Parse("#FF0000");
             var parent = document.Styles.CreateNamed("WindowLeaderParent", OdfStyleFamily.Text);
-            parent.Color = OdfColor.Parse("#0000FF"); SetWindowPolicy(parent, policy); SetOpacity(parent, opacity);
+            parent.Color = OfficeColor.Parse("#0000FF"); SetWindowPolicy(parent, policy); SetOpacity(parent, opacity);
             var style = document.Styles.CreateNamed("WindowLeader", OdfStyleFamily.Text, parent.Name); style.Bold = true;
-            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style) });
+            paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(100)).WithLeader(".").WithLeaderTextStyle(style) });
         }
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read);
@@ -121,8 +121,8 @@ public sealed class OpenDocumentOdgTextWindowColorTests {
     private static void AssertLoss(OdfConversionReport report, string feature, bool expected) =>
         Assert.Equal(expected, report.Mappings.Any(m => m.Feature.EndsWith(":" + feature, StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Unsupported));
     private static OdgShape Shape(OdgDocument document) {
-        var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
-        shape.FontFamily = "Arial"; shape.FontSize = OdfLength.Points(14);
+        var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8));
+        shape.FontFamily = "Arial"; shape.FontSize = OfficeLength.Points(14);
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         return shape;
     }

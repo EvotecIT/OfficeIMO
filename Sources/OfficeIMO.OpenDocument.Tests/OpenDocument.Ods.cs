@@ -137,7 +137,7 @@ public class OpenDocumentOdsTests {
         OdsDocument document = OdsDocument.Create();
         OdsSheet sheet = document.AddSheet("Data");
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.Merge(0, 0, 1_000, 1_000));
+        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() => sheet.MergeCells(0, 0, 1_000, 1_000));
 
         Assert.Contains("configured limit", exception.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(OdsCellValueKind.Empty, sheet.GetValue(0, 0).Kind);
@@ -220,10 +220,10 @@ public class OpenDocumentOdsTests {
         OdsValidation validation = document.AddValidation("Positive", "cell-content()>=0");
         formula.ValidationName = validation.Name;
         document.AddNamedRange("Amounts", "$Data.$B$1:$B$2");
-        sheet.Merge(3, 0, 2, 3).Text("Merged");
-        sheet.Row(3).Height = OdfLength.Centimeters(1);
+        sheet.MergeCells(3, 0, 2, 3).Text("Merged");
+        sheet.Row(3).Height = OfficeLength.Centimeters(1);
         sheet.Row(4).Hidden = true;
-        sheet.Column(1).Width = OdfLength.Centimeters(3);
+        sheet.Column(1).Width = OfficeLength.Centimeters(3);
         sheet.Column(7).Hidden = true;
         sheet.PrintRanges = "$Data.$A$1:$H$5";
 

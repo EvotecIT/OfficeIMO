@@ -13,8 +13,8 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
         foreach (var read in RoundTrips(document)) {
             string[] before = Parts(read); var result = read.Pages[0].ProjectDrawing();
             var masterText = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>(), text => text.PlainText == expected);
-            Assert.Equal(OdfLength.Centimeters(11.75).ToPoints(), masterText.X, 6);
-            Assert.Equal(OdfLength.Centimeters(6.25).ToPoints(), masterText.Y, 6);
+            Assert.Equal((11.75 * 72D / 2.54D), masterText.X, 6);
+            Assert.Equal((6.25 * 72D / 2.54D), masterText.Y, 6);
             Assert.Empty(result.Value.Elements.OfType<OfficeDrawingImage>());
             Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "page-background" && mapping.Status == OdfConversionMappingStatus.Skipped);
             Assert.Contains(result.Report.Mappings, mapping => mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Message!.Contains("custom-shape"));
@@ -70,7 +70,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             new XAttribute(OdfNamespaces.Draw + "start-glue-point", "1"), new XAttribute(OdfNamespaces.Svg + "x2", "100pt"), new XAttribute(OdfNamespaces.Svg + "y2", "20pt"));
         var bitmap = new OfficeRasterImage(2, 2); bitmap.SetPixel(0, 0, OfficeColor.Parse("#0000ff"));
         bitmap.SetPixel(1, 0, OfficeColor.Parse("#0000ff")); bitmap.SetPixel(0, 1, OfficeColor.Parse("#0000ff")); bitmap.SetPixel(1, 1, OfficeColor.Parse("#0000ff"));
-        OdgShape image = page.Shapes.AddImage(OfficePngWriter.Encode(bitmap), "master.png", new OdfRect(P(150), P(50), P(20), P(20)));
+        OdgShape image = page.Shapes.AddImage(OfficePngWriter.Encode(bitmap), new OfficeRect(P(150), P(50), P(20), P(20)), new OdfImageOptions { FileName = "master.png" });
         XElement imageXml = new XElement(image.Element); page.Shapes.RemoveAt(0);
         page.Master!.Add(new XElement(OdfNamespaces.Draw + "g", new XAttribute(OdfNamespaces.Draw + "transform", "translate(10pt 5pt)"), left, line), frame, imageXml);
         XElement unrelated = Rect("Page target", null, 150, 100, 20, 20); unrelated.SetAttributeValue(XNamespace.Xml + "id", "target"); page.Element.Add(unrelated);
@@ -132,7 +132,7 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
     [Fact]
     public void UnsupportedMasterObjectsRemainReportedAndPageShapesStillProject() {
         var document = OdgDocument.Create(); var page = document.AddPage(); page.Master!.Add(new XElement(OdfNamespaces.Draw + "control", new XAttribute(OdfNamespaces.Draw + "name", "Control")));
-        page.Shapes.AddRectangle(new OdfRect(P(10), P(10), P(20), P(20))); Mark(document);
+        page.Shapes.AddRectangle(new OfficeRect(P(10), P(10), P(20), P(20))); Mark(document);
         string[] before = Parts(document); var result = page.ProjectDrawing(); Assert.Single(result.Value.Elements);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "shape:Control" && mapping.Status == OdfConversionMappingStatus.Skipped);
         Assert.Throws<OdfConversionLossException>(() => page.ProjectDrawing().RequireSupported()); Assert.Equal(before, Parts(document));
@@ -145,18 +145,18 @@ public sealed class OpenDocumentOdgMasterArtworkTests {
             new XAttribute(OdfNamespaces.Draw + "fill", "solid"), new XAttribute(OdfNamespaces.Draw + "fill-color", "#ff0000")));
         page.Master!.Add(Rect("Artwork", "MasterPaint", 20, 20, 40, 40)); Mark(document);
         string expected = OfficeDrawingSvgExporter.ToSvg(page.ProjectDrawing().Value);
-        var cloned = document.ClonePage(0); cloned.MasterPageName = document.CloneMasterPage(page.MasterPageName);
+        var cloned = document.DuplicatePage(0); cloned.MasterPageName = document.DuplicateMasterPage(page.MasterPageName);
         Assert.Equal(expected, OfficeDrawingSvgExporter.ToSvg(cloned.ProjectDrawing().Value));
         var destination = OdgDocument.Create(); var imported = destination.ImportPage(document, 0);
         Assert.Equal(expected, OfficeDrawingSvgExporter.ToSvg(imported.ProjectDrawing().Value));
         foreach (var read in RoundTrips(destination)) Assert.Equal(expected, OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value));
     }
 
-    private static OdfLength P(double value) => OdfLength.Points(value);
+    private static OfficeLength P(double value) => OfficeLength.Points(value);
     private static XElement Rect(string name, string? style, double x, double y, double width, double height) {
         var element = new XElement(OdfNamespaces.Draw + "rect", new XAttribute(OdfNamespaces.Draw + "name", name));
         if (style != null) element.SetAttributeValue(OdfNamespaces.Draw + "style-name", style);
-        OdfShape.ApplyBounds(element, new OdfRect(P(x), P(y), P(width), P(height))); return element;
+        OdfShape.ApplyBounds(element, new OfficeRect(P(x), P(y), P(width), P(height))); return element;
     }
     private static void Style(OdgDocument document, string part, string name, string family, XElement properties) =>
         document.GetXml(part).Root!.Element(OdfNamespaces.Office + "automatic-styles")!.Add(new XElement(OdfNamespaces.Style + "style",

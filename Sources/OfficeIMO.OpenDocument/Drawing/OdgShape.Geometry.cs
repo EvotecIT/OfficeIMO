@@ -48,17 +48,17 @@ public sealed partial class OdgShape {
         Element.SetAttributeValue(OdfNamespaces.Draw + "points", value); Dirty();
     }
     /// <summary>Circular rectangle corner radius. Setting this clears the alternate elliptical radii.</summary>
-    public OdfLength? CornerRadius {
+    public OfficeLength? CornerRadius {
         get { RequireRectangle(); return ReadRadius(OdfNamespaces.Draw + "corner-radius"); }
         set { SetRadius(OdfNamespaces.Draw + "corner-radius", value); }
     }
     /// <summary>Horizontal rectangle corner radius. When only one elliptical radius is present it supplies both axes.</summary>
-    public OdfLength? CornerRadiusX {
+    public OfficeLength? CornerRadiusX {
         get { RequireRectangle(); return ReadRadius(OdfNamespaces.Svg + "rx"); }
         set { SetRadius(OdfNamespaces.Svg + "rx", value); }
     }
     /// <summary>Vertical rectangle corner radius. Setting this clears the circular radius.</summary>
-    public OdfLength? CornerRadiusY {
+    public OfficeLength? CornerRadiusY {
         get { RequireRectangle(); return ReadRadius(OdfNamespaces.Svg + "ry"); }
         set { SetRadius(OdfNamespaces.Svg + "ry", value); }
     }
@@ -66,7 +66,7 @@ public sealed partial class OdgShape {
     private void RequirePath() { if (ElementName != "path") throw new InvalidOperationException("Only paths have path commands."); }
     private void RequirePoints() { if (ElementName is not ("polygon" or "polyline")) throw new InvalidOperationException("Only polygons and polylines have vertices."); }
     private void RequireRectangle() { if (ElementName != "rect") throw new InvalidOperationException("Corner radii are supported on rectangles."); }
-    private OdfLength? ReadRadius(XName name) => Element.Attribute(name) is XAttribute attribute ? OdfLength.Parse(attribute.Value) : null;
+    private OfficeLength? ReadRadius(XName name) => Element.Attribute(name) is XAttribute attribute ? OdfLength.ParseOfficeLength(attribute.Value) : null;
     private void SetRadius(XName name, OdfLength? value) {
         RequireRectangle(); if (value.HasValue) ValidateRadius(value.Value);
         if (value.HasValue) {

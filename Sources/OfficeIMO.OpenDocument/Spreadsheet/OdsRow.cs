@@ -64,7 +64,7 @@ public sealed class OdsRowRun {
     public string? DefaultCellStyleName => (string?)_element.Attribute(OdfNamespaces.Table + "default-cell-style-name");
     internal XElement Element => _element;
     /// <summary>Explicit prototype row height.</summary>
-    public OdfLength? Height => new OdsRow(_document, _element).Height;
+    public OfficeLength? Height => new OdsRow(_document, _element).Height;
 }
 
 /// <summary>An editable ODS row after sparse run splitting.</summary>
@@ -98,15 +98,15 @@ public sealed class OdsRow {
         set { _element.SetAttributeValue(OdfNamespaces.Table + "default-cell-style-name", value); Dirty(); }
     }
     /// <summary>Explicit row height.</summary>
-    public OdfLength? Height {
+    public OfficeLength? Height {
         get {
             OdfStyle? style = StyleName == null ? null : _document.Styles.Find(OdfStyleFamily.TableRow, StyleName);
             string? lexical = (string?)style?.Element.Element(OdfNamespaces.Style + "table-row-properties")?.Attribute(OdfNamespaces.Style + "row-height");
-            return lexical == null ? (OdfLength?)null : OdfLength.Parse(lexical);
+            return OdfLength.ParseOfficeLength(lexical);
         }
         set {
             OdfStyle style = _document.Styles.EnsureAutomaticStyle(_element, OdfNamespaces.Table + "style-name", OdfStyleFamily.TableRow, "ofR");
-            style.SetProperty(OdfNamespaces.Style + "table-row-properties", OdfNamespaces.Style + "row-height", value?.ToString());
+            style.SetProperty(OdfNamespaces.Style + "table-row-properties", OdfNamespaces.Style + "row-height", OdfLength.Format(value));
         }
     }
     private void Dirty() => _document.MarkPartDirty("content.xml");

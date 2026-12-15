@@ -39,7 +39,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     public void BodyOpacityUsesTheNearestStyleAcrossNamespaceAliasesAndNestedLinks(bool alternate) {
         var document = OdgDocument.Create(); var shape = Shape(document);
         var parent = document.Styles.CreateNamed("Parent", OdfStyleFamily.Paragraph);
-        parent.Color = OdfColor.Parse("#FF0000"); parent.FontSize = OdfLength.Points(14);
+        parent.Color = OfficeColor.Parse("#FF0000"); parent.FontSize = OfficeLength.Points(14);
         parent.SetProperty(OdfNamespaces.Style + "text-properties", (alternate ? LoExt : OdfNamespaces.Draw) + "opacity", "50%");
         var paragraph = shape.AddParagraph("P"); paragraph.StyleName = parent.Name;
         var first = paragraph.AddRun("A"); Set(first, alternate ? OdfNamespaces.Draw : LoExt, "25%");
@@ -61,7 +61,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     [InlineData("foreign", "25%")]
     public void InvalidOrUnknownOpacityKeepsOpaqueTextWithAnExplicitLoss(string prefix, string value) {
         var document = OdgDocument.Create(); var shape = Shape(document);
-        var p = shape.AddParagraph("Retained"); p.Color = OdfColor.Parse("#FF0000");
+        var p = shape.AddParagraph("Retained"); p.Color = OfficeColor.Parse("#FF0000");
         XNamespace ns = prefix == "loext" ? LoExt : prefix == "draw" ? OdfNamespaces.Draw : "urn:example:unqualified";
         Set(p, ns, value);
         foreach (var read in RoundTrips(document)) {
@@ -77,7 +77,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     public void ConflictingAliasesKeepTheLossWhileEquivalentValuesAreResolved() {
         foreach (string draw in new[] { "25%", "50.0%" }) {
             var document = OdgDocument.Create(); var shape = Shape(document);
-            var p = shape.AddParagraph("Aliases"); p.Color = OdfColor.Parse("#FF0000");
+            var p = shape.AddParagraph("Aliases"); p.Color = OfficeColor.Parse("#FF0000");
             Set(p, LoExt, "50%"); Set(p, OdfNamespaces.Draw, draw);
             foreach (var read in RoundTrips(document)) {
                 var result = read.Pages[0].ProjectDrawing();
@@ -95,7 +95,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
         var document = OdgDocument.Create(); var shape = Shape(document);
         var p = shape.AddParagraph("Defaults"); Set(p, LoExt, "25%");
         if (windowColor) {
-            p.Color = OdfColor.Parse("#FF0000");
+            p.Color = OfficeColor.Parse("#FF0000");
             p.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "use-window-font-color", "true");
         }
         foreach (var read in RoundTrips(document)) {
@@ -114,12 +114,12 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     public void ExplicitListForegroundKeepsAnOpaqueMarkerAboveTransparentParagraphDefaults(string foreground) {
         var document = OdgDocument.Create(); var shape = Shape(document);
         shape.AddList(true).AddItem("Body");
-        var p = shape.Paragraphs.Single(); p.Color = OdfColor.Parse("#000000"); Set(p, LoExt, "0%");
+        var p = shape.Paragraphs.Single(); p.Color = OfficeColor.Parse("#000000"); Set(p, LoExt, "0%");
         p.Text = string.Empty; var body = p.AddRun("Body"); Set(body, LoExt, "100%");
         var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
         if (foreground == "named") {
             var named = document.Styles.CreateNamed("LabelForeground", OdfStyleFamily.Text);
-            named.Color = OdfColor.Parse("#000000");
+            named.Color = OfficeColor.Parse("#000000");
             named.SetProperty(OdfNamespaces.Style + "text-properties", LoExt + "opacity", "50%");
             level.SetAttributeValue(OdfNamespaces.Text + "style-name", named.Name);
         }
@@ -149,7 +149,7 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     public void ExplicitListForegroundIsIndependentOfBodyAndLevelOpacity(string opacity, byte bodyAlpha) {
         foreach (bool levelOpacity in new[] { false, true }) {
             var document = OdgDocument.Create(); var shape = Shape(document);
-            shape.AddList(true).AddItem("Body"); var p = shape.Paragraphs.Single(); p.Color = OdfColor.Parse("#000000");
+            shape.AddList(true).AddItem("Body"); var p = shape.Paragraphs.Single(); p.Color = OfficeColor.Parse("#000000");
             p.Text = string.Empty; var body = p.AddRun("Body"); Set(body, LoExt, levelOpacity ? "100%" : opacity);
             var level = document.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-style").Single().Elements().Single();
             level.Add(new XElement(OdfNamespaces.Style + "text-properties", new XAttribute(OdfNamespaces.Fo + "color", "#000000"),
@@ -174,8 +174,8 @@ public sealed class OpenDocumentOdgTextOpacityTests {
     private static void Set(OdfTextContent content, XNamespace ns, string value) =>
         content.EnsureStyle().SetProperty(OdfNamespaces.Style + "text-properties", ns + "opacity", value);
     private static OdgShape Shape(OdgDocument document) {
-        var shape = document.AddPage().Shapes.AddRectangle(OdfRect.FromCentimeters(1, 1, 12, 8));
-        shape.FontFamily = "Arial"; shape.FontSize = OdfLength.Points(14);
+        var shape = document.AddPage().Shapes.AddRectangle(OdfTestGeometry.Cm(1, 1, 12, 8));
+        shape.FontFamily = "Arial"; shape.FontSize = OfficeLength.Points(14);
         shape.EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties", OdfNamespaces.Fo + "wrap-option", "no-wrap");
         return shape;
     }

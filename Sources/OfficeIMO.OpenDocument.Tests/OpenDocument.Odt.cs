@@ -35,7 +35,7 @@ public class OpenDocumentOdtTests {
         OdtParagraph paragraph = document.AddParagraph("Revenue  increased\t12%\nYear over year.");
         OdtSpan span = paragraph.AddRun(" Important");
         span.Bold = true;
-        span.Color = OdfColor.Parse("#B42318");
+        span.Color = OfficeColor.Parse("#B42318");
         paragraph.AddHyperlink("Details", "https://example.test/report");
         paragraph.AddBookmark("summary");
 
@@ -48,13 +48,13 @@ public class OpenDocumentOdtTests {
         table.Cell(0, 1).Text = "Actual";
         table.Cell(0, 2).Text = "Plan";
         table.Cell(1, 0).Text = "EMEA";
-        table.Merge(1, 1, 1, 2).Text = "125";
+        table.MergeCells(1, 1, 1, 2).Text = "125";
 
         OdtSection section = document.AddSection("Appendix");
         section.AddHeading("Notes", 2);
         section.AddParagraph("Preserved section content.");
         document.AddPageBreak().AddText("Next page");
-        document.PageLayout.MarginLeft = OdfLength.Centimeters(2.5);
+        document.PageLayout.MarginLeft = OfficeLength.Centimeters(2.5);
         document.PageLayout.Header.AddParagraph("OfficeIMO");
         document.PageLayout.Footer.AddParagraph("Confidential");
 
@@ -98,7 +98,7 @@ public class OpenDocumentOdtTests {
     public void AddsEmbeddedImageAndManifestMediaType() {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdtDocument document = OdtDocument.Create();
-        OdtImage image = document.AddParagraph().AddImage(png, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        OdtImage image = document.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
 
         byte[] bytes = document.ToBytes();
         Assert.StartsWith("Pictures/", image.Path);

@@ -2,7 +2,7 @@ namespace OfficeIMO.OpenDocument;
 
 /// <summary>An XML-backed presentation table frame.</summary>
 public sealed class OdpTable : OdpShape {
-    internal OdpTable(OdpPresentation presentation, XElement element) : base(presentation, element) { }
+    internal OdpTable(OdpDocument presentation, XElement element) : base(presentation, element) { }
     private XElement TableElement => Element.Element(OdfNamespaces.Table + "table") ?? throw new InvalidDataException("ODP table frame has no table:table.");
     /// <summary>Table rows.</summary>
     public IReadOnlyList<OdpTableRow> Rows {
@@ -25,14 +25,14 @@ public sealed class OdpTable : OdpShape {
         return tableRow.Cells.ElementAtOrDefault(column) ?? throw new ArgumentOutOfRangeException(nameof(column));
     }
     /// <summary>Merges a rectangular table range.</summary>
-    public OdpTableCell Merge(int row, int column, int rowSpan, int columnSpan) {
+    public OdpTableCell MergeCells(int row, int column, int rowSpan, int columnSpan) {
         ArgumentOutOfRangeException.ThrowIfLessThan(rowSpan, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(columnSpan, 1);
         OdpTableCell anchor = Cell(row, column); anchor.SetSpans(rowSpan, columnSpan);
         for (int y = 0; y < rowSpan; y++) for (int x = 0; x < columnSpan; x++) if (x != 0 || y != 0) Cell(row + y, column + x).ReplaceWithCoveredCell();
         return anchor;
     }
-    internal static OdpTable Create(OdpPresentation presentation, OdfRect bounds, int rows, int columns, string name) {
+    internal static OdpTable Create(OdpDocument presentation, OfficeRect bounds, int rows, int columns, string name) {
         ArgumentOutOfRangeException.ThrowIfLessThan(rows, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(columns, 1);
         var table = new XElement(OdfNamespaces.Table + "table", new XAttribute(OdfNamespaces.Table + "name", name));
@@ -60,9 +60,9 @@ public sealed class OdpTable : OdpShape {
 
 /// <summary>An XML-backed presentation table row.</summary>
 public sealed class OdpTableRow {
-    private readonly OdpPresentation _presentation; private XElement _element; private long _repeatOffset;
+    private readonly OdpDocument _presentation; private XElement _element; private long _repeatOffset;
     private Func<OdfRepeatedElementPosition>? _resolveRow;
-    internal OdpTableRow(OdpPresentation presentation, XElement element, long repeatOffset = 0,
+    internal OdpTableRow(OdpDocument presentation, XElement element, long repeatOffset = 0,
         Func<OdfRepeatedElementPosition>? resolveRow = null) {
         _presentation = presentation; _element = element; _repeatOffset = repeatOffset; _resolveRow = resolveRow;
     }
@@ -102,9 +102,9 @@ public sealed class OdpTableRow {
 /// <summary>An XML-backed presentation table cell.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OdpTableCell {
-    private readonly OdpPresentation _presentation; private XElement _element; private long _repeatOffset;
+    private readonly OdpDocument _presentation; private XElement _element; private long _repeatOffset;
     private Func<OdfRepeatedElementPosition>? _resolveRowCell;
-    internal OdpTableCell(OdpPresentation presentation, XElement element, long repeatOffset = 0,
+    internal OdpTableCell(OdpDocument presentation, XElement element, long repeatOffset = 0,
         Func<OdfRepeatedElementPosition>? resolveRowCell = null) {
         _presentation = presentation; _element = element; _repeatOffset = repeatOffset; _resolveRowCell = resolveRowCell;
     }

@@ -7,9 +7,8 @@ public abstract partial class OdfDocument {
         CancellationToken cancellationToken = default) => new OfficeEmbeddedPayloadInspection(GetPayloadSources(cancellationToken), options, cancellationToken);
 
     /// <summary>Returns native non-XML payload descriptors under explicit inspection limits.</summary>
-    public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions options,
+    public IReadOnlyList<OfficeEmbeddedPayloadInfo> GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
         using OfficeEmbeddedPayloadInspection inspection = InspectEmbeddedPayloads(options, cancellationToken);
         return inspection.Payloads;
     }
