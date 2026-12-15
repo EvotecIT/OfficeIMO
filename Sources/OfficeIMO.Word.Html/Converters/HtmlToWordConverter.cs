@@ -117,6 +117,7 @@ namespace OfficeIMO.Word.Html {
                 cancellationToken.ThrowIfCancellationRequested();
                 InsertTopBookmarkIfNeeded(wordDoc);
                 ApplyDefaultParagraphStyle(wordDoc, wordDoc.BodyNode().Children().ToList());
+                ResolveFontRelativeLineHeights();
                 return wordDoc;
             } catch {
                 wordDoc.Dispose();
@@ -227,6 +228,7 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode[] generated = container.Elements().Where(block => block == reused || !existing.Contains(block))
                 .Select(doc.TrackRetainedNode).ToArray();
             ApplyDefaultParagraphStyle(doc, generated);
+            ResolveFontRelativeLineHeights();
             return WordConverterNodes.WrapBlockElements(doc, generated.Select(doc.ReadRetainedNode).ToArray(), cancellationToken);
         }
 

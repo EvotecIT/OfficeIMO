@@ -1192,7 +1192,9 @@ namespace OfficeIMO.Word.Html {
                     }
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
                         if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
-                            pStyles.Add($"line-height:{FormatNumber(multiple)}");
+                            // Word's single line is the font's own line height, not 1em.
+                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphFontFamily(para));
+                            pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
                         } else if (lineSpacing.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
                             // CSS has no minimum line-height mode; retain the existing approximation.
                             pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");

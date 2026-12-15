@@ -1,0 +1,56 @@
+using AngleSharp.Html.Parser;
+using OfficeIMO.Html;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class HtmlWordToHtml {
+        [Theory]
+        [InlineData("Calibri", 1D, "1.2207")]
+        [InlineData("Arial", 1D, "1.1499")]
+        [InlineData("Arial", 2D, "2.2998")]
+        [InlineData("Unlisted Face", 1.5D, "1.725")]
+        public void WordToHtml_LineSpacingMultiple_IsAMultipleOfTheFontsSingleLine(string font, double multiple, string expected) {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Lines");
+            paragraph.FontFamily = font;
+            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
+
+            string html = document.ToHtml(new WordHtmlExportOptions());
+
+            string style = new HtmlParser().ParseDocument(html).QuerySelector("p")!.GetAttribute("style")!;
+            Assert.Contains("line-height:" + expected, style, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData("Arial", "1.1499", 240)]
+        [InlineData("Calibri", "1.5", 295)]
+        [InlineData("Unlisted Face", "2.3", 480)]
+        public void HtmlToWord_UnitlessLineHeight_IsDividedByTheFontsSingleLine(string font, string lineHeight, int expectedLine) {
+            string html = $"<p style=\"font-family:'{font}';line-height:{lineHeight}\">Lines</p>";
+
+            using WordDocument document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            WordParagraph paragraph = document.Paragraphs[0];
+            Assert.Equal(WordLineSpacingRule.Auto, paragraph.NativeLineSpacingRule);
+            Assert.Equal(expectedLine, paragraph.NativeLineSpacingValue);
+        }
+
+        [Theory]
+        [InlineData("Calibri", 1D)]
+        [InlineData("Arial", 1.5D)]
+        [InlineData("Times New Roman", 2D)]
+        public void WordHtmlRoundTrip_KeepsTheLineSpacingMultiple(string font, double multiple) {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph("Lines");
+            paragraph.FontFamily = font;
+            paragraph.LineSpacing = WordLineSpacing.Multiple(multiple);
+
+            string html = source.ToHtml(new WordHtmlExportOptions());
+            using WordDocument roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            Assert.Equal(multiple, roundTrip.Paragraphs[0].LineSpacing?.MultipleValue);
+        }
+    }
+}

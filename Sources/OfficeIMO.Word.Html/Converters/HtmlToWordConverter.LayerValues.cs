@@ -4,6 +4,8 @@ using OfficeIMO.Html;
 namespace OfficeIMO.Word.Html;
 
 internal partial class HtmlToWordConverter {
+    private readonly List<WordParagraph> _fontRelativeLineHeights = new();
+
     /// <summary>Replays effective values through the importer's existing paint and border mappings.</summary>
     private static void LowerMappedLayerValues(IElement element, Dictionary<string, string> properties) {
         if (properties.ContainsKey("background-color")) properties.Remove("background");
@@ -47,11 +49,26 @@ internal partial class HtmlToWordConverter {
         }
     }
 
-    private static void ApplyParagraphLineHeight(WordParagraph paragraph, CssStyleMapper.CssProperties parsed) {
+    private void ApplyParagraphLineHeight(WordParagraph paragraph, CssStyleMapper.CssProperties parsed) {
         if (!parsed.LineHeight.HasValue) return;
         // CSS parsing is native-shaped; the Word owner interprets its units.
         paragraph.LineSpacing = WordLineSpacing.Read(
             parsed.LineHeight.Value.ToString(System.Globalization.CultureInfo.InvariantCulture),
             parsed.LineHeightRule);
+        if (paragraph.LineSpacing?.MultipleValue != null) _fontRelativeLineHeights.Add(paragraph);
+    }
+
+    /// <summary>
+    /// A CSS line-height number is a multiple of the font size, while a Word line multiple is a multiple of the
+    /// font's own single line height. Once a paragraph's runs and style are in place, its font is known and the
+    /// CSS multiple is divided by that font's single line height.
+    /// </summary>
+    private void ResolveFontRelativeLineHeights() {
+        foreach (WordParagraph paragraph in _fontRelativeLineHeights) {
+            if (paragraph.LineSpacing?.MultipleValue is not double cssMultiple) continue;
+            double ratio = WordLineHeight.GetSingleLineRatio(WordLineHeight.GetParagraphFontFamily(paragraph));
+            paragraph.LineSpacing = WordLineSpacing.Multiple(Math.Round(cssMultiple * 240D / ratio, MidpointRounding.AwayFromZero) / 240D);
+        }
+        _fontRelativeLineHeights.Clear();
     }
 }
