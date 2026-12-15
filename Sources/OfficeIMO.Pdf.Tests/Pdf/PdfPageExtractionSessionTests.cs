@@ -14,7 +14,7 @@ public sealed class PdfPageExtractionSessionTests {
 
         var outputs = new List<PdfDocument> { source.Pages.Extract(1), PdfDocument.Merge(new[] { source, source }) };
         outputs.AddRange(source.Pages.Split());
-        outputs.AddRange(source.Pages.Split(PdfPageSelection.From(2), PdfPageSelection.From(1)));
+        outputs.AddRange(source.Pages.Split(new[] { OfficePageSelector.From(2), OfficePageSelector.From(1) }));
         foreach (PdfDocument output in outputs) {
             PdfDocumentProperties metadata = PdfReadDocument.Open(output.ToBytes()).Metadata;
             Assert.Equal("Original title", metadata.Title);
@@ -41,8 +41,8 @@ public sealed class PdfPageExtractionSessionTests {
             .PageBreak().Paragraph(p => p.AddText("ThirdPage")).ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
         _ = source.Read();
-        IReadOnlyList<PdfDocument> parts = source.Pages.Split(
-            PdfPageSelection.From(3, 1), PdfPageSelection.From(2, 2), PdfPageSelection.From(1, 2, 3));
+        IReadOnlyList<PdfDocument> parts = source.Pages.Split(new[] {
+            OfficePageSelector.From(3, 1), OfficePageSelector.From(2, 2), OfficePageSelector.From(1, 2, 3) });
         string[][] expected = { new[] { "ThirdPage", "FirstPage" }, new[] { "SecondPage", "SecondPage" },
             new[] { "FirstPage", "SecondPage", "ThirdPage" } };
         Assert.Equal(expected.Length, parts.Count);
@@ -62,7 +62,7 @@ public sealed class PdfPageExtractionSessionTests {
             .PageBreak().Paragraph(p => p.AddText("ThirdPage")).ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
 
-        PdfDocument first = source.Pages.Extract(PdfPageSelection.Parse("3,1-2"));
+        PdfDocument first = source.Pages.Extract(OfficePageSelector.Parse("3,1-2"));
         PdfDocument second = first.Pages.Extract(2, 1);
 
         Assert.Equal(3, first.Pipeline.Output?.PageCount);
@@ -79,7 +79,7 @@ public sealed class PdfPageExtractionSessionTests {
         PdfDocument source = PdfDocument.Load(bytes);
         Assert.Contains("Readable", source.Reader.Text());
         PdfLoadOptions restricted = new PdfLoadOptions { Limits = new PdfReadLimits { MaxIndirectObjects = 1 } };
-        AssertBlocked(source.Pages.ExtractResult(PdfPageSelection.From(1), restricted),
+        AssertBlocked(source.Pages.ExtractResult(OfficePageSelector.From(1), restricted),
             PdfReadBlockerKind.ParserUnsupported, "maximum 1");
         AssertBlocked(source.Pages.SplitResult(options: restricted),
             PdfReadBlockerKind.ParserUnsupported, "maximum 1");
@@ -94,7 +94,7 @@ public sealed class PdfPageExtractionSessionTests {
         PdfDocument source = PdfDocument.Load(bytes, new PdfLoadOptions { Password = "owner" });
         Assert.Contains("SecretPage", source.Reader.Text());
         PdfLoadOptions incorrect = new PdfLoadOptions { Password = "incorrect" };
-        AssertBlocked(source.Pages.ExtractResult(PdfPageSelection.From(1), incorrect),
+        AssertBlocked(source.Pages.ExtractResult(OfficePageSelector.From(1), incorrect),
             PdfReadBlockerKind.Encryption, "password is invalid");
         AssertBlocked(source.Pages.SplitResult(options: incorrect),
             PdfReadBlockerKind.Encryption, "password is invalid");

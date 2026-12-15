@@ -54,7 +54,7 @@ internal static partial class PdfDocumentReadEngine {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(options, nameof(options));
         cancellationToken.ThrowIfCancellationRequested();
-        int[] pageNumbers = options.PageSelection?.ToPageNumbers(document.Pages.Count, nameof(options.PageSelection))
+        int[] pageNumbers = options.PageSelector?.Resolve(document.Pages.Count).ToArray()
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         var pipeline = new PdfUnderstandingPipeline(options.LayoutOptions, pipelineOptions, options.IncludeImages);

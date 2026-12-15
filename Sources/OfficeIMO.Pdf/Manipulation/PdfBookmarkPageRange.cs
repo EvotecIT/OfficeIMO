@@ -17,8 +17,13 @@ public sealed class PdfBookmarkPageRange {
     /// <summary>One-based outline nesting level.</summary>
     public int Level { get; }
 
-    /// <summary>Inclusive one-based page range covered by this bookmark.</summary>
-    public PdfPageRange PageRange { get; }
+    /// <summary>First one-based page covered by this bookmark.</summary>
+    public int FirstPage => PageRange.FirstPage;
+
+    /// <summary>Last one-based page covered by this bookmark, inclusive.</summary>
+    public int LastPage => PageRange.LastPage;
+
+    internal PdfPageRange PageRange { get; }
 
     /// <summary>Original outline item used to create the range.</summary>
     public PdfOutlineItem Outline { get; }

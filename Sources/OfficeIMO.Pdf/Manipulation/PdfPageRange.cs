@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 /// <summary>
 /// Represents an inclusive one-based PDF page range.
 /// </summary>
-public readonly struct PdfPageRange : System.IEquatable<PdfPageRange> {
+internal readonly struct PdfPageRange : System.IEquatable<PdfPageRange> {
     private static readonly char[] RangeListSeparators = { ',', ';' };
     private static readonly string[] DotRangeSeparator = { ".." };
     private static readonly char[] DashRangeSeparator = { '-' };

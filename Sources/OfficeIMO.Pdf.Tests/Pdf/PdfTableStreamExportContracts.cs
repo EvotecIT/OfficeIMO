@@ -763,7 +763,7 @@ public class PdfTableStreamExportContracts {
         byte[] source = BuildDocumentLevelFormPdf(useXfa: false, unplacedWidget: unplacedWidget, twoPages: true);
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
         Assert.Empty(selected.FormFields);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
@@ -771,7 +771,7 @@ public class PdfTableStreamExportContracts {
         Assert.Equal(1, scope.UnplacedFormFieldCount);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         });
         using (word.Value) {
             Assert.Contains(word.Report.Warnings, static warning =>
@@ -781,7 +781,7 @@ public class PdfTableStreamExportContracts {
         }
 
         PdfHtmlConversionResult html = opened.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         Assert.Contains(html.Report.Warnings, static warning =>
             warning.Code == OfficeDiagnosticCodes.PdfFormDefinitionsOmitted &&
@@ -805,7 +805,7 @@ public class PdfTableStreamExportContracts {
             Height = 24
         })).ToBytes();
         PdfDocumentReadResult selected = PdfDocument.Load(new System.IO.MemoryStream(withForm)).Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
 
         Assert.Empty(selected.FormFields);
@@ -815,7 +815,7 @@ public class PdfTableStreamExportContracts {
 
         PdfDocumentReadResult full = PdfDocumentReadResult.Load(withForm);
         var firstPageOptions = PdfPowerPointExportOptions.CreateEditableTables();
-        firstPageOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        firstPageOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfPowerPointConversionResult firstPagePowerPoint = full.ConvertToPowerPointWithEvidence(firstPageOptions);
         using (firstPagePowerPoint.Value) {
             Assert.Equal(0, firstPagePowerPoint.Report.SourceScope!.FormFieldCount);
@@ -824,7 +824,7 @@ public class PdfTableStreamExportContracts {
         }
 
         var secondPageOptions = PdfPowerPointExportOptions.CreateEditableTables();
-        secondPageOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) };
+        secondPageOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) };
         PdfPowerPointConversionResult secondPagePowerPoint = full.ConvertToPowerPointWithEvidence(secondPageOptions);
         using (secondPagePowerPoint.Value) {
             Assert.Equal(1, secondPagePowerPoint.Report.SourceScope!.FormFieldCount);
@@ -844,25 +844,25 @@ public class PdfTableStreamExportContracts {
         Assert.True(PdfLogicalTableAnalysis.AnalyzeExtractionScope(full).DocumentActionCount > 0);
 
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
         Assert.Null(selected.OpenAction);
         Assert.Equal(0, PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected).DocumentActionCount);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         });
-        PdfDocumentReadResult projected = full.ProjectPages(PdfPageSelection.From(1), "selection");
+        PdfDocumentReadResult projected = full.ProjectPages(OfficePageSelector.From(1), "selection");
         Assert.Equal(0, PdfLogicalTableAnalysis.AnalyzeExtractionScope(projected).DocumentActionCount);
         PdfWordConversionResult projectedWord = projected.ConvertToWordWithEvidence(new PdfWordExportOptions());
         PdfHtmlConversionResult html = opened.ToHtmlResult(new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         });
         var visualWordOptions = PdfWordExportOptions.CreateVisualPages();
-        visualWordOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        visualWordOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfWordConversionResult visualWord = opened.ConvertToWordWithEvidence(visualWordOptions);
         var visualPowerPointOptions = PdfPowerPointExportOptions.CreateVisualPages();
-        visualPowerPointOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        visualPowerPointOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfPowerPointConversionResult visualPowerPoint = opened.ConvertToPowerPointWithEvidence(visualPowerPointOptions);
         using (word.Value)
         using (projectedWord.Value)
@@ -934,7 +934,7 @@ public class PdfTableStreamExportContracts {
     public void SelectedPageTableScopeCountsMixedPlacedAndUnplacedFieldOnce() {
         byte[] source = BuildDocumentLevelFormPdf(useXfa: false, twoPages: true, mixedWidgets: true);
         PdfDocumentReadResult selected = PdfDocument.Load(new System.IO.MemoryStream(source)).Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         });
 
         PdfFormField field = Assert.Single(selected.FormFields);

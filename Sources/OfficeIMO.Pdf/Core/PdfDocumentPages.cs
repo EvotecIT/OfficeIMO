@@ -13,12 +13,12 @@ public sealed partial class PdfDocumentPages {
     }
 
     /// <summary>Places selected source pages onto printable sheets as vector page content and returns their cell mapping.</summary>
-    public PdfImpositionResult ImposeNUp(PdfNUpOptions options, PdfPageSelection? selection = null) =>
-        PdfPageImposer.ImposeNUp(_document.GetBytesForOperation(), options, selection, _document.ReadOptions);
+    public PdfImpositionResult ImposeNUp(PdfNUpOptions options, OfficePageSelector? selector = null) =>
+        PdfPageImposer.ImposeNUp(_document.GetBytesForOperation(), options, ResolveOptionalSelector(selector), _document.ReadOptions);
 
     /// <summary>Creates a two-up duplex booklet in front/back print order. Source pages become visual sheet content.</summary>
-    public PdfImpositionResult ImposeBooklet(PdfBookletOptions options, PdfPageSelection? selection = null) =>
-        PdfPageImposer.ImposeBooklet(_document.GetBytesForOperation(), options, selection, _document.ReadOptions);
+    public PdfImpositionResult ImposeBooklet(PdfBookletOptions options, OfficePageSelector? selector = null) =>
+        PdfPageImposer.ImposeBooklet(_document.GetBytesForOperation(), options, ResolveOptionalSelector(selector), _document.ReadOptions);
 
     /// <summary>
     /// Returns outline/bookmark-derived page ranges in document order.
@@ -73,7 +73,7 @@ public sealed partial class PdfDocumentPages {
             throw new InvalidOperationException("PDF does not contain any readable bookmarks with page destinations.");
         }
 
-        return Split(ranges.Select(range => range.PageRange));
+        return Split(ranges.Select(range => range.PageRange), _document.ReadOptions);
     }
 
     private PdfDocument[] SplitByBookmarks(PdfLoadOptions? options, CancellationToken cancellationToken, params string[] bookmarkTitles) {
@@ -146,21 +146,6 @@ public sealed partial class PdfDocumentPages {
         return _document.ApplyMutation(input => PdfPageEditor.DeletePagesWithReadOptions(input, _document.ReadOptions, pageNumbers));
     }
 
-    /// <summary>
-    /// Creates a new PDF with one inclusive page range deleted.
-    /// </summary>
-    public PdfDocument Delete(PdfPageRange pageRange) {
-        return _document.ApplyMutation(input => PdfPageEditor.DeletePagesWithReadOptions(input, _document.ReadOptions, pageRange.ToPageNumbers()));
-    }
-
-    /// <summary>
-    /// Creates a new PDF with selected pages deleted.
-    /// </summary>
-    public PdfDocument Delete(PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Delete(selection, _document.ReadOptions);
-    }
-
     private PdfDocument Delete(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.DeletePagesWithReadOptions(input, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -170,13 +155,6 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> DeleteResult(PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
         return _document.TryMutationOperation("Delete pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Delete(selection, options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with comma- or semicolon-separated inclusive page ranges deleted.
-    /// </summary>
-    public PdfDocument Delete(string pageRanges) {
-        return Delete(PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
@@ -193,21 +171,6 @@ public sealed partial class PdfDocumentPages {
     public PdfPageRewriteResult Reorder(params int[] pageNumbers) {
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
         return Reorder(_ => pageNumbers, _document.ReadOptions, CancellationToken.None);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with every page copied in parsed page-range order.
-    /// </summary>
-    public PdfPageRewriteResult Reorder(string pageRanges) {
-        return Reorder(PdfPageSelection.Parse(pageRanges));
-    }
-
-    /// <summary>
-    /// Creates a new PDF with every page copied in the selected one-based order.
-    /// </summary>
-    public PdfPageRewriteResult Reorder(PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Reorder(selection, _document.ReadOptions);
     }
 
     private PdfPageRewriteResult Reorder(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
@@ -244,21 +207,6 @@ public sealed partial class PdfDocumentPages {
         return _document.ApplyMutation(input => PdfPageEditor.DuplicatePagesWithReadOptions(input, _document.ReadOptions, pageNumbers));
     }
 
-    /// <summary>
-    /// Creates a new PDF with one inclusive page range duplicated.
-    /// </summary>
-    public PdfDocument Duplicate(PdfPageRange pageRange) {
-        return _document.ApplyMutation(input => PdfPageEditor.DuplicatePagesWithReadOptions(input, _document.ReadOptions, pageRange.ToPageNumbers()));
-    }
-
-    /// <summary>
-    /// Creates a new PDF with selected pages duplicated immediately after each source page.
-    /// </summary>
-    public PdfDocument Duplicate(PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Duplicate(selection, _document.ReadOptions);
-    }
-
     private PdfDocument Duplicate(PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.DuplicatePagesWithReadOptions(input, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -268,13 +216,6 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> DuplicateResult(PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
         return _document.TryMutationOperation("Duplicate pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Duplicate(selection, options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with parsed page ranges duplicated.
-    /// </summary>
-    public PdfDocument Duplicate(string pageRanges) {
-        return Duplicate(PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
@@ -292,23 +233,6 @@ public sealed partial class PdfDocumentPages {
         return _document.ApplyMutation(input => PdfPageEditor.MovePagesWithReadOptions(input, insertBeforePageNumber, _document.ReadOptions, pageNumbers));
     }
 
-    /// <summary>
-    /// Creates a new PDF with one inclusive page range moved before the supplied one-based page number.
-    /// Use page count + 1 to move pages to the end.
-    /// </summary>
-    public PdfDocument Move(int insertBeforePageNumber, PdfPageRange pageRange) {
-        return _document.ApplyMutation(input => PdfPageEditor.MovePagesWithReadOptions(input, insertBeforePageNumber, _document.ReadOptions, pageRange.ToPageNumbers()));
-    }
-
-    /// <summary>
-    /// Creates a new PDF with selected pages moved before the supplied one-based page number.
-    /// Use page count + 1 to move pages to the end.
-    /// </summary>
-    public PdfDocument Move(int insertBeforePageNumber, PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Move(insertBeforePageNumber, selection, _document.ReadOptions);
-    }
-
     private PdfDocument Move(int insertBeforePageNumber, PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.MovePagesWithReadOptions(input, insertBeforePageNumber, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -318,14 +242,6 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> MoveResult(int insertBeforePageNumber, PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
         return _document.TryMutationOperation("Move pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.OrganizePages, () => Move(insertBeforePageNumber, selection, options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with parsed page ranges moved before the supplied one-based page number.
-    /// Use page count + 1 to move pages to the end.
-    /// </summary>
-    public PdfDocument Move(int insertBeforePageNumber, string pageRanges) {
-        return Move(insertBeforePageNumber, PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
@@ -342,21 +258,6 @@ public sealed partial class PdfDocumentPages {
         return _document.ApplyMutation(input => PdfPageEditor.RotatePagesWithReadOptions(input, rotationDegrees, _document.ReadOptions, pageNumbers));
     }
 
-    /// <summary>
-    /// Creates a new PDF with one inclusive page range rotated.
-    /// </summary>
-    public PdfDocument Rotate(int rotationDegrees, PdfPageRange pageRange) {
-        return _document.ApplyMutation(input => PdfPageEditor.RotatePagesWithReadOptions(input, rotationDegrees, _document.ReadOptions, pageRange.ToPageNumbers()));
-    }
-
-    /// <summary>
-    /// Creates a new PDF with selected pages rotated.
-    /// </summary>
-    public PdfDocument Rotate(int rotationDegrees, PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Rotate(rotationDegrees, selection, _document.ReadOptions);
-    }
-
     private PdfDocument Rotate(int rotationDegrees, PdfPageSelection selection, PdfLoadOptions? readOptions, CancellationToken cancellationToken = default) =>
         _document.ApplyMutation(input => PdfPageEditor.RotatePagesWithReadOptions(input, rotationDegrees, readOptions, cancellationToken, selection.ToPageNumbers(GetSelectionPageCount(readOptions, cancellationToken), nameof(selection))), readOptions, cancellationToken: cancellationToken);
 
@@ -366,13 +267,6 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> RotateResult(int rotationDegrees, PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
         return _document.TryMutationOperation("Rotate pages", PdfPreflightCapability.ManipulatePages, PdfMutationOperation.RotatePages, () => Rotate(rotationDegrees, selection, options ?? _document.ReadOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF with parsed page ranges rotated.
-    /// </summary>
-    public PdfDocument Rotate(int rotationDegrees, string pageRanges) {
-        return Rotate(rotationDegrees, PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
@@ -392,10 +286,11 @@ public sealed partial class PdfDocumentPages {
         return _document.ApplyMutation(input => PdfPageEditor.ResizePages(input, pageSize, _document.ReadOptions, pageNumbers));
     }
 
-    /// <summary>Resizes selected pages, or every page when <paramref name="selection"/> is null, with explicit fit, fill, alignment, and scaling settings.</summary>
+    /// <summary>Resizes selected pages, or every page when <paramref name="selector"/> is null, with explicit fit, fill, alignment, and scaling settings.</summary>
 #pragma warning disable RS0027 // The page-size overloads keep their established shape beside the options form.
-    public PdfDocument Resize(PdfPageResizeOptions options, PdfPageSelection? selection = null, CancellationToken cancellationToken = default) {
+    public PdfDocument Resize(PdfPageResizeOptions options, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) {
         Guard.NotNull(options, nameof(options));
+        PdfPageSelection? selection = ResolveOptionalSelector(selector, cancellationToken);
         return _document.ApplyMutation(input => PdfPageEditor.ResizePages(input, options, _document.ReadOptions, selection, cancellationToken), cancellationToken: cancellationToken);
     }
 
@@ -415,10 +310,10 @@ public sealed partial class PdfDocumentPages {
         _document.ApplyMutation(input => PdfPageEditor.CropAndTranslatePages(
             input, left, bottom, right, top, _document.ReadOptions, default, pageNumbers));
 
-    /// <summary>Destructively crops selected pages, or every page when <paramref name="selection"/> is null, by replacing the retained visual rectangle with a validated opaque raster page.</summary>
-    public PdfDestructiveCropResult DestructiveCrop(double left, double bottom, double right, double top, PdfDestructiveCropOptions? options = null, PdfPageSelection? selection = null, CancellationToken cancellationToken = default) =>
+    /// <summary>Destructively crops selected pages, or every page when <paramref name="selector"/> is null, by replacing the retained visual rectangle with a validated opaque raster page.</summary>
+    public PdfDestructiveCropResult DestructiveCrop(double left, double bottom, double right, double top, PdfDestructiveCropOptions? options = null, OfficePageSelector? selector = null, CancellationToken cancellationToken = default) =>
         PdfPageEditor.DestructiveCropPages(_document.GetBytesForOperation(cancellationToken), left, bottom, right, top,
-            PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken), _document.ReadOptions, PdfPageSelection.ToPageNumbers(selection));
+            PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken), _document.ReadOptions, PdfPageSelection.ToPageNumbers(ResolveOptionalSelector(selector, cancellationToken)));
 #pragma warning restore RS0027
 
     /// <summary>Sets the bleed box for selected pages.</summary>

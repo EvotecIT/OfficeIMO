@@ -24,7 +24,7 @@ public sealed partial class PdfLoadOptions {
             IncludeImages = includeImagesOverride ?? IncludeImages,
             IncludeFormWidgets = includeFormWidgetsOverride ?? IncludeFormWidgets,
             RecoverDecodableTextForInspection = RecoverDecodableTextForInspection,
-            PageSelection = PageSelection,
+            PageSelector = PageSelector,
             LayoutOptions = LayoutOptions == null ? null! : CloneLayoutOptions(LayoutOptions),
             Pipeline = ClonePipelineOptions(Pipeline),
             Limits = limits,

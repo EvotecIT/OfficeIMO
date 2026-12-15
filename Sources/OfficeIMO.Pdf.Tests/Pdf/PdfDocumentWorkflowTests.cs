@@ -541,55 +541,55 @@ public class PdfDocumentWorkflowTests {
     [Fact]
     public void PageSelection_DrivesPageAndReadWorkflows() {
         byte[] source = BuildThreePagePdf();
-        PdfPageSelection selection = PdfPageSelection.Parse("3,1-2");
+        OfficePageSelector selection = OfficePageSelector.Parse("3,1-2");
 
         PdfDocument extracted = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Extract(selection);
-        Assert.Equal(PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Extract("3,1-2").ToBytes(), extracted.ToBytes());
+        Assert.Equal(PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Extract(OfficePageSelector.Parse("3,1-2")).ToBytes(), extracted.ToBytes());
         Assert.Equal(3, extracted.Inspect().PageCount);
         Assert.Contains("Page C", extracted.Reader.Text(), StringComparison.Ordinal);
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete("2").ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(PdfPageSelection.From(2)).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(2).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(OfficePageSelector.From(2)).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").Bytes,
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(PdfPageSelection.Parse("2,3,1")).Bytes);
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(2, 3, 1).Bytes,
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(OfficePageSelector.Parse("2,3,1")).Bytes);
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate("2").ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate(PdfPageSelection.From(PdfPageRange.From(2, 2))).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate(2).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Duplicate(OfficePageSelector.FromRange(2, 2)).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, "3").ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, PdfPageSelection.From(3)).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, 3).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Move(1, OfficePageSelector.From(3)).ToBytes());
 
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, "2").ToBytes(),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, PdfPageSelection.Parse("2")).ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, 2).ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, OfficePageSelector.Parse("2")).ToBytes());
 
-        IReadOnlyList<PdfDocument> splitRanges = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split("1,3");
+        IReadOnlyList<PdfDocument> splitRanges = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(new[] { OfficePageSelector.From(1), OfficePageSelector.From(3) });
         Assert.Equal(2, splitRanges.Count);
         Assert.Contains("Page A", splitRanges[0].Reader.Text(), StringComparison.Ordinal);
         Assert.Contains("Page C", splitRanges[1].Reader.Text(), StringComparison.Ordinal);
         Assert.Equal(
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(new[] { PdfPageRange.From(1, 1), PdfPageRange.From(3, 3) })[1].ToBytes(),
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(new[] { OfficePageSelector.FromRange(1, 1), OfficePageSelector.FromRange(3, 3) })[1].ToBytes(),
             splitRanges[1].ToBytes());
 
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
-        Assert.Equal(PdfTextExtractor.ExtractAllTextByPageRanges(source, PdfPageRange.ParseMany("2,1")), opened.Reader.Text(PdfPageSelection.Parse("2,1")));
-        Assert.Equal(PdfTextExtractor.ExtractTextByPageRanges(source, PdfPageRange.ParseMany("2,1")), opened.Reader.TextByPage(PdfPageSelection.Parse("2,1")));
+        Assert.Equal(PdfTextExtractor.ExtractAllTextByPageRanges(source, PdfPageRange.ParseMany("2,1")), opened.Reader.Text(OfficePageSelector.Parse("2,1")));
+        Assert.Equal(PdfTextExtractor.ExtractTextByPageRanges(source, PdfPageRange.ParseMany("2,1")), opened.Reader.TextByPage(OfficePageSelector.Parse("2,1")));
         Assert.Equal(2, opened.Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.Parse("2,1")
+            PageSelector = OfficePageSelector.Parse("2,1")
         }).Pages.Count);
-        Assert.Contains("Second page body", opened.Reader.Markdown(PdfPageSelection.Parse("2")), StringComparison.Ordinal);
+        Assert.Contains("Second page body", opened.Reader.Markdown(OfficePageSelector.Parse("2")), StringComparison.Ordinal);
     }
 
     [Fact]
     public void OperationResult_PreflightsPageOperationsAndCarriesDiagnostics() {
         byte[] source = BuildThreePagePdf();
 
-        PdfOperationResult<PdfDocument> extracted = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.ExtractResult(PdfPageSelection.Parse("2"));
+        PdfOperationResult<PdfDocument> extracted = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.ExtractResult(OfficePageSelector.Parse("2"));
         Assert.True(extracted.CanAttempt);
         Assert.True(extracted.Succeeded);
         Assert.Empty(extracted.Diagnostics);
@@ -653,7 +653,7 @@ public class PdfDocumentWorkflowTests {
         Assert.Contains("Page number cannot be empty", string.Join(" ", malformedSplit.Diagnostics), StringComparison.Ordinal);
 
         PdfDocument invalid = PdfDocument.Load(new System.IO.MemoryStream(Encoding.ASCII.GetBytes("not a pdf")));
-        PdfOperationResult<PdfDocument> blocked = invalid.Pages.ExtractResult(PdfPageSelection.From(1));
+        PdfOperationResult<PdfDocument> blocked = invalid.Pages.ExtractResult(OfficePageSelector.From(1));
 
         Assert.False(blocked.CanAttempt);
         Assert.False(blocked.Succeeded);
@@ -673,15 +673,15 @@ public class PdfDocumentWorkflowTests {
         Assert.Equal(4, merged.RequireValue().Inspect().PageCount);
 
         PdfDocument opened = PdfDocument.Load(new System.IO.MemoryStream(source));
-        PdfOperationResult<string> text = opened.Reader.TextResult(PdfPageSelection.Parse("2"));
+        PdfOperationResult<string> text = opened.Reader.TextResult(OfficePageSelector.Parse("2"));
         Assert.True(text.Succeeded);
         Assert.Contains("Second page body", text.RequireValue(), StringComparison.Ordinal);
 
-        PdfOperationResult<PdfDocumentReadResult> logical = opened.Reader.LogicalResult(PdfPageSelection.Parse("1,3"));
+        PdfOperationResult<PdfDocumentReadResult> logical = opened.Reader.LogicalResult(OfficePageSelector.Parse("1,3"));
         Assert.True(logical.Succeeded);
         Assert.Equal(2, logical.RequireValue().Pages.Count);
 
-        PdfOperationResult<string> markdown = opened.Reader.MarkdownResult(PdfPageSelection.Parse("1"));
+        PdfOperationResult<string> markdown = opened.Reader.MarkdownResult(OfficePageSelector.Parse("1"));
         Assert.True(markdown.Succeeded);
         Assert.Contains("First page body", markdown.RequireValue(), StringComparison.Ordinal);
 
@@ -1042,19 +1042,19 @@ public class PdfDocumentWorkflowTests {
 
         Assert.Equal(
             PdfPageExtractor.ExtractPageRanges(source, PdfPageRange.ParseMany("3,1-2")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Extract("3,1-2").ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Extract(OfficePageSelector.Parse("3,1-2")).ToBytes());
 
         Assert.Equal(
             PdfPageEditor.DeletePageRanges(source, PdfPageRange.ParseMany("2")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete("2").ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Delete(2).ToBytes());
 
         Assert.Equal(
             PdfPageEditor.ReorderPageRanges(source, PdfPageRange.ParseMany("2,3,1")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder("2,3,1").Bytes);
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Reorder(2, 3, 1).Bytes);
 
         Assert.Equal(
             PdfPageEditor.RotatePageRanges(source, 90, PdfPageRange.ParseMany("2")),
-            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, "2").ToBytes());
+            PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Rotate(90, 2).ToBytes());
 
         IReadOnlyList<PdfDocument> split = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split();
         Assert.Equal(3, split.Count);
@@ -1068,7 +1068,7 @@ public class PdfDocumentWorkflowTests {
     public void PageImports_StayFluentAndDelegateToCurrentEngine() {
         byte[] target = BuildPdf("Target", "Target body");
         byte[] source = BuildThreePagePdf();
-        PdfPageSelection selection = PdfPageSelection.Parse("3,1");
+        OfficePageSelector selection = OfficePageSelector.Parse("3,1");
 
         PdfDocument appended = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Append(PdfDocument.Load(new System.IO.MemoryStream(source)), selection);
         Assert.Equal(PdfPageImporter.AppendPages(target, source, 3, 1), appended.ToBytes());
@@ -1076,17 +1076,17 @@ public class PdfDocumentWorkflowTests {
         Assert.Contains("Page C", appended.Reader.Text(), StringComparison.Ordinal);
         Assert.DoesNotContain("Page B", appended.Reader.Text(), StringComparison.Ordinal);
 
-        PdfDocument prepended = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Prepend(source, PdfPageSelection.From(2));
+        PdfDocument prepended = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Prepend(source, OfficePageSelector.From(2));
         Assert.Equal(PdfPageImporter.PrependPages(target, source, 2), prepended.ToBytes());
         Assert.Contains("Second page body", prepended.Reader.Text(), StringComparison.Ordinal);
 
         var importOptions = new PdfPageImportOptions {
             FlattenVisualAnnotations = true
         };
-        PdfDocument inserted = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Insert(1, source, PdfPageSelection.From(2), importOptions);
+        PdfDocument inserted = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.Insert(1, source, OfficePageSelector.From(2), importOptions);
         Assert.Equal(PdfPageImporter.InsertPages(importOptions, target, source, 1, PdfPageSelection.From(2)), inserted.ToBytes());
 
-        PdfOperationResult<PdfDocument> imported = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)), PdfPageSelection.From(1));
+        PdfOperationResult<PdfDocument> imported = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.AppendResult(PdfDocument.Load(new System.IO.MemoryStream(source)), OfficePageSelector.From(1));
         Assert.True(imported.Succeeded);
         Assert.Equal(PdfPreflightCapability.ManipulatePages, imported.Capability);
         Assert.Contains("First page body", imported.RequireValue().Reader.Text(), StringComparison.Ordinal);
@@ -1101,16 +1101,16 @@ public class PdfDocumentWorkflowTests {
         try {
             File.WriteAllBytes(sourcePath, source);
 
-            PdfOperationResult<PdfDocument> byteImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.AppendResult(source, PdfPageSelection.From(1));
+            PdfOperationResult<PdfDocument> byteImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.AppendResult(source, OfficePageSelector.From(1));
             Assert.True(byteImport.Succeeded);
             Assert.Equal(2, byteImport.RequireValue().Inspect().PageCount);
 
             using var sourceStream = new MemoryStream(source);
-            PdfOperationResult<PdfDocument> streamImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.PrependResult(sourceStream, PdfPageSelection.From(2));
+            PdfOperationResult<PdfDocument> streamImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.PrependResult(sourceStream, OfficePageSelector.From(2));
             Assert.True(streamImport.Succeeded);
             Assert.Contains("Second page body", streamImport.RequireValue().Reader.Text(), StringComparison.Ordinal);
 
-            PdfOperationResult<PdfDocument> pathImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.InsertResult(1, sourcePath, PdfPageSelection.From(3));
+            PdfOperationResult<PdfDocument> pathImport = PdfDocument.Load(new System.IO.MemoryStream(target)).Pages.InsertResult(1, sourcePath, OfficePageSelector.From(3));
             Assert.True(pathImport.Succeeded);
             Assert.Contains("Third page body", pathImport.RequireValue().Reader.Text(), StringComparison.Ordinal);
 
@@ -1137,9 +1137,9 @@ public class PdfDocumentWorkflowTests {
         Assert.Contains("Page A", pageGroups[0].Reader.Text(), StringComparison.Ordinal);
         Assert.Contains("Page C", pageGroups[1].Reader.Text(), StringComparison.Ordinal);
 
-        IReadOnlyList<PdfDocument> selections = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(
-            PdfPageSelection.Parse("1-2"),
-            PdfPageSelection.Parse("3"));
+        IReadOnlyList<PdfDocument> selections = PdfDocument.Load(new System.IO.MemoryStream(source)).Pages.Split(new[] {
+            OfficePageSelector.Parse("1-2"),
+            OfficePageSelector.Parse("3") });
         Assert.Equal(2, selections.Count);
         Assert.Contains("Second page body", selections[0].Reader.Text(), StringComparison.Ordinal);
         Assert.Contains("Third page body", selections[1].Reader.Text(), StringComparison.Ordinal);

@@ -49,7 +49,7 @@ Console.WriteLine(result.ExtractMarkdown());
 #region Combine
 PdfDocument.Load("Service-review.pdf")
     .Append("Appendix.pdf")
-    .Pages.Rotate(90, "2")
+    .Pages.Rotate(90, 2)
     .Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();
@@ -58,7 +58,7 @@ for (int i = 0; i < parts.Count; i++) parts[i].Save($"Review-pack-{i + 1}.pdf");
 #else
 PdfDocument.Load("Service-review.pdf")
     .MergeWith("Appendix.pdf")
-    .Pages.Rotate(90, "2")
+    .Pages.Rotate(90, 2)
     .Save("Review-pack.pdf");
 
 IReadOnlyList<PdfDocument> parts = PdfDocument.Load("Review-pack.pdf").Pages.Split();

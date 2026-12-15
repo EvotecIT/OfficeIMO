@@ -76,10 +76,10 @@ public sealed partial class PageImportSourceViewModel : ObservableObject {
         SelectedPages = []; ErrorMessage = null;
         if (!IsIncluded) return;
         try {
-            PdfPageSelection selection = PdfPageSelection.Parse(PageRange);
-            if (selection.Ranges.Sum(range => (long)range.PageCount) > PdfImportPreparation.MaximumImportedPages)
+            IReadOnlyList<int> selected = OfficePageSelector.Parse(PageRange).Resolve(PageCount);
+            if (selected.Count > PdfImportPreparation.MaximumImportedPages)
                 throw new ArgumentException($"An import cannot exceed {PdfImportPreparation.MaximumImportedPages:N0} selected pages.");
-            SelectedPages = selection.Resolve(PageCount).ToArray();
-        } catch (Exception error) when (error is ArgumentException or FormatException or OverflowException) { ErrorMessage = Infrastructure.StudioMessages.Describe(error); }
+            SelectedPages = selected.ToArray();
+        } catch (Exception error) when (error is ArgumentException or FormatException or OverflowException or InvalidOperationException) { ErrorMessage = Infrastructure.StudioMessages.Describe(error); }
     }
 }

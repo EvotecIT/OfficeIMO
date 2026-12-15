@@ -16,7 +16,7 @@ public sealed partial class MainWindowViewModel {
     private void SelectPageRange() {
         if (_workspace is null || IsWorkspaceBusy) return;
         try {
-            var selected = PdfPageSelection.Parse(OrganizerPageRange).Resolve(_workspace.Pages.Count).ToHashSet();
+            var selected = OfficePageSelector.Parse(OrganizerPageRange).Resolve(_workspace.Pages.Count).ToHashSet();
             SetOrganizerSelection(OrganizerPages.Where(page => selected.Contains(page.PageNumber)).ToArray());
             OrganizerRangeError = null;
             IsOrganizerRangeExpanded = false;

@@ -162,7 +162,7 @@ public class PdfVisualComparerTests {
         Assert.Throws<OperationCanceledException>(() =>
             PdfVisualComparer.Compare(pdf, pdf, cancellationToken: cancellation.Token));
         Assert.Throws<OperationCanceledException>(() =>
-            PdfDocument.Load(pdf).Proof.CompareVisual(PdfDocument.Load(pdf), cancellation.Token));
+            PdfDocument.Load(pdf).Proof.CompareVisual(PdfDocument.Load(pdf), cancellationToken: cancellation.Token));
     }
 
     [Fact]

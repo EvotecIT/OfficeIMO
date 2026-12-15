@@ -16,7 +16,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     [InlineData(true, true)]
     public void FailedSelectionsDoNotRenumberLaterRepeatedReadablePages(bool lean, bool chunksOnly) {
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
-            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
+            LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1, 1) }
         }).Build();
         var options = new ReaderOptions { Inspection = new ReaderInspectionOptions(),
             Projection = lean ? ReaderProjection.TextAndMetadata : ReaderProjection.Full };
@@ -43,7 +43,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     [InlineData(true)]
     public void LoadedInspectionKeepsNativeSelectionsWithoutReopeningItsSource(bool lean) {
         PdfInspectionReadResult inspection = PdfDocument.Load(BuildMixedPdf(decoratedReadablePage: true)).ReadForInspection(
-            new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) });
+            new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1, 1) });
         OfficeDocumentReadResult result = inspection.ReadDocument("not-an-input-file.pdf", new ReaderOptions {
             Projection = lean ? ReaderProjection.TextAndMetadata : ReaderProjection.Full
         });
@@ -64,7 +64,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             Assert.All(result.Pages[1].Blocks, block => Assert.Equal(2, block.Location.SourceBlockIndex));
         }
         Assert.Throws<ArgumentException>(() => inspection.ReadDocument(pdfOptions: new ReaderPdfOptions {
-            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+            LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
         }));
     }
 
@@ -74,7 +74,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
     public void ImageOccurrencesKeepSelectionIdentityThroughTheVisualReader(bool chunkByPage) {
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(new ReaderPdfOptions {
             ChunkByPage = chunkByPage,
-            LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1, 1) }
+            LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1, 1) }
         }).Build();
         ReaderVisual[] visuals = reader.ReadDocument(BuildMixedPdf(decoratedReadablePage: true), "selected.pdf",
             new ReaderOptions { Inspection = new ReaderInspectionOptions() }).ExtractVisuals().ToArray();
@@ -90,7 +90,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
         byte[] bytes = BuildMixedPdf(partialSecondPage: true);
         ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
         pdfOptions.LoadOptions = new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(2, 1, 2),
+            PageSelector = OfficePageSelector.From(2, 1, 2),
             RecoverDecodableTextForInspection = !ingestionProfile
         };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
@@ -129,7 +129,7 @@ public sealed class ReaderPdfManagedInspectionEvidenceTests {
             : quota == "pages" ? new PdfReadLimits { MaxPages = 1 }
             : new PdfReadLimits { MaxContentOperations = 1 };
         ReaderPdfOptions pdfOptions = ingestionProfile ? ReaderPdfOptions.CreateIngestionProfile() : new ReaderPdfOptions();
-        pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits, PageSelection = PdfPageSelection.From(1) };
+        pdfOptions.LoadOptions = new PdfLoadOptions { Limits = limits, PageSelector = OfficePageSelector.From(1) };
         var reader = new OfficeDocumentReaderBuilder().AddPdfHandler(pdfOptions).Build();
         var options = new ReaderOptions { Inspection = inspection ? new ReaderInspectionOptions() : null };
         OfficeLimitExceededException direct = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(bytes, "bounded.pdf", options));

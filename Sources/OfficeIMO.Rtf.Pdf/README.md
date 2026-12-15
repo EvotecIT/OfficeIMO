@@ -65,7 +65,7 @@ using OfficeIMO.Rtf.Pdf;
 
 PdfDocument pdf = PdfDocument.Load("source.pdf");
 PdfDocumentReadResult pages = pdf.Read(new PdfLoadOptions {
-    PageSelection = PdfPageSelection.Parse("1-10"),
+    PageSelector = OfficePageSelector.Parse("1-10"),
     Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 10 }
 });
 OfficeConversionReport report = null!;

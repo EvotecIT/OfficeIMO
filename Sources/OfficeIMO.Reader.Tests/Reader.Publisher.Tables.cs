@@ -17,7 +17,7 @@ public sealed class ReaderPublisherTableTests {
         ReaderTable table = Assert.Single(result.EnumerateTables());
         Assert.Equal("• Table on page 2", table.Rows[0][0]);
         Assert.Contains("• Table on page 2", table.ToMarkdownTable());
-        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
+        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false
         }).ToBytes()).ExtractText();
         Assert.Contains("• Table on page 2", text);
@@ -97,7 +97,7 @@ public sealed class ReaderPublisherTableTests {
     public void SemanticPdfDoesNotRepeatNativeTableTextAlongsideItsStoryBlock(bool transport, PdfProjectionPagePolicy policy) {
         OfficeDocumentReadResult result = Read(Fixture());
         if (transport) result = OfficeDocumentReadResultJson.Deserialize(result.ToJson());
-        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
+        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = policy, IncludeMetadata = false
         }).ToBytes()).ExtractText();
         foreach (string cell in new[] { "Table on page 2", "Top right", "P2 table left", "P2 table right", "Bottom Left", "Bottom Right" })
@@ -141,7 +141,7 @@ public sealed class ReaderPublisherTableTests {
         if (!table.Truncated) return;
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_TABLE_ROWS_TRUNCATED"
             && diagnostic.Attributes["lossKind"] == OfficeConversionLossKind.Omission.ToString());
-        PdfDocumentConversionResult pdf = result.ToPdfDocumentResult(new PdfProjectionOptions { PagePolicy = PdfProjectionPagePolicy.ContinuousFlow });
+        PdfDocumentConversionResult pdf = result.ToPdfDocumentResult(new ReaderPdfExportOptions { PagePolicy = PdfProjectionPagePolicy.ContinuousFlow });
         Assert.DoesNotContain("Bottom Right", PdfReadDocument.Open(pdf.ToBytes()).ExtractText());
         Assert.Contains(pdf.Warnings, warning => warning.Code == "PUB_READER_TABLE_ROWS_TRUNCATED" && warning.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => pdf.ThrowIfLoss());
@@ -180,7 +180,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.NotNull(table.Location.LogicalOrder);
         Assert.Equal(table.Location.LogicalOrder, chunkTable.Location!.LogicalOrder);
         Assert.All(result.Pages, page => Assert.Empty(page.Tables));
-        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
+        string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow, IncludeMetadata = false
         }).ToBytes()).ExtractText();
         Assert.Single(Regex.Matches(text, "Table on page 2"));
@@ -233,7 +233,7 @@ public sealed class ReaderPublisherTableTests {
         Assert.Single(tables, table => table.Location!.BlockAnchor == block.Location.BlockAnchor);
         Assert.Single(Regex.Matches(Assert.IsType<string>(result.Markdown), "Table on page 2"));
         foreach (PdfProjectionPagePolicy policy in new[] { PdfProjectionPagePolicy.ContinuousFlow, PdfProjectionPagePolicy.PreserveSourcePages }) {
-            string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new PdfProjectionOptions {
+            string text = PdfReadDocument.Open(result.ToPdfDocumentResult(new ReaderPdfExportOptions {
                 PagePolicy = policy, IncludeMetadata = false
             }).ToBytes()).ExtractText();
             Assert.Equal(2, Regex.Matches(text, "Table on page 2").Count);

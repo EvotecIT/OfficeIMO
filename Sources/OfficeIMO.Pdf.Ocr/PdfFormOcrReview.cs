@@ -38,7 +38,7 @@ public sealed class PdfFormOcrReview {
         if (!Ocr.Pages.Any(page => page.PageNumber == pageNumber)) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         return PdfPageImageRenderer.RenderPages(_sourceBytes, new PdfImageExportOptions {
             Scale = _options.Dpi / 96D, Format = global::OfficeIMO.Drawing.OfficeImageExportFormat.Png,
-            PageSelector = PdfPageSelection.From(pageNumber).ToPageSelector(),
+            PageSelector = OfficePageSelector.From(pageNumber),
             MaxRasterPixels = _options.MaxPixelsPerPage, RasterOverflowBehavior = global::OfficeIMO.Drawing.OfficeRasterOverflowBehavior.Throw,
             MaxOutputBytesPerPage = _options.MaxRenderedBytesPerPage, ImageCodec = _options.ImageCodec
         }, _source.ReadOptions, cancellationToken).Single();

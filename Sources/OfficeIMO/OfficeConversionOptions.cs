@@ -107,7 +107,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <summary>Visio semantic fallback and preview policies.</summary>
     public ReaderVisioOptions? ReaderVisio { get; set; }
     /// <summary>Reader-to-PDF pagination, resource and attachment policy.</summary>
-    public PdfProjectionOptions? ReaderPdf { get; set; }
+    public ReaderPdfExportOptions? ReaderPdf { get; set; }
     /// <summary>Styled email-to-PDF header, body, attachment-list and page settings. The TextOnly output profile uses the Reader projection instead.</summary>
     public OfficeIMO.Email.EmailPdfExportOptions? EmailPdf { get; set; }
     /// <summary>HTML-to-PDF rendering and resource settings.</summary>

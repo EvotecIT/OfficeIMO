@@ -12,25 +12,6 @@ public sealed class PdfDocumentResources {
         PdfLoadOptions? loadOptions = null) =>
         PdfFontInspector.Inspect(_document.GetReadDocument(loadOptions ?? _document.ReadOptions), inspectionOptions);
 
-    /// <summary>Inspects unique fonts declared by selected pages and nested Form XObjects.</summary>
-    public PdfFontInventory Fonts(
-        PdfPageSelection selection,
-        PdfFontInspectionOptions? inspectionOptions = null,
-        PdfLoadOptions? loadOptions = null) {
-        Guard.NotNull(selection, nameof(selection));
-        return PdfFontInspector.Inspect(
-            _document.GetReadDocument(loadOptions ?? _document.ReadOptions),
-            inspectionOptions,
-            selection);
-    }
-
-    /// <summary>Inspects unique fonts declared by pages described by one-based page ranges.</summary>
-    public PdfFontInventory Fonts(
-        string pageRanges,
-        PdfFontInspectionOptions? inspectionOptions = null,
-        PdfLoadOptions? loadOptions = null) =>
-        Fonts(PdfPageSelection.Parse(pageRanges), inspectionOptions, loadOptions);
-
     /// <summary>Inspects unique fonts declared by pages resolved by a document-relative selector.</summary>
     public PdfFontInventory Fonts(
         OfficePageSelector selector,

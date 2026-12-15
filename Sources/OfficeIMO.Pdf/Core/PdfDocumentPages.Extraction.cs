@@ -12,26 +12,6 @@ public sealed partial class PdfDocumentPages {
         return AdoptExtractedOutput(input, output, pageNumbers.Length, _document.ReadOptions, report);
     }
 
-    /// <summary>Creates a new PDF containing selected pages in caller order with cooperative cancellation.</summary>
-    public PdfDocument Extract(CancellationToken cancellationToken, params int[] pageNumbers) {
-        Guard.NotNull(pageNumbers, nameof(pageNumbers));
-        cancellationToken.ThrowIfCancellationRequested();
-        byte[] input = _document.GetBytesForOperation(cancellationToken);
-        var report = new List<string>();
-        byte[] output = PdfPageExtractor.ExtractPages(
-            input,
-            pageNumbers,
-            _document.ReadOptions,
-            _document.GetOpenedReadDocumentFactory(cancellationToken),
-            report,
-            cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        PdfDocument extracted = AdoptExtractedOutput(input, output, pageNumbers.Length, _document.ReadOptions,
-            report, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        return extracted;
-    }
-
     /// <summary>Extracts pages with a byte budget enforced during the first canonical serialization.</summary>
     internal PdfDocument Extract(int[] pageNumbers, long maximumOutputBytes) {
         Guard.NotNull(pageNumbers, nameof(pageNumbers));
@@ -39,21 +19,6 @@ public sealed partial class PdfDocumentPages {
         var report = new List<string>();
         byte[] output = PdfPageExtractor.ExtractPages(input, pageNumbers, _document.ReadOptions, maximumOutputBytes, _document.GetOpenedReadDocumentFactory(), report: report);
         return AdoptExtractedOutput(input, output, pageNumbers.Length, _document.ReadOptions, report: report);
-    }
-
-    /// <summary>
-    /// Creates a new PDF containing one inclusive one-based page range.
-    /// </summary>
-    public PdfDocument Extract(PdfPageRange pageRange) {
-        return Extract(pageRange.ToPageNumbers());
-    }
-
-    /// <summary>
-    /// Creates a new PDF containing selected pages in caller order.
-    /// </summary>
-    public PdfDocument Extract(PdfPageSelection selection) {
-        Guard.NotNull(selection, nameof(selection));
-        return Extract(selection, _document.ReadOptions);
     }
 
     private PdfDocument Extract(PdfPageSelection selection, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
@@ -71,13 +36,6 @@ public sealed partial class PdfDocumentPages {
     internal PdfOperationResult<PdfDocument> ExtractResult(PdfPageSelection selection, PdfLoadOptions? options = null) {
         Guard.NotNull(selection, nameof(selection));
         return TryPageExtractionOperation("Extract pages", effectiveOptions => Extract(selection, effectiveOptions), options);
-    }
-
-    /// <summary>
-    /// Creates a new PDF containing comma- or semicolon-separated inclusive page ranges.
-    /// </summary>
-    public PdfDocument Extract(string pageRanges) {
-        return Extract(PdfPageSelection.Parse(pageRanges));
     }
 
     /// <summary>
@@ -138,18 +96,6 @@ public sealed partial class PdfDocumentPages {
         return Split(ranges, options, cancellationToken);
     }
 
-    /// <summary>
-    /// Creates one PDF for each supplied page selection.
-    /// </summary>
-    public IReadOnlyList<PdfDocument> Split(params PdfPageSelection[] selections) {
-        Guard.NotNull(selections, nameof(selections));
-        if (selections.Length == 0) {
-            throw new ArgumentException("At least one page selection must be specified.", nameof(selections));
-        }
-
-        return Split(selections, _document.ReadOptions);
-    }
-
     private PdfDocument[] Split(PdfPageSelection[] selections, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] input = _document.GetBytesForOperation(cancellationToken);
@@ -167,19 +113,6 @@ public sealed partial class PdfDocumentPages {
         }
 
         return AdoptSplitOutputs(input, outputs, outputPageCounts, options, reports, cancellationToken);
-    }
-
-    /// <summary>
-    /// Creates one PDF for each supplied inclusive page range.
-    /// </summary>
-    public IReadOnlyList<PdfDocument> Split(IEnumerable<PdfPageRange> pageRanges) {
-        Guard.NotNull(pageRanges, nameof(pageRanges));
-        PdfPageRange[] ranges = CaptureSplitRanges(pageRanges, CancellationToken.None);
-        if (ranges.Length == 0) {
-            throw new ArgumentException("At least one page range must be specified.", nameof(pageRanges));
-        }
-
-        return Split(ranges, _document.ReadOptions);
     }
 
     private PdfDocument[] Split(IEnumerable<PdfPageRange> pageRanges, PdfLoadOptions? options, CancellationToken cancellationToken = default) {
@@ -257,13 +190,6 @@ public sealed partial class PdfDocumentPages {
             "Extract",
             report,
             cancellationToken);
-    }
-
-    /// <summary>
-    /// Creates one PDF for each comma- or semicolon-separated inclusive page range.
-    /// </summary>
-    public IReadOnlyList<PdfDocument> Split(string pageRanges) {
-        return Split(PdfPageRange.ParseMany(pageRanges));
     }
 
     /// <summary>Splits this document using bounded page-count, target-size, and content-boundary production rules.</summary>

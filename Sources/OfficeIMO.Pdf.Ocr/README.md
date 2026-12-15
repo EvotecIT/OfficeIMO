@@ -180,7 +180,7 @@ Deskew searches a bounded range of small angles; `StraightenDegrees` supplies a 
 
 ### Review a region and perspective correction
 
-`Regions` accepts one normalized rectangle per page. A nonempty list sends only those pages and pixels to the OCR provider. Region pages must also belong to `ReadOptions.PageSelection` when supplied. `Perspective` specifies four normalized corners relative to the region, or to the full page when no region is selected. Preparation crops first, corrects perspective next, and applies affine scan cleanup last.
+`Regions` accepts one normalized rectangle per page. A nonempty list sends only those pages and pixels to the OCR provider. Region pages must also belong to `ReadOptions.PageSelector` when supplied. `Perspective` specifies four normalized corners relative to the region, or to the full page when no region is selected. Preparation crops first, corrects perspective next, and applies affine scan cleanup last.
 
 ```csharp
 var options = new PdfOcrMergeOptions {

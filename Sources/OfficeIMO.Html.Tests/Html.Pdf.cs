@@ -1719,9 +1719,7 @@ public sealed class HtmlPdfTests {
             .ToBytes();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
-            PageRanges = new[] {
-                PdfCore.PdfPageRange.From(2, 2)
-            }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         };
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
@@ -1829,10 +1827,7 @@ public sealed class HtmlPdfTests {
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            PageRanges = new[] {
-                PdfCore.PdfPageRange.From(1, 1),
-                PdfCore.PdfPageRange.From(1, 1)
-            }
+            PageSelector = OfficePageSelector.From(1, 1)
         };
 
         string html = logical.ToHtml(options);
@@ -1871,9 +1866,7 @@ public sealed class HtmlPdfTests {
             .ToBytes();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            PageRanges = new[] {
-                PdfCore.PdfPageRange.From(2, 2)
-            }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         };
 
         string html = PdfCore.PdfDocumentReadResult.Load(pdf).ToHtml(options);
@@ -1894,10 +1887,7 @@ public sealed class HtmlPdfTests {
             .ToBytes();
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            PageRanges = new[] {
-                PdfCore.PdfPageRange.From(1, 1),
-                PdfCore.PdfPageRange.From(1, 1)
-            }
+            PageSelector = OfficePageSelector.From(1, 1)
         };
 
         string html = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ToHtml(options);
@@ -1921,9 +1911,7 @@ public sealed class HtmlPdfTests {
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.Semantic,
-            PageRanges = new[] {
-                PdfCore.PdfPageRange.From(2, 2)
-            }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         };
 
         string html = logical.ToHtml(options);
@@ -2301,7 +2289,7 @@ public sealed class HtmlPdfTests {
             .Load(CreateTwoPageCatalogActionPdf())
             .ToHtmlResult(new PdfHtmlExportOptions {
                 Profile = PdfHtmlProfile.Semantic,
-                PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+                PageSelector = OfficePageSelector.FromRange(1, 1)
             });
 
         Assert.Equal(2, result.Summary.SourcePageCount);
@@ -2320,7 +2308,7 @@ public sealed class HtmlPdfTests {
         PdfHtmlConversionResult result = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(CreateTwoPageCatalogActionPdf()))
             .ToHtmlResult(new PdfHtmlExportOptions {
                 Profile = PdfHtmlProfile.Semantic,
-                PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+                PageSelector = OfficePageSelector.FromRange(1, 1)
             });
 
         Assert.Equal(new[] { 1 }, result.Summary.PageNumbers);

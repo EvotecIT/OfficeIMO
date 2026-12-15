@@ -178,7 +178,7 @@ public static partial class OfficeConverter {
                 } else {
                     PdfHtmlExportOptions options = settings.PdfHtml?.Clone() ?? new();
                     // The load options carry the page selection unless the HTML options choose their own pages.
-                    if (options.PageRanges == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
+                    if (options.PageSelector == null) options.ReadOptions = WithLoadPageSelection(options.ReadOptions, settings.PdfLoad);
                     if (settings.LossPolicy == OfficeLossPolicy.Fail) options.LossPolicy = OfficeLossPolicy.Fail;
                     // A character takes at least one byte, so a smaller byte limit also stops the rendering early.
                     bool byteLimitApplies = settings.MaxOutputBytes < (options.MaxOutputCharacters ?? int.MaxValue);
@@ -293,9 +293,9 @@ public static partial class OfficeConverter {
 
     // The load options carry the page selection unless the export options choose their own pages.
     private static PdfLoadOptions WithLoadPageSelection(PdfLoadOptions read, PdfLoadOptions? load) {
-        if (load?.PageSelection == null || read.PageSelection != null) return read;
+        if (load?.PageSelector == null || read.PageSelector != null) return read;
         PdfLoadOptions selected = read.Clone();
-        selected.PageSelection = load.PageSelection;
+        selected.PageSelector = load.PageSelector;
         return selected;
     }
 

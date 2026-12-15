@@ -86,7 +86,7 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons {
                 case "SplitSelections":
                     IReadOnlyList<PdfDocument> parts = Operation == "Split"
                         ? source.Pages.Split()
-                        : source.Pages.Split(Enumerable.Range(1, 100).Select(page => PdfPageSelection.From(page)).ToArray());
+                        : source.Pages.Split(Enumerable.Range(1, 100).Select(page => OfficePageSelector.From(page)).ToArray());
                     try {
                         return parts.Select(document => document.ToBytes()).ToArray();
                     } finally {

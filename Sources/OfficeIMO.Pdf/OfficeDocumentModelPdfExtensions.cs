@@ -14,10 +14,10 @@ internal static partial class OfficeDocumentModelPdfExtensions {
     /// </summary>
     internal static PdfDocumentConversionResult ToPdfDocumentResult(
         this OfficeDocumentModel source,
-        PdfProjectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
+        ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(source);
-        options = PdfProjectionOptions.CreateEffective(options);
+        options = ReaderPdfExportOptions.CreateEffective(options);
 
         var report = new PdfConversionReport();
         AddSourceDiagnostics(source, report, cancellationToken);
@@ -104,7 +104,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         IReadOnlyList<OfficeDocumentModelAsset> assets,
         IReadOnlyList<OfficeDocumentModelLink> links,
         IReadOnlyList<OfficeDocumentModelFormField> forms,
-        PdfProjectionOptions options,
+        ReaderPdfExportOptions options,
         OfficeRasterDecodeOptions rasterDecodeOptions,
         bool allowRelativeUriLinks,
         PdfConversionReport report,
@@ -406,7 +406,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
 
     private static void AddSourceSpecificPolicyEvidence(
         OfficeDocumentModel source,
-        PdfProjectionOptions options,
+        ReaderPdfExportOptions options,
         AssetProjectionSummary assetSummary,
         PdfConversionReport report) {
         if (source.Format == OfficeDocumentFormat.Email) {

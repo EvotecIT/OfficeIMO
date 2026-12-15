@@ -6,24 +6,7 @@ public sealed partial class PdfDocument {
     /// This is a portfolio view over the existing mutation planner, not a second capability table.
     /// It explains which workflows can be offered for one input before any mutation is attempted.
     /// </remarks>
-    public PdfMutationPortfolioReport AssessMutations(
-        IEnumerable<PdfMutationOperation>? operations = null,
-        IEnumerable<string>? fieldNames = null,
-        PdfLoadOptions? options = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic) =>
-        AssessMutations(CancellationToken.None, operations, fieldNames, options, executionPreference);
-
-    /// <summary>Assesses mutation families with cooperative cancellation and one shared preflight snapshot.</summary>
-    /// <remarks>
-    /// Observes cancellation while collecting requested operations and field names, during source
-    /// parsing and preflight, and between individual mutation plans. No document content is changed.
-    /// </remarks>
-    public PdfMutationPortfolioReport AssessMutations(
-        CancellationToken cancellationToken,
-        IEnumerable<PdfMutationOperation>? operations = null,
-        IEnumerable<string>? fieldNames = null,
-        PdfLoadOptions? options = null,
-        PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic) {
+    public PdfMutationPortfolioReport AssessMutations(IEnumerable<PdfMutationOperation>? operations = null, IEnumerable<string>? fieldNames = null, PdfLoadOptions? options = null, PdfMutationExecutionPreference executionPreference = PdfMutationExecutionPreference.Automatic, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         var requestedSet = new HashSet<PdfMutationOperation>();
         if (operations is not null) {
@@ -57,9 +40,10 @@ public sealed partial class PdfDocument {
             cancellationToken.ThrowIfCancellationRequested();
             plans[index] = PdfMutationPlanner.Plan(
                 snapshot.Preflight, bytes, requested[index], requestedFieldNames,
-                executionPreference, snapshot.Options);
+                executionPreference, snapshot.Options, cancellationToken: cancellationToken);
         }
         cancellationToken.ThrowIfCancellationRequested();
         return new PdfMutationPortfolioReport(snapshot.Preflight, Array.AsReadOnly(plans));
     }
+
 }

@@ -77,7 +77,7 @@ public sealed class PdfPageOrientationReview {
         }
         if (selected.Count == 0) throw new ArgumentException("Accept at least one page correction.", nameof(accepted));
         var edits = selected.Select(proposal => PdfPageAttributeEdit.RotateBy(proposal.ClockwiseCorrectionDegrees!.Value,
-            PdfPageSelection.From(proposal.PageNumber))).ToArray();
+            OfficePageSelector.From(proposal.PageNumber))).ToArray();
         return document.Pages.ApplyAttributesResult(edits, cancellationToken: cancellationToken);
     }
     private void ValidateProposal(PdfPageOrientationProposal proposal, bool requireCorrection) {

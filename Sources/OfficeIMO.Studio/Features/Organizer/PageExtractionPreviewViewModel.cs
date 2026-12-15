@@ -37,11 +37,11 @@ public sealed partial class PageExtractionPreviewViewModel : ObservableObject {
     private void UpdatePlan() {
         Pages = []; ErrorMessage = null;
         try {
-            PdfPageSelection selection = PdfPageSelection.Parse(PageRange);
-            if (selection.Ranges.Sum(range => (long)range.PageCount) > 100000)
+            IReadOnlyList<int> selected = OfficePageSelector.Parse(PageRange).Resolve(PageCount);
+            if (selected.Count > 100000)
                 ErrorMessage = _localizer.Get("Organizer.ExtractPageLimit");
-            else Pages = selection.Resolve(PageCount).Select((page, index) => new PageExtractionRow(index + 1, page)).ToArray();
-        } catch (Exception error) when (error is ArgumentException or FormatException or OverflowException) { ErrorMessage = _localizer.Format("Organizer.ExtractInvalidRange", PageCount); }
+            else Pages = selected.Select((page, index) => new PageExtractionRow(index + 1, page)).ToArray();
+        } catch (Exception error) when (error is ArgumentException or FormatException or OverflowException or InvalidOperationException) { ErrorMessage = _localizer.Format("Organizer.ExtractInvalidRange", PageCount); }
         OnPropertyChanged(nameof(CanApply)); OnPropertyChanged(nameof(PageCountLabel));
     }
     internal void Complete(OfficeWorkflowResult result) {

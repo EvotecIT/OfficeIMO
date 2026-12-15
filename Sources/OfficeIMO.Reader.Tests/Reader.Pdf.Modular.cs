@@ -144,7 +144,7 @@ public sealed class ReaderPdfModularTests {
             stream,
             sourceName: "ranges.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
             }).ToList();
 
         var chunk = Assert.Single(chunks);
@@ -161,7 +161,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "logical-ranges.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
             }).ToList();
 
         var chunk = Assert.Single(chunks);
@@ -186,7 +186,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "logical-open-action-ranges.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
             }).ToList());
 
         Assert.Equal(2, chunk.Location.Page);
@@ -448,7 +448,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "logical-readback.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1) }
             });
 
         Assert.Equal(new int?[] { 2, 1 }, result.Pages.Select(page => page.Number).ToArray());
@@ -847,7 +847,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "selected-metadata.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
             });
 
         Assert.Single(result.Pages);
@@ -878,7 +878,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "selected-form.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
             });
 
         Assert.Empty(result.Forms);
@@ -1089,7 +1089,7 @@ public sealed class ReaderPdfModularTests {
             stream,
             sourceName: "duplicate-ranges.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) }
             }).ToList();
 
         Assert.Equal(2, chunks.Count);
@@ -1160,7 +1160,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "partial-catalog-actions.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
             },
             readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToList());
 
@@ -1183,7 +1183,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "catalog-actions-duplicate-ranges.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 2) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 2) }
             }).ToList();
 
         Assert.Equal(2, chunks.Count);
@@ -1959,7 +1959,7 @@ public sealed class ReaderPdfModularTests {
         var chunks = PdfReaderAdapter.Read(
             stream,
             sourceName: "duplicate-table-ranges.pdf",
-            pdfOptions: CreateSingleColumnPdfOptions(PdfPageSelection.From(1, 1)),
+            pdfOptions: CreateSingleColumnPdfOptions(OfficePageSelector.From(1, 1)),
             readerOptions: new ReaderOptions { MaxChars = 8_000 }).ToList();
 
         var tableAnchors = chunks
@@ -2000,7 +2000,7 @@ public sealed class ReaderPdfModularTests {
         IReadOnlyList<ReaderTableExportBundle> exports = PdfReaderAdapter.ReadTableExports(
             stream,
             sourceName: "duplicate-table-ranges.pdf",
-            pdfOptions: CreateSingleColumnPdfOptions(PdfPageSelection.From(1, 1)),
+            pdfOptions: CreateSingleColumnPdfOptions(OfficePageSelector.From(1, 1)),
             readerOptions: new ReaderOptions { MaxChars = 8_000 });
 
         Assert.Equal(2, exports.Count);
@@ -2184,7 +2184,7 @@ public sealed class ReaderPdfModularTests {
         var options = ReaderPdfOptions.CreateOfficeIMOProfile();
         options.LoadOptions = new PdfLoadOptions {
             Profile = PdfReadProfile.Fast,
-            PageSelection = PdfPageSelection.From(1),
+            PageSelector = OfficePageSelector.From(1),
             LayoutOptions = new PdfTextLayoutOptions {
                 ForceSingleColumn = true,
                 MarginLeft = OfficeIMO.OfficeLength.Points(12)
@@ -2218,7 +2218,7 @@ public sealed class ReaderPdfModularTests {
         Assert.False(clone.MarkdownOptions.AlignNumericTableColumns);
         Assert.True(clone.MarkdownOptions.IncludeInlineEmphasis);
         Assert.Equal(PdfLogicalMarkdownLinkStyle.List, clone.MarkdownOptions.LinkStyle);
-        Assert.Equal(options.LoadOptions.PageSelection, clone.LoadOptions.PageSelection);
+        Assert.Equal(options.LoadOptions.PageSelector, clone.LoadOptions.PageSelector);
         Assert.Equal(0.85, clone.ParagraphContinuationOptions!.MinConfidence);
         Assert.False(clone.ParagraphContinuationOptions.RejoinSoftHyphens);
 
@@ -2267,7 +2267,7 @@ public sealed class ReaderPdfModularTests {
             logical,
             sourceName: "reversed-continuation.pdf",
             pdfOptions: new ReaderPdfOptions {
-                LoadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2, 1) }
+                LoadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2, 1) }
             });
 
         Assert.Equal(new int?[] { 2, 1 }, result.Pages.Select(page => page.Number).ToArray());
@@ -2283,9 +2283,7 @@ public sealed class ReaderPdfModularTests {
             sourceName: "repeated-continuation.pdf",
             pdfOptions: new ReaderPdfOptions {
                 LoadOptions = new PdfLoadOptions {
-                    PageSelection = PdfPageSelection.FromRanges(
-                        PdfPageRange.From(1, 2),
-                        PdfPageRange.From(1, 2))
+                    PageSelector = OfficePageSelector.Parse("1-2,1-2")
                 }
             });
 
@@ -2954,9 +2952,9 @@ public sealed class ReaderPdfModularTests {
         return Encoding.ASCII.GetBytes(pdf);
     }
 
-    private static ReaderPdfOptions CreateSingleColumnPdfOptions(PdfPageSelection? selection = null) => new ReaderPdfOptions {
+    private static ReaderPdfOptions CreateSingleColumnPdfOptions(OfficePageSelector? selection = null) => new ReaderPdfOptions {
         LoadOptions = new PdfLoadOptions {
-            PageSelection = selection,
+            PageSelector = selection,
             LayoutOptions = new PdfTextLayoutOptions { ForceSingleColumn = true }
         }
     };

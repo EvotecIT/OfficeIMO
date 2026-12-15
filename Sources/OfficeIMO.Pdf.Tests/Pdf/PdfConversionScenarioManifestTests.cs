@@ -1912,7 +1912,7 @@ public sealed class PdfConversionScenarioManifestTests {
         byte[] pdf = CreateCatalogAdditionalActionMultiPagePdf();
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
         var options = new PdfHtmlExportOptions {
-            PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);
@@ -1940,7 +1940,7 @@ public sealed class PdfConversionScenarioManifestTests {
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
             IncludeOutlines = true,
-            PageRanges = new[] { PdfCore.PdfPageRange.From(2, 2) }
+            PageSelector = OfficePageSelector.FromRange(2, 2)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);
@@ -1993,7 +1993,7 @@ public sealed class PdfConversionScenarioManifestTests {
         var options = new PdfHtmlExportOptions {
             Profile = PdfHtmlProfile.PositionedReview,
             IncludeLinkAnnotations = true,
-            PageRanges = new[] { PdfCore.PdfPageRange.From(1, 1) }
+            PageSelector = OfficePageSelector.FromRange(1, 1)
         };
 
         PdfHtmlConversionResult result = PdfHtmlConverterExtensions.ToHtmlResult(logical, options);

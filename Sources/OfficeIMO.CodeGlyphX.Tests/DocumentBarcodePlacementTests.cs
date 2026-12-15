@@ -195,7 +195,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
         Assert.Equal(paragraphs, document.Paragraphs.Count);
     }
 
-    private byte[] SavePdf(Action<PdfDocumentBuilder> compose) {
+    private byte[] SavePdf(Action<PdfDocumentScope> compose) {
         using var stream = new MemoryStream();
         using (PdfDocument document = PdfDocument.Create(compose)) document.Save(stream);
         return stream.ToArray();

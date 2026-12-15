@@ -44,23 +44,6 @@ public partial class PdfStamperTests {
     }
 
     [Fact]
-    public void StampText_UsesInclusivePageRangeListSelectionAndDeduplicatesOverlap() {
-        byte[] source = BuildTwoPagePdf();
-
-        byte[] stamped = PdfStamper.StampText(source, "RANGE-LIST-STAMP", new PdfTextStampOptions()
-            .PageRanges(PdfPageRange.ParseMany("1-2,2")));
-
-        var read = PdfReadDocument.Open(stamped);
-        string firstPage = Normalize(read.Pages[0].ExtractText());
-        string secondPage = Normalize(read.Pages[1].ExtractText());
-
-        Assert.Contains("RANGE-LIST-STAMP", firstPage);
-        Assert.Contains("RANGE-LIST-STAMP", secondPage);
-        Assert.Equal(1, CountOccurrences(firstPage, "RANGE-LIST-STAMP"));
-        Assert.Equal(1, CountOccurrences(secondPage, "RANGE-LIST-STAMP"));
-    }
-
-    [Fact]
     public void StampText_FlattensReferencedContentArraysBeforeAddingStampStream() {
         byte[] stamped = PdfStamper.StampText(BuildIndirectContentsArrayPdf(), "STAMP", new PdfTextStampOptions {
             X = global::OfficeIMO.OfficeLength.Points(20),

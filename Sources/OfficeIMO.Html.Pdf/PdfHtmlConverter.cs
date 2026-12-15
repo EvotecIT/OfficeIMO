@@ -63,38 +63,19 @@ public static partial class PdfHtmlConverterExtensions {
 
 
 
-    private static PdfCore.PdfPageRange[] CopyPageRanges(PdfHtmlExportOptions options) {
-        IReadOnlyList<PdfCore.PdfPageRange>? ranges = options.PageRanges;
-        if (ranges == null || ranges.Count == 0) {
-            return Array.Empty<PdfCore.PdfPageRange>();
-        }
-
-        var copy = new PdfCore.PdfPageRange[ranges.Count];
-        for (int i = 0; i < ranges.Count; i++) {
-            copy[i] = ranges[i];
-        }
-
-        return copy;
-    }
-
     private static PdfCore.PdfDocumentReadResult ReadForHtml(
         PdfCore.PdfDocument document,
         PdfHtmlExportOptions? options,
         CancellationToken cancellationToken = default) {
-        PdfCore.PdfPageRange[] ranges = options is null
-            ? Array.Empty<PdfCore.PdfPageRange>()
-            : CopyPageRanges(options);
         PdfCore.PdfLoadOptions configured = options?.ReadOptions ?? PdfCore.PdfLoadOptions.Default;
-        PdfCore.PdfPageSelection? selection = ranges.Length == 0
-            ? configured.PageSelection
-            : PdfCore.PdfPageSelection.FromRanges(ranges);
-        return document.Read(PdfCore.PdfLoadOptions.WithPageSelection(configured, selection), cancellationToken);
+        OfficePageSelector? selector = options?.PageSelector ?? configured.PageSelector;
+        return document.Read(PdfCore.PdfLoadOptions.WithPageSelector(configured, selector), cancellationToken);
     }
 
     private static PdfHtmlExportOptions CreateRenderOptionsAfterPreselection(PdfHtmlExportOptions? options, PdfCore.PdfDocument document) {
         PdfHtmlExportOptions renderOptions = (options ?? new PdfHtmlExportOptions()).CloneForConversion();
         renderOptions.VisualSource = document;
-        renderOptions.PageRanges = null;
+        renderOptions.PageSelector = null;
         return renderOptions;
     }
 
@@ -164,8 +145,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static IReadOnlyList<PdfCore.PdfLogicalPage> GetRenderPages(PdfCore.PdfDocumentReadResult document, PdfHtmlExportOptions options) {
-        PdfCore.PdfPageRange[] ranges = CopyPageRanges(options);
-        if (ranges.Length == 0) {
+        if (options.PageSelector is not { } selector) {
             return document.Pages;
         }
 
@@ -178,9 +158,9 @@ public static partial class PdfHtmlConverterExtensions {
             return Array.Empty<PdfCore.PdfLogicalPage>();
         }
 
-        int[] pageNumbers = ExpandPageRanges(ranges, maxSourcePageNumber);
-        var pages = new List<PdfCore.PdfLogicalPage>(pageNumbers.Length);
-        for (int i = 0; i < pageNumbers.Length; i++) {
+        IReadOnlyList<int> pageNumbers = selector.Resolve(maxSourcePageNumber);
+        var pages = new List<PdfCore.PdfLogicalPage>(pageNumbers.Count);
+        for (int i = 0; i < pageNumbers.Count; i++) {
             IReadOnlyList<PdfCore.PdfLogicalPage> sourcePages = document.GetPages(pageNumbers[i]);
             for (int sourceIndex = 0; sourceIndex < sourcePages.Count; sourceIndex++) {
                 pages.Add(sourcePages[sourceIndex]);
@@ -188,30 +168,6 @@ public static partial class PdfHtmlConverterExtensions {
         }
 
         return pages.AsReadOnly();
-    }
-
-    private static int[] ExpandPageRanges(PdfCore.PdfPageRange[] pageRanges, int pageCount) {
-        if (pageRanges.Length == 0) {
-            throw new ArgumentException("At least one page range must be specified.", nameof(PdfHtmlExportOptions.PageRanges));
-        }
-
-        var pages = new List<int>();
-        for (int i = 0; i < pageRanges.Length; i++) {
-            PdfCore.PdfPageRange range = pageRanges[i];
-            if (range.FirstPage < 1 || range.LastPage < range.FirstPage) {
-                throw new ArgumentOutOfRangeException(nameof(PdfHtmlExportOptions.PageRanges), "Page ranges must be inclusive one-based ranges.");
-            }
-
-            if (range.LastPage > pageCount) {
-                throw new ArgumentOutOfRangeException(nameof(PdfHtmlExportOptions.PageRanges), "Page range cannot exceed the document page count.");
-            }
-
-            for (int pageNumber = range.FirstPage; pageNumber <= range.LastPage; pageNumber++) {
-                pages.Add(pageNumber);
-            }
-        }
-
-        return pages.ToArray();
     }
 
     private static void AppendDocumentStart(StringBuilder builder, PdfCore.PdfDocumentReadResult document, PdfHtmlExportOptions options, bool positioned) {

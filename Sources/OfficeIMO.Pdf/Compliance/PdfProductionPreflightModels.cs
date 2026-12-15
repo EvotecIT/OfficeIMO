@@ -52,7 +52,7 @@ public sealed class PdfProductionPreflightOptions {
     /// <summary>Rule profile; independent validation remains necessary for standards claims.</summary>
     public PdfProductionPreflightProfile Profile { get; set; } = PdfProductionPreflightProfile.GeneralPrint;
     /// <summary>Pages to inspect; null selects the complete document.</summary>
-    public PdfPageSelection? PageSelection { get; set; }
+    public OfficePageSelector? PageSelector { get; set; }
     /// <summary>Minimum effective image pixels per inch; null uses the profile default.</summary>
     public double? MinImagePpi { get; set; }
     /// <summary>Maximum selected pages.</summary>
@@ -78,7 +78,7 @@ public sealed class PdfProductionPreflightOptions {
     }
 
     internal PdfProductionPreflightOptions Copy() => new PdfProductionPreflightOptions {
-        Profile = Profile, PageSelection = PageSelection, MinImagePpi = MinImagePpi,
+        Profile = Profile, PageSelector = PageSelector, MinImagePpi = MinImagePpi,
         MaxPages = MaxPages, MaxFindings = MaxFindings, MaxFixupProposals = MaxFixupProposals
     };
 }

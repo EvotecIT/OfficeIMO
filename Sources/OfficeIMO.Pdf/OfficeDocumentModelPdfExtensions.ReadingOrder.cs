@@ -10,7 +10,7 @@ internal static partial class OfficeDocumentModelPdfExtensions {
             || page.Tables.Any(table => table.Location?.LogicalOrder.HasValue == true));
 
     private static AssetProjectionSummary ComposeReadingOrderedContent(PdfDocument document, OfficeDocumentModel source,
-        ProjectionIdentitySet identities, PdfProjectionOptions options, OfficeRasterDecodeOptions rasterDecodeOptions,
+        ProjectionIdentitySet identities, ReaderPdfExportOptions options, OfficeRasterDecodeOptions rasterDecodeOptions,
         bool allowRelativeUriLinks, PdfConversionReport report, System.Threading.CancellationToken token) {
         var blocks = new List<OfficeDocumentModelBlock>();
         var tables = new List<OfficeDocumentModelTable>();

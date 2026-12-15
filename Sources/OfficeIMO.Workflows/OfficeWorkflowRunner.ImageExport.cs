@@ -51,7 +51,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
             var options = new PdfImageExportOptions {
                 Scale = validated.Scale,
                 Format = validated.Format,
-                PageSelector = OfficePageSelector.Parse(PdfPageSelection.From(pageNumbers).ToString()),
+                PageSelector = OfficePageSelector.Parse(OfficePageSelector.From(pageNumbers).ToString()),
                 RasterEncoding = validated.RasterEncoding,
                 MaxOutputWidth = validated.MaxDimension,
                 MaxOutputHeight = validated.MaxDimension,

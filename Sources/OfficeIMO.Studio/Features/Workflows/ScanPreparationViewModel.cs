@@ -138,7 +138,7 @@ public sealed partial class ScanPreparationViewModel : ObservableObject, IDispos
         _previewCancellation = operation; IsBusy = true;
         try {
             int page = PageNumber;
-            var options = ApplyTo(new PdfOcrMergeOptions { ReadOptions = new() { PageSelection = PdfPageSelection.From(page) } });
+            var options = ApplyTo(new PdfOcrMergeOptions { ReadOptions = new() { PageSelector = OfficePageSelector.From(page) } });
             byte[] source = await _readSource(operation.Token).ConfigureAwait(true);
             var preview = await Task.Run(async () => {
                 using PdfDocument document = PdfDocument.LoadOwned(source, cancellationToken: operation.Token);

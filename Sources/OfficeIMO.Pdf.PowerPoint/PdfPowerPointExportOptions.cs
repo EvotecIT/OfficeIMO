@@ -71,7 +71,7 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
     /// </summary>
     /// <remarks>
     /// The shared settings of these options (<see cref="OfficeOutputOptions.LossPolicy"/>, <see cref="OfficeOutputOptions.MaxOutputBytes"/>
-    /// and the rest) come from this object for the whole call. Pages are selected with <see cref="OfficeIMO.Pdf.PdfLoadOptions.PageSelection"/>
+    /// and the rest) come from this object for the whole call. Pages are selected with <see cref="OfficeIMO.Pdf.PdfLoadOptions.PageSelector"/>
     /// on <see cref="ReadOptions"/> and limited by <see cref="MaxPages"/>, so <see cref="OfficeImageExportOptions.PageSelector"/> must stay
     /// null and <see cref="OfficeImageExportOptions.MaxOutputs"/> at its default. The format must be PNG or JPEG.
     /// </remarks>
@@ -240,7 +240,7 @@ public sealed class PdfPowerPointExportOptions : OfficeOutputOptions {
             throw new ArgumentException("Rendered pages are placed as pictures, so the page image format must be PNG or JPEG.", nameof(PageImages));
         }
         if (PageImages.PageSelector != null) {
-            throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", nameof(PageImages));
+            throw new ArgumentException("Select pages with ReadOptions.PageSelector instead of the page image selector.", nameof(PageImages));
         }
         if (PageImages.HasMaxOutputs) {
             throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", nameof(PageImages));

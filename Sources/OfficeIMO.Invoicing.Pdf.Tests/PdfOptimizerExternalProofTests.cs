@@ -133,7 +133,7 @@ public sealed class PdfOptimizerExternalProofTests {
                     InvoiceSyntax.Cii, InvoiceProfile.En16931);
                 PdfInvoiceDocument invoice = PdfInvoiceDocument.Create(InvoiceFixture.Create(), contract);
                 xml = invoice.ToXmlBytes();
-                return invoice.ToPdf(options).ToBytes();
+                return invoice.ToPdf(new InvoicePdfExportOptions { PdfOptions = options }).ToBytes();
             case "pdfa4": options.PdfA(PdfComplianceProfile.PdfA4); break;
             case "pdfua2": options.PdfUa(PdfComplianceProfile.PdfUa2); break;
             default: throw new ArgumentOutOfRangeException(nameof(source));

@@ -11,7 +11,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
     [Fact]
     public void TextOnlyInspectionPreservesFailureKindsAndRepeatedSelectionOrder() {
         PdfInspectionReadResult result = PdfDocument.Load(BuildMixedDocument()).ReadForInspection(new PdfLoadOptions {
-            IncludeImages = false, IncludeFormWidgets = false, PageSelection = PdfPageSelection.Parse("3,2,1,3")
+            IncludeImages = false, IncludeFormWidgets = false, PageSelector = OfficePageSelector.Parse("3,2,1,3")
         });
         Assert.Equal(new[] { 3, 2, 1, 3 }, result.PageOutcomes.Select(outcome => outcome.PageNumber));
         Assert.Equal(PdfPageReadStatus.UnmappableText, result.PageOutcomes[1].Status);
@@ -28,7 +28,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
         PdfDocument pdf = PdfDocument.Load(BuildMixedDocument());
         Assert.Throws<PdfUnsupportedTextMappingException>(() => pdf.Read());
         PdfInspectionReadResult inspection = pdf.ReadForInspection(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.Parse("3,2,1,3")
+            PageSelector = OfficePageSelector.Parse("3,2,1,3")
         });
         Assert.False(inspection.CompletedAllSelectedPages);
         Assert.Equal(3, inspection.SourceInfo.PageCount);
@@ -76,7 +76,7 @@ public sealed class PdfManagedInspectionEvidenceTests {
         PdfDocument pdf = PdfDocument.Load(bytes, new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict });
         var recovery = new PdfLoadOptions {
             RecoverDecodableTextForInspection = true,
-            PageSelection = PdfPageSelection.Parse("1,3,1,2")
+            PageSelector = OfficePageSelector.Parse("1,3,1,2")
         };
 
         Assert.Throws<InvalidDataException>(() => pdf.ReadForInspection());

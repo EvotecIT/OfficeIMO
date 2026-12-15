@@ -382,7 +382,7 @@ internal sealed partial class PdfAConverter {
             AddViolation(PdfAConversionRefusalReason.DeviceColorNotCharacterized, use.Location,
                 use.Family + " colour is painted here, but the output intent is " + DescribeComponents(available) +
                 ". PDF/A requires device colour to match the output intent" +
-                (use.Family == "DeviceCMYK" ? "; supply a CMYK output intent in PdfAConversionOptions.OutputIntent." : "."),
+                (use.Family == "DeviceCMYK" ? "; supply a CMYK output intent in PdfAExportOptions.OutputIntent." : "."),
                 use.Owner);
         }
     }

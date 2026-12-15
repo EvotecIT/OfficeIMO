@@ -201,7 +201,7 @@ public class PowerPointPdfTableImportTests {
             Mode = mode,
             MaxPages = 1,
             ReadOptions = new PdfCore.PdfLoadOptions {
-                PageSelection = PdfCore.PdfPageSelection.From(2, 2)
+                PageSelector = OfficePageSelector.From(1, 1)
             }
         };
 
@@ -222,7 +222,7 @@ public class PowerPointPdfTableImportTests {
             Mode = PowerPointPdfImportMode.EditableTables,
             MaxPages = selectedPageCount,
             ReadOptions = new PdfCore.PdfLoadOptions {
-                PageSelection = PdfCore.PdfPageSelection.From(Enumerable.Repeat(1, selectedPageCount).ToArray()),
+                PageSelector = OfficePageSelector.From(Enumerable.Repeat(1, selectedPageCount).ToArray()),
                 Pipeline = new PdfCore.PdfUnderstandingPipelineOptions { MaxPages = selectedPageCount }
             }
         };
@@ -246,7 +246,7 @@ public class PowerPointPdfTableImportTests {
         var options = PdfPowerPointExportOptions.CreateEditableContent();
         options.MaxPages = 1;
         options.ReadOptions = new PdfCore.PdfLoadOptions {
-            PageSelection = PdfCore.PdfPageSelection.From(2)
+            PageSelector = OfficePageSelector.From(2)
         };
 
         PdfPowerPointConversionResult result = logical.ConvertToPowerPointWithEvidence(options);
@@ -268,7 +268,7 @@ public class PowerPointPdfTableImportTests {
         var options = PdfPowerPointExportOptions.CreateEditableContent();
         options.MaxPages = 3;
         options.ReadOptions = new PdfCore.PdfLoadOptions {
-            PageSelection = PdfCore.PdfPageSelection.From(2, 1, 2)
+            PageSelector = OfficePageSelector.From(2, 1, 2)
         };
 
         PdfPowerPointConversionResult result = logical.ConvertToPowerPointWithEvidence(options);
@@ -359,7 +359,7 @@ public class PowerPointPdfTableImportTests {
             source = PdfCore.PdfDocument.Load(source).Pages.Rotate(sourceTextRotation)
                 .Pages.NormalizeRotation().ToBytes();
         }
-        byte[] rotated = PdfCore.PdfDocument.Load(source).Pages.Rotate(pageRotation, "1").ToBytes();
+        byte[] rotated = PdfCore.PdfDocument.Load(source).Pages.Rotate(pageRotation, 1).ToBytes();
         PdfPowerPointConversionResult result = PdfCore.PdfDocument.Load(rotated)
             .ConvertToPowerPointWithEvidence(PdfPowerPointExportOptions.CreateEditableContent());
 
@@ -1088,7 +1088,7 @@ public class PowerPointPdfTableImportTests {
         Assert.Equal(2, sourceInfo.Outlines[0].PageNumber);
         var options = PdfPowerPointExportOptions.CreateVisualPages();
         options.ReadOptions = new PdfCore.PdfLoadOptions {
-            PageSelection = PdfCore.PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         };
 
         PdfPowerPointConversionResult result = opened.ConvertToPowerPointWithEvidence(options);

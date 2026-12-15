@@ -2,12 +2,12 @@ namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfDocumentReadResult {
     internal PdfDocumentReadResult ProjectPages(
-        PdfPageSelection? selection,
+        OfficePageSelector? selection,
         string parameterName,
         System.Threading.CancellationToken cancellationToken = default) {
         if (selection is null) return this;
 
-        int[] pageNumbers = selection.ToPageNumbers(SourcePageCount, parameterName);
+        int[] pageNumbers = selection.Resolve(SourcePageCount).ToArray();
         var pages = new List<PdfLogicalPage>(pageNumbers.Length);
         for (int pageIndex = 0; pageIndex < pageNumbers.Length; pageIndex++) {
             cancellationToken.ThrowIfCancellationRequested();

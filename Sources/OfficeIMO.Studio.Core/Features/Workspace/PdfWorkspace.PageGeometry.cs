@@ -8,6 +8,6 @@ internal sealed partial class PdfWorkspace {
     internal Task NormalizePageRotationAsync(IReadOnlyList<int> pages, CancellationToken cancellationToken,
         IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateAsync(PdfWorkspaceOperationKind.NormalizeRotation, $"Normalized rotation on {pages.Count} page(s)", pages,
-            document => document.Pages.NormalizeRotation(PdfPageSelection.From(pages.ToArray()), cancellationToken),
+            document => document.Pages.NormalizeRotation(OfficePageSelector.From(pages.ToArray()), cancellationToken),
             cancellationToken, progress);
 }

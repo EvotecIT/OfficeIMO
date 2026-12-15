@@ -50,13 +50,13 @@ public enum PdfProjectionFormPolicy {
 /// and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfProjectionOptions : OfficeOutputOptions {
+public sealed class ReaderPdfExportOptions : OfficeOutputOptions {
     /// <summary>Returns an independent copy of these settings.</summary>
-    public PdfProjectionOptions Clone() => (PdfProjectionOptions)CloneCore();
+    public ReaderPdfExportOptions Clone() => (ReaderPdfExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new PdfProjectionOptions {
+        var copy = new ReaderPdfExportOptions {
             PdfOptions = PdfOptions?.Clone(),
             PagePolicy = PagePolicy,
             AssetPolicy = AssetPolicy,
@@ -69,8 +69,8 @@ public sealed class PdfProjectionOptions : OfficeOutputOptions {
         return copy;
     }
 
-    /// <summary>PDF generation options. The converter snapshots this value.</summary>
-    public OfficeIMO.Pdf.PdfCreateOptions? PdfOptions { get; set; }
+    /// <summary>PDF generation options. The converter snapshots this value; a null value uses the PDF defaults.</summary>
+    public OfficeIMO.Pdf.PdfCreateOptions? PdfOptions { get; set; } = new OfficeIMO.Pdf.PdfCreateOptions();
 
     /// <summary>Normalized page handling.</summary>
     public PdfProjectionPagePolicy PagePolicy { get; set; } = PdfProjectionPagePolicy.PreserveSourcePages;
@@ -95,8 +95,8 @@ public sealed class PdfProjectionOptions : OfficeOutputOptions {
     /// <summary>When true, source metadata is emitted as a compact facts table.</summary>
     public bool IncludeMetadata { get; set; } = true;
 
-    internal static PdfProjectionOptions CreateEffective(PdfProjectionOptions? options) {
-        PdfProjectionOptions effective = options?.Clone() ?? new PdfProjectionOptions();
+    internal static ReaderPdfExportOptions CreateEffective(ReaderPdfExportOptions? options) {
+        ReaderPdfExportOptions effective = options?.Clone() ?? new ReaderPdfExportOptions();
         effective.Validate();
         return effective;
     }
@@ -112,7 +112,7 @@ public sealed class PdfProjectionOptions : OfficeOutputOptions {
         RejectCulture("Document content to PDF");
         if (Progress != null) throw new ArgumentException("Document content to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if (PdfOptions?.MaxGeneratedOutputBytes != null)
-            throw new ArgumentException("Set MaxOutputBytes on PdfProjectionOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
+            throw new ArgumentException("Set MaxOutputBytes on ReaderPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
         if (PagePolicy < PdfProjectionPagePolicy.PreserveSourcePages || PagePolicy > PdfProjectionPagePolicy.ContinuousFlow) throw new ArgumentOutOfRangeException(nameof(PagePolicy));
         if (AssetPolicy < PdfProjectionAssetPolicy.EmbedSupportedImages || AssetPolicy > PdfProjectionAssetPolicy.Omit) throw new ArgumentOutOfRangeException(nameof(AssetPolicy));
         if (LinkPolicy < PdfProjectionLinkPolicy.PreserveUriLinks || LinkPolicy > PdfProjectionLinkPolicy.Omit) throw new ArgumentOutOfRangeException(nameof(LinkPolicy));

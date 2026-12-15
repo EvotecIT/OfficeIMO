@@ -61,7 +61,7 @@ internal sealed partial class PdfWorkspace {
         int pageCount = Pages.Count;
         int[] targets = options.ResolvePages(pageCount);
         var stampOptions = new PdfCanvasStampOptions();
-        if (!string.IsNullOrWhiteSpace(options.PageRange)) stampOptions.TargetPages(options.PageRange!.Trim());
+        if (!string.IsNullOrWhiteSpace(options.PageRange)) stampOptions.TargetPages = OfficePageSelector.Parse(options.PageRange!.Trim());
         return MutateBytesAsync(PdfWorkspaceOperationKind.HeaderFooter, "Added header and footer", targets,
             bytes => LoadDocument(bytes).Stamp.Content((canvas, context) => {
                 string Expand(string template) => template
@@ -94,7 +94,7 @@ internal sealed partial class PdfWorkspace {
         IProgress<PdfWorkspaceProgress>? progress = null) =>
         MutateBytesAsync(PdfWorkspaceOperationKind.Resize, "Resized pages", pageNumbers,
             bytes => LoadDocument(bytes).Pages.Resize(new PdfPageResizeOptions(size) { Mode = mode },
-                pageNumbers.Count == 0 ? null : PdfPageSelection.From(pageNumbers.ToArray()), cancellationToken).ToBytes(),
+                pageNumbers.Count == 0 ? null : OfficePageSelector.From(pageNumbers.ToArray()), cancellationToken).ToBytes(),
             cancellationToken, progress);
 
     internal async Task<int> ExportDocumentAsync(PdfExportKind kind, string destination, CancellationToken cancellationToken,

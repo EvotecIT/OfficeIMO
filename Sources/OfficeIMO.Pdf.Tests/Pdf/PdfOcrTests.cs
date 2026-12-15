@@ -110,7 +110,7 @@ public class PdfOcrTests {
         var provider = new StubOcrEngine(_ => Result(Array.Empty<OcrTextSpan>()));
 
         PdfOcrMergeResult selected = await PdfOcr.RecognizeAndMergeAsync(pdf, provider, new PdfOcrMergeOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(2) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(2) }
         });
         Assert.Equal(2, Assert.Single(selected.Pages).PageNumber);
         PdfLogicalPage selectedNativePage = Assert.Single(selected.NativeDocument.Pages);
@@ -280,7 +280,7 @@ public class PdfOcrTests {
         }));
 
         PdfOcrMergeResult result = await PdfDocument.Load(new System.IO.MemoryStream(pdf)).ReadWithOcrAsync(provider, new PdfOcrMergeOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) }
         });
 
         Assert.Equal(2, provider.CallCount);
@@ -1225,7 +1225,7 @@ public class PdfOcrTests {
         }));
 
         PdfSearchableOcrResult result = await PdfDocument.Load(new System.IO.MemoryStream(source)).MakeSearchableAsync(provider, new PdfOcrMergeOptions {
-            ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1, 1) }
+            ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1, 1) }
         });
 
         Assert.Equal(1, provider.CallCount);

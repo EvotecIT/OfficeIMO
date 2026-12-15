@@ -46,13 +46,6 @@ public sealed class PdfCanvasStampOptions : IPdfOperationCancellation {
 
     internal PdfCreateOptions? RenderingOptionsSnapshot => _renderingOptions?.Clone();
 
-    /// <summary>Sets target pages from a rich page-selector expression.</summary>
-    [PowerForge.Fluent.FluentMutator("TargetPages")]
-    internal PdfCanvasStampOptions UseTargetPages(string selector) {
-        TargetPages = OfficePageSelector.Parse(selector);
-        return this;
-    }
-
     /// <summary>Uses cloned generated-PDF rendering options for visual canvas content.</summary>
     [PowerForge.Fluent.FluentMutator("RenderingOptions")]
     internal PdfCanvasStampOptions UseRenderingOptions(PdfCreateOptions options) {

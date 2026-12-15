@@ -8,7 +8,7 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input = ReadInput(request.InputPath, request.Limits, token);
         PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, token);
         token.ThrowIfCancellationRequested();
-        PdfAConversionResult conversion = PdfDocument.Load(input, request.PdfLoadOptions).ConvertToPdfA(request.PdfAConversion, token);
+        PdfAConversionOutput conversion = PdfDocument.Load(input, request.PdfLoadOptions).ConvertPdfA(request.PdfAConversion, token);
         token.ThrowIfCancellationRequested();
         PdfAConversionReport report = conversion.Report;
         string profile = report.Target;
@@ -22,7 +22,7 @@ public sealed partial class OfficeWorkflowRunner {
         AddPdfADiagnostics(report, diagnostics);
         byte[] output;
         try {
-            output = conversion.ToBytes();
+            output = conversion.Bytes;
         } catch (PdfAConversionException refusal) {
             throw new WorkflowConversionFailureException(refusal, evidence, diagnosticsAdded: true);
         }
@@ -54,10 +54,10 @@ public sealed partial class OfficeWorkflowRunner {
     private static Dictionary<string, string>? PdfADetails(int? objectNumber) =>
         objectNumber is int number ? new(StringComparer.Ordinal) { ["objectNumber"] = number.ToString(CultureInfo.InvariantCulture) } : null;
 
-    internal static PdfAConversionOptions? SnapshotPdfAConversion(PdfAConversionOptions? options) {
+    internal static PdfAExportOptions? SnapshotPdfAConversion(PdfAExportOptions? options) {
         if (options is null) return null;
         PdfOutputIntent? intent = options.OutputIntent;
-        return new PdfAConversionOptions {
+        return new PdfAExportOptions {
             Profile = options.Profile,
             Attachments = options.Attachments,
             FontSubstitution = options.FontSubstitution,

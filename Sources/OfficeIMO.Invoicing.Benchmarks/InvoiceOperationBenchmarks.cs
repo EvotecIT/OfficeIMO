@@ -75,5 +75,5 @@ public class InvoicePdfGenerationBenchmarks {
     [Benchmark]
     [BenchmarkCategory("pdf-generation")]
     [BenchmarkCategory("library:OfficeIMO", "case:GeneratePdf")]
-    public byte[] GeneratePdf() => _snapshot.ToPdf(_corpus.PdfOptions).ToBytes();
+    public byte[] GeneratePdf() => _snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = _corpus.PdfOptions }).ToBytes();
 }

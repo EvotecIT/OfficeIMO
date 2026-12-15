@@ -12,7 +12,7 @@ namespace OfficeIMO.Pdf;
 /// </para>
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class PdfAConversionOptions : OfficeOutputOptions {
+public sealed class PdfAExportOptions : OfficeOutputOptions {
     private PdfAFontSubstitution _fontSubstitution = PdfAFontSubstitution.InstalledFonts;
 
     /// <summary>
@@ -53,11 +53,11 @@ public sealed class PdfAConversionOptions : OfficeOutputOptions {
     }
 
     /// <summary>Creates an independent copy of these settings.</summary>
-    public PdfAConversionOptions Clone() => (PdfAConversionOptions)CloneCore();
+    public PdfAExportOptions Clone() => (PdfAExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new PdfAConversionOptions {
+        var copy = new PdfAExportOptions {
             Profile = Profile,
             OutputIntent = OutputIntent?.Clone(),
             Attachments = Attachments,

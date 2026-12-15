@@ -7,7 +7,8 @@ public sealed class PdfDocumentSecurity {
     internal PdfDocumentSecurity(PdfDocument document) => _document = document;
 
     /// <summary>Encrypts an unencrypted PDF and returns the rewritten document with preservation proof.</summary>
-    public PdfSecurityMutationResult Encrypt(PdfStandardEncryptionOptions encryption) => _document.Encrypt(encryption);
+    public PdfSecurityMutationResult Encrypt(PdfStandardEncryptionOptions encryption, CancellationToken cancellationToken = default) =>
+        _document.Encrypt(encryption, cancellationToken);
 
     /// <summary>Attempts to encrypt an unencrypted PDF through the shared mutation planner.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> EncryptResult(PdfStandardEncryptionOptions encryption) => _document.EncryptResult(encryption);
@@ -16,47 +17,31 @@ public sealed class PdfDocumentSecurity {
     /// Encrypts an unencrypted PDF for certificate recipients (public-key security, AES-256) and returns the rewritten
     /// document with preservation proof. Recipients open it with <see cref="PdfLoadOptions.PublicKeyDecryption"/>.
     /// </summary>
-    public PdfSecurityMutationResult EncryptForRecipients(PdfPublicKeyEncryptionOptions encryption) =>
-        _document.Encrypt(PdfStandardEncryptionOptions.ForPublicKey(encryption));
-
-    /// <summary>Encrypts this PDF for certificate recipients with cancellation through rewriting and preservation readback.</summary>
-    public PdfSecurityMutationResult EncryptForRecipients(PdfPublicKeyEncryptionOptions encryption, System.Threading.CancellationToken cancellationToken) =>
+    public PdfSecurityMutationResult EncryptForRecipients(PdfPublicKeyEncryptionOptions encryption, CancellationToken cancellationToken = default) =>
         _document.Encrypt(PdfStandardEncryptionOptions.ForPublicKey(encryption), cancellationToken);
 
     /// <summary>Removes Standard password security using the current owner password.</summary>
-    public PdfSecurityMutationResult Decrypt(string ownerPassword) => _document.Decrypt(ownerPassword);
+    public PdfSecurityMutationResult Decrypt(string ownerPassword, CancellationToken cancellationToken = default) =>
+        _document.Decrypt(ownerPassword, cancellationToken);
 
     /// <summary>Attempts to remove Standard password security using the current owner password.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> DecryptResult(string ownerPassword) => _document.DecryptResult(ownerPassword);
 
     /// <summary>Replaces Standard password security using the current owner password.</summary>
-    public PdfSecurityMutationResult Reencrypt(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption) =>
-        _document.Reencrypt(currentOwnerPassword, newEncryption);
+    public PdfSecurityMutationResult Reencrypt(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption, CancellationToken cancellationToken = default) =>
+        _document.Reencrypt(currentOwnerPassword, newEncryption, cancellationToken);
 
     /// <summary>Attempts to replace Standard password security using the current owner password.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> ReencryptResult(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption) =>
         _document.ReencryptResult(currentOwnerPassword, newEncryption);
 
-    /// <summary>Encrypts this PDF with cancellation through planning, serialization and preservation readback.</summary>
-    public PdfSecurityMutationResult Encrypt(PdfStandardEncryptionOptions encryption, System.Threading.CancellationToken cancellationToken) =>
-        _document.Encrypt(encryption, cancellationToken);
-
     /// <summary>Attempts encryption while propagating requested cancellation and retaining the source unchanged.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> EncryptResult(PdfStandardEncryptionOptions encryption, System.Threading.CancellationToken cancellationToken) =>
         _document.EncryptResult(encryption, cancellationToken);
 
-    /// <summary>Removes Standard password security with cancellation through rewriting and preservation readback.</summary>
-    public PdfSecurityMutationResult Decrypt(string ownerPassword, System.Threading.CancellationToken cancellationToken) =>
-        _document.Decrypt(ownerPassword, cancellationToken);
-
     /// <summary>Attempts decryption while propagating requested cancellation and retaining the source unchanged.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> DecryptResult(string ownerPassword, System.Threading.CancellationToken cancellationToken) =>
         _document.DecryptResult(ownerPassword, cancellationToken);
-
-    /// <summary>Replaces Standard password security with cancellation through rewriting and preservation readback.</summary>
-    public PdfSecurityMutationResult Reencrypt(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption,
-        System.Threading.CancellationToken cancellationToken) =>
-        _document.Reencrypt(currentOwnerPassword, newEncryption, cancellationToken);
 
     /// <summary>Attempts re-encryption while propagating requested cancellation and retaining the source unchanged.</summary>
     internal PdfOperationResult<PdfSecurityMutationResult> ReencryptResult(string currentOwnerPassword, PdfStandardEncryptionOptions newEncryption,

@@ -32,6 +32,7 @@
     <InternalsVisibleTo Include="OfficeIMO.Archives" />
     <InternalsVisibleTo Include="OfficeIMO.Data.Parquet" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing" />
+    <InternalsVisibleTo Include="OfficeIMO.Invoicing.Pdf" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.Tests" />
     <InternalsVisibleTo Include="OfficeIMO.Invoicing.KSeF.Tests" />

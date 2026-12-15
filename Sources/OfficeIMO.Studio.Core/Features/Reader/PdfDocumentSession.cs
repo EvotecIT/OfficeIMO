@@ -43,7 +43,7 @@ internal sealed class PdfDocumentSession {
     internal IReadOnlyList<PdfPageInfo> Pages => ViewInfo.Pages;
 
     internal PdfVisualComparisonReport CompareTo(PdfDocumentSession actual, PdfVisualComparisonOptions options, CancellationToken token) =>
-        _document.Proof.CompareVisual(actual._document, token, options: options);
+        _document.Proof.CompareVisual(actual._document, options: options, cancellationToken: token);
 
     /// <summary>
     /// A page's text elements in extraction order, each with its geometry on the page as displayed: from its top-left

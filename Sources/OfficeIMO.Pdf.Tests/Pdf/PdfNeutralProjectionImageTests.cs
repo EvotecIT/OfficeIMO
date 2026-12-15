@@ -25,7 +25,7 @@ public sealed class PdfNeutralProjectionImageTests {
             }
         };
 
-        byte[] bytes = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        byte[] bytes = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PdfOptions = pdfOptions, IncludeMetadata = false
         }).ToBytes();
         PdfReadDocument read = PdfReadDocument.Open(bytes);

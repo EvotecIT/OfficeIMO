@@ -152,7 +152,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal(2, Assert.Single(full.PageLabels).StartPageIndex);
 
         PdfPowerPointExportOptions firstOptions = PdfPowerPointExportOptions.CreateEditableTables();
-        firstOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(1) };
+        firstOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
         PdfPowerPointConversionResult first = full.ConvertToPowerPointWithEvidence(firstOptions);
         using (first.Value) {
             Assert.Equal(0, first.Report.SourceScope!.PageLabelCount);
@@ -160,7 +160,7 @@ public partial class PdfDocumentReadResultTests {
         }
 
         PdfPowerPointExportOptions thirdOptions = PdfPowerPointExportOptions.CreateEditableTables();
-        thirdOptions.ReadOptions = new PdfLoadOptions { PageSelection = PdfPageSelection.From(3) };
+        thirdOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(3) };
         PdfPowerPointConversionResult third = full.ConvertToPowerPointWithEvidence(thirdOptions);
         using (third.Value) {
             Assert.Equal(1, third.Report.SourceScope!.PageLabelCount);
@@ -173,7 +173,7 @@ public partial class PdfDocumentReadResultTests {
     public void LogicalProjection_FiltersPageBoundDocumentObjectsLikeReadTimeSelection() {
         byte[] pdf = BuildThreePageLogicalPdf();
         PdfDocumentReadResult full = PdfDocumentReadResult.Load(pdf);
-        PdfDocumentReadResult projected = full.ProjectPages(PdfPageSelection.From(1), nameof(PdfPageSelection));
+        PdfDocumentReadResult projected = full.ProjectPages(OfficePageSelector.From(1), nameof(OfficePageSelector));
         PdfDocumentReadResult selectedAtRead = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.From(1, 1));
 
         Assert.Equal(selectedAtRead.Outlines.Count, projected.Outlines.Count);

@@ -12,7 +12,7 @@ internal sealed partial class PdfWorkspace {
         await _operationGate.WaitAsync(token).ConfigureAwait(false);
         try { ThrowIfDisposed(); token.ThrowIfCancellationRequested(); bytes = _bytes; revision = Revision; }
         finally { _operationGate.Release(); }
-        var options = new PdfOcrMergeOptions { ReadOptions = new() { PageSelection = OfficeIMO.Pdf.PdfPageSelection.From(pages.ToArray()) } };
+        var options = new PdfOcrMergeOptions { ReadOptions = new() { PageSelector = OfficePageSelector.From(pages.ToArray()) } };
         var review = await RunNonDetachableCpuWorkAsync(
             () => LoadDocument(bytes).PrepareOrientationReviewAsync(engine, options, token), token).ConfigureAwait(false);
         token.ThrowIfCancellationRequested(); ThrowIfDisposed();

@@ -10,7 +10,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class PdfAConverter {
     private readonly PdfReadDocument _document;
     private readonly Dictionary<int, PdfIndirectObject> _objects;
-    private readonly PdfAConversionOptions _options;
+    private readonly PdfAExportOptions _options;
     private readonly CancellationToken _cancellationToken;
     private readonly int _part;
     private readonly bool _unicode;
@@ -20,7 +20,7 @@ internal sealed partial class PdfAConverter {
     private readonly Dictionary<PdfObject, int> _objectNumbers = new(ReferenceComparer.Instance);
     private int _nextObjectNumber;
 
-    private PdfAConverter(PdfReadDocument document, PdfAConversionOptions options, CancellationToken cancellationToken) {
+    private PdfAConverter(PdfReadDocument document, PdfAExportOptions options, CancellationToken cancellationToken) {
         _document = document;
         _objects = document.Objects;
         _options = options;
@@ -42,7 +42,7 @@ internal sealed partial class PdfAConverter {
         _nextObjectNumber++;
     }
 
-    internal static PdfAConversionResult Convert(byte[] source, PdfLoadOptions? readOptions, PdfAConversionOptions options, CancellationToken cancellationToken) {
+    internal static PdfAConversionOutput Convert(byte[] source, PdfLoadOptions? readOptions, PdfAExportOptions options, CancellationToken cancellationToken) {
         Guard.NotNull(source, nameof(source));
         Guard.NotNull(options, nameof(options));
         // The caller can keep editing its options object; convert with a private, validated copy.
@@ -88,7 +88,7 @@ internal sealed partial class PdfAConverter {
             infoObjectNumber = null;
         }
         if (converter._violations.Count > 0) {
-            return new PdfAConversionResult(null, new PdfAConversionReport(options.Profile,
+            return new PdfAConversionOutput(null, new PdfAConversionReport(options.Profile,
                 Array.Empty<PdfAConversionChange>(), converter._violations.AsReadOnly()));
         }
 
@@ -113,11 +113,11 @@ internal sealed partial class PdfAConverter {
             return Refuse(options.Profile, PdfAConversionRefusalReason.VerificationFailed, "document", verificationError, null);
         }
 
-        return new PdfAConversionResult(converted, new PdfAConversionReport(options.Profile,
+        return new PdfAConversionOutput(converted, new PdfAConversionReport(options.Profile,
             converter._changes.AsReadOnly(), Array.Empty<PdfAConversionViolation>()));
     }
 
-    private static PdfAConversionResult Refuse(PdfComplianceProfile profile, PdfAConversionRefusalReason reason, string location, string message, int? objectNumber) =>
+    private static PdfAConversionOutput Refuse(PdfComplianceProfile profile, PdfAConversionRefusalReason reason, string location, string message, int? objectNumber) =>
         new(null, new PdfAConversionReport(profile, Array.Empty<PdfAConversionChange>(),
             new[] { new PdfAConversionViolation(reason, location, message, objectNumber) }));
 
@@ -128,7 +128,7 @@ internal sealed partial class PdfAConverter {
             System.Security.Cryptography.CryptographicException;
 
     /// <summary>Reopens the written file and rechecks the conversion rules on it, so a serializer defect cannot pass silently.</summary>
-    private static string? Verify(byte[] converted, PdfAConversionOptions options, CancellationToken cancellationToken) {
+    private static string? Verify(byte[] converted, PdfAExportOptions options, CancellationToken cancellationToken) {
         PdfReadDocument output;
         try {
             output = PdfReadDocument.Open(converted, PdfLoadOptions.WithMinimumInputBytes(null, converted.LongLength), cancellationToken);

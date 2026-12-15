@@ -3,7 +3,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfDocumentReadEngine {
     internal static PdfInspectionReadResult ReadForInspection(PdfReadDocument document, PdfDocumentInfo sourceInfo,
         PdfLoadOptions options, bool recoverDecodableText, bool collectImagePlacements, CancellationToken cancellationToken) {
-        int[] selected = options.PageSelection?.ToPageNumbers(document.Pages.Count, nameof(options.PageSelection))
+        int[] selected = options.PageSelector?.Resolve(document.Pages.Count).ToArray()
             ?? Enumerable.Range(1, document.Pages.Count).ToArray();
         PdfUnderstandingPipelineOptions pipelineOptions = PdfUnderstandingPipelineOptions.Resolve(options.Pipeline);
         if (selected.Length > pipelineOptions.MaxPages) {

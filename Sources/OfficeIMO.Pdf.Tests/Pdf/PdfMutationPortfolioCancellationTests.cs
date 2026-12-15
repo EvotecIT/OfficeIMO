@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument document = PdfDocument.Create();
 
             OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() =>
-                document.AssessMutations(cancellation.Token, UnexpectedOperations(), UnexpectedFields()));
+                document.AssessMutations(UnexpectedOperations(), UnexpectedFields(), cancellationToken: cancellation.Token));
 
             Assert.Equal(cancellation.Token, error.CancellationToken);
 
@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests.Pdf {
             PdfDocument document = PdfDocument.Create();
 
             OperationCanceledException error = Assert.ThrowsAny<OperationCanceledException>(() =>
-                document.AssessMutations(cancellation.Token, Operations(), Fields()));
+                document.AssessMutations(Operations(), Fields(), cancellationToken: cancellation.Token));
 
             Assert.Equal(cancellation.Token, error.CancellationToken);
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests.Pdf {
                 PdfMutationOperation.ModifyPageContent
             };
             PdfMutationPortfolioReport baseline = document.AssessMutations(operations);
-            PdfMutationPortfolioReport result = document.AssessMutations(CancellationToken.None, operations);
+            PdfMutationPortfolioReport result = document.AssessMutations(operations, cancellationToken: CancellationToken.None);
 
             Assert.Equal(baseline.Plans.Select(plan => plan.Operation), result.Plans.Select(plan => plan.Operation));
             Assert.Equal(2, result.Plans.Count);

@@ -18,7 +18,7 @@ internal static partial class PdfPageEditor {
         foreach (PdfPageAttributeEdit edit in edits) {
             cancellationToken.ThrowIfCancellationRequested();
             Guard.NotNull(edit, nameof(edits));
-            int[] pages = edit.Selection?.ToPageNumbers(document.Pages.Count, nameof(edits)) ??
+            int[] pages = edit.Selector?.Resolve(document.Pages.Count).ToArray() ??
                 Enumerable.Range(1, document.Pages.Count).ToArray();
             foreach (int number in pages.Distinct()) {
                 cancellationToken.ThrowIfCancellationRequested();

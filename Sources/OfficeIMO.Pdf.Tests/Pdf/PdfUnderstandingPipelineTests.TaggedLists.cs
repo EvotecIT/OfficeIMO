@@ -81,7 +81,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_ReconstructsListAssociationsForEachRepeatedPageSelection() {
         PdfDocumentReadResult result = PdfDocument.Load(new System.IO.MemoryStream(CreateParagraphTaggedListPdf())).Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1, 1)
+            PageSelector = OfficePageSelector.From(1, 1)
         });
         Assert.Equal(2, result.Pages.Count);
         Assert.All(result.Pages, page => {

@@ -32,7 +32,7 @@ public partial class PdfUnderstandingPipelineTests {
             pdf,
             new PdfUnderstandingPipelineOptions(),
             PdfReadProfile.Fast,
-            PdfPageSelection.From(2, 1));
+            OfficePageSelector.From(2, 1));
         PdfUnderstandingPageResult[] pages = result.Pages.Select(static page => page.Analysis).ToArray();
 
         Assert.Equal(new[] { 2, 1 }, result.Pages.Select(static page => page.PageNumber));
@@ -555,7 +555,7 @@ public partial class PdfUnderstandingPipelineTests {
         };
 
         PdfLoadOptions clone = options.Clone();
-        PdfLoadOptions selected = PdfLoadOptions.WithPageSelection(options, PdfPageSelection.From(2));
+        PdfLoadOptions selected = PdfLoadOptions.WithPageSelector(options, OfficePageSelector.From(2));
 
         Assert.Equal(PdfReadingDirection.RightToLeft, clone.LayoutOptions.ReadingDirection);
         Assert.Equal(PdfReadingDirection.RightToLeft, selected.LayoutOptions.ReadingDirection);
@@ -1340,11 +1340,11 @@ public partial class PdfUnderstandingPipelineTests {
 
         PdfLogicalPage fastPage = Assert.Single(PdfDocument.Load(pdf).Read(new PdfLoadOptions {
             Profile = PdfReadProfile.Fast,
-            PageSelection = PdfPageSelection.From(1)
+            PageSelector = OfficePageSelector.From(1)
         }).Pages);
         PdfLogicalPage structuredPage = Assert.Single(PdfDocument.Load(pdf).Read(new PdfLoadOptions {
             Profile = PdfReadProfile.Structured,
-            PageSelection = PdfPageSelection.From(2)
+            PageSelector = OfficePageSelector.From(2)
         }).Pages);
 
         Assert.Empty(fastPage.Headers);
@@ -2235,7 +2235,7 @@ public partial class PdfUnderstandingPipelineTests {
             .ToBytes();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(1, 1)
+            PageSelector = OfficePageSelector.From(1, 1)
         });
 
         Assert.Equal(2, result.Pages.Count);
@@ -2466,7 +2466,7 @@ public partial class PdfUnderstandingPipelineTests {
             .ToBytes();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read(new PdfLoadOptions {
-            PageSelection = PdfPageSelection.From(2, 1)
+            PageSelector = OfficePageSelector.From(2, 1)
         });
         PdfLogicalSection section = Assert.Single(result.Sections);
 
@@ -3008,12 +3008,12 @@ public partial class PdfUnderstandingPipelineTests {
         byte[] pdf,
         PdfUnderstandingPipelineOptions pipeline,
         PdfReadProfile profile = PdfReadProfile.Structured,
-        PdfPageSelection? selection = null,
+        OfficePageSelector? selection = null,
         PdfTextLayoutOptions? layoutOptions = null,
         CancellationToken cancellationToken = default) {
         return PdfDocument.Load(pdf).Read(new PdfLoadOptions {
             Profile = profile,
-            PageSelection = selection,
+            PageSelector = selection,
             LayoutOptions = layoutOptions ?? new PdfTextLayoutOptions(),
             Pipeline = pipeline
         }, cancellationToken);

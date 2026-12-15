@@ -29,7 +29,7 @@ public sealed partial class OfficeWorkflowRunner {
             var options = request.Ocr.Clone();
             options.Validate();
             var selector = request.PageSelector;
-            if (selector is not null && options.ReadOptions.PageSelection is not null)
+            if (selector is not null && options.ReadOptions.PageSelector is not null)
                 throw new ArgumentException("Choose a page selector or an absolute OCR selection, not both.");
             var reviewCallback = request.ReviewAsync;
             var correctionCallback = request.ReviewCorrectionsAsync;
@@ -150,7 +150,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static PdfLoadOptions ResolveOcrReadSelection(PdfLoadOptions snapshot, OfficePageSelector selector, int pageCount, int maximumPages) => new() {
         Profile = snapshot.Profile,
-        PageSelection = PdfPageSelection.From(selector.Resolve(pageCount, maximumPages).ToArray()),
+        PageSelector = OfficePageSelector.From(selector.Resolve(pageCount, maximumPages).ToArray()),
         LayoutOptions = snapshot.LayoutOptions,
         Pipeline = snapshot.Pipeline
     };

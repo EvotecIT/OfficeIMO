@@ -43,7 +43,7 @@ public sealed class NewOfficePdfLoadOptionsCommand : OfficeCmdlet {
         var policy = (LoadOptions ?? new PdfLoadOptions()).Clone();
         var overrides = new Hashtable();
         if (Profile.HasValue) overrides[nameof(PdfLoadOptions.Profile)] = Profile.Value;
-        if (Page != null) overrides[nameof(PdfLoadOptions.PageSelection)] = Page.Selection;
+        if (Page != null) overrides[nameof(PdfLoadOptions.PageSelector)] = Page.Selection;
         if (LayoutOptions != null) overrides[nameof(PdfLoadOptions.LayoutOptions)] = LayoutOptions;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Password)))
             overrides[nameof(PdfLoadOptions.Password)] = Password.ToPlainText();

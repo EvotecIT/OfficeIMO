@@ -40,7 +40,7 @@ public sealed class PdfEpubWorkflowTests {
         using var files = new ConversionFiles(rotated.ToBytes());
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
             Layout = PdfEpubLayout.FixedLayout, RenderDpi = 72
-        }, PdfPageSelection.From(2, 1, 2));
+        }, OfficePageSelector.From(2, 1, 2));
 
         Assert.True(result.Succeeded, result.Summary);
         EpubDocument book = files.ReadBook();
@@ -56,7 +56,7 @@ public sealed class PdfEpubWorkflowTests {
     public async Task AutoKeepsOnlyTheScannedOccurrenceFixedAndLinksToIt() {
         using var files = new ConversionFiles(CreateMixedPdf());
 
-        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, PdfPageSelection.From(1, 2, 1));
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, OfficePageSelector.From(1, 2, 1));
 
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal(new[] { "PDF_EPUB_PAGE_REFLOWABLE", "PDF_EPUB_PAGE_FIXED_LAYOUT", "PDF_EPUB_PAGE_REFLOWABLE" },
@@ -84,7 +84,7 @@ public sealed class PdfEpubWorkflowTests {
     public async Task AutoKeepsConsecutiveScansSeparateWhenTextLinksBackToTheFirstSelectedScan() {
         using var files = new ConversionFiles(PdfEpubFixture.Mixed(ReadScan("phototest.png"), secondScan: true));
 
-        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, PdfPageSelection.From(2, 1, 3, 2));
+        OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions { RenderDpi = 72 }, OfficePageSelector.From(2, 1, 3, 2));
 
         Assert.True(result.Succeeded, result.Summary);
         EpubDocument book = files.ReadBook();
@@ -243,7 +243,7 @@ public sealed class PdfEpubWorkflowTests {
         });
 
         OfficeWorkflowResult result = await files.RunAsync(new PdfEpubOptions {
-            OcrEngine = engine, OcrOptions = { Language = "eng+pol", Dpi = 96 }, OcrPages = PdfPageSelection.From(1, 2), RenderDpi = 72
+            OcrEngine = engine, OcrOptions = { Language = "eng+pol", Dpi = 96 }, OcrPages = OfficePageSelector.From(1, 2), RenderDpi = 72
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -320,7 +320,7 @@ public sealed class PdfEpubWorkflowTests {
         private string Input => Path.Combine(DirectoryPath, "manual.pdf");
         internal string Output => Path.Combine(DirectoryPath, "book.epub");
 
-        internal Task<OfficeWorkflowResult> RunAsync(PdfEpubOptions options, PdfPageSelection? pages = null, EpubManuscriptOptions? manuscript = null, string? password = null) =>
+        internal Task<OfficeWorkflowResult> RunAsync(PdfEpubOptions options, OfficePageSelector? pages = null, EpubManuscriptOptions? manuscript = null, string? password = null) =>
             new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
                 Operation = OfficeWorkflowOperation.Convert,
                 ConversionRouteId = "pdf-epub",
@@ -328,7 +328,7 @@ public sealed class PdfEpubWorkflowTests {
                 OutputPath = Output,
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 PdfPassword = password,
-                InputPdfLoadOptions = pages == null ? null : new PdfLoadOptions { PageSelection = pages },
+                InputPdfLoadOptions = pages == null ? null : new PdfLoadOptions { PageSelector = pages },
                 ConversionOptions = new OfficeConversionOptions {
                     RouteOptions = new OfficeWorkflowRouteOptions { PdfEpub = options, EpubManuscript = manuscript }
                 }

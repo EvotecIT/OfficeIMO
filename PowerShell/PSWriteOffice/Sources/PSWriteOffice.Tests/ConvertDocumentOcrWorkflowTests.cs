@@ -106,7 +106,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         File.WriteAllBytes(source, PdfDocument.Create(pdf => pdf.Content(content => content.Image(image, OfficeLength.Points(400), OfficeLength.Points(200)).PageBreak().Image(image, OfficeLength.Points(400), OfficeLength.Points(200)))).ToBytes());
         var requests = new List<OcrRequest>();
         var recognition = new OfficeOcrOptions { Provider = new DelegateOcrEngine("canonical-pages", (request, _) => { requests.Add(request); return Task.FromResult(Table()); }) };
-        recognition.RecognitionOptions.ReadOptions.PageSelection = PdfPageSelection.From(1);
+        recognition.RecognitionOptions.ReadOptions.PageSelector = OfficePageSelector.From(1);
         recognition.RecognitionOptions.Dpi = 150;
         using var runspace = Open();
         using var shell = Shell(runspace);
@@ -119,7 +119,7 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
         var request = Assert.Single(requests);
         Assert.Equal(2, request.PageNumber);
         Assert.Equal((int)Math.Ceiling(result.Review.GetPageSize(2).Width * 96D / 72D), request.PixelWidth);
-        Assert.Equal("1", recognition.RecognitionOptions.ReadOptions.PageSelection.ToString());
+        Assert.Equal("1", recognition.RecognitionOptions.ReadOptions.PageSelector.ToString());
         Assert.Equal(150D, recognition.RecognitionOptions.Dpi);
         Assert.Contains("Service", File.ReadAllText(output));
     }

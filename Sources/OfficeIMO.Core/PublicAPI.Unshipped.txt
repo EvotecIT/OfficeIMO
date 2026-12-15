@@ -935,3 +935,5 @@ OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.get -> int
 OfficeIMO.TextAnalysis.OfficeTextIndexSearchOptions.MaxResults.set -> void
 *REMOVED*const OfficeIMO.OfficeVbaProjectInfo.DefaultMaximumProjectBytes = 67108864 -> long
 const OfficeIMO.OfficeVbaProjectInfo.DefaultMaxProjectBytes = 67108864 -> long
+static OfficeIMO.OfficePageSelector.From(params int[]! pageNumbers) -> OfficeIMO.OfficePageSelector!
+static OfficeIMO.OfficePageSelector.FromRange(int firstPage, int lastPage) -> OfficeIMO.OfficePageSelector!

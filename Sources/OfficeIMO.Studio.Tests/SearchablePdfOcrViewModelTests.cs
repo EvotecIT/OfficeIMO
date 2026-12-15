@@ -34,7 +34,7 @@ public sealed class SearchablePdfOcrViewModelTests {
         Assert.Equal(output, service.OutputPath);
         Assert.NotNull(service.Options);
         Assert.Equal(TesseractOcrLanguage.English | TesseractOcrLanguage.Polish, service.Options!.Languages);
-        Assert.Equal("1,3", service.Options.Pdf.ReadOptions.PageSelection!.ToString());
+        Assert.Equal("1,3", service.Options.Pdf.ReadOptions.PageSelector!.ToString());
         Assert.Equal(200D, service.Options.Pdf.Dpi);
         Assert.Equal(0.65D, service.Options.Pdf.MinConfidence);
         Assert.Equal(OfficeFileConflictPolicy.Replace, service.Options.OutputConflictPolicy);

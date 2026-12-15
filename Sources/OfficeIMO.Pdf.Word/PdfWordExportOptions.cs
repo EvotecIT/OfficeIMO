@@ -84,7 +84,7 @@ namespace OfficeIMO.Pdf.Word {
         /// </summary>
         /// <remarks>
         /// The shared settings of these options (<see cref="OfficeOutputOptions.LossPolicy"/>, <see cref="OfficeOutputOptions.MaxOutputBytes"/>
-        /// and the rest) come from this object for the whole call. Pages are selected with <see cref="PdfCore.PdfLoadOptions.PageSelection"/>
+        /// and the rest) come from this object for the whole call. Pages are selected with <see cref="PdfCore.PdfLoadOptions.PageSelector"/>
         /// on <see cref="ReadOptions"/> and limited by <see cref="MaxPages"/>, so <see cref="OfficeImageExportOptions.PageSelector"/> must stay null
         /// and <see cref="OfficeImageExportOptions.MaxOutputs"/> at its default. The format must be PNG or JPEG, and
         /// <see cref="PdfCore.PdfImageExportOptions.ContinueOnError"/> must stay false because a page that cannot be rendered stops the import.
@@ -317,7 +317,7 @@ namespace OfficeIMO.Pdf.Word {
                 throw new ArgumentException("Rendered pages are embedded as pictures, so the page image format must be PNG or JPEG.", name);
             }
             if (pageImages.PageSelector != null) {
-                throw new ArgumentException("Select pages with ReadOptions.PageSelection instead of the page image selector.", name);
+                throw new ArgumentException("Select pages with ReadOptions.PageSelector instead of the page image selector.", name);
             }
             if (pageImages.HasMaxOutputs) {
                 throw new ArgumentException("Limit the rendered pages with MaxPages instead of the page image output limit.", name);

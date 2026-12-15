@@ -100,7 +100,7 @@ public partial class PdfInspectorTests {
             PdfMutationOperation.ExtractPages,
             PdfMutationOperation.MergeDocuments
         });
-        PdfOperationResult<PdfDocument> extractionResult = opened.Pages.ExtractResult(PdfPageSelection.From(1));
+        PdfOperationResult<PdfDocument> extractionResult = opened.Pages.ExtractResult(OfficePageSelector.From(1));
         PdfOperationResult<PdfDocument> primaryMergeResult = opened.MergeWithResult(PdfDocument.Load(BuildTwoPagePdf()));
         PdfOperationResult<PdfDocument> incomingMergeResult = PdfDocument.Load(BuildTwoPagePdf()).MergeWithResult(opened);
 
@@ -132,7 +132,7 @@ public partial class PdfInspectorTests {
         Assert.True(preflight.HasReadBlocker(PdfReadBlockerKind.ContextDependentContentStreamFilter));
         Assert.False(opened.PlanMutation(PdfMutationOperation.ExtractPages).CanExecute);
         Assert.False(opened.PlanMutation(PdfMutationOperation.MergeDocuments).CanExecute);
-        Assert.False(opened.Pages.ExtractResult(PdfPageSelection.From(1)).CanAttempt);
+        Assert.False(opened.Pages.ExtractResult(OfficePageSelector.From(1)).CanAttempt);
         Assert.False(opened.MergeWithResult(PdfDocument.Load(BuildTwoPagePdf())).CanAttempt);
         Assert.Throws<PdfMutationBlockedException>(() => opened.Pages.Extract(1));
         Assert.Throws<PdfMutationBlockedException>(() => PdfDocument.MergeBytes(new[] { source, BuildTwoPagePdf() }));

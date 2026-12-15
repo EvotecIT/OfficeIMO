@@ -51,7 +51,7 @@ public sealed class PdfInspectionProjectionScopeTests {
     public void SelectedRepeatedPagesPreserveUninspectedProjectionAndPermitTableExtraction() {
         PdfDocumentReadResult lean = PdfDocument.Load(SingleStream("1 0 0 rg 40 40 20 20 re f"))
             .Read(new PdfLoadOptions { IncludeImages = false, IncludeFormWidgets = false,
-                PageSelection = PdfPageSelection.From(1, 1) });
+                PageSelector = OfficePageSelector.From(1, 1) });
         Assert.Equal(2, lean.Pages.Count);
         Assert.All(lean.Pages, page => {
             Assert.False(page.IncludesImages);
