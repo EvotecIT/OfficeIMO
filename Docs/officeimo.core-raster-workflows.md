@@ -4,7 +4,7 @@
 
 ## Read complete image sequences
 
-Use `ReadEncodedBytes` when a workflow needs both decoded pixels and the original encoded metadata. It reads from the current stream position, returns owned bytes, leaves the stream open, and restores a seekable stream's original position on success or failure. A nonseekable stream is consumed and may advance one byte beyond the configured limit when detecting excess input.
+`OfficeRasterFrames.Load` and `OfficeRasterImage.Load` accept a file path, a stream, or encoded bytes. The stream overloads read from the current position, leave the stream open, and return a seekable stream to its starting position. Keep the encoded bytes when a workflow also needs the original metadata through `OfficeImageMetadata.Read`; a single loaded image also exposes its EXIF, XMP and ICC profiles through `Metadata`.
 
 ```csharp
 using System;
@@ -15,37 +15,36 @@ using OfficeIMO.Drawing;
 CancellationToken cancellationToken = default;
 var options = new OfficeRasterDecodeOptions {
     MaxEncodedBytes = 16 * 1024 * 1024,
-    MaxDecodedPixels = 20_000_000,
-    CancellationToken = cancellationToken
+    MaxDecodedPixels = 20_000_000
 };
-using var input = File.OpenRead("input.gif");
-byte[] bytes = OfficeRasterImageDecoder.ReadEncodedBytes(input, options);
-OfficeRasterFrames frames = OfficeRasterImageDecoder.DecodeFrames(bytes, options, out var source);
+OfficeRasterFrames frames = OfficeRasterFrames.Load("input.gif", options, cancellationToken);
 
 OfficeRasterFrames grayscale = frames.Transform(
-    image => OfficeRasterFilters.Grayscale(image, cancellationToken: cancellationToken),
+    image => image.Apply(OfficeRasterFilter.Grayscale(), cancellationToken),
     cancellationToken: cancellationToken);
-byte[] firstFramePng = OfficeRasterImageEncoder.Encode(grayscale[0].Image, OfficeImageExportFormat.Png);
+grayscale[0].Image.Save("first-frame.png", cancellationToken: cancellationToken);
 ```
 
-`TryDecodeFrames` returns every supported page or rendered animation frame in independent buffers. It fails without publishing a partial sequence if a frame is unsupported, incomplete, or over budget. GIF and APNG frames contain the composed canvas after blending and before disposal. Durations retain their source values, including zero; an animation writer must choose how its output format represents them. `PlayCount` expresses total plays: one means once, and zero means infinite. TIFF pages use one play and zero duration.
+`OfficeRasterFrames.Load` returns every supported page or rendered animation frame in independent buffers. It fails without publishing a partial sequence if a frame is unsupported, incomplete, or over budget. GIF and APNG frames contain the composed canvas after blending and before disposal. Durations retain their source values, including zero; an animation writer must choose how its output format represents them. `PlayCount` expresses total plays: one means once, and zero means infinite. TIFF pages use one play and zero duration.
 
-The eager decoder defaults to 256 frames and accepts an explicit maximum up to 4096. `MaxDecodedPixels` applies to the entire decoded sequence. Encoded input and retained decoder working memory also remain bounded. Use `Decode` when only one page or frame is needed. The throwing methods raise `InvalidDataException` when decoding fails; the `TryDecode` and `TryDecodeFrames` variants retain best-effort workflows. Evidence overloads describe the detected container, decoded selection, and normalization independently of filenames.
+`OfficeRasterDecodeOptions.MaxFrames` defaults to 256 and accepts up to 4096. `MaxDecodedPixels` applies to the entire decoded sequence. Encoded input and retained decoder working memory also remain bounded. Use `OfficeRasterImage.Load` when only one page or frame is needed; `FrameIndex` selects it. `Load` throws `InvalidDataException` when decoding fails, or `OfficeRasterDecodeException` when the format needs a codec that is not available; `TryLoad` returns `false` for best-effort workflows. `DecodeInfo` on the loaded image or sequence describes the detected container, decoded selection, and normalization independently of filenames. `OfficeRasterImage.Inspect` and `TryInspect` read the format, canvas, and frame list without decoding pixels.
 
-JPEG and TIFF decoding normally apply EXIF display orientation. Set `ApplyExifOrientation = false` when an editing pipeline retains the original metadata and calls `OfficeRasterTransforms.AutoOrient` itself. After that explicit operation, replace the orientation tag with one before saving. PNG and WebP's direct managed decoders return stored sample order; this option preserves that existing behavior. The PNG conversion helper also honors the option for its WebP orientation step.
+JPEG and TIFF decoding normally apply EXIF display orientation. Set `ApplyExifOrientation = false` when an editing pipeline retains the original metadata and orients the pixels itself with `AutoOrient` (which uses the orientation recorded at load) or `Orient`. After that explicit operation, replace the orientation tag with one before saving. PNG and WebP's direct managed decoders return stored sample order; this option preserves that existing behavior. The PNG conversion helper also honors the option for its WebP orientation step.
 
 `OfficeRasterImageFormats.GetCapabilities(format)` describes the built-in inspection, pixel, multiple-frame, encoding, and metadata routes for an `OfficeImageFormat`. `BuiltInFormats` includes identification-only formats too. A route means the documented subset is supported; it does not promise every variant of that container. Caller-supplied codecs do not change these built-in descriptors. Use `OfficeImageExportFormat.GetContainerFormat()` to map an output choice to its container family.
 
 ## Edit images and frames
 
-`OfficeRasterImage.FromRgba32` copies tightly packed top-to-bottom RGBA samples. `Clone` and the image filters return separately owned buffers. Geometric transforms return new images; `OfficeRasterText.Draw` deliberately draws into an existing image.
+`OfficeRasterImage.FromRgba32` copies tightly packed top-to-bottom RGBA samples. `Clone` returns a separately owned buffer. The processing methods (`Resize`, `Crop`, `Rotate`, `Flip`, `Skew`, `Transform`, `Orient`, `AutoOrient`, the masks, and `Apply`) return new images, leave the source unchanged, and copy its `Metadata` to the result. Filters are `OfficeRasterFilter` values passed to `Apply`. `DrawText` deliberately draws into the image it is called on.
 
 ```csharp
 OfficeRasterImage original = grayscale[0].Image;
-OfficeRasterImage blurred = OfficeRasterFilters.GaussianBlur(original, sigma: 2);
-OfficeRasterImage thumbnail = OfficeRasterResampler.Resize(blurred, 320, 200,
-    OfficeRasterResamplingMode.Bicubic, OfficeRasterResamplingColorSpace.EncodedSrgb);
-OfficeRasterText.Draw(thumbnail, "Preview", 12, 12, 296, 48, OfficeColor.White,
+OfficeRasterImage blurred = original.Apply(OfficeRasterFilter.GaussianBlur(sigma: 2));
+OfficeRasterImage thumbnail = blurred.Resize(320, 200, new OfficeRasterResizeOptions {
+    ResamplingMode = OfficeRasterResamplingMode.Bicubic,
+    ColorSpace = OfficeRasterResamplingColorSpace.EncodedSrgb
+});
+thumbnail.DrawText("Preview", 12, 12, 296, 48, OfficeColor.White,
     new OfficeRasterTextOptions {
         FontSize = 24,
         ShadowColor = OfficeColor.Black,
@@ -60,34 +59,30 @@ Resampling modes include nearest, bilinear, area, bicubic, box, triangle, Hermit
 
 ## Resize to bounds or fill a target
 
-`OfficeRasterResizeOptions` uses the same `OfficeImageFit` vocabulary as document image placement. `Contain` produces fitted pixels without padding and can infer one omitted dimension. `Cover` requires both dimensions and produces a centered crop. `Stretch` changes each supplied axis independently and keeps an omitted source axis. Editing options default to bicubic sampling; the existing exact-size overload retains its bilinear default.
+`Resize(width, height, options)` takes the target size; pass zero for one dimension to keep the aspect ratio. `OfficeRasterResizeOptions.Fit` uses the same `OfficeImageFit` vocabulary as document image placement. `Stretch`, the default, returns exactly the requested size. `Contain` produces fitted pixels without padding inside the requested bounds. `Cover` requires both dimensions and produces a centered crop. Resizing defaults to bicubic sampling in encoded sRGB.
 
 ```csharp
 var resize = new OfficeRasterResizeOptions {
-    Width = 320,
-    Height = 200,
     Fit = OfficeImageFit.Cover,
     ResamplingMode = OfficeRasterResamplingMode.Bicubic
 };
-OfficeRasterResizePlan plan = OfficeRasterResampler.PlanResize(original.Width, original.Height,
-    resize, cancellationToken);
-OfficeRasterImage cover = OfficeRasterResampler.Resize(original, plan, cancellationToken);
-OfficeRasterFrames covers = grayscale.Resize(resize, cancellationToken);
+OfficeRasterImage cover = original.Resize(320, 200, resize, cancellationToken);
+OfficeRasterFrames covers = grayscale.Resize(320, 200, resize, cancellationToken);
 ```
 
-The immutable plan captures the output dimensions, intermediate dimensions, crop, sampling settings, and peak managed storage before pixel work begins. Changing the options later does not change that plan. Contain rounds to the nearest pixel, with midpoint ties away from zero, and remains inside the requested bounds. Cover rounds its intermediate dimensions upward; an odd extra pixel is cropped from the right or bottom. A 400 by 200 source fits a 100 by 100 contain target as 100 by 50 pixels. Cover samples it to 200 by 100 and crops the central 100 by 100.
+`Resize` plans the output dimensions, intermediate dimensions, crop, sampling settings, and peak managed storage before pixel work begins, and rejects an over-budget request before allocating. The options are read when the resize starts; changing them later does not affect it. Contain rounds to the nearest pixel, with midpoint ties away from zero, and remains inside the requested bounds. Cover rounds its intermediate dimensions upward; an odd extra pixel is cropped from the right or bottom. A 400 by 200 source fits a 100 by 100 contain target as 100 by 50 pixels. Cover samples it to 200 by 100 and crops the central 100 by 100.
 
-`OfficeRasterFrames.Resize` plans the complete result and retained temporary storage before transforming any frame. It preserves timing and play count and publishes a complete new sequence. Oversized intermediates are rejected even when the final crop would be small.
+`OfficeRasterFrames.Resize` plans the complete result and retained temporary storage before transforming any frame. It preserves timing and play count and publishes a complete new sequence. Oversized intermediates are rejected even when the final crop would be small. `OfficeRasterFrames.Scale(percentage)` resizes every frame by the same percentage, keeping frames of different sizes in proportion.
 
 ## Pixel ownership and drawing
 
-The constructor, `FromRgba32`, `Clone`, and `GetPixels` apply Core's pixel and managed-storage limits before allocating their buffers. `GetPixels` returns a separately owned RGBA snapshot; it has the same source-plus-copy budget as `Clone`. A valid large raster can therefore be readable while an additional full copy is rejected. Keep separately retained images in the caller's aggregate memory policy.
+The constructor, `FromRgba32`, `Clone`, and `GetPixels` apply Core's pixel and managed-storage limits before allocating their buffers. `GetPixels` returns a separately owned RGBA snapshot; it has the same source-plus-copy budget as `Clone`. A valid large raster can therefore be readable while an additional full copy is rejected. `CopyPixels` copies the `PixelFormat` (RGBA32) samples into a caller buffer of `RowLength` times `Height` bytes, and `GetPixelRow` returns one row of the image's own storage without copying; writing to that span changes the image. Keep separately retained images in the caller's aggregate memory policy.
 
 `GetPixel` requires valid coordinates. `SetPixel` and `BlendPixel` clip writes outside the image, supporting drawing at its edges. Canvas image drawing snapshots an aliased source before changing destination pixels, so drawing an image onto itself observes the original source samples. Its source copy is included in the drawing budget.
 
 ## Measure and draw with the same text settings
 
-Pass `OfficeRasterTextOptions` to both `Measure` and `Draw` when text uses explicit fonts, shaping, wrapping, alignment, shadow, or outline effects. The operations use the existing canvas layout and shaping engine. Font size and line height must be positive and finite; a supplied measurement wrap width must also be positive and finite.
+Pass the same `OfficeRasterTextOptions` to `OfficeRasterImage.MeasureText` and `DrawText` when text uses explicit fonts, shaping, wrapping, alignment, shadow, or outline effects. The operations use the existing canvas layout and shaping engine. Font size and line height must be positive and finite; a supplied measurement wrap width must also be positive and finite.
 
 ```csharp
 var registeredFonts = new OfficeFontFaceCollection()
@@ -99,17 +94,17 @@ var caption = new OfficeRasterTextOptions {
     Wrap = true,
     Clip = true
 };
-var measured = OfficeRasterText.Measure("Quarterly results", caption,
+var measured = OfficeRasterImage.MeasureText("Quarterly results", caption,
     wrapWidth: 280, cancellationToken: cancellationToken);
-OfficeRasterText.Draw(cover, "Quarterly results", 20, 20, 280, 120,
+cover.DrawText("Quarterly results", 20, 20, 280, 120,
     OfficeColor.White, caption, cancellationToken);
 ```
 
 `registeredFonts` is the caller's `OfficeFontFaceCollection`, populated with the faces the workflow requires. Supplying the same collection to measurement and drawing avoids relying on each machine's installed fonts. Each operation snapshots the scalar options and font collection; font objects, shaping providers, and a diagnostic sink are retained references. Drawing changes the destination pixels as it runs. Cancellation stops further painting and does not undo pixels already drawn.
 
-When composing text drawing with other retained buffers, use `OfficeRasterText.EstimateAdditionalWorkingBytes(width, height, options)` before allocating. It counts the mask and enabled outline storage beyond the destination raster, with row and fixed allowances. `Draw` uses the same calculation. `OfficeRasterTextOptions.Clone()` captures settings and its font collection for a complete caller workflow; providers and the diagnostic sink remain retained references.
+`DrawText` checks the mask and enabled outline storage it needs beyond the destination raster, with row and fixed allowances, before allocating. `OfficeRasterTextOptions.Clone()` captures settings and its font collection for a complete caller workflow; providers and the diagnostic sink remain retained references.
 
-`OfficeRasterFrames.Transform` accounts for the complete source and result sequences. Its `additionalRetainedBytes` argument reserves auxiliary images or peak temporary storage used inside the callback. For text, reserve the largest frame's text estimate and draw with the captured settings. Core also supplies `OfficeRasterFilters.EstimateGaussianBlurAdditionalWorkingBytes`, `EstimateBoxBlurAdditionalWorkingBytes`, `EstimateGaussianSharpenAdditionalWorkingBytes`, and `EstimateAdaptiveThresholdAdditionalWorkingBytes` for the filters with image-sized intermediates. Pass the same dimensions and settings used by the operation. The named estimates validate supported settings and include conservative kernel and fixed allowances; they describe managed operation storage, not total process memory.
+`OfficeRasterFrames.Transform` accounts for the complete source and result sequences. Its `additionalRetainedBytes` argument reserves auxiliary images that the callback retains alongside them. Filters with image-sized intermediates (Gaussian and box blur, Gaussian sharpen, adaptive threshold) and text drawing check their own temporary storage when they run, with conservative kernel and fixed allowances; these checks describe managed operation storage, not total process memory.
 
 ## Encode with metadata and inspect omissions
 
@@ -120,28 +115,26 @@ OfficeImageMetadata metadata = OfficeImageMetadata.Read(bytes, cancellationToken
 metadata.Resolution = new OfficeImageResolution(300, 300);
 metadata.SetExifValue(OfficeExifTag.Software, "Photo workflow");
 
-byte[] output = OfficeRasterImageEncoder.Encode(cover, OfficeImageExportFormat.Jpeg,
-    new OfficeRasterEncodingOptions {
-        Jpeg = new OfficeJpegEncodeOptions { Quality = 90 },
-        Metadata = metadata,
-        RequireMetadataPreservation = true
-    }, cancellationToken);
-OfficeImageFileWriter.WriteAllBytes("cover.jpg", output, cancellationToken);
+cover.Save("cover.jpg", new OfficeRasterEncodingOptions {
+    Jpeg = new OfficeJpegEncodeOptions { Quality = 90 },
+    Metadata = metadata,
+    RequireMetadataPreservation = true
+}, cancellationToken);
 ```
 
-`RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded bytes to inspect exact density after native quantization.
+`Save(path)` selects the format from the file extension; `ToBytes(format)` and `Save(stream, format)` take it explicitly. Only `OfficeRasterEncodingOptions.Metadata` is written: a loaded image's own `Metadata` is saved only when it is passed there. `RequireMetadataPreservation` rejects output whose container has no carrier for a supplied metadata profile family; without it those families are omitted. It does not promise lossless JPEG or WebP pixels. The metadata is snapshotted when encoding starts; read the encoded output to inspect exact density after native quantization.
 
-`EncodeFrames` writes TIFF pages and icon resolutions, or a single still image. It rejects several images in still formats that cannot retain them. Metadata describes the primary TIFF image, with a shared page-density setting; it does not promise per-page EXIF or profile preservation. GIF/APNG pixel encoding stays with the animation owner; use `OfficeImageMetadata.Apply` to write metadata into its completed bytes.
+`OfficeRasterFrames.Save` and `ToBytes` write TIFF pages and icon resolutions, or a single still image in any raster format. They throw `NotSupportedException` for several frames in other formats. Metadata describes the primary TIFF image, with a shared page-density setting; it does not promise per-page EXIF or profile preservation. GIF/APNG pixel encoding stays with the animation owner; use `OfficeImageMetadata.Apply` to write metadata into its completed bytes.
 
-`OfficeRasterEncodingOptions.Resolution` is an explicit nullable override. In the pixel encoder, null leaves the selected codec's own density settings in control. In metadata-aware encoding, null takes density from the supplied metadata, while a nonnull value overrides it. `WriteResolutionMetadata` controls density emission. This separates an intentional override from reading and reassigning a default scalar value.
+`OfficeRasterEncodingOptions.Resolution` is an explicit nullable override. Without `Metadata`, null leaves the selected format options' own density settings in control. With `Metadata`, null takes density from the supplied metadata, while a nonnull value overrides it. `WriteResolutionMetadata` controls density emission. This separates an intentional override from reading and reassigning a default scalar value.
 
 `OfficeRasterFrames.Transform` preserves duration and playback count while returning a complete new sequence. Supply an output-size planner for operations that change dimensions. Planning finishes before the first mapping call:
 
 ```csharp
 OfficeRasterFrames rotated = grayscale.Transform(
-    image => OfficeRasterTransforms.Rotate(image, 90, cancellationToken: cancellationToken),
-    image => OfficeRasterTransforms.GetRotatedSize(image, 90),
-    cancellationToken);
+    image => image.Rotate(90, cancellationToken: cancellationToken),
+    image => (image.Height, image.Width),
+    cancellationToken: cancellationToken);
 ```
 
 The source and planned result buffers together must fit the collection's retained-memory budget. Arbitrary mapping callbacks own their temporary-memory policy and should leave source pixels unchanged. This is a per-operation and retained-buffer policy, rather than a hard cap on total process memory. Keep independently retained copies and downstream renderer buffers in the caller's aggregate budget.
@@ -152,8 +145,7 @@ The source and planned result buffers together must fit the collection's retaine
 
 ```csharp
 OfficeRasterComparisonResult comparison = OfficeRasterComparison.Compare(original, blurred);
-byte[] differencePng = OfficeRasterImageEncoder.Encode(comparison.DifferenceImage,
-    OfficeImageExportFormat.Png);
+comparison.DifferenceImage.Save("difference.png");
 ulong hash = OfficeRasterFingerprinting.DifferenceHash(original);
 string fingerprint = hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
 ```
@@ -171,7 +163,7 @@ using OfficeIMO.Drawing.ImageIO;
 OfficeImageIOCodec.Register();
 byte[] source = File.ReadAllBytes("photo.heic");
 // Throws OfficeRasterDecodeException with the codec-unavailable reason when no codec can decode the file.
-OfficeRasterImage image = OfficeRasterImageDecoder.Decode(source, cancellationToken: cancellationToken);
+OfficeRasterImage image = OfficeRasterImage.Load(source, cancellationToken: cancellationToken);
 byte[] png = OfficeImageReader.NormalizeForEmbedding(source, null, out OfficeImageInfo embeddedInfo);
 ```
 
@@ -190,9 +182,9 @@ byte[] heif = File.ReadAllBytes("photo.heic");
 if (OfficeHeifMetadataReader.TryReadExifProfile(heif, out OfficeImageMetadata? exif,
         cancellationToken) && exif != null) {
     exif.SetExifValue(OfficeExifTag.Software, "Photo workflow");
-    if (OfficeHeifMetadataReader.TryWriteExifProfile(heif, exif, out byte[]? edited,
+    if (!OfficeHeifMetadataReader.TryWriteExifProfile("photo.heic", "annotated.heic", exif,
             cancellationToken)) {
-        OfficeImageFileWriter.WriteAllBytes("annotated.heic", edited!, cancellationToken);
+        throw new NotSupportedException("The EXIF profile cannot be replaced in place.");
     }
 }
 ```
@@ -245,36 +237,38 @@ if (!OfficeHeifMetadataReader.TryWriteMetadata(heif, null, profiles,
         out byte[]? completed, cancellationToken)) {
     throw new NotSupportedException("The selected HEIF profiles cannot be cleared.");
 }
-OfficeImageFileWriter.WriteAllBytes("clean-photo.heic", completed!, cancellationToken);
+File.WriteAllBytes("clean-photo.heic", completed!);
 ```
 
 This example requires both existing profiles. Select only the declared families when the
 workflow treats absent profiles as a no-op. `None` performs an independent bounded copy
 without inspecting profile items; the encoded, cancellation, and managed memory ceilings
 still apply. Combined edits share parser work limits and charge supplied profiles and the
-first rewritten buffer while preparing the second. Save only the completed result through
-one final atomic file write.
+first rewritten buffer while preparing the second. Write the file only once the combined
+edit has returned its completed result.
 
-## Save complete encoded output
+## Save images to files
 
-`OfficeImageFileWriter` saves completed encoded bytes through Core's shared atomic file
-commit owner. It creates missing parent directories, stages in the destination directory,
-and atomically creates or replaces the output:
+`OfficeRasterImage.Save(path)` and `SaveAsync(path)` select the format from the file
+extension (.png, .jpg/.jpeg, .tif/.tiff, .webp, .bmp, .pbm, .tga or .ico) and write through
+Core's shared atomic file commit. They create missing parent directories, stage in the
+destination directory, and atomically create or replace the output. A missing or unknown
+extension, or `.svg`, throws `NotSupportedException`. `OfficeRasterFrames.Save` and
+`SaveAsync` follow the same rules:
 
 ```csharp
-OfficeImageFileWriter.WriteAllBytes("preview.png", firstFramePng, cancellationToken);
-await OfficeImageFileWriter.WriteAllBytesAsync("difference.png", differencePng, cancellationToken);
+grayscale[0].Image.Save("preview.png", cancellationToken: cancellationToken);
+await comparison.DifferenceImage.SaveAsync("difference.png", cancellationToken: cancellationToken);
 ```
 
-Both methods borrow the supplied byte array; keep it unchanged until completion. They do
-not clone, parse, or impose format limits on already encoded data. Failed staging and
-cancellation observed before commit preserve an existing destination, and failed staging
-files are cleaned up when the filesystem permits it. Unsupported atomic replacement fails
+`SaveAsync` encodes on the calling thread and writes the file asynchronously. Failed
+staging and cancellation observed before commit preserve an existing destination, and
+failed staging files are cleaned up when the filesystem permits it. Unsupported atomic replacement fails
 explicitly. The final replacement can complete if cancellation arrives after commit begins.
 Atomic publication protects readers from partial output; it does not promise power-loss durability.
 
 ## Failure and cancellation
 
-`TryDecode` and `TryDecodeFrames` return `false` for unsupported, malformed, or over-budget input. `Decode` and `DecodeFrames` throw `InvalidDataException` when decoding fails. Both forms propagate cancellation. Editing and encoding APIs reject unsupported dimensions, parameters, or resource requirements with an exception. Expensive pixel operations observe their cancellation token during work. A failed collection transformation returns no partial result, although a caller-supplied callback can still mutate the pixels it was given. Encoding to a caller-owned stream leaves it open and can leave partial output after cancellation or an I/O failure.
+`OfficeRasterImage.TryLoad` and `OfficeRasterFrames.TryLoad` return `false` for unsupported, malformed, or over-budget input. `Load` throws `InvalidDataException` when decoding fails, or `OfficeRasterDecodeException` when the format needs a codec that is not available. Both forms propagate cancellation. Editing and encoding APIs reject unsupported dimensions, parameters, or resource requirements with an exception. Expensive pixel operations observe their cancellation token during work. A failed collection transformation returns no partial result, although a caller-supplied callback can still mutate the pixels it was given. Encoding to a caller-owned stream leaves it open and can leave partial output after cancellation or an I/O failure.
 
 Core does not provide a native-code fallback for unsupported formats or modes. Metadata editing, format conversion, and frame-loss policy are explicit contracts; consult the Core README and each codec's options before changing an image's container.

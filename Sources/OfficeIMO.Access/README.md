@@ -747,13 +747,13 @@ Use `AccessDesign.EmbeddedImage` for an opaque raster in a new ACE 12 layout. Gi
 
 ```csharp
 using var app = AccessDocument.Create();
-var logo = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Logo.png"));
+var logo = OfficeIMO.Drawing.OfficeRasterImage.Load("Logo.png");
 var layout = new AccessDesign("Product")
     .EmbeddedImage("Brand", logo, OfficeLength.Points(6), OfficeLength.Points(6));
 var form = app.Forms.Add("ProductForm", layout);
 app.Reports.Add("ProductReport", layout);
 
-var alternate = OfficeIMO.Drawing.OfficeRasterImageDecoder.Decode(File.ReadAllBytes("Alternate.png"));
+var alternate = OfficeIMO.Drawing.OfficeRasterImage.Load("Alternate.png");
 form.Controls["Brand"].ReplaceImage(alternate);
 app.Save("products.accdb");
 ```
@@ -771,7 +771,7 @@ var photo = form.Definition!.Children
     .SelectMany(section => section.Children)
     .Single(control => control.Name == "ProductPhoto");
 if (photo.TryDecodeEmbeddedImage(out var image)) {
-    File.WriteAllBytes("photo.png", OfficeIMO.Drawing.OfficePngWriter.Encode(image!));
+    image!.Save("photo.png");
 }
 ```
 

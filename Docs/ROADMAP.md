@@ -112,7 +112,7 @@ Printing lives in `Sources/OfficeIMO.Printing`, outside the PDF engine; the [pri
 
 ## Image engine
 
-- [ ] Retain native sixteen-bit samples through raster decoding, editing, and transcoding. `OfficePngWriter.EncodeRgba64` writes supplied sixteen-bit samples, but `OfficeRasterImage` is still an eight-bit model; decoding to that model first loses source precision. Coordinate the model and document-image preparation changes before expanding this contract.
+- [ ] Retain native sixteen-bit samples through raster decoding, editing, and transcoding. PNG encoding already writes sixteen-bit samples internally, but `OfficeRasterImage` is still an eight-bit model with no public sixteen-bit output; decoding to that model first loses source precision. Coordinate the model and document-image preparation changes before expanding this contract.
 
 - [ ] Extend bounded VP8L compression beyond the four-million-pixel candidate ceiling and tighter caller-retained memory scenarios without losing cancellation or encoded-byte guarantees. Those paths retain exact literal coding; compression ratios are not uniform across all supported dimensions.
 - [ ] Subset retained SVG font programs, including shaping/fallback/color-font dependencies, widen glyph-outline export beyond the documented simple text profile, and qualify SVG/raster logical-text placement with the same registered fonts. General wrapped, decorated, vertical, and complex-script text currently retains its referenced font.
