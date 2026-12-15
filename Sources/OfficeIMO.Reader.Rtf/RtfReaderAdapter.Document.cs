@@ -49,21 +49,6 @@ internal static partial class RtfReaderAdapter {
         return BuildRtfDocumentResult(document, source, effectiveReaderOptions, effectiveRtfOptions, cancellationToken);
     }
 
-    /// <summary>Reads an RTF file into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(string rtfPath, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(rtfPath, readerOptions, rtfOptions, encoding, cancellationToken), indented);
-    }
-
-    /// <summary>Reads an RTF stream into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(Stream rtfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, Encoding? encoding = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(rtfStream, sourceName, readerOptions, rtfOptions, encoding, cancellationToken), indented);
-    }
-
-    /// <summary>Converts a loaded RTF semantic document into the shared rich document JSON envelope.</summary>
-    public static string ReadDocumentJson(RtfDocument document, string sourceName = "document.rtf", ReaderOptions? readerOptions = null, ReaderRtfOptions? rtfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(document, sourceName, readerOptions, rtfOptions, cancellationToken), indented);
-    }
-
     internal static OfficeDocumentReadResult ProjectDocument(RtfDocument readResult, string sourceName,
         ReaderOptions readerOptions, ReaderRtfOptions rtfOptions, CancellationToken cancellationToken) {
         string name = NormalizeLogicalSourceName(sourceName, "document.rtf");
@@ -86,7 +71,7 @@ internal static partial class RtfReaderAdapter {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             LastWriteUtc = source.LastWriteUtc,
-            LengthBytes = source.LengthBytes,
+            Length = source.Length,
             Title = document.Properties.Title,
             Author = document.Properties.Author,
             Subject = document.Properties.Subject,
@@ -163,7 +148,7 @@ internal static partial class RtfReaderAdapter {
                     tableIndex++;
                     break;
                 case RtfImage image when options.IncludeImagePlaceholders:
-                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "image", Text = image.Description ?? "RTF image", Location = location });
+                    projection.Blocks.Add(new OfficeDocumentBlock { Id = location.BlockAnchor!, Kind = "image", Text = image.AltText ?? "RTF image", Location = location });
                     AddRtfImage(image, location, projection, ref assetIndex);
                     break;
                 case RtfObject rtfObject:
@@ -252,12 +237,12 @@ internal static partial class RtfReaderAdapter {
         ReaderLocation location = BuildRtfRichLocation(owner.Path!, owner.SourceBlockIndex, "image", id);
         projection.Assets.Add(new OfficeDocumentAsset {
             Id = id, Kind = "image", MediaType = mediaType, Extension = extension,
-            FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension), AltText = image.Description,
-            Width = image.SourceWidth, Height = image.SourceHeight, LengthBytes = image.Data.LongLength,
+            FileName = OfficeDocumentAssetNaming.BuildFileName(id, extension), AltText = image.AltText,
+            Width = image.SourceWidth, Height = image.SourceHeight, Length = image.Data.LongLength,
             PayloadHash = ComputeSha256Hex(image.Data), PayloadBytes = image.Data, Location = location
         });
         projection.Visuals.Add(new ReaderVisual {
-            Kind = "image", Language = "rtf-image", Content = image.Description ?? id, PayloadHash = ComputeSha256Hex(image.Data),
+            Kind = "image", Language = "rtf-image", Content = image.AltText ?? id, PayloadHash = ComputeSha256Hex(image.Data),
             MimeType = mediaType, Width = image.SourceWidth, Height = image.SourceHeight,
             PlacedWidth = image.DesiredWidthTwips, PlacedHeight = image.DesiredHeightTwips,
             PlacementCount = 1, HasGeometry = image.DesiredWidthTwips.HasValue || image.DesiredHeightTwips.HasValue, Location = location
@@ -269,7 +254,7 @@ internal static partial class RtfReaderAdapter {
         string id = "rtf-object-" + index.ToString("D4", CultureInfo.InvariantCulture);
         return new OfficeDocumentAsset {
             Id = id, Kind = "embedded-object", FileName = OfficeDocumentAssetNaming.BuildFileName(id, ".bin"),
-            Title = value.Name ?? value.ClassName, LengthBytes = value.Data.LongLength,
+            Title = value.Name ?? value.ClassName, Length = value.Data.LongLength,
             PayloadHash = ComputeSha256Hex(value.Data), PayloadBytes = value.Data,
             Location = BuildRtfRichLocation(owner.Path!, owner.SourceBlockIndex, "embedded-object", id)
         };
@@ -363,8 +348,8 @@ internal static partial class RtfReaderAdapter {
         RtfParagraph => "paragraph", RtfTable => "table", RtfImage => "image", RtfObject => "object", RtfShape => "shape", _ => "block"
     };
 
-    private static string? GetRtfImageExtension(RtfImageFormat format) => format switch {
-        RtfImageFormat.Png => ".png", RtfImageFormat.Jpeg => ".jpg", RtfImageFormat.Emf => ".emf", RtfImageFormat.Wmf => ".wmf", RtfImageFormat.Dib => ".dib", _ => null
+    private static string? GetRtfImageExtension(OfficeImageFormat format) => format switch {
+        OfficeImageFormat.Png => ".png", OfficeImageFormat.Jpeg => ".jpg", OfficeImageFormat.Emf => ".emf", OfficeImageFormat.Wmf => ".wmf", OfficeImageFormat.Dib => ".dib", _ => null
     };
 
     private static ReaderLocation BuildRtfRichLocation(string path, int? blockIndex, string kind, string anchor, int? tableIndex = null) => new ReaderLocation {

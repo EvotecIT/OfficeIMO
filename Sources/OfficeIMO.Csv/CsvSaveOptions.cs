@@ -157,6 +157,12 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     public IList<string> QuoteFields { get; set; } = new List<string>();
 
     /// <summary>
+    /// Gets or sets bounded, ordered parallel row formatting for data reader and data table writes, or
+    /// <see langword="null"/> (the default) to format rows on one thread. Output order always matches source order.
+    /// </summary>
+    public CsvWriteParallelOptions? ParallelProcessing { get; set; }
+
+    /// <summary>
     /// Creates an independent copy of these save options.
     /// </summary>
     public CsvSaveOptions Clone() => (CsvSaveOptions)CloneCore();
@@ -166,6 +172,11 @@ public sealed class CsvSaveOptions : OfficeOutputOptions
     {
         var clone = (CsvSaveOptions)MemberwiseClone();
         clone.QuoteFields = QuoteFields is null ? null! : new List<string>(QuoteFields);
+        clone.ParallelProcessing = ParallelProcessing is null ? null : new CsvWriteParallelOptions {
+            MaxDegreeOfParallelism = ParallelProcessing.MaxDegreeOfParallelism,
+            BatchSize = ParallelProcessing.BatchSize,
+            MaxBufferedCellsPerBatch = ParallelProcessing.MaxBufferedCellsPerBatch
+        };
         if (Culture is { IsReadOnly: false }) clone.Culture = (CultureInfo)Culture.Clone();
         if (Encoding is { IsReadOnly: false }) clone.Encoding = (Encoding)Encoding.Clone();
         return clone;

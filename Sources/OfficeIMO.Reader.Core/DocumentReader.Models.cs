@@ -14,6 +14,6 @@ internal static partial class DocumentReaderEngine {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

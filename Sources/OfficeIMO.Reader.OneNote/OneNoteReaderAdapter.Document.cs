@@ -63,7 +63,7 @@ internal static partial class OneNoteReaderAdapter {
             SourceId = context.Source.SourceId,
             SourceHash = context.Source.SourceHash,
             LastWriteUtc = context.Source.LastWriteUtc,
-            LengthBytes = context.Source.LengthBytes,
+            Length = context.Source.Length,
             Title = OneNoteTextProjection.Normalize(context.Section.Name),
             Author = NormalizeOptional(context.Section.Pages.Select(static page => page.MostRecentAuthor ?? page.OriginalAuthor).FirstOrDefault(static author => !string.IsNullOrWhiteSpace(author)))
         };
@@ -125,7 +125,7 @@ internal static partial class OneNoteReaderAdapter {
                     AltText = NormalizeOptional(image?.AltText),
                     Width = ToPixels(image?.WidthHalfInches),
                     Height = ToPixels(image?.HeightHalfInches),
-                    LengthBytes = length,
+                    Length = length,
                     PayloadHash = payloadHash,
                     PayloadBytes = bytes,
                     SourceObjectId = binary.Id?.ToString(),

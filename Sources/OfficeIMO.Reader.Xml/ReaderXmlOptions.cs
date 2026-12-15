@@ -3,7 +3,7 @@ namespace OfficeIMO.Reader.Xml;
 /// <summary>
 /// Options for XML adapter behavior.
 /// </summary>
-public sealed class XmlReadOptions {
+public sealed class ReaderXmlOptions {
     /// <summary>
     /// Rows per emitted chunk.
     /// </summary>

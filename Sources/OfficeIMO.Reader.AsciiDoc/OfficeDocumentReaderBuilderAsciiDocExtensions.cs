@@ -8,10 +8,10 @@ public static class OfficeDocumentReaderBuilderAsciiDocExtensions {
     /// <summary>Adds `.adoc`, `.asciidoc`, and `.asc` path and stream ingestion.</summary>
     public static OfficeDocumentReaderBuilder AddAsciiDocHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderAsciiDocOptions? asciiDocOptions = null,
-        bool replaceExisting = true) {
+        ReaderAsciiDocOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderAsciiDocOptions registered = ReaderAsciiDocOptionsCloner.Clone(asciiDocOptions);
+        ReaderAsciiDocOptions registered = ReaderAsciiDocOptionsCloner.Clone(options);
         return builder.AddHandler(new ReaderHandlerRegistration {
             Origin = ReaderHandlerOrigin.OfficeIMO,
             Id = HandlerId,

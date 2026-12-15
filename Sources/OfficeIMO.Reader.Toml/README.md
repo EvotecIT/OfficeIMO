@@ -15,7 +15,7 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Toml;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddTomlHandler(new TomlReadOptions { ChunkRows = 100 })
+    .AddTomlHandler(new ReaderTomlOptions { ChunkRows = 100 })
     .Build();
 
 foreach (ReaderChunk chunk in reader.Enumerate("pyproject.toml")) {
@@ -50,6 +50,6 @@ Rows are emitted in document order, `ChunkRows` per chunk, with plain-text and M
 
 ## Limits and diagnostics
 
-Limits start from `LoadOptions`, or from `TomlLoadOptions.UntrustedDefaults` when it is `null`; the defaults in brackets come from there. `MaxDepth`, `MaxNodes` and `MaxScalarLength` replace the matching base value when set, so `new TomlReadOptions { LoadOptions = custom, MaxNodes = 500_000 }` keeps the other values of `custom`. `ReaderOptions.MaxInputBytes` applies as well and wins when it is lower. Values below 1 throw `ArgumentOutOfRangeException`.
+Limits start from `LoadOptions`, or from `TomlLoadOptions.UntrustedDefaults` when it is `null`; the defaults in brackets come from there. `MaxDepth`, `MaxNodes` and `MaxScalarLength` replace the matching base value when set, so `new ReaderTomlOptions { LoadOptions = custom, MaxNodes = 500_000 }` keeps the other values of `custom`. `ReaderOptions.MaxInputBytes` applies as well and wins when it is lower. Values below 1 throw `ArgumentOutOfRangeException`.
 
-Exceeding a limit throws `OfficeLimitExceededException` whose `LimitName` is the `TomlReadOptions` property (`MaxDepth`, `MaxNodes`, `MaxScalarLength`) or `MaxInputBytes`, with the engine's `OfficeLimitExceededException`, including its position, as `InnerException`. Raise the limit for trusted larger files. Invalid TOML produces a single warning chunk with the error code, line and column instead of throwing.
+Exceeding a limit throws `OfficeLimitExceededException` whose `LimitName` is the `ReaderTomlOptions` property (`MaxDepth`, `MaxNodes`, `MaxScalarLength`) or `MaxInputBytes`, with the engine's `OfficeLimitExceededException`, including its position, as `InnerException`. Raise the limit for trusted larger files. Invalid TOML produces a single warning chunk with the error code, line and column instead of throwing.

@@ -56,7 +56,7 @@ internal static partial class DocBookReaderAdapter {
         Title = asset.Title,
         Width = asset.Width,
         Height = asset.Height,
-        LengthBytes = asset.LengthBytes,
+        Length = asset.LengthBytes,
         PayloadHash = asset.PayloadHash,
         PayloadBytes = asset.PayloadBytes,
         SourceObjectId = asset.SourceObjectId,

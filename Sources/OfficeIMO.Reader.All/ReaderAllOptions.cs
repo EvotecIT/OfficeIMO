@@ -17,10 +17,10 @@ public sealed class ReaderAllOptions {
     public DjVu.ReaderDjVuOptions? DjVu { get; set; }
     /// <summary>Gets or sets native XPS/OpenXPS adapter options.</summary>
     public Xps.ReaderXpsOptions? Xps { get; set; }
-    /// <summary>Gets or sets whether the preset registers safe legacy-word handlers. Default: true.</summary>
+    /// <summary>Gets or sets whether the preset registers safe legacy-word handlers. Default: true. <see cref="Word.ReaderWordOptions.LegacyImport"/> sets their import options.</summary>
     public bool IncludeLegacyWord { get; set; } = true;
 
-    /// <summary>Gets or sets whether the preset registers safe legacy-spreadsheet handlers. Default: true.</summary>
+    /// <summary>Gets or sets whether the preset registers safe legacy-spreadsheet handlers. Default: true. <see cref="Excel.ReaderExcelOptions.LegacyImport"/> sets their import options.</summary>
     public bool IncludeLegacySpreadsheet { get; set; } = true;
 
     /// <summary>Set to false to register a custom Project handler instead of the preset.</summary>
@@ -39,16 +39,13 @@ public sealed class ReaderAllOptions {
     public DocBook.ReaderDocBookOptions? DocBook { get; set; }
 
     /// <summary>Gets or sets EPUB adapter options.</summary>
-    public OfficeIMO.Epub.EpubLoadOptions? Epub { get; set; }
+    public Epub.ReaderEpubOptions? Epub { get; set; }
 
     /// <summary>Gets or sets direct email, store, and Offline Address Book adapter options.</summary>
     public Email.ReaderEmailHandlersOptions? Email { get; set; }
 
     /// <summary>Gets or sets Excel adapter options.</summary>
     public Excel.ReaderExcelOptions? Excel { get; set; }
-
-    /// <summary>Gets or sets safe legacy-spreadsheet import options.</summary>
-    public OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? LegacySpreadsheet { get; set; }
 
     /// <summary>Gets or sets HTML adapter options.</summary>
     public Html.ReaderHtmlOptions? Html { get; set; }
@@ -99,7 +96,7 @@ public sealed class ReaderAllOptions {
     public Subtitles.ReaderSubtitleOptions? Subtitles { get; set; }
 
     /// <summary>Gets or sets TOML adapter options.</summary>
-    public Toml.TomlReadOptions? Toml { get; set; }
+    public Toml.ReaderTomlOptions? Toml { get; set; }
 
     /// <summary>Gets or sets Visio adapter options.</summary>
     public Visio.ReaderVisioOptions? Visio { get; set; }
@@ -107,18 +104,12 @@ public sealed class ReaderAllOptions {
     /// <summary>Gets or sets Word adapter options.</summary>
     public Word.ReaderWordOptions? Word { get; set; }
 
-    /// <summary>Gets or sets safe legacy-word import options.</summary>
-    public OfficeIMO.Word.Legacy.WordProcessorImportOptions? LegacyWord { get; set; }
-
     /// <summary>Gets or sets XML adapter options.</summary>
-    public Xml.XmlReadOptions? Xml { get; set; }
+    public Xml.ReaderXmlOptions? Xml { get; set; }
 
     /// <summary>Gets or sets YAML adapter options.</summary>
-    public Yaml.YamlReadOptions? Yaml { get; set; }
+    public Yaml.ReaderYamlOptions? Yaml { get; set; }
 
-    /// <summary>Gets or sets which archive members are read: counts, sizes, depth, compression ratio and order.</summary>
-    public OfficeIMO.Archives.ArchiveTraversalOptions? ArchiveTraversal { get; set; }
-
-    /// <summary>Gets or sets archive input settings (password, input size, inventory count, shared budget), nested archives and Windows Installer packages.</summary>
+    /// <summary>Gets or sets archive input settings (password, input size, inventory count, shared budget), which members are read, nested archives and Windows Installer packages.</summary>
     public Archives.ReaderArchiveOptions? Archives { get; set; }
 }

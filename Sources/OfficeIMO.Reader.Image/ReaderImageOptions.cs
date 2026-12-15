@@ -3,13 +3,15 @@ namespace OfficeIMO.Reader.Image;
 /// <summary>Controls standalone image projection into the Reader document model.</summary>
 public sealed class ReaderImageOptions {
     /// <summary>
-    /// Gets or sets whether the source bytes are retained as a materializable document asset. Default: true.
+    /// Gets or sets whether the source bytes are retained as a materializable document asset. Default: false; asset
+    /// metadata is emitted either way.
     /// </summary>
-    public bool IncludePayload { get; set; } = true;
+    public bool IncludeAssetPayloads { get; set; }
 
     /// <summary>
-    /// Gets or sets whether an OCR candidate is emitted for a retained image payload. Default: true.
-    /// This does not execute OCR or configure an OCR engine.
+    /// Gets or sets whether an OCR candidate is emitted for the image. Default: true. Candidates are only emitted when
+    /// <see cref="IncludeAssetPayloads"/> keeps the bytes an OCR engine reads. This does not execute OCR or configure an
+    /// OCR engine.
     /// </summary>
     public bool CreateOcrCandidate { get; set; } = true;
 
@@ -17,12 +19,8 @@ public sealed class ReaderImageOptions {
     public OfficeIMO.Drawing.OfficeImageMetadataInspectionOptions MetadataInspection { get; set; } = new();
 
     internal ReaderImageOptions CloneValidated() {
-        if (CreateOcrCandidate && !IncludePayload) {
-            throw new ArgumentException(
-                nameof(CreateOcrCandidate) + " requires " + nameof(IncludePayload) + " so an OCR engine can access the image bytes.");
-        }
         return new ReaderImageOptions {
-            IncludePayload = IncludePayload,
+            IncludeAssetPayloads = IncludeAssetPayloads,
             CreateOcrCandidate = CreateOcrCandidate,
             MetadataInspection = (MetadataInspection ?? throw new ArgumentNullException(nameof(MetadataInspection))).Clone()
         };

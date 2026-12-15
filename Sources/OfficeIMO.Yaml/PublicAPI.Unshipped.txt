@@ -31,3 +31,38 @@ OfficeIMO.Yaml.YamlSaveOptions.SequenceDashOffset.set -> void
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.get -> int?
 OfficeIMO.Yaml.YamlSaveOptions.SequenceIndent.set -> void
 OfficeIMO.Yaml.YamlWriterOptions.Clone() -> OfficeIMO.Yaml.YamlWriterOptions!
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.FinalNewline.get -> bool
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.FinalNewline.set -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.IndentWidth.get -> int?
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.IndentWidth.set -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.LineEnding.get -> OfficeIMO.Yaml.YamlLineEnding
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.LineEnding.set -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.Quotes.get -> OfficeIMO.Yaml.YamlQuoteStyle
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.Quotes.set -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.SequenceIndentation.get -> OfficeIMO.Yaml.YamlSequenceIndentation
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.SequenceIndentation.set -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatOptions.YamlFormatOptions() -> void
+*REMOVED*OfficeIMO.Yaml.YamlFormatter
+*REMOVED*OfficeIMO.Yaml.YamlLineEnding
+*REMOVED*OfficeIMO.Yaml.YamlLineEnding.CrLf = 2 -> OfficeIMO.Yaml.YamlLineEnding
+*REMOVED*OfficeIMO.Yaml.YamlLineEnding.Lf = 1 -> OfficeIMO.Yaml.YamlLineEnding
+*REMOVED*OfficeIMO.Yaml.YamlLineEnding.Preserve = 0 -> OfficeIMO.Yaml.YamlLineEnding
+*REMOVED*OfficeIMO.Yaml.YamlQuoteStyle
+*REMOVED*OfficeIMO.Yaml.YamlQuoteStyle.Double = 2 -> OfficeIMO.Yaml.YamlQuoteStyle
+*REMOVED*OfficeIMO.Yaml.YamlQuoteStyle.Preserve = 0 -> OfficeIMO.Yaml.YamlQuoteStyle
+*REMOVED*OfficeIMO.Yaml.YamlQuoteStyle.Single = 1 -> OfficeIMO.Yaml.YamlQuoteStyle
+*REMOVED*OfficeIMO.Yaml.YamlSequenceIndentation
+*REMOVED*OfficeIMO.Yaml.YamlSequenceIndentation.Compact = 1 -> OfficeIMO.Yaml.YamlSequenceIndentation
+*REMOVED*OfficeIMO.Yaml.YamlSequenceIndentation.Indented = 2 -> OfficeIMO.Yaml.YamlSequenceIndentation
+*REMOVED*OfficeIMO.Yaml.YamlSequenceIndentation.Preserve = 0 -> OfficeIMO.Yaml.YamlSequenceIndentation
+*REMOVED*static OfficeIMO.Yaml.YamlDocument.Parse(string! yaml, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+*REMOVED*static OfficeIMO.Yaml.YamlFormatter.Format(OfficeIMO.Yaml.YamlDocument! document, OfficeIMO.Yaml.YamlFormatOptions? options) -> string!
+*REMOVED*static OfficeIMO.Yaml.YamlFormatter.Format(string! yaml, OfficeIMO.Yaml.YamlFormatOptions? options = null, OfficeIMO.Yaml.YamlLoadOptions? loadOptions = null) -> string!
+OfficeIMO.Yaml.YamlSaveOptions.FinalNewline.get -> bool
+OfficeIMO.Yaml.YamlSaveOptions.FinalNewline.set -> void
+OfficeIMO.Yaml.YamlSaveOptions.QuoteStyle.get -> OfficeIMO.Yaml.YamlStyle
+OfficeIMO.Yaml.YamlSaveOptions.QuoteStyle.set -> void
+static OfficeIMO.Yaml.YamlDocument.Parse(string! text, OfficeIMO.Yaml.YamlLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Yaml.YamlDocument!
+*REMOVED*OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long?
+OfficeIMO.Yaml.YamlLoadOptions.MaxInputBytes.get -> long

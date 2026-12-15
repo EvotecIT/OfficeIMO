@@ -64,6 +64,8 @@
     <InternalsVisibleTo Include="OfficeIMO.Excel.Csv" />
     <InternalsVisibleTo Include="OfficeIMO.Jupyter.Excel" />
     <InternalsVisibleTo Include="PSWriteOffice" />
+    <InternalsVisibleTo Include="OfficeIMO.Data.Conversions" />
+    <InternalsVisibleTo Include="OfficeIMO.Workflows" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">

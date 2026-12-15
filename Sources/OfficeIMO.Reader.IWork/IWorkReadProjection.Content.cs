@@ -219,7 +219,7 @@ internal sealed partial class IWorkReadProjection {
         _projectionBudget.AddImage();
         if (source.AccessibilityDescription != null)
             _projectionBudget.AddTextCharacters(source.AccessibilityDescription.Length);
-        if (_options.IncludeImagePayloads) _projectionBudget.AddProjectedImageBytes(source.Length);
+        if (_options.IncludeAssetPayloads) _projectionBudget.AddProjectedImageBytes(source.Length);
         ReportUnsupportedRotation(page, source.Geometry, "image");
         string id = "iwork-a" + (_assets.Count + 1).ToString("D6", CultureInfo.InvariantCulture);
         var asset = new OfficeDocumentAsset {
@@ -232,9 +232,9 @@ internal sealed partial class IWorkReadProjection {
             AltText = source.AccessibilityDescription,
             Width = source.PixelWidth,
             Height = source.PixelHeight,
-            LengthBytes = source.Length,
+            Length = source.Length,
             SourceObjectId = source.PackagePath,
-            PayloadBytes = _options.IncludeImagePayloads ? source.GetBytes() : null,
+            PayloadBytes = _options.IncludeAssetPayloads ? source.GetBytes() : null,
             Location = Location(page, sourceKind: "image", anchor: id),
             Region = Region(source.Geometry)
         };

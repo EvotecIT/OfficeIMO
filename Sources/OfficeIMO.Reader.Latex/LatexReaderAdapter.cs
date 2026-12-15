@@ -26,10 +26,9 @@ internal static class LatexReaderAdapter {
         ArgumentNullException.ThrowIfNull(stream);
         ReaderOptions reader = readerOptions ?? new ReaderOptions();
         ReaderLatexOptions adapter = ReaderLatexOptionsCloner.Clone(latexOptions);
-        long? nativeLimit = adapter.ParseOptions.MaxInputBytes;
-        adapter.ParseOptions.MaxInputBytes = reader.MaxInputBytes.HasValue
-            ? nativeLimit.HasValue ? Math.Min(nativeLimit.Value, reader.MaxInputBytes.Value) : reader.MaxInputBytes
-            : nativeLimit;
+        if (reader.MaxInputBytes is long readerLimit) {
+            adapter.ParseOptions.MaxInputBytes = Math.Min(adapter.ParseOptions.MaxInputBytes, readerLimit);
+        }
         LatexDocument result;
         try {
             result = LatexDocument.Load(stream, adapter.ParseOptions, cancellationToken);

@@ -61,7 +61,7 @@ internal sealed class OpenDocumentRichResources {
             Id = "odf-image-" + _assets.Count.ToString("D6", CultureInfo.InvariantCulture), Kind = "image",
             FileName = Path.GetFileName(path), Extension = Path.GetExtension(path), MediaType = mediaType,
             SourceObjectId = reference, Location = location, Region = region, PayloadBytes = bytes,
-            LengthBytes = bytes?.LongLength, PayloadHash = bytes == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(bytes)
+            Length = bytes?.LongLength, PayloadHash = bytes == null ? null : OfficeDocumentAssetHash.ComputeSha256Hex(bytes)
         };
         if (bytes != null && OfficeDocumentImageDimensions.TryReadPixelDimensions(bytes, mediaType, out int width, out int height)) { asset.Width = width; asset.Height = height; }
         _assets.Add(asset);

@@ -21,7 +21,7 @@ internal static partial class DocumentReaderEngine {
         string? previousSourceId = result.Source.SourceId;
         result.Source.SourceId = sourceId;
         if (lastWriteUtc.HasValue) result.Source.LastWriteUtc = lastWriteUtc.Value.ToUniversalTime();
-        if (lengthBytes.HasValue) result.Source.LengthBytes = lengthBytes;
+        if (lengthBytes.HasValue) result.Source.Length = lengthBytes;
 
         // Source identity participates in chunk hashes; update both together as one core operation.
         IReadOnlyList<ReaderChunk> chunks = result.Chunks ?? Array.Empty<ReaderChunk>();
@@ -34,7 +34,7 @@ internal static partial class DocumentReaderEngine {
                 !string.Equals(chunk.SourceId, previousSourceId, StringComparison.Ordinal)) continue;
             chunk.SourceId = sourceId;
             if (lastWriteUtc.HasValue) chunk.SourceLastWriteUtc = lastWriteUtc.Value.ToUniversalTime();
-            if (lengthBytes.HasValue) chunk.SourceLengthBytes = lengthBytes;
+            if (lengthBytes.HasValue) chunk.SourceLength = lengthBytes;
             chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
         }
     }
@@ -46,7 +46,7 @@ internal static partial class DocumentReaderEngine {
     }
 
     private static void ValidatePathSourceRevision(SourceInfo source, SourceInfo current, bool verifyHash) {
-        if (source.LengthBytes != current.LengthBytes || source.LastWriteUtc != current.LastWriteUtc ||
+        if (source.Length != current.Length || source.LastWriteUtc != current.LastWriteUtc ||
             (verifyHash && source.SourceHash != null && source.SourceHash != current.SourceHash))
             throw new IOException("Source changed while Reader was extracting '" + source.Path + "'. Retry with a stable source.");
     }

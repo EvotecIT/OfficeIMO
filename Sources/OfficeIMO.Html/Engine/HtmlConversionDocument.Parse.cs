@@ -6,25 +6,25 @@ public sealed partial class HtmlConversionDocument {
     /// <summary>
     /// Parses HTML and builds a shared conversion document with logical, style, resource, and normalized-output evidence.
     /// </summary>
-    /// <param name="html">HTML source text.</param>
+    /// <param name="text">HTML source text.</param>
     /// <param name="options">Parsing and trust options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels parsing.</param>
-    public static HtmlConversionDocument Parse(string html, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(html);
+    public static HtmlConversionDocument Parse(string text, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(text);
 
         HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
-        HtmlConversionInputGuard.ValidateSource(html, resolved.Limits);
+        HtmlConversionInputGuard.ValidateSource(text, resolved.Limits);
         // Keep the existing provider's retained native tree until owned nodes are requested.
         // This avoids eagerly duplicating the DOM for render-only and semantic-only callers.
         Dom.HtmlDocument? sourceSnapshot = null;
         IHtmlDocument document;
         if (ReferenceEquals(resolved.ParserProvider, Providers.AngleSharpHtmlParser.Instance)) {
-            document = HtmlDocumentParser.ParseDocument(html, cancellationToken);
+            document = HtmlDocumentParser.ParseDocument(text, cancellationToken);
         } else {
             try {
-                sourceSnapshot = resolved.ParserProvider.ParseDocument(html, new Dom.HtmlParseOptions {
+                sourceSnapshot = resolved.ParserProvider.ParseDocument(text, new Dom.HtmlParseOptions {
                     MaxInputCharacters = resolved.Limits.MaxInputCharacters,
                     MaxNodes = resolved.Limits.MaxHtmlNodes,
                     MaxDepth = resolved.Limits.MaxHtmlDepth
@@ -39,7 +39,7 @@ public sealed partial class HtmlConversionDocument {
         HtmlConversionInputGuard.ValidateDocument(document, resolved.Limits, cancellationToken);
         Uri? baseUri = HtmlDocumentParser.ResolveEffectiveBaseUri(document, resolved.BaseUri);
         cancellationToken.ThrowIfCancellationRequested();
-        return new HtmlConversionDocument(html, document, resolved, baseUri, sourceSnapshot);
+        return new HtmlConversionDocument(text, document, resolved, baseUri, sourceSnapshot);
     }
 
     /// <summary>Creates a conversion snapshot from an owned tree without reparsing its serialized markup.</summary>

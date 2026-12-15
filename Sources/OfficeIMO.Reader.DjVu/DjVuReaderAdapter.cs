@@ -116,7 +116,7 @@ internal static class DjVuReaderAdapter {
                 var chunkLocation = new ReaderLocation { Path = source.Path, Page = page.Number, LogicalOrder = pageOrder, BlockIndex = chunks.Count, BlockAnchor = "djvu-page-" + page.Number + "-part-" + part };
                 chunks.Add(new ReaderChunk { Id = chunkLocation.BlockAnchor!, Kind = ReaderInputKind.DjVu, Location = chunkLocation,
                     Text = value, Markdown = value, ContinuesPreviousChunk = part++ > 0,
-                    SourceId = source.SourceId, SourceHash = source.SourceHash, SourceLengthBytes = source.LengthBytes,
+                    SourceId = source.SourceId, SourceHash = source.SourceHash, SourceLength = source.Length,
                     SourceLastWriteUtc = source.LastWriteUtc, TokenEstimate = Math.Max(1, (value.Length + 3) / 4) });
             }
             foreach (var zone in WordZones(text.Zones)) {
@@ -169,7 +169,7 @@ internal static class DjVuReaderAdapter {
                 assetBytes += payload.LongLength;
                 asset = new OfficeDocumentAsset { Id = "djvu-page-" + page.Number + "-image", Kind = "image", MediaType = "image/png", Extension = ".png",
                     FileName = "page-" + page.Number.ToString(CultureInfo.InvariantCulture) + ".png", SourceObjectId = page.Id,
-                    Width = rendered.Image.Width, Height = rendered.Image.Height, PayloadBytes = payload, LengthBytes = payload.LongLength,
+                    Width = rendered.Image.Width, Height = rendered.Image.Height, PayloadBytes = payload, Length = payload.LongLength,
                     PayloadHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload), Location = location,
                     Region = new OfficeDocumentRegion { Width = page.DisplayWidth * 72.0 / page.Dpi, Height = page.DisplayHeight * 72.0 / page.Dpi } };
                 assets.Add(asset);

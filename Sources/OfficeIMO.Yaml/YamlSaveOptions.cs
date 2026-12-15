@@ -51,15 +51,18 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
     /// </summary>
     public string? NewLine { get; set; }
 
-    /// <summary>A complete layout for a reformat that replaces the inferred one. <see cref="YamlFormatter"/> sets it.</summary>
-    internal YamlWriterOptions? Layout { get; set; }
+    /// <summary>
+    /// Gets or sets the quotes a reformat gives quoted scalars: <see cref="YamlStyle.SingleQuoted"/> (except where a value
+    /// needs double-quoted escapes) or <see cref="YamlStyle.DoubleQuoted"/>. <see cref="YamlStyle.None"/> (the default)
+    /// keeps each scalar's own quotes. Plain scalars stay plain, and strings that would read as another type stay quoted.
+    /// </summary>
+    public YamlStyle QuoteStyle { get; set; }
 
     /// <summary>
-    /// The quotes a reformat gives quoted scalars (<see cref="YamlStyle.SingleQuoted"/> or
-    /// <see cref="YamlStyle.DoubleQuoted"/>), or <see cref="YamlStyle.None"/> to keep each scalar's own.
-    /// <see cref="YamlFormatter"/> sets it.
+    /// Gets or sets whether a reformat ends the text with a line break. Defaults to <see langword="true"/>. With
+    /// <see langword="false"/> the final break is left out unless a block scalar at the end needs it for its value.
     /// </summary>
-    internal YamlStyle QuoteStyle { get; set; }
+    public bool FinalNewline { get; set; } = true;
 
     /// <summary>Creates an independent copy.</summary>
     public YamlSaveOptions Clone() => (YamlSaveOptions)CloneCore();
@@ -72,8 +75,8 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
             SequenceIndent = SequenceIndent,
             SequenceDashOffset = SequenceDashOffset,
             NewLine = NewLine,
-            Layout = Layout?.Clone(),
-            QuoteStyle = QuoteStyle
+            QuoteStyle = QuoteStyle,
+            FinalNewline = FinalNewline
         };
         CopyOutputOptionsTo(copy);
         return copy;
@@ -91,7 +94,8 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
         if (SequenceIndent is int indent && SequenceDashOffset is int offset && indent < offset + 2)
             throw new ArgumentException("SequenceIndent (" + indent + ") must be at least SequenceDashOffset (" + offset + ") + 2.", nameof(SequenceIndent));
         if (NewLine is not (null or "\n" or "\r\n")) throw new ArgumentException("The line break must be \"\\n\" or \"\\r\\n\".", nameof(NewLine));
-        Layout?.Validate();
+        if (QuoteStyle is not (YamlStyle.None or YamlStyle.SingleQuoted or YamlStyle.DoubleQuoted))
+            throw new ArgumentException("QuoteStyle must be None, SingleQuoted or DoubleQuoted.", nameof(QuoteStyle));
     }
 
     private static void CheckRange(int? value, int min, int max, string name) {
@@ -99,9 +103,9 @@ public sealed class YamlSaveOptions : OfficeOutputOptions {
             throw new ArgumentOutOfRangeException(name, set, name + " must be between " + min + " and " + max + ".");
     }
 
-    /// <summary>The layout a reformat writes: <see cref="Layout"/>, or <paramref name="inferred"/> with the set values applied.</summary>
+    /// <summary>The layout a reformat writes: <paramref name="inferred"/> with the set values applied.</summary>
     internal YamlWriterOptions ResolveLayout(YamlWriterOptions inferred) {
-        YamlWriterOptions layout = (Layout ?? inferred).Clone();
+        YamlWriterOptions layout = inferred.Clone();
         if (MappingIndent is int mapping) layout.MappingIndent = mapping;
         if (SequenceIndent is int sequence) layout.SequenceIndent = sequence;
         if (SequenceDashOffset is int offset) layout.SequenceDashOffset = offset;

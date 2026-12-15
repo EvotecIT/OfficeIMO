@@ -16,10 +16,10 @@ public static class OfficeDocumentReaderBuilderEpubExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddEpubHandler(
         this OfficeDocumentReaderBuilder builder,
-        EpubLoadOptions? epubOptions = null,
+        ReaderEpubOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(epubOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options?.LoadOptions);
         return builder.AddHandler(registration, replaceExisting);
     }
 

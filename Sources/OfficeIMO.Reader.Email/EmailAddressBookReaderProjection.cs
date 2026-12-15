@@ -76,7 +76,7 @@ internal static class EmailAddressBookReaderProjection {
                 BlockAnchor = entry.Reference.Id
             },
             SourceId = sourceId,
-            SourceLengthBytes = entry.AddressList.SourceLength,
+            SourceLength = entry.AddressList.SourceLength,
             Text = textValue,
             Markdown = markdownValue,
             TokenEstimate = textValue.Length == 0 ? 0 : Math.Max(1, (textValue.Length + 3) / 4),

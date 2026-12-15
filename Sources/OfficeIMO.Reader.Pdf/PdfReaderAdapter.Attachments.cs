@@ -110,7 +110,7 @@ internal static partial class PdfReaderAdapter {
         nested.Source.Path = containerPath;
         nested.Source.SourceId = sourceId;
         nested.Source.SourceHash ??= payloadHash;
-        nested.Source.LengthBytes = payloadLength;
+        nested.Source.Length = payloadLength;
         if (lastWriteUtc.HasValue) nested.Source.LastWriteUtc = lastWriteUtc;
         foreach (ReaderChunk chunk in nested.Chunks) {
             // Descendant chunks keep the identity of the bytes they came from.
@@ -118,7 +118,7 @@ internal static partial class PdfReaderAdapter {
             chunk.Location.Path = containerPath;
             chunk.SourceId = sourceId;
             chunk.SourceHash = nested.Source.SourceHash;
-            chunk.SourceLengthBytes = payloadLength;
+            chunk.SourceLength = payloadLength;
             if (lastWriteUtc.HasValue) chunk.SourceLastWriteUtc = lastWriteUtc;
             chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
         }

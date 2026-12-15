@@ -4,7 +4,8 @@ using System.Text.Json.Serialization;
 namespace OfficeIMO.Reader;
 
 /// <summary>
-/// JSON serialization helpers for the shared OfficeIMO document read result envelope.
+/// Writes the shared OfficeIMO document read result envelope as JSON. Read it back with
+/// <see cref="OfficeDocumentReadResult.Parse(string)"/>.
 /// </summary>
 public static partial class OfficeDocumentReadResultJson {
     private static readonly string[] RequiredTopLevelProperties = {
@@ -56,7 +57,7 @@ public static partial class OfficeDocumentReadResultJson {
     /// </summary>
     /// <param name="result">Read result to serialize.</param>
     /// <param name="indented">When true, writes indented JSON for diagnostics and fixtures.</param>
-    public static string Serialize(OfficeDocumentReadResult result, bool indented = false) {
+    internal static string Serialize(OfficeDocumentReadResult result, bool indented = false) {
         ArgumentNullException.ThrowIfNull(result);
         string schemaId = string.IsNullOrWhiteSpace(result.SchemaId)
             ? OfficeDocumentReadResultSchema.Id
@@ -90,7 +91,7 @@ public static partial class OfficeDocumentReadResultJson {
     /// <param name="json">UTF-16 JSON text containing one complete result envelope.</param>
     /// <exception cref="JsonException">The payload is not valid JSON or cannot be mapped to the transport model.</exception>
     /// <exception cref="OfficeDocumentReadResultSchemaException">The schema identifier or version is not supported.</exception>
-    public static OfficeDocumentReadResult Deserialize(string json) {
+    internal static OfficeDocumentReadResult Deserialize(string json) {
         ArgumentNullException.ThrowIfNull(json);
 
         using JsonDocument document = JsonDocument.Parse(json);
@@ -378,7 +379,7 @@ public static partial class OfficeDocumentReadResultJson {
             sourceId = source.SourceId,
             sourceHash = source.SourceHash,
             lastWriteUtc = source.LastWriteUtc,
-            lengthBytes = source.LengthBytes,
+            lengthBytes = source.Length,
             title = source.Title,
             author = source.Author,
             subject = source.Subject,
@@ -395,7 +396,7 @@ public static partial class OfficeDocumentReadResultJson {
             sourceHash = chunk.SourceHash,
             chunkHash = chunk.ChunkHash,
             sourceLastWriteUtc = chunk.SourceLastWriteUtc,
-            sourceLengthBytes = chunk.SourceLengthBytes,
+            sourceLengthBytes = chunk.SourceLength,
             tokenEstimate = chunk.TokenEstimate,
             text = chunk.Text,
             markdown = chunk.Markdown,
@@ -480,7 +481,7 @@ public static partial class OfficeDocumentReadResultJson {
             title = asset.Title,
             width = asset.Width,
             height = asset.Height,
-            lengthBytes = asset.LengthBytes,
+            lengthBytes = asset.Length,
             payloadHash = asset.PayloadHash,
             sourceObjectId = asset.SourceObjectId,
             location = ProjectLocation(asset.Location),

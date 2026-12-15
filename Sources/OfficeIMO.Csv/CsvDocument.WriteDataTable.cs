@@ -13,7 +13,7 @@ public sealed partial class CsvDocument
     /// <param name="writer">Destination text writer.</param>
     /// <param name="table">Source table with at least one column.</param>
     /// <param name="options">Optional save settings.</param>
-    public static OfficeConversionReport WriteDataTable(TextWriter writer, DataTable table, CsvSaveOptions? options = null)
+    internal static OfficeConversionReport WriteDataTable(TextWriter writer, DataTable table, CsvSaveOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(table);
         using var reader = new CsvDataTableRowReader(table);
@@ -25,7 +25,7 @@ public sealed partial class CsvDocument
     /// <param name="table">Source table with at least one column.</param>
     /// <param name="options">CSV serialization options.</param>
     /// <param name="leaveOpen">Whether the destination stream remains open after writing.</param>
-    public static OfficeConversionReport WriteDataTable(Stream destination, DataTable table, CsvSaveOptions? options = null, bool leaveOpen = true)
+    internal static OfficeConversionReport WriteDataTable(Stream destination, DataTable table, CsvSaveOptions? options = null, bool leaveOpen = true)
     {
         ArgumentNullException.ThrowIfNull(table);
         using var reader = new CsvDataTableRowReader(table);

@@ -37,7 +37,7 @@ internal static class IWorkReaderAdapter {
                 : IWorkSourceDocument.Load(path, bounded, cancellationToken);
         OfficeDocumentReadResult result = Project(source, path, readerOptions, options, cancellationToken);
         if (source.ContainerKind == IWorkContainerKind.DirectoryBundle) {
-            result.Source.LengthBytes = source.ContainerLengthBytes;
+            result.Source.Length = source.ContainerLengthBytes;
             if (readerOptions.ComputeHashes) result.Source.SourceHash = source.ComputePackageContentHash();
         }
         if (input != null) ApplyCapturedSource(result, input, readerOptions.ComputeHashes);

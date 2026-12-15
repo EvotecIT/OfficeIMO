@@ -29,7 +29,7 @@ dotnet add package OfficeIMO.Reader.AsciiDoc
 | Handler id | `officeimo.reader.asciidoc` |
 | Extensions | `.adoc`, `.asciidoc`, `.asc` |
 | Reader kind | `ReaderInputKind.AsciiDoc` |
-| Input limit | `ReaderOptions.MaxInputBytes` when set, plus the parser's `MaxInputLength` |
+| Input limit | `ReaderOptions.MaxInputBytes` when set, plus the parser's `MaxInputCharacters` |
 
 `AddAsciiDocHandler(options, replaceExisting: true)` snapshots the options at registration.
 
@@ -47,7 +47,7 @@ dotnet add package OfficeIMO.Reader.AsciiDoc
 | `AsciiDocLoadOptions` | Default |
 |---|---|
 | `Profile` | `AsciiDocDocumentProfile.OfficeIMO` |
-| `MaxInputLength` | 64 MiB of characters |
+| `MaxInputCharacters` | 64 MiB of characters |
 | `MaxBlockCount` | 1,000,000 |
 | `MaxInlineNestingDepth` | 64 |
 | `MaxInlineNodeCount` | 1,000,000 |

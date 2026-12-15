@@ -624,12 +624,12 @@ internal static partial class HtmlEditableLayoutProjector {
             HtmlEditableLayoutPicture? picture = visual switch {
                 HtmlRenderImage image => new HtmlEditableLayoutPicture(
                     image.EncodedBytes, image.ContentType, image.X, image.Y, image.Width, image.Height,
-                    image.AlternativeText, image.Source, image.SourceCrop, opacity),
+                    image.AltText, image.Source, image.SourceCrop, opacity),
                 HtmlRenderDrawing drawing when drawing.ImageBytes is { Length: > 0 } imageBytes
                     && !string.IsNullOrWhiteSpace(drawing.ImageContentType) => new HtmlEditableLayoutPicture(
                         imageBytes, drawing.ImageContentType!, drawing.ImageX, drawing.ImageY,
                         drawing.ImageWidth, drawing.ImageHeight,
-                        drawing.AlternativeText, drawing.Source, drawing.SourceCrop, opacity),
+                        drawing.AltText, drawing.Source, drawing.SourceCrop, opacity),
                 _ => null
             };
             if (picture.HasValue && (includeBackgroundImages || !picture.Value.IsBackground)) {

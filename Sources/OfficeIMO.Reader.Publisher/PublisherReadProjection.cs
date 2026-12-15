@@ -41,11 +41,11 @@ internal sealed partial class PublisherReadProjection {
         foreach (PublisherTextStory story in _source.TextStories) AddStory(story);
         foreach (PublisherImage image in _source.Images) {
             Item();
-            byte[]? payload = _options.IncludeImagePayloads ? image.GetBytes() : null;
+            byte[]? payload = _options.IncludeAssetPayloads ? image.GetBytes() : null;
             var asset = new OfficeDocumentAsset {
                 Id = "publisher-image-" + image.Id.ToString(CultureInfo.InvariantCulture), Kind = "image",
                 SourceObjectId = image.Id.ToString(CultureInfo.InvariantCulture), MediaType = image.ContentType,
-                LengthBytes = image.ByteCount, PayloadBytes = payload,
+                Length = image.ByteCount, PayloadBytes = payload,
                 PayloadHash = payload != null && _settings.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(payload) : null,
                 Location = Location("publisher-image-store")
             };

@@ -46,7 +46,7 @@ internal static partial class DocumentReaderEngine {
             SourceId = first?.SourceId,
             SourceHash = first?.SourceHash,
             LastWriteUtc = first?.SourceLastWriteUtc,
-            LengthBytes = first?.SourceLengthBytes
+            Length = first?.SourceLength
         };
         string sourceName = effectiveSource.Path ?? first?.Location.Path ?? "memory";
         OfficeDocumentReadResult result = BuildChunkDocumentResult(
@@ -82,7 +82,7 @@ internal static partial class DocumentReaderEngine {
                 SourceId = first?.SourceId,
                 SourceHash = first?.SourceHash,
                 LastWriteUtc = first?.SourceLastWriteUtc,
-                LengthBytes = first?.SourceLengthBytes
+                Length = first?.SourceLength
             },
             CapabilitiesUsed = BuildChunkDocumentCapabilities(kind).Concat(capabilities)
                 .Where(static capability => !string.IsNullOrWhiteSpace(capability))

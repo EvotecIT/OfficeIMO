@@ -7,10 +7,10 @@ public sealed class ReaderPublisherOptions {
     /// <summary>Native recovery settings. Item and text ceilings also bound emitted Reader projection work.</summary>
     public PublisherLoadOptions? ReadOptions { get; set; }
     /// <summary>Copies the document's current embedded image bytes into the rich result, including in-memory replacements. Default: false.</summary>
-    public bool IncludeImagePayloads { get; set; }
+    public bool IncludeAssetPayloads { get; set; }
 
     internal ReaderPublisherOptions Clone() => new() {
         ReadOptions = (ReadOptions ?? new PublisherLoadOptions()).Snapshot(),
-        IncludeImagePayloads = IncludeImagePayloads
+        IncludeAssetPayloads = IncludeAssetPayloads
     };
 }

@@ -113,27 +113,6 @@ internal static partial class VisioReaderAdapter {
         return DocumentReaderEngine.ExportTables(ReadTables(document, sourceName, readerOptions, visioOptions, cancellationToken), indentedJson, cancellationToken);
     }
 
-    /// <summary>
-    /// Reads a Visio file and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(string visioPath, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(visioPath, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Reads a Visio stream and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(Stream visioStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(visioStream, sourceName, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Converts an already loaded Visio document into the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(VisioDocument document, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderVisioOptions? visioOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(document, sourceName, readerOptions, visioOptions, cancellationToken), indented);
-    }
-
     private static OfficeDocumentReadResult BuildDocumentResult(VisioDocument document, SourceMetadata source, ReaderOptions readerOptions, ReaderVisioOptions visioOptions, CancellationToken cancellationToken) {
         VisioInspectionSnapshot snapshot = document.Inspect();
         ReaderChunk[] chunks = Read(document, source, readerOptions, cancellationToken).ToArray();

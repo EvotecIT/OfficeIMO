@@ -30,12 +30,12 @@ internal static partial class DocumentReaderEngine {
         OfficeDocumentReadResult result = ValidateDocumentResult(
             handler.ReadDirectoryBundle(path, effective, cancellationToken), handler.Id);
         cancellationToken.ThrowIfCancellationRequested();
-        long? length = result.Source?.LengthBytes;
+        long? length = result.Source?.Length;
         if (!length.HasValue || length.Value < 0 || length.Value > effective.MaxInputBytes.Value) {
             throw new InvalidDataException("The directory-package handler must report a nonnegative source byte length within the input limit.");
         }
         SourceInfo source = BuildSourceInfoFromPath(path, computeHash: false, cancellationToken);
-        source.LengthBytes = length;
+        source.Length = length;
         source.SourceHash = effective.ComputeHashes ? result.Source?.SourceHash : null;
         if (effective.ComputeHashes && string.IsNullOrWhiteSpace(source.SourceHash)) {
             throw new InvalidDataException("The directory-package handler must supply a snapshot hash when ComputeHashes is enabled.");

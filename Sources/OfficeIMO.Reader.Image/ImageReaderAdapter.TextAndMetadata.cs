@@ -23,7 +23,7 @@ internal static partial class ImageReaderAdapter {
         var result = new OfficeDocumentReadResult {
             Kind = ReaderInputKind.Unknown, Source = new OfficeDocumentSource {
                 Path = input.Source.Path, SourceId = input.Source.SourceId, SourceHash = input.Source.SourceHash,
-                LastWriteUtc = input.Source.LastWriteUtc, LengthBytes = input.Source.LengthBytes
+                LastWriteUtc = input.Source.LastWriteUtc, Length = input.Source.Length
             },
             Chunks = chunks.AsReadOnly(), Metadata = BuildMetadata(info, input.Bytes.LongLength).ToArray(),
             CapabilitiesUsed = new[] { OfficeDocumentReaderBuilderImageExtensions.HandlerId, "officeimo.drawing.image-identification", "officeimo.reader.image.text-and-metadata" }

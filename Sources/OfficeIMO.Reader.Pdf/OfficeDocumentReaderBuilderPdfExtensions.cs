@@ -16,10 +16,10 @@ public static class OfficeDocumentReaderBuilderPdfExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddPdfHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderPdfOptions? pdfOptions = null,
-        bool replaceExisting = true) {
+        ReaderPdfOptions? options = null,
+        bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        return builder.AddHandler(CreateRegistration(pdfOptions), replaceExisting);
+        return builder.AddHandler(CreateRegistration(options), replaceExisting);
     }
 
     private static ReaderHandlerRegistration CreateRegistration(ReaderPdfOptions? pdfOptions) {

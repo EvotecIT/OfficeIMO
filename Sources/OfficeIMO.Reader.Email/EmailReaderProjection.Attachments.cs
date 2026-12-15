@@ -31,7 +31,7 @@ internal static partial class EmailReaderProjection {
                 Path = attachmentPath,
                 SourceId = "src:" + Hash(attachmentPath),
                 SourceHash = options.ComputeHashes && attachment.Content != null ? Hash(attachment.Content) : null,
-                LengthBytes = attachment.Content?.LongLength ?? attachment.Length
+                Length = attachment.Content?.LongLength ?? attachment.Length
             };
             EnrichChunks(projection.Chunks, source, options.ComputeHashes);
             child = ReaderReadScope.Complete(CreateResult(projection, attachmentPath, source));

@@ -78,7 +78,7 @@ public sealed class ReaderHandlerRegistration {
 
     /// <summary>Optional reader for directory packages identified by this handler's exact registered extensions.</summary>
     /// <remarks>The handler owns bounded traversal, physical-root and link validation, cancellation, and snapshot hashing.
-    /// It must report the aggregate physical file bytes in Source.LengthBytes and enforce ReaderOptions.MaxInputBytes.
+    /// It must report the aggregate physical file bytes in Source.Length and enforce ReaderOptions.MaxInputBytes.
     /// A registered package is ingested as one document, without traversing its contents as a folder.</remarks>
     public Func<string, ReaderOptions, CancellationToken, OfficeDocumentReadResult>? ReadDirectoryBundle { get; set; }
 

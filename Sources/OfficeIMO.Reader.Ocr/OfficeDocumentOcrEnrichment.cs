@@ -228,7 +228,7 @@ public static partial class OfficeDocumentOcrEnrichmentExtensions {
             SourceId = result.Source?.SourceId,
             SourceHash = result.Source?.SourceHash,
             SourceLastWriteUtc = result.Source?.LastWriteUtc,
-            SourceLengthBytes = result.Source?.LengthBytes,
+            SourceLength = result.Source?.Length,
             TokenEstimate = Math.Max(1, text.Length / 4),
             Text = text,
             Markdown = text

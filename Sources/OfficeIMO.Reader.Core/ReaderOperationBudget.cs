@@ -84,7 +84,7 @@ internal sealed class ReaderOperationBudget {
                     Add(ref _assets, 1, _limits.MaxAssets, nameof(ReaderResourceLimits.MaxAssets));
                     assetEntry.AssetRecord = true;
                 }
-                long bytes = asset.PayloadBytes?.LongLength ?? Math.Max(0, asset.LengthBytes ?? 0);
+                long bytes = asset.PayloadBytes?.LongLength ?? Math.Max(0, asset.Length ?? 0);
                 if (asset.PayloadBytes == null) {
                     long representedBytes = Math.Max(0, bytes - assetEntry.MaterializedAssetBytes);
                     Add(ref _assetBytes, Math.Max(0, representedBytes - assetEntry.KnownAssetBytes), _limits.MaxAssetBytes, nameof(ReaderResourceLimits.MaxAssetBytes));

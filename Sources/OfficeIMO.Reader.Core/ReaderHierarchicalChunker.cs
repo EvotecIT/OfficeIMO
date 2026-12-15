@@ -165,7 +165,7 @@ internal static partial class ReaderHierarchicalChunker {
                 SourceId = document.Source?.SourceId,
                 SourceHash = document.Source?.SourceHash,
                 SourceLastWriteUtc = document.Source?.LastWriteUtc,
-                SourceLengthBytes = document.Source?.LengthBytes,
+                SourceLength = document.Source?.Length,
                 Text = text
             };
             FallbackHeadingIdentities.Add(
@@ -182,7 +182,7 @@ internal static partial class ReaderHierarchicalChunker {
                 SourceId = document.Source?.SourceId,
                 SourceHash = document.Source?.SourceHash,
                 SourceLastWriteUtc = document.Source?.LastWriteUtc,
-                SourceLengthBytes = document.Source?.LengthBytes,
+                SourceLength = document.Source?.Length,
                 Text = document.Markdown!,
                 Markdown = document.Markdown
             };
@@ -291,7 +291,7 @@ internal static partial class ReaderHierarchicalChunker {
         bool inheritPath = string.IsNullOrWhiteSpace(chunk.Location?.Path) && !string.IsNullOrWhiteSpace(source.Path);
         bool inheritSourceHash = string.IsNullOrWhiteSpace(chunk.SourceHash) && !string.IsNullOrWhiteSpace(source.SourceHash);
         bool inheritLastWriteUtc = !chunk.SourceLastWriteUtc.HasValue && source.LastWriteUtc.HasValue;
-        bool inheritLengthBytes = !chunk.SourceLengthBytes.HasValue && source.LengthBytes.HasValue;
+        bool inheritLengthBytes = !chunk.SourceLength.HasValue && source.Length.HasValue;
         if (!inheritSourceId && !inheritPath && !inheritSourceHash && !inheritLastWriteUtc && !inheritLengthBytes) {
             return chunk;
         }
@@ -306,7 +306,7 @@ internal static partial class ReaderHierarchicalChunker {
             SourceHash = inheritSourceHash ? source.SourceHash : chunk.SourceHash,
             ChunkHash = chunk.ChunkHash,
             SourceLastWriteUtc = inheritLastWriteUtc ? source.LastWriteUtc : chunk.SourceLastWriteUtc,
-            SourceLengthBytes = inheritLengthBytes ? source.LengthBytes : chunk.SourceLengthBytes,
+            SourceLength = inheritLengthBytes ? source.Length : chunk.SourceLength,
             TokenEstimate = chunk.TokenEstimate,
             Text = chunk.Text,
             Markdown = chunk.Markdown,
@@ -360,7 +360,7 @@ internal static partial class ReaderHierarchicalChunker {
             SourceId = PreferSourceValue(source.SourceId, inferred.SourceId),
             SourceHash = PreferSourceValue(source.SourceHash, inferred.SourceHash),
             LastWriteUtc = source.LastWriteUtc ?? inferred.LastWriteUtc,
-            LengthBytes = source.LengthBytes ?? inferred.LengthBytes,
+            Length = source.Length ?? inferred.Length,
             Title = source.Title,
             Author = source.Author,
             Subject = source.Subject,
@@ -379,7 +379,7 @@ internal static partial class ReaderHierarchicalChunker {
             SourceId = first.SourceId,
             SourceHash = first.SourceHash,
             LastWriteUtc = first.SourceLastWriteUtc,
-            LengthBytes = first.SourceLengthBytes
+            Length = first.SourceLength
         };
     }
 
@@ -400,7 +400,7 @@ internal static partial class ReaderHierarchicalChunker {
         SourceId = source.SourceId,
         SourceHash = source.SourceHash,
         LastWriteUtc = source.LastWriteUtc,
-        LengthBytes = source.LengthBytes,
+        Length = source.Length,
         Title = source.Title,
         Author = source.Author,
         Subject = source.Subject,

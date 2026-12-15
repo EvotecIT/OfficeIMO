@@ -35,7 +35,7 @@ internal static partial class XpsReaderAdapter {
                 var chunk = new ReaderChunk { Id = id, Kind = ReaderInputKind.Xps, Location = location,
                     Text = parts[index], Markdown = parts[index], ContinuesPreviousChunk = index > 0,
                     SourceId = source.SourceId, SourceHash = source.SourceHash,
-                    SourceLastWriteUtc = source.LastWriteUtc, SourceLengthBytes = source.LengthBytes,
+                    SourceLastWriteUtc = source.LastWriteUtc, SourceLength = source.Length,
                     TokenEstimate = Math.Max(1, (parts[index].Length + 3) / 4) };
                 if (reader.ComputeHashes) chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
                 chunks.Add(chunk);
@@ -52,7 +52,7 @@ internal static partial class XpsReaderAdapter {
         });
         var assets = model.Assets.ToDictionary(a => a, a => new OfficeDocumentAsset {
             Id = a.Id, Kind = a.Kind, MediaType = a.MediaType, Extension = a.Extension, SourceObjectId = a.SourceObjectId, Title = a.Title, AltText = a.AltText,
-            PayloadBytes = a.PayloadBytes, PayloadHash = a.PayloadHash, LengthBytes = a.LengthBytes, Location = Map(a.Location)
+            PayloadBytes = a.PayloadBytes, PayloadHash = a.PayloadHash, Length = a.LengthBytes, Location = Map(a.Location)
         });
         var links = model.Links.ToDictionary(link => link, link => new OfficeDocumentLink { Id = link.Id, Kind = link.Kind,
             Uri = link.Uri, DestinationName = link.DestinationName, DestinationPageNumber = link.DestinationPageNumber,

@@ -49,7 +49,7 @@ internal static partial class RtfReaderAdapter {
         ReaderChunk[] chunks = Read(document, source, options, formatOptions, included, token).ToArray();
         var result = DocumentReaderEngine.CreateDocumentResult(chunks, ReaderInputKind.Rtf,
             new OfficeDocumentSource { Path = source.Path, SourceId = source.SourceId, SourceHash = source.SourceHash,
-                LastWriteUtc = source.LastWriteUtc, LengthBytes = source.LengthBytes, Title = document.Properties.Title,
+                LastWriteUtc = source.LastWriteUtc, Length = source.Length, Title = document.Properties.Title,
                 Author = document.Properties.Author, Subject = document.Properties.Subject, Keywords = document.Properties.Keywords },
             new[] { "officeimo.reader.rtf.text-and-metadata", "officeimo.rtf.semantic-model" });
         result.Metadata = new[] {

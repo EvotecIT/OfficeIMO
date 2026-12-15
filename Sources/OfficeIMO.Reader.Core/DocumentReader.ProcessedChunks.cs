@@ -29,14 +29,14 @@ internal static partial class DocumentReaderEngine {
             sourceFallback.SourceHash,
             null);
         DateTime? sourceLastWriteUtc = documentSource.LastWriteUtc ?? sourceFallback.LastWriteUtc;
-        long? sourceLengthBytes = documentSource.LengthBytes ?? sourceFallback.LengthBytes;
+        long? sourceLengthBytes = documentSource.Length ?? sourceFallback.Length;
 
         document.Source = documentSource;
         if (string.IsNullOrWhiteSpace(documentSource.Path)) documentSource.Path = sourcePath;
         if (string.IsNullOrWhiteSpace(documentSource.SourceId)) documentSource.SourceId = sourceId;
         if (string.IsNullOrWhiteSpace(documentSource.SourceHash)) documentSource.SourceHash = sourceHash;
         documentSource.LastWriteUtc ??= sourceLastWriteUtc;
-        documentSource.LengthBytes ??= sourceLengthBytes;
+        documentSource.Length ??= sourceLengthBytes;
         if (string.IsNullOrWhiteSpace(documentSource.Title)) documentSource.Title = sourceFallback.Title;
         if (string.IsNullOrWhiteSpace(documentSource.Author)) documentSource.Author = sourceFallback.Author;
         if (string.IsNullOrWhiteSpace(documentSource.Subject)) documentSource.Subject = sourceFallback.Subject;
@@ -53,12 +53,12 @@ internal static partial class DocumentReaderEngine {
                 chunk.SourceId = prior.Value.SourceId;
                 chunk.SourceHash = prior.Value.SourceHash;
                 chunk.SourceLastWriteUtc = prior.Value.SourceLastWriteUtc;
-                chunk.SourceLengthBytes = prior.Value.SourceLengthBytes;
+                chunk.SourceLength = prior.Value.SourceLength;
             } else {
                 chunk.SourceId = sourceId;
                 chunk.SourceHash = sourceHash;
                 chunk.SourceLastWriteUtc = sourceLastWriteUtc;
-                chunk.SourceLengthBytes = sourceLengthBytes;
+                chunk.SourceLength = sourceLengthBytes;
             }
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
             if (computeHashes) chunk.ChunkHash = ComputeChunkHash(chunk);
@@ -320,7 +320,7 @@ internal readonly struct ProcessedChunkState {
         SourceId = chunk?.SourceId;
         SourceHash = chunk?.SourceHash;
         SourceLastWriteUtc = chunk?.SourceLastWriteUtc;
-        SourceLengthBytes = chunk?.SourceLengthBytes;
+        SourceLength = chunk?.SourceLength;
         Location = chunk?.Location;
         LocationPath = chunk?.Location?.Path;
     }
@@ -333,7 +333,7 @@ internal readonly struct ProcessedChunkState {
     internal string? SourceId { get; }
     internal string? SourceHash { get; }
     internal DateTime? SourceLastWriteUtc { get; }
-    internal long? SourceLengthBytes { get; }
+    internal long? SourceLength { get; }
     internal ReaderLocation? Location { get; }
     internal string? LocationPath { get; }
 }

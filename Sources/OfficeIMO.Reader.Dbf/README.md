@@ -70,11 +70,11 @@ using OfficeIMO.Csv;
 using OfficeIMO.Excel;
 
 using (var rows = DbfDataReader.Open("contacts.dbf"))
-using (var output = File.CreateText("contacts.csv")) {
-    CsvDocument.WriteDataReader(output, rows, new CsvSaveOptions {
-        DateTimeFormat = "O",
-        NullValue = "<null>"
-    });
+using (var output = CsvRowWriter.CreateFile("contacts.csv", new CsvSaveOptions {
+    DateTimeFormat = "O",
+    NullValue = "<null>"
+})) {
+    output.WriteDataReader(rows);
 }
 
 using (var rows = DbfDataReader.Open("contacts.dbf"))

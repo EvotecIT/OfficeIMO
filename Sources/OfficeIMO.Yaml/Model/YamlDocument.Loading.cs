@@ -93,13 +93,13 @@ public sealed partial class YamlDocument {
     /// Parses YAML text. The text is retained as is, so <see cref="ToString()"/> returns it unchanged and
     /// <see cref="Save(Stream, YamlSaveOptions?, System.Threading.CancellationToken)"/> writes it as UTF-8 without adding a byte-order mark.
     /// </summary>
-    /// <param name="yaml">The YAML text.</param>
+    /// <param name="text">The YAML text.</param>
     /// <param name="options">Load settings, or <see langword="null"/> for the defaults.</param>
     /// <exception cref="YamlException">The input is malformed or exceeds a limit.</exception>
     /// <param name="cancellationToken">Checked at bounded intervals while parsing.</param>
-    public static YamlDocument Parse(string yaml, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
-        if (yaml is null) throw new ArgumentNullException(nameof(yaml));
-        return Build(yaml, YamlTextEncoding.Utf8, byteOrderMark: false, options ?? YamlLoadOptions.Default, cancellationToken);
+    public static YamlDocument Parse(string text, YamlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        if (text is null) throw new ArgumentNullException(nameof(text));
+        return Build(text, YamlTextEncoding.Utf8, byteOrderMark: false, options ?? YamlLoadOptions.Default, cancellationToken);
     }
 
     /// <summary>

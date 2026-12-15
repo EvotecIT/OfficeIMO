@@ -215,7 +215,7 @@ public sealed partial class HtmlRenderPage {
             }
             var placement = new OfficeImagePlacement(image.X, image.Y, image.Width, image.Height);
             drawing.AddImageShared(image.EncodedBytes, image.ContentType,
-                new OfficeImageProjection(placement, image.SourceCrop), image.AlternativeText);
+                new OfficeImageProjection(placement, image.SourceCrop), image.AltText);
         } else if (visual is HtmlRenderDrawing vector) {
             OfficeTransform transform = OfficeTransform.Scale(
                     vector.Width / vector.InnerDrawing.Width,

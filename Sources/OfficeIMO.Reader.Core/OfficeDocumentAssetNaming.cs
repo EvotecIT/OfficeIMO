@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader;
 /// <summary>
 /// Deterministic asset filename helpers for document read adapters.
 /// </summary>
-public static class OfficeDocumentAssetNaming {
+internal static class OfficeDocumentAssetNaming {
     /// <summary>
     /// Builds a filesystem-safe filename from a stable asset id and optional extension.
     /// </summary>

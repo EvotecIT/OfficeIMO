@@ -237,7 +237,7 @@ internal static partial class OneNoteReaderAdapter {
                 SourceId = source.SourceId,
                 SourceHash = source.SourceHash,
                 SourceLastWriteUtc = source.LastWriteUtc,
-                SourceLengthBytes = source.LengthBytes,
+                SourceLength = source.Length,
                 Text = sectionName,
                 Markdown = "## " + EscapeMarkdown(sectionName),
                 Warnings = warnings.Length == 0 ? null : warnings
@@ -358,7 +358,7 @@ internal static partial class OneNoteReaderAdapter {
         internal string SourceId { get; private set; } = string.Empty;
         internal string? SourceHash { get; private set; }
         internal DateTime? LastWriteUtc { get; private set; }
-        internal long? LengthBytes { get; private set; }
+        internal long? Length { get; private set; }
 
         internal static SourceInfo ForLogicalName(string sourceName) {
             return new SourceInfo { Path = sourceName, SourceId = BuildSourceId(sourceName) };
@@ -371,7 +371,7 @@ internal static partial class OneNoteReaderAdapter {
                 SourceId = BuildSourceId(NormalizePath(path)),
                 SourceHash = computeHash ? ComputeFileHash(path) : null,
                 LastWriteUtc = info.LastWriteTimeUtc,
-                LengthBytes = info.Length
+                Length = info.Length
             };
         }
 
@@ -380,7 +380,7 @@ internal static partial class OneNoteReaderAdapter {
                 Path = sourceName,
                 SourceId = BuildSourceId(sourceName),
                 SourceHash = computeHash ? ComputeStreamHash(stream) : null,
-                LengthBytes = stream.CanSeek ? stream.Length : (long?)null
+                Length = stream.CanSeek ? stream.Length : (long?)null
             };
         }
     }

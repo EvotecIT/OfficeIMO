@@ -40,7 +40,7 @@ internal static partial class OneNoteReaderAdapter {
                     SourceId = source.SourceId,
                     SourceHash = source.SourceHash,
                     SourceLastWriteUtc = source.LastWriteUtc,
-                    SourceLengthBytes = source.LengthBytes,
+                    SourceLength = source.Length,
                     Text = part.Text,
                     Markdown = part.Markdown,
                     ContinuesPreviousChunk = part.ContinuesPreviousChunk,

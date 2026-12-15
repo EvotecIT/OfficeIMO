@@ -3,7 +3,7 @@ namespace OfficeIMO.Reader.Yaml;
 /// <summary>
 /// Options for YAML adapter behavior.
 /// </summary>
-public sealed class YamlReadOptions {
+public sealed class ReaderYamlOptions {
     /// <summary>
     /// Rows per emitted chunk. Each document of a multi-document stream starts a new chunk.
     /// </summary>

@@ -871,7 +871,7 @@ internal static partial class PdfReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
             chunk.ChunkHash = ComputeChunkHash(chunk);
@@ -909,13 +909,13 @@ internal static partial class PdfReaderAdapter {
             SourceId = sourceId,
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
     private static void UpdateSourceMetadataFromPdfDocument(SourceMetadata source, PdfDocument document, bool computeHash) {
         PdfArtifactInfo artifact = document.Pipeline.Output!;
-        source.LengthBytes = artifact.Length;
+        source.Length = artifact.Length;
         if (computeHash) {
             source.SourceHash ??= artifact.Sha256;
         }
@@ -991,7 +991,7 @@ internal static partial class PdfReaderAdapter {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
         public IReadOnlyList<int>? ProjectedPageSelectionIndexes { get; set; }
         public bool HasLeanOcrReviewEvidence { get; set; }
     }

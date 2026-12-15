@@ -31,7 +31,7 @@ using OfficeIMO.Reader;
 using OfficeIMO.Reader.Xml;
 
 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
-    .AddXmlHandler(new XmlReadOptions {
+    .AddXmlHandler(new ReaderXmlOptions {
         ChunkRows = 150,
         MaxDepth = 128,
         MaxNodes = 200_000,
@@ -75,7 +75,7 @@ The pull parser checks nesting, node count, and scalar length before building ch
 The defaults accept 128 element levels, 200,000 XML nodes and attributes, and 1,048,576
 characters per attribute or combined direct element text. Exceeding a parser limit throws
 `OfficeLimitExceededException`; it does not return a shortened value or a parse warning.
-Raise `XmlReadOptions` limits explicitly for trusted larger inputs. `ReaderOptions.MaxInputBytes`
+Raise `ReaderXmlOptions` limits explicitly for trusted larger inputs. `ReaderOptions.MaxInputBytes`
 and aggregate `ResourceLimits` still apply independently.
 
 ## Boundaries

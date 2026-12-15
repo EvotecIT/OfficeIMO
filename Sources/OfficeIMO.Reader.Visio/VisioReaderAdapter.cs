@@ -314,7 +314,7 @@ internal static partial class VisioReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
             chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
@@ -345,13 +345,13 @@ internal static partial class VisioReaderAdapter {
             SourceId = BuildSourceId(NormalizePathForId(path)),
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
     internal static void UpdateSourceMetadataFromSeekableStream(SourceMetadata source, Stream stream, bool computeHash) {
         if (stream.CanSeek) {
-            source.LengthBytes = stream.Length;
+            source.Length = stream.Length;
         }
 
         if (computeHash) {
@@ -469,6 +469,6 @@ internal static partial class VisioReaderAdapter {
         public string? SourceId { get; set; }
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

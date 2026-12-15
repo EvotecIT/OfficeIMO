@@ -74,6 +74,7 @@ public sealed class ReaderRtfOptions {
         return new RtfLoadOptions {
             DeferBinaryPayloads = options.DeferBinaryPayloads,
             Limits = (options.Limits ?? throw new ArgumentNullException(nameof(options.Limits))).Clone(),
+            MaxInputBytes = options.MaxInputBytes,
             ReadEmbeddedObjects = options.ReadEmbeddedObjects,
             ReadFileReferences = options.ReadFileReferences,
             HyperlinkPolicy = options.HyperlinkPolicy,

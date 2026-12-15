@@ -80,7 +80,7 @@ internal static partial class PdfReaderAdapter {
             Kind = ReaderInputKind.Pdf,
             Source = new OfficeDocumentSource {
                 Path = source.Path, SourceId = source.SourceId, SourceHash = source.SourceHash,
-                LastWriteUtc = source.LastWriteUtc, LengthBytes = source.LengthBytes,
+                LastWriteUtc = source.LastWriteUtc, Length = source.Length,
                 Title = document.Metadata.Title, Author = document.Metadata.Author,
                 Subject = document.Metadata.Subject, Keywords = document.Metadata.Keywords
             },

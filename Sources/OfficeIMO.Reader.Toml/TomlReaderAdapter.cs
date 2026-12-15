@@ -9,7 +9,7 @@ internal static class TomlReaderAdapter {
     /// <summary>
     /// Reads TOML content from a path into path/type/value chunks.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, TomlReadOptions? tomlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, ReaderTomlOptions? tomlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
@@ -27,7 +27,7 @@ internal static class TomlReaderAdapter {
     /// <summary>
     /// Reads TOML content from a stream into path/type/value chunks.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, TomlReadOptions? tomlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderTomlOptions? tomlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -36,8 +36,8 @@ internal static class TomlReaderAdapter {
         return Read(stream, BuildSourceMetadataFromLogicalStream(sourcePath), effectiveReaderOptions, tomlOptions, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, TomlReadOptions? tomlOptions, CancellationToken cancellationToken) {
-        int chunkRows = Math.Max(1, tomlOptions?.ChunkRows ?? new TomlReadOptions().ChunkRows);
+    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderTomlOptions? tomlOptions, CancellationToken cancellationToken) {
+        int chunkRows = Math.Max(1, tomlOptions?.ChunkRows ?? new ReaderTomlOptions().ChunkRows);
         bool includeMarkdown = tomlOptions?.IncludeMarkdown ?? true;
         bool computeHashes = effectiveReaderOptions.ComputeHashes;
         TomlLoadOptions loadOptions = BuildLoadOptions(tomlOptions, effectiveReaderOptions.MaxInputBytes);
@@ -148,7 +148,7 @@ internal static class TomlReaderAdapter {
         return path + "[\"" + EscapePathString(keyText) + "\"]";
     }
 
-    private static TomlLoadOptions BuildLoadOptions(TomlReadOptions? readOptions, long? maxInputBytes) {
+    private static TomlLoadOptions BuildLoadOptions(ReaderTomlOptions? readOptions, long? maxInputBytes) {
         var options = CopyLoadOptions(readOptions?.LoadOptions) ?? TomlLoadOptions.UntrustedDefaults;
         if (readOptions != null) {
             if (readOptions.MaxDepth < 1 || readOptions.MaxNodes < 1 || readOptions.MaxScalarLength < 1) {
@@ -160,8 +160,8 @@ internal static class TomlReaderAdapter {
             if (readOptions.MaxScalarLength is int maxScalarLength) options.MaxScalarLength = maxScalarLength;
         }
 
-        if (maxInputBytes is > 0 && (options.MaxInputBytes is null || options.MaxInputBytes > maxInputBytes)) {
-            options.MaxInputBytes = maxInputBytes;
+        if (maxInputBytes is > 0 && (options.MaxInputBytes > maxInputBytes)) {
+            options.MaxInputBytes = maxInputBytes.Value;
         }
 
         return options;
@@ -390,7 +390,7 @@ internal static class TomlReaderAdapter {
             SourceId = sourceId,
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -407,7 +407,7 @@ internal static class TomlReaderAdapter {
 
         try {
             if (stream.CanSeek) {
-                source.LengthBytes = stream.Length;
+                source.Length = stream.Length;
             }
         } catch {
             // Best-effort metadata.
@@ -425,7 +425,7 @@ internal static class TomlReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         if (!chunk.TokenEstimate.HasValue) {
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         }
@@ -560,6 +560,6 @@ internal static class TomlReaderAdapter {
 
         public DateTime? LastWriteUtc { get; set; }
 
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

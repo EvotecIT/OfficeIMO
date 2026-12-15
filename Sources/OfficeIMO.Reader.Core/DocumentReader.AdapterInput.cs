@@ -79,7 +79,7 @@ internal static partial class DocumentReaderEngine {
                     Path = logicalName,
                     SourceId = BuildSourceId(logicalName),
                     SourceHash = options.ComputeHashes ? OfficeDocumentAssetHash.ComputeSha256Hex(payload) : null,
-                    LengthBytes = payload.LongLength
+                    Length = payload.LongLength
                 });
         } finally {
             if (ownsSnapshot) {
@@ -142,7 +142,7 @@ internal static partial class DocumentReaderEngine {
         chunk.SourceId = input.Source.SourceId;
         chunk.SourceHash = computeHashes ? input.Source.SourceHash : null;
         chunk.SourceLastWriteUtc = input.Source.LastWriteUtc;
-        chunk.SourceLengthBytes = input.Source.LengthBytes;
+        chunk.SourceLength = input.Source.Length;
         chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         chunk.ChunkHash = computeHashes ? ComputeChunkHash(chunk) : null;
         return chunk;

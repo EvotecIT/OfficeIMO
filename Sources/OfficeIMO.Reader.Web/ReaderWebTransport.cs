@@ -359,7 +359,7 @@ internal sealed class ReaderWebDownload : IDisposable {
         string? contentType,
         DateTime? lastModifiedUtc) {
         Content = content;
-        LengthBytes = content.Length;
+        Length = content.Length;
         SourceName = sourceName;
         RequestUri = requestUri;
         ResponseUri = responseUri;
@@ -369,7 +369,7 @@ internal sealed class ReaderWebDownload : IDisposable {
     }
 
     internal MemoryStream Content { get; }
-    internal long LengthBytes { get; }
+    internal long Length { get; }
     internal string SourceName { get; }
     internal Uri RequestUri { get; }
     internal Uri ResponseUri { get; }
@@ -395,7 +395,7 @@ internal sealed class ReaderWebDownload : IDisposable {
             result,
             sourceId,
             LastModifiedUtc,
-            LengthBytes,
+            Length,
             computeHashes);
         result.CapabilitiesUsed = result.CapabilitiesUsed
             .Concat(new[] { ReaderWebTransport.CapabilityId })
@@ -405,7 +405,7 @@ internal sealed class ReaderWebDownload : IDisposable {
             Metadata("reader-web-request-uri", "RequestUri", FormatUri(RequestUri, options.IncludeQueryInMetadata), "uri"),
             Metadata("reader-web-response-uri", "ResponseUri", FormatUri(ResponseUri, options.IncludeQueryInMetadata), "uri"),
             Metadata("reader-web-status-code", "StatusCode", StatusCode.ToString(CultureInfo.InvariantCulture), "number"),
-            Metadata("reader-web-length", "LengthBytes", LengthBytes.ToString(CultureInfo.InvariantCulture), "number")
+            Metadata("reader-web-length", "LengthBytes", Length.ToString(CultureInfo.InvariantCulture), "number")
         };
         if (!string.IsNullOrWhiteSpace(ContentType)) {
             metadata.Add(Metadata("reader-web-content-type", "ContentType", ContentType!, "string"));

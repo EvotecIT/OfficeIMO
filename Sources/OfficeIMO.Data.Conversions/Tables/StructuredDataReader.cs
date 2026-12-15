@@ -89,35 +89,30 @@ public sealed partial class StructuredDataReader : DbDataReader {
     }
 
     /// <summary>Opens a JSON, JSON Lines (<c>.jsonl</c>, <c>.ndjson</c>), YAML, TOML or XML file by its extension.</summary>
-    public static StructuredDataReader Open(string path, DataConversionOptions? options = null) {
+    public static StructuredDataReader Open(string path, DataConversionOptions? options = null, CancellationToken cancellationToken = default) {
         if (string.IsNullOrWhiteSpace(path)) throw new ArgumentException("A path is required.", nameof(path));
         DataFormat format = DataFormats.FromExtension(path) is { } known && !DataFormats.IsTable(known) ? known
             : throw new NotSupportedException("Open reads .json, .jsonl, .ndjson, .yaml, .yml, .toml and .xml files.");
+        cancellationToken.ThrowIfCancellationRequested();
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920);
         try {
-            return Create(stream, format, options, owned: stream, text: false);
+            return Create(stream, format, options, owned: stream, text: false, cancellationToken);
         } catch {
             stream.Dispose();
             throw;
         }
     }
 
-    /// <summary>
-    /// Opens JSON, YAML, TOML or XML data from a seekable stream, which stays open. Set <see cref="DataConversionOptions.JsonLines"/>
-    /// for JSON Lines.
-    /// </summary>
-    public static StructuredDataReader Open(Stream stream, OfficeDocumentFormat format, DataConversionOptions? options = null) {
+    /// <summary>Opens JSON, JSON Lines, YAML, TOML or XML data from a seekable stream, which stays open.</summary>
+    public static StructuredDataReader Open(Stream stream, DataFormat format, DataConversionOptions? options = null,
+        CancellationToken cancellationToken = default) {
         if (stream == null) throw new ArgumentNullException(nameof(stream));
         if (!stream.CanSeek) throw new ArgumentException("The stream must be seekable, because the rows are read in two passes.", nameof(stream));
-        DataFormat source = format switch {
-            OfficeDocumentFormat.Json => options?.JsonLines == true ? DataFormat.JsonLines : DataFormat.Json,
-            OfficeDocumentFormat.Yaml => DataFormat.Yaml,
-            OfficeDocumentFormat.Xml => DataFormat.Xml,
-            OfficeDocumentFormat.Toml => DataFormat.Toml,
-            _ => throw new NotSupportedException("Open reads JSON, JSON Lines, YAML, TOML and XML data.")
-        };
-
-        return Create(stream, source, options, owned: null, text: false);
+        if (format is not (DataFormat.Json or DataFormat.JsonLines or DataFormat.Yaml or DataFormat.Xml or DataFormat.Toml)) {
+            throw new NotSupportedException("Open reads JSON, JSON Lines, YAML, TOML and XML data.");
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return Create(stream, format, options, owned: null, text: false, cancellationToken);
     }
 
     internal static StructuredDataReader Create(Stream stream, DataFormat format, DataConversionOptions? options, IDisposable? owned, bool text,

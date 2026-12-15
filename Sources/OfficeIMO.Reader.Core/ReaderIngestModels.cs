@@ -27,7 +27,8 @@ public sealed class ReaderIngestFileResult {
     /// <summary>
     /// Optional source length in bytes.
     /// </summary>
-    public long? SourceLengthBytes { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("sourceLengthBytes")]
+    public long? SourceLength { get; set; }
 
     /// <summary>
     /// True when parsing succeeded for this file.
@@ -78,7 +79,8 @@ public sealed class ReaderSourceDocument {
     /// <summary>
     /// Optional source length in bytes.
     /// </summary>
-    public long? SourceLengthBytes { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("sourceLengthBytes")]
+    public long? SourceLength { get; set; }
 
     /// <summary>
     /// True when parsing succeeded for this source.

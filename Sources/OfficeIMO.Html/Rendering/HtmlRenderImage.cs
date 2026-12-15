@@ -16,12 +16,12 @@ public sealed class HtmlRenderImage : HtmlRenderVisual {
         double width,
         double height,
         int paintOrder,
-        string? alternativeText = null,
+        string? altText = null,
         string? linkUri = null,
         string? source = null,
         OfficeImageSourceCrop sourceCrop = default,
         double? layoutY = null)
-        : this(new HtmlRenderImageData(bytes), contentType, x, y, width, height, paintOrder, alternativeText, linkUri, source, sourceCrop, layoutY) {
+        : this(new HtmlRenderImageData(bytes), contentType, x, y, width, height, paintOrder, altText, linkUri, source, sourceCrop, layoutY) {
     }
 
     private HtmlRenderImage(
@@ -32,7 +32,7 @@ public sealed class HtmlRenderImage : HtmlRenderVisual {
         double width,
         double height,
         int paintOrder,
-        string? alternativeText,
+        string? altText,
         string? linkUri,
         string? source,
         OfficeImageSourceCrop sourceCrop,
@@ -40,7 +40,7 @@ public sealed class HtmlRenderImage : HtmlRenderVisual {
         : base(HtmlRenderVisualKind.Image, x, y, width, height, paintOrder, linkUri, source, layoutY) {
         _data = data ?? throw new ArgumentNullException(nameof(data));
         ContentType = string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType;
-        AlternativeText = alternativeText;
+        AltText = altText;
         SourceCrop = sourceCrop;
     }
 
@@ -51,7 +51,7 @@ public sealed class HtmlRenderImage : HtmlRenderVisual {
     public string ContentType { get; }
 
     /// <summary>Optional alternative text from the source document.</summary>
-    public string? AlternativeText { get; }
+    public string? AltText { get; }
 
     /// <summary>Optional normalized source crop applied before the image is placed.</summary>
     public OfficeImageSourceCrop SourceCrop { get; }
@@ -59,8 +59,8 @@ public sealed class HtmlRenderImage : HtmlRenderVisual {
     internal byte[] EncodedBytes => _data.EncodedBytes;
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderImage(_data, ContentType, X + offsetX, Y + offsetY, Width, Height, paintOrder, AlternativeText, LinkUri, Source, SourceCrop, LayoutY + offsetY);
+        new HtmlRenderImage(_data, ContentType, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText, LinkUri, Source, SourceCrop, LayoutY + offsetY);
 
     internal override HtmlRenderVisual TranslatePaintCore(double offsetX, double offsetY, int paintOrder) =>
-        new HtmlRenderImage(_data, ContentType, X + offsetX, Y + offsetY, Width, Height, paintOrder, AlternativeText, LinkUri, Source, SourceCrop, LayoutY);
+        new HtmlRenderImage(_data, ContentType, X + offsetX, Y + offsetY, Width, Height, paintOrder, AltText, LinkUri, Source, SourceCrop, LayoutY);
 }

@@ -9,7 +9,7 @@ internal static class YamlReaderAdapter {
     /// <summary>
     /// Reads YAML content from a path into path/type/value chunks.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, YamlReadOptions? yamlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(string path, ReaderOptions? readerOptions = null, ReaderYamlOptions? yamlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         if (path.Length == 0) throw new ArgumentException("Path cannot be empty.", nameof(path));
 
@@ -27,7 +27,7 @@ internal static class YamlReaderAdapter {
     /// <summary>
     /// Reads YAML content from a stream into path/type/value chunks.
     /// </summary>
-    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, YamlReadOptions? yamlOptions = null, CancellationToken cancellationToken = default) {
+    public static IEnumerable<ReaderChunk> Read(Stream stream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderYamlOptions? yamlOptions = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -36,8 +36,8 @@ internal static class YamlReaderAdapter {
         return Read(stream, BuildSourceMetadataFromLogicalStream(sourcePath), effectiveReaderOptions, yamlOptions, cancellationToken);
     }
 
-    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, YamlReadOptions? yamlOptions, CancellationToken cancellationToken) {
-        int chunkRows = Math.Max(1, yamlOptions?.ChunkRows ?? new YamlReadOptions().ChunkRows);
+    private static IEnumerable<ReaderChunk> Read(Stream stream, SourceMetadata source, ReaderOptions effectiveReaderOptions, ReaderYamlOptions? yamlOptions, CancellationToken cancellationToken) {
+        int chunkRows = Math.Max(1, yamlOptions?.ChunkRows ?? new ReaderYamlOptions().ChunkRows);
         bool includeMarkdown = yamlOptions?.IncludeMarkdown ?? true;
         var sourcePath = source.Path;
         bool computeHashes = effectiveReaderOptions.ComputeHashes;
@@ -214,8 +214,8 @@ internal static class YamlReaderAdapter {
 
     private static YamlLoadOptions BuildLoadOptions(YamlLoadOptions? configured, long? maxInputBytes) {
         var options = CopyLoadOptions(configured) ?? new YamlLoadOptions();
-        if (maxInputBytes is > 0 && (options.MaxInputBytes is null || options.MaxInputBytes > maxInputBytes)) {
-            options.MaxInputBytes = maxInputBytes;
+        if (maxInputBytes is > 0 && (options.MaxInputBytes > maxInputBytes)) {
+            options.MaxInputBytes = maxInputBytes.Value;
         }
 
         return options;
@@ -434,7 +434,7 @@ internal static class YamlReaderAdapter {
             SourceId = sourceId,
             SourceHash = computeHash ? TryComputeFileSha256(path) : null,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -451,7 +451,7 @@ internal static class YamlReaderAdapter {
 
         try {
             if (stream.CanSeek) {
-                source.LengthBytes = stream.Length;
+                source.Length = stream.Length;
             }
         } catch {
             // Best-effort metadata.
@@ -469,7 +469,7 @@ internal static class YamlReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         if (!chunk.TokenEstimate.HasValue) {
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         }
@@ -607,6 +607,6 @@ internal static class YamlReaderAdapter {
 
         public DateTime? LastWriteUtc { get; set; }
 
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

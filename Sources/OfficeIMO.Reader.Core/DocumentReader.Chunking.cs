@@ -14,7 +14,7 @@ internal static partial class DocumentReaderEngine {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) chunk.ChunkHash = ComputeChunkHash(chunk);
         return chunk;
@@ -74,7 +74,7 @@ internal static partial class DocumentReaderEngine {
             var info = new FileInfo(path);
             if (info.Exists) {
                 source.LastWriteUtc = info.LastWriteTimeUtc;
-                source.LengthBytes = info.Length;
+                source.Length = info.Length;
             }
         } catch {
             // Source metadata is best effort.
@@ -88,7 +88,7 @@ internal static partial class DocumentReaderEngine {
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "memory" : sourceName!.Trim();
         var source = new SourceInfo { Path = logicalName, SourceId = BuildSourceId(logicalName) };
         try {
-            if (stream.CanSeek) source.LengthBytes = stream.Length;
+            if (stream.CanSeek) source.Length = stream.Length;
         } catch {
             // Source metadata is best effort.
         }
@@ -110,7 +110,7 @@ internal static partial class DocumentReaderEngine {
             SourceId = source.SourceId,
             SourceHash = source.SourceHash,
             SourceLastWriteUtc = source.LastWriteUtc,
-            SourceLengthBytes = source.LengthBytes,
+            SourceLength = source.Length,
             Parsed = parsed,
             ChunksProduced = materialized.Count,
             TokenEstimateTotal = tokenEstimate,

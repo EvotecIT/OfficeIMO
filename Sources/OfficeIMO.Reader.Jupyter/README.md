@@ -13,7 +13,7 @@ OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
     })
     .Build();
 
-string markdown = reader.ToMarkdown("analysis.ipynb");
+string markdown = reader.ReadDocument("analysis.ipynb").Markdown ?? string.Empty;
 ```
 
 The adapter projects Markdown, raw, and code cells in source order. Code uses a Markdown fence with the notebook language when available. Supported saved outputs include streams, error tracebacks, `text/markdown`, and `text/plain`. Other display formats remain outside the text projection.

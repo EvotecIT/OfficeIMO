@@ -243,7 +243,7 @@ internal static partial class EpubReaderAdapter {
         // projected from an individual XHTML chapter.
         chunk.SourceHash = source.SourceHash;
         chunk.SourceLastWriteUtc = source.LastWriteUtc;
-        chunk.SourceLengthBytes = source.LengthBytes;
+        chunk.SourceLength = source.Length;
         if (!chunk.TokenEstimate.HasValue) {
             chunk.TokenEstimate = EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         }
@@ -301,7 +301,7 @@ internal static partial class EpubReaderAdapter {
             SourceId = sourceId,
             SourceHash = sourceHash,
             LastWriteUtc = lastWriteUtc,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -328,7 +328,7 @@ internal static partial class EpubReaderAdapter {
             SourceId = sourceId,
             SourceHash = sourceHash,
             LastWriteUtc = null,
-            LengthBytes = lengthBytes
+            Length = lengthBytes
         };
     }
 
@@ -479,6 +479,6 @@ internal static partial class EpubReaderAdapter {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }

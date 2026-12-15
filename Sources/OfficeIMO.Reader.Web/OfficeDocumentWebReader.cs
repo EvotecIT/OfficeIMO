@@ -94,19 +94,4 @@ public sealed class OfficeDocumentWebReader {
         return maxInputBytes;
     }
 
-    /// <summary>
-    /// Downloads one bounded HTTP(S) response and returns the Markdown emitted by the same rich Reader pipeline.
-    /// </summary>
-    public async Task<string> ToMarkdownAsync(
-        Uri uri,
-        string? sourceName = null,
-        ReaderOptions? readerOptions = null,
-        CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = await ReadDocumentAsync(
-            uri,
-            sourceName,
-            readerOptions,
-            cancellationToken).ConfigureAwait(false);
-        return result.Markdown ?? string.Empty;
-    }
 }

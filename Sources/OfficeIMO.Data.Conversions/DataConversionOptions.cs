@@ -95,7 +95,7 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
     /// CSV, and the TSV profile (tab-separated, no quoting, LF) for TSV. The shared settings of this object (loss policy, output
     /// limit, culture) replace the ones on this nested object for the call.
     /// </summary>
-    public OfficeIMO.Csv.CsvSaveOptions? CsvSave { get; set; }
+    public OfficeIMO.Csv.CsvSaveOptions? CsvWriter { get; set; }
 
     /// <summary>XML parsing settings. DTD processing stays prohibited whatever this sets.</summary>
     public XmlReaderSettings? XmlReader { get; set; }
@@ -128,7 +128,7 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
             TomlReader = TomlReader?.Clone(),
             TomlWriter = TomlWriter?.Clone(),
             CsvReader = CsvReader?.Clone(),
-            CsvSave = CsvSave?.Clone(),
+            CsvWriter = CsvWriter?.Clone(),
             XmlReader = XmlReader?.Clone(),
             XmlWriter = XmlWriter?.Clone()
         };
@@ -146,20 +146,20 @@ public sealed class DataConversionOptions : OfficeOutputOptions {
         if (string.IsNullOrWhiteSpace(RootName)) throw new ArgumentException("The root name cannot be empty.", nameof(RootName));
         if (!Enum.IsDefined(typeof(DataArrayColumns), ArrayColumns)) throw new ArgumentOutOfRangeException(nameof(ArrayColumns));
         if (Formats.Contains(null!)) throw new ArgumentException("Formats cannot hold a null provider.", nameof(Formats));
-        CsvSave?.Validate();
+        CsvWriter?.Validate();
     }
 
     /// <summary>The validated copy one conversion works on, with the shared settings applied to the nested CSV writer options.</summary>
     internal static DataConversionOptions CreateEffective(DataConversionOptions? options) {
         DataConversionOptions effective = options?.Clone() ?? new DataConversionOptions();
-        if (effective.CsvSave != null) effective.ApplyTo(effective.CsvSave);
+        if (effective.CsvWriter != null) effective.ApplyTo(effective.CsvWriter);
         effective.Validate();
         return effective;
     }
 
     /// <summary>Writer settings for a CSV or TSV target: the caller's, or the defaults of that format.</summary>
     internal OfficeIMO.Csv.CsvSaveOptions CreateCsvSave(bool tsv) {
-        OfficeIMO.Csv.CsvSaveOptions save = CsvSave?.Clone()
+        OfficeIMO.Csv.CsvSaveOptions save = CsvWriter?.Clone()
             ?? (tsv ? OfficeIMO.Csv.CsvProfiles.CreateSaveOptions(OfficeIMO.Csv.CsvProfile.Tsv) : new OfficeIMO.Csv.CsvSaveOptions());
         ApplyTo(save);
         return save;

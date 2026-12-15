@@ -16,6 +16,14 @@ public static partial class OfficeDocumentReadResultSchema {
 /// </summary>
 public sealed class OfficeDocumentReadResult {
     /// <summary>
+    /// Reads a result written by <see cref="OfficeDocumentReadResultJson.ToJson(OfficeDocumentReadResult, bool)"/>.
+    /// </summary>
+    /// <param name="json">UTF-16 JSON text containing one complete result envelope.</param>
+    /// <exception cref="System.Text.Json.JsonException">The payload is not valid JSON or cannot be mapped to the transport model.</exception>
+    /// <exception cref="OfficeDocumentReadResultSchemaException">The schema identifier or version is not supported.</exception>
+    public static OfficeDocumentReadResult Parse(string json) => OfficeDocumentReadResultJson.Deserialize(json);
+
+    /// <summary>
     /// Result schema identifier.
     /// </summary>
     public string SchemaId { get; set; } = OfficeDocumentReadResultSchema.Id;
@@ -188,7 +196,8 @@ public sealed class OfficeDocumentSource {
     /// <summary>
     /// Source length in bytes when available.
     /// </summary>
-    public long? LengthBytes { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("lengthBytes")]
+    public long? Length { get; set; }
 
     /// <summary>
     /// Source title metadata when available.
@@ -373,6 +382,22 @@ public sealed class OfficeDocumentRegion {
 /// </summary>
 public sealed class OfficeDocumentAsset {
     /// <summary>
+    /// Checks whether <see cref="PayloadBytes"/> match <see cref="PayloadHash"/>.
+    /// </summary>
+    /// <param name="actualHash">Computed SHA-256 hash when validation could run.</param>
+    /// <returns><see langword="false"/> when there is no payload or hash to compare.</returns>
+    public bool PayloadHashMatches(out string? actualHash) {
+        byte[]? payload = PayloadBytes;
+        if (payload == null || payload.Length == 0 || string.IsNullOrWhiteSpace(PayloadHash)) {
+            actualHash = null;
+            return false;
+        }
+
+        actualHash = OfficeDocumentAssetHash.ComputeSha256Hex(payload);
+        return string.Equals(PayloadHash!.Trim(), actualHash, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Stable asset identifier within the read result.
     /// </summary>
     public string Id { get; set; } = string.Empty;
@@ -420,7 +445,8 @@ public sealed class OfficeDocumentAsset {
     /// <summary>
     /// Asset byte length when known.
     /// </summary>
-    public long? LengthBytes { get; set; }
+    [System.Text.Json.Serialization.JsonPropertyName("lengthBytes")]
+    public long? Length { get; set; }
 
     /// <summary>
     /// Stable payload hash when available.

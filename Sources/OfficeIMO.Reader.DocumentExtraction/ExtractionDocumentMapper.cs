@@ -474,7 +474,7 @@ internal sealed partial class ExtractionDocumentMapper {
     }
 
     private void AddImage(OfficeDocumentAsset asset, ExtractionDocumentSection section, ReaderLocation? position = null, string? blockText = null) {
-        AIContent payload = _options.IncludeImagePayloads && asset.PayloadBytes is { Length: > 0 } bytes && !string.IsNullOrWhiteSpace(asset.MediaType)
+        AIContent payload = _options.IncludeAssetPayloads && asset.PayloadBytes is { Length: > 0 } bytes && !string.IsNullOrWhiteSpace(asset.MediaType)
             ? new DataContent(bytes, asset.MediaType!) { Name = asset.FileName }
             : new AIContent();
         payload.RawRepresentation = asset;

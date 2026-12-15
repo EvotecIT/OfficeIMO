@@ -35,7 +35,8 @@ internal static class ReaderAsciiDocOptionsCloner {
             IncludeDiagnostics = source.IncludeDiagnostics,
             ParseOptions = new AsciiDocLoadOptions {
                 Profile = parse.Profile,
-                MaxInputLength = parse.MaxInputLength,
+                MaxInputCharacters = parse.MaxInputCharacters,
+                MaxInputBytes = parse.MaxInputBytes,
                 MaxBlockCount = parse.MaxBlockCount,
                 MaxInlineNestingDepth = parse.MaxInlineNestingDepth,
                 MaxInlineNodeCount = parse.MaxInlineNodeCount,

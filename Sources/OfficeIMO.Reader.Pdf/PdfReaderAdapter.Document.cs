@@ -3,37 +3,6 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.Reader.Pdf;
 
 internal static partial class PdfReaderAdapter {
-    /// <summary>
-    /// Reads a PDF file and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(string pdfPath, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfPath, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Reads a PDF stream and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(Stream pdfStream, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfStream, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Reads PDF bytes and returns the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(byte[] pdfBytes, string? sourceName = null, ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(pdfBytes, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
-
-    /// <summary>
-    /// Converts an already loaded logical PDF model into the shared OfficeIMO read result JSON envelope.
-    /// </summary>
-    public static string ReadDocumentJson(PdfDocumentReadResult document, string sourceName = "document.pdf", ReaderOptions? readerOptions = null, ReaderPdfOptions? pdfOptions = null, bool indented = false, CancellationToken cancellationToken = default) {
-        OfficeDocumentReadResult result = ReadDocument(document, sourceName, readerOptions, pdfOptions, cancellationToken);
-        return OfficeDocumentReadResultJson.Serialize(result, indented);
-    }
 
     /// <summary>
     /// Reads a PDF file and returns logical tables in source order.
@@ -192,7 +161,7 @@ internal static partial class PdfReaderAdapter {
                 SourceId = source.SourceId,
                 SourceHash = source.SourceHash,
                 LastWriteUtc = source.LastWriteUtc,
-                LengthBytes = source.LengthBytes,
+                Length = source.Length,
                 Title = document.Metadata.Title,
                 Author = document.Metadata.Author,
                 Subject = document.Metadata.Subject,
@@ -346,7 +315,7 @@ internal static partial class PdfReaderAdapter {
                     FileName = OfficeDocumentAssetNaming.BuildFileName(assetId, image.SourceImage.FileExtension),
                     Width = image.Width,
                     Height = image.Height,
-                    LengthBytes = image.SourceImage.Bytes.LongLength,
+                    Length = image.SourceImage.Bytes.LongLength,
                     PayloadHash = ComputeSha256Hex(image.SourceImage.Bytes),
                     PayloadBytes = image.SourceImage.Bytes,
                     SourceObjectId = imageObjectId,

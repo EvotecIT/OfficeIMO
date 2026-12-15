@@ -320,15 +320,15 @@ internal static partial class RtfReaderAdapter {
         return new RtfReaderBlock("image", index, text, text, null, new[] { visual }, null);
     }
 
-    private static string? GetImageMimeType(RtfImageFormat format) {
+    private static string? GetImageMimeType(OfficeImageFormat format) {
         switch (format) {
-            case RtfImageFormat.Png:
+            case OfficeImageFormat.Png:
                 return "image/png";
-            case RtfImageFormat.Jpeg:
+            case OfficeImageFormat.Jpeg:
                 return "image/jpeg";
-            case RtfImageFormat.Emf:
+            case OfficeImageFormat.Emf:
                 return "image/emf";
-            case RtfImageFormat.Wmf:
+            case OfficeImageFormat.Wmf:
                 return "image/wmf";
             default:
                 return null;

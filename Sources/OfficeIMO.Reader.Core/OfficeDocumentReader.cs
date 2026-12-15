@@ -180,45 +180,6 @@ public sealed partial class OfficeDocumentReader {
     }
 
     /// <summary>
-    /// Reads a file into the shared rich document JSON envelope.
-    /// </summary>
-    public string ReadDocumentJson(
-        string path,
-        ReaderOptions? options = null,
-        bool indented = false,
-        CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(ReadDocument(path, options, cancellationToken), indented);
-    }
-
-    /// <summary>
-    /// Reads a stream into the shared rich document JSON envelope.
-    /// </summary>
-    public string ReadDocumentJson(
-        Stream stream,
-        string? sourceName = null,
-        ReaderOptions? options = null,
-        bool indented = false,
-        CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(
-            ReadDocument(stream, sourceName, options, cancellationToken),
-            indented);
-    }
-
-    /// <summary>
-    /// Reads bytes into the shared rich document JSON envelope.
-    /// </summary>
-    public string ReadDocumentJson(
-        byte[] bytes,
-        string? sourceName = null,
-        ReaderOptions? options = null,
-        bool indented = false,
-        CancellationToken cancellationToken = default) {
-        return OfficeDocumentReadResultJson.Serialize(
-            ReadDocument(bytes, sourceName, options, cancellationToken),
-            indented);
-    }
-
-    /// <summary>
     /// Enumerates a folder using this reader's registered extensions and handlers.
     /// </summary>
     public IEnumerable<ReaderChunk> EnumerateFolder(

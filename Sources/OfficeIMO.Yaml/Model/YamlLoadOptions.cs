@@ -21,7 +21,7 @@ public enum YamlDuplicateKeyPolicy : byte {
 /// <see cref="Strict"/>) and bound resource use for untrusted input. An instance can be shared by loads on several threads as long as it is not modified while they run.
 /// </summary>
 public sealed class YamlLoadOptions {
-    private readonly YamlReaderOptions _reader = new YamlReaderOptions();
+    private readonly YamlReaderOptions _reader = new YamlReaderOptions { MaxInputBytes = DefaultMaxInputBytes };
 
     /// <summary>Gets the default options. The returned instance is shared and must not be modified.</summary>
     internal static YamlLoadOptions Default { get; } = new YamlLoadOptions();
@@ -141,11 +141,14 @@ public sealed class YamlLoadOptions {
     }
 
     /// <summary>
-    /// Gets or sets the maximum input size, or <see langword="null"/> (the default) for no limit. File and stream input
-    /// counts bytes; <see cref="YamlDocument.Parse(string, YamlLoadOptions?, CancellationToken)"/> counts UTF-16 code units.
+    /// Gets or sets the maximum input size. Defaults to 256 MiB. File and stream input counts bytes;
+    /// <see cref="YamlDocument.Parse(string, YamlLoadOptions?, CancellationToken)"/> counts UTF-16 code units.
     /// </summary>
-    public long? MaxInputBytes {
-        get => _reader.MaxInputBytes;
-        set => _reader.MaxInputBytes = value;
+    /// <exception cref="ArgumentOutOfRangeException">The value is zero or negative.</exception>
+    public long MaxInputBytes {
+        get => _reader.MaxInputBytes ?? long.MaxValue;
+        set => _reader.MaxInputBytes = value > 0 ? value : throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), value, "The limit must be positive.");
     }
+
+    internal const long DefaultMaxInputBytes = 256L * 1024 * 1024;
 }

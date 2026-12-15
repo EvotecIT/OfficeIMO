@@ -14,10 +14,10 @@ public static class OfficeDocumentReaderBuilderVisioExtensions {
     /// </summary>
     public static OfficeDocumentReaderBuilder AddVisioHandler(
         this OfficeDocumentReaderBuilder builder,
-        ReaderVisioOptions? visioOptions = null,
+        ReaderVisioOptions? options = null,
         bool replaceExisting = false) {
         ArgumentNullException.ThrowIfNull(builder);
-        ReaderHandlerRegistration registration = CreateRegistration(visioOptions);
+        ReaderHandlerRegistration registration = CreateRegistration(options);
         return builder.AddHandler(registration, replaceExisting);
     }
 

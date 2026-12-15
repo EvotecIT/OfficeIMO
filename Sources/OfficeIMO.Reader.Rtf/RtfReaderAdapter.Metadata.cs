@@ -8,7 +8,7 @@ internal static partial class RtfReaderAdapter {
         chunk.SourceId ??= source.SourceId;
         chunk.SourceHash ??= source.SourceHash;
         chunk.SourceLastWriteUtc ??= source.LastWriteUtc;
-        chunk.SourceLengthBytes ??= source.LengthBytes;
+        chunk.SourceLength ??= source.Length;
         chunk.TokenEstimate ??= EstimateTokenCount(chunk.Markdown ?? chunk.Text);
         if (computeHashes && string.IsNullOrWhiteSpace(chunk.ChunkHash)) {
             chunk.ChunkHash = DocumentReaderEngine.ComputeChunkHash(chunk);
@@ -36,7 +36,7 @@ internal static partial class RtfReaderAdapter {
             var fileInfo = new FileInfo(path);
             if (fileInfo.Exists) {
                 source.LastWriteUtc = fileInfo.LastWriteTimeUtc;
-                source.LengthBytes = fileInfo.Length;
+                source.Length = fileInfo.Length;
             }
         } catch {
             // Best-effort metadata.
@@ -52,7 +52,7 @@ internal static partial class RtfReaderAdapter {
 
         try {
             if (stream.CanSeek) {
-                source.LengthBytes = Math.Max(0L, stream.Length - startPosition);
+                source.Length = Math.Max(0L, stream.Length - startPosition);
             }
         } catch {
             // Best-effort metadata.
@@ -150,6 +150,6 @@ internal static partial class RtfReaderAdapter {
         public string SourceId { get; set; } = string.Empty;
         public string? SourceHash { get; set; }
         public DateTime? LastWriteUtc { get; set; }
-        public long? LengthBytes { get; set; }
+        public long? Length { get; set; }
     }
 }
