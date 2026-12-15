@@ -196,6 +196,19 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Points(6), caption.Borders.TopSpace);
         }
 
+        // margin-left:-5pt cancels the 4pt padding and the 1pt border: the indent is an explicit
+        // zero, not left to a paragraph style.
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_CancellingBoxGivesExplicitZeroIndent() {
+            string html = "<p style=\"border-left:1pt solid black;padding-left:4pt;margin-left:-5pt;border-right:1pt solid black;padding-right:4pt;margin-right:-5pt\">Q</p>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentationBefore);
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentationAfter);
+        }
+
         [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();
@@ -216,7 +229,7 @@ namespace OfficeIMO.Tests {
 
             var paragraph = Assert.Single(roundTrip.Paragraphs, _ => _.Text == "Boxed");
             Assert.Equal(OfficeLength.Points(36), paragraph.IndentationBefore);
-            Assert.Null(paragraph.IndentationAfter);
+            Assert.Equal(OfficeLength.Zero, paragraph.IndentationAfter);
             Assert.Equal(OfficeLength.Points(4), paragraph.Borders.LeftSpace);
             Assert.Equal(OfficeLength.Points(4), paragraph.Borders.RightSpace);
             Assert.Equal(OfficeLength.Points(2), paragraph.Borders.TopSpace);

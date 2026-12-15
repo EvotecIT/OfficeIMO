@@ -369,12 +369,13 @@ namespace OfficeIMO.Word.Html {
                     paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points((after) / 20D);
                 }
             }
+            // Parts that cancel out still give an explicit zero indent, which overrides a style's indent.
             int left = (marginLeft ?? 0) + (paddingLeft ?? 0) + borderBox.LeftWidthTwips;
-            if (left != 0) {
+            if (left != 0 || (marginLeft ?? 0) != 0 || (paddingLeft ?? 0) != 0 || borderBox.LeftWidthTwips != 0) {
                 paragraph.IndentationBefore = global::OfficeIMO.OfficeLength.Points((left) / 20D);
             }
             int right = (marginRight ?? 0) + (paddingRight ?? 0) + borderBox.RightWidthTwips;
-            if (right != 0) {
+            if (right != 0 || (marginRight ?? 0) != 0 || (paddingRight ?? 0) != 0 || borderBox.RightWidthTwips != 0) {
                 paragraph.IndentationAfter = global::OfficeIMO.OfficeLength.Points((right) / 20D);
             }
             return parsed;
