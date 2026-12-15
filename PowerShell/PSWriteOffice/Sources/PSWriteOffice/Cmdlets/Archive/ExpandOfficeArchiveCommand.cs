@@ -58,10 +58,10 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
             var options = Options ?? new ArchiveExtractionOptions();
             // The caller's options object is restored after the call, so -Entry never changes it.
             Func<string, bool>? includeFile = options.IncludeFile;
-            ArchiveExtractionOverwrite overwrite = options.Overwrite;
+            ArchiveExtractionOverwrite overwrite = options.FileConflict;
             IProgress<ArchiveProgress>? reporter = options.Progress;
             var progress = new OfficeArchiveProgress(this, "Expand archive");
-            if (MyInvocation.BoundParameters.ContainsKey(nameof(Overwrite))) options.Overwrite = Overwrite;
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(Overwrite))) options.FileConflict = Overwrite;
             options.Progress = progress;
             if (Entry.Length > 0) {
                 var names = new HashSet<string>(Entry, StringComparer.Ordinal);
@@ -71,7 +71,7 @@ public sealed class ExpandOfficeArchiveCommand : OfficeCmdlet {
                 WriteObject(ArchiveReader.Extract(paths, destination, options, _stop.Token));
             } finally {
                 options.IncludeFile = includeFile;
-                options.Overwrite = overwrite;
+                options.FileConflict = overwrite;
                 options.Progress = reporter;
                 progress.Complete();
             }

@@ -117,3 +117,7 @@ static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.
 static OfficeIMO.OfficeReaderConversionExtensions.SaveAsPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, string! path, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdf(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
 static OfficeIMO.OfficeReaderConversionExtensions.ToPdfAsync(this OfficeIMO.Reader.OfficeDocumentReadResult! source, OfficeIMO.Pdf.ReaderPdfExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionResult<OfficeIMO.Pdf.PdfDocument!>!>!
+*REMOVED*OfficeIMO.OfficeBatchOptions.Save(string! path, bool overwrite = false) -> void
+*REMOVED*OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlConversionDocumentOptions?
+OfficeIMO.OfficeBatchOptions.Save(string! path, OfficeIMO.OfficeFileConflictPolicy fileConflict = OfficeIMO.OfficeFileConflictPolicy.Fail) -> void
+OfficeIMO.OfficeConversionOptions.HtmlLoad.get -> OfficeIMO.Html.HtmlLoadOptions?

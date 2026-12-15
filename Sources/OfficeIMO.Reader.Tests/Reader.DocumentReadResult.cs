@@ -535,7 +535,7 @@ public sealed class ReaderDocumentReadResultTests {
 
             IReadOnlyList<ReaderTableMaterializedExport> skipped = exports.WriteTableExportsToDirectory(
                 directory,
-                new ReaderTableExportMaterializationOptions { Overwrite = false });
+                new ReaderTableExportMaterializationOptions { FileConflict = OfficeFileConflictPolicy.Fail });
             Assert.Equal(3, skipped.Count);
             Assert.All(skipped, item => {
                 Assert.False(item.Written);
