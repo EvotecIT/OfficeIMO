@@ -130,6 +130,28 @@
           "new": "RtfDocumentReaderExtensions"
         }
       ]
+    },
+    {
+      "id": "reader-materialization-file-conflict",
+      "title": "Reader materialization file conflicts",
+      "action": "change",
+      "old": [
+        "OfficeDocumentAssetMaterializationOptions.Overwrite",
+        "ReaderTableExportMaterializationOptions.Overwrite",
+        "ReaderVisualExportMaterializationOptions.Overwrite"
+      ],
+      "new": [
+        "OfficeDocumentAssetMaterializationOptions.FileConflict",
+        "ReaderTableExportMaterializationOptions.FileConflict",
+        "ReaderVisualExportMaterializationOptions.FileConflict"
+      ],
+      "replacement": "`Overwrite = true` is `FileConflict = OfficeFileConflictPolicy.Replace`, the default; `Overwrite = false` is `FileConflict = OfficeFileConflictPolicy.Fail`, which still skips the existing file. `Rename` is rejected because the file names are deterministic.",
+      "renames": [
+        {
+          "old": "Overwrite = false",
+          "new": "FileConflict = OfficeFileConflictPolicy.Fail"
+        }
+      ]
     }
   ]
 }

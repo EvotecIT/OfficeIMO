@@ -454,6 +454,34 @@
         "EmailMessage.SaveAttachments"
       ],
       "replacement": "`fileNamePrefix` comes before `cancellationToken`, as the token is the last parameter everywhere. Calls that name `fileNamePrefix:` compile unchanged; calls that passed the token positionally name it or move it to the end."
+    },
+    {
+      "id": "ics-vcard-text-and-load",
+      "title": "iCalendar and vCard text and loading",
+      "action": "change",
+      "old": [
+        "IcsDocument.Serialize",
+        "VCardDocument.Serialize"
+      ],
+      "new": [
+        "IcsDocument.ToIcs",
+        "VCardDocument.ToVCard"
+      ],
+      "replacement": "`Serialize(options)` is `ToIcs(options, cancellationToken)` and `ToVCard(options, cancellationToken)`. `Load(byte[] bytes, options, cancellationToken)` takes a token, and the path parameter of `Load` and `LoadAsync` is named `path`. `ContentLineLoadOptions` and `ContentLineSaveOptions` stay shared by both formats.",
+      "renames": [
+        {
+          "old": "calendar.Serialize(options)",
+          "new": "calendar.ToIcs(options)"
+        },
+        {
+          "old": "card.Serialize(options)",
+          "new": "card.ToVCard(options)"
+        },
+        {
+          "old": "IcsDocument.Load(filePath: path)",
+          "new": "IcsDocument.Load(path: path)"
+        }
+      ]
     }
   ]
 }
