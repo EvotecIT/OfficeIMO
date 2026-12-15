@@ -63,12 +63,12 @@ namespace OfficeIMO.Tests {
 
             IElement[] boxes = TabBoxes(document);
 
-            IElement centre = (IElement)boxes[0].NextSibling!;
-            Assert.Contains("width:0", centre.GetAttribute("style"), StringComparison.Ordinal);
-            Assert.Contains("translateX(-50%)", centre.FirstElementChild!.GetAttribute("style"), StringComparison.Ordinal);
-            Assert.Equal("Mid", centre.TextContent);
+            // The centred text starts the next box at the centre stop, drawn back by half its width.
+            IElement centred = boxes[1].FirstElementChild!;
+            Assert.Contains("translateX(-50%)", centred.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Mid", centred.TextContent);
             Assert.Contains("min-width:144pt", boxes[1].GetAttribute("style"), StringComparison.Ordinal);
-            Assert.Equal("12", boxes[1].TextContent);
+            Assert.Equal("Mid12", boxes[1].TextContent);
             Assert.Equal(".50", boxes[1].NextSibling!.TextContent);
         }
 
@@ -197,6 +197,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal("12", box.QuerySelector("strong")!.TextContent);
             var fraction = (IElement)box.NextSibling!;
             Assert.Equal(("strong", ".50"), (fraction.LocalName, fraction.TextContent));
+        }
+
+        // A leader after a centred text starts after the text in the line, not under its right half.
+        [Fact]
+        public void WordToHtml_LeaderAfterCentredText_StartsAfterTheText() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Left");
+            paragraph.AddTabStop(OfficeLength.Points(144), WordTabAlignment.Center);
+            paragraph.AddTabStop(OfficeLength.Points(468), WordTabAlignment.Right, WordTabLeader.Dot);
+            paragraph.AddTab();
+            paragraph.AddText("Centred title");
+            paragraph.AddTab();
+            paragraph.AddText("7");
+
+            IElement leaderBox = TabBoxes(document)[1];
+
+            IElement[] children = leaderBox.Children.ToArray();
+            Assert.Equal("Centred title", children[0].TextContent);
+            Assert.Contains("width:max-content", children[0].GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Contains("border-bottom:1pt dotted", children[1].GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Contains("min-width:324pt", leaderBox.GetAttribute("style"), StringComparison.Ordinal);
         }
 
         private static IElement[] TabBoxes(WordDocument document) =>

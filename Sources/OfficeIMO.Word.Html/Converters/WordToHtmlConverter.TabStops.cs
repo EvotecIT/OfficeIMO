@@ -68,14 +68,13 @@ namespace OfficeIMO.Word.Html {
                         if (parts.Count > 1) pending = parts[1];
                         break;
                     case "center":
-                        // A box of no width at the stop, with its text moved back by half its own width.
-                        IElement centre = htmlDocument.CreateElement("span");
-                        centre.SetAttribute("style", "display:inline-block;width:0");
+                        // The text starts at the stop and is drawn back by half its own width, so it is centred on
+                        // the stop. It keeps its full width in the line, so a box that follows starts after the
+                        // text's right edge and its leader never runs under the text.
                         IElement centred = htmlDocument.CreateElement("span");
                         centred.SetAttribute("style", "display:inline-block;width:max-content;transform:translateX(-50%)");
                         foreach (INode node in following) centred.AppendChild(node);
-                        centre.AppendChild(centred);
-                        output.Add(centre);
+                        pending = new List<INode> { centred };
                         break;
                     default:
                         pending = following;
