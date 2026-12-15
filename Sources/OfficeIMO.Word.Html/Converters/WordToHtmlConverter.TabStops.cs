@@ -17,9 +17,11 @@ namespace OfficeIMO.Word.Html {
         /// (right), is centred on it (center) or has its decimal separator there (decimal). A tab that
         /// goes to a default stop advances to the next multiple of the document's default tab width.
         /// The distance from the text column's start edge to where the paragraph's first line starts is
-        /// <paramref name="lineStartTwips"/>.
+        /// <paramref name="lineStartTwips"/>, and to where its later lines start, as exported, is
+        /// <paramref name="continuationLineStartTwips"/>.
         /// </summary>
-        private static void LayOutParagraphTabs(IDocument htmlDocument, IElement element, WordParagraph paragraph, WordSection? section, int lineStartTwips) {
+        private static void LayOutParagraphTabs(IDocument htmlDocument, IElement element, WordParagraph paragraph, WordSection? section,
+            int lineStartTwips, int continuationLineStartTwips) {
             if (element.TextContent.IndexOf('\t') < 0) return;
 
             int defaultTab = paragraph._document.Settings.DefaultTabStop is > 0 and var setting ? setting : WordDefaultTabStopTwips;
@@ -35,7 +37,6 @@ namespace OfficeIMO.Word.Html {
             List<INode> paragraphOutput = output;
             // Lines a positional tab starts, each with the content that follows it.
             var lineBoxes = new List<(IElement Line, List<INode> Content)>();
-            int nextLineStartTwips = paragraph.IndentationBefore is OfficeLength leftIndent ? checked((int)leftIndent.ToTwips()) : 0;
             List<INode> pending = segments[0];
             int anchor = lineStartTwips;
             for (int index = 1; index < segments.Count; index++) {
@@ -63,15 +64,16 @@ namespace OfficeIMO.Word.Html {
                 if (positional && target.Position < contentEnd) {
                     // A positional tab behind where the line has got to goes to its place on the next line
                     // (ECMA-376 17.3.3.23). The rest of the paragraph continues in a line box that starts a new line
-                    // at the paragraph's left indent, and the tab box reaches from there to the place.
+                    // where the paragraph's later lines start, and the tab box reaches from there to the place. Each
+                    // such line follows the one before it in the paragraph instead of sitting inside it.
                     output.AddRange(pending);
                     IElement line = htmlDocument.CreateElement("span");
                     line.SetAttribute("class", HtmlWordRoundTripMarkers.TabLineClass);
                     line.SetAttribute("style", "display:flex;align-items:baseline");
-                    output.Add(line);
+                    paragraphOutput.Add(line);
                     output = new List<INode>();
                     lineBoxes.Add((line, output));
-                    anchor = nextLineStartTwips;
+                    anchor = continuationLineStartTwips;
                     pending = new List<INode>();
                 }
                 box.SetAttribute("style", "display:inline-flex;align-items:baseline;min-width:" +

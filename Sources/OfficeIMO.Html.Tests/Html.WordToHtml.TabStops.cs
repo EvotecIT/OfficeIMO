@@ -300,6 +300,60 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new string('W', 60) + "Next", line.ParentElement!.TextContent);
         }
 
+        // A blockquote exported without indents starts its later lines at the text column's edge, so the line a
+        // positional tab starts measures its stops from there, not from the Word indent the HTML leaves out.
+        [Fact]
+        public void WordToHtml_PositionalTabLine_StartsWhereTheExportedLinesStart() {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph(new string('W', 60));
+            paragraph.IndentationBefore = OfficeLength.Points(36);
+            paragraph.Borders.LeftStyle = WordBorderStyle.Single;
+            paragraph.AddTabStop(OfficeLength.Points(144));
+            paragraph.AddText("B");
+            paragraph.AddTab();
+            paragraph.AddText("C");
+            using WordDocument document = InsertPositionalTabsBefore(source, "B");
+
+            IElement[] boxes = new HtmlParser()
+                .ParseDocument(document.ToHtml(new WordHtmlExportOptions { IncludeParagraphIndentationStyles = false }))
+                .QuerySelectorAll("blockquote span.officeimo-tab-stop").ToArray();
+
+            Assert.Equal(2, boxes.Length);
+            Assert.Equal("B", boxes[1].TextContent);
+            Assert.Contains("min-width:144pt", boxes[1].GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        // Each positional tab behind the text starts its own line after the one before, not a line inside it.
+        [Fact]
+        public void WordToHtml_TwoPositionalTabsBehindTheText_StartTwoLines() {
+            using WordDocument source = WordDocument.Create();
+            WordParagraph paragraph = source.AddParagraph(new string('W', 60));
+            paragraph.AddText("B" + new string('W', 60));
+            paragraph.AddText("C");
+            using WordDocument document = InsertPositionalTabsBefore(source, "B" + new string('W', 60), "C");
+
+            IElement element = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions()))
+                .QuerySelectorAll("p").Single(_ => _.QuerySelector("span.officeimo-tab-line") != null);
+            IElement[] lines = element.QuerySelectorAll("span.officeimo-tab-line").ToArray();
+
+            Assert.Equal(2, lines.Length);
+            Assert.All(lines, _ => Assert.Same(element, _.ParentElement));
+            Assert.Equal("B" + new string('W', 60), lines[0].TextContent);
+            Assert.Equal("C", lines[1].TextContent);
+        }
+
+        private static WordDocument InsertPositionalTabsBefore(WordDocument source, params string[] runTexts) =>
+            WordPackageFixture.Edit(source, package => {
+                foreach (string runText in runTexts) {
+                    Run run = WordPackageFixture.Body(package).Descendants<Run>().Single(_ => _.InnerText == runText);
+                    run.InsertAt(new PositionalTab {
+                        Alignment = AbsolutePositionTabAlignmentValues.Left,
+                        RelativeTo = AbsolutePositionTabPositioningBaseValues.Margin,
+                        Leader = AbsolutePositionTabLeaderCharValues.None
+                    }, run.RunProperties == null ? 0 : 1);
+                }
+            });
+
         private static IElement[] TabBoxes(WordDocument document) =>
             new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions())).QuerySelectorAll("span.officeimo-tab-stop").ToArray();
     }
