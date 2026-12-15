@@ -24,7 +24,7 @@ public class HtmlWordToHtmlBlankParagraphs {
     public void BlankParagraphTakesTheSizeOfItsParagraphMark() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = WordParagraphAlignment.Center;
         var paragraphProperties = paragraph.Node().WChild("pPr");
         var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
         var size = markProperties.Append(markProperties.CreateElement(WordXml.W, "sz"));
@@ -49,10 +49,40 @@ public class HtmlWordToHtmlBlankParagraphs {
         Assert.All(imported.Paragraphs, _ => Assert.Null(_.Break));
     }
 
+    [Fact]
+    public void BlankParagraphKeepsItsMarkSizeThroughARoundTrip() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        var paragraphProperties = paragraph.Node().WChild("pPr");
+        var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
+        var size = markProperties.Append(markProperties.CreateElement(WordXml.W, "sz"));
+        size.SetAttribute(WordXml.W, "val", "56");
+
+        using var imported = OfficeIMO.Html.HtmlConversionDocument.Parse(document.ToHtml()).ToWord();
+        var blank = Assert.Single(new HtmlParser().ParseDocument(imported.ToHtml()).QuerySelectorAll("p"));
+
+        Assert.Equal("<br>", blank.InnerHtml);
+        Assert.Contains("font-size:28pt", blank.GetAttribute("style"));
+    }
+
+    [Fact]
+    public void BlankParagraphWithBookmarksKeepsOneLine() {
+        using var document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph();
+        paragraph.AddBookmark("First");
+        paragraph.AddBookmark("Second");
+
+        var blank = Assert.Single(new HtmlParser().ParseDocument(document.ToHtml()).QuerySelectorAll("p"));
+
+        Assert.Equal("br", blank.Children.Last().LocalName);
+    }
+
     [Theory]
     [InlineData("<p>One</p><p><br></p><p>Two</p>", 0)]
     [InlineData("<div> <br> </div>", 0)]
+    [InlineData("<blockquote><br></blockquote>", 0)]
     [InlineData("<p>One<br>Two</p>", 1)]
+    [InlineData("<blockquote>One<div><br></div>Two</blockquote>", 1)]
     public void LineBreakAloneInABlockIsTheBlankLineItself(string html, int breaks) {
         using var imported = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
@@ -63,7 +93,7 @@ public class HtmlWordToHtmlBlankParagraphs {
     public void BlankParagraphWithAHiddenMarkStaysEmpty() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = WordParagraphAlignment.Center;
         var paragraphProperties = paragraph.Node().WChild("pPr");
         var markProperties = paragraphProperties.Append(paragraphProperties.CreateElement(WordXml.W, "rPr"));
         markProperties.Append(markProperties.CreateElement(WordXml.W, "vanish"));

@@ -1,4 +1,6 @@
 using AngleSharp.Dom;
+using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
@@ -9,7 +11,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static bool IsBlankBlockPlaceholder(IElement lineBreak) {
             IElement? parent = lineBreak.ParentElement;
-            if (parent == null || parent.LocalName is not ("p" or "div" or "li" or "td" or "th" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6")) {
+            if (parent == null || parent.LocalName is not ("p" or "div" or "blockquote" or "li" or "td" or "th" or "h1" or "h2" or "h3" or "h4" or "h5" or "h6")) {
                 return false;
             }
 
@@ -21,6 +23,23 @@ namespace OfficeIMO.Word.Html {
                     continue;
                 }
                 if (sibling.NodeType == NodeType.Text && string.IsNullOrWhiteSpace(sibling.TextContent)) {
+                    continue;
+                }
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Whether a paragraph has nothing drawn yet, so a blank block can be the paragraph itself. A paragraph that
+        /// already holds text from an enclosing block keeps the break as its separator.
+        /// </summary>
+        private static bool IsBlankParagraph(WordParagraph paragraph) {
+            foreach (OfficeXmlNode child in paragraph.ParagraphNode.Children().ToList()) {
+                if (child.IsW("pPr") || child.IsW("bookmarkStart") || child.IsW("bookmarkEnd")) {
+                    continue;
+                }
+                if (child.IsW("r") && child.Children().ToList().All(property => property.IsW("rPr"))) {
                     continue;
                 }
                 return false;

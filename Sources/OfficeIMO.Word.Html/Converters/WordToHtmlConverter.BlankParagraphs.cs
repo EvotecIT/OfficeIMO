@@ -11,7 +11,8 @@ namespace OfficeIMO.Word.Html {
         /// font size keeps its height.
         /// </summary>
         private static void KeepBlankParagraphLine(IDocument htmlDocument, IElement element, WordParagraph paragraph) {
-            if (element.ChildElementCount > 0 || !string.IsNullOrWhiteSpace(element.TextContent)) {
+            // Bookmark anchors draw nothing, so a paragraph holding only them is still blank.
+            if (element.Children.Any(child => !IsBookmarkElement(child) || child.HasChildNodes) || !string.IsNullOrWhiteSpace(element.TextContent)) {
                 return;
             }
 
