@@ -193,11 +193,6 @@ public sealed partial class EmailDocument {
         return data;
     }
 
-    /// <summary>Returns the message as a new stream positioned at the beginning.</summary>
-    /// <param name="options">Save settings, or null for the defaults.</param>
-    /// <param name="cancellationToken">Cancels the encoding.</param>
-    public MemoryStream ToStream(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) => new(ToBytes(options, cancellationToken));
-
     // The writer fills a staging file here, so the save reports completion itself once the destination holds the message.
     private static EmailSaveOptions PrepareSave(EmailSaveOptions? options, out IProgress<OfficeProgress>? progress) {
         EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);

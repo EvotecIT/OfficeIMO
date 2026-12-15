@@ -123,9 +123,6 @@ namespace OfficeIMO.Word {
         public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
             ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
-        /// <summary>Returns the image bytes in a new stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
-
         /// <summary>
         /// Remove image from a Word Document
         /// </summary>

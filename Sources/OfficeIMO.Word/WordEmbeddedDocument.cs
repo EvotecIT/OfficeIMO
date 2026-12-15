@@ -16,7 +16,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         public string ContentType { get; }
 
-
         /// <summary>
         /// Retrieves the HTML markup of the embedded document when available.
         /// </summary>
@@ -54,9 +53,6 @@ namespace OfficeIMO.Word {
             using Stream stream = OpenRead();
             return OfficeStreamReader.ReadAllBytes(stream);
         }
-
-        /// <summary>Returns the embedded document payload in a new stream positioned at the beginning.</summary>
-        public MemoryStream ToStream() => new MemoryStream(ToBytes());
 
 
         /// <summary>

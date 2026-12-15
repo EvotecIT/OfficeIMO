@@ -1066,3 +1066,5 @@ OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maxBytes, Syste
 OfficeIMO.Word.WordMacroProject.Save(string! path, long maxBytes = 67108864) -> void
 OfficeIMO.Word.WordMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 static OfficeIMO.Word.WordMathMarkup.FromOmml(string! omml, int maxDepth) -> OfficeIMO.Drawing.OfficeMathExpression!
+*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.ToStream() -> System.IO.MemoryStream!
+*REMOVED*OfficeIMO.Word.WordImage.ToStream() -> System.IO.MemoryStream!

@@ -141,11 +141,6 @@ public sealed class EmailMailbox {
         return bytes;
     }
 
-    /// <summary>Returns the mailbox as a new stream positioned at the beginning.</summary>
-    /// <param name="options">Save settings, or null for the defaults.</param>
-    /// <param name="cancellationToken">Cancels the encoding.</param>
-    public MemoryStream ToStream(EmailMailboxSaveOptions? options = null, CancellationToken cancellationToken = default) => new(ToBytes(options, cancellationToken));
-
     private byte[] Encode(EmailMailboxSaveOptions options, CancellationToken cancellationToken, out EmailMailboxWriter writer, out EmailSaveReport result) {
         writer = new EmailMailboxWriter(options);
         byte[] bytes = writer.ToBytes(this, out result, cancellationToken);
