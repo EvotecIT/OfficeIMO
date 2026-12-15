@@ -68,7 +68,7 @@ namespace OfficeIMO.Examples.Pdf {
                         PageNumbers = new[] { page },
                         X = pageGeometry.PageSetup.Size.Width - pageGeometry.PageSetup.Margins.Right,
                         Y = OfficeLength.Points(36),
-                        Align = OfficeAlignment.Right,
+                        Alignment = OfficeAlignment.Right,
                         Font = PdfStandardFont.Helvetica,
                         FontSize = OfficeLength.Points(8.5),
                         Color = OfficeTheme.Default.Palette.TextMuted
