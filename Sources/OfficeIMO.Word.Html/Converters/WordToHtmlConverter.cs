@@ -749,6 +749,14 @@ namespace OfficeIMO.Word.Html {
                         node = span;
                     }
 
+                    List<string> effectStyles = GetTextEffectStyles(run, options);
+                    if (effectStyles.Count > 0) {
+                        var span = CreateOutputElement(htmlDoc, "span");
+                        SetOutputAttribute(span, "style", string.Join(";", effectStyles), "RunFormatting:effects");
+                        span.AppendChild(node);
+                        node = span;
+                    }
+
                     if (options.IncludeRunColorStyles || options.IncludeRunHighlightStyles) {
                         var inlineStyles = new List<string>();
                         if (options.IncludeRunColorStyles) {

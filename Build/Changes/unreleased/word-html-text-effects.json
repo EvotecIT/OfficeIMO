@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML exports run text effects as CSS: outlines as text strokes, Word 2010 text fills as the text color, and shadow, emboss and imprint as text shadows."
+}
