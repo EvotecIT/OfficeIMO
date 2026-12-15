@@ -97,7 +97,6 @@ public sealed class OpenOfficeNotebookCommand : AsyncPSCmdlet {
             DeepnoteNotebookId = DeepnoteNotebookId,
             ScriptLanguage = ScriptLanguage
         };
-        var imported = await JupyterImporter.LoadAsync(path, profile, options, CancelToken).ConfigureAwait(false);
-        return imported.Value;
+        return await JupyterImporter.LoadAsync(path, profile, options, CancelToken).ConfigureAwait(false);
     }
 }

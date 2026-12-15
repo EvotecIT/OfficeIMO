@@ -8,7 +8,12 @@ public static partial class JupyterImporter {
     private const int CopyBufferSize = 64 * 1024;
 
     /// <summary>Imports a file using the selected format. The caller owns the resulting notebook.</summary>
-    public static OfficeConversionResult<JupyterDocument> Load(string path, JupyterImportFormat format,
+    /// <param name="path">Source path.</param>
+    /// <param name="format">Notebook source format.</param>
+    /// <param name="options">Limits, format-specific inputs and the report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The imported notebook. Import diagnostics are on <see cref="JupyterDocument.Diagnostics"/>.</returns>
+    public static JupyterDocument Load(string path, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -17,23 +22,38 @@ public static partial class JupyterImporter {
     }
 
     /// <summary>Imports from the stream's current position and leaves the stream open.</summary>
-    public static OfficeConversionResult<JupyterDocument> Load(Stream stream, JupyterImportFormat format,
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="format">Notebook source format.</param>
+    /// <param name="options">Limits, format-specific inputs and the report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The imported notebook. Import diagnostics are on <see cref="JupyterDocument.Diagnostics"/>.</returns>
+    public static JupyterDocument Load(Stream stream, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) {
         JupyterImportOptions effective = (options ?? new JupyterImportOptions()).Snapshot(format);
         var elapsed = Stopwatch.StartNew();
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
         using MemoryStream input = CreateBuffer(stream);
         source.CopyTo(input, CopyBufferSize);
-        return ImportFile(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
+        return Deliver(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
 
     /// <summary>Imports from bytes without retaining the caller's storage.</summary>
-    public static OfficeConversionResult<JupyterDocument> Load(ReadOnlyMemory<byte> input, JupyterImportFormat format,
+    /// <param name="bytes">Source bytes.</param>
+    /// <param name="format">Notebook source format.</param>
+    /// <param name="options">Limits, format-specific inputs and the report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The imported notebook. Import diagnostics are on <see cref="JupyterDocument.Diagnostics"/>.</returns>
+    public static JupyterDocument Load(ReadOnlyMemory<byte> bytes, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) =>
-        ImportFile(input, format, (options ?? new JupyterImportOptions()).Snapshot(format), Stopwatch.StartNew(), cancellationToken);
+        Deliver(bytes, format, (options ?? new JupyterImportOptions()).Snapshot(format), Stopwatch.StartNew(), cancellationToken);
 
     /// <summary>Reads a file asynchronously and imports it using the selected format.</summary>
-    public static async Task<OfficeConversionResult<JupyterDocument>> LoadAsync(string path, JupyterImportFormat format,
+    /// <param name="path">Source path.</param>
+    /// <param name="format">Notebook source format.</param>
+    /// <param name="options">Limits, format-specific inputs and the report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The imported notebook. Import diagnostics are on <see cref="JupyterDocument.Diagnostics"/>.</returns>
+    public static async Task<JupyterDocument> LoadAsync(string path, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         cancellationToken.ThrowIfCancellationRequested();
@@ -43,15 +63,28 @@ public static partial class JupyterImporter {
     }
 
     /// <summary>Reads input asynchronously from the current stream position and leaves the stream open.</summary>
-    public static async Task<OfficeConversionResult<JupyterDocument>> LoadAsync(Stream stream, JupyterImportFormat format,
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="format">Notebook source format.</param>
+    /// <param name="options">Limits, format-specific inputs and the report callback, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the import.</param>
+    /// <returns>The imported notebook. Import diagnostics are on <see cref="JupyterDocument.Diagnostics"/>.</returns>
+    public static async Task<JupyterDocument> LoadAsync(Stream stream, JupyterImportFormat format,
         JupyterImportOptions? options = null, CancellationToken cancellationToken = default) {
         JupyterImportOptions effective = (options ?? new JupyterImportOptions()).Snapshot(format);
         var elapsed = Stopwatch.StartNew();
         using var source = new JupyterInputStream(stream, effective.Limits.MaxInputBytes, cancellationToken);
         using MemoryStream input = CreateBuffer(stream);
         await source.CopyToAsync(input, CopyBufferSize, cancellationToken).ConfigureAwait(false);
-        return ImportFile(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
+        return Deliver(input.GetBuffer().AsMemory(0, (int)input.Length), format, effective, elapsed, cancellationToken);
     }
+
+    private static JupyterDocument Deliver(ReadOnlyMemory<byte> input, JupyterImportFormat format,
+        JupyterImportOptions options, Stopwatch elapsed, CancellationToken cancellationToken) =>
+        OfficeReportDelivery.Run(options.OnReport, (out OfficeConversionReport report) => {
+            OfficeConversionResult<JupyterDocument> imported = ImportFile(input, format, options, elapsed, cancellationToken);
+            report = imported.Report;
+            return imported.Value!;
+        });
 
     private static OfficeConversionResult<JupyterDocument> ImportFile(ReadOnlyMemory<byte> input, JupyterImportFormat format,
         JupyterImportOptions options, Stopwatch elapsed, CancellationToken cancellationToken) =>

@@ -5,7 +5,7 @@ namespace OfficeIMO.Jupyter.Tests;
 public sealed class JupyterMarkupImportTests {
     [Fact]
     public void QuartoLeavesExampleFencesInProseAndSeparatesOnlyExecutableCells() {
-        OfficeConversionResult<JupyterDocument> converted = JupyterImporter.Load(Fixture("quarto-analysis.qmd"), JupyterImportFormat.Quarto);
+        OfficeConversionResult<JupyterDocument> converted = JupyterTestImport.Load(Fixture("quarto-analysis.qmd"), JupyterImportFormat.Quarto);
         using JupyterDocument notebook = converted.Value;
         Assert.Equal("Offline Quarto lab", notebook.Metadata["title"].GetString());
         Assert.Equal("python", notebook.Language);
@@ -25,7 +25,7 @@ public sealed class JupyterMarkupImportTests {
     public void QuartoIndentedFenceRemovesOnlyFenceIndentFromCodeAndOptions() {
         const string source = "  ```{python}\r\n  #| label: fenced\r\n  if True:\r\n    print(1)\r\n"
             + "\tprint(2)\r\n print(3)\r\n ```\r\n";
-        var result = JupyterImporter.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.Quarto);
+        var result = JupyterTestImport.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.Quarto);
 
         using JupyterDocument notebook = result.Value;
         JupyterCell cell = Assert.Single(notebook.Cells);
@@ -49,7 +49,7 @@ public sealed class JupyterMarkupImportTests {
             plot(results)
             ```
             """;
-        var imported = JupyterImporter.Load(Encoding.UTF8.GetBytes(source.Replace("\r\n", "\n")), JupyterImportFormat.Quarto);
+        var imported = JupyterTestImport.Load(Encoding.UTF8.GetBytes(source.Replace("\r\n", "\n")), JupyterImportFormat.Quarto);
         using JupyterDocument notebook = imported.Value;
 
         Assert.Collection(notebook.Cells,
@@ -74,7 +74,7 @@ public sealed class JupyterMarkupImportTests {
             -->
             """;
         const string source = comment + "\n\n```{code-cell} python\nprint(2)\n```";
-        var imported = JupyterImporter.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.MySTMarkdown);
+        var imported = JupyterTestImport.Load(Encoding.UTF8.GetBytes(source), JupyterImportFormat.MySTMarkdown);
         using JupyterDocument notebook = imported.Value;
 
         Assert.False(imported.HasLoss);
@@ -85,7 +85,7 @@ public sealed class JupyterMarkupImportTests {
 
     [Fact]
     public void MySTRestoresInheritedAndExplicitLanguagesAndKeepsDirectiveOptions() {
-        OfficeConversionResult<JupyterDocument> converted = JupyterImporter.Load(Fixture("myst-analysis.md"), JupyterImportFormat.MySTMarkdown);
+        OfficeConversionResult<JupyterDocument> converted = JupyterTestImport.Load(Fixture("myst-analysis.md"), JupyterImportFormat.MySTMarkdown);
         using JupyterDocument notebook = converted.Value;
         JupyterCell[] code = notebook.Cells.Where(cell => cell.Kind == JupyterCellKind.Code).ToArray();
         Assert.Equal(new[] { "python", "julia" }, code.Select(cell => cell.Language));
@@ -99,7 +99,7 @@ public sealed class JupyterMarkupImportTests {
 
     [Fact]
     public void RMarkdownSourceContainsChunkProgramsWithoutSavedExecutionResults() {
-        OfficeConversionResult<JupyterDocument> converted = JupyterImporter.Load(Fixture("r-analysis.Rmd"), JupyterImportFormat.RMarkdown);
+        OfficeConversionResult<JupyterDocument> converted = JupyterTestImport.Load(Fixture("r-analysis.Rmd"), JupyterImportFormat.RMarkdown);
         using JupyterDocument notebook = converted.Value;
         JupyterCell[] code = notebook.Cells.Where(cell => cell.Kind == JupyterCellKind.Code).ToArray();
         Assert.Equal("r", notebook.Language);

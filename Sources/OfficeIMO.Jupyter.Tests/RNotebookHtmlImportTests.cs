@@ -10,7 +10,7 @@ public sealed class RNotebookHtmlImportTests {
             .Replace("<pre><code>[1] 2 &amp; 6</code></pre>", "<pre><code>[1] 2 &amp; 6\n</code></pre>\n" +
                 "<!-- rnb-output-end -->\n<!-- rnb-output-begin -->\n<pre><code>  \n</code></pre>\n" +
                 "<!-- rnb-output-end -->\n<!-- rnb-output-begin -->\n<span>saved</span> <span>text</span>");
-        OfficeConversionResult<JupyterDocument> converted = JupyterImporter.Load(
+        OfficeConversionResult<JupyterDocument> converted = JupyterTestImport.Load(
             Encoding.UTF8.GetBytes(input), JupyterImportFormat.RNotebookHtml);
         using JupyterDocument notebook = converted.Value;
         JupyterCell[] code = notebook.Cells.Where(cell => cell.Kind == JupyterCellKind.Code).ToArray();
@@ -42,7 +42,7 @@ public sealed class RNotebookHtmlImportTests {
         string input = File.ReadAllText(JupyterMarkupImportTests.Fixture("r-saved-results.nb.html"));
         Assert.Contains(ending, input, StringComparison.Ordinal);
         using JupyterDocument notebook = JupyterImporter.Load(
-            Encoding.UTF8.GetBytes(input.Replace(ending, "ErkJggh==")), JupyterImportFormat.RNotebookHtml).Value;
+            Encoding.UTF8.GetBytes(input.Replace(ending, "ErkJggh==")), JupyterImportFormat.RNotebookHtml);
 
         JupyterOutput image = Assert.Single(notebook.Cells.SelectMany(cell => cell.Outputs),
             output => output.Data.ContainsKey("image/png"));
@@ -57,7 +57,7 @@ public sealed class RNotebookHtmlImportTests {
             """;
         string input = File.ReadAllText(JupyterMarkupImportTests.Fixture("r-saved-results.nb.html"))
             .Replace("<td>42</td>", nestedOutput);
-        OfficeConversionResult<JupyterDocument> converted = JupyterImporter.Load(
+        OfficeConversionResult<JupyterDocument> converted = JupyterTestImport.Load(
             Encoding.UTF8.GetBytes(input), JupyterImportFormat.RNotebookHtml);
         using JupyterDocument notebook = converted.Value;
         JupyterOutput table = Assert.Single(notebook.Cells.SelectMany(cell => cell.Outputs),
