@@ -251,6 +251,7 @@ namespace OfficeIMO.Word.Html {
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "fn" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Footnote:id");
                 AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
+                AppendNoteBackLink(htmlDoc, li, "fnref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), number, "Footnote");
                 ol.AppendChild(li);
             }
             footSection.AppendChild(ol);
@@ -285,10 +286,27 @@ namespace OfficeIMO.Word.Html {
                 var li = CreateOutputElement(htmlDoc, "li");
                 SetOutputAttribute(htmlDoc, li, "id", "en" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), "Endnote:id");
                 AppendNoteParagraphs(htmlDoc, li, note.Paragraphs?.Skip(1), appendParagraph, resetParagraphFlow);
+                AppendNoteBackLink(htmlDoc, li, "enref" + number.ToString(System.Globalization.CultureInfo.InvariantCulture), number, "Endnote");
                 ol.AppendChild(li);
             }
             endSection.AppendChild(ol);
             body.AppendChild(endSection);
+        }
+
+        /// <summary>
+        /// Ends a note with a link back to its reference, inside its last paragraph so it reads as part of the note.
+        /// </summary>
+        private static void AppendNoteBackLink(IDocument htmlDoc, IElement li, string referenceId, int number, string kind) {
+            IElement backLink = CreateOutputElement(htmlDoc, "a");
+            SetOutputAttribute(htmlDoc, backLink, "href", "#" + referenceId, kind + "BackLink:href");
+            SetOutputAttribute(htmlDoc, backLink, "class", HtmlWordRoundTripMarkers.NoteBackLinkClass, kind + "BackLink:class");
+            SetOutputAttribute(htmlDoc, backLink, "role", "doc-backlink", kind + "BackLink:role");
+            SetOutputAttribute(htmlDoc, backLink, "aria-label", "Back to reference " + number.ToString(System.Globalization.CultureInfo.InvariantCulture), kind + "BackLink:label");
+            SetOutputText(htmlDoc, backLink, "↩", kind + "BackLink:text");
+            IElement target = li.LastElementChild is { } last && last.LocalName == "p" ? last : li;
+            ReserveOutputCharacters(htmlDoc, 1, "Generated HTML text exceeds the configured output-character limit before DOM construction.", kind + "BackLink:space");
+            target.AppendChild(htmlDoc.CreateTextNode(" "));
+            target.AppendChild(backLink);
         }
 
         private static void AppendNoteParagraphs(IDocument htmlDoc, IElement li, IEnumerable<WordParagraph>? noteParagraphs,

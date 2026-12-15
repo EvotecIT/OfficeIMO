@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeFootnotes = true });
 
-            Assert.Contains("<p>First paragraph</p><p>Second paragraph</p>", html, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("<p>First paragraph</p><p>Second paragraph <a href=\"#fnref1\"", html, StringComparison.OrdinalIgnoreCase);
 
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 

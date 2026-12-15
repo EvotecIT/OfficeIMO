@@ -66,8 +66,41 @@ namespace OfficeIMO.Word.Html {
             return null;
         }
 
+        /// <summary>
+        /// Remembers the first run of an exported comment range, so the comment added at its reference starts there.
+        /// A range split over several paragraphs starts at its first piece.
+        /// </summary>
+        private void RecordCommentRangeStart(string[] ids, WordParagraph paragraph, (int Count, bool HadReusableRun) runStart) {
+            List<WordParagraph> runs = paragraph.GetRuns().ToList();
+            int first = FirstEmittedTextRunIndex(runStart, runs);
+            if (first >= runs.Count) return;
+            OfficeXmlNode run = runs[first].RunNode();
+            if (run.IsNone) return;
+            foreach (string id in ids) _commentRangeStarts[id] = run;
+        }
+
+        /// <summary>The comments a mark covers whose range start is not recorded yet.</summary>
+        private string[] PendingCommentRangeIds(IElement mark) =>
+            (mark.GetAttribute("data-word-comment-id") ?? string.Empty)
+                .Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Where(id => !_commentRangeStarts.ContainsKey(id))
+                .ToArray();
+
+        /// <summary>Moves the range start of a comment added to <paramref name="paragraph"/> to the recorded first run of its range.</summary>
+        private void ApplyCommentRangeStart(string? exportedId, WordParagraph paragraph, WordComment comment) {
+            if (string.IsNullOrEmpty(exportedId) || !_commentRangeStarts.TryGetValue(exportedId!, out OfficeXmlNode run)) return;
+            _commentRangeStarts.Remove(exportedId!);
+            if (run.Parent.IsNone) return;
+            OfficeXmlNode start = paragraph.Node().Elements(WordXml.W, "commentRangeStart")
+                .FirstOrDefault(marker => marker.WAttr("id") == comment.Id);
+            if (start.IsNone) return;
+            start.Remove();
+            run.Parent.InsertBefore(start, run);
+        }
+
         private bool TryProcessCommentAnchor(
             string anchor,
+            string? exportedId,
             WordSection section,
             ref WordParagraph? currentParagraph,
             WordTableCell? cell,
@@ -81,8 +114,8 @@ namespace OfficeIMO.Word.Html {
                 currentParagraph.AddText(string.Empty);
             }
 
-            currentParagraph.AddComment(comment.Author, comment.Initials, comment.Text);
-            var created = currentParagraph._document.Comments.LastOrDefault();
+            var created = currentParagraph.AddComment(comment.Author, comment.Initials, comment.Text);
+            ApplyCommentRangeStart(exportedId, currentParagraph, created);
             if (created != null) {
                 if (comment.Date.HasValue) {
                     created.DateTime = comment.Date.Value;

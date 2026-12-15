@@ -247,6 +247,7 @@ namespace OfficeIMO.Word.Html {
             Dictionary<string, int> commentMap = new(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, WordComment> commentsByParaId = IndexCommentsByParaId(commentsById.Values);
             var listedCommentRoots = new HashSet<WordComment>();
+            Dictionary<OfficeXmlNode, string[]>? commentRanges = null;
 
             HashSet<string> paragraphStyles = new();
             HashSet<string> runStyles = new();
@@ -896,6 +897,10 @@ namespace OfficeIMO.Word.Html {
                             suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
                     }
 
+                    if (commentsById.Count > 0) {
+                        commentRanges ??= IndexCommentRanges(document, commentsById, commentsByParaId);
+                        if (commentRanges.TryGetValue(run.RunNode(), out string[]? commentIds)) node = CreateCommentRangeMark(htmlDoc, node, commentIds);
+                    }
                     if (inQuote && quote != null) {
                         quote.AppendChild(node);
                     } else {
@@ -998,6 +1003,14 @@ namespace OfficeIMO.Word.Html {
                 }
             }
 
+            // A paragraph with commented text goes through AppendRuns, which marks the comment range; a code block
+            // marks it in its own text.
+            bool HasCommentRange(WordParagraph para) {
+                if (commentsById.Count == 0) return false;
+                commentRanges ??= IndexCommentRanges(document, commentsById, commentsByParaId);
+                return commentRanges.Count > 0 && para.Node().ModelDescendants("r").Any(_ => commentRanges.ContainsKey(_));
+            }
+
             // The section loop checks a paragraph, then AppendParagraph checks the same one again; keep the last answer.
             WordParagraph? lastCodeCheck = null;
             bool lastCodeCheckInTableCell = false;
@@ -1041,14 +1054,50 @@ namespace OfficeIMO.Word.Html {
             // The whole paragraph, not only its first run; line breaks inside the paragraph stay line breaks.
             static string GetCodeParagraphText(WordParagraph para) {
                 var text = new StringBuilder();
-                foreach (OfficeXmlNode run in para.Node().ModelDescendants("r")) {
-                    if (run.Ancestors().Any(ancestor => ancestor.IsW("del") && ancestor.IsTrackedChangeContainer() &&
-                        ancestor.IsModelElement())) continue;
-                    foreach (OfficeXmlNode child in run.Elements()) {
-                        text.Append(WordConverterNodes.CodeRunChildText(child));
+                foreach (OfficeXmlNode run in CodeParagraphRuns(para)) text.Append(CodeRunText(run));
+                return text.ToString();
+            }
+
+            static IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) =>
+                para.Node().ModelDescendants("r").Where(run => !run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
+                    ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement()));
+
+            static string CodeRunText(OfficeXmlNode run) {
+                var text = new StringBuilder();
+                foreach (OfficeXmlNode child in run.Elements()) text.Append(WordConverterNodes.CodeRunChildText(child));
+                return text.ToString();
+            }
+
+            // One code block from consecutive code paragraphs, a line each. Commented text stays preformatted and
+            // is marked like the comment's text in other paragraphs.
+            void SetCodeBlockText(IElement code, IReadOnlyList<WordParagraph> paragraphs) {
+                if (!paragraphs.Any(HasCommentRange)) {
+                    SetCollapsedCodeText(htmlDoc, code, paragraphs.Select(GetCodeParagraphText).ToList());
+                    return;
+                }
+                ReserveOutputCharacters(htmlDoc, paragraphs.Count - 1,
+                    "Generated code-block separators exceed the configured output-character limit before materialization.",
+                    "CodeBlockSeparators");
+                var text = new StringBuilder();
+                void FlushText() {
+                    if (text.Length == 0) return;
+                    code.AppendChild(htmlDoc.CreateTextNode(text.ToString()));
+                    text.Clear();
+                }
+                for (int index = 0; index < paragraphs.Count; index++) {
+                    if (index > 0) text.Append('\n');
+                    foreach (OfficeXmlNode run in CodeParagraphRuns(paragraphs[index])) {
+                        string runText = CodeRunText(run);
+                        if (runText.Length == 0) continue;
+                        if (commentRanges!.TryGetValue(run, out string[]? commentIds)) {
+                            FlushText();
+                            code.AppendChild(CreateCommentRangeMark(htmlDoc, htmlDoc.CreateTextNode(runText), commentIds));
+                        } else {
+                            text.Append(runText);
+                        }
                     }
                 }
-                return text.ToString();
+                FlushText();
             }
 
             bool TryAppendPlainParagraph(IElement parent, WordParagraph para) {
@@ -1059,6 +1108,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             bool TryAppendPlainParagraphCore(IElement parent, WordParagraph para) {
+                if (HasCommentRange(para)) return false;
                 // No direct rPr does not imply plain paint: default styles and docDefaults can supply a background.
                 if (options.IncludeRunHighlightStyles &&
                     ((WordConverterNodes.ResolveRunHighlightToken(para) is { } highlight && highlight != "none") ||
@@ -1156,7 +1206,7 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(pre, "style", $"margin-left:{FormatTwips(checked((int)codeIndent.ToTwips()))}", "CodeBlock:indent");
                     }
                     var code = CreateOutputElement(htmlDoc, "code");
-                    code.TextContent = GetCodeParagraphText(para);
+                    SetCodeBlockText(code, new[] { para });
                     pre.AppendChild(code);
                     parent.AppendChild(pre);
                     return;
@@ -1697,22 +1747,21 @@ namespace OfficeIMO.Word.Html {
                             } else if (IsCodeParagraphInCell(p)) {
                                 ClearListStacks(cellListStack, cellItemStack, cellListNumberStack);
                                 cellDefinitionList = null;
-                                List<string> lines = new();
-                                lines.Add(GetCodeParagraphText(p));
+                                List<WordParagraph> codeParagraphs = new() { p };
                                 WordParagraph lastCodeParagraph = p;
                                 while (elementIndex + 1 < cellElements.Count &&
                                        cellElements[elementIndex + 1] is WordParagraph nextCodeParagraph &&
                                        IsCodeParagraphInCell(nextCodeParagraph)) {
                                     // Several run wrappers share one Word paragraph; its text is already in the block.
                                     if (!SameParagraphElement(nextCodeParagraph, lastCodeParagraph)) {
-                                        lines.Add(GetCodeParagraphText(nextCodeParagraph));
+                                        codeParagraphs.Add(nextCodeParagraph);
                                         lastCodeParagraph = nextCodeParagraph;
                                     }
                                     elementIndex++;
                                 }
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 var code = CreateOutputElement(htmlDoc, "code");
-                                SetCollapsedCodeText(htmlDoc, code, lines);
+                                SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);
                                 cellElement.AppendChild(pre);
                             } else if (IsDefinitionListParagraph(p)) {
@@ -2090,13 +2139,12 @@ namespace OfficeIMO.Word.Html {
                                 idx = nextDistinctIndex;
                             } else if (IsCodeParagraph(paragraph)) {
                                 activeDefinitionList = null;
-                                List<string> lines = new();
-                                lines.Add(GetCodeParagraphText(paragraph));
+                                List<WordParagraph> codeParagraphs = new() { paragraph };
                                 WordParagraph lastCodeParagraph = paragraph;
                                 while (idx + 1 < elements.Count && elements[idx + 1] is WordParagraph nextPara && GetCachedListInfo(nextPara) == null && IsCodeParagraph(nextPara)) {
                                     // Several run wrappers share one Word paragraph; its text is already in the block.
                                     if (!SameParagraphElement(nextPara, lastCodeParagraph)) {
-                                        lines.Add(GetCodeParagraphText(nextPara));
+                                        codeParagraphs.Add(nextPara);
                                         lastCodeParagraph = nextPara;
                                     }
                                     processedParagraphs.Add(nextPara);
@@ -2105,7 +2153,7 @@ namespace OfficeIMO.Word.Html {
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 ApplyBookmarkId(pre, paragraph);
                                 var code = CreateOutputElement(htmlDoc, "code");
-                                SetCollapsedCodeText(htmlDoc, code, lines);
+                                SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);
                                 sectionParent.AppendChild(pre);
                             } else {
