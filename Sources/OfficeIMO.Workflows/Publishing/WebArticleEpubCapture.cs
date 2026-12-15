@@ -113,7 +113,7 @@ public static partial class WebArticleEpubCapture {
             ChapterHeadingLevel = 0,
             ChapterStarts = starts,
             MaxResourceBytes = ArticleImages.MaximumImageBytes,
-            MaxTotalResourceBytes = ArticleImages.MaximumTotalImageBytes,
+            MaxTotalResourceBytes = ArticleImages.MaxTotalImageBytes,
             MaxResourceCount = ArticleImages.MaximumImages,
             ResourceResolver = (request, _) => Task.FromResult(images.Find(request.Uri))
         };

@@ -152,7 +152,8 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Removes a worksheet by name, deleting its part and entry in the workbook.
         /// </summary>
-        public void RemoveWorksheet(string sheetName) => RemoveWorksheetCore(sheetName, invalidateDirectReferences: true);
+        /// <param name="name">Name of the worksheet to remove.</param>
+        public void RemoveSheet(string name) => RemoveWorksheetCore(name, invalidateDirectReferences: true);
 
         private void RemoveWorksheetCore(string sheetName, bool invalidateDirectReferences) {
             Locking.ExecuteWrite(EnsureLock(), () => {

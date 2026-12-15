@@ -152,7 +152,7 @@ internal static partial class RtfPdfConverter {
         return new PdfCore.PdfTableCellParagraph(
             runs,
             spacingAfter: global::OfficeIMO.OfficeLength.Points(style?.SpacingAfter?.ToPoints() ?? 0D),
-            align: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
+            alignment: RtfPdfMapping.ToPdfAlign(formatting.Alignment),
             spacingBefore: global::OfficeIMO.OfficeLength.Points(style?.SpacingBefore.ToPoints() ?? 0D),
             leftIndent: global::OfficeIMO.OfficeLength.Points(style?.LeftIndent.ToPoints() ?? 0D),
             rightIndent: global::OfficeIMO.OfficeLength.Points(style?.RightIndent.ToPoints() ?? 0D),
@@ -209,7 +209,7 @@ internal static partial class RtfPdfConverter {
             double ratioY = raster.Height / layout.HeightTwips!.Value;
             double width = Math.Ceiling(layout.VisibleWidthTwips!.Value / layout.ScaleX * ratioX);
             double height = Math.Ceiling(layout.VisibleHeightTwips!.Value / layout.ScaleY * ratioY);
-            if (width > int.MaxValue || height > int.MaxValue || width * height > decodeOptions.MaximumDecodedPixels) {
+            if (width > int.MaxValue || height > int.MaxValue || width * height > decodeOptions.MaxDecodedPixels) {
                 AddConversionWarning(options, "ImageCropBudgetExceeded", source, "Picture crop padding exceeds the shared raster pixel limit.", RtfConversionAction.Blocked);
                 return false;
             }

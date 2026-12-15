@@ -11,8 +11,8 @@ internal enum MarkdownPdfJsonValueKind {
 }
 
 internal sealed class MarkdownPdfJsonValue {
-    internal const int MaximumInputCharacters = 1_000_000;
-    internal const int MaximumNestingDepth = 64;
+    internal const int MaxInputCharacters = 1_000_000;
+    internal const int MaxNestingDepth = 64;
     internal const int MaximumValueNodes = 100_000;
     private readonly Dictionary<string, MarkdownPdfJsonValue>? _objectValues;
     private readonly List<MarkdownPdfJsonValue>? _arrayValues;
@@ -125,7 +125,7 @@ internal sealed class MarkdownPdfJsonValue {
 
         public Parser(string? text) {
             _text = text ?? string.Empty;
-            if (_text.Length > MaximumInputCharacters) {
+            if (_text.Length > MaxInputCharacters) {
                 Throw("Chart JSON exceeds the maximum input size.");
             }
         }
@@ -143,7 +143,7 @@ internal sealed class MarkdownPdfJsonValue {
 
         private MarkdownPdfJsonValue ParseValue(int depth) {
             SkipWhiteSpace();
-            if (depth > MaximumNestingDepth) Throw("Chart JSON exceeds the maximum nesting depth.");
+            if (depth > MaxNestingDepth) Throw("Chart JSON exceeds the maximum nesting depth.");
             if (++_valueNodes > MaximumValueNodes) Throw("Chart JSON exceeds the maximum value count.");
             if (_position >= _text.Length) {
                 Throw("Unexpected end of JSON.");

@@ -30,7 +30,7 @@ public sealed class OfficeInvoiceFileWorkflowTests {
     public async Task OutputBudgetBlocksPublicationWhileRetainingExecutionDiagnostics() {
         using var files = new Files(); string output = Path.Combine(files.Root, "output.xml");
         var result = Assert.Single(await OfficeInvoiceFileWorkflow.RunBatchAsync([new(files.Input, OfficeInvoiceWorkflowOperation.Convert, output, Target)],
-            new() { MaximumOutputBytes = 1 }));
+            new() { MaxOutputBytes = 1 }));
         Assert.False(result.Succeeded); Assert.False(result.Published); Assert.Null(result.PublicationError);
         Assert.Contains(result.Workflow.Diagnostics, d => d.Code == "INV-WORKFLOW-BATCH-OUTPUT");
         Assert.False(File.Exists(output)); Assert.Single(Directory.GetFiles(files.Root));

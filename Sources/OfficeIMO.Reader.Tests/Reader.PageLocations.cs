@@ -99,12 +99,12 @@ public sealed class ReaderPageLocationTests {
         OfficeDocumentSearchResult result = document.Search("needle");
         OfficeDocumentSearchResult limited = document.Search(
             "needle",
-            new OfficeDocumentSearchOptions { MaximumResults = 1 });
+            new OfficeDocumentSearchOptions { MaxResults = 1 });
 
         Assert.Equal(2, result.Hits.Count);
         Assert.Equal("repeated-pages.docx", result.Source.Path);
-        Assert.False(result.MaximumResultsReached);
-        Assert.True(limited.MaximumResultsReached);
+        Assert.False(result.MaxResultsReached);
+        Assert.True(limited.MaxResultsReached);
         Assert.Equal(new[] { 1 }, result.Hits[0].Pages.Select(page => page.Number!.Value).ToArray());
         Assert.Equal(new[] { 2 }, result.Hits[1].Pages.Select(page => page.Number!.Value).ToArray());
         Assert.Equal(new[] { 1, 2 }, result.PageNumbers);
@@ -225,7 +225,7 @@ public sealed class ReaderPageLocationTests {
 
         OfficeDocumentSearchResult result = document.Search(
             "needle",
-            new OfficeDocumentSearchOptions { MaximumResults = 1 });
+            new OfficeDocumentSearchOptions { MaxResults = 1 });
         OfficeDocumentSearchHit hit = Assert.Single(result.Hits);
 
         Assert.Equal(new[] { 1 }, result.PageNumbers);
@@ -329,7 +329,7 @@ public sealed class ReaderPageLocationTests {
 #endif
         OfficeDocumentSearchHit hit = Assert.Single(document.Search(
             "a",
-            new OfficeDocumentSearchOptions { MaximumResults = 1 }).Hits);
+            new OfficeDocumentSearchOptions { MaxResults = 1 }).Hits);
 #if READER_PERFORMANCE_EVIDENCE && NET8_0_OR_GREATER
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
         Assert.InRange(allocated, 0L, 512L * 1024L);
@@ -370,7 +370,7 @@ public sealed class ReaderPageLocationTests {
         };
         OfficeDocumentSearchHit capturedHit = Assert.Single(capturedDocument.Search(
             "needle",
-            new OfficeDocumentSearchOptions { MaximumResults = 1 }).Hits);
+            new OfficeDocumentSearchOptions { MaxResults = 1 }).Hits);
         Assert.Equal(1, Assert.Single(capturedHit.Pages).Number);
         var document = new OfficeDocumentReadResult {
             Blocks = new[] { sourceBlock },
@@ -383,7 +383,7 @@ public sealed class ReaderPageLocationTests {
 #endif
         OfficeDocumentSearchHit hit = Assert.Single(document.Search(
             "needle",
-            new OfficeDocumentSearchOptions { MaximumResults = 1 }).Hits);
+            new OfficeDocumentSearchOptions { MaxResults = 1 }).Hits);
 #if READER_PERFORMANCE_EVIDENCE && NET8_0_OR_GREATER
         long allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedBefore;
         Assert.InRange(allocated, 0L, 8L * 1024L * 1024L);
@@ -419,7 +419,7 @@ public sealed class ReaderPageLocationTests {
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 #endif
         OfficeDocumentSearchResult result = document.Search("x",
-            new OfficeDocumentSearchOptions { MaximumResults = fragmentCount });
+            new OfficeDocumentSearchOptions { MaxResults = fragmentCount });
 #if READER_PERFORMANCE_EVIDENCE && NET8_0_OR_GREATER
         stopwatch.Stop();
 #endif

@@ -110,7 +110,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 feature.Kind == DocCompoundFeatureKind.DigitalSignature);
             if (hasLegacyDigitalSignature
                 && (options?.SignatureMutationPolicy ?? OfficeSignatureMutationPolicy.BlockSave) == OfficeSignatureMutationPolicy.BlockSave) {
-                throw new NotSupportedException(
+                throw OfficeBinaryWriteRefusal.Unwritable(
                     "Native DOC saving is blocked because the imported legacy DOC contains digital-signature metadata. "
                     + "Rewriting the document invalidates that signature. Set WordSaveOptions.SignatureMutationPolicy to "
                     + "RemoveInvalidatedSignatures or PreserveSignatureMarkup and explicitly allow conversion loss to continue.");
@@ -137,7 +137,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 ? "unsupported or preserve-only features"
                 : $"unsupported or preserve-only features ({codes})";
 
-            throw new NotSupportedException($"Native DOC saving is blocked because this document was imported from a legacy DOC with {detail}. Save as DOCX after reviewing LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures, or remove and recreate the unsupported content before saving as DOC.");
+            throw OfficeBinaryWriteRefusal.Unwritable($"Native DOC saving is blocked because this document was imported from a legacy DOC with {detail}. Save as DOCX after reviewing LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures, or remove and recreate the unsupported content before saving as DOC.");
         }
 
         private static byte[] PadToRegularOleStream(byte[] bytes) {
@@ -282,23 +282,27 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             ThrowIfUnsupportedReviewMarkup(source);
 
             if (source.ReachesRelationshipType(type => type == OfficeOpcRelationshipTypes.Chart)) {
-                throw new NotSupportedException("Native DOC saving currently supports text only. Charts are not supported yet.");
+                OmitOrRefuse("Native DOC saving currently supports text only. Charts are not supported yet.",
+                    copy => RemoveGraphics(copy, "/chart"));
             }
 
             if (source.ReachesRelationshipType(type => type == LegacyDocSourcePackage.RelationshipTypePrefix + "diagramData"
                     || type == LegacyDocSourcePackage.RelationshipTypePrefix + "diagramLayout"
                     || type == LegacyDocSourcePackage.RelationshipTypePrefix + "diagramQuickStyle"
                     || type == LegacyDocSourcePackage.RelationshipTypePrefix + "diagramColors")) {
-                throw new NotSupportedException("Native DOC saving currently supports text only. SmartArt diagrams are not supported yet.");
+                OmitOrRefuse("Native DOC saving currently supports text only. SmartArt diagrams are not supported yet.",
+                    copy => RemoveGraphics(copy, "/diagram"));
             }
 
             if (source.ReachesRelationshipType(type => type == OfficeOpcRelationshipTypes.OleObject
                     || type == OfficeOpcRelationshipTypes.Package)) {
-                throw new NotSupportedException("Native DOC saving currently supports text only. Embedded objects and packages are not supported yet.");
+                OmitOrRefuse("Native DOC saving currently supports text only. Embedded objects and packages are not supported yet.",
+                    RemoveEmbeddedObjects);
             }
 
             if (source.MainPart(OfficeOpcRelationshipTypes.VbaProject) != null) {
-                throw new NotSupportedException("Native DOC saving currently does not support macro or VBA projects. Remove macros or save as DOCM/DOCX before saving as DOC.");
+                OmitOrRefuse("Native DOC saving currently does not support macro or VBA projects. Remove macros or save as DOCM/DOCX before saving as DOC.",
+                    IgnoreAfterListing);
             }
         }
 
@@ -307,7 +311,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         private static void ThrowIfUnsupportedReviewMarkup(LegacyDocSourcePackage source) {
             IReadOnlyList<LegacyDocElement> storyRoots = GetReviewMarkupStoryRoots(source);
             if (storyRoots.Any(HasMoveRevisionMarkup)) {
-                throw new NotSupportedException("Native DOC saving currently supports tracked insertions and deletions, but not tracked move markup. Accept or reject tracked moves, or save as DOCX before saving as DOC.");
+                OmitOrRefuse("Native DOC saving currently supports tracked insertions and deletions, but not tracked move markup. Accept or reject tracked moves, or save as DOCX before saving as DOC.",
+                    AcceptMoves);
             }
 
             LegacyDocElement commentsEx = source.Root(source.MainPart(WordPackageView.CommentsExtendedRelationshipType));
@@ -316,9 +321,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     if (!comment.Is(Word2012Namespace, "commentEx")) continue;
                     if (!string.IsNullOrWhiteSpace(comment.AttrNs(Word2012Namespace, "paraIdParent"))
                         || comment.AttrNs(Word2012Namespace, "done") != null) {
-                        throw new NotSupportedException(
+                        OmitOrRefuse(
                             "Native DOC saving currently does not support threaded replies or resolved-state comment metadata. "
-                            + "Flatten the comment threads and remove resolved-state metadata, or save as DOCX before saving as DOC.");
+                            + "Flatten the comment threads and remove resolved-state metadata, or save as DOCX before saving as DOC.",
+                            IgnoreAfterListing);
                     }
                 }
             }
@@ -326,18 +332,20 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             if (source.MainPart(WordPackageView.CommentsIdsRelationshipType) != null
                 || HasDirectoryPeople(source)
                 || source.MainRelatedParts().Any(part => IsUnsupportedModernCommentMetadataPart(source, part.PartName))) {
-                throw new NotSupportedException(
+                OmitOrRefuse(
                     "Native DOC saving currently does not support modern comment identity, people, or extensible metadata. "
-                    + "Remove that metadata, or save as DOCX before saving as DOC.");
+                    + "Remove that metadata, or save as DOCX before saving as DOC.",
+                    IgnoreAfterListing);
             }
 
             LegacyDocElement body = source.Body;
             if (storyRoots
                 .Where(storyRoot => storyRoot != body)
                 .Any(HasCommentMarkers)) {
-                throw new NotSupportedException(
+                OmitOrRefuse(
                     "Native DOC saving currently supports comment references in the main document body only. "
-                    + "Remove comments from headers, footers, footnotes, and endnotes, or save as DOCX before saving as DOC.");
+                    + "Remove comments from headers, footers, footnotes, and endnotes, or save as DOCX before saving as DOC.",
+                    copy => RemoveCommentsOutsideBody(copy, storyRoots.Where(storyRoot => storyRoot != body)));
             }
         }
 
@@ -550,6 +558,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = paragraph.Elements().ToArray();
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationField(text, runs, child, LegacyDocWritableFormatting.Plain);
                     continue;

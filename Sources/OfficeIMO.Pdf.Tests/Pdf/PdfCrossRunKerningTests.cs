@@ -222,6 +222,6 @@ public sealed class PdfCrossRunKerningTests {
         };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(ManagedTextShapingTestAssets.FamilyName, font));
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("OtherFace", font));
-        return PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(runs), align: align).ToBytes();
+        return PdfDocument.Create(options).Paragraph(paragraph => paragraph.AddRuns(runs), alignment: align).ToBytes();
     }
 }

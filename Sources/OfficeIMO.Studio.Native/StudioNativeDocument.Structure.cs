@@ -22,7 +22,7 @@ internal sealed partial class StudioNativeDocument {
             int nextId = 0;
             IReadOnlyList<StudioNativeOutlineItem> outline = Outline(_workspace.DocumentInfo?.Outlines ?? [], editable: true, ref nextId);
             StudioNativeAttachment[] attachments = _workspace.Attachments
-                .Select(static attachment => new StudioNativeAttachment(attachment.UnicodeFileName ?? attachment.FileName, attachment.SizeBytes,
+                .Select(static attachment => new StudioNativeAttachment(attachment.UnicodeFileName ?? attachment.FileName, attachment.EncodedSizeBytes,
                     attachment.Description, attachment.MimeType, AttachmentId(attachment))).ToArray();
             bool hasForms = _workspace.HasForms;
             return new StudioNativeStructure(StudioNativeAbi.Version, _workspace.Revision, properties, _workspace.CanEditMetadata, outline,

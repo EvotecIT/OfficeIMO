@@ -17,7 +17,7 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 internal static class HtmlMhtmlEvidenceRunner {
     private const int ViewportWidth = 816;
     private const int ViewportHeight = 900;
-    private const int MaximumArchiveBytes = 32 * 1024 * 1024;
+    private const int MaxArchiveBytes = 32 * 1024 * 1024;
     private static readonly JsonSerializerOptions JsonOptions = new() {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true
@@ -50,10 +50,10 @@ internal static class HtmlMhtmlEvidenceRunner {
         }
         string input = Path.GetFullPath(args[2]);
         long inputLength = new FileInfo(input).Length;
-        if (inputLength == 0 || inputLength > MaximumArchiveBytes)
+        if (inputLength == 0 || inputLength > MaxArchiveBytes)
             throw new InvalidDataException("MHTML input is empty or exceeds the 32 MiB input limit.");
         byte[] archive = await File.ReadAllBytesAsync(input).ConfigureAwait(false);
-        if (archive.Length == 0 || archive.Length > MaximumArchiveBytes)
+        if (archive.Length == 0 || archive.Length > MaxArchiveBytes)
             throw new InvalidDataException("MHTML input is empty or exceeds the 32 MiB input limit.");
         string output = Path.GetFullPath(args[4]);
         if (Directory.Exists(output) || File.Exists(output)) throw new IOException("Output directory already exists.");

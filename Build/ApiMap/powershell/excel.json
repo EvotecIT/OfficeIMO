@@ -6863,19 +6863,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -15532,7 +15532,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumRenderedCells",
+              "name": "MaxRenderedCells",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -15544,19 +15544,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -15568,19 +15568,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -15592,7 +15592,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -17138,7 +17138,7 @@
         "Column": "Address",
         "AlternativeText": "AltText",
         "PointsPerPixel": null,
-        "MaximumSvgViewportPixels": "MaximumSvgViewportPixelCount"
+        "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount"
       },
       "hint": "ExcelImage -InputObject $visual -Address H2",
       "reason": "A rendered visual is inserted as an image; the design keeps one image verb per format. Sizes take lengths, so -PointsPerPixel is no longer needed."
@@ -18348,7 +18348,7 @@
       "parameters": {
         "Path": "ReferencePath",
         "Document": "ReferenceDocument",
-        "MaxDifferences": "MaximumDifferences",
+        "MaxDifferences": "MaxDifferences",
         "SkipCells": "Options",
         "SkipCellStyles": "Options",
         "SkipNamedRanges": "Options",
@@ -18507,8 +18507,8 @@
       "action": "keep",
       "new": "New-OfficeExcelImageOptions",
       "parameters": {
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"
@@ -18526,8 +18526,8 @@
         "Scale": "ConvertTo-OfficeDocumentImage -Scale",
         "BackgroundColor": "ConvertTo-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "ConvertTo-OfficeDocumentImage -Dpi",
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount"
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount"
       },
       "hint": "ConvertTo-OfficeDocumentImage -Path .\\Book.xlsx -Sheet Data, Summary -Options (New-OfficeExcelImageOptions -UseWorksheetPrintAreas)",
       "reason": "One options command for Excel image export covers whole sheets, ranges and charts. Workbook images returned in memory come from ConvertTo-OfficeDocumentImage; Export-OfficeDocumentImage writes files."

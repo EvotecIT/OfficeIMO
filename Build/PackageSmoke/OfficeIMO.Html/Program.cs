@@ -120,7 +120,7 @@ if (retained.Surfaces.Count != 1 || retained.OutputSurfaces.Count != 1 ||
     !retained.DeclaredProviderIds.Contains(HtmlCapabilityProviderIds.OfficeIMOHtml))
     throw new InvalidOperationException("Packed explicit HTML render request contract failed.");
 HtmlRenderArchiveResult renderArchive = retained.ExportArchive(new HtmlRenderArchiveOptions {
-    MaximumArchiveBytes = 16 * 1024 * 1024
+    MaxArchiveBytes = 16 * 1024 * 1024
 });
 if (renderArchive.EncodedLength < 1 || renderArchive.Manifest.Pages.Count != 1 ||
     renderArchive.Manifest.PageSet != HtmlRenderPageSetMode.Selected ||

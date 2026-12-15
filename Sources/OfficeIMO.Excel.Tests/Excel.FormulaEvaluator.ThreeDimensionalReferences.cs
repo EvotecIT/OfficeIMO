@@ -41,7 +41,7 @@ public partial class Excel {
         string output = Path.Combine(_directoryWithFiles, "three-d-officeimo-endpoint-delete.xlsx");
 
         using (var document = ExcelDocument.Load(source)) {
-            document.RemoveWorksheet("April's Close");
+            document.RemoveSheet("April's Close");
             document.ClearCachedFormulaResults();
             document.Calculate();
             document.Save(output);
@@ -114,7 +114,7 @@ public partial class Excel {
         string expected = Path.Combine(fixtures, expectedFixture);
         string output = Path.Combine(_directoryWithFiles, "Recalculated-" + expectedFixture);
         using (var document = ExcelDocument.Load(source)) {
-            if (removedSheet != null) document.RemoveWorksheet(removedSheet);
+            if (removedSheet != null) document.RemoveSheet(removedSheet);
             document.ClearCachedFormulaResults();
             document.Calculate();
             document.Save(output);

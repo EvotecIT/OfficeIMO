@@ -65,7 +65,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         });
 
         source.AddParagraph("Character").CharacterStyleId("InheritedCapsCharacter");
-        source.AddParagraph().AddHyperLink("Hyperlink", new Uri("https://example.test")).Paragraph
+        source.AddParagraph().AddHyperlink("Hyperlink", new Uri("https://example.test")).Paragraph
             .CharacterStyleId("InheritedCapsCharacter");
         source.AddParagraph("Paragraph").StyleId("InheritedCapsParagraph");
         source.AddParagraph("Default");

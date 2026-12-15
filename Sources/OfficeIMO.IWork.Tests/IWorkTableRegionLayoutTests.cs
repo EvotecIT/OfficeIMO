@@ -21,9 +21,9 @@ public sealed partial class IWorkBoundaryTests {
         var policy = new IWorkConversionOptions { Mode = IWorkConversionMode.EditableOnly, KeepPartialEditableContent = true };
         using var saved = new MemoryStream();
         IWorkTable table;
-        (int Row, int Column, double Padding, IWorkCellVerticalAlignment Vertical)[] defaults = {
-            (2, 1, 6, IWorkCellVerticalAlignment.Middle), (2, 2, 4, IWorkCellVerticalAlignment.Middle),
-            (4, 1, 8, IWorkCellVerticalAlignment.Bottom)
+        (int Row, int Column, double Padding, OfficeTextVerticalAlignment Vertical)[] defaults = {
+            (2, 1, 6, OfficeTextVerticalAlignment.Center), (2, 2, 4, OfficeTextVerticalAlignment.Center),
+            (4, 1, 8, OfficeTextVerticalAlignment.Bottom)
         };
         if (kind == IWorkDocumentKind.Pages) {
             using var result = source.ToWord(policy); table = Assert.Single(result.Projection.Tables);
@@ -33,14 +33,14 @@ public sealed partial class IWorkBoundaryTests {
             foreach (var expected in defaults) {
                 var cell = target.Rows[expected.Row - 1].Cells[expected.Column - 1];
                 Assert.Equal((short)(expected.Padding * 20), checked((short?)(cell.MarginBottom?.ToTwips())));
-                Assert.Equal(expected.Vertical == IWorkCellVerticalAlignment.Middle ? WordTableVerticalAlignment.Center : WordTableVerticalAlignment.Bottom,
+                Assert.Equal(expected.Vertical == OfficeTextVerticalAlignment.Center ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom,
                     cell.VerticalAlignment);
             }
             Assert.Equal(new[] { 800, 680, 680, 640 }, target.RowHeight.Select(height => checked((int)(height?.ToTwips() ?? 0))));
             Assert.Equal((short)40, checked((short?)(target.Rows[0].Cells[0].MarginLeft?.ToTwips())));
             Assert.Equal((short)0, checked((short?)(target.Rows[0].Cells[0].MarginBottom?.ToTwips())));
-            Assert.Equal(WordTableVerticalAlignment.Bottom, target.Rows[0].Cells[0].VerticalAlignment);
-            Assert.Equal(WordTableVerticalAlignment.Top, target.Rows[0].Cells[1].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, target.Rows[0].Cells[0].VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Top, target.Rows[0].Cells[1].VerticalAlignment);
             Assert.Empty(reopened.ValidateDocument());
         } else if (kind == IWorkDocumentKind.Numbers) {
             using var result = source.ToExcel(policy); table = Assert.Single(result.Projection.Sheets[0].Tables);
@@ -59,12 +59,12 @@ public sealed partial class IWorkBoundaryTests {
             foreach (var expected in defaults) {
                 var cell = target.GetCell(expected.Row - 1, expected.Column - 1);
                 Assert.Equal(expected.Padding, cell.PaddingBottom?.ToPoints());
-                Assert.Equal(expected.Vertical == IWorkCellVerticalAlignment.Middle ? PowerPointTextVerticalAlignment.Center : PowerPointTextVerticalAlignment.Bottom,
+                Assert.Equal(expected.Vertical == OfficeTextVerticalAlignment.Center ? OfficeTextVerticalAlignment.Center : OfficeTextVerticalAlignment.Bottom,
                     cell.VerticalAlignment);
             }
             Assert.Equal(0, target.GetCell(0, 0).PaddingBottom?.ToPoints());
-            Assert.Equal(PowerPointTextVerticalAlignment.Bottom, target.GetCell(0, 0).VerticalAlignment);
-            Assert.Equal(PowerPointTextVerticalAlignment.Top, target.GetCell(0, 1).VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, target.GetCell(0, 0).VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Top, target.GetCell(0, 1).VerticalAlignment);
             Assert.Empty(reopened.ValidateDocument());
         }
         Assert.Equal(2, table.Cells.Count); Assert.Null(table.GetCell(2, 2));
@@ -101,7 +101,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(2, table.GetPadding(row, 1)!.BottomPoints);
         } else {
             Assert.Null(table.GetPadding(row, 1));
-            Assert.Equal(IWorkCellVerticalAlignment.Top, table.GetVerticalAlignment(row, 1));
+            Assert.Equal(OfficeTextVerticalAlignment.Top, table.GetVerticalAlignment(row, 1));
         }
         Assert.Contains(projection.SourceDeclarationIssues, issue => issue.Owner.RecordIdentifier == (selected ? 30ul : 40ul));
     }
@@ -113,7 +113,7 @@ public sealed partial class IWorkBoundaryTests {
         var projection = IWorkSourceDocument.Load(package).ReadPages(); var table = Assert.Single(projection.Tables);
         Assert.True(projection.HasEditableContent); Assert.Empty(projection.SourceReferenceIssues); Assert.Empty(projection.SourceDeclarationIssues);
         Assert.Null(table.GetCell(2, 2)); Assert.Equal(4, table.GetPadding(2, 2)!.LeftPoints);
-        Assert.Equal(IWorkCellVerticalAlignment.Middle, table.GetVerticalAlignment(2, 2));
+        Assert.Equal(OfficeTextVerticalAlignment.Center, table.GetVerticalAlignment(2, 2));
     }
 
     private static byte[] RegionLayout(ulong id, float padding, ulong vertical) =>

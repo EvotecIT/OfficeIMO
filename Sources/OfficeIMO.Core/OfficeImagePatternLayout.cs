@@ -66,9 +66,9 @@ public readonly struct OfficeImagePatternLayout {
     }
 
     /// <summary>Returns all full tile placements intersecting the clipped area within an explicit safety limit.</summary>
-    public IReadOnlyList<OfficeImagePlacement> GetTilePlacements(int maximumTileCount) {
-        if (maximumTileCount <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(maximumTileCount), "Maximum image-pattern tile count must be positive.");
+    public IReadOnlyList<OfficeImagePlacement> GetTilePlacements(int maxTileCount) {
+        if (maxTileCount <= 0) {
+            throw new ArgumentOutOfRangeException(nameof(maxTileCount), "Maximum image-pattern tile count must be positive.");
         }
 
         AxisPlan horizontal = ResolveAxis(Area.X, Area.Width, Tile.X, Tile.Width, HorizontalStep, RepeatX);
@@ -78,7 +78,7 @@ public readonly struct OfficeImagePatternLayout {
             : horizontal.Count > long.MaxValue / vertical.Count
                 ? long.MaxValue
                 : horizontal.Count * vertical.Count;
-        if (count > maximumTileCount) {
+        if (count > maxTileCount) {
             throw new InvalidOperationException("Image pattern exceeds the configured tile-count limit.");
         }
 

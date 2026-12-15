@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
                 var defaultFooter = document.PageSetup.Footer;
 
                 var firstFooter = defaultFooter.AddParagraph();
-                firstFooter.ParagraphAlignment = WordParagraphAlignment.Right;
+                firstFooter.Alignment = WordParagraphAlignment.Right;
                 firstFooter.AddText("Page ");
                 firstFooter.AddPageNumber(includeTotalPages: true, separator: " of ");
 
@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Word {
                 section.AddParagraph("Section 2");
 
                 var secondFooter = defaultFooter.AddParagraph();
-                secondFooter.ParagraphAlignment = WordParagraphAlignment.Right;
+                secondFooter.Alignment = WordParagraphAlignment.Right;
                 secondFooter.AddText("Page ");
                 secondFooter.AddPageNumber(includeTotalPages: true, separator: " of ");
 

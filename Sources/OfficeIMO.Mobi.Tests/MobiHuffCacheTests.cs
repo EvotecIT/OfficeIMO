@@ -14,7 +14,7 @@ public sealed class MobiHuffCacheTests {
         const int phraseCount = depth * textRecords + 1;
         const int textLength = textRecordSize * textRecords;
         using var source = new MemoryStream();
-        Kf8Binary.WriteDatabase(source, "Cache pressure", BookRecords(), MobiReader.MaximumInputBytes, CancellationToken.None);
+        Kf8Binary.WriteDatabase(source, "Cache pressure", BookRecords(), MobiReader.MaxInputBytes, CancellationToken.None);
         source.Position = 0;
 
         var imported = MobiReader.Import(source);

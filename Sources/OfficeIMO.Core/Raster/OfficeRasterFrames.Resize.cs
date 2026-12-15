@@ -35,7 +35,7 @@ namespace OfficeIMO.Drawing {
         private OfficeRasterFrames ResizeFrames(Func<OfficeRasterImage, OfficeRasterResizePlan> createPlan,
             CancellationToken cancellationToken, long additionalRetainedBytes) {
             ArgumentOutOfRangeException.ThrowIfNegative(additionalRetainedBytes);
-            if (additionalRetainedBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Additional retained storage exceeds the managed image limit.", nameof(additionalRetainedBytes));
+            if (additionalRetainedBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Additional retained storage exceeds the managed image limit.", nameof(additionalRetainedBytes));
             cancellationToken.ThrowIfCancellationRequested();
             var plans = new OfficeRasterResizePlan[Count];
             long temporaryBytes = 0;

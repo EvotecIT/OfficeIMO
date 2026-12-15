@@ -54,7 +54,7 @@ public sealed class OneNotePage {
     public OneNotePageSize? PageSize { get; set; }
 
     /// <summary>Native page orientation.</summary>
-    public OneNotePageOrientation? Orientation { get; set; }
+    public OfficePageOrientation? Orientation { get; set; }
 
     /// <summary>Page margins and their layout origins, in half-inch units.</summary>
     public OneNotePageMargins Margins { get; } = new OneNotePageMargins();
@@ -125,14 +125,6 @@ public enum OneNotePageSize {
     Billfold = 14,
     /// <summary>Caller-defined width and height.</summary>
     Custom = 15
-}
-
-/// <summary>OneNote page orientation.</summary>
-public enum OneNotePageOrientation {
-    /// <summary>Portrait orientation.</summary>
-    Portrait = 0,
-    /// <summary>Landscape orientation.</summary>
-    Landscape = 1
 }
 
 /// <summary>Page margins and margin origins in OneNote half-inch units.</summary>

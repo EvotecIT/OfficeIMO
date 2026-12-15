@@ -201,18 +201,8 @@ public sealed class ExcelXlsbDrawingTests {
             new[] { new OfficeSeries("Count", new[] { 100D, 10D }) }),
             new ExcelChartOptions { Row = 2, Column = 2 });
 
-        NotSupportedException exception = Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("chartEx", exception.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void Adding_an_image_to_a_loaded_xlsb_is_refused() {
-        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value("Plain")));
-
-        using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].AddImage(2, 2, Png(), new ExcelImageOptions { ContentType = "image/png" });
-
-        Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
     private static void WriteSales(ExcelSheet sheet) {

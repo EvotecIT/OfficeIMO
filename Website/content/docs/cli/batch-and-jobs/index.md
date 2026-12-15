@@ -24,7 +24,7 @@ PDF is the default target. Relative paths resolve from the directory where the c
 | `--conflict fail\|rename\|replace` | What to do when an output already exists; `fail` is the default |
 | `--concurrency 1..32` | Parallel conversions |
 | `--profile faithful\|lightweight\|printready\|textonly` | Output profile |
-| `--maximum-files`, `--maximum-input-bytes`, `--maximum-output-bytes`, `--maximum-xml-characters-in-part` | Resource limits |
+| `--max-files`, `--max-input-bytes`, `--max-output-bytes`, `--max-xml-characters-in-part` | Resource limits |
 | `--require-no-loss`, `--allow-legacy-loss`, `--diagram-layers`, `--text-encoding`, `--tab-size`, `--pages` | Route options, applied only to the routes they concern |
 | `--verbose` | Lists each skipped file on standard error instead of only counting them |
 

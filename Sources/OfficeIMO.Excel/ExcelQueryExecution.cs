@@ -11,16 +11,16 @@ namespace OfficeIMO.Excel {
         public bool AllowImportedCommands { get; set; }
 
         /// <summary>Maximum result rows, excluding the header row.</summary>
-        public int MaximumRows { get; set; } = 100_000;
+        public int MaxRows { get; set; } = 100_000;
 
         /// <summary>Maximum result columns.</summary>
-        public int MaximumColumns { get; set; } = 1_024;
+        public int MaxColumns { get; set; } = 1_024;
 
         /// <summary>Maximum result cells.</summary>
-        public long MaximumCells { get; set; } = 5_000_000;
+        public long MaxCells { get; set; } = 5_000_000;
 
         /// <summary>Maximum aggregate characters in column names and string values.</summary>
-        public long MaximumCharacters { get; set; } = 64L * 1024 * 1024;
+        public long MaxCharacters { get; set; } = 64L * 1024 * 1024;
     }
 
     /// <summary>Detached request supplied to a caller-owned query execution host.</summary>

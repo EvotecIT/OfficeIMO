@@ -19,10 +19,10 @@ namespace OfficeIMO.Tests {
                 }));
             WordParagraph paragraph = document.AddParagraph("Inherited alignment");
             paragraph.Edit(p => p.ParagraphProperties = new ParagraphProperties(new ParagraphStyleId { Val = styleId }));
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
+            paragraph.Alignment = WordParagraphAlignment.Right;
             paragraph.VerticalCharacterAlignmentOnLine = WordVerticalCharacterAlignment.Bottom;
 
-            paragraph.ParagraphAlignment = null;
+            paragraph.Alignment = null;
             paragraph.VerticalCharacterAlignmentOnLine = null;
             byte[] bytes = document.ToBytes(format);
             if (format == WordFileFormat.Doc) {

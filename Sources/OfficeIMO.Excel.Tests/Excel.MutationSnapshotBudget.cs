@@ -12,11 +12,11 @@ namespace OfficeIMO.Tests {
                 for (int row = 1; row <= 400; row++) sheet.CellValue(row, 1, row);
 
                 Exception? error = Record.Exception(() =>
-                    sheet.InsertRowsTransactional(1, 1, new ExcelMutationPlanOptions { MaximumSnapshotCharacters = budget }));
+                    sheet.InsertRowsTransactional(1, 1, new ExcelMutationPlanOptions { MaxSnapshotCharacters = budget }));
                 if (error == null) continue;
                 overruns++;
                 InvalidOperationException limit = Assert.IsType<InvalidOperationException>(error);
-                Assert.Contains("MaximumSnapshotCharacters", limit.Message, StringComparison.Ordinal);
+                Assert.Contains("MaxSnapshotCharacters", limit.Message, StringComparison.Ordinal);
             }
 
             Assert.True(overruns > 0);

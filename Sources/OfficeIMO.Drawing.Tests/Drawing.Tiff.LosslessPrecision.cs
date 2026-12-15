@@ -37,7 +37,7 @@ public sealed class TiffLosslessPrecisionTests {
                 $"arithmetic-b{bits}-c1-p1-t0-r19.jpg.le.tif";
             byte[] original = File.ReadAllBytes(Path.Combine(corpus, name));
             Assert.False(OfficeRasterImageDecoder.TryDecode(original,
-                new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - original.Length }, out _, out _));
+                new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - original.Length }, out _, out _));
             using var cancellation = new System.Threading.CancellationTokenSource();
             cancellation.Cancel();
             Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(original,

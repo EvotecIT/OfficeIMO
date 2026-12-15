@@ -73,8 +73,8 @@ internal static partial class LegacyXlsWriter {
             var sheet = sheets[index];
             convertedBySheet[group.Key] = new();
             var data = ReadWorksheetGrid(sheet);
-            var shared = LegacyXlsSharedFormulaTable.Create(data, sheet.Name, index, names);
-            var arrays = LegacyXlsArrayFormulaTable.Create(data, index, names);
+            var shared = LegacyXlsSharedFormulaTable.Create(data, sheet, index, names);
+            var arrays = LegacyXlsArrayFormulaTable.Create(data, sheet, index, names);
             foreach (var edit in group) {
                 token.ThrowIfCancellationRequested();
                 if (edit.Cell == null) { result.Cells.Add((edit.Sheet, edit.Address), Array.Empty<BiffRecord>()); continue; }
@@ -107,7 +107,7 @@ internal static partial class LegacyXlsWriter {
             if (binding.Part.Kind != ExcelPartKind.Worksheet) throw new NotSupportedException("Only new worksheets can be added through native legacy editing.");
             int index = Array.FindIndex(sheets, sheet => sheet.Name == binding.Name);
             var sheet = sheets[index];
-            LegacyXlsWritePreflight.ThrowIfUnsupported(sheet, index, sharedStrings, fonts, names);
+            LegacyXlsWritePreflight.Inspect(sheet, index, sharedStrings, fonts, names);
             if (ExcelPartRef.Worksheet(sheet).Parts.Any()) throw new NotSupportedException("New native worksheets cannot introduce relationship-backed content into a retained workbook graph.");
             var cells = convertedBySheet.TryGetValue(binding.Name, out var existing) ? existing : new List<LegacyXlsCell>();
             cells.Sort((left, right) => left.Row == right.Row ? left.Column.CompareTo(right.Column) : left.Row.CompareTo(right.Row));
@@ -115,8 +115,9 @@ internal static partial class LegacyXlsWriter {
             var calculation = ExcelPartRef.Workbook(document).Root.Child(OfficeXmlNamespaces.SpreadsheetML, "calcPr");
             WriteWorksheet(output, calculation, sheet, index, cells, dummyStrings, styles, document.DateSystem, names, fonts);
             var generated = BiffRecordReader.ReadRecords(output.ToArray(), new(), token).ToList();
-            if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && !generated.Any(record => record.Type == 0x01ba))
-                generated.Insert(generated.Count - 1, new BiffRecord(0x01ba, -1, BuildCodeNamePayload(codeName)));
+            if (structure.NewCodeNames.TryGetValue(binding.Name, out string? codeName) && !generated.Any(record => record.Type == 0x01ba)
+                && BuildCodeNamePayload(sheet, codeName) is byte[] codeNamePayload)
+                generated.Insert(generated.Count - 1, new BiffRecord(0x01ba, -1, codeNamePayload));
             result.NewWorksheets.Add(binding.Name, generated);
         }
         if (fonts.PaletteRecord is byte[] palette) {

@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                 host,
                 new ExcelQueryExecutionPolicy {
                     AllowExecution = true,
-                    MaximumCharacters = "When".Length + fallbackText.Length - 1L
+                    MaxCharacters = "When".Length + fallbackText.Length - 1L
             }));
             Assert.Equal("When", sheet.Cell(1, 1).GetValue<string>());
             Assert.Null(sheet.Cell(2, 1).GetValue<string>());
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                 host,
                 new ExcelQueryExecutionPolicy {
                     AllowExecution = true,
-                    MaximumCharacters = "When".Length + fallbackText.Length
+                    MaxCharacters = "When".Length + fallbackText.Length
                 });
             Assert.Equal(fallbackText, sheet.Cell(2, 1).GetValue<string>());
         }

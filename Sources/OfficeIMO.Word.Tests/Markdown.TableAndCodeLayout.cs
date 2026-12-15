@@ -30,8 +30,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(cell.Borders.LeftStyle is null or WordBorderStyle.None);
                 Assert.All(cell.Paragraphs.SelectMany(paragraph => paragraph.GetRuns()), run => Assert.False(run.Bold));
             }
-            Assert.Null(table.Rows[1].Cells[1].Paragraphs[0].ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[2].Paragraphs[0].ParagraphAlignment);
+            Assert.Null(table.Rows[1].Cells[1].Paragraphs[0].Alignment);
+            Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[2].Paragraphs[0].Alignment);
         }
 
         [Theory]

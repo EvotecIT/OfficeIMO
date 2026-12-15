@@ -45,12 +45,12 @@ public static partial class WebArticleEpubCapture {
     private sealed class ArticleImages(WebArticleEpubOptions options, List<OfficeDiagnostic> diagnostics) {
         internal const int MaximumImages = 128;
         internal const long MaximumImageBytes = 5L * 1024 * 1024;
-        internal const long MaximumTotalImageBytes = 32L * 1024 * 1024;
+        internal const long MaxTotalImageBytes = 32L * 1024 * 1024;
         private const long MaximumImagePixels = 32L * 1024 * 1024;
         private const int MaximumImageDiagnostics = 256;
 
         private readonly Dictionary<string, (HtmlResolvedResource? Resource, string? Failure)> resources = new(StringComparer.Ordinal);
-        private long remainingBytes = MaximumTotalImageBytes;
+        private long remainingBytes = MaxTotalImageBytes;
 
         internal HtmlResolvedResource? Find(Uri uri) =>
             resources.TryGetValue(uri.AbsoluteUri, out var entry) ? entry.Resource : null;

@@ -16,9 +16,9 @@ public sealed class VisioTextSectionOwnershipTests {
     public void TypedEditsRetainExtraNativeCellsAndProducerOnlyStyleFlags(bool connector, bool package) {
         var document = Reopen(Load(connector), package);
         VisioTextStyle style = Style(document, connector);
-        Assert.Equal(12, style.Size);
+        Assert.Equal(12, style.FontSize?.ToPoints());
         Assert.True(style.Bold);
-        style.Size = 17;
+        style.FontSize = OfficeLength.Points(17);
         style.Bold = false;
         style.Italic = true;
         style.HorizontalAlignment = OfficeAlignment.Right;
@@ -32,7 +32,7 @@ public sealed class VisioTextSectionOwnershipTests {
         Assert.Null(character.Element(Legacy + "Style")!.Attribute("Err"));
         Assert.Equal("0.8", character.Element(Legacy + "FontScale")!.Value);
         Assert.Equal("GUARD(0.8)", (string?)character.Element(Legacy + "FontScale")!.Attribute("F"));
-        Assert.Equal(17, Style(document, connector).Size);
+        Assert.Equal(17, Style(document, connector).FontSize?.ToPoints());
         XElement paragraph = Assert.Single(shape.Elements(Legacy + "Para"));
         Assert.Equal("4", (string?)paragraph.Attribute("IX"));
         Assert.Equal("2", paragraph.Element(Legacy + "HorzAlign")!.Value);
@@ -66,7 +66,7 @@ public sealed class VisioTextSectionOwnershipTests {
         var original = SavedShape(document);
         VisioTextStyle style = Style(document, connector);
         style.LeftMargin = 0.2;
-        style.Size = 24;
+        style.FontSize = OfficeLength.Points(24);
         style.HorizontalAlignment = OfficeAlignment.Center;
         foreach (var candidate in new[] { document, Reopen(document, false), Reopen(document, true) }) {
             XElement saved = SavedShape(candidate);
@@ -90,8 +90,8 @@ public sealed class VisioTextSectionOwnershipTests {
         VisioShapeSheetSection character = Sections(document, connector).Single(s => s.Name == "Character");
         character.Rows.Single().SetCell("Size", "0.25", unit: "PT");
         Set(document, connector, character);
-        Assert.Equal(18, Style(document, connector).Size);
-        Style(document, connector).Size = 24;
+        Assert.Equal(18, Style(document, connector).FontSize?.ToPoints());
+        Style(document, connector).FontSize = OfficeLength.Points(24);
         Assert.Equal(24 / 72D, double.Parse(Sections(document, connector).Single(s => s.Name == "Character")
             .Rows.Single().FindCell("Size")!.Value!, System.Globalization.CultureInfo.InvariantCulture), 12);
 
@@ -100,7 +100,7 @@ public sealed class VisioTextSectionOwnershipTests {
         Set(document, connector, paragraph);
         Assert.Equal(OfficeAlignment.Right, Style(document, connector).HorizontalAlignment);
         document = Reopen(document, package);
-        Assert.Equal(24, Style(document, connector).Size);
+        Assert.Equal(24, Style(document, connector).FontSize?.ToPoints());
         Assert.Single(SavedShape(document).Elements(Legacy + "Char"));
         Assert.Single(SavedShape(document).Elements(Legacy + "Para"));
 
@@ -111,7 +111,7 @@ public sealed class VisioTextSectionOwnershipTests {
         second.Index = 9;
         second.SetCell("Size", "0.5");
         Set(document, connector, character);
-        Assert.Null(Style(document, connector).Size);
+        Assert.Null(Style(document, connector).FontSize);
         Assert.Equal(2, Sections(document, connector).Single(s => s.Name == "Character").Rows.Count);
         VisioShapeSheetSection single = new("Char");
         VisioShapeSheetRow row = single.GetOrAddRow("single");
@@ -119,7 +119,7 @@ public sealed class VisioTextSectionOwnershipTests {
         row.Index = 7;
         row.SetCell("Size", "0.25", unit: "PT");
         Set(document, connector, single);
-        Assert.Equal(18, Style(document, connector).Size);
+        Assert.Equal(18, Style(document, connector).FontSize?.ToPoints());
         Assert.Single(SavedShape(Reopen(document, package)).Elements(Legacy + "Char"));
 
         Assert.True(Remove(document, connector, "Character"));
@@ -143,7 +143,7 @@ public sealed class VisioTextSectionOwnershipTests {
         Assert.Equal("Arial", Style(document, connector).FontFamily);
         foreach (var candidate in new[] { Reopen(document, false), Reopen(document, true) }) {
             Assert.Equal("Arial", Style(candidate, connector).FontFamily);
-            Assert.Equal(18, Style(candidate, connector).Size);
+            Assert.Equal(18, Style(candidate, connector).FontSize?.ToPoints());
             Assert.Single(SavedShape(candidate).Elements(Legacy + "Char"));
         }
 
@@ -184,7 +184,7 @@ public sealed class VisioTextSectionOwnershipTests {
         }
         VisioTextStyle style = Style(document, connector);
         style.FontFamily = "Arial";
-        style.Size = 18;
+        style.FontSize = OfficeLength.Points(18);
         style.Bold = true;
         style.HorizontalAlignment = OfficeAlignment.Right;
         style.LeftMargin = 0.2;
@@ -195,7 +195,7 @@ public sealed class VisioTextSectionOwnershipTests {
             Assert.False(Remove(document, connector, name));
             Assert.Same(style, Style(document, connector));
             Assert.Equal("Arial", style.FontFamily);
-            Assert.Equal(18, style.Size);
+            Assert.Equal(18, style.FontSize?.ToPoints());
             Assert.True(style.Bold);
             Assert.Equal(OfficeAlignment.Right, style.HorizontalAlignment);
             Assert.Equal(0.2, style.LeftMargin);

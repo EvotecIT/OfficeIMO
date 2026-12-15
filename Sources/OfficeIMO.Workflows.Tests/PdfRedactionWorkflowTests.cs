@@ -516,7 +516,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             InputPath = input,
             EvidencePath = evidence,
             Recipe = CreateRecipe("budget target"),
-            Limits = new PdfRedactionWorkflowLimits { MaximumBatchPreparedBytes = 1024 }
+            Limits = new PdfRedactionWorkflowLimits { MaxBatchPreparedBytes = 1024 }
         };
 
         PdfRedactionBatchResult result = await new OfficeWorkflowRunner().RunRedactionBatchAsync(new[] { request });
@@ -609,7 +609,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             InputPath = input,
             EvidencePath = evidence,
             Recipe = recipe,
-            Limits = new PdfRedactionWorkflowLimits { MaximumCandidates = 1 }
+            Limits = new PdfRedactionWorkflowLimits { MaxCandidates = 1 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -801,7 +801,7 @@ public sealed partial class PdfRedactionWorkflowTests {
             ManifestPath = manifest,
             PublicationPolicy = PdfRedactionBatchPublicationPolicy.ContinuePerItem,
             Recipe = CreateRecipe("ContinueBatchSecret"),
-            Limits = new PdfRedactionWorkflowLimits { MaximumConcurrency = 2, MaximumInputBytes = 1024 * 1024 }
+            Limits = new PdfRedactionWorkflowLimits { MaxConcurrency = 2, MaxInputBytes = 1024 * 1024 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

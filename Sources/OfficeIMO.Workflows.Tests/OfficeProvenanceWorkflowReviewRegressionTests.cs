@@ -46,8 +46,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             InputPath = input,
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = inputBytes,
-                MaximumOutputBytes = outputBytes
+                MaxInputBytes = inputBytes,
+                MaxOutputBytes = outputBytes
             }
         };
         request.Removal.Limits.MaxAssetBytes = inputBytes;
@@ -98,8 +98,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = inputBytes,
-                    MaximumOutputBytes = inputBytes - 1L
+                    MaxInputBytes = inputBytes,
+                    MaxOutputBytes = inputBytes - 1L
                 }
             });
 
@@ -124,8 +124,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = inputBytes,
-                    MaximumOutputBytes = 16 * 1024
+                    MaxInputBytes = inputBytes,
+                    MaxOutputBytes = 16 * 1024
                 }
             },
             progress);
@@ -745,8 +745,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Assess,
                 InputPath = input,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = (long)int.MaxValue + 4096L,
-                    MaximumOutputBytes = (long)int.MaxValue + 4096L
+                    MaxInputBytes = (long)int.MaxValue + 4096L,
+                    MaxOutputBytes = (long)int.MaxValue + 4096L
                 }
             });
 
@@ -917,8 +917,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 OutputPath = output,
                 FileConflict = OfficeFileConflictPolicy.Replace,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = 4096,
-                    MaximumOutputBytes = 1024
+                    MaxInputBytes = 4096,
+                    MaxOutputBytes = 1024
                 }
             });
 
@@ -1168,7 +1168,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
             request.OutputPath = conflictingOutputPath;
             request.FileConflict = OfficeFileConflictPolicy.Replace;
             request.Operation = OfficeProvenanceWorkflowOperation.Inspect;
-            request.Limits.MaximumInputBytes = 1;
+            request.Limits.MaxInputBytes = 1;
             Mutated = true;
         }
     }

@@ -60,14 +60,14 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             cancellationToken.ThrowIfCancellationRequested();
             if (supplied is null) throw new ArgumentException("Batch requests cannot contain null entries.", nameof(requests));
             PdfRedactionWorkflowRequest snapshot = SnapshotRedactionRequest(supplied);
-            configuredMaximum = Math.Min(configuredMaximum, snapshot.Limits.MaximumBatchItems);
+            configuredMaximum = Math.Min(configuredMaximum, snapshot.Limits.MaxBatchItems);
             if (snapshots.Count >= configuredMaximum || snapshots.Count >= absoluteMaximumBatchItems) {
                 throw new RedactionWorkflowException($"The redaction batch exceeds the configured {configuredMaximum}-item limit.");
             }
             snapshots.Add(snapshot);
         }
         PdfRedactionWorkflowRequest[] batch = snapshots.ToArray();
-        if (batch.Any(static request => request.Limits is null || request.Limits.MaximumBatchItems <= 0 || request.Limits.MaximumConcurrency <= 0 || request.Limits.MaximumConcurrency > 32 || request.Limits.MaximumBatchPreparedBytes <= 0)) throw new ArgumentException("Every batch request requires valid positive batch limits and MaximumConcurrency from 1 through 32.", nameof(requests));
+        if (batch.Any(static request => request.Limits is null || request.Limits.MaxBatchItems <= 0 || request.Limits.MaxConcurrency <= 0 || request.Limits.MaxConcurrency > 32 || request.Limits.MaxBatchPreparedBytes <= 0)) throw new ArgumentException("Every batch request requires valid positive batch limits and MaxConcurrency from 1 through 32.", nameof(requests));
         if (batch.Length == 0) {
             var emptyResult = new PdfRedactionBatchResult(OfficeWorkflowStatus.Completed, Array.Empty<PdfRedactionWorkflowResult>(), true, "The redaction batch was empty.");
             if (manifestPath is null) return emptyResult;
@@ -88,8 +88,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         OfficeFileConflictPolicy batchConflictPolicy = batch[0].FileConflict;
         if (batchConflictPolicy == OfficeFileConflictPolicy.Rename || batch.Any(request => request.FileConflict != batchConflictPolicy)) throw new ArgumentException("An atomic redaction batch requires one shared Fail or Replace conflict policy.", nameof(requests));
 
-        int maximumConcurrency = batch.Min(static request => request.Limits.MaximumConcurrency);
-        long maximumPreparedBytes = batch.Min(static request => request.Limits.MaximumBatchPreparedBytes);
+        int maximumConcurrency = batch.Min(static request => request.Limits.MaxConcurrency);
+        long maximumPreparedBytes = batch.Min(static request => request.Limits.MaxBatchPreparedBytes);
         var preparedBudget = new PreparedByteBudget(maximumPreparedBytes);
         var prepared = new PreparedRedactionResult?[batch.Length];
         var reservations = new PreparedByteReservation?[batch.Length];
@@ -170,7 +170,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         CancellationToken cancellationToken) {
         ValidateRedactionRequest(request);
         Report(progress, request.Id, "validate", "Validating source, recipe, and resource limits", 0.05D);
-        byte[] originalSource = await ReadFileBoundedAsync(request.InputPath, request.Limits.MaximumInputBytes,
+        byte[] originalSource = await ReadFileBoundedAsync(request.InputPath, request.Limits.MaxInputBytes,
             cancellationToken, request.PhysicalInputRoot).ConfigureAwait(false);
         string originalSourceSha = ComputeSha256(originalSource);
         string recipeSha = ComputeRecipeSha256(request.Recipe);
@@ -218,8 +218,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         Report(progress, request.Id, "plan", "Building source-bound native and region candidates", 0.2D);
         PdfDocument document = PdfDocument.Load(planningSource, planningOptions);
         CandidatePlan candidatePlan = await BuildCandidatePlanAsync(document, request, originalSourceSha, cancellationToken).ConfigureAwait(false);
-        if (candidatePlan.Candidates.Count > request.Limits.MaximumCandidates) throw new RedactionWorkflowException($"The plan produced {candidatePlan.Candidates.Count} candidates, above the configured {request.Limits.MaximumCandidates}-candidate limit.");
-        if (candidatePlan.AreaCount > request.Limits.MaximumAreas) throw new RedactionWorkflowException($"The plan produced {candidatePlan.AreaCount} areas, above the configured {request.Limits.MaximumAreas}-area limit.");
+        if (candidatePlan.Candidates.Count > request.Limits.MaxCandidates) throw new RedactionWorkflowException($"The plan produced {candidatePlan.Candidates.Count} candidates, above the configured {request.Limits.MaxCandidates}-candidate limit.");
+        if (candidatePlan.AreaCount > request.Limits.MaxAreas) throw new RedactionWorkflowException($"The plan produced {candidatePlan.AreaCount} areas, above the configured {request.Limits.MaxAreas}-area limit.");
 
         if (request.Mode == PdfRedactionWorkflowMode.PlanOnly) {
             var result = new PdfRedactionWorkflowResult(request.Id, request.Mode, OfficeWorkflowStatus.Completed, $"Planned {candidatePlan.Candidates.Count} privacy-safe redaction candidate(s).", originalSourceSha, recipeSha, candidatePlan.Candidates, null, NormalizeOptionalPath(request.EvidencePath), null, candidatePlan.Diagnostics);
@@ -242,11 +242,11 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                 if (request.Recipe.EncryptedDocumentPolicy == PdfRedactionEncryptedDocumentPolicy.DecryptAndReencrypt) {
                     output = PdfDocument.Load(output).Security.Encrypt(request.OutputEncryption!).Pdf;
                 }
-                if (output.LongLength > request.Limits.MaximumOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit.");
+                if (output.LongLength > request.Limits.MaxOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit.");
                 PdfLoadOptions finalOutputOptions = GetOutputLoadOptions(request);
                 ValidateFinalArtifactEncryptionPolicy(output, request, finalOutputOptions, cancellationToken);
                 (output, RedactionSignatureEvidence signature) = ApplyDerivativeSignature(output, request, finalOutputOptions, sourceSignatureCount, cancellationToken);
-                if (output.LongLength > request.Limits.MaximumOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit after signing.");
+                if (output.LongLength > request.Limits.MaxOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit after signing.");
                 ValidateFinalArtifactEncryptionPolicy(output, request, finalOutputOptions, cancellationToken);
                 IReadOnlyList<string> externalValidators = ValidateExternalArtifact(output, request, finalOutputOptions, cancellationToken);
                 evidence = CreateEmptyEvidence(originalSourceSha, ComputeSha256(output), recipeSha, request, candidatePlan,
@@ -279,12 +279,12 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
                 int ocrResidualCount = candidatePlan.OcrUsed
                     ? await CountOcrResidualsAsync(PdfDocument.Load(output, finalOutputOptions), request, approvedAreas, cancellationToken).ConfigureAwait(false)
                     : 0;
-                if (output.LongLength > request.Limits.MaximumOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit.");
+                if (output.LongLength > request.Limits.MaxOutputBytes) throw new RedactionWorkflowException("Redacted output exceeds the configured output-byte limit.");
                 evidence = CreateEvidence(originalSourceSha, ComputeSha256(output), recipeSha, request, candidatePlan, applied.Evidence, ocrResidualCount, signature, externalValidators);
                 if (!evidence.Verified) throw new RedactionWorkflowException("Redaction verification was inconclusive or found residual content; no artifact will be published.");
             }
         } else {
-            byte[] existingOutput = await ReadFileBoundedAsync(request.OutputPath!, request.Limits.MaximumOutputBytes,
+            byte[] existingOutput = await ReadFileBoundedAsync(request.OutputPath!, request.Limits.MaxOutputBytes,
                 cancellationToken, request.PhysicalOutputRoot).ConfigureAwait(false);
             PdfLoadOptions outputOptions = GetOutputLoadOptions(request);
             ValidateFinalArtifactEncryptionPolicy(existingOutput, request, outputOptions, cancellationToken);
@@ -333,11 +333,11 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         var diagnostics = new List<OfficeDiagnostic>();
         bool ocrUsed = false;
         void AddCandidate(IReadOnlyList<PdfRedactionArea> areas, CandidateOrigin origin) {
-            if (candidateAreaSets.Count >= request.Limits.MaximumCandidates) throw new RedactionWorkflowException($"Candidate discovery exceeded the configured {request.Limits.MaximumCandidates}-candidate limit.");
+            if (candidateAreaSets.Count >= request.Limits.MaxCandidates) throw new RedactionWorkflowException($"Candidate discovery exceeded the configured {request.Limits.MaxCandidates}-candidate limit.");
             candidateAreaSets.Add(areas);
             origins.Add(origin);
         }
-        int RemainingSearchBudget() => Math.Max(1, request.Limits.MaximumCandidates - candidateAreaSets.Count);
+        int RemainingSearchBudget() => Math.Max(1, request.Limits.MaxCandidates - candidateAreaSets.Count);
         foreach (PdfRedactionRule rule in request.Recipe.Rules) {
             cancellationToken.ThrowIfCancellationRequested();
             if (rule.Kind == PdfRedactionRuleKind.RedactAnnotations) {
@@ -468,8 +468,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         if (request.Recipe.Rules is null || request.Recipe.Regions is null) throw new ArgumentException("Recipe rule and region collections cannot be null.");
         if (!string.Equals(request.Recipe.Schema, PdfRedactionRecipe.CurrentSchema, StringComparison.Ordinal)) throw new ArgumentException("Unsupported redaction recipe schema.");
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Recipe.RegexTimeoutMilliseconds, nameof(request.Recipe.RegexTimeoutMilliseconds));
-        if (request.Recipe.Rules.Count > request.Limits.MaximumRules) throw new RedactionWorkflowException("Recipe rule count exceeds the configured limit.");
-        if (request.Limits.MaximumInputBytes <= 0 || request.Limits.MaximumOutputBytes <= 0 || request.Limits.MaximumEvidenceBytes <= 0 || request.Limits.MaximumBatchPreparedBytes <= 0 || request.Limits.MaximumRules <= 0 || request.Limits.MaximumRuleCharacters <= 0 || request.Limits.MaximumAreas <= 0 || request.Limits.MaximumGeometryPoints <= 0 || request.Limits.MaximumCandidates <= 0 || request.Limits.MaximumBatchItems <= 0 || request.Limits.MaximumConcurrency <= 0 || request.Limits.MaximumConcurrency > 32) throw new ArgumentOutOfRangeException(nameof(request.Limits));
+        if (request.Recipe.Rules.Count > request.Limits.MaxRules) throw new RedactionWorkflowException("Recipe rule count exceeds the configured limit.");
+        if (request.Limits.MaxInputBytes <= 0 || request.Limits.MaxOutputBytes <= 0 || request.Limits.MaxEvidenceBytes <= 0 || request.Limits.MaxBatchPreparedBytes <= 0 || request.Limits.MaxRules <= 0 || request.Limits.MaxRuleCharacters <= 0 || request.Limits.MaxAreas <= 0 || request.Limits.MaxGeometryPoints <= 0 || request.Limits.MaxCandidates <= 0 || request.Limits.MaxBatchItems <= 0 || request.Limits.MaxConcurrency <= 0 || request.Limits.MaxConcurrency > 32) throw new ArgumentOutOfRangeException(nameof(request.Limits));
         long ruleCharacters = 0;
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (PdfRedactionRule rule in request.Recipe.Rules) {
@@ -487,7 +487,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             if (rule.Kind != PdfRedactionRuleKind.RedactAnnotations && (rule.Value == null || string.IsNullOrWhiteSpace(rule.Value))) throw new ArgumentException("Literal, Regex, Entity, FormField, and LogicalKind rules require non-empty values.");
             if (rule.Kind == PdfRedactionRuleKind.RedactAnnotations && !string.IsNullOrEmpty(rule.Value)) throw new ArgumentException("RedactAnnotations does not accept a value.");
             ruleCharacters += rule.Name.Length + rule.Kind.ToString().Length + (rule.Value?.Length ?? 0);
-            if (ruleCharacters > request.Limits.MaximumRuleCharacters) throw new RedactionWorkflowException("Recipe rule text exceeds the configured character limit.");
+            if (ruleCharacters > request.Limits.MaxRuleCharacters) throw new RedactionWorkflowException("Recipe rule text exceeds the configured character limit.");
         }
         ValidateRegionComplexity(request.Recipe.Regions, request.Limits, names);
         if (request.Mode == PdfRedactionWorkflowMode.ApplyAndVerify && (request.OutputPath == null || string.IsNullOrWhiteSpace(request.OutputPath))) throw new ArgumentException("ApplyAndVerify requires an output path.");
@@ -540,8 +540,8 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             geometryEntries += region.Areas.Count;
             if (!OfficeRuntimeCompatibility.IsDefined(region.Kind) || !OfficeRuntimeCompatibility.IsDefined(region.ContentScope) || !OfficeRuntimeCompatibility.IsDefined(region.AppearanceMode)) throw new ArgumentException("Recipe regions require known geometry, content, and appearance policies.");
             normalizedAreas += region.Kind == PdfRedactionRegionKind.Freehand ? Math.Max(0, region.Points.Count - 1) : region.Kind == PdfRedactionRegionKind.Group ? 0 : 1;
-            if (geometryEntries > limits.MaximumGeometryPoints) throw new RedactionWorkflowException("Recipe geometry exceeds the configured point limit.");
-            if (normalizedAreas > limits.MaximumAreas) throw new RedactionWorkflowException("Recipe geometry exceeds the configured normalized-area limit.");
+            if (geometryEntries > limits.MaxGeometryPoints) throw new RedactionWorkflowException("Recipe geometry exceeds the configured point limit.");
+            if (normalizedAreas > limits.MaxAreas) throw new RedactionWorkflowException("Recipe geometry exceeds the configured normalized-area limit.");
             if (region.Label?.Length > 1_024) throw new RedactionWorkflowException("Recipe region labels cannot exceed 1,024 characters.");
             foreach (PdfRedactionRecipeRegion child in region.Areas) stack.Push((child, depth + 1));
         }
@@ -584,10 +584,10 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
         int residualCount = 0;
         int discoveredCount = 0;
         foreach (PdfRedactionRule rule in request.Recipe.Rules.Where(static rule => rule.Kind is PdfRedactionRuleKind.Literal or PdfRedactionRuleKind.Regex)) {
-            int remaining = request.Limits.MaximumCandidates - discoveredCount;
+            int remaining = request.Limits.MaxCandidates - discoveredCount;
             PdfRedactionSearchOptions search = BuildSearchOptions(request.Recipe, rule, Math.Max(1, remaining));
             PdfOcrRedactionSearchResult post = await output.SearchRedactionCandidatesWithOcrAsync(request.OcrEngine!, search, request.OcrOptions, cancellationToken).ConfigureAwait(false);
-            if (post.Candidates.Count > remaining) throw new RedactionWorkflowException($"Post-rewrite OCR discovery exceeded the configured {request.Limits.MaximumCandidates}-candidate limit.");
+            if (post.Candidates.Count > remaining) throw new RedactionWorkflowException($"Post-rewrite OCR discovery exceeded the configured {request.Limits.MaxCandidates}-candidate limit.");
             discoveredCount += post.Candidates.Count;
             residualCount += post.Candidates.Count(candidate => approvedAreas.Any(area =>
                 area.PageNumber == candidate.Area.PageNumber &&
@@ -641,7 +641,7 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
             byte[] evidenceBytes = JsonSerializer.SerializeToUtf8Bytes(
                 new PdfRedactionWorkflowRecord(result),
                 PdfRedactionWorkflowJsonContext.Default.PdfRedactionWorkflowRecord);
-            if (evidenceBytes.LongLength > request.Limits.MaximumEvidenceBytes) throw new RedactionWorkflowException("Privacy-safe redaction evidence exceeds the configured evidence-byte limit.");
+            if (evidenceBytes.LongLength > request.Limits.MaxEvidenceBytes) throw new RedactionWorkflowException("Privacy-safe redaction evidence exceeds the configured evidence-byte limit.");
             files.Add(new PreparedFile(Path.GetFullPath(request.EvidencePath), evidenceBytes, request.PhysicalEvidencePublicationPath));
         }
         return new PreparedRedactionResult(result, files);
@@ -705,9 +705,9 @@ public sealed partial class OfficeWorkflowRunner : IPdfRedactionWorkflowRunner {
 
     private static long GetMaximumPreparedBytes(PdfRedactionWorkflowRequest request) {
         long maximum = 0;
-        if (request.Mode == PdfRedactionWorkflowMode.ApplyAndVerify && request.OutputPath is not null) maximum = checked(maximum + request.Limits.MaximumOutputBytes);
-        if (request.EvidencePath is not null) maximum = checked(maximum + request.Limits.MaximumEvidenceBytes);
-        if (maximum > request.Limits.MaximumBatchPreparedBytes) {
+        if (request.Mode == PdfRedactionWorkflowMode.ApplyAndVerify && request.OutputPath is not null) maximum = checked(maximum + request.Limits.MaxOutputBytes);
+        if (request.EvidencePath is not null) maximum = checked(maximum + request.Limits.MaxEvidenceBytes);
+        if (maximum > request.Limits.MaxBatchPreparedBytes) {
             throw new RedactionWorkflowException("An item\'s configured output and evidence ceilings exceed the atomic batch prepared-byte budget.");
         }
         return maximum;

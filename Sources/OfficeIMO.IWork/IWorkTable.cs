@@ -11,7 +11,7 @@ public sealed partial class IWorkTableCell {
         bool cachedValueIsComplete = true, bool sourceFormulaIsDeclared = false,
         bool hasDecodeError = false, IWorkNumberFormat? numberFormat = null,
         string? sourceNumberText = null, bool numericValueIsApproximate = false, Internal.IWorkFormulaDefinition? formulaDefinition = null, IWorkCellFill? fill = null,
-        IWorkCellPadding? padding = null, IWorkCellVerticalAlignment? verticalAlignment = null, IWorkParagraphStyle? paragraphStyle = null, bool hasSelectedTextStyle = false, bool hasUnresolvedFill = false, IWorkCellUnsupportedFeatures unsupportedFeatures = IWorkCellUnsupportedFeatures.None, IWorkCellComment? comment = null, Internal.IWorkCellBorderStyle? borderStyle = null, bool hasUnresolvedPadding = false, bool hasUnresolvedVerticalAlignment = false) {
+        IWorkCellPadding? padding = null, OfficeTextVerticalAlignment? verticalAlignment = null, IWorkParagraphStyle? paragraphStyle = null, bool hasSelectedTextStyle = false, bool hasUnresolvedFill = false, IWorkCellUnsupportedFeatures unsupportedFeatures = IWorkCellUnsupportedFeatures.None, IWorkCellComment? comment = null, Internal.IWorkCellBorderStyle? borderStyle = null, bool hasUnresolvedPadding = false, bool hasUnresolvedVerticalAlignment = false) {
         Row = row;
         Column = column;
         Kind = kind;
@@ -82,7 +82,7 @@ public sealed partial class IWorkTableCell {
     public IWorkCellPadding? Padding { get; }
 
     /// <summary>Gets selected native vertical alignment. Null means absent or unresolved.</summary>
-    public IWorkCellVerticalAlignment? VerticalAlignment { get; }
+    public OfficeTextVerticalAlignment? VerticalAlignment { get; }
 
     /// <summary>Gets supported selected cell-style borders. Null means no selected declaration;
     /// an absent side may also be unresolved. Table defaults and sparse edge edits are resolved by <see cref="IWorkTable.GetBorders"/>.</summary>

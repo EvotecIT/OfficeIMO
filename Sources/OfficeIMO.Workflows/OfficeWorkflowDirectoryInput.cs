@@ -12,7 +12,7 @@ public sealed class OfficeWorkflowDirectoryInput {
 }
 
 /// <summary>Bounds a provider folder traversal, including directories and unsupported files.</summary>
-public sealed record OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaximumEntries, int MaximumDepth = 32);
+public sealed record OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32);
 
 /// <summary>A relative folder member. A null input denotes a directory; otherwise the input opens the selected file.</summary>
 /// <param name="RelativePath">Portable slash-separated path below the selected folder, without rooted or dot segments.</param>

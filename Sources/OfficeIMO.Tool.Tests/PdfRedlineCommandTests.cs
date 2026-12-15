@@ -65,7 +65,7 @@ public sealed class PdfRedlineCommandTests {
             string output = Path.Combine(root, "redline.pdf"), changes = Path.Combine(root, "changes.json");
 
             await Assert.ThrowsAsync<AgentUsageException>(() => service.RedlinePdfAsync(first, second, output, changes, null,
-                new PdfWorkflowSettings { MaximumOutputBytes = new FileInfo(probe).Length + 16 }));
+                new PdfWorkflowSettings { MaxOutputBytes = new FileInfo(probe).Length + 16 }));
 
             Assert.False(File.Exists(output));
             Assert.False(File.Exists(changes));

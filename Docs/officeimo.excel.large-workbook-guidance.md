@@ -76,9 +76,9 @@ For structure-changing work, produce a bounded plan before committing:
 
 ```csharp
 var limits = new ExcelMutationPlanOptions {
-    MaximumAffectedCells = 500_000,
-    MaximumSnapshotCharacters = 64_000_000,
-    MaximumDiagnostics = 50
+    MaxAffectedCells = 500_000,
+    MaxSnapshotCharacters = 64_000_000,
+    MaxDiagnostics = 50
 };
 
 ExcelStructuralMutationPlan plan = document["Data"].PlanMoveRange("A2:F50000", "H2", limits);

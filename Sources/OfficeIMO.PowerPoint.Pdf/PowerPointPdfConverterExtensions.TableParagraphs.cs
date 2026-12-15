@@ -40,7 +40,7 @@ public static partial class PowerPointPdfConverterExtensions {
             paragraphs.Add(new PdfCore.PdfTableCellParagraph(runs,
                 spacingBefore: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceBefore?.ToPoints() ?? 0D)),
                 spacingAfter: global::OfficeIMO.OfficeLength.Points(Math.Max(0D, wrapped.SpaceAfter?.ToPoints() ?? 0D)),
-                align: MapAlign(wrapped.Alignment ?? cell.HorizontalAlignment),
+                alignment: MapAlign(wrapped.Alignment ?? cell.HorizontalAlignment),
                 leftIndent: global::OfficeIMO.OfficeLength.Points(wrapped.LeftMargin?.ToPoints() ?? 0D),
                 firstLineIndent: global::OfficeIMO.OfficeLength.Points(wrapped.Indent?.ToPoints() ?? 0D),
                 fontSize: global::OfficeIMO.OfficeLength.Points(fontSize), lineSpacing: lineSpacing));

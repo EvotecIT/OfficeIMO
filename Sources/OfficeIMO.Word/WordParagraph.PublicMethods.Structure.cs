@@ -57,7 +57,7 @@ namespace OfficeIMO.Word {
             Break?.Remove();
             if (ParagraphNode.Parent.IsNone) return;
             Equation?.Remove();
-            if (Hyperlink != null) RemoveHyperLink();
+            if (Hyperlink != null) RemoveHyperlink();
             if (!owned || _ownedFieldProjection) {
                 WordField? field = Field;
                 if (field?.Field != null) field.Remove();

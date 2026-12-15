@@ -246,8 +246,8 @@ claim conformance without passing external validator evidence.
         HtmlRenderResult retained = await HtmlRenderEngine.ExecuteAsync(htmlDocument, request, cancellationToken).ConfigureAwait(false);
         if (inputDiagnostics.Count > 0) retained = retained.WithAdditionalDiagnostics(inputDiagnostics);
         HtmlRenderArchiveResult archive = retained.ExportArchive(new HtmlRenderArchiveOptions {
-            MaximumArchiveBytes = arguments.MaximumArchiveBytes,
-            MaximumManifestBytes = arguments.MaximumManifestBytes
+            MaxArchiveBytes = arguments.MaxArchiveBytes,
+            MaxManifestBytes = arguments.MaxManifestBytes
         }, cancellationToken);
         try {
             await SaveBytesAsync(archive.Bytes, arguments.OutputPath!, standardOutput, arguments.Force, cancellationToken).ConfigureAwait(false);
@@ -414,19 +414,19 @@ claim conformance without passing external validator evidence.
     private static async Task<byte[]> ReadInputAsync(
         string path,
         Stream standardInput,
-        long maximumBytes,
+        long maxBytes,
         CancellationToken cancellationToken) {
-        if (path == "-") return await ReadBoundedAsync(standardInput, maximumBytes, cancellationToken).ConfigureAwait(false);
-        return await ReadFileBoundedAsync(path, maximumBytes, cancellationToken).ConfigureAwait(false);
+        if (path == "-") return await ReadBoundedAsync(standardInput, maxBytes, cancellationToken).ConfigureAwait(false);
+        return await ReadFileBoundedAsync(path, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<byte[]> ReadFileBoundedAsync(string path, long maximumBytes, CancellationToken cancellationToken) {
+    private static async Task<byte[]> ReadFileBoundedAsync(string path, long maxBytes, CancellationToken cancellationToken) {
         string fullPath = Path.GetFullPath(path);
         var info = new FileInfo(fullPath);
         if (!info.Exists) throw new FileNotFoundException("Input file '" + fullPath + "' does not exist.", fullPath);
-        if (info.Length > maximumBytes) throw new IOException("Input exceeds the configured byte limit.");
+        if (info.Length > maxBytes) throw new IOException("Input exceeds the configured byte limit.");
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-        return await ReadBoundedAsync(stream, maximumBytes, cancellationToken).ConfigureAwait(false);
+        return await ReadBoundedAsync(stream, maxBytes, cancellationToken).ConfigureAwait(false);
     }
 
     private static Task<byte[]?> ReadOptionalFontAsync(string? path, CancellationToken cancellationToken) =>
@@ -437,13 +437,13 @@ claim conformance without passing external validator evidence.
     private static async Task<byte[]?> ReadOptionalFontCoreAsync(string path, CancellationToken cancellationToken) =>
         await ReadFileBoundedAsync(path, HtmlArguments.MaxFontBytes, cancellationToken).ConfigureAwait(false);
 
-    private static async Task<byte[]> ReadBoundedAsync(Stream stream, long maximumBytes, CancellationToken cancellationToken) {
+    private static async Task<byte[]> ReadBoundedAsync(Stream stream, long maxBytes, CancellationToken cancellationToken) {
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
         while (true) {
             int read = await stream.ReadAsync(chunk.AsMemory(0, chunk.Length), cancellationToken).ConfigureAwait(false);
             if (read == 0) return buffer.ToArray();
-            if (buffer.Length > maximumBytes - read) throw new IOException("Input exceeds the configured byte limit.");
+            if (buffer.Length > maxBytes - read) throw new IOException("Input exceeds the configured byte limit.");
             await buffer.WriteAsync(chunk.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
         }
     }

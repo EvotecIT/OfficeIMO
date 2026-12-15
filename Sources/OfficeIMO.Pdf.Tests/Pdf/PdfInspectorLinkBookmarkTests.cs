@@ -186,7 +186,7 @@ public partial class PdfInspectorTests {
                 DefaultFont = PdfStandardFont.Helvetica,
                 DefaultFontSize = global::OfficeIMO.OfficeLength.Points(10)
             })
-            .Rectangle(40, 20, align: OfficeAlignment.Center, linkUri: "https://evotec.xyz/rectangle", linkContents: "Rectangle metadata")
+            .Rectangle(40, 20, alignment: OfficeAlignment.Center, linkUri: "https://evotec.xyz/rectangle", linkContents: "Rectangle metadata")
             .ToBytes();
 
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);

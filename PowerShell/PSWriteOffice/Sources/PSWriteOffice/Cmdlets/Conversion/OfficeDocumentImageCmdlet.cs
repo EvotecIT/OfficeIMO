@@ -147,7 +147,7 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
         if (hasPassword && Password != null) {
             string password = Password.ToPlainText()!;
             options.WordLoad.Password = password; options.ExcelLoad.Password = password;
-            options.PowerPointLoad.Password = password; options.PdfLoad = options.PdfLoad.Clone(maximumInputBytes: null, passwordOverride: password);
+            options.PowerPointLoad.Password = password; options.PdfLoad = options.PdfLoad.Clone(maxInputBytes: null, passwordOverride: password);
         }
         var request = new RenderRequest(encoding, Page, Sheet?.ToArray(), Range, Chart, outputPath, outputDirectory, WritesFiles,
             PreventOverwrite ? OfficeFileConflictPolicy.Fail : RenameOutputs ? OfficeFileConflictPolicy.Rename : OfficeFileConflictPolicy.Replace);

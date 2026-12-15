@@ -36,10 +36,10 @@ public sealed class PrintInputTests {
         using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(40, 20, OfficeColor.Blue)));
         image.Position = 3;
         var request = PrintRequest.FromStream(image, "queue");
-        request.JobOptions = new PrintJobOptions { MaximumPixelsPerImage = 799 };
+        request.JobOptions = new PrintJobOptions { MaxPixelsPerImage = 799 };
         Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);
         Assert.Equal(3, image.Position);
-        request.JobOptions = new PrintJobOptions { MaximumContentBytes = 10 };
+        request.JobOptions = new PrintJobOptions { MaxContentBytes = 10 };
         Assert.Equal(PrinterFailureReason.UnsupportedDocument, (await Assert.ThrowsAsync<PrinterException>(() => service.PrepareAsync(request))).Reason);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.PrepareAsync(request, new CancellationToken(true)));
         Assert.Equal(3, image.Position);

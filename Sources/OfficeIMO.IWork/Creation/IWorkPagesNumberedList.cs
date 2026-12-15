@@ -59,7 +59,7 @@ public sealed class IWorkPagesNumberedList {
 
     private IWorkPagesParagraphData AppendItem(IEnumerable<IWorkTextRunData> runs, int level, int? restartAt,
         IWorkPagesParagraphLayout? layout) {
-        if (level is < 0 or > IWorkDecimalListProfile.MaximumLevel) throw new ArgumentOutOfRangeException(nameof(level));
+        if (level is < 0 or > IWorkDecimalListProfile.MaxLevel) throw new ArgumentOutOfRangeException(nameof(level));
         if (restartAt <= 0) throw new ArgumentOutOfRangeException(nameof(restartAt));
         if (level > 0 && !_counter.HasParent(level))
             throw new InvalidOperationException("A nested item requires an earlier parent at the preceding level in this list.");

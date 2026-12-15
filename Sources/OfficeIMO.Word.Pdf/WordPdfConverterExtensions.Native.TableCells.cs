@@ -8,7 +8,7 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private readonly record struct NativeTableColumnAlignments(
             List<global::OfficeIMO.OfficeAlignment>? Horizontal,
-            List<PdfCore.PdfCellVerticalAlign>? Vertical);
+            List<global::OfficeIMO.OfficeTextVerticalAlignment>? Vertical);
 
         private static NativeTableColumnAlignments CreateNativeTableColumnAlignments(TableLayout layout) {
             int columnCount = GetNativeTableColumnCount(layout);
@@ -17,12 +17,12 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var horizontalValues = new global::OfficeIMO.OfficeAlignment?[columnCount];
-            var verticalValues = new PdfCore.PdfCellVerticalAlign?[columnCount];
+            var verticalValues = new global::OfficeIMO.OfficeTextVerticalAlignment?[columnCount];
             var horizontalConflicts = new bool[columnCount];
             var verticalConflicts = new bool[columnCount];
             foreach ((WordTableCell Cell, int Column, int ColumnSpan) cell in EnumerateNativeTableCells(layout)) {
                 global::OfficeIMO.OfficeAlignment horizontal = GetNativeCellHorizontalAlignment(cell.Cell);
-                PdfCore.PdfCellVerticalAlign? vertical = MapNativeNullableCellVerticalAlign(cell.Cell.VerticalAlignment);
+                global::OfficeIMO.OfficeTextVerticalAlignment? vertical = MapNativeNullableCellVerticalAlign(cell.Cell.VerticalAlignment);
                 int endColumn = Math.Min(columnCount, cell.Column + cell.ColumnSpan);
                 for (int columnIndex = Math.Max(0, cell.Column); columnIndex < endColumn; columnIndex++) {
                     if (!horizontalConflicts[columnIndex]) {
@@ -48,20 +48,20 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var horizontalAlignments = new List<global::OfficeIMO.OfficeAlignment>(columnCount);
-            var verticalAlignments = new List<PdfCore.PdfCellVerticalAlign>(columnCount);
+            var verticalAlignments = new List<global::OfficeIMO.OfficeTextVerticalAlignment>(columnCount);
             bool hasExplicitHorizontalAlignment = false;
             bool hasExplicitVerticalAlignment = false;
             for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
                 global::OfficeIMO.OfficeAlignment horizontal = horizontalConflicts[columnIndex]
                     ? global::OfficeIMO.OfficeAlignment.Left
                     : horizontalValues[columnIndex] ?? global::OfficeIMO.OfficeAlignment.Left;
-                PdfCore.PdfCellVerticalAlign vertical = verticalConflicts[columnIndex]
-                    ? PdfCore.PdfCellVerticalAlign.Top
-                    : verticalValues[columnIndex] ?? PdfCore.PdfCellVerticalAlign.Top;
+                global::OfficeIMO.OfficeTextVerticalAlignment vertical = verticalConflicts[columnIndex]
+                    ? global::OfficeIMO.OfficeTextVerticalAlignment.Top
+                    : verticalValues[columnIndex] ?? global::OfficeIMO.OfficeTextVerticalAlignment.Top;
                 if (horizontal != global::OfficeIMO.OfficeAlignment.Left) {
                     hasExplicitHorizontalAlignment = true;
                 }
-                if (vertical != PdfCore.PdfCellVerticalAlign.Top) {
+                if (vertical != global::OfficeIMO.OfficeTextVerticalAlignment.Top) {
                     hasExplicitVerticalAlignment = true;
                 }
 
@@ -418,7 +418,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
-            ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.ParagraphAlignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
+            ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Alignment) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
                 tableStyleDefaults.ParagraphAlignment, IsNativeBiDiParagraph(paragraph));
 
         /// <summary>The <c>w:jc</c> token of a paragraph alignment.</summary>
@@ -586,7 +586,7 @@ namespace OfficeIMO.Word.Pdf {
             bool hasEquationContent = paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0;
             string content = hasEquationContent
                 ? AppendNativeTextWithEquation(paragraph.Text, paragraph)
-                : paragraph.IsHyperLink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
+                : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph) ?? string.Empty;
             bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
@@ -653,8 +653,8 @@ namespace OfficeIMO.Word.Pdf {
             } else if (hasEquationContent) {
                 AddNativeCellEquationContent(result, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex,
                     footnoteNumbersById, emittedNoteTokens, offGrid);
-            } else if (paragraph.IsHyperLink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
-                AddNativeCellHyperLinkRun(result, paragraph.Hyperlink.Text, paragraph, paragraph.Hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+            } else if (paragraph.IsHyperlink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
+                AddNativeCellHyperlinkRun(result, paragraph.Hyperlink.Text, paragraph, paragraph.Hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
             } else if (shouldRenderDirectContent) {
                 AddNativeCellText(result, content, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
             }
@@ -714,8 +714,8 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (run.IsHyperLink && run.Hyperlink != null) {
-                AddNativeCellHyperLinkRun(target, text, run, run.Hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
+            if (run.IsHyperlink && run.Hyperlink != null) {
+                AddNativeCellHyperlinkRun(target, text, run, run.Hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
                 return;
             }
 
@@ -747,13 +747,13 @@ namespace OfficeIMO.Word.Pdf {
             AddNativeCasedCellTextRuns(target, text, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex);
         }
 
-        private static void AddNativeCellHyperLinkRun(List<PdfCore.PdfTextRun> target, string text, WordParagraph paragraph, WordHyperLink hyperlink, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
+        private static void AddNativeCellHyperlinkRun(List<PdfCore.PdfTextRun> target, string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {
             AddNativeCasedCellTextRuns(target, text, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, tabStops, ref tabIndex, hyperlink);
         }
 
         private static void AddNativeCasedCellTextRuns(List<PdfCore.PdfTextRun> target, string text, WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
-            IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperLink? hyperlink = null) {
+            IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperlink? hyperlink = null) {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
                 nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             MapNativeSymbolFontText(ref text, ref style, paragraph);
@@ -853,7 +853,7 @@ namespace OfficeIMO.Word.Pdf {
                 strikeStyle: style.StrikeStyle)), paragraph);
         }
 
-        private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperLink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
+        private static PdfCore.PdfTextRun CreateNativeCellLinkRun(string text, WordParagraph paragraph, WordHyperlink hyperlink, NativeTableStyleDefaults? tableStyleDefaults = null, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null, NativeResolvedTextStyle? resolvedStyle = null) {
             tableStyleDefaults ??= NativeTableStyleDefaults.Empty;
             Uri? uri = hyperlink.Uri;
             string? linkUri = uri != null && uri.IsAbsoluteUri ? uri.AbsoluteUri : null;
@@ -948,7 +948,7 @@ namespace OfficeIMO.Word.Pdf {
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) {
                 return Transform(AppendNativeTextWithEquation(paragraph.Text, paragraph), paragraph);
             }
-            if (paragraph.IsHyperLink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
+            if (paragraph.IsHyperlink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph) && !string.IsNullOrEmpty(paragraph.Hyperlink.Text)) {
                 return Transform(paragraph.Hyperlink.Text, paragraph);
             }
 
@@ -962,7 +962,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                string runText = run.IsHyperLink && run.Hyperlink != null ? run.Hyperlink.Text : run.Text;
+                string runText = run.IsHyperlink && run.Hyperlink != null ? run.Hyperlink.Text : run.Text;
                 if (!string.IsNullOrEmpty(runText)) {
                     parts.Add(Transform(runText, run, paragraph));
                 }

@@ -121,7 +121,7 @@ public static partial class OfficeRasterContentSafety {
             redacted,
             OfficeImageExportFormat.Png,
             CreateMetadataFreePngEncodingOptions(),
-            snapshot.MaximumOutputBytes,
+            snapshot.MaxOutputBytes,
             cancellationToken,
             checked(
                 input.LongLength + 24L + callerRetainedBytes +
@@ -146,7 +146,7 @@ public static partial class OfficeRasterContentSafety {
                 execution,
                 snapshot,
                 budget,
-                snapshot.MaximumOutputBytes,
+                snapshot.MaxOutputBytes,
                 retainedForOutputDecode,
                 cancellationToken)
             .ConfigureAwait(false);
@@ -302,7 +302,7 @@ public static partial class OfficeRasterContentSafety {
         if (retainedManagedBytes < 0L || pixelBufferBytes < 0L) return false;
         try {
             return checked(retainedManagedBytes + pixelBufferBytes + 24L) <=
-                OfficeRasterGuards.MaximumDecodedBytes;
+                OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -317,8 +317,8 @@ public static partial class OfficeRasterContentSafety {
         long additionalRetainedManagedBytes,
         CancellationToken cancellationToken) {
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = checked((int)Math.Min(options.MaximumOutputBytes, int.MaxValue)),
-            MaximumDecodedPixels = options.MaximumDecodedPixels,
+            MaxEncodedBytes = checked((int)Math.Min(options.MaxOutputBytes, int.MaxValue)),
+            MaxDecodedPixels = options.MaxDecodedPixels,
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             CancellationToken = cancellationToken,
             RetainedManagedBytes = additionalRetainedManagedBytes

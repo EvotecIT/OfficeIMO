@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
                 await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
                     source.TableName,
                     oversized,
-                    new ExcelQueryExecutionPolicy { AllowExecution = true, MaximumRows = 1 }));
+                    new ExcelQueryExecutionPolicy { AllowExecution = true, MaxRows = 1 }));
                 Assert.Equal("B3:D5", sheet.GetTableRange(source.TableName));
                 Assert.Equal("East", sheet.Cell(4, 2).GetValue<string>());
                 document.Save();
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
             await Assert.ThrowsAsync<InvalidOperationException>(() => document.RefreshQueryAsync(
                 source.ConnectionName,
                 headerOnly,
-                new ExcelQueryExecutionPolicy { AllowExecution = true, MaximumCharacters = 5 }));
+                new ExcelQueryExecutionPolicy { AllowExecution = true, MaxCharacters = 5 }));
             Assert.Equal("A1:A1", sheet.GetTableRange(source.TableName));
         }
 
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
             ExcelQueryRefreshResult refreshed = await document.RefreshQueryAsync(
                 source.ConnectionName,
                 host,
-                new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true, MaximumRows = 1 });
+                new ExcelQueryExecutionPolicy { AllowExecution = true, AllowImportedCommands = true, MaxRows = 1 });
             Assert.Equal(1, refreshed.RowCount);
 
             sheet.InsertRows(1, 2);
@@ -401,8 +401,8 @@ namespace OfficeIMO.Tests {
             public Task<ExcelQueryExecutionResult> ExecuteAsync(
                 ExcelQueryExecutionRequest request,
                 CancellationToken cancellationToken) {
-                request.Policy.MaximumRows = 0;
-                request.Policy.MaximumCells = 0;
+                request.Policy.MaxRows = 0;
+                request.Policy.MaxCells = 0;
                 return Task.FromResult(_result);
             }
         }

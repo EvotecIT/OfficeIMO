@@ -197,9 +197,9 @@ public sealed class PdfPrintJobTests {
             c.Page(p => p.Size(OfficeLength.Points(200), OfficeLength.Points(300))); c.Page(p => p.Size(OfficeLength.Points(200), OfficeLength.Points(300)));
         });
         var limits = new PrintJobOptions();
-        if (budget == 0) limits.MaximumSheets = 1;
-        if (budget == 1) limits.MaximumContentBytes = 64;
-        if (budget == 2) limits.MaximumPixelsPerImage = 1;
+        if (budget == 0) limits.MaxSheets = 1;
+        if (budget == 1) limits.MaxContentBytes = 64;
+        if (budget == 2) limits.MaxPixelsPerImage = 1;
         Action compose = () => PrintJob.Create(document, new PrintLayoutOptions(), limits);
         if (budget == 1) Assert.Throws<InvalidDataException>(compose);
         else if (budget == 0) Assert.Throws<InvalidOperationException>(compose);
@@ -216,8 +216,8 @@ public sealed class PdfPrintJobTests {
         PrintJob unlimited = PrintJob.Create(document, request);
         long rasterBytes = unlimited.RasterizeToPdf(150, default).LongLength;
         // A limit that admits the vector content but not its 150 DPI raster also bounds raster delivery.
-        var limits = new PrintJobOptions { MaximumContentBytes = rasterBytes - 1 };
-        Assert.True(unlimited.ContentLength < limits.MaximumContentBytes);
+        var limits = new PrintJobOptions { MaxContentBytes = rasterBytes - 1 };
+        Assert.True(unlimited.ContentLength < limits.MaxContentBytes);
         PrintJob limited = PrintJob.Create(document, request, limits);
         Assert.Throws<InvalidOperationException>(() => limited.RasterizeToPdf(150, default));
     }

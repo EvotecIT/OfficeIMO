@@ -8,7 +8,7 @@ namespace OfficeIMO.Drawing;
 /// </remarks>
 internal sealed class OfficeOpenTypeContextRules {
     internal const int MaximumContextGlyphs = 256;
-    private const int MaximumRules = 4096;
+    private const int MaxRules = 4096;
     private readonly Func<int, int> _u16;
     private readonly Func<int, int, int> _coverage;
     private readonly Action _charge;
@@ -61,7 +61,7 @@ internal sealed class OfficeOpenTypeContextRules {
         if (setIndex >= setCount) return false;
         int setOffset = _u16(setCountAt + 2 + setIndex * 2);
         if (setOffset == 0) return false;
-        int set = Offset(subtable, setOffset), ruleCount = Count(set, MaximumRules);
+        int set = Offset(subtable, setOffset), ruleCount = Count(set, MaxRules);
         for (int rule = 0; rule < ruleCount; rule++) {
             _charge();
             int ruleTable = Offset(set, _u16(set + 2 + rule * 2));
@@ -116,12 +116,12 @@ internal sealed class OfficeOpenTypeContextRules {
         if (format != 1 && format != 2) throw new InvalidDataException("Unsupported OpenType context format.");
         _ = Offset(subtable, _u16(subtable + 2));
         int setCountAt = format == 1 ? subtable + 4 : chained ? subtable + 10 : subtable + 6;
-        int setCount = Count(setCountAt, MaximumRules);
+        int setCount = Count(setCountAt, MaxRules);
         for (int setIndex = 0; setIndex < setCount; setIndex++) {
             _charge();
             int setOffset = _u16(setCountAt + 2 + setIndex * 2);
             if (setOffset == 0) continue;
-            int set = Offset(subtable, setOffset), ruleCount = Count(set, MaximumRules);
+            int set = Offset(subtable, setOffset), ruleCount = Count(set, MaxRules);
             for (int rule = 0; rule < ruleCount; rule++) {
                 _charge();
                 int ruleTable = Offset(set, _u16(set + 2 + rule * 2));

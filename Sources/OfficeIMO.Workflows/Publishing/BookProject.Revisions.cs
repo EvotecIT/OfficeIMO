@@ -9,11 +9,11 @@ public sealed record BookProjectRevision(string Id, string Name, DateTimeOffset 
 
 public sealed partial class BookProject {
     /// <summary>Maximum combined stored EPUB bytes in named revisions.</summary>
-    public static long MaximumRevisionBytes => 128L * 1024 * 1024;
+    public static long MaxRevisionBytes => 128L * 1024 * 1024;
     /// <summary>Maximum combined expanded EPUB bytes in named revisions.</summary>
-    public static long MaximumRevisionExpandedBytes => 256L * 1024 * 1024;
+    public static long MaxRevisionExpandedBytes => 256L * 1024 * 1024;
     /// <summary>Maximum named revisions retained by one project.</summary>
-    public static int MaximumRevisionCount => 100;
+    public static int MaxRevisionCount => 100;
     private readonly List<(BookProjectRevision Info, byte[] Bytes, long ExpandedBytes)> _revisions = [];
     private long _revisionExpandedBytes;
     /// <summary>Named revisions in creation order. Import review state is project-wide, not reverted with content.</summary>
@@ -24,13 +24,13 @@ public sealed partial class BookProject {
         if ((name == null || string.IsNullOrWhiteSpace(name))) throw new ArgumentException("A non-empty value is required.", nameof(name));
         if (name.Length > 256) throw new ArgumentException("Revision names cannot exceed 256 characters.", nameof(name));
         cancellationToken.ThrowIfCancellationRequested();
-        if (_revisions.Count >= MaximumRevisionCount) throw new InvalidOperationException("The project revision-count bound is exhausted.");
+        if (_revisions.Count >= MaxRevisionCount) throw new InvalidOperationException("The project revision-count bound is exhausted.");
         byte[] bytes = _publication.Write(cancellationToken: cancellationToken).Bytes;
-        if (bytes.LongLength > MaximumRevisionBytes - _revisions.Sum(item => item.Bytes.LongLength))
+        if (bytes.LongLength > MaxRevisionBytes - _revisions.Sum(item => item.Bytes.LongLength))
             throw new InvalidOperationException("The project revision-byte bound is exhausted.");
         long expanded;
         try {
-            expanded = CountPublicationExpandedBytes(bytes, MaximumRevisionExpandedBytes - _revisionExpandedBytes, cancellationToken);
+            expanded = CountPublicationExpandedBytes(bytes, MaxRevisionExpandedBytes - _revisionExpandedBytes, cancellationToken);
         } catch (InvalidDataException error) {
             throw new InvalidOperationException("The project revision expansion bound is exhausted.", error);
         }

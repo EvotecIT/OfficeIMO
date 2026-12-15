@@ -127,16 +127,18 @@ namespace OfficeIMO.Word {
         /// <param name="addStyle">Whether to apply hyperlink style.</param>
         /// <param name="tooltip">Tooltip for the hyperlink.</param>
         /// <param name="history">Whether to track link history.</param>
-        /// <returns>The created <see cref="WordHyperLink"/>.</returns>
+        /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, Uri uri, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
             if (uri == null) {
                 throw new ArgumentException("Uri cannot be null.", nameof(uri));
             }
 
-            return this.AddParagraph().AddHyperLink(text, uri, addStyle, tooltip, history);
+            return this.AddParagraph().AddHyperlink(text, uri, addStyle, tooltip, history);
         }
 
         /// <summary>
@@ -147,14 +149,16 @@ namespace OfficeIMO.Word {
         /// <param name="addStyle">Whether to apply hyperlink style.</param>
         /// <param name="tooltip">Tooltip for the hyperlink.</param>
         /// <param name="history">Whether to track link history.</param>
-        /// <returns>The created <see cref="WordHyperLink"/>.</returns>
+        /// <returns>The created <see cref="WordHyperlink"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordHyperLink AddHyperLink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning disable RS0026, RS0027 // Existing overload family renamed for 4.0; the overloads take different argument types.
+        public WordHyperlink AddHyperlink(string text, string anchor, bool addStyle = false, string tooltip = "", bool history = true) {
+#pragma warning restore RS0026, RS0027
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
 
             ArgumentException.ThrowIfNullOrWhiteSpace(anchor);
 
-            return this.AddParagraph().AddHyperLink(text, anchor, addStyle, tooltip, history);
+            return this.AddParagraph().AddHyperlink(text, anchor, addStyle, tooltip, history);
         }
 
         /// <summary>Adds a paragraph holding a chart frame without data, which the typed and shared AddChart overloads fill.</summary>

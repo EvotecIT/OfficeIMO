@@ -358,8 +358,8 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>
         ///     Gets or sets the vertical anchoring of text inside the textbox.
         /// </summary>
-        public PowerPointTextVerticalAlignment? TextVerticalAlignment {
-            get => BodyPropertiesElement.Attribute("anchor") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out PowerPointTextVerticalAlignment anchor) ? anchor : null;
+        public OfficeTextVerticalAlignment? TextVerticalAlignment {
+            get => BodyPropertiesElement.Attribute("anchor") is { } token && PowerPointOpenXmlValueTypeExtensions.TryParseOpenXmlValue(token, out OfficeTextVerticalAlignment anchor) ? anchor : null;
             set => SetBodyAttribute("anchor", value?.ToOpenXmlToken());
         }
 

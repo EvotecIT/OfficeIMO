@@ -13,7 +13,7 @@ internal sealed partial class OfficeHeifImageComposer {
         int offset = checked(ftyp.Length + meta.Length + 8);
         meta = MakeMeta(config, width, height, offset, payload.Length);
         byte[] result = Join(ftyp, meta, Box("mdat", payload));
-        Require(result.Length <= _options.MaximumEncodedBytes, "Synthesized HEIC item exceeds the encoded-byte limit.");
+        Require(result.Length <= _options.MaxEncodedBytes, "Synthesized HEIC item exceeds the encoded-byte limit.");
         return result;
     }
 

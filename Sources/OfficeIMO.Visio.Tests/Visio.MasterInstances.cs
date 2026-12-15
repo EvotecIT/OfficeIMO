@@ -84,7 +84,7 @@ public class VisioMasterInstancesTests {
     public void ImportIntoDocumentWithExistingFontsKeepsBothFontFamilies(bool guardedFont) {
         var stencil = VisioDocument.Create(VisioPackageType.Stencil);
         var root = new VisioShape("1", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Inches(2), "");
-        root.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Imported") { TextStyle = new VisioTextStyle { FontFamily = "Consolas", Size = 12 } });
+        root.Children.Add(new VisioShape("2", OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), OfficeLength.Inches(1), "Imported") { TextStyle = new VisioTextStyle { FontFamily = "Consolas", FontSize = OfficeLength.Points(12) } });
         stencil.RegisterMaster("Group", root);
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".vssx");
         try {
@@ -102,7 +102,7 @@ public class VisioMasterInstancesTests {
                 xml.Save(output);
             }
             var document = VisioDocument.Create(); var page = document.AddPage("Page");
-            page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Existing").TextStyle = new VisioTextStyle { FontFamily = "Arial", Size = 12 };
+            page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Existing").TextStyle = new VisioTextStyle { FontFamily = "Arial", FontSize = OfficeLength.Points(12) };
             _ = document.ToBytes();
             document.ImportStencilMasters(path);
             var importedFont = document.GetMaster("Group").RawMasterContentXml!.Descendants().Single(cell => (string?)cell.Attribute("N") == "Font");
@@ -126,7 +126,7 @@ public class VisioMasterInstancesTests {
         Assert.Equal(2, child.PinX.ToInches()); Assert.Equal(1, child.PinY.ToInches()); Assert.Equal(4, child.Width.ToInches()); Assert.Equal(2, child.Height.ToInches());
         Assert.Equal("Inherited child", child.Text);
         Assert.Equal(OfficeIMO.OfficeColor.Red, child.FillColor);
-        Assert.Equal("Arial", child.TextStyle!.FontFamily); Assert.Equal(12, child.TextStyle.Size!.Value, 6);
+        Assert.Equal("Arial", child.TextStyle!.FontFamily); Assert.Equal(12, child.TextStyle.FontSize!.Value.ToPoints(), 6);
         child.PinX = OfficeLength.Inches(3); child.Text = "edited";
         foreach (var saved in new[] { VisioDocument.Load(new MemoryStream(document.ToBytes())), VisioDocument.LoadLegacyXml(new MemoryStream(document.ToLegacyXmlResult().Value)).Value }) {
             var reopened = saved.Pages[0].Shapes[0].Children[0];

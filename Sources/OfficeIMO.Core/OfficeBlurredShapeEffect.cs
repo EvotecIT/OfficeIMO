@@ -16,7 +16,7 @@ internal sealed class OfficeBlurredShapeEffect {
     private const double MinimumPixelDeviation = 0.05D;
 
     /// <summary>Pixel budget for one blurred effect; larger effects render at a lower density.</summary>
-    internal const long MaximumRasterPixels = 4L * 1024L * 1024L;
+    internal const long MaxRasterPixels = 4L * 1024L * 1024L;
 
     private OfficeBlurredShapeEffect(OfficeShape silhouette, OfficeColor color, double opacity, double sigma,
         double offsetX, double offsetY, OfficeTransform? transform) {
@@ -243,7 +243,7 @@ internal sealed class OfficeBlurredShapeEffect {
     private static string Format(double value) => OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, System.Globalization.CultureInfo.InvariantCulture);
 
     private static class CoverageCache {
-        private const long MaximumBytes = 16L * 1024L * 1024L;
+        private const long MaxBytes = 16L * 1024L * 1024L;
         private static readonly object Sync = new();
         private static readonly Dictionary<string, (byte[] Coverage, int Width, int Height)> Entries = new(StringComparer.Ordinal);
         private static long _bytes;
@@ -261,10 +261,10 @@ internal sealed class OfficeBlurredShapeEffect {
 
         // Callers never write to a returned plane, so one array can serve every hit.
         internal static void Add(string key, byte[] coverage, int width, int height) {
-            if (coverage.LongLength > MaximumBytes / 4) return;
+            if (coverage.LongLength > MaxBytes / 4) return;
             lock (Sync) {
                 if (Entries.ContainsKey(key)) return;
-                if (_bytes + coverage.LongLength > MaximumBytes) { Entries.Clear(); _bytes = 0; }
+                if (_bytes + coverage.LongLength > MaxBytes) { Entries.Clear(); _bytes = 0; }
                 Entries.Add(key, (coverage, width, height));
                 _bytes += coverage.LongLength;
             }

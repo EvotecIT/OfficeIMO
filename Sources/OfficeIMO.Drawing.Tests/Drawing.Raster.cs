@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
 
             Assert.False(OfficeImagePngConverter.TryConvertToPng(
                 dib,
-                new OfficeRasterDecodeOptions { MaximumEncodedBytes = dib.Length - 1 },
+                new OfficeRasterDecodeOptions { MaxEncodedBytes = dib.Length - 1 },
                 out byte[] encodedLimitPng,
                 out OfficeRasterDecodeInfo encodedLimitInfo));
             Assert.Empty(encodedLimitPng);
@@ -98,7 +98,7 @@ namespace OfficeIMO.Tests {
 
             Assert.False(OfficeImagePngConverter.TryConvertToPng(
                 dib,
-                new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 },
+                new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 },
                 out byte[] pixelLimitPng,
                 out OfficeRasterDecodeInfo pixelLimitInfo));
             Assert.Empty(pixelLimitPng);

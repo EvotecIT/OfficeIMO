@@ -8,7 +8,7 @@ internal sealed class OfficeMetadataRewriteStream : OfficeBoundedMemoryStream {
     private readonly CancellationToken _token;
 
     internal OfficeMetadataRewriteStream(long retainedBytes, int capacityHint, CancellationToken token,
-        int maximumBytes = OfficeRasterGuards.MaximumEncodedBytes)
+        int maximumBytes = OfficeRasterGuards.MaxEncodedBytes)
         : base(maximumBytes, ValidateInitialCapacity(retainedBytes, capacityHint, maximumBytes)) {
         _retainedBytes = retainedBytes;
         _token = token;
@@ -29,16 +29,16 @@ internal sealed class OfficeMetadataRewriteStream : OfficeBoundedMemoryStream {
         return base.ToArray();
     }
     internal void CheckTransientBytes(long bytes) {
-        if (bytes < 0L || checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamBackingBytes(this) + bytes + 24L) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+        if (bytes < 0L || checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamBackingBytes(this) + bytes + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
     }
     internal void AddRetainedBytes(long bytes) { CheckTransientBytes(bytes); _retainedBytes = checked(_retainedBytes + bytes); }
     private void EnsurePeak(long appendedBytes, bool materialize = false) {
-        if (checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamSingleWritePeakBytes(this, appendedBytes, materialize)) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+        if (checked(_retainedBytes + OfficeRasterOutput.GetMemoryStreamSingleWritePeakBytes(this, appendedBytes, materialize)) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
     }
     private static int ValidateInitialCapacity(long retainedBytes, int hint, int maximumBytes) {
         if (retainedBytes < 0 || hint < 0) throw new ArgumentOutOfRangeException(nameof(retainedBytes));
         int capacity = Math.Min(hint, maximumBytes);
-        if (checked(retainedBytes + capacity + 24L) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+        if (checked(retainedBytes + capacity + 24L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
         return capacity;
     }
 }

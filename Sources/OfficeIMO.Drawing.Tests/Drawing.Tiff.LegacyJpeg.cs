@@ -122,7 +122,7 @@ public sealed class TiffLegacyJpegTests {
         byte[] bytes = RawBaseline();
         Assert.True(OfficeTiffCodec.TryDecodePage(bytes, 0, new(), out _));
         Assert.False(OfficeTiffCodec.TryDecodePage(bytes, 0, new() {
-            RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - bytes.Length
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - bytes.Length
         }, out _));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(bytes, new(), 4095));
         using var cancellation = new System.Threading.CancellationTokenSource();

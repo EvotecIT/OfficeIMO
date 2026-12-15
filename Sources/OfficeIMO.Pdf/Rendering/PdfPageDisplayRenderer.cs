@@ -55,7 +55,7 @@ internal sealed class PdfPageDisplayRenderer {
                 Scale = scale,
                 Background = OfficeColor.White,
                 ThrowOnImageDecodeFailure = true,
-                MaximumRasterPixels = limits.MaximumWorkingPixels,
+                MaxRasterPixels = limits.MaximumWorkingPixels,
                 CancellationToken = execution.Token,
                 ImageCache = _images
             }, x, y, width, height);

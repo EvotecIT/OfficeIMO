@@ -15,7 +15,7 @@ public sealed partial class OfficeWorkflowRunner {
         try {
             if ((id == null || string.IsNullOrWhiteSpace(id))) throw new ArgumentException("Request id cannot be empty.");
             int pagesPerPart = request.PagesPerDocument;
-            int maximumParts = request.MaximumParts;
+            int maximumParts = request.MaxParts;
             if (pagesPerPart < 1 || maximumParts < 1) throw new ArgumentOutOfRangeException(nameof(request), "Page and part limits must be positive.");
             var policy = request.FileConflict;
             if (!OfficeRuntimeCompatibility.IsDefined(policy)) throw new ArgumentOutOfRangeException(nameof(request.FileConflict));
@@ -32,14 +32,14 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new ArgumentException("Provider folder publication requires explicit Replace semantics.");
             if (directory is null && string.IsNullOrEmpty(Path.GetDirectoryName(output)))
                 throw new ArgumentException("Output directory cannot be a filesystem root.");
-            var loadOptions = CreatePdfLoadOptions(request.PdfPassword, limits.MaximumInputBytes);
-            var outputLoadOptions = CreatePdfLoadOptions(request.PdfPassword, limits.MaximumOutputBytes);
+            var loadOptions = CreatePdfLoadOptions(request.PdfPassword, limits.MaxInputBytes);
+            var outputLoadOptions = CreatePdfLoadOptions(request.PdfPassword, limits.MaxOutputBytes);
             var hostGuard = request.PublicationGuard;
             sourceStream ??= new OfficeWorkflowStreamInput(name,
                 token => { token.ThrowIfCancellationRequested(); return Task.FromResult<Stream>(File.OpenRead(source)); });
             Report(progress, id, "input", "Reading the source PDF", 0.05);
-            string captured = await inputs.CaptureOneAsync(source, sourceStream, limits.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-            var guard = inputs.Guard(hostGuard, limits.MaximumInputBytes, [source]);
+            string captured = await inputs.CaptureOneAsync(source, sourceStream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+            var guard = inputs.Guard(hostGuard, limits.MaxInputBytes, [source]);
             PdfDocument document = await PdfDocument.LoadAsync(captured, loadOptions, cancellationToken).ConfigureAwait(false);
             int pageCount = document.Inspect(loadOptions, cancellationToken).PageCount;
             if (pageCount < 1) throw new InvalidDataException("The source PDF has no pages.");
@@ -69,7 +69,7 @@ public sealed partial class OfficeWorkflowRunner {
                 Report(progress, id, "split", $"Preparing part {index + 1} of {count}", 0.1 + 0.65 * index / count);
                 cancellationToken.ThrowIfCancellationRequested();
                 // Keep the PDF engine's split policy while retaining only one part at a time.
-                long remainingOutputBytes = limits.MaximumOutputBytes - totalBytes;
+                long remainingOutputBytes = limits.MaxOutputBytes - totalBytes;
                 if (remainingOutputBytes <= 0) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The split outputs exceed the aggregate output byte limit.");
                 PdfDocument part = document.Pages.Split(PdfPageRange.From(first, first + expected - 1), remainingOutputBytes);
                 using (var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -78,7 +78,7 @@ public sealed partial class OfficeWorkflowRunner {
                 }
                 long size = new FileInfo(path).Length;
                 totalBytes = checked(totalBytes + size);
-                if (totalBytes > limits.MaximumOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The split outputs exceed the aggregate output byte limit.");
+                if (totalBytes > limits.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The split outputs exceed the aggregate output byte limit.");
                 // Parts keep the source encryption, so verification needs the same password.
                 var reopened = await PdfDocument.LoadAsync(path, outputLoadOptions, cancellationToken).ConfigureAwait(false);
                 if (reopened.Inspect(outputLoadOptions, cancellationToken).PageCount != expected) throw new InvalidDataException("A staged split PDF has an unexpected page count.");
@@ -90,7 +90,7 @@ public sealed partial class OfficeWorkflowRunner {
             Report(progress, id, "publish", "Publishing validated PDF parts", 0.9);
             if (directory is not null) {
                 var batch = await PublishProviderFilesAsync(staged.Select(file => file.Path).ToArray(), directory,
-                    limits.MaximumOutputBytes, guard, diagnostics, cancellationToken).ConfigureAwait(false);
+                    limits.MaxOutputBytes, guard, diagnostics, cancellationToken).ConfigureAwait(false);
                 var files = batch.Files.Select((file, index) => staged[index] with { Path = file.Path, SizeBytes = file.SizeBytes });
                 string summary = batch.Status == OfficeWorkflowStatus.Completed
                     ? $"Created and verified {batch.Files.Count} PDF parts."

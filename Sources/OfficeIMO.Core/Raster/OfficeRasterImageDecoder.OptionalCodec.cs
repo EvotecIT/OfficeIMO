@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 public static partial class OfficeRasterImageDecoder {
     /// <summary>Preserves rejection and encoded limits when a surface supports custom image formats.</summary>
     internal static bool CanUseUninspectedCallerCodec(byte[] bytes, OfficeRasterDecodeOptions options, OfficeRasterDecodeInfo info) =>
-        bytes.Length <= options.MaximumEncodedBytes && info.Container == null &&
+        bytes.Length <= options.MaxEncodedBytes && info.Container == null &&
         info.Format != OfficeImageFormat.Webp && !OfficeImageReader.HasWebpSignature(bytes) &&
         info.Format != OfficeImageFormat.Heic && !OfficeImageReader.MayContainHeic(bytes, options.CancellationToken) &&
         info.Format != OfficeImageFormat.Avif && !OfficeImageReader.HasAvifSignature(bytes, options.CancellationToken);
@@ -17,11 +17,11 @@ public static partial class OfficeRasterImageDecoder {
         options.CancellationToken.ThrowIfCancellationRequested();
         IOfficeRasterImageCodec? codec = OfficeRasterImageCodecs.Resolve(options.ImageCodec);
         if (codec == null || options.FrameIndex != 0 ||
-            !IsWithinPixelLimit(container.CanvasWidth, container.CanvasHeight, options.MaximumDecodedPixels)) return false;
+            !IsWithinPixelLimit(container.CanvasWidth, container.CanvasHeight, options.MaxDecodedPixels)) return false;
 
         // Include the original resource, provider-owned clone and expected RGBA
         // alongside bytes retained by stream conversion before allocating or calling out.
-        long remaining = OfficeRasterGuards.MaximumDecodedBytes - options.RetainedManagedBytes;
+        long remaining = OfficeRasterGuards.MaxDecodedBytes - options.RetainedManagedBytes;
         long ownedBytes = 2L * bytes.Length + 4L * container.CanvasWidth * container.CanvasHeight;
         if (remaining < ownedBytes) return false;
 
@@ -39,7 +39,7 @@ public static partial class OfficeRasterImageDecoder {
         }
         options.CancellationToken.ThrowIfCancellationRequested();
         if (!decoded || image == null || image.Width != container.CanvasWidth || image.Height != container.CanvasHeight ||
-            !IsDecodedImageWithinLimit(image, options.MaximumDecodedPixels)) {
+            !IsDecodedImageWithinLimit(image, options.MaxDecodedPixels)) {
             image = null;
             return false;
         }

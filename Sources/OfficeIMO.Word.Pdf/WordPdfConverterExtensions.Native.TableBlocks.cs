@@ -25,10 +25,10 @@ namespace OfficeIMO.Word.Pdf {
             var directCellBorders = new Dictionary<(int Row, int Column), WordTableCellBorder>();
             var cellPaddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
             var cellAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeAlignment>();
-            var cellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>();
+            var cellVerticalAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
             NativeTableColumnAlignments tableAlignments = CreateNativeTableColumnAlignments(layout);
             List<global::OfficeIMO.OfficeAlignment>? horizontalAlignments = tableAlignments.Horizontal;
-            List<PdfCore.PdfCellVerticalAlign>? verticalAlignments = tableAlignments.Vertical;
+            List<global::OfficeIMO.OfficeTextVerticalAlignment>? verticalAlignments = tableAlignments.Vertical;
             int tableColumnCount = GetNativeTableColumnCount(layout);
             int repeatedHeaderRowCount = GetNativeTableRepeatedHeaderRowCount(table, layout.Rows.Count);
             int visualHeaderRowCount = GetNativeTableVisualHeaderRowCount(table, layout.Rows.Count, repeatedHeaderRowCount);
@@ -114,7 +114,7 @@ namespace OfficeIMO.Word.Pdf {
                         cellAlignments[(rowIndex, logicalColumnIndex)] = cellAlignment;
                     }
 
-                    PdfCore.PdfCellVerticalAlign? cellVerticalAlignment = ResolveNativeTableCellVerticalAlignment(cell, cellStyleDefaults);
+                    global::OfficeIMO.OfficeTextVerticalAlignment? cellVerticalAlignment = ResolveNativeTableCellVerticalAlignment(cell, cellStyleDefaults);
                     if (cellVerticalAlignment.HasValue) {
                         cellVerticalAlignments[(rowIndex, logicalColumnIndex)] = cellVerticalAlignment.Value;
                     }

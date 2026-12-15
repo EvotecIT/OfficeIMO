@@ -779,7 +779,7 @@ The [Draw API](officeimo.opendocument-guide.md#create-and-edit-draw-documents) o
 
 ### XLSB writer completeness
 
-A workbook loaded from XLSX or XLS and saved as XLSB must keep everything the shared Excel model carries. The native writer refuses the content below with `NotSupportedException`, and conversion reports it as blocked or uses the [cell-raster fallback](Compatibility/generated/excel-xlsb.md). Each item needs writer records, reader projection and a round-trip test.
+A workbook loaded from XLSX or XLS and saved as XLSB must keep everything the shared Excel model carries. The native writer refuses the content below with `OfficeConversionException`, or leaves it out under `LossPolicy = Report`, and conversion reports it as blocked or uses the [cell-raster fallback](Compatibility/generated/excel-xlsb.md). Each item needs writer records, reader projection and a round-trip test.
 
 - [ ] Add related parts when rewriting a loaded XLSB: the first comments, a table, or a drawing on an existing sheet, and any of them on a sheet added to the loaded workbook. Removing every comment, adding or removing a table, and adding, removing or editing a drawing are refused for the same reason.
 - [ ] Write chart sheets (the BIFF12 chart-sheet part with `BrtCsProp`, chart-sheet views and `BrtDrawing`, interleaved with worksheets in the workbook bundle, defined-name and formula sheet indexes), ChartEx charts and SmartArt drawing parts.

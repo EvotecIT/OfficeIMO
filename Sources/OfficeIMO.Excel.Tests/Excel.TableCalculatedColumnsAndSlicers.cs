@@ -172,7 +172,7 @@ namespace OfficeIMO.Tests {
             AddSalesTable(document);
             document.AddSheet("Dashboard");
             document.AddSlicer("Sales", "Region", "Dashboard");
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
             Assert.Empty(document.GetPivotInteractions());
             Assert.Empty(document.ValidateDocument());
         }

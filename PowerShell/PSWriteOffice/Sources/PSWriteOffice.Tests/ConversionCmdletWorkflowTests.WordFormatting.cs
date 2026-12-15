@@ -97,7 +97,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
     public void PhysicalLineSpacingCannotBeReinterpretedAsAnAutomaticMultipleOrPartiallyChangeTheParagraph() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Unchanged");
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Left;
+        paragraph.Alignment = WordParagraphAlignment.Left;
         paragraph.LineSpacing = WordLineSpacing.Multiple(1.5);
         using var runspace = OpenRunspace();
         using var shell = PowerShell.Create(); shell.Runspace = runspace;
@@ -108,7 +108,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
         Assert.True(exception != null || shell.HadErrors);
         string errors = exception?.ToString() ?? string.Join(Environment.NewLine, shell.Streams.Error);
         Assert.Contains("physical height", errors, StringComparison.Ordinal);
-        Assert.Equal(WordParagraphAlignment.Left, paragraph.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Left, paragraph.Alignment);
         Assert.Equal(1.5, paragraph.LineSpacing!.Value.MultipleValue);
     }
 }

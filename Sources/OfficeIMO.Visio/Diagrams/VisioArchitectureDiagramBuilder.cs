@@ -412,9 +412,9 @@ namespace OfficeIMO.Visio.Diagrams {
         private VisioTextStyle CreateLegendTextStyle(VisioConnectorStyle connectorStyle) {
             VisioTextStyle style = connectorStyle.TextStyle?.Clone() ?? _theme.DataConnector.TextStyle?.Clone() ?? new VisioTextStyle();
             style.FontFamily = string.IsNullOrWhiteSpace(style.FontFamily) ? "Aptos" : style.FontFamily;
-            style.Size = Math.Max(style.Size ?? 0D, 9D);
+            style.FontSizePoints = Math.Max(style.FontSizePoints ?? 0D, 9D);
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             return style;
         }
 

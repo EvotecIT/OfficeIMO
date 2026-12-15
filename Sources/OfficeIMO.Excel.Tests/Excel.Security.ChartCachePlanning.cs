@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan plan = data.PlanInsertRows(
                 5,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = formulaCount + 1_000
+                    MaxScannedElements = formulaCount + 1_000
                 });
 #if EXCEL_PERFORMANCE_EVIDENCE
             stopwatch.Stop();

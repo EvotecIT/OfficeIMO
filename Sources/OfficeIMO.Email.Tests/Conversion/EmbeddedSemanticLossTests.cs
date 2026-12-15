@@ -52,7 +52,7 @@ public sealed class EmbeddedSemanticLossTests {
         Assert.True(document.MimeSemanticProjectionIsIncomplete);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(document, EmailFileFormat.Eml).CanWrite);
-        Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasPotentialDataLoss);
+        Assert.False(writer.AnalyzeConversion(document, EmailFileFormat.Eml).HasLoss);
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailWriteResult result);
         result.ThrowIfLoss();
         Assert.Equal(source, bytes);

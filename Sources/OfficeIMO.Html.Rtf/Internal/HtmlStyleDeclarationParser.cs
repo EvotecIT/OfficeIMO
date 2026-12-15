@@ -357,16 +357,16 @@ internal static partial class HtmlStyleDeclarationParser {
         }
     }
 
-    private static RtfTableCellVerticalAlignment? ParseTableCellVerticalAlign(string value) {
+    private static OfficeTextVerticalAlignment? ParseTableCellVerticalAlign(string value) {
         switch (value) {
             case "top":
             case "text-top":
-                return RtfTableCellVerticalAlignment.Top;
+                return OfficeTextVerticalAlignment.Top;
             case "middle":
-                return RtfTableCellVerticalAlignment.Center;
+                return OfficeTextVerticalAlignment.Center;
             case "bottom":
             case "text-bottom":
-                return RtfTableCellVerticalAlignment.Bottom;
+                return OfficeTextVerticalAlignment.Bottom;
             default:
                 return null;
         }

@@ -22,7 +22,7 @@ internal static class OfficeBoundedStreamReader {
         out long retainedManagedBytes) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("The source stream must be readable.", nameof(stream));
-        if (maximumBytes < 1 || maximumBytes > OfficeRasterGuards.MaximumEncodedBytes) {
+        if (maximumBytes < 1 || maximumBytes > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentOutOfRangeException(nameof(maximumBytes));
         }
 
@@ -74,7 +74,7 @@ internal static class OfficeBoundedStreamReader {
         if (retainedBufferBytes < 0L || payloadBytes < 0L || payloadBytes > retainedBufferBytes) return false;
         try {
             return checked(retainedBufferBytes + 24L + payloadBytes + 24L) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -84,7 +84,7 @@ internal static class OfficeBoundedStreamReader {
         if (retainedStreamBytes < 0L || payloadBytes < 0L || payloadBytes > retainedStreamBytes) return false;
         try {
             return checked(retainedStreamBytes + 24L + payloadBytes + 24L) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

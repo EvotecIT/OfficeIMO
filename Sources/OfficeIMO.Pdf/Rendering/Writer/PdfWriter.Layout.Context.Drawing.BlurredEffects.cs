@@ -18,7 +18,7 @@ internal static partial class PdfWriter {
             double transformScale = OfficeBlurredShapeEffect.GetAxisScale(effect.Transform);
             if (!(transformScale > 0D)) return;
             double density = effect.ChoosePixelsPerUnit(BlurredEffectPixelsPerPoint * transformScale,
-                OfficeBlurredShapeEffect.MaximumRasterPixels);
+                OfficeBlurredShapeEffect.MaxRasterPixels);
             // Unspecified caps and joins keep the PDF defaults the vector shape uses.
             byte[] coverage = effect.RenderCoverage(density, cancellationToken, out int pixelWidth, out int pixelHeight,
                 OfficeStrokeLineCap.Butt, OfficeStrokeLineJoin.Miter);

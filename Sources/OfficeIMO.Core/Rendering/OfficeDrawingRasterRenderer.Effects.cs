@@ -78,7 +78,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             TransformedTextBudget = canvas.TransformedTextBudget,
             PdfRasterConventions = canvas.PdfRasterConventions,
             ImageCache = canvas.ImageCache,
-            MaximumRasterPixels = maximumRasterPixels,
+            MaxRasterPixels = maximumRasterPixels,
             CancellationToken = cancellationToken
         }, scaleX, scaleY, allocationPlan, canvas.Fonts);
 
@@ -226,7 +226,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (!TryIntersectBounds(patternBounds, parentVisibleBounds, out var visiblePatternBounds)) return false;
 
         OfficeDrawing tile = pattern.InnerTile;
-        System.Collections.Generic.IReadOnlyList<OfficeTransform> transforms = pattern.GetTileTransforms(pattern.MaximumTileCount);
+        System.Collections.Generic.IReadOnlyList<OfficeTransform> transforms = pattern.GetTileTransforms(pattern.MaxTileCount);
         for (int index = 0; index < transforms.Count; index++) {
             if (!inspection.TryConsume()) return true;
             OfficeTransform transform = transforms[index];
@@ -362,7 +362,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             DiagnosticSource = diagnosticSource,
             TransformedTextBudget = transformedTextBudget,
             PdfRasterConventions = pdfRasterConventions,
-            MaximumRasterPixels = maximumRasterPixels,
+            MaxRasterPixels = maximumRasterPixels,
             CancellationToken = cancellationToken
         }, scaleX, scaleY, maskPlan, fonts);
         OfficeRasterImage result = new OfficeRasterImage(source.Width, source.Height);

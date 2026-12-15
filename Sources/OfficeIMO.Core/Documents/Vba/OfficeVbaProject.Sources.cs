@@ -37,10 +37,10 @@ public sealed partial class OfficeVbaProject {
 
     /// <summary>Imports the source files named in an exported manifest, with validation before any project mutation.</summary>
     /// <remarks>Missing modules may be added only for standard/class kinds. Omitted modules are retained; deletions are explicit.</remarks>
-    public void ImportSources(string directory, int maximumSourceBytes = 64 * 1024 * 1024) {
+    public void ImportSources(string directory, int maxSourceBytes = 64 * 1024 * 1024) {
         EnsureEditable();
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumSourceBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxSourceBytes);
         string root = Path.GetFullPath(directory);
         RejectLinkedSource(root);
         RejectLinkedSource(Path.Combine(root, "vba-project.xml"));
@@ -54,7 +54,7 @@ public sealed partial class OfficeVbaProject {
         var pending = new List<(string Name, OfficeVbaModuleKind Kind, string Source, OfficeVbaModule? Existing)>();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        int remaining = maximumSourceBytes;
+        int remaining = maxSourceBytes;
         foreach (XElement entry in manifest.Root.Elements("module")) {
             string name = (string?)entry.Attribute("name") ?? throw new InvalidDataException("A source module has no name.");
             string file = (string?)entry.Attribute("file") ?? throw new InvalidDataException("A source module has no file.");

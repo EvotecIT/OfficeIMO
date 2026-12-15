@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument changed = ExcelDocument.Load(new MemoryStream(nonCanonical, writable: false));
             Assert.Single(changed.Sheets).Range("A1:A2").AutoFilter().Column(0U).Equals(new[] { "Open", "Closed" });
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => changed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("outside the supported equality-list, custom, top 10, dynamic and icon subset", exception.Message, StringComparison.Ordinal);
         }
@@ -159,7 +159,7 @@ namespace OfficeIMO.Tests {
                 values.SetAttribute(new OpenXmlAttribute("ext", "blank", "urn:officeimo:test", "1"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'blank'", exception.Message, StringComparison.Ordinal);
         }
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
                 hyperlink.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
@@ -201,7 +201,7 @@ namespace OfficeIMO.Tests {
                 pageSetup.SetAttribute(new OpenXmlAttribute(string.Empty, "id", string.Empty, "rIdShadow"));
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => edited.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("attribute 'id'", exception.Message, StringComparison.Ordinal);
         }
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
                 loadedSheet.Range("A1:B2").AutoFilter();
             }
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(
                 () => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
             Assert.Contains("_FilterDatabase", exception.Message, StringComparison.Ordinal);
         }

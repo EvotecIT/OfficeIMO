@@ -18,7 +18,7 @@ public class PdfPanelInsetTests {
         });
         var style = new PdfPanelStyle {
             LeftInset = OfficeLength.Points(left), RightInset = OfficeLength.Points(16),
-            MaxWidth = align == OfficeAlignment.Right ? OfficeLength.Points(100) : null, Align = align,
+            MaxWidth = align == OfficeAlignment.Right ? OfficeLength.Points(100) : null, Alignment = align,
             PaddingX = OfficeLength.Points(0), PaddingY = OfficeLength.Points(0), SpacingBefore = OfficeLength.Points(0), SpacingAfter = OfficeLength.Points(0),
             BorderColor = OfficeColor.Black, BorderWidth = OfficeLength.Points(1)
         };

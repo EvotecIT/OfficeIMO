@@ -109,8 +109,8 @@ Commands have bounded defaults, so an unexpected file fails fast instead of exha
 | Area | Defaults | Options |
 |---|---|---|
 | `convert` | 64 MiB input, 256 MiB output, 10,000,000 characters per XML part | `--max-input-bytes`, `--max-output-bytes`, `--max-characters-in-part` |
-| `pdf` | 100 pages, 256 MiB input, 512 MiB output, 25 million pixels per page | `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes`, `--maximum-pixels-per-page` |
-| `workflow batch` | 64 MiB input and 256 MiB output per file | `--maximum-files`, `--maximum-input-bytes`, `--maximum-output-bytes`, `--maximum-xml-characters-in-part` |
+| `pdf` | 100 pages, 256 MiB input, 512 MiB output, 25 million pixels per page | `--max-pages`, `--max-input-bytes`, `--max-output-bytes`, `--max-pixels-per-page` |
+| `workflow batch` | 64 MiB input and 256 MiB output per file | `--max-files`, `--max-input-bytes`, `--max-output-bytes`, `--max-xml-characters-in-part` |
 | `invoice` | 256 inputs, 64 MiB combined input and output, 16 MiB per XML file | `--max-items`, `--max-input-bytes`, `--max-output-bytes` |
 | `provenance audit`, `check` | 256 files | `--max-items` up to 10,000 |
 | `agent` | Bounded JSON | `--max-output-characters 512..64000` |

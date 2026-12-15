@@ -207,12 +207,12 @@
         },
         {
           "old": "OfficeRasterExportPlanner",
-          "new": "OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior",
+          "new": "OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior",
           "note": "Set the options instead of planning."
         },
         {
           "old": "OfficeRasterExportPlan",
-          "new": "OfficeImageExportOptions.MaximumRasterPixels, RasterOverflowBehavior"
+          "new": "OfficeImageExportOptions.MaxRasterPixels, RasterOverflowBehavior"
         },
         {
           "old": "OfficeRasterImageFallbackCodec",
@@ -335,6 +335,66 @@
         {
           "old": "OfficeLegacyImportReport",
           "new": "LegacyImportReport"
+        }
+      ]
+    },
+    {
+      "id": "shared-text-vertical-alignment",
+      "title": "Text and cell vertical alignment",
+      "action": "merge",
+      "old": [
+        "WordTableVerticalAlignment",
+        "PowerPointTextVerticalAlignment",
+        "RtfTableCellVerticalAlignment",
+        "PdfVerticalAlign",
+        "PdfCellVerticalAlign",
+        "IWorkTextVerticalAlignment",
+        "IWorkCellVerticalAlignment",
+        "VisioTextVerticalAlignment",
+        "PdfCanvasTextBoxStyle.VerticalAlign",
+        "OfficeIMO.Drawing.OfficeTextVerticalAlignment"
+      ],
+      "new": [
+        "OfficeTextVerticalAlignment",
+        "PdfCanvasTextBoxStyle.VerticalAlignment"
+      ],
+      "replacement": "Word table cells, PowerPoint text, RTF table cells, PDF text boxes, stamps and table cells, iWork text boxes and table cells and Visio text use one `OfficeTextVerticalAlignment` with `Top`, `Center` and `Bottom`. It moved from the `OfficeIMO.Drawing` namespace to `OfficeIMO`. Replace the format type name, and replace `Middle` with `Center` for PDF, iWork and Visio. `PdfCanvasTextBoxStyle.VerticalAlign` is `VerticalAlignment`. Enums that carry more than three positions, such as `ExcelVerticalAlignment` and `WordTableVerticalAnchor`, stay as they are. In PowerShell, table cell specifications and `New-OfficePdfTableCell` take `Center` for PDF cells as they already did for Word and PowerPoint.",
+      "renames": [
+        {
+          "old": "WordTableVerticalAlignment",
+          "new": "OfficeTextVerticalAlignment"
+        },
+        {
+          "old": "PowerPointTextVerticalAlignment",
+          "new": "OfficeTextVerticalAlignment"
+        },
+        {
+          "old": "RtfTableCellVerticalAlignment",
+          "new": "OfficeTextVerticalAlignment"
+        },
+        {
+          "old": "PdfVerticalAlign.Middle",
+          "new": "OfficeTextVerticalAlignment.Center"
+        },
+        {
+          "old": "PdfCellVerticalAlign.Middle",
+          "new": "OfficeTextVerticalAlignment.Center"
+        },
+        {
+          "old": "IWorkTextVerticalAlignment.Middle",
+          "new": "OfficeTextVerticalAlignment.Center"
+        },
+        {
+          "old": "IWorkCellVerticalAlignment.Middle",
+          "new": "OfficeTextVerticalAlignment.Center"
+        },
+        {
+          "old": "VisioTextVerticalAlignment.Middle",
+          "new": "OfficeTextVerticalAlignment.Center"
+        },
+        {
+          "old": "PdfCanvasTextBoxStyle.VerticalAlign",
+          "new": "PdfCanvasTextBoxStyle.VerticalAlignment"
         }
       ]
     }

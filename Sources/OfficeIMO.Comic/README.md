@@ -39,7 +39,7 @@ identifies omitted files, including files whose names start with `.` and files
 under `__MACOSX/`. Pass `lossPolicy: OfficeLossPolicy.Fail` to reject reported omissions before writing.
 
 CBT, CB7 and RAR-backed CBR export stage on disk and validate one image at a time. For larger
-comics, pass `maximumInputBytes` and `maximumOutputBytes` to `ComicWriter.ExportCbz`,
+comics, pass `maxInputBytes` and `maxOutputBytes` to `ComicWriter.ExportCbz`,
 or set `MaxInputBytes` and `MaxOutputBytes` on `OfficeConversionOptions`.
 The CLI uses the same conversion route.
 

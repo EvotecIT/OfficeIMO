@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
                 WordTable data = document.AddTable(3, 2);
                 data.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 document.AddTable(1, 3);
-                document.AddHyperLink("click here", new Uri("https://evotec.xyz"));
+                document.AddHyperlink("click here", new Uri("https://evotec.xyz"));
                 document.AddParagraph("Pale text").Color(OfficeColor.Parse("#DDDDDD"));
                 document.AddParagraph();
                 document.AddParagraph();

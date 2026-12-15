@@ -112,7 +112,7 @@ namespace OfficeIMO.Excel {
             }
 
             // A linked range with no cell record is empty, but only a complete scan can tell; a cell past
-            // MaximumCellCount was never read, so its label is unknown rather than empty.
+            // MaxCellCount was never read, so its label is unknown rather than empty.
             if (!scan.Truncated) {
                 foreach (LinkRange range in linkRanges) {
                     if (!range.Read && !hyperlinkCells.ContainsKey(range.FirstAddress)) hyperlinkCells[range.FirstAddress] = null;
@@ -228,7 +228,7 @@ namespace OfficeIMO.Excel {
                 previousRow = rowIndex;
                 int previousColumn = 0;
                 foreach (ExcelGridCell cell in row.Cells()) {
-                    if (++visited > context.Options.MaximumCellCount) {
+                    if (++visited > context.Options.MaxCellCount) {
                         scan.Truncated = true;
                         break;
                     }

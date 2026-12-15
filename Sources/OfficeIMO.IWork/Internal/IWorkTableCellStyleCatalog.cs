@@ -33,7 +33,7 @@ internal sealed class IWorkTableCellStyleCatalog(IWorkSourceDocument source, IWo
             && style?.MessageType == 6004;
         IWorkCellFill? fill = null;
         IWorkCellPadding? padding = null;
-        IWorkCellVerticalAlignment? vertical = null;
+        OfficeTextVerticalAlignment? vertical = null;
         bool fillsComplete = true, paddingComplete = true, verticalComplete = true;
         var borders = new IWorkCellBorderStyle();
         var layoutReader = new IWorkCellLayoutReader(references);
@@ -127,13 +127,13 @@ internal sealed class IWorkTableCellStyleCatalog(IWorkSourceDocument source, IWo
 
 /// <summary>Resolved independent selected cell properties; unsupported properties stay null without discarding other qualified fields.</summary>
 internal sealed class IWorkTableCellStyle(IWorkCellFill? fill, IWorkCellPadding? padding,
-    IWorkCellVerticalAlignment? verticalAlignment, bool fillIsComplete = true, IWorkCellBorderStyle? borders = null,
+    OfficeTextVerticalAlignment? verticalAlignment, bool fillIsComplete = true, IWorkCellBorderStyle? borders = null,
     bool paddingIsComplete = true, bool verticalAlignmentIsComplete = true) {
     internal bool FillIsComplete { get; } = fillIsComplete;
     internal bool PaddingIsComplete { get; } = paddingIsComplete;
     internal bool VerticalAlignmentIsComplete { get; } = verticalAlignmentIsComplete;
     internal IWorkCellFill? Fill { get; } = fill;
     internal IWorkCellPadding? Padding { get; } = padding;
-    internal IWorkCellVerticalAlignment? VerticalAlignment { get; } = verticalAlignment;
+    internal OfficeTextVerticalAlignment? VerticalAlignment { get; } = verticalAlignment;
     internal IWorkCellBorderStyle? Borders { get; } = borders;
 }

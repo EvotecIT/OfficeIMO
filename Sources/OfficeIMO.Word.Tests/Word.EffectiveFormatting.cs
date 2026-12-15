@@ -23,7 +23,7 @@ namespace OfficeIMO.Tests {
             WordParagraph inherited = document.AddParagraph("Inherited").Style(note);
             WordParagraph direct = inherited.AddText(" direct").CharacterStyle(term);
             direct.Italic = false;
-            direct.ParagraphAlignment = WordParagraphAlignment.Right;
+            direct.Alignment = WordParagraphAlignment.Right;
 
             WordEffectiveFormatting fromStyles = inherited.EffectiveFormatting;
             Assert.Equal(document.Theme.MajorFont, fromStyles.FontFamily);

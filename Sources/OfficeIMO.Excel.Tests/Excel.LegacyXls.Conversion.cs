@@ -603,12 +603,12 @@ namespace OfficeIMO.Tests {
             ExcelDocumentConversionException blocked = Assert.Throws<ExcelDocumentConversionException>(() =>
                 ExcelDocument.Convert(sourcePath, blockedPath));
 
-            Assert.Equal(OfficeConversionFailureReason.DestinationFeatureUnsupported, blocked.Reason);
+            // The writer could leave the chart out, so the strict conversion refuses with that omission listed.
+            Assert.Equal(OfficeConversionFailureReason.DataLossBlocked, blocked.Reason);
             Assert.True(blocked.Result.Report.HasLoss);
-            Assert.Contains(blocked.Result.Report.Diagnostics,
-                diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
             Assert.Contains(blocked.Result.Report.NativeDiagnostics,
-                finding => finding.Code == "excel-binary-writer-unsupported"
+                finding => finding.Code.StartsWith("xls-write-", StringComparison.Ordinal)
+                    && finding.RepresentsDataLoss
                     && finding.CompatibilityState == OfficeCompatibilityState.Blocked);
             Assert.False(File.Exists(blockedPath));
 

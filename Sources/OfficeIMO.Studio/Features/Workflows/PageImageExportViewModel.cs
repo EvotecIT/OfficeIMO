@@ -73,7 +73,7 @@ public sealed partial class PageImageExportViewModel : ObservableObject, IDispos
     private double _targetDpi = 144D;
 
     [ObservableProperty]
-    private int _maximumDimension;
+    private int _maxDimension;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanCancel))]
@@ -150,7 +150,7 @@ public sealed partial class PageImageExportViewModel : ObservableObject, IDispos
                 Pages = string.IsNullOrWhiteSpace(Pages) ? null : Pages,
                 Format = SelectedFormat.Value,
                 Scale = TargetDpi / 96D,
-                MaximumDimension = MaximumDimension > 0 ? MaximumDimension : null,
+                MaxDimension = MaxDimension > 0 ? MaxDimension : null,
                 PublicationGuard = _publicationGuard,
                 FileConflict = OfficeFileConflictPolicy.Rename
             };

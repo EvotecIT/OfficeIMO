@@ -170,9 +170,9 @@ namespace OfficeIMO.Excel {
             bool quoted = rule.Type == "list" && source != null && source.Length >= start + 2
                 && source[start] == '"' && source[source.Length - 1] == '"';
             if ((rule.Type != current.Type || source != current.Formula1) && source != null
-                    && source.Length > MaximumDataValidationFormulaLength + (quoted ? start + 2 : 0)
-                || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaximumDataValidationFormulaLength) {
-                throw new ArgumentException($"A validation formula exceeds Excel's {MaximumDataValidationFormulaLength}-character limit.", nameof(rule));
+                    && source.Length > MaxDataValidationFormulaLength + (quoted ? start + 2 : 0)
+                || rule.Formula2 != current.Formula2 && rule.Formula2?.Length > MaxDataValidationFormulaLength) {
+                throw new ArgumentException($"A validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.", nameof(rule));
             }
             if (rule.Type == "none") return;
             if (string.IsNullOrWhiteSpace(rule.Formula1)) {

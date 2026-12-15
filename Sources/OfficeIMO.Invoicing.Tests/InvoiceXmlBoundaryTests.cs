@@ -71,9 +71,9 @@ public class InvoiceXmlBoundaryTests {
     public void XmlOutputBudgetStopsWritesBeforeBufferGrowth() {
         using var output = new InvoiceXmlOutputStream();
         byte[] block = new byte[65536];
-        for (int index = 0; index < InvoiceProfileDeclaration.MaximumXmlBytes / block.Length; index++) output.Write(block, 0, block.Length);
+        for (int index = 0; index < InvoiceProfileDeclaration.MaxXmlBytes / block.Length; index++) output.Write(block, 0, block.Length);
         Assert.Throws<InvalidDataException>(() => output.Write(block, 0, block.Length));
         Assert.Throws<InvalidDataException>(() => output.WriteByte(1));
-        Assert.Equal(InvoiceProfileDeclaration.MaximumXmlBytes, output.Length);
+        Assert.Equal(InvoiceProfileDeclaration.MaxXmlBytes, output.Length);
     }
 }

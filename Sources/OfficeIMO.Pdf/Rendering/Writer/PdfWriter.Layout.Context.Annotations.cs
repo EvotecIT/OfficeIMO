@@ -13,7 +13,7 @@ internal static partial class PdfWriter {
 
             EnsurePage();
             RecordFlowPlacement(y);
-            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Align);
+            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Alignment);
             double bottomY = y - annotation.Height;
             AddTextAnnotation(x, bottomY, annotation.Width, annotation.Height, annotation.Contents, annotation.Icon, annotation.Color, annotation.Open);
             DrawDebugFlowObjectBox(x, bottomY, annotation.Width, annotation.Height);
@@ -31,9 +31,9 @@ internal static partial class PdfWriter {
 
             EnsurePage();
             RecordFlowPlacement(y);
-            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Align);
+            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Alignment);
             double bottomY = y - annotation.Height;
-            AddFreeTextAnnotation(x, bottomY, annotation.Width, annotation.Height, annotation.Contents, annotation.FontSize, annotation.TextColor, annotation.BorderColor, annotation.BorderWidth, annotation.FillColor, annotation.TextAlign, annotation.Padding, annotation.LineHeight);
+            AddFreeTextAnnotation(x, bottomY, annotation.Width, annotation.Height, annotation.Contents, annotation.FontSize, annotation.TextColor, annotation.BorderColor, annotation.BorderWidth, annotation.FillColor, annotation.TextAlignment, annotation.Padding, annotation.LineHeight);
             DrawDebugFlowObjectBox(x, bottomY, annotation.Width, annotation.Height);
             y -= annotation.Height + annotation.SpacingAfter;
         }
@@ -49,7 +49,7 @@ internal static partial class PdfWriter {
 
             EnsurePage();
             RecordFlowPlacement(y);
-            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Align);
+            double x = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, annotation.Width, annotation.Alignment);
             double bottomY = y - annotation.Height;
             AddHighlightAnnotation(x, bottomY, annotation.Width, annotation.Height, annotation.Contents, annotation.Color);
             DrawDebugFlowObjectBox(x, bottomY, annotation.Width, annotation.Height);
@@ -66,7 +66,7 @@ internal static partial class PdfWriter {
         private void RenderCanvasFreeTextAnnotation(PdfCanvasFreeTextAnnotationItem item) {
             ValidateCanvasBox(item.X, item.Y, item.Width, item.Height, "Canvas free text annotation");
             double bottomY = currentOpts.PageHeight.ToPoints() - item.Y - item.Height;
-            AddFreeTextAnnotation(item.X, bottomY, item.Width, item.Height, item.Contents, item.FontSize, item.TextColor, item.BorderColor, item.BorderWidth, item.FillColor, item.TextAlign, item.Padding, item.LineHeight);
+            AddFreeTextAnnotation(item.X, bottomY, item.Width, item.Height, item.Contents, item.FontSize, item.TextColor, item.BorderColor, item.BorderWidth, item.FillColor, item.TextAlignment, item.Padding, item.LineHeight);
             DrawDebugCanvasItemBox(item.X, bottomY, item.Width, item.Height);
         }
 
@@ -102,7 +102,7 @@ internal static partial class PdfWriter {
                 BorderColor = borderColor,
                 BorderWidth = borderWidth,
                 FillColor = fillColor,
-                TextAlign = textAlign,
+                TextAlignment = textAlign,
                 Padding = padding,
                 LineHeight = lineHeight
             });

@@ -16,8 +16,8 @@ public sealed partial class PdfDocument {
     private static readonly PreparedImageContentCache PreparedImagesByContent = new();
 
     private sealed class PreparedImageContentCache {
-        private const int MaximumEntries = 32;
-        private const long MaximumBytes = 32L * 1024L * 1024L;
+        private const int MaxEntries = 32;
+        private const long MaxBytes = 32L * 1024L * 1024L;
         private readonly object _sync = new();
         private readonly System.Collections.Generic.Dictionary<string, PreparedImage> _entries = new(System.StringComparer.Ordinal);
         private long _bytes;
@@ -32,7 +32,7 @@ public sealed partial class PdfDocument {
             long size = prepared.Data.LongLength + (prepared.PreparedStream?.Data.LongLength ?? 0L) +
                 (prepared.PreparedStream?.SoftMask?.Data.LongLength ?? 0L) + (prepared.PreparedStream?.IccProfile?.LongLength ?? 0L) +
                 (prepared.PreparedStream?.IndexedPalette?.LongLength ?? 0L);
-            if (size > MaximumBytes / 4) {
+            if (size > MaxBytes / 4) {
                 return;
             }
 
@@ -44,7 +44,7 @@ public sealed partial class PdfDocument {
 
                 // Clear-all eviction keeps this simple; an LRU would suit a process that cycles through more
                 // distinct images than the cache holds.
-                if (_entries.Count >= MaximumEntries || _bytes + size > MaximumBytes) {
+                if (_entries.Count >= MaxEntries || _bytes + size > MaxBytes) {
                     _entries.Clear();
                     _bytes = 0;
                 }
@@ -341,7 +341,7 @@ public sealed partial class PdfDocument {
                 }
                 if (!OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(
                         sourceInfo,
-                        OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels,
+                        OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
                         out string? jpegTranscodeLimitReason)) {
                     throw new NotSupportedException(SupportedImageMessage + " " + jpegTranscodeLimitReason);
                 }
@@ -388,7 +388,7 @@ public sealed partial class PdfDocument {
 
         if (!OfficeImagePdfCompatibility.TryValidateTranscodeDimensions(
                 sourceInfo,
-                OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels,
+                OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
                 out string? transcodeLimitReason)) {
             throw new NotSupportedException(SupportedImageMessage + " " + transcodeLimitReason);
         }
@@ -398,7 +398,7 @@ public sealed partial class PdfDocument {
             OfficeDrawing vector = PdfSvgImageReader.Read(data, cancellationToken: cancellationToken);
             normalizedPng = OfficeDrawingRasterRenderer.ToPng(vector, new OfficeDrawingRasterRenderOptions {
                 Background = OfficeColor.Transparent,
-                MaximumRasterPixels = OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels,
+                MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
                 ThrowOnImageDecodeFailure = true,
                 LimitRasterPaintWork = true,
                 CancellationToken = cancellationToken

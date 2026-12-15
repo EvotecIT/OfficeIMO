@@ -22,15 +22,15 @@ public sealed class WordMacroProject {
     public IReadOnlyList<WordMacro> Modules { get { EnsureAttached(); return _document.Macros; } }
 
     /// <summary>Reads the attached project bytes subject to the specified maximum size.</summary>
-    public byte[] ToBytes(long maximumBytes = OfficeVbaProjectInfo.DefaultMaximumProjectBytes) {
+    public byte[] ToBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
         EnsureAttached();
-        return _document.ExtractMacros(maximumBytes);
+        return _document.ExtractMacros(maxBytes);
     }
 
     /// <summary>Saves the attached project bytes to a file.</summary>
-    public void Save(string path, long maximumBytes = OfficeVbaProjectInfo.DefaultMaximumProjectBytes) {
+    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
         EnsureAttached();
-        _document.SaveMacros(path, maximumBytes);
+        _document.SaveMacros(path, maxBytes);
     }
 
     /// <summary>Removes this project from its document.</summary>

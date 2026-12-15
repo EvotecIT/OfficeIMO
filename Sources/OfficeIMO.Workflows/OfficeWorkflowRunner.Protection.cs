@@ -10,13 +10,13 @@ public sealed partial class OfficeWorkflowRunner {
         PdfSecurityMutationResult mutation;
         if (request.Operation == OfficeWorkflowOperation.RemovePdfProtection) {
             mutation = PdfSecurityEditor.Decrypt(input, request.PdfOwnerPassword ?? string.Empty,
-                request.PdfLoadOptions, request.Limits.MaximumOutputBytes, token);
+                request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
         } else if (before.HasEncryption) {
             mutation = PdfSecurityEditor.Reencrypt(input, request.PdfOwnerPassword ?? string.Empty, request.OutputEncryption!,
-                request.PdfLoadOptions, request.Limits.MaximumOutputBytes, token);
+                request.PdfLoadOptions, request.Limits.MaxOutputBytes, token);
         } else {
             mutation = PdfSecurityEditor.Encrypt(input, request.OutputEncryption!, request.PdfLoadOptions,
-                request.Limits.MaximumOutputBytes, token);
+                request.Limits.MaxOutputBytes, token);
         }
         token.ThrowIfCancellationRequested();
         byte[] output = mutation.Pdf;

@@ -179,7 +179,7 @@ public static class PdfLogicalTableAnalysis {
     /// <exception cref="InvalidOperationException">An optional image, widget, or visual primitive projection was not inspected.</exception>
     public static PdfTableExtractionScopeReport AnalyzeExtractionScope(
         PdfDocumentReadResult document,
-        int maximumComparisons) {
+        int maxComparisons) {
         Guard.NotNull(document, nameof(document));
         PdfLogicalContentProjection.RequireComplete(document);
         bool hasOpenAction = document.SourceFidelityFacts.HasOpenAction;
@@ -199,7 +199,7 @@ public static class PdfLogicalTableAnalysis {
             CountOutlines(document.Outlines),
             document.SourceFidelityFacts.AttachmentCount,
             document.SourceFidelityFacts.HasTaggedContent,
-            maximumComparisons,
+            maxComparisons,
             hasSourceSecurityState: document.HasSecurityState,
             pageLabelCount: document.PageLabels.Count,
             hasDocumentMetadata: document.SourceFidelityFacts.HasDocumentMetadata);
@@ -223,7 +223,7 @@ public static class PdfLogicalTableAnalysis {
     /// <exception cref="InvalidOperationException">A page's optional image, widget, or visual primitive projection was not inspected.</exception>
     public static PdfTableExtractionScopeReport AnalyzeExtractionScope(
         IReadOnlyList<PdfLogicalPage> pages,
-        int maximumComparisons) {
+        int maxComparisons) {
         Guard.NotNull(pages, nameof(pages));
         PdfLogicalContentProjection.RequireComplete(pages);
         return AnalyzeExtractionScope(
@@ -238,7 +238,7 @@ public static class PdfLogicalTableAnalysis {
             outlineCount: 0,
             attachmentCount: 0,
             hasTaggedContent: false,
-            maximumComparisons);
+            maxComparisons);
     }
 
     private static PdfTableExtractionScopeReport AnalyzeExtractionScope(
@@ -253,12 +253,12 @@ public static class PdfLogicalTableAnalysis {
         int outlineCount,
         int attachmentCount,
         bool hasTaggedContent,
-        int maximumComparisons,
+        int maxComparisons,
         bool hasSourceSecurityState = false,
         int pageLabelCount = 0,
         bool hasDocumentMetadata = false) {
 #pragma warning disable CA1512 // ThrowIfNegative is unavailable on netstandard2.0 and net472.
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumComparisons);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxComparisons);
 #pragma warning restore CA1512
 
         int pagesWithTables = 0;
@@ -272,7 +272,7 @@ public static class PdfLogicalTableAnalysis {
         int pageActionCount = 0;
         int pagesWithOptionalContent = 0;
         int interactiveMediaAnnotationCount = 0;
-        int remainingComparisons = Math.Min(maximumComparisons, DefaultMaximumScopeAnalysisComparisons);
+        int remainingComparisons = Math.Min(maxComparisons, DefaultMaximumScopeAnalysisComparisons);
         bool analysisTruncated = false;
         var normalizedRows = new Dictionary<PdfLogicalTable, Dictionary<int, ScopeComparisonText>>();
 

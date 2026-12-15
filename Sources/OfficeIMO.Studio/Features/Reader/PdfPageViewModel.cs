@@ -331,6 +331,6 @@ public sealed partial class PdfPageViewModel : ObservableObject, IDisposable {
             renderScaling,
             drawingWidth,
             drawingHeight,
-            StudioPdfSecurityPolicy.MaximumRasterPixels);
+            StudioPdfSecurityPolicy.MaxRasterPixels);
     }
 }

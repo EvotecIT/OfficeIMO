@@ -310,7 +310,7 @@ public sealed class HtmlWordChartTests {
     public void Export_OmittedLinkedChartDoesNotConsumeTheDiscardedAnchorBudget() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.Line,Data());
-        document.Paragraphs.Single().AddHyperLink("Link", new Uri("https://example.test/" + new string('a', 12000)));
+        document.Paragraphs.Single().AddHyperlink("Link", new Uri("https://example.test/" + new string('a', 12000)));
         using var edited = EditPackage(document, package => {
             ChartParts(package).Single().ChartSpace!.Descendants<C.LineChartSeries>().Single().AddChild(new C.Smooth { Val = true }, true);
             MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
@@ -452,7 +452,7 @@ public sealed class HtmlWordChartTests {
     public void Export_PreservesChartHyperlinkWithOrWithoutAdjacentText(bool adjacentText) {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());
-        document.Paragraphs.Single().AddHyperLink("Link", new Uri("https://example.test/chart"));
+        document.Paragraphs.Single().AddHyperlink("Link", new Uri("https://example.test/chart"));
         using var edited = EditPackage(document, package => {
             var run = MoveChartRunIntoHyperlink(BodyParagraphs(package).Single());
             if (adjacentText) { run.PrependChild(new W.Text("Before ")); run.Append(new W.Text(" after")); }

@@ -117,7 +117,7 @@ public partial class PdfDocumentVisualQualityTests {
             .Table(new[] { new[] { "Header" }, new[] { "First" }, new[] { "Final" } }, style: new PdfTableStyle {
                 HeaderRowCount = 1, RepeatHeaderRowCount = 1, CellPaddingY = global::OfficeIMO.OfficeLength.Points(0),
                 FixedRowHeights = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(30), global::OfficeIMO.OfficeLength.Points(150) },
-                VerticalAlignments = new System.Collections.Generic.List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Bottom },
+                VerticalAlignments = new System.Collections.Generic.List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Bottom },
                 RowAllowBreakAcrossPages = new System.Collections.Generic.List<bool?> { false, false, false }
             }), new PdfPanelStyle { PaddingY = global::OfficeIMO.OfficeLength.Points(20), PaddingX = global::OfficeIMO.OfficeLength.Points(5), KeepTogether = false, SpacingAfter = global::OfficeIMO.OfficeLength.Points(0) }).ToBytes();
         using var pdf = PdfPigDocument.Open(bytes);

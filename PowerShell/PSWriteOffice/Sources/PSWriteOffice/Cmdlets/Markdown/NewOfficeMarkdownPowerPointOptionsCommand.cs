@@ -44,7 +44,7 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
     public SwitchParameter NoDataUriImages { get; set; }
     /// <summary>Maximum decoded data URI image bytes.</summary>
     [Parameter, ValidateRange(1, long.MaxValue)]
-    public long? MaximumDataUriImageBytes { get; set; }
+    public long? MaxDataUriImageBytes { get; set; }
     /// <summary>Native Markdown dialect profile; mutually exclusive with LoadOptions.</summary>
     [Parameter]
     public MarkdownLoadOptions.MarkdownDialectProfile? Profile { get; set; }
@@ -69,7 +69,7 @@ public sealed class NewOfficeMarkdownPowerPointOptionsCommand : OfficeCmdlet {
             options.ImageSources.AllowedDirectories.Add(SessionState.Path.GetUnresolvedProviderPathFromPSPath(directory));
         if (BoundSwitch(nameof(AllowRemoteImages)) is bool remote) options.ImageSources.IncludeRemoteImages = remote;
         if (BoundSwitch(nameof(NoDataUriImages)) is bool noData) options.ImageSources.IncludeDataUris = !noData;
-        if (MaximumDataUriImageBytes.HasValue) options.ImageSources.MaxDataUriBytes = MaximumDataUriImageBytes.Value;
+        if (MaxDataUriImageBytes.HasValue) options.ImageSources.MaxDataUriBytes = MaxDataUriImageBytes.Value;
         WriteObject(options);
     }
 }

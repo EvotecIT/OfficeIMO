@@ -290,8 +290,8 @@ public class PdfEngineRoadmapFoundationTests {
         };
         using var callerCancellation = new System.Threading.CancellationTokenSource();
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = 1,
-            MaximumDecodedPixels = 1,
+            MaxEncodedBytes = 1,
+            MaxDecodedPixels = 1,
             ApplyExifOrientation = false,
             CancellationToken = callerCancellation.Token
         };
@@ -300,15 +300,15 @@ public class PdfEngineRoadmapFoundationTests {
         PdfDocumentConversionResult limited = source.ToPdfDocumentResult(projectionOptions);
         Assert.Empty(limited.Value.Images.Placements());
         Assert.Contains(limited.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");
-        Assert.Equal(1, decodeOptions.MaximumEncodedBytes);
-        Assert.Equal(1L, decodeOptions.MaximumDecodedPixels);
+        Assert.Equal(1, decodeOptions.MaxEncodedBytes);
+        Assert.Equal(1L, decodeOptions.MaxDecodedPixels);
         Assert.False(decodeOptions.ApplyExifOrientation);
         Assert.Equal(callerCancellation.Token, decodeOptions.CancellationToken);
 
-        decodeOptions.MaximumEncodedBytes = animatedGif.Length;
+        decodeOptions.MaxEncodedBytes = animatedGif.Length;
         PdfDocumentConversionResult accepted = source.ToPdfDocumentResult(projectionOptions);
         Assert.Single(accepted.Value.Images.Placements());
-        Assert.Equal(animatedGif.Length, decodeOptions.MaximumEncodedBytes);
+        Assert.Equal(animatedGif.Length, decodeOptions.MaxEncodedBytes);
         Assert.Equal(callerCancellation.Token, decodeOptions.CancellationToken);
 
         callerCancellation.Cancel();

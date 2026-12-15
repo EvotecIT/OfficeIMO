@@ -36,7 +36,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(0, int.MaxValue - 1)]
-    public int MaximumFiles { get; set; } = 1_000_000;
+    public int MaxFiles { get; set; } = 1_000_000;
 
     /// <summary>Maximum simultaneous conversions.</summary>
     [Parameter(ParameterSetName = "Path")]
@@ -126,10 +126,10 @@ public sealed partial class ConvertOfficeDocumentCommand {
             ResumeFrom = checkpoint,
             RetryFailed = RetryFailed.IsPresent,
             MaxParallelism = ThrottleLimit,
-            MaximumFiles = MaximumFiles == 0 ? int.MaxValue - 1 : MaximumFiles,
-            MaximumInputBytes = MaximumInputBytes,
-            MaximumOutputBytes = MaximumOutputBytes,
-            MaximumXmlCharactersInPart = MaximumXmlCharactersInPart,
+            MaxFiles = MaxFiles == 0 ? int.MaxValue - 1 : MaxFiles,
+            MaxInputBytes = MaxInputBytes,
+            MaxOutputBytes = MaxOutputBytes,
+            MaxXmlCharactersInPart = MaxXmlCharactersInPart,
             SourcePasswordEnvironmentVariable = PasswordVariable,
             PdfPasswordEnvironmentVariable = PdfPasswordVariable,
             AllowEmpty = AllowEmpty.IsPresent
@@ -139,9 +139,9 @@ public sealed partial class ConvertOfficeDocumentCommand {
         var conversion = CaptureOptions(_inputs, target, routes);
         batch.ConversionOptions = conversion;
         batch.OutputProfile = conversion.OutputProfile;
-        batch.MaximumInputBytes = conversion.MaxInputBytes;
-        batch.MaximumOutputBytes = conversion.MaxOutputBytes;
-        batch.MaximumXmlCharactersInPart = conversion.MaxXmlCharactersInPart;
+        batch.MaxInputBytes = conversion.MaxInputBytes;
+        batch.MaxOutputBytes = conversion.MaxOutputBytes;
+        batch.MaxXmlCharactersInPart = conversion.MaxXmlCharactersInPart;
         return batch;
     }
 

@@ -14,19 +14,19 @@ namespace OfficeIMO.Tests {
                 document.Properties.Category = "This is a test for Category";
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 Assert.True(document.Paragraphs.Count == 5, "Paragraphs count doesn't match. Provided: " + document.Paragraphs.Count);
@@ -55,19 +55,19 @@ namespace OfficeIMO.Tests {
                 document.Properties.Category = "This is a test for Category";
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 string date = "7/7/2011 10:48";

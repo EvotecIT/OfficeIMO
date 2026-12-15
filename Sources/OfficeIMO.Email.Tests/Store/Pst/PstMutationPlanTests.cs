@@ -53,7 +53,7 @@ public sealed class PstMutationPlanTests {
                 Assert.Equal(1, report.AddedItems);
                 Assert.Equal(1, report.CopiedItems);
                 Assert.Equal(1, report.PatchedItems);
-                Assert.False(report.HasDataLoss);
+                Assert.False(report.HasLoss);
             }
 
             using EmailStoreSession result = EmailStoreSession.Open(path);

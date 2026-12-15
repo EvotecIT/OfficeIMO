@@ -6,14 +6,14 @@ public sealed partial class OfficeDrawing {
         byte[] bytes,
         string? contentType,
         OfficeImagePatternLayout layout,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D) {
         OfficeImagePlacement area = layout.Area;
         if (area.X < 0D || area.Y < 0D || area.X + area.Width > Width || area.Y + area.Height > Height) {
             throw new ArgumentOutOfRangeException(nameof(layout), "Image-pattern area must fit inside the drawing bounds.");
         }
 
-        var pattern = new OfficeDrawingImagePattern(bytes, contentType, layout, maximumTileCount, opacity);
+        var pattern = new OfficeDrawingImagePattern(bytes, contentType, layout, maxTileCount, opacity);
         _imagePatterns.Add(pattern);
         _elements.Add(pattern);
         return this;
@@ -46,7 +46,7 @@ public sealed partial class OfficeDrawing {
 
         if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
             OfficeImageFrameTransform frame = frameTransform.Value;
-            foreach (OfficeImagePlacement tile in translated.GetTilePlacements(pattern.MaximumTileCount)) {
+            foreach (OfficeImagePlacement tile in translated.GetTilePlacements(pattern.MaxTileCount)) {
                 var projection = new OfficeImageProjection(
                     tile,
                     rotationDegrees: frame.RotationDegrees,
@@ -66,7 +66,7 @@ public sealed partial class OfficeDrawing {
             pattern.EncodedBytes,
             pattern.ContentType,
             translated,
-            pattern.MaximumTileCount,
+            pattern.MaxTileCount,
             pattern.Opacity,
             useSnapshot: true);
         _imagePatterns.Add(translatedPattern);

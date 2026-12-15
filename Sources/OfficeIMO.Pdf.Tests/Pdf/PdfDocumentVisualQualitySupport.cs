@@ -116,8 +116,8 @@ public partial class PdfDocumentVisualQualityTests {
             style.CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> {
                 [(0, 0)] = OfficeAlignment.Right
             };
-            style.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-                [(0, 0)] = PdfCellVerticalAlign.Bottom
+            style.CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+                [(0, 0)] = OfficeTextVerticalAlignment.Bottom
             };
         }
 

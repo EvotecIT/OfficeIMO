@@ -37,8 +37,8 @@ public static partial class OfficeWorkflow {
                     ConversionRouteId = Id, ConversionOptions = capturedOptions, OutputProfile = options.OutputProfile,
                     RouteOptions = Registration?.SnapshotSettings(options.RouteOptions),
                     FileConflict = OfficeFileConflictPolicy.Fail,
-                    Limits = new OfficeOperationLimits { MaximumInputBytes = options.MaxInputBytes,
-                        MaximumOutputBytes = options.MaxOutputBytes, MaximumXmlCharactersInPart = options.MaxXmlCharactersInPart }
+                    Limits = new OfficeOperationLimits { MaxInputBytes = options.MaxInputBytes,
+                        MaxOutputBytes = options.MaxOutputBytes, MaxXmlCharactersInPart = options.MaxXmlCharactersInPart }
                 };
                 var runner = Registration == null ? new OfficeWorkflowRunner()
                     : OfficeWorkflowRunner.ForRegisteredConversions(new[] { Registration });

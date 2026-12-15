@@ -873,7 +873,7 @@ public partial class Word {
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "BottomCell";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "TopPeer";
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[0].Paragraphs[0].Text = "DirectTop";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "DirectTopPeer";
 
@@ -1581,7 +1581,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
             WordTableCell cell = table.Rows[0].Cells[0];
-            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperLink("Native table link", new Uri(linkUri), addStyle: true, tooltip: "Native table link metadata").Paragraph;
+            WordParagraph linkParagraph = cell.Paragraphs[0].AddHyperlink("Native table link", new Uri(linkUri), addStyle: true, tooltip: "Native table link metadata").Paragraph;
             linkParagraph.Hyperlink!.Anchor = "IgnoredWhenExternalUriExists";
 
             document.Save();
@@ -1621,18 +1621,18 @@ public partial class Word {
             leftCell.Paragraphs[0].Text = "TOP";
             leftCell.AddParagraph("PAD");
             leftCell.AddParagraph("PAD");
-            leftCell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[1].ParagraphAlignment = WordParagraphAlignment.Left;
-            leftCell.Paragraphs[2].ParagraphAlignment = WordParagraphAlignment.Left;
-            leftCell.VerticalAlignment = WordTableVerticalAlignment.Top;
+            leftCell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            leftCell.Paragraphs[1].Alignment = WordParagraphAlignment.Left;
+            leftCell.Paragraphs[2].Alignment = WordParagraphAlignment.Left;
+            leftCell.VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             centerCell.Paragraphs[0].Text = "MID";
-            centerCell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Center;
-            centerCell.VerticalAlignment = WordTableVerticalAlignment.Center;
+            centerCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
+            centerCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
             rightCell.Paragraphs[0].Text = "END";
-            rightCell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
-            rightCell.VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            rightCell.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            rightCell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1669,11 +1669,11 @@ public partial class Word {
             WordTableCell cell = table.Rows[0].Cells[0];
             cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(2880) * 635)));
             cell.Paragraphs[0].Text = "LeftMix";
-            cell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Left;
+            cell.Paragraphs[0].Alignment = WordParagraphAlignment.Left;
             WordParagraph center = cell.AddParagraph("CenterMix");
-            center.ParagraphAlignment = WordParagraphAlignment.Center;
+            center.Alignment = WordParagraphAlignment.Center;
             WordParagraph right = cell.AddParagraph("RightMix");
-            right.ParagraphAlignment = WordParagraphAlignment.Right;
+            right.Alignment = WordParagraphAlignment.Right;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1785,14 +1785,14 @@ public partial class Word {
 
             table.Rows[0].Cells[0].Paragraphs[0].Text = "TopPeer";
             table.Rows[0].Cells[1].Paragraphs[0].Text = "Left2";
-            table.Rows[0].Cells[1].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Left;
-            table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[0].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Left;
+            table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Top;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "TopCell";
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Top;
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Top;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "R2";
-            table.Rows[1].Cells[1].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
-            table.Rows[1].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            table.Rows[1].Cells[1].Paragraphs[0].Alignment = WordParagraphAlignment.Right;
+            table.Rows[1].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
 
             document.Save();
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -1828,12 +1828,12 @@ public partial class Word {
                 }
             }
 
-            table.Rows[0].Cells[0].Paragraphs[0].AddHyperLink("Across", new Uri(horizontalUri), addStyle: true, tooltip: "Column span metadata");
-            table.Rows[0].Cells[0].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Center;
+            table.Rows[0].Cells[0].Paragraphs[0].AddHyperlink("Across", new Uri(horizontalUri), addStyle: true, tooltip: "Column span metadata");
+            table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
             table.Rows[0].Cells[2].Paragraphs[0].Text = "TopTail";
 
-            table.Rows[1].Cells[0].Paragraphs[0].AddHyperLink("Tall", new Uri(verticalUri), addStyle: true, tooltip: "Row span metadata");
-            table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Center;
+            table.Rows[1].Cells[0].Paragraphs[0].AddHyperlink("Tall", new Uri(verticalUri), addStyle: true, tooltip: "Row span metadata");
+            table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             table.Rows[1].Cells[1].Paragraphs[0].Text = "Upper";
             table.Rows[1].Cells[2].Paragraphs[0].Text = "UpperTail";
             table.Rows[2].Cells[1].Paragraphs[0].Text = "Lower";

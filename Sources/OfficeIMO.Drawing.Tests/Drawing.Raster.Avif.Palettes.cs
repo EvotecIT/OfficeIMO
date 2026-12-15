@@ -75,7 +75,7 @@ public sealed class DrawingAv1PaletteTests {
         Assert.Throws<FormatException>(() => context.Read(untouched, new OfficeAv1BlockRegion(0, 15, 8, 8), dc));
         Assert.False(untouched.ReadBool()); untouched.Finish();
         Assert.Throws<FormatException>(() => new OfficeAv1PaletteReader(frame, sequence, tile, new OfficeRasterDecodeOptions { RetainedManagedBytes = long.MaxValue }));
-        Assert.Throws<FormatException>(() => new OfficeAv1PaletteReader(frame, sequence, tile, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 }));
+        Assert.Throws<FormatException>(() => new OfficeAv1PaletteReader(frame, sequence, tile, new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }));
         using var json = OpenFixture(); var c = json.RootElement.GetProperty("cases")[0];
         byte[] bytes = Hex(c.GetProperty("hex").GetString()!);
         var symbols = new OfficeAv1SymbolReader(bytes, 0, bytes.Length, 100000, true);

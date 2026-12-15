@@ -2057,19 +2057,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -5448,19 +5448,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputWidth",
+              "name": "MaxOutputWidth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputHeight",
+              "name": "MaxOutputHeight",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumRasterPixelCount",
+              "name": "MaxRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -5472,19 +5472,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputCount",
+              "name": "MaxOutputCount",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalRasterPixelCount",
+              "name": "MaxTotalRasterPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalEncodedBytes",
+              "name": "MaxTotalEncodedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -5496,7 +5496,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumDegreeOfParallelism",
+              "name": "MaxDegreeOfParallelism",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -5526,7 +5526,7 @@
         {
           "title": "Make intranet thumbnails",
           "description": "Caps every slide image at 1280 pixels wide on a white background, including hidden appendix slides.",
-          "code": "$options = New-OfficePowerPointImageOptions -MaximumOutputWidth 1280 -Content Visible, HiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
+          "code": "$options = New-OfficePowerPointImageOptions -MaxOutputWidth 1280 -Content Visible, HiddenSlides\nExport-OfficeDocumentImage -Path .\\Reports\\All-Hands.pptx -OutputDirectory .\\Intranet\\All-Hands -Format Png -BackgroundColor White -Options $options"
         }
       ]
     },
@@ -6096,7 +6096,7 @@
       "new": "Add-OfficePowerPointImage",
       "parameterSet": "Visual",
       "parameters": {
-        "MaximumSvgViewportPixels": "MaximumSvgViewportPixelCount"
+        "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount"
       },
       "hint": "PowerPointImage -InputObject $artifact",
       "reason": "A visual is placed as a picture; every format's image command takes visual objects in a Visual set. Geometry parameters take OfficeLength instead of point doubles; -Column/-Span add theme-grid placement. Pixel-count limits are named ...PixelCount so they are not read as lengths."
@@ -6389,8 +6389,8 @@
         "IncludeTextBoxes": "Content",
         "IncludeTables": "Content",
         "IncludeCharts": "Content",
-        "MaximumRasterPixels": "MaximumRasterPixelCount",
-        "MaximumTotalRasterPixels": "MaximumTotalRasterPixelCount",
+        "MaxRasterPixels": "MaxRasterPixelCount",
+        "MaxTotalRasterPixels": "MaxTotalRasterPixelCount",
         "Scale": "Export-OfficeDocumentImage -Scale",
         "BackgroundColor": "Export-OfficeDocumentImage -BackgroundColor",
         "TargetDpi": "Export-OfficeDocumentImage -Dpi"

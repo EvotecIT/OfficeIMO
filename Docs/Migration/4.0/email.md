@@ -162,3 +162,7 @@ Options passed to `Load` are named `…LoadOptions` in every package: `EmailRead
 | `EmailReaderOptions` | `EmailLoadOptions` |
 | `EmailMailboxReaderOptions` | `EmailMailboxLoadOptions` |
 | `ContentLineReaderOptions` | `ContentLineLoadOptions` |
+
+## Email report loss aliases
+
+Read `HasLoss`, which every report inherits from `OfficeConversionReport`. The removed properties returned the same value.

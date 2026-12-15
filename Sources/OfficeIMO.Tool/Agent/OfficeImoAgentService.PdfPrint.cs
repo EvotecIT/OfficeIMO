@@ -16,7 +16,7 @@ internal sealed partial class OfficeImoAgentService {
         string input = ResolvePdfInput(path);
         await using Stream stream = await PdfInput(input).OpenRead(cancellationToken).ConfigureAwait(false);
         PdfDocument document = await PdfDocument.LoadAsync(stream, new PdfLoadOptions {
-            Password = PdfPassword(settings), Limits = new PdfReadLimits { MaxInputBytes = settings.MaximumInputBytes }
+            Password = PdfPassword(settings), Limits = new PdfReadLimits { MaxInputBytes = settings.MaxInputBytes }
         }, cancellationToken).ConfigureAwait(false);
         int pageCount = document.GetPrintablePageLayouts(options: null, cancellationToken).Count;
         var selector = settings.Selector();

@@ -79,7 +79,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
         foreach (VisioDocument candidate in Candidates(document)) {
             byte[] before = candidate.ToLegacyXmlResult().Value;
             VisioShape shape = Assert.Single(candidate.Pages[0].Shapes);
-            Assert.Null(shape.TextStyle?.Size);
+            Assert.Null(shape.TextStyle?.FontSize);
             Assert.Null(shape.TextStyle?.HorizontalAlignment);
             Assert.Equal("0", shape.NativeStyleReferences?.TextStyle);
             XElement text = Assert.Single(LabelSvg(candidate, false).Descendants(Svg + "text"));
@@ -135,7 +135,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
             "<Char IX='4'><Color>#112233</Color><Size Unit='PT'>0.25</Size></Char>", "<cp IX='4'/>AA"));
         VisioPage page = modeled.Pages[0];
         VisioTextStyle style = connector ? page.Connectors[0].TextStyle! : page.Shapes[0].TextStyle!;
-        style.Size = 22;
+        style.FontSize = OfficeLength.Points(22);
         foreach (VisioDocument candidate in Candidates(modeled)) {
             AssertRun(Assert.Single(Project(candidate, connector).Runs), 22, OfficeColor.FromRgb(17, 34, 51));
             XElement label = LabelSvg(candidate, connector);

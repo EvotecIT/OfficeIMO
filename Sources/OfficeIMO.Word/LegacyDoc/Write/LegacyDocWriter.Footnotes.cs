@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Word.LegacyDoc.Model;
 using System.Text;
@@ -172,6 +173,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = paragraph.Elements().ToArray();
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationNoteField(builder, runs, bookmarks, child, storyStart);
                     continue;
@@ -229,7 +231,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             IReadOnlyDictionary<string, ushort> noteStyleIndexes) {
             try {
                 return ReadSupportedParagraphFormatting(MaterializeNoteLineSpacing(paragraph, noteKind), noteStyleIndexes);
-            } catch (NotSupportedException exception) {
+            } catch (NotSupportedException exception) when (!OfficeBinaryWriteRefusal.IsUnwritable(exception) && LegacyDocWriteTrace.Capture(exception)) {
                 throw new NotSupportedException($"Native DOC saving supports simple {noteKind} id '{id}' only with supported paragraph formatting. {exception.Message}", exception);
             }
         }
@@ -538,7 +540,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             internal void ThrowIfUnreferencedFootnotesRemain() {
                 foreach (long id in _storiesById.Keys.OrderBy(item => item)) {
                     if (!_referencedIds.Contains(id)) {
-                        throw new NotSupportedException($"Native DOC saving cannot write unreferenced footnote id '{id}'.");
+                        string noteId = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        OmitOrRefuse($"Native DOC saving cannot write unreferenced footnote id '{id}'.",
+                            copy => LegacyDocWriteOmissions.RemoveNote(copy, noteId, "footnote", "footnoteReference", copy.Footnotes), restart: true);
                     }
                 }
             }

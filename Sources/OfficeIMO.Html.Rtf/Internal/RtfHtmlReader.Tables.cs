@@ -357,7 +357,7 @@ internal static partial class RtfHtmlReader {
             }
 
             string? verticalAlign = GetAttribute(token, "valign");
-            if (!string.IsNullOrWhiteSpace(verticalAlign) && TryParseCellVerticalAlign(verticalAlign!, out RtfTableCellVerticalAlignment cellAlignment)) {
+            if (!string.IsNullOrWhiteSpace(verticalAlign) && TryParseCellVerticalAlign(verticalAlign!, out OfficeTextVerticalAlignment cellAlignment)) {
                 _cell.VerticalAlignment = cellAlignment;
             }
 
@@ -455,21 +455,21 @@ internal static partial class RtfHtmlReader {
                 ? RtfTableRowDirection.RightToLeft
                 : RtfTableRowDirection.LeftToRight;
 
-        private static bool TryParseCellVerticalAlign(string value, out RtfTableCellVerticalAlignment alignment) {
+        private static bool TryParseCellVerticalAlign(string value, out OfficeTextVerticalAlignment alignment) {
             switch (value.Trim().ToLowerInvariant()) {
                 case "middle":
                 case "center":
-                    alignment = RtfTableCellVerticalAlignment.Center;
+                    alignment = OfficeTextVerticalAlignment.Center;
                     return true;
                 case "bottom":
                 case "baseline":
-                    alignment = RtfTableCellVerticalAlignment.Bottom;
+                    alignment = OfficeTextVerticalAlignment.Bottom;
                     return true;
                 case "top":
-                    alignment = RtfTableCellVerticalAlignment.Top;
+                    alignment = OfficeTextVerticalAlignment.Top;
                     return true;
                 default:
-                    alignment = RtfTableCellVerticalAlignment.Top;
+                    alignment = OfficeTextVerticalAlignment.Top;
                     return false;
             }
         }

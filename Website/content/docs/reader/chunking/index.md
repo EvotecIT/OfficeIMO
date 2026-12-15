@@ -49,7 +49,7 @@ foreach (ReaderChunk chunk in reader.Enumerate("Handbook.pdf", options)) {
 ### PowerShell
 
 ```powershell
-Read-OfficeDocument -Path .\Handbook.pdf -As Chunks -MaximumChunkCharacters 2000 |
+Read-OfficeDocument -Path .\Handbook.pdf -As Chunks -MaxChunkCharacters 2000 |
     Select-Object Id, Kind, TokenEstimate
 ```
 
@@ -80,7 +80,7 @@ The built-in counter estimates one token per four characters. To size chunks wit
 ### PowerShell
 
 ```powershell
-$options = New-OfficeDocumentHierarchyOptions -MaximumTokens 500 -OverlapTokens 50 -IncludeContextInText
+$options = New-OfficeDocumentHierarchyOptions -MaxTokens 500 -OverlapTokens 50 -IncludeContextInText
 Read-OfficeDocument -As Hierarchy -Path .\Handbook.pdf -HierarchyOptions $options
 ```
 

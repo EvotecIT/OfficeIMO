@@ -271,7 +271,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             advanceWidth: 0, advanceHeight: 0, offsetX: 0, offsetY: 0) }, OfficeTextDirection.LeftToRight);
         try {
             List<List<OfficePoint>> contours = bounded.GetShapedTextContoursBounded(" ", result, 0D, 0D,
-                font.UnitsPerEm, maximumPointCount: 1, request.CancellationToken);
+                font.UnitsPerEm, maxPointCount: 1, request.CancellationToken);
             empty = true;
             foreach (List<OfficePoint> contour in contours) if (contour.Count != 0) { empty = false; break; }
         } catch (InvalidDataException) { empty = false; }

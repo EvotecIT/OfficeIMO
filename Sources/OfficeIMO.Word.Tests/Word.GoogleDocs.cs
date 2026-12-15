@@ -3669,9 +3669,9 @@ namespace OfficeIMO.Tests {
 
             var intro = document.AddParagraph("Intro ");
             intro.Style = WordParagraphStyles.Heading1;
-            intro.ParagraphAlignment = WordParagraphAlignment.Center;
+            intro.Alignment = WordParagraphAlignment.Center;
             intro.AddFormattedText("Bold", bold: true);
-            intro.AddHyperLink(" Portal", new Uri("https://example.com"));
+            intro.AddHyperlink(" Portal", new Uri("https://example.com"));
 
             var imageParagraph = document.AddParagraph("Image ");
             var image = imageParagraph.AddImage(imagePath, width: OfficeIMO.OfficeLength.Pixels(2), height: OfficeIMO.OfficeLength.Pixels(1), options: new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
@@ -3925,7 +3925,7 @@ namespace OfficeIMO.Tests {
         private WordDocument BuildGoogleDocsBookmarkDocument(string filePath) {
             var document = WordDocument.Create(filePath);
             document.Properties.Title = "Google Docs Bookmarks";
-            document.AddParagraph("Jump to ").AddHyperLink("target", "TargetBookmark");
+            document.AddParagraph("Jump to ").AddHyperlink("target", "TargetBookmark");
             document.AddParagraph("Target paragraph").AddBookmark("TargetBookmark");
             return document;
         }
@@ -3991,7 +3991,7 @@ namespace OfficeIMO.Tests {
             var firstCellParagraph = table.Rows[0].Cells[0].Paragraphs[0];
             firstCellParagraph.Text = "Cell ";
             firstCellParagraph.AddFormattedText("Bold", bold: true);
-            firstCellParagraph.AddHyperLink(" Link", new Uri("https://example.com"));
+            firstCellParagraph.AddHyperlink(" Link", new Uri("https://example.com"));
             table.Rows[0].Cells[0].ShadingFillColor = OfficeColor.Parse("FFCC00");
             table.Rows[0].Cells[0].Borders.LeftStyle = WordBorderStyle.Single;
             table.Rows[0].Cells[0].Borders.LeftColor = OfficeColor.Parse("FF0000");

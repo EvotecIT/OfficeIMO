@@ -104,7 +104,7 @@ namespace OfficeIMO.Odbc {
             if (statement.RowsFetchedPointer != 0) *(nuint*)statement.RowsFetchedPointer = 0;
             if (statement.RowStatusPointer != 0) *(ushort*)statement.RowStatusPointer = 3;
             if (statement.Reader is not { } reader) return statement.Fail("24000", "No result cursor is open.");
-            if (statement.MaximumRows > 0 && statement.Fetched >= statement.MaximumRows) return 100;
+            if (statement.MaxRows > 0 && statement.Fetched >= statement.MaxRows) return 100;
             bool hasRow;
             StatementCancellation? cancellation = statement.Cancellation;
             try {

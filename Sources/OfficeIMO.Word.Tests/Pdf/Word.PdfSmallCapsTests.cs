@@ -14,7 +14,7 @@ public sealed class WordPdfSmallCapsTests {
     public void InheritedSmallCapsRestoreFullSizeAfterLowercaseText(bool hyperlink) {
         using WordDocument document = CreateDocument();
         WordParagraph paragraph = document.AddParagraph();
-        if (hyperlink) paragraph.AddHyperLink("aB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+        if (hyperlink) paragraph.AddHyperlink("aB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
             paragraph.Text = "aB";
             paragraph.SmallCaps();
@@ -32,7 +32,7 @@ public sealed class WordPdfSmallCapsTests {
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
         table.Edit(t => t.GetFirstChild<W.TableProperties>()!.TableStyle?.Remove());
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        if (hyperlink) paragraph.AddHyperLink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+        if (hyperlink) paragraph.AddHyperlink("AB", new Uri("https://example.com/caps")).Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         else {
             paragraph.Text = "AB";
             paragraph.SmallCaps();
@@ -173,7 +173,7 @@ public sealed class WordPdfSmallCapsTests {
         using WordDocument document = CreateDocument();
         const string uri = "https://example.com/small-caps";
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddHyperLink("AaBb", new Uri(uri), tooltip: "Small caps reference").Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
+        paragraph.AddHyperlink("AaBb", new Uri(uri), tooltip: "Small caps reference").Paragraph.CapsStyle = WordCapsStyle.SmallCaps;
         byte[] bytes = document.ToPdf(Options()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         Assert.Equal("AABB", pdf.GetPage(1).Text);

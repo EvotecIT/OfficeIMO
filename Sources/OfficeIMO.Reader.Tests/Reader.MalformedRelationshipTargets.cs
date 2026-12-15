@@ -43,7 +43,7 @@ public sealed class ReaderMalformedRelationshipTargetTests {
         switch (extension) {
             case "docx":
                 using (WordDocument document = WordDocument.Create(stream)) {
-                    document.AddParagraph("Write to ").AddHyperLink("Contact desk", new Uri(Placeholder));
+                    document.AddParagraph("Write to ").AddHyperlink("Contact desk", new Uri(Placeholder));
                     document.Save();
                 }
                 break;

@@ -93,7 +93,7 @@ public sealed class OfficeInvoiceStorageWorkflowTests {
         File.WriteAllBytes(input, Xml());
         var result = await new OfficeWorkflowRunner().RunInvoiceAsync(new() {
             InputPath = input, Operation = OfficeInvoiceWorkflowOperation.EditSource, SourceEdits = new(number: "EDITED"), OutputPath = output,
-            MaximumInputBytes = inputLimit ? 1 : InvoiceProfileDeclaration.MaximumXmlBytes, MaximumOutputBytes = inputLimit ? 65536 : 1
+            MaxInputBytes = inputLimit ? 1 : InvoiceProfileDeclaration.MaxXmlBytes, MaxOutputBytes = inputLimit ? 65536 : 1
         });
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status); Assert.False(File.Exists(output));
         Assert.Single(Directory.GetFiles(files.Root));

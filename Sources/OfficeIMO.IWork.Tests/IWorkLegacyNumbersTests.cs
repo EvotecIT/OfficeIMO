@@ -32,7 +32,7 @@ public sealed class IWorkLegacyNumbersTests {
         Assert.Equal(IWorkCellKind.Empty, blank.Kind);
         Assert.Equal("336699", blank.Fill!.Color!.RgbHex);
         Assert.Equal(2, blank.Padding!.LeftPoints);
-        Assert.Equal(IWorkCellVerticalAlignment.Middle, blank.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, blank.VerticalAlignment);
         Assert.Equal(IWorkNumberFormatKind.Currency, table.GetCell(2, 1)!.NumberFormat!.Kind);
         Assert.Equal(IWorkNumberFormatKind.Percentage, table.GetCell(2, 2)!.NumberFormat!.Kind);
 

@@ -46,7 +46,7 @@ internal sealed partial class StudioNativeDocument : IDisposable {
                     (double width, double height) = PdfDocumentSession.GetPhysicalSize(page);
                     return new StudioNativePageInfo(page.PageNumber, width, height, page.RotationDegrees);
                 }).ToArray(),
-                StudioPdfSecurityPolicy.MaximumRasterPixels, _workspace.CanMutatePages, _workspace.CanExtractPages, _workspace.CanEditAnnotations,
+                StudioPdfSecurityPolicy.MaxRasterPixels, _workspace.CanMutatePages, _workspace.CanExtractPages, _workspace.CanEditAnnotations,
                 !view.Security.HasEncryption || view.Security.HasOwnerAuthorization || view.Security.AllowsPrinting == true,
                 _workspace.CanImportPages, _workspace.CanEditPageContent && view.CanExtractText, _workspace.CanFillForms,
                 _workspace.IsEncrypted, _workspace.CanChangeEncryption(null), _workspace.CanSign, _workspace.CanRotatePages,
@@ -58,7 +58,7 @@ internal sealed partial class StudioNativeDocument : IDisposable {
 
     /// <summary>
     /// Renders one page as PNG. Scale is pixels per PDF point; the host applies its display scale and keeps the page
-    /// within <see cref="StudioPdfSecurityPolicy.MaximumRasterPixels"/>, refused otherwise as an invalid argument.
+    /// within <see cref="StudioPdfSecurityPolicy.MaxRasterPixels"/>, refused otherwise as an invalid argument.
     /// </summary>
     internal async Task<PdfRenderedPage> RenderPageAsync(int pageNumber, double scale, CancellationToken cancellationToken) {
         if (!double.IsFinite(scale) || scale <= 0D) throw new ArgumentOutOfRangeException(nameof(scale), "The scale must be a positive number.");

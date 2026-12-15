@@ -62,12 +62,6 @@ public sealed class PdfAttachmentInfo {
     /// <summary>Object number of the embedded file stream, or 0 for a direct stream.</summary>
     public int EmbeddedFileObjectNumber { get; }
 
-    /// <summary>
-    /// Encoded attachment stream size in bytes. This is a compatibility alias for <see cref="EncodedSizeBytes"/>;
-    /// it is not the decoded attachment size when stream filters are present.
-    /// </summary>
-    public int SizeBytes => EncodedSizeBytes;
-
     /// <summary>Exact encoded attachment stream size stored in the PDF.</summary>
     public int EncodedSizeBytes { get; }
 

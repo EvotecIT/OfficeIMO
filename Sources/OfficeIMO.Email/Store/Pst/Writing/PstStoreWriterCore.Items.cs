@@ -140,7 +140,7 @@ internal sealed partial class PstStoreWriterCore {
             if (property.PropertyId == MapiKnownProperties.PidTag.LtpRowId.PropertyId ||
                 property.PropertyId == MapiKnownProperties.PidTag.LtpRowVer.PropertyId ||
                 columns.ContainsKey(property.PropertyTag)) continue;
-            if (columns.Count == PstTableContextWriter.MaximumColumns - 2) {
+            if (columns.Count == PstTableContextWriter.MaxColumns - 2) {
                 omitted = true;
                 continue;
             }

@@ -71,7 +71,7 @@ public sealed class DrawingAv1TransformTests {
         Assert.Throws<InvalidOperationException>(()=>context.CompleteBlock());
         Assert.Throws<FormatException>(()=>context.Read(untouched,new OfficeAv1BlockRegion(0,15,8,8),Prelude(false,false),Modes(false,true)));
         Assert.False(untouched.ReadBool());untouched.Finish();
-        Assert.Throws<FormatException>(()=>new OfficeAv1TransformReader(frame,sequence,tile,new OfficeRasterDecodeOptions { MaximumDecodedPixels=1 }));
+        Assert.Throws<FormatException>(()=>new OfficeAv1TransformReader(frame,sequence,tile,new OfficeRasterDecodeOptions { MaxDecodedPixels=1 }));
         Assert.Throws<FormatException>(()=>new OfficeAv1TransformReader(frame,sequence,tile,new OfficeRasterDecodeOptions { RetainedManagedBytes=long.MaxValue }));
         using var json=OpenFixture();var c=json.RootElement.GetProperty("cases").EnumerateArray().First(x=>x.GetProperty("scenario").GetInt32()==3);
         byte[] bytes=Hex(c.GetProperty("hex").GetString()!);var symbols=new OfficeAv1SymbolReader(bytes,0,bytes.Length,10000,!c.GetProperty("updates").GetBoolean());

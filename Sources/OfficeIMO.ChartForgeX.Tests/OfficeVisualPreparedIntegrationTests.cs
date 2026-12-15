@@ -8,6 +8,10 @@ using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.Excel.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests
 {
@@ -22,8 +26,8 @@ namespace OfficeIMO.ChartForgeX.Tests
                 frame: new VisualFrame(title: "Service load", showLegend: false)));
             var artifact = prepared.ToArtifact("service-load", VisualArtifactKind.Chart);
             var conversion = artifact.ToOfficeVisual(new OfficeVisualConversionOptions { PointsPerPixel = 0.5D });
-            Assert.Equal(160D, conversion.WidthPoints, 6);
-            Assert.Equal(100D, conversion.HeightPoints, 6);
+            Assert.Equal(160D, conversion.Width.ToPoints(), 6);
+            Assert.Equal(100D, conversion.Height.ToPoints(), 6);
             Assert.Equal(description, conversion.AlternativeText);
 
             string folder = Path.Combine(Path.GetTempPath(), "OfficeIMO-ChartForgeX-prepared-" + Guid.NewGuid().ToString("N"));
@@ -42,7 +46,7 @@ namespace OfficeIMO.ChartForgeX.Tests
                     document.Save();
                 }
                 using (var document = PowerPointDocument.Create(presentationPath)) {
-                    document.AddSlide().AddVisualArtifact(conversion, 24D, 36D);
+                    document.AddSlide().AddVisualArtifact(conversion, OfficeLength.Points(24D), OfficeLength.Points(36D));
                     document.Save();
                 }
                 PdfDocument.Create(_ => { }, new PdfCreateOptions { CompressContentStreams = false }.EnableTaggedPdfCatalogMarkers())

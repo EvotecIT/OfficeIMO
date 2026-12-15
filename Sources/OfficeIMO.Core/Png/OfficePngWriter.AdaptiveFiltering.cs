@@ -237,7 +237,7 @@ public static partial class OfficePngWriter {
     private static int SignedMagnitude(int value) => Math.Abs((int)unchecked((sbyte)value));
 
     private static void EnsureColorWorkingSet(long sourceBytes, int rowBytes) {
-        if (sourceBytes + (long)rowBytes * 3 + 65536 > OfficeRasterGuards.MaximumDecodedBytes)
+        if (sourceBytes + (long)rowBytes * 3 + 65536 > OfficeRasterGuards.MaxDecodedBytes)
             throw new ArgumentException("PNG row filtering exceeds the managed working-set limit.");
     }
 

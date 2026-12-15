@@ -43,13 +43,13 @@ public sealed partial class OfficeWorkflowRunner {
                 return Task.FromResult<Stream>(new FileStream(input, FileMode.Open, FileAccess.Read, FileShare.Read,
                     81920, FileOptions.Asynchronous | FileOptions.SequentialScan));
             });
-            string snapshot = await inputs.CaptureOneAsync(input, inputStream, limits.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-            var guard = inputs.Guard(hostGuard, limits.MaximumInputBytes, [input], outputStream);
+            string snapshot = await inputs.CaptureOneAsync(input, inputStream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+            var guard = inputs.Guard(hostGuard, limits.MaxInputBytes, [input], outputStream);
             var reader = new OfficeDocumentReaderBuilder().AddImageHandler().Build();
             OfficeDocumentReadResult document;
             using (var file = File.OpenRead(snapshot)) {
                 document = await reader.ReadDocumentAsync(file, sourceName,
-                    new ReaderOptions { MaxInputBytes = limits.MaximumInputBytes }, cancellationToken).ConfigureAwait(false);
+                    new ReaderOptions { MaxInputBytes = limits.MaxInputBytes }, cancellationToken).ConfigureAwait(false);
             }
             OfficeDocumentOcrExecutionResult recognition = await document.ApplyOcrAsync(engine, options, cancellationToken).ConfigureAwait(false);
             foreach (var diagnostic in recognition.Diagnostics) {
@@ -72,7 +72,7 @@ public sealed partial class OfficeWorkflowRunner {
             }
             cancellationToken.ThrowIfCancellationRequested();
             var encoding = new UTF8Encoding(false, true);
-            if (encoding.GetByteCount(text) > limits.MaximumOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Reviewed text exceeds the output byte limit.");
+            if (encoding.GetByteCount(text) > limits.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Reviewed text exceeds the output byte limit.");
             byte[] bytes = encoding.GetBytes(text);
             characters = text.Length;
             string directory = outputStream is null ? Path.GetDirectoryName(output)!
@@ -90,7 +90,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (!bytes.AsSpan().SequenceEqual(reopened)) throw new InvalidDataException("The staged text could not be verified.");
             inputs.Dispose();
             if (outputStream is not null) {
-                var outcome = await PublishProviderArtifactAsync(staging, output, outputStream, limits.MaximumOutputBytes, guard, () => {
+                var outcome = await PublishProviderArtifactAsync(staging, output, outputStream, limits.MaxOutputBytes, guard, () => {
                     File.Delete(staging); staging = null;
                     Directory.Delete(temporaryDirectory!, recursive: false); temporaryDirectory = null;
                 }, diagnostics, cancellationToken).ConfigureAwait(false);

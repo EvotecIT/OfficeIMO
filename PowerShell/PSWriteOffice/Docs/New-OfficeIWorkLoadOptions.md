@@ -11,7 +11,7 @@ Creates native IWorkLoadOptions settings for document operations.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeIWorkLoadOptions [-NoSourceRecords] [-MaximumPackageBytes <Int64>] [-MaximumEntryCount <Int32>] [-MaximumEntryBytes <Int64>] [-MaximumTotalEntryBytes <Int64>] [-MaximumTableRows <Int32>] [-MaximumTableColumns <Int32>] [-MaximumMaterializedCells <Int32>] [-MaximumProjectedImageBytes <Int64>] [<CommonParameters>]
+New-OfficeIWorkLoadOptions [-NoSourceRecords] [-MaxPackageBytes <Int64>] [-MaxEntryCount <Int32>] [-MaxEntryBytes <Int64>] [-MaxTotalEntryBytes <Int64>] [-MaxTableRows <Int32>] [-MaxTableColumns <Int32>] [-MaxMaterializedCells <Int32>] [-MaxProjectedImageBytes <Int64>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,8 +27,8 @@ $options = New-OfficeIWorkLoadOptions
 
 ## PARAMETERS
 
-### -MaximumEntryBytes
-MaximumEntryBytes override; omission preserves the native default.
+### -MaxEntryBytes
+MaxEntryBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64
@@ -43,8 +43,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumEntryCount
-MaximumEntryCount override; omission preserves the native default.
+### -MaxEntryCount
+MaxEntryCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -59,8 +59,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumMaterializedCells
-MaximumMaterializedCells override; omission preserves the native default.
+### -MaxMaterializedCells
+MaxMaterializedCells override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -75,8 +75,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPackageBytes
-MaximumPackageBytes override; omission preserves the native default.
+### -MaxPackageBytes
+MaxPackageBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64
@@ -91,8 +91,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumProjectedImageBytes
-MaximumProjectedImageBytes override; omission preserves the native default.
+### -MaxProjectedImageBytes
+MaxProjectedImageBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64
@@ -107,8 +107,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableColumns
-MaximumTableColumns override; omission preserves the native default.
+### -MaxTableColumns
+MaxTableColumns override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -123,8 +123,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableRows
-MaximumTableRows override; omission preserves the native default.
+### -MaxTableRows
+MaxTableRows override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -139,8 +139,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalEntryBytes
-MaximumTotalEntryBytes override; omission preserves the native default.
+### -MaxTotalEntryBytes
+MaxTotalEntryBytes override; omission preserves the native default.
 
 ```yaml
 Type: Int64

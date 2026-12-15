@@ -48,7 +48,7 @@ namespace OfficeIMO.Visio {
                 return;
             }
             text = ResolveSvgDisplayText(text, style);
-            double fontSize = PointsToSvgPixels(style?.Size ?? defaultSize, scale);
+            double fontSize = PointsToSvgPixels(style?.FontSizePoints ?? defaultSize, scale);
             string fontFamily = ResolveSvgTextFontFamily(style);
             OfficeFontStyle fontStyle = ResolveOfficeFontStyle(style);
             OfficeTextMeasurer textMeasurer = OfficeTextMeasurer.Create(new OfficeFontInfo(fontFamily, fontSize, fontStyle));

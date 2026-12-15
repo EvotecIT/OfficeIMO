@@ -89,7 +89,7 @@ public sealed class McpPdfProtocolTests {
             }, cancellationToken: timeout.Token);
             Assert.False(exported.IsError, Text(exported)); Assert.Single(Directory.GetFiles(Path.Combine(allowed, "images"), "*.png"));
             var limitedExport = await client.CallToolAsync("officeimo_pdf_export_pages", new Dictionary<string, object?> {
-                ["path"] = source, ["outputDirectory"] = Path.Combine(allowed, "limited-images"), ["maximumPages"] = 1
+                ["path"] = source, ["outputDirectory"] = Path.Combine(allowed, "limited-images"), ["maxPages"] = 1
             }, cancellationToken: timeout.Token);
             Assert.True(limitedExport.IsError); Assert.False(Directory.Exists(Path.Combine(allowed, "limited-images")));
             var assembled = await client.CallToolAsync("officeimo_pdf_assemble", new Dictionary<string, object?> {

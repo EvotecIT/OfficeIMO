@@ -360,7 +360,7 @@ internal static partial class PdfAnnotationEditor {
             if (options.BorderWidth.HasValue) border.Items["W"] = new PdfNumber(options.BorderWidth.Value);
             if (options.BorderStyle.HasValue) {
                 border.Items["S"] = new PdfName(GetAnnotationBorderStyleName(options.BorderStyle.Value));
-                if (options.BorderStyle.Value != PdfAnnotationBorderStyle.Dashed && options.BorderDashPattern is null) border.Items.Remove("D");
+                if (options.BorderStyle.Value != PdfBorderStyle.Dashed && options.BorderDashPattern is null) border.Items.Remove("D");
             }
             else if (options.BorderDashPattern is not null) border.Items["S"] = new PdfName("D");
             if (options.BorderDashPattern is not null) border.Items["D"] = CreateNumberArray(options.BorderDashPattern);
@@ -435,12 +435,12 @@ internal static partial class PdfAnnotationEditor {
         return color;
     }
 
-    private static string GetAnnotationBorderStyleName(PdfAnnotationBorderStyle style) => style switch {
-        PdfAnnotationBorderStyle.Solid => "S",
-        PdfAnnotationBorderStyle.Dashed => "D",
-        PdfAnnotationBorderStyle.Beveled => "B",
-        PdfAnnotationBorderStyle.Inset => "I",
-        PdfAnnotationBorderStyle.Underline => "U",
+    private static string GetAnnotationBorderStyleName(PdfBorderStyle style) => style switch {
+        PdfBorderStyle.Solid => "S",
+        PdfBorderStyle.Dashed => "D",
+        PdfBorderStyle.Beveled => "B",
+        PdfBorderStyle.Inset => "I",
+        PdfBorderStyle.Underline => "U",
         _ => throw new ArgumentOutOfRangeException(nameof(style))
     };
 
@@ -480,9 +480,9 @@ internal static partial class PdfAnnotationEditor {
         }
         if (options.Opacity.HasValue && (double.IsNaN(options.Opacity.Value) || double.IsInfinity(options.Opacity.Value) || options.Opacity.Value < 0D || options.Opacity.Value > 1D)) throw new ArgumentOutOfRangeException(nameof(options), "Opacity must be from 0 through 1.");
         if (options.BorderWidth.HasValue && (double.IsNaN(options.BorderWidth.Value) || double.IsInfinity(options.BorderWidth.Value) || options.BorderWidth.Value < 0D)) throw new ArgumentOutOfRangeException(nameof(options), "BorderWidth must be finite and non-negative.");
-        if (options.BorderStyle.HasValue && options.BorderStyle.Value is < PdfAnnotationBorderStyle.Solid or > PdfAnnotationBorderStyle.Underline) throw new ArgumentOutOfRangeException(nameof(options), "BorderStyle is not defined.");
+        if (options.BorderStyle.HasValue && options.BorderStyle.Value is < PdfBorderStyle.Solid or > PdfBorderStyle.Underline) throw new ArgumentOutOfRangeException(nameof(options), "BorderStyle is not defined.");
         if (options.BorderDashPattern is not null && (options.BorderDashPattern.Count == 0 || options.BorderDashPattern.Any(static value => double.IsNaN(value) || double.IsInfinity(value) || value < 0D) || options.BorderDashPattern.All(static value => value == 0D))) throw new ArgumentException("BorderDashPattern must contain finite non-negative values and at least one positive length.", nameof(options));
-        if (options.BorderDashPattern is not null && options.BorderStyle.HasValue && options.BorderStyle.Value != PdfAnnotationBorderStyle.Dashed) throw new ArgumentException("BorderDashPattern requires the Dashed border style.", nameof(options));
+        if (options.BorderDashPattern is not null && options.BorderStyle.HasValue && options.BorderStyle.Value != PdfBorderStyle.Dashed) throw new ArgumentException("BorderDashPattern requires the Dashed border style.", nameof(options));
 
         ValidateCoordinateArray(options.Rectangle, 4, 4, nameof(options.Rectangle));
         ValidateCoordinateArray(options.QuadPoints, 8, 0, nameof(options.QuadPoints));

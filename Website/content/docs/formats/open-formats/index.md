@@ -52,7 +52,7 @@ search_terms:
 | Add content | [`Add-OfficeOpenDocumentSheet`](/api/powershell/add-officeopendocumentsheet/) | Adds a worksheet to an OpenDocument spreadsheet and optionally runs nested cell content. |
 | Add content | [`Add-OfficeOpenDocumentSlide`](/api/powershell/add-officeopendocumentslide/) | Adds a slide to an OpenDocument presentation and optionally runs nested slide content. |
 | Add content | [`Add-OfficeOpenDocumentTextBox`](/api/powershell/add-officeopendocumenttextbox/) | Adds a positioned text box to an OpenDocument presentation slide. |
-| Edit and organize | [`Set-OfficeOpenDocumentCell`](/api/powershell/set-officeopendocumentcell/) | Sets a typed cell value in an OpenDocument spreadsheet. Rows and columns count from 1. |
+| Edit and organize | [`Set-OfficeOpenDocumentCell`](/api/powershell/set-officeopendocumentcell/) | Sets a typed zero-based cell value in an OpenDocument spreadsheet. |
 | Settings for other commands | [`New-OfficeOpenDocumentSaveOptions`](/api/powershell/new-officeopendocumentsaveoptions/) | Creates native OdfSaveOptions settings for document operations. |
 
 ### RTF
@@ -65,7 +65,7 @@ search_terms:
 | Create, open and save | [`Save-OfficeRtf`](/api/powershell/save-officertf/) | Saves an RtfDocument to its original path or to a new path. |
 | Add content | [`Add-OfficeRtfParagraph`](/api/powershell/add-officertfparagraph/) | Adds a paragraph to an RTF document. |
 | Edit and organize | [`Update-OfficeRtfText`](/api/powershell/update-officertftext/) | Applies lossless text and metadata edits to an RTF document. |
-| Settings for other commands | [`New-OfficeRtfHtmlOptions`](/api/powershell/new-officertfhtmloptions/) | Creates settings for converting RTF to HTML through the Word document model. |
+| Settings for other commands | [`New-OfficeRtfHtmlOptions`](/api/powershell/new-officertfhtmloptions/) | Creates RTF-to-HTML options for Convert-OfficeDocument. |
 | Settings for other commands | [`New-OfficeRtfMarkdownOptions`](/api/powershell/new-officertfmarkdownoptions/) | Creates native RtfMarkdownExportOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeRtfPdfOptions`](/api/powershell/new-officertfpdfoptions/) | Creates discoverable RTF-to-PDF conversion options for Convert-OfficeDocument -To Pdf. |
 
@@ -76,8 +76,8 @@ search_terms:
 | Create, open and save | [`Open-OfficeIWork`](/api/powershell/open-officeiwork/) | Reads a supported Apple Pages, Numbers, or Keynote package without launching iWork. |
 | Create, open and save | [`Open-OfficeOneNote`](/api/powershell/open-officeonenote/) | Reads an offline OneNote section, notebook hierarchy, or packaged notebook. |
 | Settings for other commands | [`New-OfficeIWorkLoadOptions`](/api/powershell/new-officeiworkloadoptions/) | Creates native IWorkLoadOptions settings for document operations. |
-| Settings for other commands | [`New-OfficeOneNoteLoadOptions`](/api/powershell/new-officeonenoteloadoptions/) | Creates native OneNoteLoadOptions settings for document operations. |
 | Settings for other commands | [`New-OfficeOneNoteNotebookOptions`](/api/powershell/new-officeonenotenotebookoptions/) | Creates native OneNoteNotebookReaderOptions settings for document operations. |
+| Settings for other commands | [`New-OfficeOneNoteLoadOptions`](/api/powershell/new-officeonenoteloadoptions/) | Creates native OneNoteLoadOptions settings for document operations. |
 
 ## Related
 

@@ -20,9 +20,9 @@ internal static class LegacyPptPackageParts {
     private const string ChartDrawing = Drawing + "chartshapes+xml";
     private const string CustomXml = R + "customXml";
 
-    internal const int MaximumParts = 100000;
-    internal const int MaximumDepth = 256;
-    internal const int MaximumRelationships = 1000000;
+    internal const int MaxParts = 100000;
+    internal const int MaxDepth = 256;
+    internal const int MaxRelationships = 1000000;
 
     internal readonly record struct Part(LegacyPptPartView View, string RelationshipType, Definition Definition) {
         internal bool IsExtension => !Definition.Typed;
@@ -52,7 +52,7 @@ internal static class LegacyPptPackageParts {
             (Part part, int depth) = pending.Pop();
             bool added = !positions.TryGetValue(part.View.Name, out int position);
             if (added) {
-                if (parts.Count >= MaximumParts) throw new IOException("The presentation part count exceeds the package graph limit.");
+                if (parts.Count >= MaxParts) throw new IOException("The presentation part count exceeds the package graph limit.");
                 positions.Add(part.View.Name, parts.Count);
                 parts.Add(part);
             } else {
@@ -61,7 +61,7 @@ internal static class LegacyPptPackageParts {
                 if (part.IsExtension || !parts[position].IsExtension) continue;
                 parts[position] = part;
             }
-            if (depth > MaximumDepth) throw new IOException("The presentation part depth exceeds the package graph limit.");
+            if (depth > MaxDepth) throw new IOException("The presentation part depth exceeds the package graph limit.");
 
             if (!presentationOnly || !part.IsExtension) {
                 PushChildren(part, part.View.Relationships, depth + 1, count: added || presentationOnly);
@@ -71,7 +71,7 @@ internal static class LegacyPptPackageParts {
 
         void PushChildren(Part owner, IReadOnlyList<LegacyPptRelationshipView> relationships, int depth, bool count) {
             foreach (LegacyPptRelationshipView relationship in relationships) {
-                if (count && ++relationshipCount > MaximumRelationships)
+                if (count && ++relationshipCount > MaxRelationships)
                     throw new IOException("The presentation relationship count exceeds the package graph limit.");
                 if (!LegacyPptPackageFingerprint.IsPartRelationship(relationship)) continue;
                 string type = Xml.NormalizeRelationshipType(relationship.Type);

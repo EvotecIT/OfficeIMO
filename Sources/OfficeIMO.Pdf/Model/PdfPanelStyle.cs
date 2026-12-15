@@ -167,10 +167,10 @@ public sealed class PdfPanelStyle {
         }
     }
     /// <summary>Horizontal alignment of the panel box within the content area.</summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Align), "Panel box");
+            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Panel box");
             _align = value;
         }
     }
@@ -224,7 +224,7 @@ public sealed class PdfPanelStyle {
             LeftInset = LeftInset,
             RightInset = RightInset,
             MaxWidth = MaxWidth,
-            Align = Align,
+            Alignment = Alignment,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepTogether = KeepTogether,

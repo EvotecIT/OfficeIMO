@@ -66,10 +66,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return new XlsbWorksheetGeometryPlan(dimension, prefix, rows, suffix);
         }
 
+        /// <summary>Only the used range, for a worksheet whose layout (views, columns, rows, merged cells) the save leaves out.</summary>
+        internal static XlsbWorksheetGeometryPlan CellsOnly(ExcelSheet sheet, IReadOnlyList<XlsbWriteCell> cells) =>
+            new XlsbWorksheetGeometryPlan(
+                CreateDimensionPayload(OfficeXmlNode.None, cells, Array.Empty<XlsbCellRange>(), sheet.Name),
+                new List<XlsbGeneratedRecord>(), new Dictionary<int, byte[]>(), new List<XlsbGeneratedRecord>());
+
         private static void ValidateWorksheetChildren(OfficeXmlNode worksheet, string sheetName) {
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (OfficeXmlNode child in worksheet.Children()) {
                 if (!XlsbWorksheetContent.IsSupported(child)) {
+                    // A collecting save has already reported this element under its own code and leaves it out; the
+                    // layout it can encode is still written.
+                    if (XlsbWriteLoss.Collecting) continue;
                     throw new NotSupportedException($"Native XLSB generation does not yet support worksheet metadata '{child.LocalName}' on worksheet '{sheetName}'.");
                 }
                 if (XlsbWorksheetContent.IsRepeatable(child)) continue;

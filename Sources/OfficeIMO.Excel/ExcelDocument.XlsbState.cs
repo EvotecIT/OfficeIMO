@@ -21,7 +21,17 @@ namespace OfficeIMO.Excel {
 
         internal XlsbProjectionPreservationGuard NativeXlsbPreservation => _xlsbPreservationGuard
             ?? throw new InvalidOperationException("The XLSB source bindings are unavailable.");
-        internal void ValidateNativeXlsbProjection() => _xlsbPreservationGuard?.Validate(this);
+        internal void ValidateNativeXlsbProjection(IReadOnlyCollection<string>? leftOutWorksheets = null) =>
+            _xlsbPreservationGuard?.Validate(this, leftOutWorksheets);
+
+        private bool ProjectionMatchesSource() {
+            try {
+                ValidateNativeXlsbProjection();
+                return true;
+            } catch (NotSupportedException) {
+                return false;
+            }
+        }
         private void EnsureXlsbFileTargetSupported(
             string path,
             ExcelSaveOptions? options,
@@ -83,7 +93,8 @@ namespace OfficeIMO.Excel {
                 }
                 OpenDeferredPackage("Save: rewriting an edited XLSB workbook");
             }
-            ValidateNativeXlsbProjection();
+            // A related-part change the rewrite can't carry isn't an unchanged copy; the rewrite reports it under the loss policy.
+            if (!ProjectionMatchesSource()) return false;
             return SourceFormat == ExcelFileFormat.Xlsb
                 && !_packageDirty
                 && _xlsbPreservationGuard?.HasWorksheetChanges(this) != true
@@ -122,7 +133,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             CommitPreparedPackageToFile(path, bytes, options, cancellationToken);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -154,7 +165,7 @@ namespace OfficeIMO.Excel {
             byte[] bytes = existingSource
                 ? ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options))
                 : GenerateNativeXlsb(options, cancellationToken, out directWrite, out generatedWorkbook);
-            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool adopt = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             await CommitPreparedPackageToFileAsync(path, bytes, options, cancellationToken).ConfigureAwait(false);
             FilePath = path;
             _xlsbSourcePath = path;
@@ -200,7 +211,9 @@ namespace OfficeIMO.Excel {
                     PrepareNativeCalculationForSave(options);
                     PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                     if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    }
                     if (output.CanSeek) output.SetLength(output.Position);
                     if (staged != null) CopyStagedOutput(staged, destination, cancellationToken);
                     try { destination.Flush(); } catch (NotSupportedException) { }
@@ -215,7 +228,7 @@ namespace OfficeIMO.Excel {
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             WriteFinishedPackage(destination, new ArraySegment<byte>(bytes), options, cancellationToken);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
@@ -258,7 +271,9 @@ namespace OfficeIMO.Excel {
                     PrepareWorkbookForSave(options, applyCalculationPolicy: false);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (output.CanSeek) output.Seek(0, SeekOrigin.Begin);
-                    XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                        XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+                    }
                     if (output.CanSeek) output.SetLength(output.Position);
                     if (staged != null) await CopyStagedOutputAsync(staged, destination, cancellationToken).ConfigureAwait(false);
                     try { await destination.FlushAsync(OfficeIMO.Core.Internal.OfficeStreamWriter.WhileWriting(destination, cancellationToken)).ConfigureAwait(false); } catch (NotSupportedException) { }
@@ -273,7 +288,7 @@ namespace OfficeIMO.Excel {
 
             byte[] bytes = ownedEdit ?? (unchanged ? _xlsbOriginalPackageBytes! : RewriteNativeXlsb(options));
             // Destination callbacks may open the package and edit the workbook after these bytes were prepared.
-            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred);
+            bool refresh = ownedEdit == null && (!unchanged || !IsPackageDeferred) && !_binaryWriteLeftContentOut;
             await WriteFinishedPackageAsync(destination, bytes, 0, bytes.Length, options, cancellationToken).ConfigureAwait(false);
             if (refresh) RefreshXlsbStateAfterNativeWrite(bytes);
             LastSaveDiagnostics = ExcelSaveDiagnostics.Standard(unchanged
@@ -302,10 +317,13 @@ namespace OfficeIMO.Excel {
         private byte[] RewriteNativeXlsb(ExcelSaveOptions? options, long maximumBytes = int.MaxValue) {
             var calculation = PrepareNativeCalculationForSave(options);
             maximumBytes = Math.Min(maximumBytes, GetXlsbMaterializationLimit(options));
-            return XlsbNativePackageWriter.Rewrite(
+            using ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.BeginXlsb(this, options);
+            byte[] rewritten = XlsbNativePackageWriter.Rewrite(
                 this,
                 _xlsbOriginalPackageBytes ?? throw new InvalidOperationException("The XLSB source package is unavailable."),
                 _xlsbAdvancedWorkbook ?? throw new InvalidOperationException("The XLSB source model is unavailable."), maximumBytes, calculation);
+            loss.Complete();
+            return rewritten;
         }
 
         private byte[] GenerateNativeXlsb(
@@ -332,7 +350,9 @@ namespace OfficeIMO.Excel {
             PrepareNativeCalculationForSave(options);
             PrepareWorkbookForSave(options, applyCalculationPolicy: false);
             using var output = new MemoryStream();
-            XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+            using (ExcelBinaryWriteLoss.BeginXlsb(this, options)) {
+                XlsbNewPackageWriter.Write(this, output, options?.XlsbUseSharedStrings == true, cancellationToken);
+            }
             byte[] bytes = output.ToArray();
             generatedWorkbook = XlsbWorkbookReader.Load(
                 bytes,

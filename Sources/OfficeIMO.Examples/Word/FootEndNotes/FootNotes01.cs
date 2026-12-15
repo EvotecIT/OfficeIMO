@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with FootNotes02.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 document.AddParagraph("This is my text").AddFootNote("This is a footnote to my text").Paragraph
                     .AddText(" continuing").AddFootNote("2nd footnote!");
@@ -90,7 +90,7 @@ namespace OfficeIMO.Examples.Word {
                     }
 
                     foreach (var paragraph1 in paragraphs) {
-                        if (paragraph1.IsHyperLink) {
+                        if (paragraph1.IsHyperlink) {
                             //paragraph1.Hyperlink.Text = "xxx";
                         }
                     }

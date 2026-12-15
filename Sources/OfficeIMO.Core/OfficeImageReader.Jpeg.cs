@@ -122,13 +122,13 @@ public static partial class OfficeImageReader {
         CancellationToken cancellationToken,
         bool requireManagedFrame,
         bool validateMetadata) {
-        long remainingPixels = OfficeRasterGuards.MaximumPixels;
+        long remainingPixels = OfficeRasterGuards.MaxPixels;
         return HasCompleteJpegPayload(data, 0, data.Length, cancellationToken,
             requireManagedFrame, validateMetadata, allowMultiPicture: true, decodeImages: false, ref remainingPixels);
     }
 
     private static bool HasCompleteJpegContent(byte[] data, CancellationToken cancellationToken) {
-        long remainingPixels = OfficeRasterGuards.MaximumPixels;
+        long remainingPixels = OfficeRasterGuards.MaxPixels;
         return HasCompleteJpegPayload(data, 0, data.Length, cancellationToken,
             requireManagedFrame: false, validateMetadata: true, allowMultiPicture: true, decodeImages: true, ref remainingPixels);
     }
@@ -318,7 +318,7 @@ public static partial class OfficeImageReader {
         int profileLength = 0;
         for (int index = 0; index < segments.Length; index++) {
             byte[]? segment = segments[index];
-            if (segment == null || segment.Length > OfficeRasterGuards.MaximumEncodedBytes - profileLength) {
+            if (segment == null || segment.Length > OfficeRasterGuards.MaxEncodedBytes - profileLength) {
                 return false;
             }
             profileLength += segment.Length;

@@ -5,13 +5,13 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherNativeWritingTests {
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Fact]
     public void Unchanged_native_content_and_semantic_noops_return_exact_original_bytes_with_owned_results() {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("native-authored.pub"));
         PublisherDocument document = PublisherDocument.Load(source);
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared); Assert.False(prepared.HasLoss); prepared.ThrowIfLoss();
         Assert.Equal(source, prepared.CopyBytes());
         byte[] detached = prepared.CopyBytes(); detached[0] ^= 0xFF;
@@ -24,17 +24,17 @@ public sealed class PublisherNativeWritingTests {
         PublisherTextFrame frame = Assert.Single(unchanged.Pages[0].TextFrames);
         unchanged.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
         unchanged.SetTextFrameLayout(frame.Id, frame.ColumnCount, OfficeLength.Points(frame.ColumnSpacing), frame.Padding, frame.VerticalAlignment);
-        Assert.Equal(text, unchanged.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(text, unchanged.PrepareNativeBytes(MaxBytes).CopyBytes());
     }
 
     [Fact]
     public void Edited_native_content_invalidates_only_the_cached_summary_thumbnail() {
         byte[] source = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/Rectangle/native-rectangle.pub"));
         PublisherDocument document = PublisherDocument.Load(source);
-        Assert.Equal(source, document.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(source, document.PrepareNativeBytes(MaxBytes).CopyBytes());
         PublisherShape shape = Assert.Single(document.Pages[0].Shapes);
         document.SetShapeBounds(shape.Id, OfficeLength.Points(36), OfficeLength.Points(48), OfficeLength.Points(120), OfficeLength.Points(84));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         string name = OfficeOlePropertySetWriter.SummaryInformationStreamName;
         byte[] before = Compound(source).Streams[name], after = Compound(prepared.CopyBytes()).Streams[name];
@@ -50,10 +50,10 @@ public sealed class PublisherNativeWritingTests {
         byte[] source = PublisherInputContractTests.Mutate(OfficeOlePropertySetWriter.SummaryInformationStreamName,
             bytes => bytes[0] = 0, "NativeComparison/Rectangle/native-rectangle.pub");
         PublisherDocument document = PublisherDocument.Load(source);
-        Assert.Equal(source, document.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(source, document.PrepareNativeBytes(MaxBytes).CopyBytes());
         PublisherShape shape = Assert.Single(document.Pages[0].Shapes);
         document.SetShapeBounds(shape.Id, OfficeLength.Points(36), OfficeLength.Points(48), OfficeLength.Points(120), OfficeLength.Points(84));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared);
         Assert.Contains(prepared.Diagnostics, item => item.Location == OfficeOlePropertySetWriter.SummaryInformationStreamName
             && item.LossKind == OfficeConversionLossKind.Failure);
@@ -71,7 +71,7 @@ public sealed class PublisherNativeWritingTests {
         document.SetShapePaint(original.Id, OfficeColor.Blue, paint.StrokeColor, OfficeLength.Points(paint.StrokeWidth),
             paint.FillOpacity ?? 1, paint.StrokeOpacity ?? 1);
         var pages = document.Pages; var report = document.SourceReadReport;
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         Assert.Contains(prepared.Diagnostics, item => item.Code == "PUB_NATIVE_FIXED_PATCH_UNQUALIFIED"
             && item.LossKind == OfficeConversionLossKind.Unassessed);
@@ -112,7 +112,7 @@ public sealed class PublisherNativeWritingTests {
         Assert.Equal(4, originals.Length);
         foreach (PublisherTextFrame frame in originals)
             document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes(); AssertPreservedStorage(source, output);
         PublisherDocument reopened = PublisherDocument.Load(output);
@@ -130,7 +130,7 @@ public sealed class PublisherNativeWritingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         PublisherPicture original = document.Pages[0].Pictures[0], sibling = document.Pages[0].Pictures[1];
         document.SetPictureBounds(original.Id, OfficeLength.Points(84), OfficeLength.Points(168), OfficeLength.Points(120), OfficeLength.Points(72));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes(); AssertPreservedStorage(source, output);
         PublisherDocument reopened = PublisherDocument.Load(output);
@@ -180,7 +180,7 @@ public sealed class PublisherNativeWritingTests {
         OfficeColor? fill = change == "visibility" ? null : change == "alpha" ? OfficeColor.FromRgba(255, 0, 0, 128) : prior.FillColor;
         document.SetShapePaint(shape.Id, fill, prior.StrokeColor, OfficeLength.Points(prior.StrokeWidth),
             change == "missing-opacity" ? 0.5 : prior.FillOpacity ?? 1, prior.StrokeOpacity ?? 1);
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared);
         Assert.Contains(prepared.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure
             && item.Message.Contains(change == "missing-opacity" ? "0x0182" : "visibility or alpha"));
@@ -219,7 +219,7 @@ public sealed class PublisherNativeWritingTests {
             case "table": document.AddTable(page.Id, OfficeLength.Points(40), OfficeLength.Points(300), new OfficeLength[] { OfficeLength.Points(60D) }, new OfficeLength[] { OfficeLength.Points(30D) }); break;
         }
         var pages = document.Pages; var stories = document.TextStories; var images = document.Images;
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared); Assert.Equal(0, prepared.ByteLength); Assert.True(prepared.HasLoss);
         Assert.Contains(prepared.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure);
         Assert.Throws<NotSupportedException>(() => prepared.CopyBytes());
@@ -233,16 +233,16 @@ public sealed class PublisherNativeWritingTests {
         PublisherShape shape = outOfRange.Pages[0].Shapes[0];
         Assert.Throws<ArgumentOutOfRangeException>(() => outOfRange.SetShapeBounds(shape.Id,
             OfficeLength.Emus(2L * int.MaxValue), OfficeLength.Points(48), OfficeLength.Points(120), OfficeLength.Points(84)));
-        Assert.Equal(source, outOfRange.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(source, outOfRange.PrepareNativeBytes(MaxBytes).CopyBytes());
 
         byte[] carrier = OfficeCompoundFileWriter.Rewrite(Compound(source), new Dictionary<string, byte[]> { ["Objects/opaque"] = new byte[] { 1, 2, 3 } });
         PublisherDocument active = PublisherDocument.Load(carrier);
-        Assert.Equal(carrier, active.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(carrier, active.PrepareNativeBytes(MaxBytes).CopyBytes());
         active.SetShapeBounds(active.Pages[0].Shapes[0].Id, OfficeLength.Points(36), OfficeLength.Points(48), OfficeLength.Points(120), OfficeLength.Points(84));
-        PublisherNativePreparation refused = active.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation refused = active.PrepareNativeBytes(MaxBytes);
         Assert.False(refused.IsPrepared);
         Assert.Contains(refused.Diagnostics, item => item.Message.Contains("active-content"));
-        Assert.Throws<OperationCanceledException>(() => active.PrepareNativeBytes(MaximumBytes, new CancellationToken(true)));
+        Assert.Throws<OperationCanceledException>(() => active.PrepareNativeBytes(MaxBytes, new CancellationToken(true)));
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => PublisherDocument.Load(source).PrepareNativeBytes(source.Length - 1)).LimitName);
     }
 
@@ -256,7 +256,7 @@ public sealed class PublisherNativeWritingTests {
         var streams = fixture.Streams.Select(pair => new OfficeCompoundStream(pair.Key, pair.Value)).ToArray();
         OfficeCompoundWriterLayout layout = OfficeCompoundWriterLayout.Create(streams, fixture);
         OfficeCompoundWriterEntry parent = layout.Entries.Single(entry => entry.Path == "Proof");
-        byte[] bytes = OfficeCompoundFileWriter.Rewrite(fixture, new Dictionary<string, byte[]>(), maxOutputBytes: MaximumBytes);
+        byte[] bytes = OfficeCompoundFileWriter.Rewrite(fixture, new Dictionary<string, byte[]>(), maxOutputBytes: MaxBytes);
         // Core's version-3 writer emits its directory contiguously. Removing
         // this sole child leaves a real active entry outside the reachable tree.
         int directory = checked(((int)BitConverter.ToUInt32(bytes, 48) + 1) * 512);
@@ -265,13 +265,13 @@ public sealed class PublisherNativeWritingTests {
         BitConverter.GetBytes(uint.MaxValue).CopyTo(bytes, childLink);
         using (var input = new MemoryStream(bytes, writable: false))
         using (var index = new OfficeCompoundFileReader.ReadSession(input,
-            new OfficeCompoundReadOptions(maxStreamBytes: MaximumBytes, maxTotalStreamBytes: MaximumBytes), leaveOpen: true, CancellationToken.None)) {
+            new OfficeCompoundReadOptions(maxStreamBytes: MaxBytes, maxTotalStreamBytes: MaxBytes), leaveOpen: true, CancellationToken.None)) {
             Assert.True(index.HasCanonicalRootDirectory); Assert.True(index.HasInvalidDirectoryTree);
         }
         PublisherDocument document = PublisherDocument.Load(bytes);
-        Assert.Equal(bytes, document.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(bytes, document.PrepareNativeBytes(MaxBytes).CopyBytes());
         document.SetShapeBounds(document.Pages[0].Shapes[0].Id, OfficeLength.Points(36), OfficeLength.Points(48), OfficeLength.Points(120), OfficeLength.Points(84));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared);
         Assert.Contains(prepared.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Failure
             && item.Message.Contains("invalid directory tree"));
@@ -296,7 +296,7 @@ public sealed class PublisherNativeWritingTests {
             PublisherTextFrame frame = document.Pages[0].TextFrames[0];
             document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
         }
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         Assert.Contains(prepared.Diagnostics, item => item.Code == "PUB_NATIVE_QUILL_TEXT_UNQUALIFIED"
             && item.LossKind == OfficeConversionLossKind.Unassessed);
@@ -342,7 +342,7 @@ public sealed class PublisherNativeWritingTests {
             PublisherQuillChunk original = oldChunks.Single(item => item.Tag == chunk.Tag && item.Id == chunk.Id);
             Assert.Equal(old.Skip(original.Offset).Take(original.Length), q.Skip(chunk.Offset).Take(chunk.Length));
         }
-        Assert.Equal(source, PublisherDocument.Load(source).PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(source, PublisherDocument.Load(source).PrepareNativeBytes(MaxBytes).CopyBytes());
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => document.PrepareNativeBytes(1)).LimitName);
     }
 
@@ -355,9 +355,9 @@ public sealed class PublisherNativeWritingTests {
             PublisherInputContractTests.WriteUInt32(bytes, 20038, 18944);
         }, "NativeComparison/Text/native-text.pub");
         PublisherDocument document = PublisherDocument.Load(source);
-        Assert.Equal(source, document.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(source, document.PrepareNativeBytes(MaxBytes).CopyBytes());
         document.ReplaceStoryParagraphs(document.TextStories[0].Id, Paragraphs("Replacement text"));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared);
         Assert.Throws<NotSupportedException>(() => prepared.CopyBytes());
         Assert.Contains(prepared.Diagnostics, item => item.Location == "Quill" && item.LossKind == OfficeConversionLossKind.Failure);
@@ -372,7 +372,7 @@ public sealed class PublisherNativeWritingTests {
         PublisherDocument document = PublisherDocument.Load(source);
         OfficeRichTextRun original = document.TextStories[0].Paragraphs[0].Runs[0];
         ReplaceRuns(document, new OfficeRichTextRun(original.Text, size, original.Color, bold, fontFamily: original.FontFamily));
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes(); AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
         PublisherDocument reopened = PublisherDocument.Load(output);
@@ -396,7 +396,7 @@ public sealed class PublisherNativeWritingTests {
         ReplaceRuns(document, new OfficeRichTextRun("Plain 12 | ", 12, OfficeColor.Black, fontFamily: "Arial"),
             new OfficeRichTextRun("Bold 18", 18, OfficeColor.Black, bold: true, fontFamily: "Arial"),
             new OfficeRichTextRun(" | Plain 12", 12, OfficeColor.Black, fontFamily: "Arial"));
-        PublisherNativePreparation first = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation first = document.PrepareNativeBytes(MaxBytes);
         Assert.True(first.IsPrepared, string.Join("; ", first.Diagnostics.Select(item => item.Message)));
         byte[] output = first.CopyBytes(); AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
         PublisherDocument reopened = PublisherDocument.Load(output);
@@ -405,13 +405,13 @@ public sealed class PublisherNativeWritingTests {
         Assert.Equal(new[] { false, true, false }, reopened.TextStories[0].Paragraphs[0].Runs.Select(run => run.Bold));
         ReplaceRuns(reopened, reopened.TextStories[0].Paragraphs[0].Runs[0],
             new OfficeRichTextRun("Re-edited", 20, OfficeColor.Black, fontFamily: "Arial"), reopened.TextStories[0].Paragraphs[0].Runs[2]);
-        PublisherNativePreparation second = reopened.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation second = reopened.PrepareNativeBytes(MaxBytes);
         Assert.True(second.IsPrepared, string.Join("; ", second.Diagnostics.Select(item => item.Message)));
         byte[] final = second.CopyBytes(); AssertPreservedStorage(output, final, "Quill/QuillSub/CONTENTS");
         PublisherTextStory story = PublisherDocument.Load(final).TextStories[0];
         Assert.Equal("Plain 12 | Re-edited | Plain 12\n", story.Text);
         Assert.Equal((20D, false), (story.Paragraphs[0].Runs[1].FontSize, story.Paragraphs[0].Runs[1].Bold));
-        Assert.Equal(final, reopened.PrepareNativeBytes(MaximumBytes).CopyBytes());
+        Assert.Equal(final, reopened.PrepareNativeBytes(MaxBytes).CopyBytes());
     }
 
     [Fact]
@@ -419,7 +419,7 @@ public sealed class PublisherNativeWritingTests {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         ReplaceRuns(document, Enumerable.Range(0, 4).Select(index =>
             new OfficeRichTextRun("Part " + index, 12 + index * 2, OfficeColor.Black, fontFamily: "Arial")).ToArray());
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         PublisherDocument saved = PublisherDocument.Load(prepared.CopyBytes());
         Assert.Equal("Part 0Part 1Part 2Part 3\n", saved.TextStories[0].Text);
@@ -441,7 +441,7 @@ public sealed class PublisherNativeWritingTests {
             : new[] { "First style", "", "Last style" };
         double[] sizes = variant == "style" ? new[] { 18D, 18D, 12D } : new[] { 12D, 12D, 12D };
         ReplaceParagraphs(document, text, sizes, new[] { false, variant == "style", false });
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("; ", prepared.Diagnostics.Select(item => item.Message)));
         byte[] output = prepared.CopyBytes();
         AssertPreservedStorage(source, output, "Quill/QuillSub/CONTENTS");
@@ -466,7 +466,7 @@ public sealed class PublisherNativeWritingTests {
     public void Making_a_paragraph_empty_preserves_requested_typing_style_and_native_boundaries() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/TextParagraphs/native-textparagraphs.pub"));
         ReplaceParagraphs(document, new[] { "First paragraph", "", "" }, new[] { 12D, 12D, 12D }, new[] { false, false, false });
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         PublisherDocument saved = PublisherDocument.Load(prepared.CopyBytes());
         Assert.Equal("First paragraph\n\n\n", saved.TextStories[0].Text);
@@ -489,7 +489,7 @@ public sealed class PublisherNativeWritingTests {
             }, paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent,
                 paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
         }).ToArray());
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared);
         PublisherDocument saved = PublisherDocument.Load(prepared.CopyBytes());
         Assert.Equal("Plain Bold\nPlain Bold\nPlain Bold\n", saved.TextStories[0].Text);

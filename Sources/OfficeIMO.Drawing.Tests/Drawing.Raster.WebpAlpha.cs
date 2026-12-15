@@ -34,13 +34,13 @@ public sealed class DrawingWebpAlphaTests {
     public void AlphaDecodePreservesLimitsAndCancellation() {
         byte[] bytes = ReadFixture("alpha-gradient.webp");
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 49 * 33 - 1 }, out _, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 49 * 33 - 1 }, out _, out _));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { MaximumEncodedBytes = bytes.Length - 1 }, out _, out _));
+            new OfficeRasterDecodeOptions { MaxEncodedBytes = bytes.Length - 1 }, out _, out _));
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(bytes,
             new OfficeRasterDecodeOptions { CancellationToken = new CancellationToken(true) }, out _, out _));
         Assert.False(OfficeWebpCodec.TryDecode(bytes, CancellationToken.None,
-            OfficeRasterGuards.MaximumDecodedBytes, out _));
+            OfficeRasterGuards.MaxDecodedBytes, out _));
     }
 
     [Theory]

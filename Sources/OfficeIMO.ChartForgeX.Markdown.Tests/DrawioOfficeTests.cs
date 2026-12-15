@@ -16,6 +16,9 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Markdown;
 using StaticMarkdownRenderer = OfficeIMO.MarkdownRenderer.MarkdownRenderer;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Markdown.Tests;
 
@@ -24,7 +27,7 @@ public sealed class DrawioOfficeTests {
     public void StandaloneFileRetainsLabelsAndGeometryInWordAndVectorPdf() {
         var rendered = ParseFixture().Pages.Single(page => page.Id == "review").Render();
         var placement = rendered.Artifact.ToOfficeVisual(new OfficeVisualConversionOptions {
-            WidthPoints = 360,
+            Width = OfficeLength.Points(360),
             SvgPolicy = OfficeVisualSvgPolicy.RequireVector
         });
         Assert.True(placement.Report.IsVector);

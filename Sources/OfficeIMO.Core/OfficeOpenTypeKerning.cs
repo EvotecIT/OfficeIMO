@@ -774,7 +774,7 @@ internal sealed partial class OfficeOpenTypeKerning {
     }
 
     private sealed class PositioningWorkBudget {
-        private const long MaximumOperations = 8_000_000L;
+        private const long MaxOperations = 8_000_000L;
         private readonly CancellationToken _cancellationToken;
         private long _operations;
         private readonly int _positioningStart;
@@ -790,7 +790,7 @@ internal sealed partial class OfficeOpenTypeKerning {
             && offset <= _positioningEnd - count;
 
         internal void Charge() {
-            if (++_operations > MaximumOperations) {
+            if (++_operations > MaxOperations) {
                 throw new InvalidDataException("OpenType positioning exceeded the managed work budget.");
             }
             if ((_operations & 1023L) == 0L) _cancellationToken.ThrowIfCancellationRequested();

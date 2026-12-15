@@ -368,11 +368,11 @@ internal static partial class PdfAcroFormEditor {
         textColor.ToNormalizedRgb().G.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " " +
         textColor.ToNormalizedRgb().B.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " rg";
 
-    private static string GetBorderStyleName(PdfFormFieldBorderStyle style) => style switch {
-        PdfFormFieldBorderStyle.Dashed => "D",
-        PdfFormFieldBorderStyle.Beveled => "B",
-        PdfFormFieldBorderStyle.Inset => "I",
-        PdfFormFieldBorderStyle.Underline => "U",
+    private static string GetBorderStyleName(PdfBorderStyle style) => style switch {
+        PdfBorderStyle.Dashed => "D",
+        PdfBorderStyle.Beveled => "B",
+        PdfBorderStyle.Inset => "I",
+        PdfBorderStyle.Underline => "U",
         _ => "S"
     };
 

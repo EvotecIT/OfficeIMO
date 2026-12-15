@@ -8,7 +8,7 @@ namespace OfficeIMO.Tool.Agent;
 internal sealed partial class OfficeImoAgentService {
     private static AgentInspectResult InspectEmailStore(
         AgentSourceRegistration source,
-        int maximumCharacters,
+        int maxCharacters,
         CancellationToken cancellationToken) {
         using EmailStoreSession session = EmailStoreSession.Open(
             source.Path,
@@ -16,7 +16,7 @@ internal sealed partial class OfficeImoAgentService {
             cancellationToken);
         int folderSampleLimit = Math.Min(
             session.Folders.Count,
-            Math.Max(1, maximumCharacters / 128));
+            Math.Max(1, maxCharacters / 128));
         var folders = session.Folders
             .Take(folderSampleLimit)
             .Select(folder => new AgentFolderSummary {

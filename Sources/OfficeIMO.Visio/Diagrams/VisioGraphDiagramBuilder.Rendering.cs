@@ -98,12 +98,12 @@ namespace OfficeIMO.Visio.Diagrams {
                 node.Text);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = _theme.Primary.TextStyle?.FontFamily ?? "Aptos",
-                Size = _theme.Primary.TextStyle?.Size ?? 9.5D,
+                FontSizePoints = _theme.Primary.TextStyle?.FontSizePoints ?? 9.5D,
                 Color = _theme.LegendText.Color ?? _theme.TitleText.Color ?? Color.FromRgb(25, 35, 45),
                 BackgroundColor = _theme.PageBackgroundColor ?? Color.White,
                 BackgroundTransparency = 0,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             MarkDiagramAdornment(label);
         }
@@ -149,7 +149,7 @@ namespace OfficeIMO.Visio.Diagrams {
                         labelStyle.BackgroundColor = _theme.PageBackgroundColor ?? Color.White;
                         labelStyle.BackgroundTransparency = 0;
                     }
-                    labelStyle.Size = Math.Max(labelStyle.Size ?? 0D, 8.5D);
+                    labelStyle.FontSizePoints = Math.Max(labelStyle.FontSizePoints ?? 0D, 8.5D);
                     connector.TextStyle = labelStyle;
                     connector.PlaceLabel(0.5D, offsetY: 0.26D, width: 1.35D, height: 0.32D);
                     connector.ResizeLabelToText(maximumWidth: 1.5D);

@@ -11,7 +11,7 @@ internal static class IWorkDecimalListLayout {
         if (paragraph.ListLayout is not { } layout || !paragraph.ListNumber.HasValue
             || paragraph.ListMarkerKind != IWorkListMarkerKind.Number
             || !IWorkDecimalListProfile.TryGetMarkerStyle(paragraph.ListLabel, out _)
-            || paragraph.ListLevel is < 0 or > IWorkDecimalListProfile.MaximumLevel
+            || paragraph.ListLevel is < 0 or > IWorkDecimalListProfile.MaxLevel
             || paragraph.Style.FirstLineIndentPoints.GetValueOrDefault() != 0
             || paragraph.Style.LeftIndentPoints.GetValueOrDefault() != 0
             || paragraph.Style.RightIndentPoints.GetValueOrDefault() != 0

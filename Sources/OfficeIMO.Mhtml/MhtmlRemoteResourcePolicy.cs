@@ -16,11 +16,11 @@ public sealed class MhtmlRemoteResourcePolicy {
     /// Creates a bounded same-origin remote profile. Additional origins can be added through
     /// <see cref="AllowedOrigins"/> using absolute HTTP or HTTPS origins.
     /// </summary>
-    public static MhtmlRemoteResourcePolicy CreateSameOriginProfile(int maximumRedirects = 3) =>
+    public static MhtmlRemoteResourcePolicy CreateSameOriginProfile(int maxRedirects = 3) =>
         new MhtmlRemoteResourcePolicy {
             AllowRemoteResources = true,
             AllowSameOrigin = true,
-            MaximumRedirects = maximumRedirects
+            MaxRedirects = maxRedirects
         };
 
     /// <summary>Whether a caller-supplied resolver may be invoked for HTTP or HTTPS resources.</summary>
@@ -30,7 +30,7 @@ public sealed class MhtmlRemoteResourcePolicy {
     public bool AllowSameOrigin { get; set; }
 
     /// <summary>Maximum redirects a resolver may follow. Defaults to zero.</summary>
-    public int MaximumRedirects { get; set; }
+    public int MaxRedirects { get; set; }
 
     /// <summary>
     /// Optional one-hop remote fetcher. It must return redirects without following them; OfficeIMO
@@ -42,16 +42,16 @@ public sealed class MhtmlRemoteResourcePolicy {
     public ISet<string> AllowedOrigins => _allowedOrigins;
 
     /// <summary>Maximum bytes accepted from one resource while remote fallback is enabled.</summary>
-    public long MaximumResourceBytes { get; set; } = 10L * 1024L * 1024L;
+    public long MaxResourceBytes { get; set; } = 10L * 1024L * 1024L;
 
     /// <summary>Maximum total resource bytes accepted during one render while remote fallback is enabled.</summary>
-    public long MaximumTotalResourceBytes { get; set; } = 50L * 1024L * 1024L;
+    public long MaxTotalResourceBytes { get; set; } = 50L * 1024L * 1024L;
 
     /// <summary>Maximum resources accepted during one render while remote fallback is enabled.</summary>
-    public int MaximumResourceCount { get; set; } = 256;
+    public int MaxResourceCount { get; set; } = 256;
 
     /// <summary>Maximum resolver invocations attempted during one render while remote fallback is enabled.</summary>
-    public int MaximumResourceRequests { get; set; } = 512;
+    public int MaxResourceRequests { get; set; } = 512;
 
     /// <summary>Maximum duration of one resolver invocation while remote fallback is enabled.</summary>
     public TimeSpan ResourceTimeout { get; set; } = TimeSpan.FromSeconds(30D);
@@ -59,10 +59,10 @@ public sealed class MhtmlRemoteResourcePolicy {
     internal void ApplyLimits(HtmlRenderOptions options) {
         Validate();
         if (!AllowRemoteResources || ResourceFetcher == null) return;
-        options.MaxResourceBytes = Math.Min(options.MaxResourceBytes, MaximumResourceBytes);
-        options.MaxTotalResourceBytes = Math.Min(options.MaxTotalResourceBytes, MaximumTotalResourceBytes);
-        options.MaxResourceCount = Math.Min(options.MaxResourceCount, MaximumResourceCount);
-        options.MaxResourceRequests = Math.Min(options.MaxResourceRequests, MaximumResourceRequests);
+        options.MaxResourceBytes = Math.Min(options.MaxResourceBytes, MaxResourceBytes);
+        options.MaxTotalResourceBytes = Math.Min(options.MaxTotalResourceBytes, MaxTotalResourceBytes);
+        options.MaxResourceCount = Math.Min(options.MaxResourceCount, MaxResourceCount);
+        options.MaxResourceRequests = Math.Min(options.MaxResourceRequests, MaxResourceRequests);
         if (options.ResourceTimeout > ResourceTimeout) options.ResourceTimeout = ResourceTimeout;
     }
 
@@ -80,17 +80,17 @@ public sealed class MhtmlRemoteResourcePolicy {
     }
 
     private void Validate() {
-        ArgumentOutOfRangeException.ThrowIfNegative(MaximumRedirects);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumResourceBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalResourceBytes, 1);
-        if (MaximumTotalResourceBytes < MaximumResourceBytes) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumTotalResourceBytes),
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxRedirects);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxResourceBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalResourceBytes, 1);
+        if (MaxTotalResourceBytes < MaxResourceBytes) {
+            throw new ArgumentOutOfRangeException(nameof(MaxTotalResourceBytes),
                 "The total resource-byte limit must be at least the per-resource byte limit.");
         }
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumResourceCount, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumResourceRequests, 1);
-        if (MaximumResourceRequests < MaximumResourceCount) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumResourceRequests),
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxResourceCount, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxResourceRequests, 1);
+        if (MaxResourceRequests < MaxResourceCount) {
+            throw new ArgumentOutOfRangeException(nameof(MaxResourceRequests),
                 "The resource-request limit must be at least the accepted-resource count limit.");
         }
         if (ResourceTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(ResourceTimeout));

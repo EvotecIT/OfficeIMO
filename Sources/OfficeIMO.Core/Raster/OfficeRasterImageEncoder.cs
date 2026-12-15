@@ -32,10 +32,10 @@ public static partial class OfficeRasterImageEncoder {
     /// <summary>Returns the maximum source pixel count accepted by a raster encoder.</summary>
     public static long GetMaximumPixelCount(OfficeImageExportFormat format) => format switch {
         OfficeImageExportFormat.Png => long.MaxValue,
-        OfficeImageExportFormat.Jpeg => OfficeRasterGuards.MaximumEncodedBytes / 4L,
+        OfficeImageExportFormat.Jpeg => OfficeRasterGuards.MaxEncodedBytes / 4L,
         OfficeImageExportFormat.Tiff => long.MaxValue,
         OfficeImageExportFormat.Webp => long.MaxValue,
-        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => OfficeRasterGuards.MaximumPixels,
+        OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => OfficeRasterGuards.MaxPixels,
         OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output does not have a raster pixel limit.", nameof(format)),
         _ => throw new ArgumentOutOfRangeException(nameof(format))
     };
@@ -90,7 +90,7 @@ public static partial class OfficeRasterImageEncoder {
                 image,
                 effective.Tiff ?? throw new InvalidOperationException("TIFF encoding options cannot be null.")),
             OfficeImageExportFormat.Webp => OfficeWebpCodec.Encode(image, effective.Webp),
-            OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => Encode(image, format, effective, OfficeRasterGuards.MaximumEncodedBytes),
+            OfficeImageExportFormat.Bmp or OfficeImageExportFormat.Pbm or OfficeImageExportFormat.Tga or OfficeImageExportFormat.Icon => Encode(image, format, effective, OfficeRasterGuards.MaxEncodedBytes),
             OfficeImageExportFormat.Svg => throw new ArgumentException("SVG output requires a vector renderer.", nameof(format)),
             _ => throw new ArgumentOutOfRangeException(nameof(format))
         };
@@ -100,13 +100,15 @@ public static partial class OfficeRasterImageEncoder {
     /// Encodes an RGBA image while observing cancellation and enforcing an encoded-byte ceiling
     /// as bytes are produced.
     /// </summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public static byte[] Encode(
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         OfficeRasterEncodingOptions? options,
-        long maximumEncodedBytes,
+        long maxEncodedBytes,
         CancellationToken cancellationToken = default) {
-        var budget = new OfficeImageExportEncodingBudget(maximumEncodedBytes);
+#pragma warning restore RS0026
+        var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         return Encode(image, format, options, budget, cancellationToken);
     }
 
@@ -114,11 +116,11 @@ public static partial class OfficeRasterImageEncoder {
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         OfficeRasterEncodingOptions? options,
-        long maximumEncodedBytes,
+        long maxEncodedBytes,
         CancellationToken cancellationToken,
         long additionalRetainedManagedBytes) {
         ArgumentOutOfRangeException.ThrowIfLessThan(additionalRetainedManagedBytes, 0L);
-        var budget = new OfficeImageExportEncodingBudget(maximumEncodedBytes);
+        var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         return Encode(image, format, options, budget, cancellationToken, additionalRetainedManagedBytes);
     }
 

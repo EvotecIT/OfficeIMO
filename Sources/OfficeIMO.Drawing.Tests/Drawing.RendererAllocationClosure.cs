@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = new OfficeDrawing(1000D, 1D).AddEffectDrawing(inner, OfficeTransform.Scale(100D, .001D));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1000L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1000L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = new OfficeDrawing(1000D, 1D).AddEffectDrawing(inner, OfficeTransform.Scale(1000D, .001D));
 
             Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1000L }));
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1000L }));
         }
 
         [Theory]
@@ -59,12 +59,12 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = new OfficeDrawing(100D, 1D).AddEffectDrawing(inner, OfficeTransform.Scale(100D, .01D));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 200L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 200L });
 
             for (int x = 0; x < 100; x++) Assert.Equal((reflected ? x < 25 : x >= 75) ? OfficeColor.Black : OfficeColor.White,
                 image.GetPixel(x, 0));
             Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 199L }));
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 199L }));
         }
 
         [Theory]
@@ -79,7 +79,7 @@ namespace OfficeIMO.Tests {
                 repeatX: false, repeatY: false, originX: 20D);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 100L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 100L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests {
             var drawing = new OfficeDrawing(8D, 8D).AddClippedImage(png, "image/png", projection, left, top, clip);
 
             Assert.Equal(OfficeColor.FromRgba(0, 0, 0, 128), OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 64L }).GetPixel(0, 0));
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L }).GetPixel(0, 0));
         }
 
         [Theory]
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             var drawing = new OfficeDrawing(1000D, 1D).AddEffectDrawing(inner, OfficeTransform.Scale(100D, .001D));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1000L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1000L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
                 new OfficeImageFrameTransform(0D, 5D, 4D, flipHorizontal: true), new OfficeFontInfo("Ink", 8D), textAdvanceWidth: 8D);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 256L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256L });
 
             Assert.Contains(image.GetPixels(), value => value != 0);
         }
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
             var budget = new OfficeRasterTransformedTextBudget();
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 400L, TransformedTextBudget = budget });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 400L, TransformedTextBudget = budget });
 
             Assert.Contains(image.GetPixels(), value => value != 0);
             Assert.Equal(400L, budget.IntermediatePixels);
@@ -199,7 +199,7 @@ namespace OfficeIMO.Tests {
             var budget = new OfficeRasterTransformedTextBudget();
 
             OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 1000L, TransformedTextBudget = budget });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 1000L, TransformedTextBudget = budget });
 
             Assert.Equal(1000L, budget.IntermediatePixels);
         }
@@ -226,7 +226,7 @@ namespace OfficeIMO.Tests {
             budget.ChargeIntermediateSurfacePixels(64L, 64L);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(VerticalFrame(vertical),
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 64L, TransformedTextBudget = budget, TextShapingProvider = provider });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L, TransformedTextBudget = budget, TextShapingProvider = provider });
 
             Assert.True(provider.Calls > 0);
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
@@ -326,7 +326,7 @@ namespace OfficeIMO.Tests {
                 transform: OfficeTransform.Scale(22D, 1D));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 7L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 7L });
 
             Assert.Equal(7, image.Width);
             Assert.Equal(1, image.Height);
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
                 repeatX: false, repeatY: false, transform: new OfficeTransform(.6D, 0D, 0D, 1D, offsetX, 0D));
             var drawing = new OfficeDrawing(10D, 1D).AddClippedDrawing(child, 6D, 0D,
                 OfficeClipPath.Rectangle(1D, 1D), -6D, 0D);
-            var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 10L };
+            var options = new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 10L };
 
             if (visible) {
                 Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests {
             var drawing = PositionedFrame();
             drawing = new OfficeDrawing(8D, 8D).AddImage(OfficePngWriter.Encode(new OfficeRasterImage(8, 8, OfficeColor.White)),
                 "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D))).AddDrawing(drawing, 0D, 0D);
-            var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = maximumPixels };
+            var options = new OfficeDrawingRasterRenderOptions { MaxRasterPixels = maximumPixels };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(7, 0));
             else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));
@@ -381,7 +381,7 @@ namespace OfficeIMO.Tests {
             } else budget.ChargeIntermediateSurfacePixels(64L, 96L);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(PositionedFrame(),
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = cumulativeText ? 128_000_000L : 200L, TransformedTextBudget = budget });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = cumulativeText ? 128_000_000L : 200L, TransformedTextBudget = budget });
 
             Assert.True(image.GetPixel(7, 0).A > 0);
             Assert.Equal(cumulativeText ? 64_000_000L : 96L, budget.IntermediatePixels);
@@ -394,7 +394,7 @@ namespace OfficeIMO.Tests {
             var drawing = new OfficeDrawing(8D, 8D).AddImage(OfficePngWriter.Encode(new OfficeRasterImage(8, 8, OfficeColor.White)),
                 "image/png", new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 8D, 8D)));
             drawing.AddEffectDrawing(PositionedFrame(), OfficeTransform.Scale(.7D, 1D));
-            var options = new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = maximumPixels };
+            var options = new OfficeDrawingRasterRenderOptions { MaxRasterPixels = maximumPixels };
 
             if (succeeds) Assert.NotEqual(OfficeColor.White, OfficeDrawingRasterRenderer.Render(drawing, options).GetPixel(5, 0));
             else Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing, options));

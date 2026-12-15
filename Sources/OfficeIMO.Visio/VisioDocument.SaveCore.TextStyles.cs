@@ -101,8 +101,8 @@ namespace OfficeIMO.Visio {
                 WriteCellValue(writer, ns, "Color", textStyle.Color.Value.ToVisioHex());
             }
 
-            if (textStyle.Size.HasValue) {
-                WriteCell(writer, ns, "Size", textStyle.Size.Value / 72D, "PT", null);
+            if (textStyle.FontSizePoints.HasValue) {
+                WriteCell(writer, ns, "Size", textStyle.FontSizePoints.Value / 72D, "PT", null);
             }
 
             if (TryGetCharStyleValue(textStyle, out int styleValue)) {
@@ -155,7 +155,7 @@ namespace OfficeIMO.Visio {
                    (textStyle.FontFaceId.HasValue ||
                     !string.IsNullOrWhiteSpace(textStyle.FontFamily) ||
                     textStyle.Color.HasValue ||
-                    textStyle.Size.HasValue ||
+                    textStyle.FontSizePoints.HasValue ||
                     textStyle.Bold.HasValue ||
                     textStyle.Italic.HasValue ||
                     textStyle.UnderlineStyle.HasValue ||

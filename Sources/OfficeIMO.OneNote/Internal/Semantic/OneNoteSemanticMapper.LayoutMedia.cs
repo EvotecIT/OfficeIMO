@@ -60,10 +60,10 @@ internal static partial class OneNoteSemanticMapper {
         return value.HasValue && value.Value <= (uint)OneNotePageSize.Custom ? (OneNotePageSize)value.Value : null;
     }
 
-    private static OneNotePageOrientation? ReadPageOrientation(OneNoteRevisionStoreObject pageNode) {
+    private static OfficePageOrientation? ReadPageOrientation(OneNoteRevisionStoreObject pageNode) {
         bool? portrait = ReadBoolean(pageNode, OneNoteSchema.PortraitPage);
         return portrait.HasValue
-            ? portrait.Value ? OneNotePageOrientation.Portrait : OneNotePageOrientation.Landscape
-            : (OneNotePageOrientation?)null;
+            ? portrait.Value ? OfficePageOrientation.Portrait : OfficePageOrientation.Landscape
+            : (OfficePageOrientation?)null;
     }
 }

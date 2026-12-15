@@ -85,7 +85,7 @@ public sealed partial class ImageMetadataEvidenceTests {
             Field(OfficeExifDirectory.Exif, 36881, 2, Ascii("+02:00")),
             Field(OfficeExifDirectory.Exif, 36881, 2, Ascii("+03:00")),
             Field(OfficeExifDirectory.Exif, 37500, 7, Enumerable.Repeat((byte)42, 64).ToArray()));
-        var options = new OfficeImageMetadataInspectionOptions { MaximumExifValueBytes = 32 };
+        var options = new OfficeImageMetadataInspectionOptions { MaxExifValueBytes = 32 };
         OfficeImageMetadataInspection result = OfficeImageMetadata.InspectExifProfile(profile, options);
         OfficeExifFieldEvidence opaque = Assert.Single(result.ExifFields, field => field.TagId == 37500);
         Assert.Equal(64U, opaque.Count); Assert.Null(opaque.Value);
@@ -102,7 +102,7 @@ public sealed partial class ImageMetadataEvidenceTests {
         byte[] profile = Exif(true, Field(OfficeExifDirectory.Image, 271, 2, Ascii("Camera")), Field(OfficeExifDirectory.Image, 272, 2, Ascii("Model")));
         OfficeImageMetadataInspection truncated = OfficeImageMetadata.InspectExifProfile(profile.Take(profile.Length - 1).ToArray());
         Assert.Contains("exif:invalid-profile", truncated.Issues);
-        OfficeImageMetadataInspection limited = OfficeImageMetadata.InspectExifProfile(profile, new OfficeImageMetadataInspectionOptions { MaximumRetainedExifBytes = 7 });
+        OfficeImageMetadataInspection limited = OfficeImageMetadata.InspectExifProfile(profile, new OfficeImageMetadataInspectionOptions { MaxRetainedExifBytes = 7 });
         Assert.Equal(2, limited.ExifFields.Count);
         Assert.Contains(limited.ExifFields, field => field.Omission == "exif:aggregate-value-byte-limit");
     }

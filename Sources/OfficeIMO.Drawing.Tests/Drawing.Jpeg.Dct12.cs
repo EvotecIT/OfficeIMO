@@ -62,7 +62,7 @@ public sealed class JpegDct12Tests {
         Assert.Throws<OperationCanceledException>(() => OfficeJpegCodec.TryDecodeColorComponents(jpeg, 0, false,
             out _, out _, out _, out _, cancellationToken: cancellation.Token));
         Assert.False(OfficeJpegCodec.TryDecodeColorComponents(jpeg, 0, false, out _, out _, out _, out _,
-            retainedManagedBytes: OfficeRasterGuards.MaximumDecodedBytes - jpeg.Length));
+            retainedManagedBytes: OfficeRasterGuards.MaxDecodedBytes - jpeg.Length));
     }
 
     private static IEnumerable<(int Marker, int Offset, int Length)> HeaderSegments(byte[] jpeg) {

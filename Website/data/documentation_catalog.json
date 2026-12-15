@@ -2,23 +2,20 @@
   "schemaVersion": 1,
   "format": "officeimo.documentation-catalog",
   "repository": {
-    "projectCount": 432,
-    "productionComponentCount": 195,
+    "projectCount": 437,
+    "productionComponentCount": 200,
     "testProjectCount": 81,
     "benchmarkProjectCount": 52,
     "validationProjectCount": 106,
-    "apiReferenceCount": 183,
+    "apiReferenceCount": 188,
     "conceptualPageCount": 248,
-    "conceptualWordCount": 163259
+    "conceptualWordCount": 163406
   },
   "categories": [
     {
       "name": "Extraction and ingestion",
       "componentCount": 38,
       "componentIndexes": [
-        118,
-        119,
-        120,
         121,
         122,
         123,
@@ -53,12 +50,15 @@
         152,
         153,
         154,
-        155
+        155,
+        156,
+        157,
+        158
       ]
     },
     {
       "name": "Formats and interoperability",
-      "componentCount": 45,
+      "componentCount": 46,
       "componentIndexes": [
         1,
         10,
@@ -76,12 +76,11 @@
         34,
         35,
         36,
-        45,
-        58,
-        81,
+        46,
+        59,
         82,
         83,
-        88,
+        84,
         89,
         90,
         91,
@@ -91,20 +90,22 @@
         95,
         96,
         97,
-        113,
-        114,
+        98,
         116,
         117,
-        172,
-        173,
-        174,
+        119,
+        120,
+        175,
         176,
         177,
-        189,
-        190,
-        191,
-        192,
-        193
+        179,
+        180,
+        181,
+        194,
+        195,
+        196,
+        197,
+        198
       ]
     },
     {
@@ -116,28 +117,28 @@
         19,
         30,
         31,
-        77,
         78,
         79,
         80,
-        84,
+        81,
         85,
         86,
-        115,
-        168
+        87,
+        118,
+        171
       ]
     },
     {
       "name": "Google Workspace",
       "componentCount": 2,
       "componentIndexes": [
-        46,
-        47
+        47,
+        48
       ]
     },
     {
       "name": "Office documents",
-      "componentCount": 24,
+      "componentCount": 27,
       "componentIndexes": [
         37,
         38,
@@ -147,39 +148,41 @@
         42,
         43,
         44,
-        105,
-        106,
+        45,
         107,
         108,
         109,
         110,
         111,
-        178,
-        179,
-        180,
-        181,
+        112,
+        113,
+        114,
         182,
         183,
         184,
         185,
-        186
+        186,
+        187,
+        188,
+        189,
+        190,
+        191
       ]
     },
     {
       "name": "PowerShell automation",
       "componentCount": 1,
       "componentIndexes": [
-        194
+        199
       ]
     },
     {
       "name": "Publishing and conversion",
-      "componentCount": 29,
+      "componentCount": 30,
       "componentIndexes": [
         7,
         8,
         9,
-        48,
         49,
         50,
         51,
@@ -189,31 +192,33 @@
         55,
         56,
         57,
-        68,
+        58,
         69,
         70,
         71,
         72,
         73,
-        98,
+        74,
         99,
         100,
         101,
         102,
         103,
         104,
-        165,
-        166,
-        167
+        105,
+        106,
+        168,
+        169,
+        170
       ]
     },
     {
       "name": "Rendering surfaces",
       "componentCount": 3,
       "componentIndexes": [
-        74,
         75,
-        76
+        76,
+        77
       ]
     },
     {
@@ -233,7 +238,6 @@
         24,
         25,
         26,
-        59,
         60,
         61,
         62,
@@ -242,23 +246,24 @@
         65,
         66,
         67,
-        87,
-        112,
-        156,
-        157,
-        158,
+        68,
+        88,
+        115,
         159,
         160,
         161,
         162,
         163,
         164,
-        169,
-        170,
-        171,
-        175,
-        187,
-        188
+        165,
+        166,
+        167,
+        172,
+        173,
+        174,
+        178,
+        192,
+        193
       ]
     }
   ],
@@ -459,11 +464,11 @@
       "name": "OfficeIMO.ChartForgeX",
       "packageId": "OfficeIMO.ChartForgeX",
       "category": "Specialized components",
-      "description": "Optional typed bridge from ChartForgeX visual artifacts to OfficeIMO Word, Excel, PowerPoint, PDF, drawing, and editable Visio surfaces.",
+      "description": "Converts ChartForgeX visual artifacts to OfficeIMO drawings and SVG or PNG payloads. The Word, Excel, PowerPoint, PDF and Visio packages place them in documents.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj",
-      "sourceFileCount": 33,
-      "referencingTestProjectCount": 3,
+      "sourceFileCount": 10,
+      "referencingTestProjectCount": 0,
       "docsUrl": "/docs/foundations/",
       "apiUrl": "/api/chart-forge-x/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.ChartForgeX",
@@ -924,11 +929,29 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Excel XLS, XLSX, XLSB, XLSM, and XLTX workbooks without Microsoft Office; legacy XLT templates are supported for classification and import.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Excel/OfficeIMO.Excel.csproj",
-      "sourceFileCount": 1710,
+      "sourceFileCount": 1713,
       "referencingTestProjectCount": 15,
       "docsUrl": "/docs/excel/",
       "apiUrl": "/api/excel/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Excel.ChartForgeX",
+      "packageId": "OfficeIMO.Excel.ChartForgeX",
+      "category": "Office documents",
+      "description": "Places ChartForgeX charts, diagrams and other visual artifacts in Excel worksheets built with OfficeIMO.Excel.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Excel.ChartForgeX/OfficeIMO.Excel.ChartForgeX.csproj",
+      "sourceFileCount": 1,
+      "referencingTestProjectCount": 2,
+      "docsUrl": "/docs/excel/",
+      "apiUrl": "/api/excel-chart-forge-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Excel.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -1909,7 +1932,7 @@
       "description": "Native OpenDocument ODT, ODS, ODP, and ODG reader, writer, and preservation-aware document model for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.OpenDocument/OfficeIMO.OpenDocument.csproj",
-      "sourceFileCount": 257,
+      "sourceFileCount": 256,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/open-document/",
       "apiUrl": "/api/open-document/",
@@ -2017,11 +2040,29 @@
       "description": "First-party PDF builder, reader, editor, renderer, and signature workflow for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Pdf/OfficeIMO.Pdf.csproj",
-      "sourceFileCount": 1864,
+      "sourceFileCount": 1861,
       "referencingTestProjectCount": 16,
       "docsUrl": "/docs/pdf/",
       "apiUrl": "/api/pdf/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Pdf.ChartForgeX",
+      "packageId": "OfficeIMO.Pdf.ChartForgeX",
+      "category": "Publishing and conversion",
+      "description": "Places ChartForgeX charts, diagrams and other visual artifacts in PDF documents built with OfficeIMO.Pdf.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Pdf.ChartForgeX/OfficeIMO.Pdf.ChartForgeX.csproj",
+      "sourceFileCount": 2,
+      "referencingTestProjectCount": 3,
+      "docsUrl": "/docs/pdf/",
+      "apiUrl": "/api/pdf-chart-forge-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Pdf.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -2148,6 +2189,24 @@
       "docsUrl": "/docs/powerpoint/",
       "apiUrl": "/api/powerpoint/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.PowerPoint.ChartForgeX",
+      "packageId": "OfficeIMO.PowerPoint.ChartForgeX",
+      "category": "Office documents",
+      "description": "Places ChartForgeX charts, diagrams and other visual artifacts in PowerPoint slides built with OfficeIMO.PowerPoint.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.PowerPoint.ChartForgeX/OfficeIMO.PowerPoint.ChartForgeX.csproj",
+      "sourceFileCount": 1,
+      "referencingTestProjectCount": 2,
+      "docsUrl": "/docs/powerpoint/",
+      "apiUrl": "/api/power-point-chart-forge-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.PowerPoint.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -3221,7 +3280,7 @@
       "description": "Managed Rich Text Format (RTF) reader, writer, lossless syntax tree, bounded parser, and editable document model for .NET.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Rtf/OfficeIMO.Rtf.csproj",
-      "sourceFileCount": 265,
+      "sourceFileCount": 264,
       "referencingTestProjectCount": 5,
       "docsUrl": "/docs/rtf/",
       "apiUrl": "/api/rtf/",
@@ -3409,11 +3468,29 @@
       "description": "An Open Source cross-platform .NET library providing an easy way to create\n            Microsoft Visio documents.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Visio/OfficeIMO.Visio.csproj",
-      "sourceFileCount": 467,
+      "sourceFileCount": 466,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/visio/",
       "apiUrl": "/api/visio/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Visio",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Visio.ChartForgeX",
+      "packageId": "OfficeIMO.Visio.ChartForgeX",
+      "category": "Formats and interoperability",
+      "description": "Converts ChartForgeX diagrams, topologies and other visual artifacts to editable Visio pages built with OfficeIMO.Visio.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Visio.ChartForgeX/OfficeIMO.Visio.ChartForgeX.csproj",
+      "sourceFileCount": 20,
+      "referencingTestProjectCount": 3,
+      "docsUrl": "/docs/visio/",
+      "apiUrl": "/api/visio-chart-forge-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Visio.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -3445,11 +3522,29 @@
       "description": "Open-source, cross-platform .NET library for creating, reading, editing, and converting Microsoft Word DOC, DOCX, DOCM, DOT, DOTX, and DOTM documents without Microsoft Office.",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word/OfficeIMO.Word.csproj",
-      "sourceFileCount": 816,
+      "sourceFileCount": 818,
       "referencingTestProjectCount": 16,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word/",
       "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word",
+      "targetFrameworks": [
+        "netstandard2.0",
+        "net10.0",
+        "net472"
+      ]
+    },
+    {
+      "name": "OfficeIMO.Word.ChartForgeX",
+      "packageId": "OfficeIMO.Word.ChartForgeX",
+      "category": "Office documents",
+      "description": "Places ChartForgeX charts, diagrams and other visual artifacts in Word documents built with OfficeIMO.Word.",
+      "kind": "package",
+      "projectPath": "Sources/OfficeIMO.Word.ChartForgeX/OfficeIMO.Word.ChartForgeX.csproj",
+      "sourceFileCount": 1,
+      "referencingTestProjectCount": 3,
+      "docsUrl": "/docs/word/",
+      "apiUrl": "/api/word-chart-forge-x/",
+      "packageUrl": "https://www.nuget.org/packages/OfficeIMO.Word.ChartForgeX",
       "targetFrameworks": [
         "netstandard2.0",
         "net10.0",
@@ -3499,7 +3594,7 @@
       "description": "HTML converter for OfficeIMO.Word - Convert Word documents to/from HTML using AngleSharp",
       "kind": "package",
       "projectPath": "Sources/OfficeIMO.Word.Html/OfficeIMO.Word.Html.csproj",
-      "sourceFileCount": 93,
+      "sourceFileCount": 94,
       "referencingTestProjectCount": 6,
       "docsUrl": "/docs/word/",
       "apiUrl": "/api/word-html/",

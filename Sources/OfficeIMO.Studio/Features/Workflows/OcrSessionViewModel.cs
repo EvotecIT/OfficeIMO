@@ -112,7 +112,7 @@ public sealed partial class OcrSessionViewModel : ObservableObject, IDisposable 
             if (IsBusy || _disposed) return;
             int unsupported = 0;
             foreach (string file in files) {
-                if (Items.Count >= OfficeWorkflowRunner.MaximumBatchRequestCount) throw new InvalidOperationException(T("Limit", "The OCR session is full. Remove finished items before adding more files."));
+                if (Items.Count >= OfficeWorkflowRunner.MaxBatchRequestCount) throw new InvalidOperationException(T("Limit", "The OCR session is full. Remove finished items before adding more files."));
                 string source = OfficeStorageIdentity.Normalize(file);
                 string name = _storage?.Describe(source).Name ?? OfficeStorageIdentity.GetFileName(source);
                 string extension = Path.GetExtension(name).ToLowerInvariant();

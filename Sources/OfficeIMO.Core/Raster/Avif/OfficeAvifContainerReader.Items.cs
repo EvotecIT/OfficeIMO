@@ -15,7 +15,7 @@ internal sealed partial class OfficeAvifContainerReader {
         Require(flags == 0);
         var cursor = new Cursor(this, p, box.End);
         int count = checked((int)cursor.Integer(_bytes[box.Start] == 0 ? 2 : 4));
-        Require(count > 0 && count <= MaximumItems);
+        Require(count > 0 && count <= MaxItems);
         int found = 0;
         foreach (Box item in Boxes(cursor.Position, box.End)) {
             Require(item.Type == "infe" && ++found <= count);
@@ -45,7 +45,7 @@ internal sealed partial class OfficeAvifContainerReader {
         Require(IntegerSize(offsetSize) && IntegerSize(lengthSize) && IntegerSize(baseSize));
         Require(version == 0 ? indexSize == 0 : IntegerSize(indexSize));
         int count = checked((int)cursor.Integer(version == 2 ? 4 : 2));
-        Require(count > 0 && count <= MaximumItems);
+        Require(count > 0 && count <= MaxItems);
         for (int i = 0; i < count; i++) {
             _options.CancellationToken.ThrowIfCancellationRequested();
             uint id = cursor.Id(version == 2);
@@ -77,13 +77,13 @@ internal sealed partial class OfficeAvifContainerReader {
             var cursor = new Cursor(this, reference.Start, reference.End);
             uint from = cursor.Id(large);
             int count = (int)cursor.Integer(2);
-            Require(from != 0 && count > 0 && count <= MaximumItems);
+            Require(from != 0 && count > 0 && count <= MaxItems);
             for (int i = 0; i < count; i++) {
                 _options.CancellationToken.ThrowIfCancellationRequested();
                 uint to = cursor.Id(large);
                 Require(to != 0);
                 if (reference.Type == "auxl") {
-                    Require(_alphaReferences.Count < MaximumItems);
+                    Require(_alphaReferences.Count < MaxItems);
                     _alphaReferences.Add((from, to));
                 }
                 if (reference.Type == "prem") _premultipliedItems.Add(from);

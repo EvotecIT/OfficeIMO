@@ -87,11 +87,11 @@ namespace OfficeIMO.Word {
                 state.MissingValueNames);
         }
 
-        private const int MaximumExpansionDepth = 128;
+        private const int MaxExpansionDepth = 128;
 
         private static void ProcessContainer(OfficeXmlNode container, WordPartView part, TemplateScope scope, BindingState state, int depth = 0) {
-            if (depth > MaximumExpansionDepth)
-                throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaximumExpansionDepth} levels.");
+            if (depth > MaxExpansionDepth)
+                throw new InvalidDataException($"Word template blocks exceed the supported limit of {MaxExpansionDepth} levels.");
             foreach (OfficeXmlNode element in WordTemplateStories.WalkContainers(container, includeParagraphContent: true)) {
                 if (element.Is(W, "p")) ReplacePlaceholders(element, part, scope, state);
                 while (ProcessDirectBlocks(element, part, scope, state, depth)) { }

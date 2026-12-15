@@ -64,7 +64,11 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             ArgumentNullException.ThrowIfNull(hyperlinkRecords);
             features ??= XlsbWorksheetFeatureRecords.Empty;
 
-            XlsbWorksheetGeometryPlan geometry = XlsbWorksheetGeometryPlan.Create(sheet, cells, cellFormatCount);
+            XlsbWorksheetGeometryPlan geometry = null!;
+            if (!XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.Layout, sheet,
+                () => geometry = XlsbWorksheetGeometryPlan.Create(sheet, cells, cellFormatCount))) {
+                geometry = XlsbWorksheetGeometryPlan.CellsOnly(sheet, cells);
+            }
 
             IReadOnlyDictionary<int, IReadOnlyList<XlsbWriteCell>> cellsByRow = cells
                 .GroupBy(cell => cell.Row - 1)
@@ -74,8 +78,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             using var output = new ExcelMemoryLimitStream(maximumBytes);
             XlsbRecordWriter.Write(output, 129); // BrtBeginSheet
             OfficeXmlNode worksheetRoot = XlsbWorksheetMarkup.Root(sheet);
-            XlsbWorksheetPropertiesWriter.Write(output,
-                XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetPropertiesProjector.ElementName), sheet.Name, codeName);
+            WriteFeature(output, XlsbWriteLoss.Codes.SheetProperties, sheet, buffer => XlsbWorksheetPropertiesWriter.Write(buffer,
+                XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetPropertiesProjector.ElementName), sheet.Name, codeName));
             XlsbRecordWriter.Write(output, BrtWsDim, geometry.DimensionPayload);
             foreach (XlsbGeneratedRecord record in geometry.PrefixRecords) {
                 XlsbRecordWriter.Write(output, record.Type, record.Payload);
@@ -95,13 +99,16 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                 }
             }
             XlsbRecordWriter.Write(output, BrtEndSheetData);
-            XlsbWorksheetProtectionWriter.Write(output, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName));
-            XlsbWorksheetAutoFilterWriter.Write(output, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet.Name);
+            WriteFeature(output, XlsbWriteLoss.Codes.SheetProtection, sheet,
+                buffer => XlsbWorksheetProtectionWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, XlsbWorksheetProtectionProjector.ElementName)));
+            WriteFeature(output, XlsbWriteLoss.Codes.AutoFilter, sheet,
+                buffer => XlsbWorksheetAutoFilterWriter.Write(buffer, XlsbWorksheetMarkup.Child(worksheetRoot, "autoFilter"), sheet.Name));
             WriteRecords(output, geometry.SuffixRecords);
             WriteRecords(output, features.ConditionalFormatting);
             WriteRecords(output, features.DataValidations);
             WriteRecords(output, hyperlinkRecords);
-            XlsbWorksheetPrintSettingsWriter.Write(output, worksheetRoot, sheet.Name);
+            WriteFeature(output, XlsbWriteLoss.Codes.PrintSettings, sheet,
+                buffer => XlsbWorksheetPrintSettingsWriter.Write(buffer, worksheetRoot, sheet.Name));
             WriteRecords(output, features.PageBreaks);
             WriteRecords(output, features.IgnoredErrors);
             WriteRecords(output, features.Drawings);
@@ -109,6 +116,19 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             WriteRecords(output, features.FutureRecords);
             XlsbRecordWriter.Write(output, 130); // BrtEndSheet
             return output.ToArray();
+        }
+
+        /// <summary>
+        /// Writes one worksheet feature directly when nothing collects loss; otherwise encodes it first, so a feature the
+        /// save leaves out adds no partial records.
+        /// </summary>
+        private static void WriteFeature(Stream output, string code, ExcelSheet sheet, Action<Stream> write) {
+            if (!XlsbWriteLoss.Collecting) {
+                write(output);
+                return;
+            }
+            using var buffer = new MemoryStream();
+            if (XlsbWriteLoss.TryWrite(code, sheet, () => write(buffer))) buffer.WriteTo(output);
         }
 
         private static void WriteRecords(Stream output, IReadOnlyList<XlsbGeneratedRecord> records) {

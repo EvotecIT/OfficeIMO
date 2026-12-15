@@ -230,7 +230,7 @@ internal static partial class PdfReviewSemanticComparer {
             if (image.SourceImage.IsImageMask || image.SourceImage.HasTransparencyMask) continue;
             foreach (PdfImagePlacement placement in image.Placements) {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (placement.Opacity < 0.999D) continue;
+                if (placement.EffectiveOpacity < 0.999D) continue;
                 // Bounds prove coverage for axis-aligned and quarter-turn placements, but not skew.
                 bool axisAligned = Math.Abs(placement.B) <= 0.0001D && Math.Abs(placement.C) <= 0.0001D;
                 bool quarterTurn = Math.Abs(placement.A) <= 0.0001D && Math.Abs(placement.D) <= 0.0001D &&
@@ -310,7 +310,7 @@ internal static partial class PdfReviewSemanticComparer {
         bool requireExactClip, out PdfLogicalVisualBounds bounds) {
         bounds = default!;
         if (placement.Width <= 0D || placement.Height <= 0D || placement.IsHiddenOptionalContent ||
-            placement.Opacity <= 0D || placement.HasSoftMask || placement.HasUnsupportedImagePaintEffect) return false;
+            placement.EffectiveOpacity <= 0D || placement.HasSoftMask || placement.HasUnsupportedImagePaintEffect) return false;
         (double pageWidth, double pageHeight) = page.GetVisualPageSize();
         PdfVisualBounds mapped = page.TransformBoundsToVisual(placement.X, placement.Y,
             placement.X + placement.Width, placement.Y + placement.Height);

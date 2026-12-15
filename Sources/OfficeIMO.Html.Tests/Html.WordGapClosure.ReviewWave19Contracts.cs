@@ -42,12 +42,12 @@ public partial class HtmlWordGapClosure {
     public void WordToHtml_HyperlinkRunBackgroundsUseTheHyperlinksRunProperties() {
         using WordDocument document = WordDocument.Create();
         WordParagraph highlightedParagraph = document.AddParagraph();
-        highlightedParagraph.AddHyperLink("Highlighted", new Uri("https://example.test/highlight"));
+        highlightedParagraph.AddHyperlink("Highlighted", new Uri("https://example.test/highlight"));
         WordParagraph highlightedRun = Assert.Single(highlightedParagraph.GetRuns());
         highlightedRun.Highlight = WordHighlightColor.Yellow;
 
         WordParagraph shadedParagraph = document.AddParagraph();
-        shadedParagraph.AddHyperLink("Shaded", new Uri("https://example.test/shading"));
+        shadedParagraph.AddHyperlink("Shaded", new Uri("https://example.test/shading"));
         WordParagraph shadedRun = Assert.Single(shadedParagraph.GetRuns());
         shadedRun.BackgroundColor = OfficeColor.Parse("ABCDEF");
 

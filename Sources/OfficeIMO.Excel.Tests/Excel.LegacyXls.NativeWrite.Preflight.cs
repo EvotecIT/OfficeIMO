@@ -1810,7 +1810,7 @@ namespace OfficeIMO.Tests {
                 cell.StyleIndex = stylesheet.CellFormats.Count!.Value - 1U;
                 stylesheet.Save();
                 worksheetPart.Worksheet.Save();
-            });
+            }, formatLimit: true);
         }
 
         [Fact]
@@ -1886,7 +1886,7 @@ namespace OfficeIMO.Tests {
                 cell.ValueText = null;
                 cell.InlineString = default;
                 cell.InlineString = ExcelGridMarkup.Parse(new InlineString(new Text(new string('T', 32768))).OuterXml);
-            });
+            }, formatLimit: true);
         }
 
         [Fact]
@@ -1900,7 +1900,7 @@ namespace OfficeIMO.Tests {
                 cell.ValueText = null;
                 cell.InlineString = default;
                 cell.ValueText = new string('F', 32768);
-            });
+            }, formatLimit: true);
         }
 
         [Fact]
@@ -2170,13 +2170,17 @@ namespace OfficeIMO.Tests {
         internal static Cell Cell(WorksheetPart worksheetPart, string reference) =>
             worksheetPart.Worksheet.Descendants<Cell>().Single(cell => string.Equals(cell.CellReference?.Value, reference, StringComparison.OrdinalIgnoreCase));
 
-        internal static void AssertSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure, Action<SpreadsheetDocument, WorksheetPart> edit) {
+        /// <param name="formatLimit">True when no valid .xls file can hold the content (a BIFF8 size limit), so the save throws <see cref="NotSupportedException"/> under any loss policy.</param>
+        internal static void AssertSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure, Action<SpreadsheetDocument, WorksheetPart> edit,
+            bool formatLimit = false) {
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
             try {
                 using ExcelDocument document = Load(configure, edit);
-                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
+                Exception exception = formatLimit
+                    ? Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath))
+                    : Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

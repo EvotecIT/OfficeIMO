@@ -18,15 +18,15 @@ public sealed class NewOfficeTextPdfOptionsCommand : PSCmdlet {
     /// <summary>Source columns per tab stop.</summary>
     [Parameter] [ValidateRange(1, 32)] public int TabSize { get; set; } = 8;
     /// <summary>Maximum decoded and expanded characters.</summary>
-    [Parameter] [ValidateRange(1, int.MaxValue)] public int MaximumCharacters { get; set; } = 16 * 1024 * 1024;
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxCharacters { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum generated pages.</summary>
-    [Parameter] [ValidateRange(1, int.MaxValue)] public int MaximumPages { get; set; } = 10_000;
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int MaxPages { get; set; } = 10_000;
     /// <summary>PDF fonts and page geometry; default is ten-point Courier.</summary>
     [Parameter] public PdfCreateOptions? PdfOptions { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new PdfTextImportOptions { EncodingName = Encoding?.WebName, TabSize = TabSize,
-            MaxCharacters = MaximumCharacters, MaxPages = MaximumPages };
+            MaxCharacters = MaxCharacters, MaxPages = MaxPages };
         if (PdfOptions != null) options.PdfOptions = PdfOptions.Clone();
         WriteObject(options.Clone());
     }

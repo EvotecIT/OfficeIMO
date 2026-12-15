@@ -40,23 +40,45 @@ public partial class ExcelDocument {
         OfficeFormatDescriptor destinationFormat,
         OfficeCompatibilityMode mode,
         ExcelDocumentConversionOptions options,
+        bool allowsLoss,
         List<OfficeConversionDiagnostic> diagnostics) {
         if (!IsBoundedNativeBinaryDestination(destinationFormat)) return null;
         ValidateVisualFallbackDimensions(options);
 
+        bool permitsVisualFallback = mode is OfficeCompatibilityMode.PreferVisual
+            or OfficeCompatibilityMode.BestEffort
+            or OfficeCompatibilityMode.PreservationOnly;
+        // Modes with a visual fallback probe strictly, so anything the writer can't hold still selects that fallback.
+        // The others probe with omissions on: the editable workbook is written without that content when loss is allowed,
+        // and every omission is listed when it isn't.
+        IReadOnlyList<OfficeDiagnostic> omitted;
         try {
-            ProbeNativeBinaryWriter(document, destinationFormat);
-            return null;
+            omitted = ProbeNativeBinaryWriter(document, destinationFormat, collectOmissions: !permitsVisualFallback);
         } catch (Exception exception) when (exception is NotSupportedException or OfficeConversionException) {
-            bool permitsVisualFallback = mode is OfficeCompatibilityMode.PreferVisual
-                or OfficeCompatibilityMode.BestEffort
-                or OfficeCompatibilityMode.PreservationOnly;
+            return PlanVisualFallback(exception.Message);
+        }
+        foreach (OfficeDiagnostic finding in omitted) {
+            bool approximated = finding.LossKind == OfficeConversionLossKind.Approximation;
+            diagnostics.Add(new OfficeConversionDiagnostic(
+                finding.Code,
+                OfficeConversionDiagnosticCategory.DataLoss,
+                allowsLoss ? OfficeConversionDiagnosticSeverity.Warning : OfficeConversionDiagnosticSeverity.Error,
+                finding.Message,
+                representsDataLoss: true,
+                !allowsLoss ? OfficeCompatibilityState.Blocked
+                    : approximated ? OfficeCompatibilityState.Approximated : OfficeCompatibilityState.Dropped,
+                OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual,
+                sourceLocation: finding.Location));
+        }
+        return null;
+
+        ExcelVisualFallbackPlan? PlanVisualFallback(string reason) {
             if (!permitsVisualFallback) {
                 diagnostics.Add(new OfficeConversionDiagnostic(
                     "excel-binary-writer-unsupported",
                     OfficeConversionDiagnosticCategory.DestinationFormat,
                     OfficeConversionDiagnosticSeverity.Error,
-                    exception.Message,
+                    reason,
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
                     OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual
@@ -91,7 +113,7 @@ public partial class ExcelDocument {
                     "excel-binary-writer-visual-fallback-unavailable",
                     OfficeConversionDiagnosticCategory.DestinationFormat,
                     OfficeConversionDiagnosticSeverity.Error,
-                    $"Native binary output is unsupported and the worksheet renderer has omissions ({codes}). Native writer: {exception.Message}",
+                    $"Native binary output is unsupported and the worksheet renderer has omissions ({codes}). Native writer: {reason}",
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
                     OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual));
@@ -103,7 +125,7 @@ public partial class ExcelDocument {
                     "excel-binary-writer-visual-fallback-unavailable",
                     OfficeConversionDiagnosticCategory.DestinationFormat,
                     OfficeConversionDiagnosticSeverity.Error,
-                    "Native binary output is unsupported and the visual fallback found no worksheets to render. Native writer: " + exception.Message,
+                    "Native binary output is unsupported and the visual fallback found no worksheets to render. Native writer: " + reason,
                     representsDataLoss: false,
                     OfficeCompatibilityState.Blocked,
                     OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual));
@@ -114,7 +136,7 @@ public partial class ExcelDocument {
                 "excel-binary-writer-cell-raster-fallback",
                 OfficeConversionDiagnosticCategory.DataLoss,
                 OfficeConversionDiagnosticSeverity.Warning,
-                $"The workbook is represented by {sheets.Count} palette-quantized cell-raster worksheet(s) because the native binary writer rejected part of the editable model. {exception.Message}",
+                $"The workbook is represented by {sheets.Count} palette-quantized cell-raster worksheet(s) because the native binary writer rejected part of the editable model. {reason}",
                 representsDataLoss: true,
                 OfficeCompatibilityState.Rasterized,
                 OfficeCompatibilityImpact.Semantic | OfficeCompatibilityImpact.Visual
@@ -128,7 +150,7 @@ public partial class ExcelDocument {
                 embedSource,
                 document.HasMacros,
                 visualFallback: true);
-            return new ExcelVisualFallbackPlan(sheets, embedSource, exception.Message);
+            return new ExcelVisualFallbackPlan(sheets, embedSource, reason);
         }
     }
 
@@ -136,16 +158,23 @@ public partial class ExcelDocument {
         string.Equals(destinationFormat.Extension, ".xls", StringComparison.Ordinal)
         || string.Equals(destinationFormat.Extension, ".xlsb", StringComparison.Ordinal);
 
-    private static void ProbeNativeBinaryWriter(
+    /// <summary>
+    /// Writes the workbook to memory and returns what the native writer leaves out. It throws when no valid file can be
+    /// written at all, and, without <paramref name="collectOmissions"/>, at the first content the writer can't hold.
+    /// </summary>
+    private static IReadOnlyList<OfficeDiagnostic> ProbeNativeBinaryWriter(
         ExcelDocument document,
-        OfficeFormatDescriptor destinationFormat) {
-        if (string.Equals(destinationFormat.Extension, ".xls", StringComparison.Ordinal)) {
+        OfficeFormatDescriptor destinationFormat,
+        bool collectOmissions) {
+        bool xls = string.Equals(destinationFormat.Extension, ".xls", StringComparison.Ordinal);
+        using ExcelBinaryWriteLoss? loss = collectOmissions ? ExcelBinaryWriteLoss.BeginProbe(document, xlsb: !xls) : null;
+        if (xls) {
             _ = LegacyXlsWriter.WriteWorkbook(document);
-            return;
+        } else {
+            using var output = new MemoryStream();
+            XlsbNewPackageWriter.Write(document, output);
         }
-
-        using var output = new MemoryStream();
-        XlsbNewPackageWriter.Write(document, output);
+        return loss?.Findings ?? Array.Empty<OfficeDiagnostic>();
     }
 
     private static void ValidateVisualFallbackDimensions(ExcelDocumentConversionOptions options) {

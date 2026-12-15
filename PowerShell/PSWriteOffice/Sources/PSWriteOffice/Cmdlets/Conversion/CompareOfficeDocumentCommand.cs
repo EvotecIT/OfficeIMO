@@ -48,7 +48,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
     public object[]? Options { get; set; }
     /// <summary>Maximum native findings returned; Excel also enforces this during its comparison.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)]
-    public int? MaximumDifferences { get; set; }
+    public int? MaxDifferences { get; set; }
     /// <summary>Original file's password.</summary>
     [Parameter(ParameterSetName = "Path"), OfficePasswordTransformation]
     public SecureString? Password { get; set; }
@@ -91,7 +91,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                 var actual = Pdf(right, owned, conversions);
                 var native = expected.Proof.CompareVisual(actual, _cancel.Token, Page?.Selection, pdfSettings!.Comparison);
                 var findings = native.StructuralDifferences.Cast<object>().Concat(native.Pages.Where(page => !page.IsMatch).Cast<object>());
-                report = new OfficeComparisonReport(native, native.IsMatch, findings, MaximumDifferences, conversions);
+                report = new OfficeComparisonReport(native, native.IsMatch, findings, MaxDifferences, conversions);
                 if (output != null && Approve(output, "Write visual comparison gallery")) {
                     if (!new[] { ".html", ".htm" }.Contains(System.IO.Path.GetExtension(output), StringComparer.OrdinalIgnoreCase)) throw new PSArgumentException("Visual OutputPath must name an HTML gallery.");
                     byte[] bytes = Encoding.UTF8.GetBytes(native.ToHtmlGallery(null, pdfSettings.Comparison.MaxTotalOutputBytes, _cancel.Token));
@@ -100,7 +100,7 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
             } else if (left is WordDocument referenceWord && right is WordDocument differenceWord) {
                 var settings = OfficeComparisonOptionsBinding.Capture<WordComparisonOptions>(engine, Options);
                 var native = WordDocumentComparer.Compare(referenceWord, differenceWord, options: settings);
-                report = new OfficeComparisonReport(native, !native.HasChanges, native.Findings.Cast<object>(), MaximumDifferences);
+                report = new OfficeComparisonReport(native, !native.HasChanges, native.Findings.Cast<object>(), MaxDifferences);
                 if (output != null && Approve(output, "Write Word comparison redline")) {
                     if (!System.IO.Path.GetExtension(output).Equals(".docx", StringComparison.OrdinalIgnoreCase)) throw new PSArgumentException("A Word redline OutputPath must end in .docx.");
                     if ((leftPath ?? referenceWord.FilePath) is string referencePath && OfficePath.AreEquivalent(output, referencePath) ||
@@ -108,14 +108,14 @@ public sealed class CompareOfficeDocumentCommand : OfficeCmdlet, IDisposable {
                     // The redline run can add output limitations, such as shapes recorded as tracked text, so its result is reported.
                     WordComparisonResult? written = null;
                     WriteArtifact(output, temporary => written = WordDocumentComparer.Compare(referenceWord, differenceWord, temporary, settings));
-                    if (written != null) report = new OfficeComparisonReport(written, !written.HasChanges, written.Findings.Cast<object>(), MaximumDifferences);
+                    if (written != null) report = new OfficeComparisonReport(written, !written.HasChanges, written.Findings.Cast<object>(), MaxDifferences);
                     report.OutputPath = output;
                 }
             } else if (left is ExcelDocument referenceExcel && right is ExcelDocument differenceExcel) {
                 var settings = OfficeComparisonOptionsBinding.Capture<ExcelWorkbookDiffOptions>(engine, Options);
-                if (MaximumDifferences.HasValue) settings.MaxDifferences = MaximumDifferences.Value;
+                if (MaxDifferences.HasValue) settings.MaxDifferences = MaxDifferences.Value;
                 var native = referenceExcel.CompareWorkbook(differenceExcel, settings);
-                report = new OfficeComparisonReport(native, native.AreEqual, native.Differences.Cast<object>(), MaximumDifferences);
+                report = new OfficeComparisonReport(native, native.AreEqual, native.Differences.Cast<object>(), MaxDifferences);
                 if (output != null && Approve(output, "Write Excel comparison workbook")) {
                     if (!System.IO.Path.GetExtension(output).Equals(".xlsx", StringComparison.OrdinalIgnoreCase)) throw new PSArgumentException("An Excel findings workbook OutputPath must end in .xlsx.");
                     if (leftPath != null && OfficePath.AreEquivalent(output, leftPath) || rightPath != null && OfficePath.AreEquivalent(output, rightPath)) throw new PSArgumentException("A comparison artifact must use a distinct destination.");

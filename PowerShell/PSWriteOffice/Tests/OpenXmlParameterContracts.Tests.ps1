@@ -172,7 +172,7 @@ Describe 'Open XML parameter contracts' {
             'Add-OfficeWordText:Underline' = 'OfficeIMO.Word.WordUnderlineStyle'
             'New-OfficeWordTableCell:Underline' = 'OfficeIMO.Word.WordUnderlineStyle'
             'New-OfficeWordTableCell:Alignment' = 'OfficeIMO.OfficeAlignment'
-            'New-OfficeWordTableCell:VerticalAlignment' = 'OfficeIMO.Word.WordTableVerticalAlignment'
+            'New-OfficeWordTableCell:VerticalAlignment' = 'OfficeIMO.OfficeTextVerticalAlignment'
             'Add-OfficeWordTextBox:HorizontalPositionRelativeFrom' = 'OfficeIMO.Word.WordHorizontalRelativePosition'
             'Add-OfficeWordTextBox:VerticalPositionRelativeFrom' = 'OfficeIMO.Word.WordVerticalRelativePosition'
             'Set-OfficeWordTableCell:TextDirection' = 'OfficeIMO.Word.WordTextDirection'

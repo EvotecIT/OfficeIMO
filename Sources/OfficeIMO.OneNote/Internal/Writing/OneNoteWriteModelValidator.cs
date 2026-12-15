@@ -174,7 +174,7 @@ internal static class OneNoteWriteModelValidator {
             ValidateNonNegative(page.Margins.BottomHalfInches, "bottom page margin");
             ValidateFinite(page.Margins.OriginXHalfInches, "horizontal page-margin origin");
             ValidateFinite(page.Margins.OriginYHalfInches, "vertical page-margin origin");
-            if (page.Orientation.HasValue && page.Orientation != OneNotePageOrientation.Portrait && page.Orientation != OneNotePageOrientation.Landscape) {
+            if (page.Orientation.HasValue && page.Orientation != OfficePageOrientation.Portrait && page.Orientation != OfficePageOrientation.Landscape) {
                 throw new OneNoteFormatException("ONENOTE_WRITE_PAGE_ORIENTATION", "The native OneNote page orientation is not supported.");
             }
 
@@ -331,7 +331,7 @@ internal static class OneNoteWriteModelValidator {
             stack.Push(new KeyValuePair<OfficeMathExpression, int>(root, 1));
             while (stack.Count > 0) {
                 KeyValuePair<OfficeMathExpression, int> current = stack.Pop();
-                if (current.Value > OfficeMathMarkup.DefaultMaximumParseDepth) {
+                if (current.Value > OfficeMathMarkup.DefaultMaxParseDepth) {
                     throw new OneNoteFormatException(
                         "ONENOTE_WRITE_MATH_DEPTH",
                         "The native OneNote math nesting depth limit was exceeded.");

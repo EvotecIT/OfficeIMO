@@ -175,7 +175,7 @@ public partial class PdfDocumentVisualQualityTests {
             PaddingX = global::OfficeIMO.OfficeLength.Points(12),
             PaddingY = global::OfficeIMO.OfficeLength.Points(8),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(180),
-            Align = OfficeAlignment.Center,
+            Alignment = OfficeAlignment.Center,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(5),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(13),
             KeepTogether = true,
@@ -186,7 +186,7 @@ public partial class PdfDocumentVisualQualityTests {
         };
 
         style.PaddingX = global::OfficeIMO.OfficeLength.Points(30);
-        style.Align = OfficeAlignment.Right;
+        style.Alignment = OfficeAlignment.Right;
         style.Background = global::OfficeIMO.OfficeColor.Black;
         style.KeepWithNext = false;
 
@@ -201,7 +201,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(12, options.DefaultPanelStyle.PaddingX.ToPoints());
         Assert.Equal(8, options.DefaultPanelStyle.PaddingY.ToPoints());
         Assert.Equal(180, (options.DefaultPanelStyle.MaxWidth?.ToPoints()));
-        Assert.Equal(OfficeAlignment.Center, options.DefaultPanelStyle.Align);
+        Assert.Equal(OfficeAlignment.Center, options.DefaultPanelStyle.Alignment);
         Assert.Equal(5, options.DefaultPanelStyle.SpacingBefore.ToPoints());
         Assert.Equal(13, options.DefaultPanelStyle.SpacingAfter.ToPoints());
         Assert.True(options.DefaultPanelStyle.KeepTogether);

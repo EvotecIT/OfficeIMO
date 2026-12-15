@@ -180,6 +180,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     continue;
                 }
 
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(AuthoredStyle(styleId));
                 string? baseStyleId = style.Child("basedOn").Val;
                 if (!string.IsNullOrWhiteSpace(baseStyleId)
                     && !string.Equals(baseStyleId, "Normal", StringComparison.Ordinal)
@@ -196,7 +197,10 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         }
 
         private static LegacyDocWritableFormatting ReadSupportedStyleRunFormatting(LegacyDocElement style) {
+            LegacyDocElement authored = LegacyDocStyleCatalog.StyleId(style) is string styleId ? AuthoredStyle(styleId) : LegacyDocElement.None;
+            using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(authored);
             if (style.Child("rPr").Child("highlight").Exists) {
+                using LegacyDocWriteTrace.Scope highlight = LegacyDocWriteTrace.Enter(authored.Child("rPr").Child("highlight"));
                 throw new NotSupportedException($"Native DOC saving cannot write paragraph style '{style.Attr("styleId")}' because highlight is not permitted in DOC styles.");
             }
 
@@ -236,6 +240,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 ushort baseStyleIndex = ResolveBaseStyleIndex(style, styleIndexes);
                 ushort nextStyleIndex = ResolveNextStyleIndex(style, styleIndex, styleIndexes);
                 string styleName = ReadStyleName(style, styleId);
+                // The entry may be a detached copy with the effective definition; a refusal belongs to the authored style.
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(AuthoredStyle(styleId));
                 LegacyDocWritableParagraphFormatting paragraphFormatting = ReadSupportedCustomParagraphStyleParagraphFormatting(style.Child("pPr"));
                 LegacyDocWritableFormatting characterFormatting = ReadSupportedStyleRunFormatting(style);
                 byte[] paragraphUpx = LegacyDocParagraphFormattingWriter.CreateStyleParagraphUpx(paragraphFormatting);

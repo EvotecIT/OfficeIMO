@@ -730,7 +730,7 @@ namespace OfficeIMO.Tests {
                 display: "Oversized location",
                 style: false);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
 
             Assert.Contains("locations shorter than 2,084", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -746,7 +746,7 @@ namespace OfficeIMO.Tests {
                 style: false,
                 tooltip: new string('T', 256));
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
 
             Assert.Contains("tooltips shorter than 256", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -1173,7 +1173,7 @@ namespace OfficeIMO.Tests {
             document.Sheets[0].Range("A1:B1").Merge();
             using var destination = new MemoryStream();
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, ExcelFileFormat.Xlsb));
 
             Assert.Contains("merged ranges", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -1307,7 +1307,7 @@ namespace OfficeIMO.Tests {
             using var destination = new MemoryStream();
             destination.Write(sentinel, 0, sentinel.Length);
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.Save(destination, ExcelFileFormat.Xlsb));
 
             Assert.Contains("cannot encode", exception.Message, StringComparison.OrdinalIgnoreCase);
@@ -1387,7 +1387,7 @@ namespace OfficeIMO.Tests {
                 }
             });
 
-            NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
+            OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() =>
                 document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
 
             Assert.Contains("style", exception.Message, StringComparison.OrdinalIgnoreCase);

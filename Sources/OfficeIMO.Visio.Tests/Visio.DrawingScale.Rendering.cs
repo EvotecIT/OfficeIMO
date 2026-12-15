@@ -126,11 +126,11 @@ public sealed class VisioDrawingScaleRenderingTests {
             connector.PlaceLabel(0.5, width: 1.4 / ratio, height: 0.4 / ratio);
             connector.LineWeight = 0.08;
             connector.LineColor = OfficeColor.Blue;
-            connector.TextStyle = new VisioTextStyle { Size = 12, BackgroundColor = OfficeColor.Red };
+            connector.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12), BackgroundColor = OfficeColor.Red };
             page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(4 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.5 / ratio, page.DefaultUnit)), string.Empty);
             VisioConnector fallback = page.AddConnector("fallback", new OfficePoint(1 / ratio, 1 / ratio), new OfficePoint(7 / ratio, 1 / ratio));
             fallback.Label = "Fallback";
-            fallback.TextStyle = new VisioTextStyle { Size = 12 };
+            fallback.TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12) };
             return document;
         }
         VisioDocument reference = Create(1), drawing = Create(0.25);

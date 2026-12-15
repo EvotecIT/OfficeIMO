@@ -39,7 +39,7 @@ public class PdfOutlineTests {
         Assert.Throws<ArgumentException>(() => canvas.Outline(" ", 1, global::OfficeIMO.OfficeLength.Points(0D)));
         Assert.Throws<ArgumentOutOfRangeException>(() => canvas.Outline("Title", 0, global::OfficeIMO.OfficeLength.Points(0D)));
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            canvas.Outline("Too deep", PdfPageCanvas.MaximumOutlineLevel + 1, global::OfficeIMO.OfficeLength.Points(0D)));
+            canvas.Outline("Too deep", PdfPageCanvas.MaxOutlineLevel + 1, global::OfficeIMO.OfficeLength.Points(0D)));
     }
 
     [Fact]

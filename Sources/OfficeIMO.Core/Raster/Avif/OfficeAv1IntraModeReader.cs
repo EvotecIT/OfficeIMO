@@ -22,10 +22,10 @@ internal sealed partial class OfficeAv1IntraModeReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _monochrome=sequence.Monochrome; _allowCopy=frame.AllowIntraBlockCopy; _cancellation=options.CancellationToken;
         const string limit="AV1 intra context exceeds the retained-memory limit.";
-        if (options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-8192) throw new FormatException(limit);
+        if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-8192) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+8192; // fixed CDF/state payloads
         int cols=OfficeRasterGuards.EnsureByteArrayLength(tile.MiColEnd-tile.MiColStart,ref retained,limit);
         int rows=OfficeRasterGuards.EnsureByteArrayLength(tile.MiRowEnd-tile.MiRowStart,ref retained,limit);

@@ -80,7 +80,7 @@ public sealed class DrawingAv1RestoredFrameTests {
         long cdef=sequence.Cdef && !frame.CodedLossless && !frame.AllowIntraBlockCopy?OfficeAv1Cdef.ContextBytes(frame,sequence.Monochrome,sb):0;
         long reserve=storage+131072+OfficeAv1IntraPredictor.ContextBytes+OfficeAv1ResidualTransform.ContextBytes+
             OfficeAv1Deblocker.ContextBytes(frame,sequence.Monochrome)+cdef+frame.Tiles.Max(t=>OfficeAv1TileReader.ContextBytes(frame,t))+bytes.LongLength;
-        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-reserve-8192};
+        var options=new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-reserve-8192};
         Assert.NotNull(OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,options,OfficeAv1ReconstructionStage.Cdef));
         Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,options,OfficeAv1ReconstructionStage.Restored));
     }

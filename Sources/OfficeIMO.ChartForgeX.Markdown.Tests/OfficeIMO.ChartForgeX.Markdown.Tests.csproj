@@ -18,7 +18,9 @@
     <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\OfficeIMO.ChartForgeX\OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word.ChartForgeX\OfficeIMO.Word.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Pdf.ChartForgeX\OfficeIMO.Pdf.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Visio.ChartForgeX\OfficeIMO.Visio.ChartForgeX.csproj" />
     <ProjectReference Include="..\OfficeIMO.ChartForgeX.Markdown\OfficeIMO.ChartForgeX.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Word.Markdown\OfficeIMO.Word.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Markdown.Pdf\OfficeIMO.Markdown.Pdf.csproj" />

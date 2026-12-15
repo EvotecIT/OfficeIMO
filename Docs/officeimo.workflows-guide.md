@@ -163,7 +163,7 @@ OfficeConversionReport diagram = await OfficeConverter.ConvertAsync("drawing.vdx
     });
 ```
 
-`OfficeOperationLimits.MaximumXmlCharactersInPart` bounds each XML part read by built-in DOCX, XLSX, PPTX, Draw and Visio conversions, including Office inputs normalized during PDF assembly. For VDX and VTX it bounds the complete XML source. Its default is 10 MiB. `OfficeBatchOptions` exposes the same setting per document; both APIs capture it before asynchronous source access.
+`OfficeOperationLimits.MaxXmlCharactersInPart` bounds each XML part read by built-in DOCX, XLSX, PPTX, Draw and Visio conversions, including Office inputs normalized during PDF assembly. For VDX and VTX it bounds the complete XML source. Its default is 10 MiB. `OfficeBatchOptions` exposes the same setting per document; both APIs capture it before asynchronous source access.
 
 Both `.xps` and `.oxps` select `xps-pdf`, using the native fixed-page reader and
 PDF bridge. Single conversion, batches, PDF assembly and document preview share
@@ -476,7 +476,7 @@ OfficeWorkflow.RegisterConversions();
 OfficeBatchReport published = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
     InputDirectory = "BookProjects", OutputDirectory = "PublishedBooks", TargetExtension = ".epub",
     Extensions = [".oibook"], Recursive = true,
-    MaximumInputBytes = BookProject.MaximumProjectBytes, MaximumOutputBytes = 128L * 1024 * 1024,
+    MaxInputBytes = BookProject.MaxProjectBytes, MaxOutputBytes = 128L * 1024 * 1024,
     ResumeFrom = "PublishingState/plan.json"
 }, cancellationToken: cancellationToken);
 ```
@@ -537,7 +537,7 @@ are recorded as `not-performed`. The bundle performs no ONIX conversion, externa
 validation, upload or retailer-specific packaging.
 
 The EPUB is limited to 128 MiB, its OPF sidecar to 4 MiB, and the manifest to 1 MiB
-and 10,000 diagnostics per stage. `maximumOutputBytes` can lower the 134 MiB delivery
+and 10,000 diagnostics per stage. `maxOutputBytes` can lower the 134 MiB delivery
 ZIP ceiling. Writer limits remain effective and supplied options are not modified.
 Exceeded bounds or cancellation return no bundle and leave the project intact.
 Unchanged content and identical writer options produce identical delivery bytes
@@ -590,7 +590,7 @@ before manuscript upload.
 The API uses the ordinary export review/signature policies and preserves both
 caller options and editorial history. It snapshots the cover and packages its
 original bytes. The EPUB and OPF limits are unchanged, the combined manifest is
-limited to 1 MiB, and `maximumOutputBytes` can lower the 184 MiB ZIP ceiling.
+limited to 1 MiB, and `maxOutputBytes` can lower the 184 MiB ZIP ceiling.
 No accounts are accessed, files written, images resampled or books uploaded.
 
 ## ONIX bibliographic export
@@ -1844,7 +1844,7 @@ Checkpoint reuse verifies a **recorded artifact**; it does not rerender it or pr
 
 HTML and enabled local Markdown resources are conservatively fingerprinted within the source root, with at most 256 regular files and an aggregate input-byte budget. Every filename is included because Markdown identifies image formats from their bytes. Resource trees cannot contain links; checkpointed Markdown also requires `RestrictLocalImagesToBaseDirectory`. A changed CSS, image or font invalidates reuse. Checkpoints exclude remote resources and runtime resource, text-shaping or cryptography callbacks because their output cannot be identified from captured settings; use an ordinary batch or the native adapter for those cases. Workflow HTML resource resolution remains scoped to the source; custom HTML resolvers belong to the native adapter.
 
-Per-document defaults are 64 MiB input and 256 MiB output; concurrency accepts 1–32. `MaximumFiles` bounds discovered files, including skipped files, and defaults to one million. The whole selection is read before the first conversion: a run that exceeds this bound, or in which two inputs would write the same file, stops before anything is written. `FileConflict = OfficeFileConflictPolicy.Rename` numbers shared names instead. These are configurable resource bounds, not throughput guarantees. TXT defaults to strict BOM-aware decoding, literal markup, tab expansion and bounded wrapping; `PlainText` carries its encoding and layout limits. Legacy DOC import loss blocks output unless `WordLoad = new WordLoadOptions { FailOnLoss = false }` accepts reported reductions.
+Per-document defaults are 64 MiB input and 256 MiB output; concurrency accepts 1–32. `MaxFiles` bounds discovered files, including skipped files, and defaults to one million. The whole selection is read before the first conversion: a run that exceeds this bound, or in which two inputs would write the same file, stops before anything is written. `FileConflict = OfficeFileConflictPolicy.Rename` numbers shared names instead. These are configurable resource bounds, not throughput guarantees. TXT defaults to strict BOM-aware decoding, literal markup, tab expansion and bounded wrapping; `PlainText` carries its encoding and layout limits. Legacy DOC import loss blocks output unless `WordLoad = new WordLoadOptions { FailOnLoss = false }` accepts reported reductions.
 
 `IProgress<OfficeBatchItemReport>` callbacks can arrive concurrently; consume or stream them without retaining a whole inventory. The result contains bounded counts. Checkpoints retain up to 32 non-information diagnostics, including source, loss kind and location, and report truncation. Changing the XML-part budget invalidates reuse for routes governed by that budget; existing artifacts remain protected. A host can supply `PublicationGuard` to protect output and checkpoint destinations. Conversion completion retains each adapter's fidelity limits and does not prove exact Microsoft Office pagination.
 
@@ -2354,7 +2354,7 @@ OfficeWorkflowResult result = await OfficeWorkflow.ExtractPages("report.pdf", Of
 The equivalent typed request uses `Operation = OfficeWorkflowOperation.ExtractPages` and `PageSelector = OfficePageSelector.Parse("5,1-2,5")`. Page numbers are one-based; order and intentional repeats are preserved, up to 100,000 selected pages. Extraction uses the PDF engine's page-preservation policy and supports only the `Faithful` profile. It creates a separate PDF and does not permit replacing the source.
 
 Document-relative pages work too, for example `OfficePageSelector.Parse("last,1-2")`.
-`MaximumExtractedPages` limits the resolved selection,
+`MaxExtractedPages` limits the resolved selection,
 including repeated pages, before extraction. The selector is resolved against
 the captured source, so the host does not need a separate pre-read.
 `PdfSearchableWorkflowRequest.PageSelector` and `OfficeScanCleanupOptions.PageSelector`
@@ -2405,7 +2405,7 @@ foreach (PdfSplitFile file in result.Files) {
 }
 ```
 
-The runner produces `part-001.pdf`, `part-002.pdf`, and subsequent parts in source order. Hosts can call `PdfSplitPlan.Create(pageCount, pagesPerDocument)` to preview the same filenames and ranges that execution uses. To split at chosen pages instead, such as top-level bookmarks, build `PdfSplitPlan.FromStarts(pageCount, starts)` from `PdfSplitStart(firstPage, title)` values and assign it to `PdfSplitWorkflowRequest.Plan`; parts are named `001-Title.pdf`, pages before the first start form a leading `part-001.pdf`, and the runner validates that the parts cover every source page exactly once in order and have unique file names. The runner generates and reopens one part at a time, checks the aggregate output budget before continuing, and publishes a local folder as a unit. `MaximumParts` limits the output count. Cancellation is checked between parts and during file operations; the PDF engine's synchronous generation of one part must finish before cancellation can stop it.
+The runner produces `part-001.pdf`, `part-002.pdf`, and subsequent parts in source order. Hosts can call `PdfSplitPlan.Create(pageCount, pagesPerDocument)` to preview the same filenames and ranges that execution uses. To split at chosen pages instead, such as top-level bookmarks, build `PdfSplitPlan.FromStarts(pageCount, starts)` from `PdfSplitStart(firstPage, title)` values and assign it to `PdfSplitWorkflowRequest.Plan`; parts are named `001-Title.pdf`, pages before the first start form a leading `part-001.pdf`, and the runner validates that the parts cover every source page exactly once in order and have unique file names. The runner generates and reopens one part at a time, checks the aggregate output budget before continuing, and publishes a local folder as a unit. `MaxParts` limits the output count. Cancellation is checked between parts and during file operations; the PDF engine's synchronous generation of one part must finish before cancellation can stop it.
 
 For provider folders, supply `DirectoryOutput` and explicitly choose `Replace`. Each part is written and verified individually. Inspect `Status`, `Files`, and `OutputRecoveries`: verified parts remain available if a later write fails. Local directory recovery locations appear in diagnostic details when an interrupted replacement needs attention. `InputStream` and `PublicationGuard` use the same source verification and live ownership contracts as other workflows.
 
@@ -2507,7 +2507,7 @@ var result = await runner.RecognizeImageAsync(new ImageOcrWorkflowRequest {
 }, engine, cancellationToken);
 ```
 
-The callback can present a preview and accept corrections. Until it returns, the destination is untouched. Empty recognition remains visible in diagnostics; failed or skipped recognition does not publish a partial text file. Corrected text is bounded by `Limits.MaximumOutputBytes`, reopened before publication, and protected by the same source identity, conflict, provider consent, and recovery contracts as PDF output.
+The callback can present a preview and accept corrections. Until it returns, the destination is untouched. Empty recognition remains visible in diagnostics; failed or skipped recognition does not publish a partial text file. Corrected text is bounded by `Limits.MaxOutputBytes`, reopened before publication, and protected by the same source identity, conflict, provider consent, and recovery contracts as PDF output.
 
 `RunOcrSessionAsync` accepts an ordered collection of `OfficeOcrSessionRequest` items containing either request type. It snapshots request settings, uses one caller-owned engine sequentially, and protects every selected source from every output. Each item has a unique caller id and a distinct output destination. Progress and terminal result callbacks let a host show completed outputs while later items await review. Cancellation retains completed outputs and returns cancelled outcomes for unstarted items. A retry should contain only the explicitly selected failed or cancelled items; an `Unconfirmed` result stops the remaining items and requires checking the destination and recovery copy first. Pass previously completed output locations through `protectedOutputPaths` when retrying a subset, including when a provider resolves a different destination during publication. Also pass every retained session source as an `OfficeWorkflowProtectedSource` through `protectedInputs`, including its provider stream access. This preserves original inputs of completed items while retrying or adding work.
 
@@ -2621,7 +2621,7 @@ Each evidence item can include an optional `manifest` with the decoded active cl
 
 Pass `ExpectedInputSha256` from a reviewed result when a later action must use the same source bytes. The runner compares the immutable input snapshot before any mutation. `PublicationGuard` applies the host's live ownership check to each final destination; Fail/Replace reject an owned path and Rename skips it.
 
-`OfficeProvenanceAudit.RunAsync(new OfficeProvenanceAuditRequest { Inputs = ["documents"], Include = ["*.html"], MaximumItems = 1000 })` discovers and assesses a bounded set without modifying it. Discovery is recursive by default, excludes symbolic links and common generated/VCS directories, and fails on an empty selection or exceeded bounds. Explicit files retain ordinary workflow errors. `OfficeProvenanceAudit.HasFindings(result, carriers: false, dangerousText: true)` evaluates an evidence policy; callers must handle execution failures separately. `OfficeProvenanceSarif.Serialize(results)` exports the same evidence and failures as SARIF 2.1.0.
+`OfficeProvenanceAudit.RunAsync(new OfficeProvenanceAuditRequest { Inputs = ["documents"], Include = ["*.html"], MaxItems = 1000 })` discovers and assesses a bounded set without modifying it. Discovery is recursive by default, excludes symbolic links and common generated/VCS directories, and fails on an empty selection or exceeded bounds. Explicit files retain ordinary workflow errors. `OfficeProvenanceAudit.HasFindings(result, carriers: false, dangerousText: true)` evaluates an evidence policy; callers must handle execution failures separately. `OfficeProvenanceSarif.Serialize(results)` exports the same evidence and failures as SARIF 2.1.0.
 
 Use `RunProvenanceBatchAsync` for bounded sequential batches. Sequential execution keeps parser and provider resource use predictable, while per-request progress includes an overall batch fraction.
 

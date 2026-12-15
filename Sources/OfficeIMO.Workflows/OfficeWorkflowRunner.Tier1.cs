@@ -8,7 +8,7 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input, CancellationToken token, bool emitHtmlTaggedStructure,
         IReadOnlyDictionary<string, byte[]>? htmlResourceSnapshots) {
         using var source = new MemoryStream(input, false);
-        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaximumOutputBytes);
+        using var output = new OfficeWorkflowBoundedMemoryStream(request.Limits.MaxOutputBytes);
         var evidence = ConvertTier1(request, source, output, token, emitHtmlTaggedStructure, htmlResourceSnapshots);
         return (output.ToArray(), evidence);
     }
@@ -25,11 +25,11 @@ public sealed partial class OfficeWorkflowRunner {
             ? provider.Name : Path.GetFileName(request.InputPath);
         options.TargetName = options.EpubSave?.ReaderProfile == OfficeIMO.Epub.EpubReaderProfile.Kobo
             ? Path.GetFileName(request.OutputStream?.Name ?? request.OutputPath) : "output" + request.Route.TargetExtension;
-        options.MaxInputBytes = request.Limits.MaximumInputBytes;
-        options.MaxOutputBytes = request.Limits.MaximumOutputBytes;
-        options.MaxXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart;
+        options.MaxInputBytes = request.Limits.MaxInputBytes;
+        options.MaxOutputBytes = request.Limits.MaxOutputBytes;
+        options.MaxXmlCharactersInPart = request.Limits.MaxXmlCharactersInPart;
         options.OutputProfile = request.OutputProfile;
-        options.PdfLoad = (options.PdfLoad ?? request.PdfLoadOptions).Clone(request.Limits.MaximumInputBytes,
+        options.PdfLoad = (options.PdfLoad ?? request.PdfLoadOptions).Clone(request.Limits.MaxInputBytes,
             options.PdfLoad?.Password ?? request.PdfLoadOptions.Password);
         if (!emitHtmlTaggedStructure) {
             options.Html ??= new HtmlPdfExportOptions();

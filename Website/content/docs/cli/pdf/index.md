@@ -38,7 +38,7 @@ These commands print one JSON result on standard output with the status, artifac
  "diagnostics":[{"code":"conversion-output-reopened","severity":"Information"}],"truncated":false}
 ```
 
-Defaults allow 100 selected pages or split parts, 256 MiB of input, 512 MiB of output and 25 million pixels per rasterized page. Change them with `--maximum-pages`, `--maximum-input-bytes`, `--maximum-output-bytes` and `--maximum-pixels-per-page` within the ranges printed by `officeimo pdf --help`.
+Defaults allow 100 selected pages or split parts, 256 MiB of input, 512 MiB of output and 25 million pixels per rasterized page. Change them with `--max-pages`, `--max-input-bytes`, `--max-output-bytes` and `--max-pixels-per-page` within the ranges printed by `officeimo pdf --help`.
 
 ## Protected PDFs
 

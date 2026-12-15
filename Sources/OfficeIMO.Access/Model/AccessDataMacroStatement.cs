@@ -18,7 +18,7 @@ namespace OfficeIMO.Access {
     /// <summary>One inert statement in a table data macro.</summary>
     public abstract class AccessDataMacroStatement {
         internal const int MaximumStatements = 32;
-        internal const int MaximumDepth = 8;
+        internal const int MaxDepth = 8;
         internal AccessDataMacroStatement() { }
 
         internal static int CountStatements(IEnumerable<AccessDataMacroStatement> statements) =>
@@ -186,7 +186,7 @@ namespace OfficeIMO.Access {
             // Cache both limits so sharing subtrees cannot cause unbounded traversal.
             StatementCount = 1 + CountStatements(statements) + CountStatements(otherwise);
             Depth = 1 + statements.Concat(otherwise).OfType<AccessDataMacroCondition>().Select(c => c.Depth).DefaultIfEmpty().Max();
-            if (StatementCount > MaximumStatements || Depth > MaximumDepth)
+            if (StatementCount > MaximumStatements || Depth > MaxDepth)
                 throw new ArgumentException("Use at most eight nested conditions and 32 statements across both branches.", nameof(statements));
         }
 

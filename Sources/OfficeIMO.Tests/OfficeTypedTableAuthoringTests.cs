@@ -86,7 +86,7 @@ public sealed class OfficeTypedTableAuthoringTests {
                 using (var document = WordDocument.Create()) {
                     var table = document.AddTable(rows, options);
                     Assert.Equal("Total", table.Rows[0].Cells[0].Paragraphs[0].Text);
-                    Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[0].Paragraphs[0].ParagraphAlignment);
+                    Assert.Equal(WordParagraphAlignment.Right, table.Rows[1].Cells[0].Paragraphs[0].Alignment);
                     document.Save(output);
                 }
                 break;

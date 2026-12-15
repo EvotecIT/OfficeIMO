@@ -10,7 +10,7 @@ internal sealed class InvoiceXmlOutputStream : Stream {
     public override long Position { get => _buffer.Position; set => throw new NotSupportedException(); }
     public override void Flush() => _buffer.Flush();
     public override void Write(byte[] buffer, int offset, int count) {
-        if (_buffer.Length + count > InvoiceProfileDeclaration.MaximumXmlBytes) throw new InvalidDataException("Edited invoice XML exceeds the 16 MiB output limit.");
+        if (_buffer.Length + count > InvoiceProfileDeclaration.MaxXmlBytes) throw new InvalidDataException("Edited invoice XML exceeds the 16 MiB output limit.");
         _buffer.Write(buffer, offset, count);
     }
     internal byte[] ToArray() => _buffer.ToArray();

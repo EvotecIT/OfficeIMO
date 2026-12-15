@@ -85,8 +85,8 @@ public sealed partial class AddOfficePdfStampCommand : PSCmdlet, IDisposable {
         var overlayRead = ReadPolicy(OverlayLoadOptions, OverlayPassword, nameof(IgnoreOverlayPermissionRestrictions));
         var overlay = new PdfPageOverlayOptions { SourcePageNumber = OverlayPage, Fit = Fit,
             HorizontalAlignment = HorizontalAlignment,
-            VerticalAlignment = VerticalAlignment == OfficeTextVerticalAlignment.Top ? PdfVerticalAlign.Top :
-                VerticalAlignment == OfficeTextVerticalAlignment.Bottom ? PdfVerticalAlign.Bottom : PdfVerticalAlign.Middle,
+            VerticalAlignment = VerticalAlignment == OfficeTextVerticalAlignment.Top ? OfficeTextVerticalAlignment.Top :
+                VerticalAlignment == OfficeTextVerticalAlignment.Bottom ? OfficeTextVerticalAlignment.Bottom : OfficeTextVerticalAlignment.Center,
             X = X?.ToPoints(), Y = Y?.ToPoints(), Width = Width?.ToPoints(), Height = Height?.ToPoints(),
             Opacity = Opacity, RotationDegrees = Rotation, BehindContent = Behind.IsPresent, SourceReadOptions = overlayRead,
             TargetPages = Page };

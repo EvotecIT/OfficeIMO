@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             list.AddItem("Item 2");
 
             var linkParagraph = doc.AddParagraph("Visit ");
-            linkParagraph.AddHyperLink("OfficeIMO", new Uri("https://example.com"));
+            linkParagraph.AddHyperlink("OfficeIMO", new Uri("https://example.com"));
 
             var table = doc.AddTable(2, 2);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "H1";

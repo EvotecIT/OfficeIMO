@@ -46,8 +46,8 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine(document.Sections[0].Paragraphs.Count);
                 Console.WriteLine(document.Sections[0].Paragraphs.Count);
 
-                Console.WriteLine(document.Sections[0].HyperLinks.Count);
-                Console.WriteLine(document.HyperLinks.Count);
+                Console.WriteLine(document.Sections[0].Hyperlinks.Count);
+                Console.WriteLine(document.Hyperlinks.Count);
                 Console.WriteLine(document.Fields.Count);
                 document.Save();
                 if (openWord) document.OpenInApplication();

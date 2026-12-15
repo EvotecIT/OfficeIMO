@@ -13,14 +13,14 @@ public partial class Word {
         // Word's PDF export ignores alignment declared only on continuation cells.
         double defaultY = RenderMergedCellTextBottom("MergedCellDefault", null, false);
         double continuationY = RenderMergedCellTextBottom("MergedCellContinuation", null, true);
-        double anchorCenterY = RenderMergedCellTextBottom("MergedCellAnchorCenter", WordTableVerticalAlignment.Center, true);
+        double anchorCenterY = RenderMergedCellTextBottom("MergedCellAnchorCenter", OfficeTextVerticalAlignment.Center, true);
 
         Assert.InRange(Math.Abs(defaultY - continuationY), 0D, 2D);
         Assert.True(defaultY > anchorCenterY + 20D,
             $"Expected anchor alignment to center merged-cell text. Default: {defaultY:0.##}; centered: {anchorCenterY:0.##}.");
     }
 
-    private double RenderMergedCellTextBottom(string name, WordTableVerticalAlignment? anchorAlignment, bool alignContinuations) {
+    private double RenderMergedCellTextBottom(string name, OfficeTextVerticalAlignment? anchorAlignment, bool alignContinuations) {
         string docxPath = Path.Combine(_directoryWithFiles, name + ".docx");
         string pdfPath = Path.Combine(_directoryWithFiles, name + ".pdf");
         using (WordDocument document = WordDocument.Create(docxPath)) {
@@ -40,8 +40,8 @@ public partial class Word {
                 table.Rows[0].Cells[0].VerticalAlignment = anchorAlignment.Value;
             }
             if (alignContinuations) {
-                table.Rows[1].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Bottom;
-                table.Rows[2].Cells[0].VerticalAlignment = WordTableVerticalAlignment.Center;
+                table.Rows[1].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
+                table.Rows[2].Cells[0].VerticalAlignment = OfficeTextVerticalAlignment.Center;
             }
 
             document.Save();

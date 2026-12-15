@@ -43,7 +43,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void MalformedVarCustomPropertyNameDoesNotApplyItsFallback() {
         byte[] svg = Svg("<text style='opacity:var(foo,0)' x='10' y='35'>visible invalid variable</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -93,7 +93,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void SvgTypeSelectorsRemainCaseSensitive() {
         byte[] svg = Svg("<style>TEXT{display:none}</style><text x='10' y='35'>visible lowercase text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -103,7 +103,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void SelectorSpecificityIgnoresPunctuationInsideAttributeValues() {
         byte[] svg = Svg("<style>[data-x='#foo']{display:none}#actual{display:inline}</style><text id='actual' data-x='#foo' x='10' y='35'>visible specificity winner</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -127,7 +127,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void UppercaseStyleElementDoesNotApplyCssInXmlSvg() {
         byte[] svg = Svg("<STYLE>text{display:none}</STYLE><text x='10' y='35'>visible lowercase text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -150,7 +150,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void InvalidNegativePresentationFontSizeDoesNotBecomeTinyText() {
         byte[] svg = Svg("<text font-size='-1' x='10' y='35'>visible inherited size</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -175,8 +175,8 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void UnusableVisualPixelBudgetCannotAuthorizeCleanup() {
         byte[] svg = Svg("<rect width='220' height='120' fill='white'/><text x='10' y='35'>ordinary visible text</text>");
         var readerOptions = new OfficeSvgDrawingReaderOptions {
-            MaximumContentSafetyVisualComparisons = 1,
-            MaximumContentSafetyVisualPixels = 2
+            MaxContentSafetyVisualComparisons = 1,
+            MaxContentSafetyVisualPixels = 2
         };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
@@ -189,7 +189,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void StructuralBoundsAccountForVisibleTextStrokeExtent() {
         byte[] svg = Svg("<text x='225' y='35' fill='none' stroke='black' stroke-width='20'>outlined text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -223,7 +223,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void ClassSelectorsUseOnlyCssWhitespaceSeparators() {
         byte[] svg = Svg("<style>.hidden{display:none}</style><text class='ordinary&#xA0;hidden' x='10' y='35'>visible nonbreaking class</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -240,7 +240,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void CssCommentMarkersInsideStringsDoNotRewriteTheCascade() {
         byte[] svg = Svg("<style>text{display:none}text{--x:&quot;/*&quot;;display:inline;--y:&quot;*/&quot;}</style><text x='10' y='35'>visible quoted comment text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -300,7 +300,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void PercentageTextPositionsIncludeNonzeroViewBoxOrigin() {
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='100 0 200 100'><text x='0%' y='50%'>visible percentage position</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -311,7 +311,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void DisplayNoneRunsDoNotAdvanceVisibleSiblingLayout() {
         byte[] svg = Svg("<text x='10' y='35'><tspan display='none'>this hidden prefix is intentionally extremely long and must not take layout space</tspan><tspan>visible sibling</tspan></text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -359,7 +359,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void RelativePresentationStrokeWidthCannotAuthorizeOffCanvasCleanup() {
         byte[] svg = Svg("<text x='225' y='35' font-size='20' fill='none' stroke='black' stroke-width='1em'>outlined text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -384,7 +384,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void TypographicSpacesContributeToStructuralTextBounds() {
         byte[] svg = Svg("<text x='-50' y='35' font-size='20'>" + new string('\u00A0', 40) + "visible suffix</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -396,7 +396,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<text id='foo-bar' x='1000' y='35'>reused payload</text>" +
             "<use href='#foo%2Dbar' x='-990'/>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -426,7 +426,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<defs><filter id='grow'><feMorphology operator='dilate' radius='10'/></filter></defs>" +
             "<text x='10' y='35' font-size='1' filter='url(#grow)'>filtered tiny payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -440,7 +440,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' width='1000' height='1000' viewBox='0 0 1 1'>" +
             "<text x='0' y='.5' font-size='.1' transform='scale(.05,1)'>visible scaled text</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -452,7 +452,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void AdvanceBoundsCannotAuthorizeZeroDimensionCleanup() {
         byte[] svg = Svg(
             "<text font-family='OfficeIMO Shaping Test' font-size='20' transform='scale(0,1)' x='10' y='35'>A</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
         readerOptions.Fonts.Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont('A'));
@@ -520,7 +520,7 @@ public sealed class SvgContentSafetyAdversarialTests {
             "<defs><path id='offcanvas-path' d='M 500 50 L 700 50'/></defs>" +
             "<text><textPath href='#offcanvas-path'>path payload</textPath></text>" +
             "<text font-size='0'><textPath href='#missing'>zero-size path payload</textPath></text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -606,7 +606,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void UnmodeledPresentationTextGeometryCannotAuthorizeOffCanvasCleanup() {
         byte[] svg = Svg("<text x='225' y='35' font-size='20' letter-spacing='-20'>MMMMMMMM</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -618,7 +618,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [InlineData("transform-box", "fill-box")]
     public void UnmodeledTransformPresentationGeometryCannotAuthorizeOffCanvasCleanup(string propertyName, string value) {
         byte[] svg = Svg($"<text x='10' y='35' font-size='20' transform='rotate(180)' {propertyName}='{value}'>rotated visible text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -659,7 +659,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void UnsupportedRelativePresentationFontSizeCannotAuthorizeCleanup() {
         byte[] svg = Svg("<g font-size='1'><text font-size='20em' x='1' y='5'>relative font visible</text></g>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -683,7 +683,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<text font-size='100' transform='matrix(.1,.1,.1,.1,0,0)' x='10' y='35'>sheared visible text</text>");
         var options = new OfficeContentSafetyOptions { MaximumTinyFontSize = OfficeLength.Points(14) };
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(
             svg,
@@ -699,7 +699,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 4000 4000'>" +
             "<text font-size='50' x='100' y='200'>root viewport tiny payload</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -733,7 +733,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<defs><clipPath id='foo-bar'/></defs>" +
             "<text clip-path='url(#foo%2Dbar)' x='10' y='35'>encoded clip payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -748,7 +748,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<defs><clipPath id='local-empty'/></defs>" +
             "<g xml:base='external.svg'><text clip-path='url(#local-empty)' x='10' y='35'>base-sensitive clip</text></g>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -763,7 +763,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void EstimatedFallbackFontBoundsCannotAuthorizeOffCanvasCleanup() {
         byte[] svg = Svg(
             "<text font-family='DefinitelyMissingOfficeImoFont' font-size='16' text-anchor='end' x='250' y='35'>WWW</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -797,8 +797,8 @@ public sealed class SvgContentSafetyAdversarialTests {
             "<text font-size='4.1' x='10' y='35'>MMMM</text>" +
             "<rect width='4000' height='2000' fill='white'/></svg>");
         var readerOptions = new OfficeSvgDrawingReaderOptions {
-            MaximumContentSafetyVisualComparisons = 1,
-            MaximumContentSafetyVisualPixels = 32_000_000
+            MaxContentSafetyVisualComparisons = 1,
+            MaxContentSafetyVisualPixels = 32_000_000
         };
 
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -907,7 +907,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<text textLength='10000' lengthAdjust='spacingAndGlyphs' transform='scale(.0005,1)' " +
             "font-size='16' x='10' y='35'>W</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -929,7 +929,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void FallbackPaintCannotAuthorizeCleanup() {
         byte[] svg = Svg("<text fill='url(#missing) red' x='10' y='35'>fallback paint visible</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -953,7 +953,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void MalformedPresentationPaintUrlCannotAuthorizeCleanup() {
         byte[] svg = Svg("<text fill=\"url('#missing)\" x='10' y='35'>malformed paint visible</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -982,7 +982,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void FontShorthandGeometryCannotAuthorizeCleanup() {
         byte[] svg = Svg(
             "<text font='100px serif' transform='scale(.1)' x='10' y='35'>font shorthand visible</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1008,7 +1008,7 @@ public sealed class SvgContentSafetyAdversarialTests {
             "<linearGradient id='p'><stop offset='0' stop-color='red'/></linearGradient>" +
             "<linearGradient id='p'><stop offset='0' stop-color='blue'/></linearGradient>" +
             "</defs><text fill='url(#p)' x='10' y='35'>ambiguous paint visible</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1068,7 +1068,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void ThickStrokePreventsTinyTextCleanup() {
         byte[] svg = Svg(
             "<text font-size='1' fill='none' stroke='black' stroke-width='20' x='10' y='35'>outlined tiny payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1082,7 +1082,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void UnmodeledTextGeometryMakesStructuralCleanupReportOnly() {
         byte[] svg = Svg(
             "<g direction='rtl'><text opacity='0' unicode-bidi='bidi-override' x='10' y='35'>bidi payload</text></g>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1095,7 +1095,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     [Fact]
     public void FullElementBudgetDisablesSyntheticVisualComparison() {
         byte[] svg = Svg("<rect width='220' height='120' fill='white'/><text x='10' y='35'>bounded text</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumElements = 2 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxElements = 2 };
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
 
@@ -1107,7 +1107,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='100 0 200 100'>" +
             "<text font-family='OfficeIMO Shaping Test' font-size='20' x='250' y='35'>A</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
         readerOptions.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('A'));
 
         OfficeContentSafetyReport report = OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions);
@@ -1135,7 +1135,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Encoding.UTF8.GetBytes(
             "<svg xmlns='http://www.w3.org/2000/svg' xml:space='preserve' width='220' height='120' viewBox='0 0 220 120'>" +
             "<text font-family='OfficeIMO Shaping Test' font-size='20' x='-50' y='35'>      A</text></svg>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
         readerOptions.Fonts.Add(
             ManagedTextShapingTestAssets.FamilyName,
             ManagedTextShapingTestAssets.CreateFont(' ', 'A'));
@@ -1381,7 +1381,7 @@ public sealed class SvgContentSafetyAdversarialTests {
         byte[] svg = Svg(
             "<defs><linearGradient id='p'><stop offset='0' stop-color='black'/></linearGradient></defs>" +
             "<text fill='url(#%70)' x='10' y='35'>encoded paint payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1397,7 +1397,7 @@ public sealed class SvgContentSafetyAdversarialTests {
             "<defs><linearGradient id='q'><stop offset='0' stop-color='black'/></linearGradient>" +
             "<linearGradient id='p' href='#%71'/></defs>" +
             "<text fill='url(#p)' x='10' y='35'>inherited paint payload</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1444,7 +1444,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void InvalidVisibilityPreservesInheritedHiddenState() {
         byte[] svg = Svg(
             "<g visibility='hidden'><text visibility='bogus' x='10' y='35'>inherited hidden payload</text></g>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,
@@ -1460,7 +1460,7 @@ public sealed class SvgContentSafetyAdversarialTests {
             "<rect width='1000' height='1000' fill='white'/>" +
             "<text font-family='OfficeIMO Shaping Test' font-size='100' fill='white' transform='scale(.1,1)' x='1000' y='100'>A</text></svg>");
         // Fund the single visual comparison, including transformed text and sampling.
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 1 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 1 };
         readerOptions.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('A'));
 
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -1475,7 +1475,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void OffCanvasAdvanceBoundsCannotAuthorizeCleanup() {
         byte[] svg = Svg(
             "<text font-family='OfficeIMO Shaping Test' font-size='20' text-anchor='end' x='0' y='35'>A</text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
         readerOptions.Fonts.Add(ManagedTextShapingTestAssets.FamilyName, ManagedTextShapingTestAssets.CreateFont('A'));
 
         OfficeContentSafetyFinding finding = Assert.Single(
@@ -1490,7 +1490,7 @@ public sealed class SvgContentSafetyAdversarialTests {
     public void LayoutCoupledConcealedRunCannotAuthorizeCleanup() {
         byte[] svg = Svg(
             "<text x='10' y='35'><tspan opacity='0'>A</tspan><tspan>B</tspan></text>");
-        var readerOptions = new OfficeSvgDrawingReaderOptions { MaximumContentSafetyVisualComparisons = 0 };
+        var readerOptions = new OfficeSvgDrawingReaderOptions { MaxContentSafetyVisualComparisons = 0 };
 
         OfficeContentSafetyFinding finding = Assert.Single(
             OfficeSvgDrawingReader.InspectContentSafety(svg, readerOptions: readerOptions).Findings,

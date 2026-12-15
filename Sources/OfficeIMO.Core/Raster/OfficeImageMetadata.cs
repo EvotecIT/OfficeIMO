@@ -222,5 +222,5 @@ public sealed partial class OfficeImageMetadata {
     }
     private static bool IsStructural(ushort id) => id == 34665 || id == 34853 || id == 40965 || id == 330 || id == 513 || id == 514;
     private static byte[]? Copy(byte[]? value) => value == null ? null : (byte[])value.Clone();
-    private static byte[]? BoundedCopy(byte[]? value) { if (value != null && value.Length > OfficeExifProfileCodec.MaximumProfileBytes) throw new ArgumentOutOfRangeException(nameof(value), "The metadata profile exceeds the size limit."); return value == null || value.Length == 0 ? null : (byte[])value.Clone(); }
+    private static byte[]? BoundedCopy(byte[]? value) { if (value != null && value.Length > OfficeExifProfileCodec.MaxProfileBytes) throw new ArgumentOutOfRangeException(nameof(value), "The metadata profile exceeds the size limit."); return value == null || value.Length == 0 ? null : (byte[])value.Clone(); }
 }

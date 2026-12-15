@@ -106,6 +106,6 @@ Removal rewrites the whole file, inspects the output again and throws when a sel
 
 ## Safety
 
-Removal goes through the format owners: Word revisions use `AcceptRevisions`/`RejectRevisions` and comments use `WordComment.Remove`; Excel uses `ClearComment`, `RemoveThreadedComment`, `DeleteRows`, `DeleteColumns`, `RemoveWorksheet` and `RemoveNamedRange`; PowerPoint uses the comment, slide and shape `Remove` methods. Package-level parts are removed with their relationships and the elements that reference them. Tests reopen every scrubbed file, validate it against the Microsoft 365 Open XML schema and inspect it again.
+Removal goes through the format owners: Word revisions use `AcceptRevisions`/`RejectRevisions` and comments use `WordComment.Remove`; Excel uses `ClearComment`, `RemoveThreadedComment`, `DeleteRows`, `DeleteColumns`, `RemoveSheet` and `RemoveNamedRange`; PowerPoint uses the comment, slide and shape `Remove` methods. Package-level parts are removed with their relationships and the elements that reference them. Tests reopen every scrubbed file, validate it against the Microsoft 365 Open XML schema and inspect it again.
 
 Deleting hidden rows, columns or sheets shifts or breaks formulas that refer to them, exactly as deleting them in Excel does. Removing hidden content is therefore never part of `Default`. Signed packages are not re-signed; save a scrubbed document before signing it.

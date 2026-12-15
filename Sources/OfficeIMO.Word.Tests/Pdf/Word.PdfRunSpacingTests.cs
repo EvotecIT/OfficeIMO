@@ -115,7 +115,7 @@ public sealed class WordPdfRunSpacingTests {
             paragraph = (route == "header" ? (WordHeaderFooter)document.PageSetup.GetHeader(WordHeaderFooterType.Default) : document.PageSetup.GetFooter(WordHeaderFooterType.Default)).AddParagraph("ABCD");
         } else {
             paragraph = document.AddParagraph(route == "link" ? string.Empty : "ABCD");
-            if (route == "link") paragraph.AddHyperLink("ABCD", new Uri("https://example.com/"));
+            if (route == "link") paragraph.AddHyperlink("ABCD", new Uri("https://example.com/"));
         }
         paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
         paragraph.FontFamily = "Arial";

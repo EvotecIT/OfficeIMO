@@ -17,9 +17,9 @@ namespace OfficeIMO.Tests {
             var centerParagraph = table.Rows[1].Cells[1].Paragraphs[0];
             var rightParagraph = table.Rows[1].Cells[2].Paragraphs[0];
 
-            Assert.Equal(WordParagraphAlignment.Left, leftParagraph.ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Center, centerParagraph.ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Right, rightParagraph.ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Left, leftParagraph.Alignment);
+            Assert.Equal(WordParagraphAlignment.Center, centerParagraph.Alignment);
+            Assert.Equal(WordParagraphAlignment.Right, rightParagraph.Alignment);
 
             Assert.Contains(leftParagraph.GetRuns(), r => r.Bold);
             Assert.Contains(centerParagraph.GetRuns(), r => r.Italic);
@@ -82,7 +82,7 @@ Narrative body text.
             using var doc = OfficeIMO.Markdown.MarkdownDocument.Parse(md).ToWord(new MarkdownWordExportOptions { Theme = theme });
 
             var linkRuns = doc.Paragraphs.SelectMany(p => p.GetRuns())
-                .Where(run => run.IsHyperLink && run.Text == "Documentation")
+                .Where(run => run.IsHyperlink && run.Text == "Documentation")
                 .ToArray();
             Assert.NotEmpty(linkRuns);
             Assert.All(linkRuns, run => Assert.Equal(OfficeColor.Parse("DC2626"), run.Color));
@@ -222,15 +222,15 @@ Console.WriteLine("ready");
 
             var left = table.Rows[0].Cells[0].Paragraphs[0];
             left.Text = "Left";
-            left.ParagraphAlignment = WordParagraphAlignment.Left;
+            left.Alignment = WordParagraphAlignment.Left;
 
             var center = table.Rows[0].Cells[1].Paragraphs[0];
             center.Text = "Center";
-            center.ParagraphAlignment = WordParagraphAlignment.Center;
+            center.Alignment = WordParagraphAlignment.Center;
 
             var right = table.Rows[0].Cells[2].Paragraphs[0];
             right.Text = "Right";
-            right.ParagraphAlignment = WordParagraphAlignment.Right;
+            right.Alignment = WordParagraphAlignment.Right;
 
             table.Rows[1].Cells[0].Paragraphs[0].Text = "A";
             table.Rows[1].Cells[1].Paragraphs[0].Text = "B";

@@ -23,26 +23,22 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 workbook.Child(Spreadsheet, "definedNames").Child(Spreadsheet, "definedName").Exists);
         }
 
-        internal static bool SupportsWorkbookDefinedNames(
+        /// <summary>Why each defined name BIFF8 can't hold is left out, one reason per name.</summary>
+        internal static IEnumerable<string> UnsupportedWorkbookDefinedNames(
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
-            LegacyXlsFormulaNameIndex formulaNameIndex,
-            out string? reason) {
-            reason = null;
-            List<DefinedName> definedNames = ReadDefinedNames(document);
-            if (definedNames.Count == 0) {
-                return true;
-            }
-
-            foreach (DefinedName definedName in definedNames) {
-                if (!TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out _, out reason)) {
-                    return false;
+            LegacyXlsFormulaNameIndex formulaNameIndex) {
+            foreach (DefinedName definedName in ReadDefinedNames(document)) {
+                if (!TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out _, out string? reason)) {
+                    yield return reason ?? "defined names, named ranges, print areas, or print titles";
                 }
             }
-
-            return true;
         }
 
+        /// <summary>
+        /// Encodes the workbook's defined names. A name BIFF8 can't hold keeps its slot as a #REF! name, because formulas refer
+        /// to names by position; the preflight has already recorded it as left out.
+        /// </summary>
         internal static IReadOnlyList<byte[]> CreateDefinedNamePayloads(
             ExcelDocument document,
             IReadOnlyList<ExcelSheet> sheets,
@@ -54,12 +50,21 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var payloads = new List<byte[]>();
             foreach (DefinedName definedName in definedNames) {
-                if (TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out byte[]? payload, out _) && payload != null) {
-                    payloads.Add(payload);
+                if (TryCreateDefinedNamePayload(definedName, sheets, formulaNameIndex, out byte[]? payload, out _)) {
+                    if (payload != null) payloads.Add(payload);
+                } else if (TryReserveDefinedNameIndexSlot(definedName, sheets, out ushort localSheetIndex)) {
+                    payloads.Add(BuildReferenceErrorNamePayload(definedName.Name, localSheetIndex));
                 }
             }
 
             return payloads;
+        }
+
+        private static byte[] BuildReferenceErrorNamePayload(string name, ushort localSheetIndex) {
+            byte[] referenceError = { 0x1c, 0x17 }; // ptgErr #REF!
+            return TryGetBuiltInNameCode(name, out char builtInCode)
+                ? BuildDefinedNamePayload(builtInCode.ToString(), referenceError, localSheetIndex, 0x0020)
+                : BuildDefinedNamePayload(name, referenceError, localSheetIndex, 0);
         }
 
         internal static LegacyXlsFormulaNameIndex CreateFormulaNameIndex(
@@ -423,9 +428,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             return TryGetBuiltInNameCode(name, out _);
         }
 
-        private static bool HasWorksheetAutoFilter(ExcelSheet sheet) {
-            return sheet.WorksheetMetadataRoot.Child(Spreadsheet, "autoFilter").Exists;
-        }
+        private static bool HasWorksheetAutoFilter(ExcelSheet sheet) => LegacyXlsAutoFilterWriter.WritesWorksheetAutoFilter(sheet);
 
         private static bool SupportsDefinedNamePayload(string name, byte[] formula, out string? reason) {
             reason = null;

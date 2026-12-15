@@ -810,7 +810,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_structure.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
                 WordParagraph paragraph = doc.AddParagraph("See ");
-                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddHyperlink("the portal", new Uri("https://example.com/portal"));
                 paragraph.AddText(" today").Bold = true;
                 doc.Save();
             }
@@ -818,7 +818,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_structure.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
                 WordParagraph paragraph = doc.AddParagraph("Visit ");
-                paragraph.AddHyperLink("the portal", new Uri("https://example.com/portal"));
+                paragraph.AddHyperlink("the portal", new Uri("https://example.com/portal"));
                 paragraph.AddText(" now").Italic = true;
                 doc.Save();
             }
@@ -842,13 +842,13 @@ namespace OfficeIMO.Tests {
         public void CompareTracksChangedHyperlinkTargetsInPlace() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_source_link_target.docx");
             using (WordDocument doc = WordDocument.Create(sourcePath)) {
-                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                doc.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/source"));
                 doc.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_target_link_target.docx");
             using (WordDocument doc = WordDocument.Create(targetPath)) {
-                doc.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                doc.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/target"));
                 doc.Save();
             }
 

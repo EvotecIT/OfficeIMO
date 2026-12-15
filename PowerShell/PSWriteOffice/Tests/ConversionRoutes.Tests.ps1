@@ -68,3 +68,39 @@ Describe 'Conversion capability discovery' {
         } finally { $project | Close-OfficeProject }
     }
 }
+
+Describe 'HTML stylesheet files' {
+    BeforeAll {
+        $root = Join-Path $TestDrive 'stylesheet-files'
+        New-Item -ItemType Directory -Path $root | Out-Null
+        Set-Content -LiteralPath (Join-Path $root 'Notes.md') -Value "# Notes`n`nReady."
+        Set-Content -LiteralPath (Join-Path $root 'Letter.rtf') -Value '{\rtf1\ansi Ready.\par}'
+        New-OfficeWord -Path (Join-Path $root 'Report.docx') { WordParagraph -Text 'Ready.' } | Out-Null
+        New-OfficeExcel -Path (Join-Path $root 'Budget.xlsx') { ExcelSheet 'Data' { Set-OfficeExcelCell A1 'Ready.' } } | Out-Null
+        New-OfficePowerPoint -Path (Join-Path $root 'Deck.pptx') { PowerPointSlide { PowerPointTextBox -Text 'Ready.' } } | Out-Null
+        Convert-OfficeDocument -Path (Join-Path $root 'Report.docx') -OutputPath (Join-Path $root 'Scan.pdf') | Out-Null
+    }
+
+    It 'writes the built-in styles of <Source> to a linked .css file next to the page' -ForEach @(
+        @{ Source = 'Notes.md'; Options = { New-OfficeMarkdownHtmlOptions -Shell Document -Style Clean -DefaultStyles ExternalFile } }
+        @{ Source = 'Letter.rtf'; Options = { New-OfficeRtfHtmlOptions -DefaultStyles ExternalFile } }
+        @{ Source = 'Report.docx'; Options = { New-OfficeWordHtmlOptions -DefaultStyles ExternalFile } }
+        @{ Source = 'Budget.xlsx'; Options = { New-OfficeExcelHtmlOptions -DefaultStyles ExternalFile } }
+        @{ Source = 'Deck.pptx'; Options = { New-OfficePowerPointHtmlOptions -DefaultStyles ExternalFile } }
+        @{ Source = 'Scan.pdf'; Options = { New-OfficePdfHtmlOptions -DefaultStyles ExternalFile } }
+    ) {
+        $name = [IO.Path]::GetFileNameWithoutExtension($Source)
+        $folder = Join-Path $root $name
+        New-Item -ItemType Directory -Path $folder | Out-Null
+        $page = Join-Path $folder "$name.html"
+
+        Convert-OfficeDocument -Path (Join-Path $root $Source) -To Html -OutputPath $page -Options (& $Options) -ErrorAction Stop | Out-Null
+
+        $stylesheet = @(Get-ChildItem -LiteralPath $folder -Filter '*.css')
+        $stylesheet | Should -HaveCount 1
+        $stylesheet[0].Length | Should -BeGreaterThan 0
+        $html = Get-Content -LiteralPath $page -Raw
+        $html | Should -Match ('<link[^>]+href="' + [regex]::Escape($stylesheet[0].Name) + '"')
+        $html | Should -Not -Match '<style'
+    }
+}

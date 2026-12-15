@@ -82,8 +82,8 @@ internal sealed class PrintInput {
             return new Opened(rendered, findings);
         }
 
-        long maximum = limits.MaximumContentBytes;
-        if (maximum is <= 0 or > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(limits), "MaximumContentBytes must be positive and below 2 GiB.");
+        long maximum = limits.MaxContentBytes;
+        if (maximum is <= 0 or > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(limits), "MaxContentBytes must be positive and below 2 GiB.");
         var load = new PdfLoadOptions { Password = password, PermissionPolicy = permissions };
         bool anywhere = Converter is null || Path.GetExtension(Name)?.Equals(".pdf", StringComparison.OrdinalIgnoreCase) == true;
         // The first bytes decide the limit, so a stream that cannot be rewound is not read further than its kind allows.
@@ -108,7 +108,7 @@ internal sealed class PrintInput {
         if (password is not null) throw new ArgumentException("PdfPassword applies only to PDF files and streams.");
         if (kind == InputKind.Image) {
             content = await ContentAsync(content, Math.Min(maximum, new ImagePdfExportOptions().MaxEncodedImageBytes), token).ConfigureAwait(false);
-            return new Opened(ImagePage(content, limits.MaximumPixelsPerImage, token));
+            return new Opened(ImagePage(content, limits.MaxPixelsPerImage, token));
         }
         if (Converter is not null) {
             (PdfDocument converted, OfficeConversionReport? report) = await Converter(_path, content, token).ConfigureAwait(false);

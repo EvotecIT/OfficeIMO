@@ -4,7 +4,7 @@ namespace OfficeIMO.Archives {
     public sealed class ArchiveResourceUsage {
         internal ArchiveResourceUsage(long input, long entries, long expanded, long selected, long work, int depth) {
             InputBytes = input; EntryCount = entries; ExpandedBytes = expanded; SelectedBytes = selected;
-            DecompressionWorkBytes = work; MaximumDepth = depth;
+            DecompressionWorkBytes = work; MaxDepth = depth;
         }
         /// <summary>Compressed input admitted across the operation.</summary>
         public long InputBytes { get; }
@@ -17,6 +17,6 @@ namespace OfficeIMO.Archives {
         /// <summary>Charged processing units, including failed attempts after reservation.</summary>
         public long DecompressionWorkBytes { get; }
         /// <summary>Greatest admitted container depth.</summary>
-        public int MaximumDepth { get; }
+        public int MaxDepth { get; }
     }
 }

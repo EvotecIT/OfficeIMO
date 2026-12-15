@@ -1353,6 +1353,31 @@
           "new": "BibliographyLoadOptions"
         }
       ]
+    },
+    {
+      "id": "onenote-page-orientation",
+      "title": "`OneNotePage.Orientation`",
+      "action": "merge",
+      "old": [
+        "OneNotePageOrientation"
+      ],
+      "new": [
+        "OfficePageOrientation"
+      ],
+      "replacement": "`OneNotePage.Orientation` takes the shared `OfficePageOrientation`, with the same `Portrait` and `Landscape` members. Replace the type name."
+    },
+    {
+      "id": "opendocument-paragraph-alignment",
+      "title": "OpenDocument paragraph alignment",
+      "action": "merge",
+      "old": [
+        "OdtParagraphAlignment",
+        "OdpParagraphAlignment"
+      ],
+      "new": [
+        "OfficeAlignment"
+      ],
+      "replacement": "`OdtParagraph.Alignment` and `OdpParagraph.Alignment` take the shared `OfficeAlignment`, with the same `Start`, `Center`, `End`, `Justify`, `Left` and `Right` members. Replace the type name; code that stored the values as numbers must map them by name, because the numbers differ."
     }
   ]
 }

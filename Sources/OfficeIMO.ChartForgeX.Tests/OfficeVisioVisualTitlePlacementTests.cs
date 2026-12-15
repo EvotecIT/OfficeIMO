@@ -1,6 +1,7 @@
 using ChartForgeX.VisualArtifacts;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 
@@ -13,7 +14,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         void Check(VisioPage page) {
             var title = page.Shapes.Single(shape => shape.Id == "cfx-title");
             Assert.Equal("Service delivery\nThree editable services · prepared routes", title.Text?.Replace("\r\n", "\n"));
-            Assert.Equal(22D, title.TextStyle!.Size!.Value, 6);
+            Assert.Equal(22D, title.TextStyle!.FontSize!.Value.ToPoints(), 6);
             Assert.True(title.Height.ToInches() > 2D * 22D / 72D);
             var bounds = title.GetShapeBounds();
             Assert.True(bounds.Top.ToInches() <= page.Height.ToInches());

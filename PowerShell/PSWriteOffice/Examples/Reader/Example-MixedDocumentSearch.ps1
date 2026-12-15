@@ -14,9 +14,9 @@ $matches = @(Search-OfficeDocument `
         -Path $Path `
         -Recurse `
         -Pattern $Query `
-        -MaximumFiles 5000 `
-        -MaximumStoreItems 25000 `
-        -MaximumResults 100 `
+        -MaxFiles 5000 `
+        -MaxStoreItems 25000 `
+        -MaxResults 100 `
         -ThrottleLimit 4 `
         -IncludePageLocations `
         -ErrorVariable +readErrors `
@@ -45,4 +45,4 @@ if ($readErrors.Count -gt 0) {
 }
 
 # For an intentionally unbounded run, replace the three numeric limits above with:
-# -MaximumFiles 0 -MaximumStoreItems 0 -MaximumResults 0
+# -MaxFiles 0 -MaxStoreItems 0 -MaxResults 0

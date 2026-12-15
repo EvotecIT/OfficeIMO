@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan bounded = sheet.PlanInsertRows(
                 5,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
 
             Assert.Equal(baseline.ScannedElements, bounded.ScannedElements);

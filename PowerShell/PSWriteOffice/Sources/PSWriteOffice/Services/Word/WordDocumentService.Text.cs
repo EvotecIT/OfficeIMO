@@ -42,7 +42,7 @@ public static partial class WordDocumentService
 
         if (alignment.HasValue)
         {
-            para.ParagraphAlignment = alignment.Value;
+            para.Alignment = alignment.Value;
         }
 
         for (var t = 0; t < text.Length; t++)

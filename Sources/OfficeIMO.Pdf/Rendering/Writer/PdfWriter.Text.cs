@@ -237,12 +237,12 @@ internal static partial class PdfWriter {
     // Start and End follow the authored paragraph direction or the P2–P3 automatic direction.
     // Every line in the paragraph aligns to the same edge.
     private static OfficeAlignment ResolveParagraphAlignment(RichParagraphBlock block) {
-        if (block.LogicalAlign is not OfficeAlignment logical) return block.Align;
+        if (block.LogicalAlign is not OfficeAlignment logical) return block.Alignment;
         bool rightToLeft = block.ResolveRightToLeft(ResolveRightToLeftParagraph);
         return logical switch {
             OfficeAlignment.Start => rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left,
             OfficeAlignment.End => rightToLeft ? OfficeAlignment.Left : OfficeAlignment.Right,
-            _ => block.Align
+            _ => block.Alignment
         };
     }
 

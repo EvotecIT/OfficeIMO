@@ -68,7 +68,7 @@ public sealed partial class IWorkBoundaryTests {
 
         Assert.Equal(IWorkTextAlignment.Natural,
             Assert.Single(result.Projection.Body.Paragraphs).Style.Alignment);
-        Assert.Equal(WordParagraphAlignment.Start, paragraph.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Start, paragraph.Alignment);
     }
 
     [Fact]

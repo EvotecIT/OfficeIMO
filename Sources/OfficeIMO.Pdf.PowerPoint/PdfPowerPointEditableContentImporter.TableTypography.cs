@@ -34,7 +34,7 @@ public static partial class PdfPowerPointConverterExtensions {
                 cell.PaddingRight = OfficeLength.Points(EditableCellHorizontalPaddingPoints);
                 cell.PaddingTop = OfficeLength.Points(EditableCellVerticalPaddingPoints);
                 cell.PaddingBottom = OfficeLength.Points(EditableCellVerticalPaddingPoints);
-                cell.VerticalAlignment = PptCore.PowerPointTextVerticalAlignment.Top;
+                cell.VerticalAlignment = global::OfficeIMO.OfficeTextVerticalAlignment.Top;
                 cell.TextAutoFit = PptCore.PowerPointTextAutoFit.Normal;
             }
         }

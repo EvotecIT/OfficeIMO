@@ -107,7 +107,7 @@ internal static class EpubPdfExport {
                 bool group = labeled && item.Href == null;
                 bool hasOutline = labeled && (target.HasValue || group);
                 int order = hasOutline ? outlineOrder++ : outlineOrder;
-                int childLevel = hasOutline ? Math.Min(level + 1, PdfPageCanvas.MaximumOutlineLevel) : level;
+                int childLevel = hasOutline ? Math.Min(level + 1, PdfPageCanvas.MaxOutlineLevel) : level;
                 var childTarget = IndexOutline(item.Children, childLevel);
                 if (group) target ??= childTarget;
                 if (hasOutline && target is { } resolved) {

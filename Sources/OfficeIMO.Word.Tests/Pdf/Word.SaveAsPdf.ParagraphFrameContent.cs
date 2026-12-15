@@ -14,7 +14,7 @@ public partial class Word {
         framed.AddBookmark("FrameTarget");
         AddFrameParagraph(framed, "around", "text", "margin", x: 1, width: 2880);
         document.AddParagraph("Body text beside the frame.");
-        document.AddParagraph(string.Empty).AddHyperLink("GOTOFRAME", "FrameTarget");
+        document.AddParagraph(string.Empty).AddHyperlink("GOTOFRAME", "FrameTarget");
 
         using PdfPigDocument pdf = RenderFramePdf(document);
         var page = pdf.GetPage(1);

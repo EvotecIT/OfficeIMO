@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
             sheet.SetHyperlink("A2", "https://officeimo.com/docs", "click here");
 
             List<OfficeAccessibilityFinding> findings = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
-                options: new ExcelAccessibilityOptions { MaximumCellCount = 1 });
+                options: new ExcelAccessibilityOptions { MaxCellCount = 1 });
             Assert.Equal("Links!A1", Assert.Single(findings).Location);
         }
 
@@ -176,7 +176,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("no visible text", findings[1].Message);
 
             List<OfficeAccessibilityFinding> truncated = Findings(document, OfficeDiagnosticCodes.AccessibilityUnclearLinkLabel,
-                options: new ExcelAccessibilityOptions { MaximumCellCount = 1 });
+                options: new ExcelAccessibilityOptions { MaxCellCount = 1 });
             Assert.Empty(truncated);
         }
 

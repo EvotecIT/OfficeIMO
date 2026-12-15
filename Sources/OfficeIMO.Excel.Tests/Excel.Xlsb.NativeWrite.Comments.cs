@@ -127,14 +127,88 @@ public sealed class ExcelXlsbCommentTests {
     }
 
     [Fact]
-    public void Adding_comments_to_a_loaded_xlsb_sheet_without_comments_is_refused() {
+    public void Adding_comments_to_a_loaded_xlsb_sheet_without_comments_follows_the_loss_policy() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         loaded["Data"].SetComment("A1", "New", "Alice");
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
-        Assert.Contains("had no comments", error.Message);
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Contains("had no comments", Assert.Single(error.Report.Diagnostics, finding => finding.Code == "xlsb-write-comment").Message);
+
+        using var written = new MemoryStream();
+        OfficeConversionReport report = loaded.Save(written, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+        Assert.Single(report.Diagnostics, finding => finding.Code == "xlsb-write-comment" && finding.Location == "sheet:Data");
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written.ToArray()));
+        Assert.Empty(reloaded["Data"].GetComments());
+        Assert.Equal(1d, reloaded["Data"].Cell(1, 1).GetValue<double>());
+    }
+
+    [Theory]
+    [InlineData(false, OfficeLossPolicy.Fail)]
+    [InlineData(false, OfficeLossPolicy.Report)]
+    [InlineData(true, OfficeLossPolicy.Fail)]
+    [InlineData(true, OfficeLossPolicy.Report)]
+    public void An_omitted_edit_to_a_loaded_xlsb_file_stays_pending_after_a_report_save(bool toPath, OfficeLossPolicy secondPolicy) {
+        byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
+        string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-xlsb-pending-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try {
+            using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
+            loaded["Data"].SetComment("A1", "New", "Alice");
+
+            OfficeConversionReport first = Save(loaded, toPath, Path.Combine(directory, "first.xlsb"), OfficeLossPolicy.Report, out _);
+            Assert.Contains(first.Diagnostics, finding => finding.Code == "xlsb-write-comment");
+
+            string secondPath = Path.Combine(directory, "second.xlsb");
+            if (secondPolicy == OfficeLossPolicy.Fail) {
+                OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => Save(loaded, toPath, secondPath, secondPolicy, out _));
+                Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-comment");
+            } else {
+                OfficeConversionReport second = Save(loaded, toPath, secondPath, secondPolicy, out byte[] written);
+                Assert.Contains(second.Diagnostics, finding => finding.Code == "xlsb-write-comment");
+                using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written));
+                Assert.Equal(1d, reloaded["Data"].Cell(1, 1).GetValue<double>());
+            }
+            Assert.Single(loaded["Data"].GetComments());
+        } finally {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        static OfficeConversionReport Save(ExcelDocument document, bool toPath, string path, OfficeLossPolicy policy, out byte[] written) {
+            var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = policy };
+            if (toPath) {
+                OfficeConversionReport report = document.Save(path, options);
+                written = File.ReadAllBytes(path);
+                return report;
+            }
+            using var stream = new MemoryStream();
+            OfficeConversionReport streamed = document.Save(stream, options);
+            written = stream.ToArray();
+            return streamed;
+        }
+    }
+
+    [Fact]
+    public void A_rich_note_keeps_its_fonts_when_the_stylesheet_is_left_out() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Gradient").GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
+        sheet.SetCommentRichText(1, 1, new[] {
+            new ExcelRichTextRun("Bold") { Bold = true, FontFamily = "Courier New" },
+            new ExcelRichTextRun(" plain")
+        });
+
+        using var written = new MemoryStream();
+        OfficeConversionReport report = document.Save(written, new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+
+        Assert.Contains(report.Diagnostics, finding => finding.Code == "xlsb-write-style");
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written.ToArray()));
+        ExcelCommentInfo note = Assert.Single(reloaded["Data"].GetComments());
+        Assert.Equal("Bold plain", note.Text);
+        ExcelRichTextRun bold = Assert.Single(note.RichTextRuns, run => run.Text == "Bold");
+        Assert.True(bold.Bold);
+        Assert.Equal("Courier New", bold.FontFamily);
     }
 
     [Fact]
@@ -145,7 +219,7 @@ public sealed class ExcelXlsbCommentTests {
             SingleCommentList(package).Append(
                 new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>")));
 
-        var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("legacy comment content", error.Message);
     }
 
@@ -154,7 +228,7 @@ public sealed class ExcelXlsbCommentTests {
         byte[] xlsx = CreateXlsx(document => document.AddSheet("Data").AddThreadedComment("A1", "Discuss", "Alice"));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("threaded comments", error.Message);
     }
 

@@ -204,7 +204,7 @@ public partial class DrawingTests {
 
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = 0.14D,
-            MaximumRasterPixels = 10000L
+            MaxRasterPixels = 10000L
         });
 
         Assert.Equal(OfficeColor.Blue, raster.GetPixel(70, 35));

@@ -56,7 +56,7 @@ public partial class DrawingTests {
             repeatX: true,
             repeatY: false,
             horizontalStep: 4D);
-        var drawing = new OfficeDrawing(10D, 2D).AddImagePattern(png, "image/png", layout, maximumTileCount: 8);
+        var drawing = new OfficeDrawing(10D, 2D).AddImagePattern(png, "image/png", layout, maxTileCount: 8);
 
         OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
@@ -79,7 +79,7 @@ public partial class DrawingTests {
             new OfficeImagePlacement(1D, 1D, 6D, 3D),
             new OfficeImagePlacement(0D, 1D, 2D, 1D));
         var drawing = new OfficeDrawing(8D, 5D)
-            .AddImagePattern(png, "image/png", layout, maximumTileCount: 32);
+            .AddImagePattern(png, "image/png", layout, maxTileCount: 32);
 
         OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing);
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
@@ -132,7 +132,7 @@ public partial class DrawingTests {
                 new OfficeImagePatternLayout(
                     new OfficeImagePlacement(0D, 0D, 8D, 8D),
                     new OfficeImagePlacement(0D, 0D, 2D, 2D)),
-                maximumTileCount: 32);
+                maxTileCount: 32);
         var parent = new OfficeDrawing(20D, 20D);
         parent.AddDrawing(child, 6D, 6D, new OfficeImageFrameTransform(0D, 10D, 10D, flipHorizontal: true));
 

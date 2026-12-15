@@ -183,7 +183,7 @@ bool valid = errors.Count == 0;
 
 ## Excel chart images
 
-`ExcelChart.ToImage(...)` and `SaveAsImage(...)` take `OfficeChartImageExportOptions`, like Word and PowerPoint charts; the overloads with `ExcelImageExportOptions` are removed. Write `chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg })` instead of `chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ... })`, and move `Scale`, `BackgroundColor`, `MaximumOutputWidth` and `MaximumOutputHeight` to the chart options. `ExcelImageExportOptions` still configures range and sheet images.
+`ExcelChart.ToImage(...)` and `SaveAsImage(...)` take `OfficeChartImageExportOptions`, like Word and PowerPoint charts; the overloads with `ExcelImageExportOptions` are removed. Write `chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg })` instead of `chart.ToImage(OfficeImageExportFormat.Svg, new ExcelImageExportOptions { ... })`, and move `Scale`, `BackgroundColor`, `MaxOutputWidth` and `MaxOutputHeight` to the chart options. `ExcelImageExportOptions` still configures range and sheet images.
 
 ```csharp
 // Before
@@ -285,6 +285,18 @@ A date-formatted cell whose serial has no `DateTime` (Excel shows `####`) now re
 `SaveAsPdf` and `ToPdf` for Excel workbooks report clipped cells once per contiguous range instead of once per cell. Each `table-cell-content-clipped`, `table-cell-paint-clipped` and `table-cell-canvas-clip-paint-clipped` diagnostic now covers a rectangle of cells on one sheet: its `Location` is a sheet-qualified range such as `Sales!C2:C10001`, and its message gives the cell count, up to three sample cells and the first cell's finding. Codes, severities, loss kinds and `HasLoss` are unchanged, and so is the PDF. A workbook that produced tens of thousands of these diagnostics now produces far fewer, and it converts faster, because a cell's clipping is established once instead of glyph by glyph.
 
 Code that counted clipped cells by counting diagnostics, or that read `PdfTableCell[row,column] on page N at x,y` from `Location`, should read the range and count instead, or set `ExcelPdfExportOptions.DiagnosticsDetail = ExcelPdfDiagnosticsDetail.PerCell` to keep one diagnostic per cell exactly as before.
+
+## Saving XLS and XLSB with content those formats can't hold
+
+A native `.xls` or `.xlsb` save that meets content the format can't hold, such as a formula it can't encode, conditional formatting, data validation, AutoFilter or view settings outside the format, unsupported style facets or package parts, now follows `LossPolicy`. Under the default `Fail` policy it throws `OfficeConversionException` before writing, and `Report.Diagnostics` lists every such finding, where it used to throw `NotSupportedException` for the first one. With `LossPolicy = OfficeLossPolicy.Report` the save leaves that content out (a formula keeps its cached value), writes the file and lists each kind of loss once per worksheet, with every cell it affects, in the returned report. An edit to a loaded `.xlsb` file that the native rewrite can't carry, such as a note added to a sheet that had none, refuses the same way, and under `Report` the file keeps the original content. A conversion to `.xls` or `.xlsb` with `CompatibilityMode = PreferEditable` now writes the editable workbook and reports each omission when leaving content out still gives a valid file, where it used to refuse. Catch `OfficeConversionException` where you caught `NotSupportedException`. Saves that no valid file can hold, such as more rows, columns or characters than BIFF8 allows, still throw `NotSupportedException`.
+
+```csharp
+// Before
+try { workbook.Save("report.xls"); } catch (NotSupportedException) { workbook.Save("report.xlsx"); }
+
+// After
+OfficeConversionReport report = workbook.Save("report.xls", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+```
 
 ## Large XLSX worksheets are checked while rows are read
 
@@ -418,3 +430,7 @@ Add `using OfficeIMO.Excel.Legacy;`. Types for the binary Excel format start wit
 ## Pivot table information types
 
 `ExcelPivotTableInfo` and the field, filter, grouping and calculated field types it holds describe pivot tables read from a workbook, so only the library creates them now. Get them from `GetPivotTables`.
+
+## `ExcelDocument.RemoveWorksheet`
+
+Remove a sheet with `RemoveSheet(name)`, the counterpart of `AddSheet`, `GetSheet` and `TryGetSheet`. The `AddSheet` overloads name their first argument `name` instead of `worksheetName`, so a named argument reads `AddSheet(name: "Summary")`.

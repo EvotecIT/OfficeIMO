@@ -30,8 +30,11 @@ public abstract class OfficeOutputOptions {
     /// lists the loss in the result's diagnostics; <see cref="OfficeLossPolicy.Fail"/> throws instead.
     /// </summary>
     /// <remarks>
-    /// The binary Word (.doc) and Excel (.xls) writers can't leave content out yet: content they can't hold refuses the save with
-    /// <see cref="OfficeConversionException"/> under either policy, and nothing is written.
+    /// This covers the binary Word (.doc), Excel (.xls and .xlsb) and PowerPoint (.ppt) writers too: under
+    /// <see cref="OfficeLossPolicy.Fail"/> content they can't hold refuses the save with <see cref="OfficeConversionException"/>,
+    /// listing all of it, before anything is written; under <see cref="OfficeLossPolicy.Report"/> they leave that content out,
+    /// write the file and report what they left out. Only content no valid file of that format can hold, such as more rows
+    /// than the format allows, refuses the save under either policy.
     /// </remarks>
     public OfficeLossPolicy LossPolicy { get; set; }
 

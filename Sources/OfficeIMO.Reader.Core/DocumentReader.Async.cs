@@ -2,7 +2,7 @@ namespace OfficeIMO.Reader;
 
 internal static partial class DocumentReaderEngine {
     internal const int DefaultMaxConcurrentReads = 4;
-    internal const int MaximumConcurrentReads = 64;
+    internal const int MaxConcurrentReads = 64;
 
     /// <summary>
     /// Asynchronously reads a file into normalized chunks. Native async handlers are awaited directly;
@@ -206,7 +206,7 @@ internal static partial class DocumentReaderEngine {
             paths,
             policy.BatchOptions,
             DefaultMaxConcurrentReads,
-            MaximumConcurrentReads,
+            MaxConcurrentReads,
             (index, path, token) => policy.ReadAsync(path, ReadDocumentAsync, token),
             onCompleted: null,
             cancellationToken);

@@ -412,15 +412,15 @@ internal static partial class RtfSemanticReader {
                     kind = RtfStyleKind.Table;
                     return true;
                 case "clvertalt":
-                    pendingTableCell.VerticalAlignment = RtfTableCellVerticalAlignment.Top;
+                    pendingTableCell.VerticalAlignment = OfficeTextVerticalAlignment.Top;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "clvertalc":
-                    pendingTableCell.VerticalAlignment = RtfTableCellVerticalAlignment.Center;
+                    pendingTableCell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "clvertalb":
-                    pendingTableCell.VerticalAlignment = RtfTableCellVerticalAlignment.Bottom;
+                    pendingTableCell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
                     kind = RtfStyleKind.Table;
                     return true;
                 case "cltxlrtb":

@@ -18,45 +18,45 @@ namespace OfficeIMO.Excel {
         /// Unloaded package XML is bounded before materialization, and the impact scan applies
         /// the same limit independently before semantic mutation preflight is allowed to run.
         /// </summary>
-        public int MaximumScannedElements { get; set; } = 250_000;
+        public int MaxScannedElements { get; set; } = 250_000;
 
         /// <summary>
         /// Maximum XML characters admitted per lazily loaded part before semantic inspection. The same value is
         /// also applied as a conservative aggregate decompressed-byte ceiling across all lazily loaded XML parts,
         /// before any Open XML DOM is materialized.
         /// </summary>
-        public long MaximumScannedCharacters { get; set; } = 64_000_000;
+        public long MaxScannedCharacters { get; set; } = 64_000_000;
 
         /// <summary>Maximum cells that a planned grid operation may inspect or move.</summary>
-        public int MaximumAffectedCells { get; set; } = 1_000_000;
+        public int MaxAffectedCells { get; set; } = 1_000_000;
 
         /// <summary>Maximum XML characters retained for transactional rollback.</summary>
-        public long MaximumSnapshotCharacters { get; set; } = 128_000_000;
+        public long MaxSnapshotCharacters { get; set; } = 128_000_000;
 
         /// <summary>Maximum post-edit package diagnostics returned to the caller.</summary>
-        public int MaximumDiagnostics { get; set; } = 100;
+        public int MaxDiagnostics { get; set; } = 100;
 
         internal ExcelMutationPlanOptions CloneAndValidate() {
-            if (MaximumScannedElements < 1) {
+            if (MaxScannedElements < 1) {
                 throw new ArgumentOutOfRangeException(
-                    nameof(MaximumScannedElements),
+                    nameof(MaxScannedElements),
                     "The mutation-plan element budget must be positive.");
             }
-            if (MaximumScannedCharacters < 1) {
+            if (MaxScannedCharacters < 1) {
                 throw new ArgumentOutOfRangeException(
-                    nameof(MaximumScannedCharacters),
+                    nameof(MaxScannedCharacters),
                     "The mutation-plan character budget must be positive.");
             }
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumAffectedCells, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSnapshotCharacters, 1);
-            ArgumentOutOfRangeException.ThrowIfLessThan(MaximumDiagnostics, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxAffectedCells, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxSnapshotCharacters, 1);
+            ArgumentOutOfRangeException.ThrowIfLessThan(MaxDiagnostics, 1);
 
             return new ExcelMutationPlanOptions {
-                MaximumScannedElements = MaximumScannedElements,
-                MaximumScannedCharacters = MaximumScannedCharacters,
-                MaximumAffectedCells = MaximumAffectedCells,
-                MaximumSnapshotCharacters = MaximumSnapshotCharacters,
-                MaximumDiagnostics = MaximumDiagnostics
+                MaxScannedElements = MaxScannedElements,
+                MaxScannedCharacters = MaxScannedCharacters,
+                MaxAffectedCells = MaxAffectedCells,
+                MaxSnapshotCharacters = MaxSnapshotCharacters,
+                MaxDiagnostics = MaxDiagnostics
             };
         }
     }

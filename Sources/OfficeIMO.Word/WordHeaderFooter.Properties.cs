@@ -68,8 +68,8 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets paragraphs that contain a hyperlink.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
-            get { return Paragraphs.Where(p => p.IsHyperLink).ToList(); }
+        public IReadOnlyList<WordParagraph> ParagraphsHyperlinks {
+            get { return Paragraphs.Where(p => p.IsHyperlink).ToList(); }
         }
 
         /// <summary>
@@ -285,10 +285,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlinks contained in the header or footer.
         /// </summary>
-        public IReadOnlyList<WordHyperLink> HyperLinks {
+        public IReadOnlyList<WordHyperlink> Hyperlinks {
             get {
-                List<WordHyperLink> list = new List<WordHyperLink>();
-                var paragraphs = Paragraphs.Where(p => p.IsHyperLink).ToList();
+                List<WordHyperlink> list = new List<WordHyperlink>();
+                var paragraphs = Paragraphs.Where(p => p.IsHyperlink).ToList();
                 foreach (var paragraph in paragraphs) {
                     var hl = paragraph.Hyperlink;
                     if (hl != null) list.Add(hl);

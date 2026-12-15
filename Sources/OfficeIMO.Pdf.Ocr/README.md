@@ -148,8 +148,8 @@ PdfSearchableOcrReview review = await pdf.PrepareSearchableOcrAsync(engine,
             Deskew = true,
             NormalizeBackground = true,
             ColorMode = OfficeScanColorMode.Grayscale,
-            MaximumDimension = 3000,
-            MaximumWorkingBytes = 256L * 1024 * 1024
+            MaxDimension = 3000,
+            MaxWorkingBytes = 256L * 1024 * 1024
         }
     });
 

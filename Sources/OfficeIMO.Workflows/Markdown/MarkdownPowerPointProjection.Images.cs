@@ -74,8 +74,8 @@ internal static partial class MarkdownPowerPointProjection {
     private static async Task<(byte[] Bytes, string Extension)> ReadRemoteImageAsync(Uri uri, OfficeImageSourcePolicy sources, CancellationToken token) {
         if (sources.Resolver is { } resolver) {
             byte[] resolved = resolver(uri) ?? throw new InvalidOperationException("The remote image resolver returned no data.");
-            if (resolved.LongLength > sources.RemoteLoadOptions.MaximumBytes)
-                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {sources.RemoteLoadOptions.MaximumBytes} bytes.");
+            if (resolved.LongLength > sources.RemoteLoadOptions.MaxBytes)
+                throw new InvalidOperationException($"The resolved image is {resolved.LongLength} bytes, exceeding the configured limit of {sources.RemoteLoadOptions.MaxBytes} bytes.");
             return (resolved, Path.GetExtension(uri.AbsolutePath));
         }
         OfficeRemoteImage loaded = await OfficeRemoteImageLoader.LoadAsync(uri, sources.RemoteLoadOptions, token).ConfigureAwait(false);

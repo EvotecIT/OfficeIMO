@@ -41,7 +41,7 @@ namespace OfficeIMO.Odbc {
         internal bool OnRow;
         internal long Fetched;
         internal int ParameterCount;
-        internal long MaximumRows;
+        internal long MaxRows;
         internal int TimeoutSeconds = 30;
         internal nint RowsFetchedPointer;
         internal nint RowStatusPointer;

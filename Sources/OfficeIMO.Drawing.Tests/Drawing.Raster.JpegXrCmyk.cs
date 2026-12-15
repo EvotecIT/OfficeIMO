@@ -31,7 +31,7 @@ public class DrawingRasterJpegXrCmykTests {
         Assert.True(OfficeIccColorProfile.TryCreate(File.ReadAllBytes(Path.Combine(profiles, "littlecms-rgb-matrix.icc")), out var rgb));
         Assert.True(OfficeIccColorProfile.TryCreate(File.ReadAllBytes(Path.Combine(profiles, "littlecms-cmyk-lut.icc")), out var cmyk));
         Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, rgb!, new OfficeRasterDecodeOptions(), out _));
-        Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, cmyk!, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 246 }, out _));
+        Assert.False(OfficeIccRasterConverter.TryDecodeToSrgb(encoded, cmyk!, new OfficeRasterDecodeOptions { MaxDecodedPixels = 246 }, out _));
         using var source = new System.Threading.CancellationTokenSource(); source.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeIccRasterConverter.TryDecodeToSrgb(encoded, cmyk!,
             new OfficeRasterDecodeOptions { CancellationToken = source.Token }, out _));

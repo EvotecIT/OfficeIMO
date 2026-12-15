@@ -9,7 +9,7 @@ namespace OfficeIMO;
 /// <summary>Strict bounded run-report JSON and local lease-aware inspection. Reading never executes or resumes a job.</summary>
 internal static class OfficeBatchReportStore {
     /// <summary>Maximum UTF-8 size of a recorded attempt, including item observations.</summary>
-    public const int MaximumReportBytes = OfficeBatchReportSerializer.MaximumReportBytes;
+    public const int MaxReportBytes = OfficeBatchReportSerializer.MaxReportBytes;
 
     /// <summary>Serializes observational state without accessing its source or output files.</summary>
     public static string Serialize(OfficeBatchReport report) {
@@ -89,8 +89,8 @@ internal static class OfficeBatchReportStore {
         string fullPath = Path.GetFullPath(path);
         OfficeBatchExecutor.EnsureNoLinks(fullPath);
         using var stream = OfficeBatchExecutor.OpenWithinRoot(fullPath, Path.GetDirectoryName(fullPath)!, 81920);
-        if (stream.Length > MaximumReportBytes) throw new InvalidDataException("The report exceeds its 20 MiB limit.");
-        using var bytes = new BoundedReportStream(MaximumReportBytes);
+        if (stream.Length > MaxReportBytes) throw new InvalidDataException("The report exceeds its 20 MiB limit.");
+        using var bytes = new BoundedReportStream(MaxReportBytes);
         stream.CopyTo(bytes);
         byte[] content = bytes.ToArray();
         sha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(content));

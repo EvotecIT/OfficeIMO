@@ -20,35 +20,35 @@ public sealed class NewOfficeDocumentProvenanceOptionsCommand : PSCmdlet {
     /// <summary>Maximum source asset bytes.</summary>
     [Parameter]
     [ValidateRange(1, long.MaxValue)]
-    public long MaximumAssetBytes { get; set; }
+    public long MaxAssetBytes { get; set; }
     /// <summary>Maximum manifest bytes.</summary>
     [Parameter]
     [ValidateRange(1, long.MaxValue)]
-    public long MaximumManifestBytes { get; set; }
+    public long MaxManifestBytes { get; set; }
     /// <summary>Maximum provenance carriers.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumCarriers { get; set; }
+    public int MaxCarriers { get; set; }
     /// <summary>Maximum container entries.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumContainerEntries { get; set; }
+    public int MaxContainerEntries { get; set; }
     /// <summary>Maximum expanded container bytes.</summary>
     [Parameter]
     [ValidateRange(1, long.MaxValue)]
-    public long MaximumExpandedContainerBytes { get; set; }
+    public long MaxExpandedContainerBytes { get; set; }
     /// <summary>Maximum embedded assets.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumEmbeddedAssets { get; set; }
+    public int MaxEmbeddedAssets { get; set; }
     /// <summary>Maximum text characters inspected.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumTextCharacters { get; set; }
+    public int MaxTextCharacters { get; set; }
     /// <summary>Maximum text-integrity findings.</summary>
     [Parameter]
     [ValidateRange(1, int.MaxValue)]
-    public int MaximumFindings { get; set; }
+    public int MaxFindings { get; set; }
     /// <summary>Skip typographic-space findings.</summary>
     [Parameter]
     public SwitchParameter NoTypographicSpaces { get; set; }
@@ -80,14 +80,14 @@ public sealed class NewOfficeDocumentProvenanceOptionsCommand : PSCmdlet {
         var policy = new OfficeProvenanceAssessmentOptions();
         if (MyInvocation.BoundParameters.ContainsKey(nameof(NoTextIntegrity))) policy.InspectTextIntegrity = !NoTextIntegrity.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(NoEmbeddedAssets))) policy.Structural.ProcessEmbeddedAssets = !NoEmbeddedAssets.IsPresent;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumAssetBytes))) policy.Structural.MaxAssetBytes = MaximumAssetBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumManifestBytes))) policy.Structural.MaxManifestBytes = MaximumManifestBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumCarriers))) policy.Structural.MaxCarriers = MaximumCarriers;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumContainerEntries))) policy.Structural.MaxContainerEntries = MaximumContainerEntries;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumExpandedContainerBytes))) policy.Structural.MaxExpandedContainerBytes = MaximumExpandedContainerBytes;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumEmbeddedAssets))) policy.Structural.MaxEmbeddedAssets = MaximumEmbeddedAssets;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumTextCharacters))) policy.TextIntegrity.MaxCharacters = MaximumTextCharacters;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaximumFindings))) policy.TextIntegrity.MaxFindings = MaximumFindings;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxAssetBytes))) policy.Structural.MaxAssetBytes = MaxAssetBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxManifestBytes))) policy.Structural.MaxManifestBytes = MaxManifestBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxCarriers))) policy.Structural.MaxCarriers = MaxCarriers;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxContainerEntries))) policy.Structural.MaxContainerEntries = MaxContainerEntries;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxExpandedContainerBytes))) policy.Structural.MaxExpandedContainerBytes = MaxExpandedContainerBytes;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxEmbeddedAssets))) policy.Structural.MaxEmbeddedAssets = MaxEmbeddedAssets;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxTextCharacters))) policy.TextIntegrity.MaxCharacters = MaxTextCharacters;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(MaxFindings))) policy.TextIntegrity.MaxFindings = MaxFindings;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(NoTypographicSpaces))) policy.TextIntegrity.IncludeTypographicSpaces = !NoTypographicSpaces.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(NoVariationSelectors))) policy.TextIntegrity.IncludeVariationSelectors = !NoVariationSelectors.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(VerificationTimeoutSeconds))) policy.Verification.Timeout = TimeSpan.FromSeconds(VerificationTimeoutSeconds);

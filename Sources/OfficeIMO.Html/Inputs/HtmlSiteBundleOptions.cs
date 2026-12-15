@@ -12,25 +12,25 @@ public sealed class HtmlSiteBundleOptions {
     public Uri ArchiveBaseUri { get; set; } = new Uri("https://bundle.officeimo.invalid/");
 
     /// <summary>Maximum encoded input ZIP bytes.</summary>
-    public long MaximumArchiveBytes { get; set; } = 64L * 1024L * 1024L;
+    public long MaxArchiveBytes { get; set; } = 64L * 1024L * 1024L;
     /// <summary>Maximum ZIP entries, including directory entries, checked before ZIP metadata is materialized.</summary>
-    public int MaximumEntryCount { get; set; } = 2048;
+    public int MaxEntryCount { get; set; } = 2048;
     /// <summary>Maximum decoded bytes of any single entry.</summary>
-    public long MaximumEntryBytes { get; set; } = 16L * 1024L * 1024L;
+    public long MaxEntryBytes { get; set; } = 16L * 1024L * 1024L;
     /// <summary>Maximum combined decoded bytes of all entries, including unused resources.</summary>
-    public long MaximumTotalDecodedBytes { get; set; } = 128L * 1024L * 1024L;
+    public long MaxTotalDecodedBytes { get; set; } = 128L * 1024L * 1024L;
     /// <summary>Maximum declared expansion ratio for any nonempty entry.</summary>
-    public double MaximumCompressionRatio { get; set; } = 200D;
+    public double MaxCompressionRatio { get; set; } = 200D;
 
     internal HtmlSiteBundleOptions Snapshot() {
-        if (MaximumArchiveBytes < 1 || MaximumArchiveBytes > int.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(MaximumArchiveBytes));
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumEntryCount, 1);
-        if (MaximumEntryBytes < 1 || MaximumEntryBytes > int.MaxValue)
-            throw new ArgumentOutOfRangeException(nameof(MaximumEntryBytes));
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalDecodedBytes, 1);
-        if (MaximumCompressionRatio < 1D || double.IsInfinity(MaximumCompressionRatio) || double.IsNaN(MaximumCompressionRatio))
-            throw new ArgumentOutOfRangeException(nameof(MaximumCompressionRatio));
+        if (MaxArchiveBytes < 1 || MaxArchiveBytes > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(MaxArchiveBytes));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxEntryCount, 1);
+        if (MaxEntryBytes < 1 || MaxEntryBytes > int.MaxValue)
+            throw new ArgumentOutOfRangeException(nameof(MaxEntryBytes));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalDecodedBytes, 1);
+        if (MaxCompressionRatio < 1D || double.IsInfinity(MaxCompressionRatio) || double.IsNaN(MaxCompressionRatio))
+            throw new ArgumentOutOfRangeException(nameof(MaxCompressionRatio));
         if (ArchiveBaseUri == null || !ArchiveBaseUri.IsAbsoluteUri
             || (ArchiveBaseUri.Scheme != Uri.UriSchemeHttps && ArchiveBaseUri.Scheme != Uri.UriSchemeHttp)
             || ArchiveBaseUri.UserInfo.Length != 0 || ArchiveBaseUri.Query.Length != 0 || ArchiveBaseUri.Fragment.Length != 0
@@ -40,11 +40,11 @@ public sealed class HtmlSiteBundleOptions {
         return new HtmlSiteBundleOptions {
             EntryPath = EntryPath,
             ArchiveBaseUri = ArchiveBaseUri,
-            MaximumArchiveBytes = MaximumArchiveBytes,
-            MaximumEntryCount = MaximumEntryCount,
-            MaximumEntryBytes = MaximumEntryBytes,
-            MaximumTotalDecodedBytes = MaximumTotalDecodedBytes,
-            MaximumCompressionRatio = MaximumCompressionRatio
+            MaxArchiveBytes = MaxArchiveBytes,
+            MaxEntryCount = MaxEntryCount,
+            MaxEntryBytes = MaxEntryBytes,
+            MaxTotalDecodedBytes = MaxTotalDecodedBytes,
+            MaxCompressionRatio = MaxCompressionRatio
         };
     }
 }

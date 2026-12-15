@@ -33,7 +33,7 @@ public partial class VisioForeignImageRenderingTests {
                 Assert.Equal(reference.GetPixel(x, y), drawing.GetPixel(x, y + 72));
                 Assert.Equal(reference.GetPixel(x, y), svg!.GetPixel(x, y + 72));
             }
-            Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaximumTotalImagePixels = 16 * 16 }));
+            Assert.Throws<InvalidDataException>(() => document.ToDrawings(new VisioDrawingOptions { MaxTotalImagePixels = 16 * 16 }));
             Assert.Equal(before, document.ToLegacyXmlResult().Value);
         }
     }

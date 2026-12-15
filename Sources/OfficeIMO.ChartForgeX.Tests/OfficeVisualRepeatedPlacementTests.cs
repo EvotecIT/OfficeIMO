@@ -8,6 +8,9 @@ using OfficeIMO.Excel;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Word.ChartForgeX;
+using OfficeIMO.Excel.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 
@@ -21,7 +24,7 @@ public sealed partial class OfficeVisualIntegrationTests {
                 frame: new VisualFrame(title: "Requests", showLegend: false, showSurface: true)))
                 .ToArtifact("requests", VisualArtifactKind.Chart);
             artifact.Accessibility.TextAlternative("Requests", "Two request observations in " + mode + " mode.", "en");
-            return artifact.ToOfficeVisual(new OfficeVisualConversionOptions { WidthPoints = 300D });
+            return artifact.ToOfficeVisual(new OfficeVisualConversionOptions { Width = OfficeLength.Points(300D) });
         }
 
         var light = Create(ThemeMode.Light);
@@ -66,7 +69,7 @@ public sealed partial class OfficeVisualIntegrationTests {
 
             string presentationPath = Path.Combine(folder, "repeated.pptx");
             using (var presentation = PowerPointDocument.Create(presentationPath)) {
-                foreach (var visual in expected) presentation.AddSlide().AddVisualArtifact(visual, 36D, 54D);
+                foreach (var visual in expected) presentation.AddSlide().AddVisualArtifact(visual, OfficeLength.Points(36D), OfficeLength.Points(54D));
                 presentation.Save();
             }
             using (var presentation = PowerPointDocument.Load(presentationPath)) {

@@ -6,7 +6,7 @@ using OfficeIMO.Html.Pdf;
 namespace OfficeIMO;
 
 internal sealed record OfficeBatchRenderingConfiguration(string Route, OfficeConversionProfile OutputProfile,
-    OfficeBatchRendererSettings Options, string Host, long MaximumXmlCharactersInPart);
+    OfficeBatchRendererSettings Options, string Host, long MaxXmlCharactersInPart);
 
 [JsonSourceGenerationOptions(IncludeFields = true, GenerationMode = JsonSourceGenerationMode.Metadata, Converters = new[] { typeof(OfficeBatchExecutor.PdfConfigurationConverter), typeof(OfficeLengthFingerprintConverter), typeof(OfficeColorFingerprintConverter) })]
 [JsonSerializable(typeof(OfficeBatchRenderingConfiguration))]

@@ -37,7 +37,7 @@ public sealed class OfficeInvoiceWorkflowRequest {
         InvoiceXmlOptions? target, InvoiceSpecificationRelease? validationRelease,
         InvoicePdfLayoutOptions? layout, PdfCreateOptions? pdfOptions, string? inputName, InvoiceSourceEdits? sourceEdits) {
         ArgumentNullException.ThrowIfNull(xml);
-        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaximumXmlBytes)
+        if (xml.Length == 0 || xml.Length > InvoiceProfileDeclaration.MaxXmlBytes)
             throw new ArgumentException("Invoice XML must contain between one byte and 16 MiB.", nameof(xml));
         ValidateContract(operation, target, validationRelease, sourceEdits);
         if (inputName?.Length > 4096) throw new ArgumentException("Input name exceeds 4,096 characters.", nameof(inputName));
@@ -89,19 +89,19 @@ public sealed class OfficeInvoiceWorkflowRequest {
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeInvoiceWorkflowBatchOptions {
     /// <summary>Maximum requests, from one to 10,000. Defaults to 256.</summary>
-    public int MaximumRequests { get; set; } = 256;
+    public int MaxRequests { get; set; } = 256;
     /// <summary>Maximum combined input bytes; defaults to 64 MiB.</summary>
-    public long MaximumInputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum combined returned artifact bytes; defaults to 64 MiB.</summary>
-    public long MaximumOutputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxOutputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Whether a failed item permits the next item to run. Defaults to true.</summary>
     public bool ContinueOnFailure { get; set; } = true;
 
     internal OfficeInvoiceWorkflowBatchOptions Snapshot() {
-        if (MaximumRequests is < 1 or > 10000) throw new ArgumentOutOfRangeException(nameof(MaximumRequests));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumInputBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumOutputBytes);
-        return new OfficeInvoiceWorkflowBatchOptions { MaximumRequests = MaximumRequests, MaximumInputBytes = MaximumInputBytes,
-            MaximumOutputBytes = MaximumOutputBytes, ContinueOnFailure = ContinueOnFailure };
+        if (MaxRequests is < 1 or > 10000) throw new ArgumentOutOfRangeException(nameof(MaxRequests));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxOutputBytes);
+        return new OfficeInvoiceWorkflowBatchOptions { MaxRequests = MaxRequests, MaxInputBytes = MaxInputBytes,
+            MaxOutputBytes = MaxOutputBytes, ContinueOnFailure = ContinueOnFailure };
     }
 }

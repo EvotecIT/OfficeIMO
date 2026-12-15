@@ -52,8 +52,8 @@ internal static class OfficeRemoteImageLoader {
             using HttpResponseMessage response = await SendAsync(client, current, snapshot, cookies, timeout.Token).ConfigureAwait(false);
 
             if (IsRedirect(response.StatusCode)) {
-                if (redirectCount >= snapshot.MaximumRedirects) {
-                    throw new InvalidDataException($"The remote image exceeded the {snapshot.MaximumRedirects}-redirect limit.");
+                if (redirectCount >= snapshot.MaxRedirects) {
+                    throw new InvalidDataException($"The remote image exceeded the {snapshot.MaxRedirects}-redirect limit.");
                 }
 
                 Uri next = ResolveRedirect(current, response.Headers.Location);
@@ -64,12 +64,12 @@ internal static class OfficeRemoteImageLoader {
             response.EnsureSuccessStatusCode();
             string contentType = NormalizeImageContentType(response.Content.Headers.ContentType?.MediaType);
             long? contentLength = response.Content.Headers.ContentLength;
-            if (contentLength.HasValue && contentLength.Value > snapshot.MaximumBytes) {
-                throw new InvalidDataException($"The remote image exceeds the {snapshot.MaximumBytes}-byte limit.");
+            if (contentLength.HasValue && contentLength.Value > snapshot.MaxBytes) {
+                throw new InvalidDataException($"The remote image exceeds the {snapshot.MaxBytes}-byte limit.");
             }
 
             using Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-            byte[] bytes = await ReadBoundedAsync(input, snapshot.MaximumBytes, timeout.Token).ConfigureAwait(false);
+            byte[] bytes = await ReadBoundedAsync(input, snapshot.MaxBytes, timeout.Token).ConfigureAwait(false);
             string fileName = Path.GetFileName(current.LocalPath);
             if (string.IsNullOrWhiteSpace(fileName)) {
                 fileName = "image" + OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(contentType));

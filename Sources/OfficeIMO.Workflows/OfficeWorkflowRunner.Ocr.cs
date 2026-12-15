@@ -53,9 +53,9 @@ public sealed partial class OfficeWorkflowRunner {
                         81920, FileOptions.Asynchronous | FileOptions.SequentialScan));
                 });
             }
-            string snapshot = await inputs.CaptureOneAsync(input, inputStream, limits.MaximumInputBytes, cancellationToken).ConfigureAwait(false);
-            IOfficePublicationGuard? guard = inputs.Guard(request.PublicationGuard, limits.MaximumInputBytes, [input], outputStream);
-            var loadOptions = CreatePdfLoadOptions(password, limits.MaximumInputBytes);
+            string snapshot = await inputs.CaptureOneAsync(input, inputStream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+            IOfficePublicationGuard? guard = inputs.Guard(request.PublicationGuard, limits.MaxInputBytes, [input], outputStream);
+            var loadOptions = CreatePdfLoadOptions(password, limits.MaxInputBytes);
             PdfDocument source = await PdfDocument.LoadAsync(snapshot, loadOptions, cancellationToken).ConfigureAwait(false);
             if (selector is not null)
                 options.ReadOptions = ResolveOcrReadSelection(options.ReadOptions, selector, source.Inspect(loadOptions, cancellationToken).PageCount, options.MaxPages);
@@ -103,10 +103,10 @@ public sealed partial class OfficeWorkflowRunner {
                 await stagingGuard.EnsureStagingDirectoryAllowedAsync(directory, cancellationToken).ConfigureAwait(false);
             stagingPath = Path.Combine(directory, ".ocr-" + Guid.NewGuid().ToString("N") + ".tmp");
             using (var file = new FileStream(stagingPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
-            using (var bounded = new OfficeWorkflowBoundedWriteStream(file, limits.MaximumOutputBytes, leaveOpen: false)) {
+            using (var bounded = new OfficeWorkflowBoundedWriteStream(file, limits.MaxOutputBytes, leaveOpen: false)) {
                 await recognized.Document.SaveAsync(bounded, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
             }
-            var outputLoadOptions = CreatePdfLoadOptions(password, limits.MaximumOutputBytes);
+            var outputLoadOptions = CreatePdfLoadOptions(password, limits.MaxOutputBytes);
             PdfDocument reopened = await PdfDocument.LoadAsync(stagingPath, outputLoadOptions, cancellationToken).ConfigureAwait(false);
             if (reopened.Inspect(outputLoadOptions, cancellationToken).PageCount != source.Inspect(loadOptions, cancellationToken).PageCount)
                 throw new InvalidDataException("The searchable PDF did not preserve the source page count.");
@@ -114,7 +114,7 @@ public sealed partial class OfficeWorkflowRunner {
             long outputBytes = new FileInfo(stagingPath).Length;
             inputs.Dispose();
             if (outputStream is not null) {
-                var outcome = await PublishProviderArtifactAsync(stagingPath, output, outputStream, limits.MaximumOutputBytes, guard, () => {
+                var outcome = await PublishProviderArtifactAsync(stagingPath, output, outputStream, limits.MaxOutputBytes, guard, () => {
                     File.Delete(stagingPath);
                     stagingPath = null;
                     Directory.Delete(providerDirectory!, recursive: false);

@@ -25,7 +25,7 @@ internal static class NativePagesTableWriterSmoke {
             "Pages table creation lost its supported graph.");
         var table = projection.Tables[0];
         Require(table.GetPadding(3, 3)?.Bottom == OfficeLength.Points(4)
-            && table.GetVerticalAlignment(3, 3) == IWorkCellVerticalAlignment.Top
+            && table.GetVerticalAlignment(3, 3) == OfficeTextVerticalAlignment.Top
             && table.GetCell(1, 2)?.Kind == IWorkCellKind.Text
             && Equals(table.GetCell(2, 1)?.Value, -1234.5), "Pages effective layout or scalar types were lost.");
         using var converted = IWorkSourceDocument.Load(new MemoryStream(bytes), new() { ExpectedKind = IWorkDocumentKind.Pages }).ToWord(new() { Mode = IWorkConversionMode.EditableOnly });

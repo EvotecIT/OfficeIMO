@@ -11,7 +11,7 @@ public class OfficeVisualCompactContextTests {
     [InlineData(120D, 16D, 16D / 3D)]
     [InlineData(450D, 270D, 24D)]
     public void DocumentContextPreparesCompactSparklinesWithoutExhaustingContent(double width, double height, double padding) {
-        var context = OfficeVisualDocumentStyle.Default.CreateContext(width, height);
+        var context = OfficeVisualDocumentStyle.Default.CreateContext(OfficeLength.Points(width), OfficeLength.Points(height));
         Assert.Equal(padding, context.Layout.Padding);
         var prepared = new Sparkline(SparklineData.FromValues(new[] { 2D, 5D, 3D })).Prepare(context);
         Assert.NotNull(prepared);

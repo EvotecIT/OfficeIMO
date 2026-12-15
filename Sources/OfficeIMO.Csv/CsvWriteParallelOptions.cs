@@ -20,7 +20,7 @@ public sealed class CsvWriteParallelOptions
     /// Gets or sets the maximum number of field slots retained in each row batch.
     /// The writer retains at most two batches. Default is 1,048,576 field slots per batch.
     /// </summary>
-    public int MaximumBufferedCellsPerBatch { get; set; } = 1_048_576;
+    public int MaxBufferedCellsPerBatch { get; set; } = 1_048_576;
 
     internal int GetDegreeOfParallelism()
     {
@@ -40,11 +40,11 @@ public sealed class CsvWriteParallelOptions
         {
             throw new ArgumentOutOfRangeException(nameof(BatchSize), "BatchSize must be greater than zero.");
         }
-        if (MaximumBufferedCellsPerBatch <= 0)
+        if (MaxBufferedCellsPerBatch <= 0)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(MaximumBufferedCellsPerBatch),
-                "MaximumBufferedCellsPerBatch must be greater than zero.");
+                nameof(MaxBufferedCellsPerBatch),
+                "MaxBufferedCellsPerBatch must be greater than zero.");
         }
 
         return BatchSize;
@@ -57,14 +57,14 @@ public sealed class CsvWriteParallelOptions
         {
             throw new ArgumentOutOfRangeException(nameof(fieldCount), "Field count must be greater than zero.");
         }
-        if (fieldCount > MaximumBufferedCellsPerBatch)
+        if (fieldCount > MaxBufferedCellsPerBatch)
         {
             throw CreateFieldCountLimitException(fieldCount);
         }
 
-        return Math.Min(requestedBatchSize, MaximumBufferedCellsPerBatch / fieldCount);
+        return Math.Min(requestedBatchSize, MaxBufferedCellsPerBatch / fieldCount);
     }
 
     internal InvalidOperationException CreateFieldCountLimitException(int fieldCount) =>
-        new($"Data reader exposes {fieldCount} fields, exceeding the configured per-batch cell budget of {MaximumBufferedCellsPerBatch}.");
+        new($"Data reader exposes {fieldCount} fields, exceeding the configured per-batch cell budget of {MaxBufferedCellsPerBatch}.");
 }

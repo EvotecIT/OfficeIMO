@@ -30,7 +30,7 @@ public static partial class OfficeRasterResampler {
             long coverageBytes = checked(((long)sourceWidth + sourceHeight) * (sizeof(int) + sizeof(double)));
             workingSetBytes = checked(sourceBytes + outputBytes + accumulatorBytes + coverageBytes +
                 retainedManagedBytes + 64L * 1024L);
-            return workingSetBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return workingSetBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

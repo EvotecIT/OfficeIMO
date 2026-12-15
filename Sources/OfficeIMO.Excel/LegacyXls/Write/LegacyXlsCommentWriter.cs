@@ -139,6 +139,10 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
         private static IReadOnlyList<CommentInfo> GetWorksheetComments(ExcelSheet sheet, LegacyXlsFontTable fontTable, out string? reason) {
             reason = null;
+            if (LegacyXlsWriter.Omits(sheet, LegacyXlsWritePreflight.Codes.Comment)) {
+                return Array.Empty<CommentInfo>();
+            }
+
             OfficeXmlNode comments = ExcelPartRef.WorksheetForMetadata(sheet).FirstPartOfKind(ExcelPartKind.WorksheetComments).Root;
             OfficeXmlNode commentList = comments.Child(Spreadsheet, "commentList");
             if (commentList.IsNone) {

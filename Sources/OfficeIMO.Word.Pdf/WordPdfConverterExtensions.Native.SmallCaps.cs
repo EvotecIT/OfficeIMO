@@ -37,7 +37,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static void AddNativeCasedText(PdfCore.PdfParagraph builder, string text, NativeResolvedTextStyle style,
-        IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperLink? hyperlink = null, NativeBookmarkTargets? bookmarks = null) {
+        IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperlink? hyperlink = null, NativeBookmarkTargets? bookmarks = null) {
         text = WordPaperText.NormalizeIdentifierBreaksForLayout(text);
         MapNativeSymbolFontText(ref text, ref style, null);
         // Body runs explicitly restore the inherited full size after a reduced
@@ -47,7 +47,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {
             ApplyNativeTextStyle(builder, segment.Style);
             if (hyperlink != null)
-                AddNativeHyperLinkRun(builder, segment.Text, hyperlink, tabStops, ref tabIndex, segment.Style, bookmarks);
+                AddNativeHyperlinkRun(builder, segment.Text, hyperlink, tabStops, ref tabIndex, segment.Style, bookmarks);
             else
                 AddNativeRunText(builder, segment.Text, tabStops, ref tabIndex);
         }

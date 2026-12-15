@@ -13,19 +13,19 @@ internal static partial class OfficeTiffCodec {
         bool enforceAllPagePixelLimits,
         out OfficeRasterContainerInfo? container) =>
         TryInspectPages(encodedBytes, options, validatePayloads: enforceAllPagePixelLimits, enforceAllPagePixelLimits,
-            OfficeRasterGuards.MaximumDecodedBytes - options.RetainedManagedBytes, out container);
+            OfficeRasterGuards.MaxDecodedBytes - options.RetainedManagedBytes, out container);
 
     internal static bool TryValidateAllPages(byte[] encodedBytes) {
         var options = new OfficeRasterDecodeOptions();
         return TryInspectPages(encodedBytes, options, validatePayloads: true, enforceAllPagePixelLimits: true,
-            OfficeRasterGuards.MaximumDecodedBytes, out _);
+            OfficeRasterGuards.MaxDecodedBytes, out _);
     }
 
     internal static bool TryValidateAllPages(
         byte[] encodedBytes,
         OfficeRasterDecodeOptions options) =>
         TryInspectPages(encodedBytes, options, validatePayloads: true, enforceAllPagePixelLimits: true,
-            OfficeRasterGuards.MaximumDecodedBytes - options.RetainedManagedBytes, out _);
+            OfficeRasterGuards.MaxDecodedBytes - options.RetainedManagedBytes, out _);
 
     internal static bool TryValidateAllPages(
         byte[] encodedBytes,
@@ -43,7 +43,7 @@ internal static partial class OfficeTiffCodec {
         out OfficeRasterContainerInfo? container) {
         container = null;
         if (maximumValidationWorkBytes < 1L ||
-            !IsTiff(encodedBytes) || encodedBytes.Length > options.MaximumEncodedBytes ||
+            !IsTiff(encodedBytes) || encodedBytes.Length > options.MaxEncodedBytes ||
             !OfficeTiffStructureValidator.TryValidate(
                 encodedBytes, 0, encodedBytes.Length, options.CancellationToken)) {
             return false;
@@ -72,7 +72,7 @@ internal static partial class OfficeTiffCodec {
                     !TryReadScalar(encodedBytes, entries, 257, littleEndian, out int height) ||
                     width < 1 || height < 1 ||
                     enforceAllPagePixelLimits &&
-                    (long)width * height > options.MaximumDecodedPixels ||
+                    (long)width * height > options.MaxDecodedPixels ||
                     !TryReadPageDpi(encodedBytes, entries, littleEndian, out double? dpiX, out double? dpiY) ||
                     validatePayloads && !TryReserveAndValidatePage(
                         encodedBytes, entries, littleEndian, width, height, options,
@@ -93,7 +93,7 @@ internal static partial class OfficeTiffCodec {
 
                 if (encodedBytes.LongLength + options.RetainedManagedBytes +
                     checked((frames.Count + 1L) * 128L) + 64L * 1024L >
-                    OfficeRasterGuards.MaximumDecodedBytes) return false;
+                    OfficeRasterGuards.MaxDecodedBytes) return false;
                 frames.Add(new OfficeRasterFrameInfo(
                     frames.Count,
                     OfficeRasterFrameKind.Page,
@@ -210,7 +210,7 @@ internal static partial class OfficeTiffCodec {
         TiffValidationBudget validationBudget,
         ref long validatedPixels) {
         long pagePixels = (long)width * height;
-        if (pagePixels <= 0L || pagePixels > options.MaximumDecodedPixels - validatedPixels) return false;
+        if (pagePixels <= 0L || pagePixels > options.MaxDecodedPixels - validatedPixels) return false;
         validatedPixels += pagePixels;
         return TryValidateStripPage(encodedBytes, entries, littleEndian, width, height,
             options, validationBudget);
@@ -267,7 +267,7 @@ internal static partial class OfficeTiffCodec {
         private long _reservedWorkBytes;
 
         internal TiffValidationBudget(long maximumWorkBytes) {
-            if (maximumWorkBytes < 1L || maximumWorkBytes > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (maximumWorkBytes < 1L || maximumWorkBytes > OfficeRasterGuards.MaxDecodedBytes) {
                 throw new ArgumentOutOfRangeException(nameof(maximumWorkBytes));
             }
             _maximumWorkBytes = maximumWorkBytes;

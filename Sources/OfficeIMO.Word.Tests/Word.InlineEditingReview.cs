@@ -18,7 +18,7 @@ public partial class Word {
     public void InlineEditing_RetainedHyperlinkAndTextBoxStillEditAfterValidation(bool header) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = header ? document.Sections[0].PageSetup.Header.AddParagraph("Header") : document.AddParagraph("Body");
-        WordHyperLink link = paragraph.AddHyperLink("Before", new Uri("https://example.test/retained"));
+        WordHyperlink link = paragraph.AddHyperlink("Before", new Uri("https://example.test/retained"));
         WordTextBox box = paragraph.AddTextBox("Caption", WordImageTextWrapping.Square);
         document.ValidateDocument();
 
@@ -131,10 +131,10 @@ public partial class Word {
         var target = new Uri("https://example.test/shared");
         using var fixture = WordDocument.Create();
         WordParagraph paragraph = fixture.AddParagraph("Outside");
-        WordHyperLink link = WordHyperLink.AddHyperLink(paragraph, new[] {
+        WordHyperlink link = WordHyperlink.AddHyperlink(paragraph, new[] {
             fixture.AddParagraph("First"), fixture.AddParagraph("Second")
         }, target);
-        WordHyperLink shared = fixture.AddParagraph().AddHyperLink("Shared", target);
+        WordHyperlink shared = fixture.AddParagraph().AddHyperlink("Shared", target);
         shared.Id = link.Id;
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         var retained = document.Paragraphs.Select(p => p.Hyperlink).First(item => item != null)!;

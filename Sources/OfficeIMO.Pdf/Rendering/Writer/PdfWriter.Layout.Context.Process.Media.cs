@@ -60,7 +60,7 @@ internal static partial class PdfWriter {
             }
             if (imageSpacingBefore > 0) y -= imageSpacingBefore;
             EnsurePage();
-            double xImg = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, imageBox.Width, imageStyle.Align);
+            double xImg = GetAlignedObjectX(currentOpts.MarginLeft.ToPoints(), contentWidth, imageBox.Width, imageStyle.Alignment);
             RecordFlowPlacement(y);
             PageImage pageImage = CreatePageImage(ib, imageStyle, xImg, y - imageBox.Height, imageBox.Width, imageBox.Height);
             currentPage!.Images.Add(pageImage);

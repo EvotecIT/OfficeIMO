@@ -1,14 +1,14 @@
 namespace OfficeIMO.Pdf;
 
 internal static class PdfDirectStreamIdentity {
-    private const int MaximumDepth = 64;
-    private const int MaximumNodes = 16_384;
+    private const int MaxDepth = 64;
+    private const int MaxNodes = 16_384;
 
     internal static int Compute(PdfStream stream) {
         using var fingerprint = new PdfObjectGraphFingerprint(
             new Dictionary<int, PdfIndirectObject>(),
-            MaximumDepth,
-            MaximumNodes,
+            MaxDepth,
+            MaxNodes,
             preserveUnresolvedReferenceIdentity: true);
         fingerprint.AppendRoot(stream);
         byte[] digest = fingerprint.Complete();

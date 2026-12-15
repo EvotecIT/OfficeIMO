@@ -150,10 +150,10 @@ namespace OfficeIMO.Visio.Diagrams {
         private static VisioTextStyle CreateBackgroundZoneCaptionTextStyle(VisioStyleTheme theme) {
             VisioTextStyle style = theme.Container.TextStyle?.Clone() ?? new VisioTextStyle();
             style.FontFamily = string.IsNullOrWhiteSpace(style.FontFamily) ? "Aptos" : style.FontFamily;
-            style.Size = Math.Max(style.Size ?? 0D, 9.5D);
+            style.FontSizePoints = Math.Max(style.FontSizePoints ?? 0D, 9.5D);
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             style.LeftMargin = 0.08D;
             style.RightMargin = 0.08D;
             style.TopMargin = 0D;

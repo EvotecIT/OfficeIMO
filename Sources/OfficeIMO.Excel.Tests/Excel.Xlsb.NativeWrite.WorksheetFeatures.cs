@@ -15,6 +15,42 @@ namespace OfficeIMO.Tests;
 /// <summary>Worksheet content after the cell table that the native XLSB writers encode and the reader projects.</summary>
 public sealed class ExcelXlsbWorksheetFeatureTests {
     [Fact]
+    public void Unsupported_worksheet_metadata_is_reported_once_and_keeps_the_merged_cells() {
+        byte[] xlsx;
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Merged");
+            sheet.Range("A1:B1").Merge();
+            xlsx = created.ToBytes();
+        }
+        using (var package = new MemoryStream()) {
+            package.Write(xlsx, 0, xlsx.Length);
+            using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+                ZipArchiveEntry entry = archive.GetEntry("xl/worksheets/sheet1.xml")!;
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                Assert.Contains("</sheetData>", xml);
+                xml = xml.Replace("</sheetData>", "</sheetData><sheetCalcPr fullCalcOnLoad=\"1\"/>");
+                entry.Delete();
+                using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open(), new UTF8Encoding(false));
+                writer.Write(xml);
+            }
+            xlsx = package.ToArray();
+        }
+
+        using ExcelDocument document = ExcelDocument.Load(new MemoryStream(xlsx));
+        using var written = new MemoryStream();
+        OfficeConversionReport report = document.Save(written,
+            new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report });
+
+        OfficeDiagnostic finding = Assert.Single(report.Diagnostics, diagnostic => diagnostic.Message.Contains("sheetCalcPr"));
+        Assert.Equal(XlsbWriteLoss.Codes.WorksheetElement, finding.Code);
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == XlsbWriteLoss.Codes.Layout);
+        using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(written.ToArray()));
+        Assert.Equal("A1:B1", Assert.Single(reloaded["Data"].GetMergedRanges()).A1Range);
+    }
+
+    [Fact]
     public void Native_cell_writer_uses_only_cells_directly_in_the_row() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -106,7 +142,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         using var reader = new StreamReader(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         Assert.Contains("<!-- keep feature note -->", reader.ReadToEnd(), StringComparison.Ordinal);
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        var exception = Assert.Throws<NotSupportedException>(() => reloaded.ToBytes(ExcelFileFormat.Xlsb));
+        var exception = Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains(reason, exception.Message, StringComparison.Ordinal);
     }
 
@@ -129,8 +165,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
 
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(ReplaceInWorksheet(xlsx, anchor, replacement)));
 
-        Exception refusal = Assert.ThrowsAny<Exception>(() => reloaded.ToBytes(format));
-        Assert.IsType(format == ExcelFileFormat.Xls ? typeof(OfficeConversionException) : typeof(NotSupportedException), refusal);
+        Assert.Throws<OfficeConversionException>(() => reloaded.ToBytes(format));
     }
 
     private static byte[] ReplaceInWorksheet(byte[] xlsx, string anchor, string replacement) {
@@ -165,7 +200,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Contains("urn:xlsb:test", new DataValidations(Encoding.UTF8.GetString(validations.OuterXml())).OuterXml, StringComparison.Ordinal);
         sheet.Cell(1, 1).Value(6);
 
-        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
+        var exception = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(ExcelFileFormat.Xlsb));
         Assert.Contains("unsupported data-validation entry", exception.Message, StringComparison.Ordinal);
     }
 
@@ -213,7 +248,7 @@ public sealed class ExcelXlsbWorksheetFeatureTests {
         Assert.Contains("urn:xlsb:test", changed.OuterXml, StringComparison.Ordinal);
         data.Cell(1, 1).Value(2);
 
-        var exception = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        var exception = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("headers and footers", exception.Message, StringComparison.Ordinal);
     }
 

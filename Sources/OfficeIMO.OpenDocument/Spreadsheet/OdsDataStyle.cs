@@ -17,7 +17,7 @@ public enum OdsDataStyleKind {
 /// <summary>An XML-backed ODS number, percentage, currency, date, or time style.</summary>
 public sealed class OdsDataStyle {
     /// <summary>Maximum number of characters supported by an Excel custom number-format code.</summary>
-    public const int MaximumExcelNumberFormatCodeLength = 255;
+    public const int MaxExcelNumberFormatCodeLength = 255;
 
     private readonly OdfDataStyle _definition;
     internal OdsDataStyle(OdfDataStyle definition, OdsDataStyleKind kind) { _definition = definition; Kind = kind; }
@@ -46,7 +46,7 @@ public sealed class OdsDataStyle {
     public string ToExcelNumberFormatCode() {
         if (TryGetExcelNumberFormatCode(out string formatCode)) return formatCode;
         throw new InvalidOperationException(
-            $"The ODF data style uses components that are not safely representable in Excel or exceeds Excel's {MaximumExcelNumberFormatCodeLength}-character custom number-format limit.");
+            $"The ODF data style uses components that are not safely representable in Excel or exceeds Excel's {MaxExcelNumberFormatCodeLength}-character custom number-format limit.");
     }
 
     /// <summary>Attempts to project the represented common ODF style to a bounded Excel number-format code.</summary>
@@ -108,8 +108,8 @@ public sealed class OdsDataStyle {
             : (UsesGrouping ? "#,##" : string.Empty);
         long integerLength = (long)integerPrefix.Length + minimumIntegerDigits;
         int decimalSeparatorLength = decimalPlaces > 0 ? 1 : 0;
-        if (integerLength > MaximumExcelNumberFormatCodeLength - decimalSeparatorLength ||
-            decimalPlaces > MaximumExcelNumberFormatCodeLength - decimalSeparatorLength - integerLength) return false;
+        if (integerLength > MaxExcelNumberFormatCodeLength - decimalSeparatorLength ||
+            decimalPlaces > MaxExcelNumberFormatCodeLength - decimalSeparatorLength - integerLength) return false;
         number = integerPrefix + new string('0', minimumIntegerDigits);
         if (decimalPlaces > 0) number += "." + new string('0', decimalPlaces);
         return true;
@@ -163,7 +163,7 @@ public sealed class OdsDataStyle {
                     !TryReadNonNegativeInteger(child, "decimal-places", 0, out int decimalPlaces)) return false;
                 wroteElapsedComponent |= elapsed;
                 if (decimalPlaces > 0) {
-                    if (decimalPlaces > MaximumExcelNumberFormatCodeLength - builder.Length - 1 ||
+                    if (decimalPlaces > MaxExcelNumberFormatCodeLength - builder.Length - 1 ||
                         !TryAppend(builder, ".") || !TryAppend(builder, new string('0', decimalPlaces))) return false;
                 }
             } else if (child.Name == OdfNamespaces.Number + "am-pm") {
@@ -228,13 +228,13 @@ public sealed class OdsDataStyle {
                                                      character == '$' || character == '€' || character == '£' || character == '¥');
         if (!needsQuotes) return TryAppend(builder, value);
         long escapedLength = (long)value.Length + 2L + value.Count(character => character == '"');
-        if (escapedLength > MaximumExcelNumberFormatCodeLength - builder.Length) return false;
+        if (escapedLength > MaxExcelNumberFormatCodeLength - builder.Length) return false;
         builder.Append('"').Append(value.Replace("\"", "\"\"")).Append('"');
         return true;
     }
 
     private static bool TryAppend(System.Text.StringBuilder builder, string value) {
-        if (value.Length > MaximumExcelNumberFormatCodeLength - builder.Length) return false;
+        if (value.Length > MaxExcelNumberFormatCodeLength - builder.Length) return false;
         builder.Append(value);
         return true;
     }

@@ -88,7 +88,7 @@ namespace OfficeIMO.Excel {
                         ? row >= r1 && row <= r2 && column >= c1
                         : column >= c1 && column <= c2 && row >= r1;
                 });
-                if (count > effective.MaximumAffectedCells) throw new InvalidOperationException($"Cell shift affects {count} cells, exceeding MaximumAffectedCells ({effective.MaximumAffectedCells}).");
+                if (count > effective.MaxAffectedCells) throw new InvalidOperationException($"Cell shift affects {count} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
                 var impacts = new[] { new ExcelMutationImpact("cells", count, "Cells in the selected row or column band will be shifted.") };
                 ExcelStructuralMutationKind kind = inserting
                     ? direction == ExcelCellShiftDirection.Right ? ExcelStructuralMutationKind.InsertCellsRight : ExcelStructuralMutationKind.InsertCellsDown
@@ -123,7 +123,7 @@ namespace OfficeIMO.Excel {
             }
             long area = (long)rows * columns;
             ExcelMutationPlanOptions effective = (options ?? new ExcelMutationPlanOptions()).CloneAndValidate();
-            if (area > effective.MaximumAffectedCells) throw new InvalidOperationException($"Range transfer affects {area} cells, exceeding MaximumAffectedCells ({effective.MaximumAffectedCells}).");
+            if (area > effective.MaxAffectedCells) throw new InvalidOperationException($"Range transfer affects {area} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
             return Locking.ExecuteRead(_excelDocument.EnsureLock(), () => {
                 EnsureMutationPlanCanInspectWithoutMaterializing();
                 MutationPlanScanBudget budget = CreateMutationPlanScanBudget(effective);
@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
                             destination.Start.Column,
                             move,
                             transpose,
-                            effective.MaximumSnapshotCharacters,
+                            effective.MaxSnapshotCharacters,
                             cancellationToken);
                         return current.AffectedCells;
                     });
@@ -542,7 +542,7 @@ namespace OfficeIMO.Excel {
                 if (!move) {
                     if (!image.TryReadBytes(remainingBytes, out byte[] capturedBytes)) {
                         throw new InvalidOperationException(
-                            $"Range-transfer image snapshots exceed MaximumSnapshotCharacters ({maximumBytes}).");
+                            $"Range-transfer image snapshots exceed MaxSnapshotCharacters ({maximumBytes}).");
                     }
                     bytes = capturedBytes;
                     remainingBytes = checked(remainingBytes - capturedBytes.LongLength);

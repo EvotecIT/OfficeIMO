@@ -6,12 +6,12 @@ public sealed partial class PdfReadPage {
     private sealed class BoundedRenderDiagnostics : List<PdfRenderCapabilityDiagnostic> {
         internal BoundedRenderDiagnostics(int maximumCount, int maximumCharacters, bool suppressRetention = false) {
             MaximumCount = maximumCount;
-            MaximumCharacters = maximumCharacters;
+            MaxCharacters = maximumCharacters;
             SuppressRetention = suppressRetention;
         }
 
         internal int MaximumCount { get; }
-        internal int MaximumCharacters { get; }
+        internal int MaxCharacters { get; }
         internal bool SuppressRetention { get; }
         internal long RetainedCharacters { get; set; }
         internal bool TrackUnsupportedPaint { get; set; }
@@ -1648,13 +1648,13 @@ public sealed partial class PdfReadPage {
         long characters = (long)capability.Id.Length + capability.Message.Length + subject.Length + 16L;
         // An oversized diagnostic cannot have been retained earlier. Reject it
         // before allocating a second copy of a potentially huge PDF token.
-        if (characters > bounded.MaximumCharacters)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
+        if (characters > bounded.MaxCharacters)
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaxCharacters,
                 characters);
         string key = capabilityId + "\n" + subject + (standardFont.HasValue ? "\n" + standardFont.Value : "");
         if (seen.Contains(key)) return;
-        if (characters > bounded.MaximumCharacters - bounded.RetainedCharacters)
-            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCharacters,
+        if (characters > bounded.MaxCharacters - bounded.RetainedCharacters)
+            throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaxCharacters,
                 bounded.RetainedCharacters + characters);
         if (diagnostics.Count >= bounded.MaximumCount)
             throw PdfReadLimit.Exceeded(PdfReadLimitKind.RenderDiagnostics, bounded.MaximumCount, diagnostics.Count + 1L);

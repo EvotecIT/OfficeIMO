@@ -47,12 +47,12 @@ public partial class WordDocument {
             }
             byte[] bytes = ToWordBytes(WordFileFormat.Docx, effective);
             OfficePackageSecurityInspector.Validate(bytes, new OfficePackageSecurityOptions {
-                MaxPackageBytes = WordXmlInterchange.MaximumXmlBytes,
-                MaxTotalUncompressedBytes = WordXmlInterchange.MaximumXmlBytes,
-                MaxPartUncompressedBytes = WordXmlInterchange.MaximumXmlBytes
+                MaxPackageBytes = WordXmlInterchange.MaxXmlBytes,
+                MaxTotalUncompressedBytes = WordXmlInterchange.MaxXmlBytes,
+                MaxPartUncompressedBytes = WordXmlInterchange.MaxXmlBytes
             });
             using var package = new MemoryStream(bytes, writable: false);
-            using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaximumXmlBytes);
+            using var xml = new OfficeBoundedMemoryStream(WordXmlInterchange.MaxXmlBytes);
             using (var limited = new OfficeLimitedWriteStream(xml, effective.MaxOutputBytes, leaveOpen: true))
             using (XmlWriter writer = XmlWriter.Create(limited, new XmlWriterSettings { Encoding = new UTF8Encoding(false) })) {
                 WordFlatOpc.Export(package).Save(writer);
@@ -87,7 +87,7 @@ public partial class WordDocument {
         }
 
         OfficePackageSecurityOptions policy = options.PackageSecurity?.Snapshot() ?? OfficePackageSecurityOptions.SecureDefaults;
-        const long maximumPackageBytes = WordXmlInterchange.MaximumXmlBytes;
+        const long maximumPackageBytes = WordXmlInterchange.MaxXmlBytes;
         policy.MaxPackageBytes = maximumPackageBytes;
         using var package = new OfficeBoundedContentStream(maximumPackageBytes);
         bool isFlatOpc = xml.Root!.Name == WordXmlInterchange.FlatOpcPackage;
@@ -122,7 +122,7 @@ public partial class WordDocument {
 }
 
 internal static class WordXmlInterchange {
-    internal const long MaximumXmlBytes = 64L * 1024 * 1024;
+    internal const long MaxXmlBytes = 64L * 1024 * 1024;
     internal const int MaximumXmlElements = 250_000;
     private static readonly XNamespace FlatOpc = "http://schemas.microsoft.com/office/2006/xmlPackage";
     internal static readonly XNamespace WordMl = "http://schemas.microsoft.com/office/word/2003/wordml";
@@ -136,7 +136,7 @@ internal static class WordXmlInterchange {
         var settings = new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Prohibit,
             XmlResolver = null,
-            MaxCharactersInDocument = Math.Min(maximumInputBytes, MaximumXmlBytes)
+            MaxCharactersInDocument = Math.Min(maximumInputBytes, MaxXmlBytes)
         };
         using var source = new MemoryStream(bytes, writable: false);
         using var reader = new OfficeXmlLimitingReader(XmlReader.Create(source, settings), "Word XML",
@@ -148,7 +148,7 @@ internal static class WordXmlInterchange {
         }
         XName name = XName.Get(reader.LocalName, reader.NamespaceURI);
         if (name != FlatOpcPackage && name != WordMlDocument) return null;
-        if (bytes.LongLength > MaximumXmlBytes) {
+        if (bytes.LongLength > MaxXmlBytes) {
             throw new InvalidDataException("Word XML exceeds the supported input size.");
         }
         try {
@@ -160,7 +160,7 @@ internal static class WordXmlInterchange {
 
     internal static string ValidateFlatOpc(XElement root, OfficePackageSecurityOptions policy, CancellationToken token) {
         var parts = new Dictionary<string, XElement>(StringComparer.OrdinalIgnoreCase);
-        long aggregateLimit = Math.Min(MaximumXmlBytes, policy.MaxTotalUncompressedBytes);
+        long aggregateLimit = Math.Min(MaxXmlBytes, policy.MaxTotalUncompressedBytes);
         long aggregate = 0;
         foreach (XElement part in root.Elements()) {
             token.ThrowIfCancellationRequested();

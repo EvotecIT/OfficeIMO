@@ -83,7 +83,7 @@ internal static partial class OfficeWebpCodec {
         long paddedPixels = checked(((image.Width + 15L) / 16L * 16L) * ((image.Height + 15L) / 16L * 16L));
         // Each macroblock has at most 384 coefficient tokens, bounded literal magnitudes,
         // and mode headers. The boolean writers enforce this conservative per-image ceiling.
-        int payloadCeiling = (int)Math.Min(OfficeRasterGuards.MaximumEncodedBytes, checked(paddedPixels * 8L + 4096L));
+        int payloadCeiling = (int)Math.Min(OfficeRasterGuards.MaxEncodedBytes, checked(paddedPixels * 8L + 4096L));
         long alphaBytes = hasAlpha ? (long)image.Width * image.Height + 1L : 0L;
         long resolutionBytes = writeResolution ? 128L : 0L;
         OfficeRasterOutput.TryGetMemoryStream(destination, out MemoryStream? outputStream);
@@ -102,7 +102,7 @@ internal static partial class OfficeWebpCodec {
             ((alpha.Length > 0 || exif != null) ? 18 : 0) +
             (alpha.Length > 0 ? 8 + alpha.Length + (alpha.Length & 1) : 0) +
             (exif != null ? 8 + exif.Length + (exif.Length & 1) : 0));
-        if (length > OfficeRasterGuards.MaximumEncodedBytes) {
+        if (length > OfficeRasterGuards.MaxEncodedBytes) {
             throw new ArgumentException("WebP output exceeds encoded-size limits.", nameof(image));
         }
         long outputPeakBytes = outputStream == null ? 0L

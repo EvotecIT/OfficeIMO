@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
                 var textBox2 = document.AddTextBox("My textbox on the right");
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
                 textBox2.HorizontalPositionOffset = OfficeLength.Centimeters(3);
-                textBox2.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
+                textBox2.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
                 textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
 
                 Assert.True(document.Paragraphs.Count == 3);
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal("My textbox on the right", document.TextBoxes[1].Paragraphs[0].Text.TrimEnd('\n'));
 
-                Assert.True(document.TextBoxes[1].Paragraphs[0].ParagraphAlignment == WordParagraphAlignment.Right);
+                Assert.True(document.TextBoxes[1].Paragraphs[0].Alignment == WordParagraphAlignment.Right);
 
                 Assert.True(document.TextBoxes[0].HorizontalPositionRelativeFrom == WordHorizontalRelativePosition.Page);
 
@@ -502,7 +502,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var textBox = document.AddTextBox("Hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperLink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
 
                 // Ensure adding a hyperlink inside a text box doesn't throw and document saves correctly
                 document.Save();
@@ -522,7 +522,7 @@ namespace OfficeIMO.Tests {
                 var defaultHeader = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
                 var textBox = defaultHeader.AddTextBox("Header hyperlink test");
 
-                textBox.Paragraphs[0].AddHyperLink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
+                textBox.Paragraphs[0].AddHyperlink(" to website?", new Uri("https://evotec.xyz"), addStyle: true);
 
                 document.Save();
             }

@@ -40,7 +40,7 @@ public class TiffPackedTests {
         const int packedBytes = 3 * 17; // Each 19-bit row occupies three bytes.
         Assert.True(OfficeTiffCodec.TryValidateAllPages(bytes, new(), packedBytes * 2));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(bytes, new(), packedBytes * 2 - 1));
-        var options = new OfficeRasterDecodeOptions { MaximumDecodedPixels = 19 * 17 - 1 };
+        var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = 19 * 17 - 1 };
         Assert.False(OfficeTiffCodec.TryDecodePage(bytes, 0, options, out _));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(bytes, options));
         for (int i = 0; i < count; i++) {

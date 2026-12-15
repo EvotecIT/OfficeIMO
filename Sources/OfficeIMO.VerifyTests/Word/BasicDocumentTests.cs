@@ -23,7 +23,7 @@ public class BasicDocumentTests {
     public async Task BasicWord() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Adding paragraph with some text");
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = WordParagraphAlignment.Center;
 
         paragraph.Color = Color.Red;
 
@@ -87,7 +87,7 @@ public class BasicDocumentTests {
 
         const string title = "INSTRUMENTO PARTICULAR DE CONSTITUIÇÃO DE GARANTIA DE ALIENAÇÃO FIDUCIÁRIA DE IMÓVEL";
 
-        document.AddParagraph(title).Bold().ParagraphAlignment = WordParagraphAlignment.Center;
+        document.AddParagraph(title).Bold().Alignment = WordParagraphAlignment.Center;
 
         await Verifier.Verify(document);
     }

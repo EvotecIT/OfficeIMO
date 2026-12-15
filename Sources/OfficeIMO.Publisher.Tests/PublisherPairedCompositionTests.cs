@@ -5,7 +5,7 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherPairedCompositionTests {
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Theory]
     [InlineData(false)]
@@ -18,7 +18,7 @@ public sealed class PublisherPairedCompositionTests {
         PublisherTextFrame columns = document.Pages[0].TextFrames.Single(frame => frame.ColumnCount == 2);
 
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(document),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
 
         Assert.Equal(document.MasterPages.Select(page => (page.Name, page.MasterSide)),
@@ -123,7 +123,7 @@ public sealed class PublisherPairedCompositionTests {
         PublisherPicture authoredPicture = Assert.Single(authored.MasterPages.Single(page => page.MasterSide == PublisherMasterPageSide.Left).Pictures);
         authored.SetPictureBounds(authoredPicture.Id, OfficeLength.Points(144), OfficeLength.Points(authoredPicture.Y), OfficeLength.Points(authoredPicture.Width), OfficeLength.Points(authoredPicture.Height));
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(authored),
-            new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+            new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
 
         Assert.True(OfficeCompoundFileReader.TryRead(generated, out OfficeCompoundFile? compound, out string? error), error);

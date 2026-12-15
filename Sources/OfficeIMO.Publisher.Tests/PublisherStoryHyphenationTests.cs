@@ -7,7 +7,7 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherStoryHyphenationTests {
     private const string NativeText = "NativeComparison/Text/native-text.pub";
     private const string Quill = "Quill/QuillSub/CONTENTS";
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Theory]
     [InlineData(NativeText, false)]
@@ -54,7 +54,7 @@ public sealed class PublisherStoryHyphenationTests {
         Assert.Null(story.Paragraphs[0].SuppressAutomaticHyphenation);
         Assert.Equal(source, document.ToBytes());
         document.ReplaceStoryParagraphs(story.Id, story.Paragraphs.Select(p => p.WithAutomaticHyphenationSuppressed(suppressed)).ToArray());
-        Assert.False(document.PrepareNativeBytes(MaximumBytes).IsPrepared);
+        Assert.False(document.PrepareNativeBytes(MaxBytes).IsPrepared);
         Assert.Throws<OfficeConversionException>(() => Save(document));
     }
 
@@ -105,7 +105,7 @@ public sealed class PublisherStoryHyphenationTests {
         document.ReplaceStoryParagraphs(story.Id, new[] { paragraph });
         PublisherTextFrame frame = Assert.Single(document.Pages[0].TextFrames);
         document.SetTextFrameLayout(frame.Id, frame.ColumnCount, OfficeLength.Points(frame.ColumnSpacing), frame.Padding, OfficeTextVerticalAlignment.Bottom);
-        var prepared = document.PrepareNativeBytes(MaximumBytes);
+        var prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.True(prepared.IsPrepared, string.Join("\n", prepared.Diagnostics.Select(d => d.Code + ": " + d.Message)));
         PublisherDocument reloaded = PublisherDocument.Load(Save(document));
         PublisherTextStory saved = Assert.Single(reloaded.TextStories);
@@ -166,7 +166,7 @@ public sealed class PublisherStoryHyphenationTests {
         Assert.Equal(source, document.ToBytes());
         Assert.Equal(expectedDiagnostic, document.ReadReport.Diagnostics.Any(d => d.Code == "PUB_HYPHENATION_SETTING_UNASSESSED"));
         document.SetStoryAutomaticHyphenation(story.Id, false);
-        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaximumBytes);
+        PublisherNativePreparation prepared = document.PrepareNativeBytes(MaxBytes);
         Assert.False(prepared.IsPrepared);
         Assert.Contains(prepared.Diagnostics, d => d.LossKind == OfficeConversionLossKind.Failure && d.Location == "Contents/story/" + story.Id);
         Assert.Throws<OfficeConversionException>(() => Save(document));

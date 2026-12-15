@@ -7,7 +7,7 @@ internal sealed class ShapeBlock : IPdfBlock {
     public PdfDrawingStyle? Style { get; }
     public string? LinkUri { get; }
     public string? LinkContents { get; }
-    public OfficeAlignment Align => (Style ?? new PdfDrawingStyle()).Align;
+    public OfficeAlignment Alignment => (Style ?? new PdfDrawingStyle()).Alignment;
     public double SpacingBefore => (Style ?? new PdfDrawingStyle()).SpacingBefore.ToPoints();
     public double SpacingAfter => (Style ?? new PdfDrawingStyle()).SpacingAfter.ToPoints();
     public string? AlternativeText => Style?.AlternativeText;
@@ -30,9 +30,9 @@ internal sealed class ShapeBlock : IPdfBlock {
         LinkContents = linkUri == null ? null : linkContents ?? "Shape";
     }
 
-    public ShapeBlock(OfficeShape shape, OfficeAlignment align, double spacingBefore, double spacingAfter, string? linkUri = null, string? linkContents = null)
+    public ShapeBlock(OfficeShape shape, OfficeAlignment alignment, double spacingBefore, double spacingAfter, string? linkUri = null, string? linkContents = null)
         : this(shape, new PdfDrawingStyle {
-            Align = align,
+            Alignment = alignment,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingBefore),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingAfter)
         }, linkUri, linkContents) {

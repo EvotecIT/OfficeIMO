@@ -42,7 +42,7 @@ public sealed class StudioConversionRunStoreTests {
         string invalid = store.CreateReportPath()!;
         if (oversized) {
             using var stream = new FileStream(invalid, FileMode.CreateNew, FileAccess.Write);
-            stream.SetLength((long)OfficeBatchReportSerializer.MaximumReportBytes + 1);
+            stream.SetLength((long)OfficeBatchReportSerializer.MaxReportBytes + 1);
         } else File.WriteAllText(invalid, "{not a conversion report");
 
         var restored = store.ReadLatest();
@@ -61,12 +61,12 @@ public sealed class StudioConversionRunStoreTests {
         using var files = new TestFiles();
         var store = new StudioConversionRunStore(files.Paths.ConversionRunsRoot, () => true);
         DateTimeOffset started = DateTimeOffset.UtcNow.AddHours(-1);
-        string[] reports = Enumerable.Range(0, StudioConversionRunStore.MaximumEntries + 2)
+        string[] reports = Enumerable.Range(0, StudioConversionRunStore.MaxEntries + 2)
             .Select(index => WriteReport(store, files, started.AddSeconds(index))).ToArray();
 
         Assert.True(store.TrimFinished());
 
-        Assert.Equal(StudioConversionRunStore.MaximumEntries, store.ReadLatest().Entries.Count);
+        Assert.Equal(StudioConversionRunStore.MaxEntries, store.ReadLatest().Entries.Count);
         Assert.False(File.Exists(reports[0])); Assert.False(File.Exists(reports[1]));
         Assert.Equal(reports.Skip(2).Reverse(), store.ReadLatest().Entries.Select(entry => entry.ReportPath));
         Assert.False(store.RemoveFinished(files.Job));
@@ -91,8 +91,8 @@ public sealed class StudioConversionRunStoreTests {
             ReportPath = reportPath, PublicationGuard = guard, RetainReport = () => history.ConversionRuns.CanRetainReport
         });
         try {
-            // Allow the cold PDF conversion to reach the controlled publication boundary.
-            await guard.Started.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            // A first PDF conversion on a cold runner can take a minute; this only guards against a hang.
+            await guard.Started.Task.WaitAsync(TimeSpan.FromMinutes(2));
             Assert.Equal(OfficeBatchRunState.Running, Assert.Single(history.ConversionRuns.ReadLatest().Entries).Report.State);
             Assert.True(history.ConversionRuns.ClearFinished());
             Assert.True(File.Exists(reportPath));

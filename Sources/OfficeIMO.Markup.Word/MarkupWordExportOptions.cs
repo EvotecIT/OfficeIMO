@@ -14,7 +14,7 @@ public sealed class MarkupWordExportOptions : OfficeOutputOptions {
     /// <summary>Whether base64 PNG and JPEG data URI images may be embedded.</summary>
     public bool AllowDataUriImages { get; set; } = true;
     /// <summary>Maximum decoded data URI image size, in bytes.</summary>
-    public long MaximumDataUriImageBytes { get; set; } = 16L * 1024 * 1024;
+    public long MaxDataUriImageBytes { get; set; } = 16L * 1024 * 1024;
     /// <summary>Whether unsupported blocks should be preserved as visible text.</summary>
     public bool IncludeUnsupportedBlocksAsText { get; set; } = true;
     /// <summary>Default rendered chart width in pixels.</summary>
@@ -31,7 +31,7 @@ public sealed class MarkupWordExportOptions : OfficeOutputOptions {
             BaseDirectory = BaseDirectory,
             AllowExternalImagePaths = AllowExternalImagePaths,
             AllowDataUriImages = AllowDataUriImages,
-            MaximumDataUriImageBytes = MaximumDataUriImageBytes,
+            MaxDataUriImageBytes = MaxDataUriImageBytes,
             IncludeUnsupportedBlocksAsText = IncludeUnsupportedBlocksAsText,
             DefaultChartWidthPixels = DefaultChartWidthPixels,
             DefaultChartHeightPixels = DefaultChartHeightPixels

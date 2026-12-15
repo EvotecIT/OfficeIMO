@@ -366,7 +366,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(() =>
             new OfficeWorkflowRunner().RunProvenanceBatchAsync(
                 requests,
-                new OfficeProvenanceWorkflowBatchOptions { MaximumRequests = 2 }));
+                new OfficeProvenanceWorkflowBatchOptions { MaxRequests = 2 }));
 
         Assert.Contains("limit of 2", exception.Message, StringComparison.Ordinal);
     }
@@ -610,8 +610,8 @@ public sealed partial class OfficeProvenanceWorkflowTests {
         string input = scope.Write("page.html", HtmlWithExternalManifest("tiny"));
         string output = Path.Combine(scope.Path, "cleaned.html");
         var limits = new OfficeOperationLimits {
-            MaximumInputBytes = 1024,
-            MaximumOutputBytes = 1024
+            MaxInputBytes = 1024,
+            MaxOutputBytes = 1024
         };
 
         OfficeProvenanceWorkflowResult inspection = await new OfficeWorkflowRunner().RunProvenanceAsync(
@@ -644,7 +644,7 @@ public sealed partial class OfficeProvenanceWorkflowTests {
                 Operation = OfficeProvenanceWorkflowOperation.Remove,
                 InputPath = input,
                 OutputPath = output,
-                Limits = new OfficeOperationLimits { MaximumOutputBytes = 1 }
+                Limits = new OfficeOperationLimits { MaxOutputBytes = 1 }
             });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);

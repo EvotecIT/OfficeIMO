@@ -120,3 +120,11 @@ Add `using OfficeIMO.Visio.Legacy;`. The options are unchanged.
 | Before | After |
 | --- | --- |
 | `VisioLegacyBinaryImportOptions` | `VsdImportOptions` |
+
+## `VisioTextStyle.Size`
+
+Set `FontSize` to an `OfficeLength`, for example `FontSize = OfficeLength.Points(14)`, and read `FontSize?.ToPoints()` where a number is needed. The name matches the Word, Excel and PowerPoint text styles.
+
+| Before | After |
+| --- | --- |
+| `Size` | `FontSize` |

@@ -15,22 +15,22 @@ public static partial class ComicWriter {
     /// <exception cref="OfficeInvalidFileException">The source archive is damaged or contains a member that cannot be a page, such as a link.</exception>
     /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="lossPolicy"/>.</exception>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
-        long maximumInputBytes = ComicReader.MaximumInputBytes, long maximumOutputBytes = ComicReader.MaximumInputBytes,
+        long maxInputBytes = ComicReader.MaxInputBytes, long maxOutputBytes = ComicReader.MaxInputBytes,
         OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) =>
-        ExportCbz(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, lossPolicy,
+        ExportCbz(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy,
             sourcePassword: null, cancellationToken);
 
     /// <summary>Exports a verified CBZ from comic input, using the supplied source password for supported encryption.</summary>
     public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
-        long maximumInputBytes, long maximumOutputBytes, OfficeLossPolicy lossPolicy, string? sourcePassword, CancellationToken cancellationToken) {
+        long maxInputBytes, long maxOutputBytes, OfficeLossPolicy lossPolicy, string? sourcePassword, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
-        if (maximumOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
+        if (maxOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
         if (ComicReader.IsCbt(sourceName))
-            return ExportCbt(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, lossPolicy, cancellationToken);
+            return ExportCbt(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy, cancellationToken);
         if (ComicReader.IsCbr(sourceName) || ComicReader.IsSevenZip(sourceName))
-            return ExportStagedComic(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, lossPolicy, sourcePassword, cancellationToken);
-        return ExportBufferedCbz(source, sourceName, destination, maximumInputBytes, maximumOutputBytes, lossPolicy, cancellationToken, sourcePassword);
+            return ExportStagedComic(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy, sourcePassword, cancellationToken);
+        return ExportBufferedCbz(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy, cancellationToken, sourcePassword);
     }
 
     private static OfficeConversionReport ExportBufferedCbz(Stream source, string sourceName, Stream destination, long maximumInputBytes,
@@ -52,7 +52,7 @@ public static partial class ComicWriter {
         if (lossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
 
         // Store already-encoded raster pages. Stage the complete ZIP before replacing a caller's output.
-        using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaximumInputBytes, maximumOutputBytes));
+        using var staged = new OfficeBoundedMemoryStream(Math.Min(ComicReader.MaxInputBytes, maximumOutputBytes));
         WriteStoredZip(staged, entries, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeStreamWriter.WriteAllBytes(destination, new ArraySegment<byte>(staged.GetBuffer(), 0, (int)staged.Length), cancellationToken);

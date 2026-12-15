@@ -59,7 +59,7 @@ public partial class Word {
         box.Height = global::OfficeIMO.OfficeLength.Points(40);
         box.RelativeWidthPercentage = 0;
         box.RelativeHeightPercentage = 0;
-        box.Paragraphs.Single().AddHyperLink("LINKTEXT", new Uri("https://example.com/"));
+        box.Paragraphs.Single().AddHyperlink("LINKTEXT", new Uri("https://example.com/"));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -341,10 +341,10 @@ public partial class Word {
         document.AddParagraph("Body");
         WordTextBox box = AddPlacedHeaderBox(document.PageSetup.Header.AddParagraph("Header"), "Shown ", WordImageTextWrapping.InFrontOfText, height: 22D);
         WordParagraph inner = box.Paragraphs.Single();
-        inner.AddHyperLink("SHOWNLINK", new Uri("https://example.com/shown"));
+        inner.AddHyperlink("SHOWNLINK", new Uri("https://example.com/shown"));
         WordNodeXml.Edit<W.TextBoxContent>(document, box.BoxContentNode, content => content.Append(
             new W.Paragraph(new W.Run(new W.Text("Overflow ") { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve }))));
-        box.Paragraphs.Last().AddHyperLink("OVERFLOWLINK", new Uri("https://example.com/overflow"));
+        box.Paragraphs.Last().AddHyperlink("OVERFLOWLINK", new Uri("https://example.com/overflow"));
 
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

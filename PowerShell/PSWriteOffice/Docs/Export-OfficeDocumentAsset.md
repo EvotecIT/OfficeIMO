@@ -11,12 +11,12 @@ Writes document media, tables or visuals using the native Reader materializers.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Export-OfficeDocumentAsset [-Path] <string[]> [-OutputDirectory] <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaximumInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset [-Path] <string[]> [-OutputDirectory] <string> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPath
 ```powershell
-Export-OfficeDocumentAsset [-OutputDirectory] <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaximumInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Export-OfficeDocumentAsset [-OutputDirectory] <string> -LiteralPath <string[]> [-Type <OfficeDocumentAssetType[]>] [-Kind <string[]>] [-MediaType <string[]>] [-Extension <string[]>] [-TableFormat <OfficeTableExportFormat[]>] [-NoPayload] [-NoMetadata] [-Indented] [-ValidatePayloadHash] [-NoClobber] [-Sheet <OfficeSheetSelector>] [-Range <string>] [-MaxInputBytes <Int64>] [-Reader <OfficeDocumentReader>] [-Options <Object[]>] [-ThrottleLimit <int>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -108,7 +108,7 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -MaximumInputBytes
+### -MaxInputBytes
 Maximum input bytes per source.
 
 ```yaml

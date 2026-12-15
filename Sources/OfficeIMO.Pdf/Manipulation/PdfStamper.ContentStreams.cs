@@ -22,7 +22,7 @@ internal static partial class PdfStamper {
             : PdfWriter.EstimateSimpleTextWidth(text, options.Font, fontSize);
         // Defaults are measured on the displayed page; explicit coordinates stay in unrotated user space.
         double margin = 36D / userUnit;
-        double anchorDisplayX = options.Align switch {
+        double anchorDisplayX = options.Alignment switch {
             OfficeAlignment.Center => frame.Width / 2D,
             OfficeAlignment.Right => frame.Width - margin,
             _ => watermarkDefaults ? (frame.Width - width) / 2D : margin
@@ -33,8 +33,8 @@ internal static partial class PdfStamper {
         // Rotation is relative to the displayed page, so text reads upright on rotated pages.
         double radians = (options.RotationDegrees + frame.Rotation) * Math.PI / 180D;
         double cos = Math.Cos(radians), sin = Math.Sin(radians);
-        if (options.Align != OfficeAlignment.Left) {
-            double offset = options.Align == OfficeAlignment.Center ? width / 2D : width;
+        if (options.Alignment != OfficeAlignment.Left) {
+            double offset = options.Alignment == OfficeAlignment.Center ? width / 2D : width;
             x -= offset * cos;
             y -= offset * sin;
         }

@@ -11,12 +11,12 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
         byte[] bytes,
         string? contentType,
         OfficeImagePatternLayout layout,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D) {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.Length == 0) throw new ArgumentException("Image-pattern bytes cannot be empty.", nameof(bytes));
-        if (maximumTileCount <= 0) throw new ArgumentOutOfRangeException(nameof(maximumTileCount), "Maximum image-pattern tile count must be positive.");
-        if (layout.EstimatedTileCount > maximumTileCount) throw new ArgumentException("Image pattern exceeds the configured tile-count limit.", nameof(layout));
+        if (maxTileCount <= 0) throw new ArgumentOutOfRangeException(nameof(maxTileCount), "Maximum image-pattern tile count must be positive.");
+        if (layout.EstimatedTileCount > maxTileCount) throw new ArgumentException("Image pattern exceeds the configured tile-count limit.", nameof(layout));
         if (double.IsNaN(opacity) || double.IsInfinity(opacity) || opacity < 0D || opacity > 1D) {
             throw new ArgumentOutOfRangeException(nameof(opacity), "Image-pattern opacity must be between 0 and 1.");
         }
@@ -26,7 +26,7 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
             ? normalizedContentType
             : OfficeImageInfo.NormalizeMimeType(contentType);
         Layout = layout;
-        MaximumTileCount = maximumTileCount;
+        MaxTileCount = maxTileCount;
         Opacity = opacity;
     }
 
@@ -34,13 +34,13 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
         byte[] bytes,
         string contentType,
         OfficeImagePatternLayout layout,
-        int maximumTileCount,
+        int maxTileCount,
         double opacity,
         bool useSnapshot) {
         _bytes = useSnapshot ? bytes : (byte[])bytes.Clone();
         ContentType = contentType;
         Layout = layout;
-        MaximumTileCount = maximumTileCount;
+        MaxTileCount = maxTileCount;
         Opacity = opacity;
     }
 
@@ -54,7 +54,7 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
     public OfficeImagePatternLayout Layout { get; }
 
     /// <summary>Maximum tile count accepted by expansion-based backends.</summary>
-    public int MaximumTileCount { get; }
+    public int MaxTileCount { get; }
 
     /// <summary>Element opacity from 0 transparent to 1 opaque.</summary>
     public double Opacity { get; }
@@ -62,5 +62,5 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
     internal byte[] EncodedBytes => _bytes;
 
     internal override OfficeDrawingElement CloneElement() =>
-        new OfficeDrawingImagePattern(_bytes, ContentType, Layout, MaximumTileCount, Opacity, useSnapshot: true);
+        new OfficeDrawingImagePattern(_bytes, ContentType, Layout, MaxTileCount, Opacity, useSnapshot: true);
 }

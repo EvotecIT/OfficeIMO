@@ -3,7 +3,7 @@ namespace OfficeIMO.Invoicing.Validation;
 
 /// <summary>Captures the complete pinned JAR class path before any rule subprocess starts.</summary>
 internal sealed class SaxonInvoiceRuntime {
-    private static readonly (string Path, string Hash, int MaximumBytes)[] Files = {
+    private static readonly (string Path, string Hash, int MaxBytes)[] Files = {
         ("saxon-he-12.10.jar", SaxonInvoiceRulesRunner.JarSha256, 8 * 1024 * 1024),
         ("lib/xmlresolver-5.3.3.jar", "1FE4D5B92F708DCDB82DBCE12919E0171E6B5CA62C6DCA6220483625098FEB5F", 2 * 1024 * 1024),
         ("lib/xmlresolver-5.3.3-data.jar", "B0C487AD2F3E558BE8D829C916D2458D10ACA6A5BAFA7A4D0524B70845E48A5C", 2 * 1024 * 1024),
@@ -20,7 +20,7 @@ internal sealed class SaxonInvoiceRuntime {
         var snapshots = new byte[Files.Length][];
         for (int index = 0; index < Files.Length; index++) {
             var file = Files[index];
-            snapshots[index] = InvoiceRuleBundle.ReadPinned(index == 0 ? mainJar : Path.Combine(root, file.Path), file.Hash, file.MaximumBytes);
+            snapshots[index] = InvoiceRuleBundle.ReadPinned(index == 0 ? mainJar : Path.Combine(root, file.Path), file.Hash, file.MaxBytes);
         }
         return new SaxonInvoiceRuntime(snapshots);
     }

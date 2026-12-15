@@ -5,7 +5,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>Maximum character count supported by an Excel data-validation formula.</summary>
-        public const int MaximumDataValidationFormulaLength = 255;
+        public const int MaxDataValidationFormulaLength = 255;
 
         private const int ValidationNamespace = OfficeXmlNamespaces.SpreadsheetML;
 
@@ -32,9 +32,9 @@ namespace OfficeIMO.Excel {
             if (!normalizedNamedRange.StartsWith("=", StringComparison.Ordinal)) {
                 normalizedNamedRange = "=" + normalizedNamedRange;
             }
-            if (normalizedNamedRange.Length > MaximumDataValidationFormulaLength) {
+            if (normalizedNamedRange.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
-                    $"The validation source exceeds Excel's {MaximumDataValidationFormulaLength}-character formula limit.",
+                    $"The validation source exceeds Excel's {MaxDataValidationFormulaLength}-character formula limit.",
                     nameof(namedRange));
             }
 
@@ -62,9 +62,9 @@ namespace OfficeIMO.Excel {
                 formulaRange = ExcelChartUtils.EnsureSheetQualifiedRange(effectiveSheetName, normalizedSourceRange);
             }
             var formula = "=" + formulaRange;
-            if (formula.Length > MaximumDataValidationFormulaLength) {
+            if (formula.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
-                    $"The validation source exceeds Excel's {MaximumDataValidationFormulaLength}-character formula limit.",
+                    $"The validation source exceeds Excel's {MaxDataValidationFormulaLength}-character formula limit.",
                     nameof(sourceA1Range));
             }
 
@@ -127,14 +127,14 @@ namespace OfficeIMO.Excel {
         private void ValidationAdd(string a1Range, string type, ExcelDataValidationOperator? @operator, string formula1, string? formula2, bool allowBlank, string? errorTitle, string? errorMessage) {
             if (string.IsNullOrWhiteSpace(a1Range)) throw new ArgumentNullException(nameof(a1Range));
             if (string.IsNullOrWhiteSpace(formula1)) throw new ArgumentNullException(nameof(formula1));
-            if (formula1.Length > MaximumDataValidationFormulaLength) {
+            if (formula1.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
-                    $"The validation formula exceeds Excel's {MaximumDataValidationFormulaLength}-character limit.",
+                    $"The validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.",
                     nameof(formula1));
             }
-            if (formula2 != null && formula2.Length > MaximumDataValidationFormulaLength) {
+            if (formula2 != null && formula2.Length > MaxDataValidationFormulaLength) {
                 throw new ArgumentException(
-                    $"The validation formula exceeds Excel's {MaximumDataValidationFormulaLength}-character limit.",
+                    $"The validation formula exceeds Excel's {MaxDataValidationFormulaLength}-character limit.",
                     nameof(formula2));
             }
 
@@ -185,7 +185,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static string BuildInlineValidationListFormula(IEnumerable<string> items) {
-            var builder = new StringBuilder(MaximumDataValidationFormulaLength);
+            var builder = new StringBuilder(MaxDataValidationFormulaLength);
             builder.Append('"');
             bool first = true;
             foreach (string? item in items) {
@@ -200,16 +200,16 @@ namespace OfficeIMO.Excel {
                 foreach (char character in value) {
                     builder.Append(character);
                     if (character == '"') builder.Append('"');
-                    if (builder.Length - 1 > MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
+                    if (builder.Length - 1 > MaxDataValidationFormulaLength) ThrowInlineListTooLong();
                 }
-                if (builder.Length - 1 > MaximumDataValidationFormulaLength) ThrowInlineListTooLong();
+                if (builder.Length - 1 > MaxDataValidationFormulaLength) ThrowInlineListTooLong();
             }
             builder.Append('"');
             return builder.ToString();
         }
 
         private static void ThrowInlineListTooLong() => throw new ArgumentException(
-            $"The inline validation list exceeds Excel's {MaximumDataValidationFormulaLength}-character formula limit.",
+            $"The inline validation list exceeds Excel's {MaxDataValidationFormulaLength}-character formula limit.",
             "items");
 
         private static void InsertDataValidations(OfficeXmlNode worksheet, OfficeXmlNode validations) {

@@ -58,12 +58,12 @@ public sealed class PublicImageMetadataTests {
     [Fact]
     public void InternalContainerExifParseAndExportChargeRetainedCallerBytes() {
         var metadata = new OfficeImageMetadata(); metadata.SetExifValue(OfficeExifTag.Artist, "Independent"); byte[] profile = metadata.EncodeExifProfile()!;
-        Assert.Throws<FormatException>(() => OfficeImageMetadata.ParseExifProfile(profile, OfficeRasterGuards.MaximumDecodedBytes, System.Threading.CancellationToken.None));
+        Assert.Throws<FormatException>(() => OfficeImageMetadata.ParseExifProfile(profile, OfficeRasterGuards.MaxDecodedBytes, System.Threading.CancellationToken.None));
         OfficeImageMetadata parsed = OfficeImageMetadata.ParseExifProfile(profile, 128L * 1024L * 1024L, System.Threading.CancellationToken.None);
         Array.Clear(profile, 0, profile.Length);
         Assert.Equal("Independent", parsed.GetExifValue(OfficeExifTag.Artist)!.Value);
         Assert.NotNull(parsed.EncodeExifProfile());
-        Assert.Throws<ArgumentException>(() => parsed.EncodeExifProfile(System.Threading.CancellationToken.None, OfficeRasterGuards.MaximumDecodedBytes));
+        Assert.Throws<ArgumentException>(() => parsed.EncodeExifProfile(System.Threading.CancellationToken.None, OfficeRasterGuards.MaxDecodedBytes));
         using var token = new System.Threading.CancellationTokenSource(); token.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeTiffPixelRanges.Read(OfficeTiffCodec.Encode(new OfficeRasterImage(1, 1, OfficeColor.Blue)), token.Token));
     }
@@ -162,10 +162,10 @@ public sealed class PublicImageMetadataTests {
 
     [Fact]
     public void MetadataRewriteRejectsBackingGrowthAndFinalCopyBeforeAllocatingBeyondBudget() {
-        using var stream = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaximumDecodedBytes - 512L, 256, System.Threading.CancellationToken.None);
+        using var stream = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaxDecodedBytes - 512L, 256, System.Threading.CancellationToken.None);
         Assert.Throws<ArgumentException>(() => stream.Write(new byte[257], 0, 257));
         Assert.Equal(0L, stream.Length);
-        using var finalCopy = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaximumDecodedBytes - 500L, 256, System.Threading.CancellationToken.None);
+        using var finalCopy = new OfficeMetadataRewriteStream(OfficeRasterGuards.MaxDecodedBytes - 500L, 256, System.Threading.CancellationToken.None);
         finalCopy.Write(new byte[256], 0, 256);
         Assert.Throws<ArgumentException>(() => finalCopy.ToArray());
         using var cancellation = new System.Threading.CancellationTokenSource();

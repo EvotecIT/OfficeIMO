@@ -130,7 +130,7 @@ internal static class PdfTableStyleBuilder
         if (options.SpacingBefore.HasValue) style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(options.SpacingBefore.Value);
         if (options.SpacingAfter.HasValue) style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(options.SpacingAfter.Value);
         if (options.Caption != null) style.Caption = options.Caption;
-        if (options.CaptionAlign.HasValue) style.CaptionAlign = options.CaptionAlign.Value;
+        if (options.CaptionAlign.HasValue) style.CaptionAlignment = options.CaptionAlign.Value;
         if (options.CaptionColor != null) style.CaptionColor = PdfCommandUtilities.ParseColor(options.CaptionColor);
         if (options.CaptionFontSize.HasValue) style.CaptionFontSize = global::OfficeIMO.OfficeLength.Points(options.CaptionFontSize.Value);
         if (options.CaptionSpacingAfter.HasValue) style.CaptionSpacingAfter = global::OfficeIMO.OfficeLength.Points(options.CaptionSpacingAfter.Value);

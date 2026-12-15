@@ -55,7 +55,7 @@ internal static partial class OfficeImageMetadataInspector {
         OfficeImageMetadataSnapshot snapshot,
         long retainedManagedBytes,
         CancellationToken cancellationToken,
-        int maximumIccBytes = OfficeRasterGuards.MaximumEncodedBytes) {
+        int maximumIccBytes = OfficeRasterGuards.MaxEncodedBytes) {
         JpegIccPart?[]? iccParts = null;
         bool invalidIccSequence = false;
         int offset = 2;
@@ -357,7 +357,7 @@ internal static partial class OfficeImageMetadataInspector {
         try {
             long peakBytes = checked(
                 encodedBytes + 24L + iccBytes + 24L + retainedManagedBytes);
-            return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

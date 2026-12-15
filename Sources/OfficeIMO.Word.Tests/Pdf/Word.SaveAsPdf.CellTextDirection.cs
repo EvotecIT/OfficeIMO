@@ -153,7 +153,7 @@ public partial class Word {
         cell.TextDirection = direction;
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = string.Empty;
-        paragraph.ParagraphAlignment = alignment;
+        paragraph.Alignment = alignment;
         using var imageStream = new MemoryStream(Convert.FromBase64String(CellDirectionImagePng));
         paragraph.AddImage(imageStream, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));

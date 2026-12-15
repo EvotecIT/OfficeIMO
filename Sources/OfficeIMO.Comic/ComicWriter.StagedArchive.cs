@@ -7,19 +7,19 @@ public static partial class ComicWriter {
     /// <summary>Writes an explicitly ordered RAR5 comic set to verified CBZ without retaining all its page bytes in memory.
     /// Source and destination streams stay open. The destination is replaced only after the staged result verifies.</summary>
     public static OfficeConversionReport ExportRar5VolumesAsCbz(IReadOnlyList<Stream> volumes, Stream destination,
-        string sourceName = "comic.cbr", long maximumInputBytes = ComicReader.MaximumInputBytes,
-        long maximumOutputBytes = ComicReader.MaximumInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
+        string sourceName = "comic.cbr", long maxInputBytes = ComicReader.MaxInputBytes,
+        long maxOutputBytes = ComicReader.MaxInputBytes, OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumOutputBytes, 1);
-        var options = ComicReader.ComicInspectionOptions(maximumInputBytes, ExpandedLimit(maximumInputBytes, maximumOutputBytes));
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxOutputBytes, 1);
+        var options = ComicReader.ComicInspectionOptions(maxInputBytes, ExpandedLimit(maxInputBytes, maxOutputBytes));
         using var inspection = ArchiveReader.OpenRar5Volumes(volumes, options, cancellationToken);
-        using var staged = new OfficeBoundedTemporaryStream(maximumOutputBytes);
+        using var staged = new OfficeBoundedTemporaryStream(maxOutputBytes);
         OfficeConversionReport report = WriteSelectedArchive(inspection, sourceName, "CBR", staged, options.MaxTemporaryBytes,
             lossPolicy, cancellationToken);
-        PublishStagedComic(staged, destination, maximumOutputBytes, cancellationToken);
+        PublishStagedComic(staged, destination, maxOutputBytes, cancellationToken);
         return report;
     }
 

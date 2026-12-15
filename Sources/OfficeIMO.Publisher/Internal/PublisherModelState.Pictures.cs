@@ -69,8 +69,8 @@ internal sealed partial class PublisherModelState {
         if (info.Width <= 0 || info.Height <= 0 || (long)info.Width * info.Height > _decoded.Options.MaxRasterPixels)
             throw new ArgumentException("Picture dimensions exceed the configured pixel limit.", nameof(bytes));
         var options = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = Math.Min(_decoded.Options.MaxImageBytes, 128 * 1024 * 1024),
-            MaximumDecodedPixels = Math.Min(_decoded.Options.MaxRasterPixels, 50_000_000),
+            MaxEncodedBytes = Math.Min(_decoded.Options.MaxImageBytes, 128 * 1024 * 1024),
+            MaxDecodedPixels = Math.Min(_decoded.Options.MaxRasterPixels, 50_000_000),
             MaximumInspectionWorkPixels = Math.Min(_decoded.Options.MaxImageProcessingPixels, 50_000_000),
             CancellationToken = token
         };

@@ -15,7 +15,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = DateTime.Today });
                 document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));

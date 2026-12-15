@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
 
                 var textBox2 = document.AddTextBox("My textbox on the right");
                 textBox2.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
-                //    textBox2.WordParagraph.ParagraphAlignment = WordParagraphAlignment.Right;
+                //    textBox2.WordParagraph.Alignment = WordParagraphAlignment.Right;
                 // horizontal alignment overwrites the horizontal position offset so only one will work
                 textBox2.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
                 textBox2.VerticalPositionOffset = OfficeLength.Centimeters(3);

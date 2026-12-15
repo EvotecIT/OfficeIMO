@@ -153,7 +153,7 @@ public sealed class DrawPdfWorkflowTests {
                 InputPath = input,
                 OutputPath = output,
                 ConversionRouteId = "odg-pdf",
-                Limits = new OfficeOperationLimits { MaximumOutputBytes = pageLimit ? 1024 * 1024 : 64 },
+                Limits = new OfficeOperationLimits { MaxOutputBytes = pageLimit ? 1024 * 1024 : 64 },
                 ConversionOptions = new OfficeConversionOptions {
                     RouteOptions = new OfficeWorkflowRouteOptions { Draw = new() { PdfOptions = new PdfCreateOptions { MaxGeneratedPages = pageLimit ? 1 : 2 } } }
                 }

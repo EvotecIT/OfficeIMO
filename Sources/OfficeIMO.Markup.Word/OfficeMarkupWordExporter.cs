@@ -134,7 +134,7 @@ internal sealed class OfficeMarkupWordExporter {
         if (OfficeIMO.OfficeColor.TryParse(style.TextColor, out OfficeIMO.OfficeColor textColor)) paragraph.Color = textColor;
         if (OfficeIMO.OfficeColor.TryParse(style.HighlightColor, out OfficeIMO.OfficeColor highlightColor)) paragraph.BackgroundColor = highlightColor;
         if (OfficeIMO.OfficeColor.TryParse(style.FillColor, out OfficeIMO.OfficeColor fillColor)) paragraph.ShadingFillColor = fillColor;
-        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.ParagraphAlignment = alignment;
+        if (TryParseAlignment(style.TextAlign, out WordParagraphAlignment alignment)) paragraph.Alignment = alignment;
     }
 
     private static WordUnderlineStyle ToWordUnderline(OfficeTextDecorationStyle style) => style switch {
@@ -166,7 +166,7 @@ internal sealed class OfficeMarkupWordExporter {
 
     private static void AddImage(WordExportContext context, OfficeMarkupImageBlock image) {
         if (context.Options.AllowDataUriImages
-            && OfficeImageReader.TryReadBase64DataUri(image.Source, context.Options.MaximumDataUriImageBytes, out var bytes, out var info)) {
+            && OfficeImageReader.TryReadBase64DataUri(image.Source, context.Options.MaxDataUriImageBytes, out var bytes, out var info)) {
             using var stream = new MemoryStream(bytes, writable: false);
             double? width = image.Width, height = image.Height;
             if (!width.HasValue && !height.HasValue) {

@@ -23,7 +23,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the document holds. A XLS save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the XLS writer can't leave content out yet; the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the workbook holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, an XLS save meets content the writer can't leave out; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(string path, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
@@ -36,7 +36,7 @@ namespace OfficeIMO.Excel {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the document holds. A XLS save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the XLS writer can't leave content out yet; the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the workbook holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, an XLS save meets content the writer can't leave out; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(Stream stream, ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             using SaveReportScope saved = BeginSaveReport(cancellationToken);
             using OfficeSignatureSaveGuard.Scope signatures = SignatureGuard.Begin();
@@ -118,7 +118,7 @@ namespace OfficeIMO.Excel {
         /// <summary>Encodes the workbook in the format and with the settings the options select.</summary>
         /// <param name="options">Save settings, or null for the defaults.</param>
         /// <param name="cancellationToken">Cancels the encoding.</param>
-        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the document holds. A XLS save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the XLS writer can't leave content out yet; the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Excel file type can't carry content the workbook holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, an XLS save meets content the writer can't leave out; the exception's report lists every such item, and the destination is not changed.</exception>
         public byte[] ToBytes(ExcelSaveOptions? options = null, CancellationToken cancellationToken = default) {
             if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
             using var stream = new MemoryStream();

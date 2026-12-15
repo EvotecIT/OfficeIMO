@@ -367,3 +367,42 @@ No call returns these types any more. A conversion returns the `PdfDocument` and
 | --- | --- | --- |
 | `result.Save(path, failOnLoss: true)` | `document.SaveAsPdf(path, options)` | With `LossPolicy = OfficeLossPolicy.Fail` on the options. |
 | `result.ConversionReports` | `report.Diagnostics` |  |
+
+## PDF alignment properties and arguments
+
+PDF names horizontal alignment `Alignment`, as `PdfParagraph.Alignment` already did. The `Align` properties of `PdfImageStyle`, `PdfDrawingStyle`, `PdfPanelStyle`, `PdfCanvasTextBoxStyle`, `PdfTableOptions`, `PdfTextStampOptions`, `PdfHeaderFooterImage` and `PdfHeaderFooterShape` are `Alignment`, the fluent style methods follow, and every `OfficeAlignment align` argument is `alignment`, so a named argument reads `alignment: OfficeAlignment.Center`. The builder verb `Align(...)` keeps its name. `Markdown.Pdf`'s `MarkdownPdfFigureStyle.CaptionAlign` and the `Pdf.CodeGlyphX` barcode methods follow the same names.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `Align` | `Alignment` | Style, option and model properties. |
+| `align:` | `alignment:` | Named arguments. |
+| `PdfTableStyle.CaptionAlign` | `PdfTableStyle.CaptionAlignment` |  |
+| `MarkdownPdfFigureStyle.CaptionAlign` | `MarkdownPdfFigureStyle.CaptionAlignment` |  |
+| `PdfListStyle.MarkerAlign` | `PdfListStyle.MarkerAlignment` |  |
+| `PdfAnnotation.EffectiveTextAlign` | `PdfAnnotation.EffectiveTextAlignment` |  |
+
+## PDF border styles
+
+`PdfFormFieldStyle.BorderStyle` and the `BorderStyle` of `PdfAnnotationCreateOptions` and `PdfAnnotationUpdateOptions` take one `PdfBorderStyle` with the members `Solid`, `Dashed`, `Beveled`, `Inset` and `Underline`. Replace the type name; the member names are unchanged. Code that stored the form-field values as numbers must map them by name, because `Underline` moved from 2 to 4.
+
+## `PdfAttachmentInfo.SizeBytes`
+
+Read `EncodedSizeBytes`, the size stored in the PDF, which `SizeBytes` repeated. `DeclaredSizeBytes` is the untrusted decoded size the file claims.
+
+## PDF image placement opacity and blend mode
+
+Each value has one name: `AuthoredOpacity` and `AuthoredBlendMode` are what the file sets (null when it sets nothing), and `EffectiveOpacity` and `EffectiveBlendMode` apply the defaults.
+
+| Before | After |
+| --- | --- |
+| `PdfImagePlacement.ImageOpacity` | `PdfImagePlacement.AuthoredOpacity` |
+| `PdfImagePlacement.Opacity` | `PdfImagePlacement.EffectiveOpacity` |
+| `PdfImagePlacement.BlendMode` | `PdfImagePlacement.AuthoredBlendMode` |
+
+## `PdfWordExportOptions.EditablePageMarginPoints`
+
+Set `EditablePageMargin` to an `OfficeLength`, for example `OfficeLength.Points(36)` or `OfficeLength.Millimeters(12.7)`. The default is still half an inch.
+
+| Before | After |
+| --- | --- |
+| `EditablePageMarginPoints` | `EditablePageMargin` |

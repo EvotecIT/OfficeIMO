@@ -61,8 +61,8 @@ internal sealed class MarkupArguments {
                     options.WorkbookRepairDefinedNames = false;
                     break;
                 case "--max-input-bytes":
-                    string maximumBytes = ReadValue(args, ref index, argument);
-                    if (!long.TryParse(maximumBytes, out long parsedMaximumBytes) || parsedMaximumBytes < 1) {
+                    string maxBytes = ReadValue(args, ref index, argument);
+                    if (!long.TryParse(maxBytes, out long parsedMaximumBytes) || parsedMaximumBytes < 1) {
                         throw new ArgumentException("--max-input-bytes must be a positive integer.");
                     }
                     options.MaxInputBytes = parsedMaximumBytes;

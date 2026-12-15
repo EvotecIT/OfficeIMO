@@ -87,7 +87,7 @@ public sealed class HtmlRenderConsumerTests {
         HtmlRenderHitTestReport report = result.GetSurface(0).HitTest(
             visual.X + 1D,
             visual.Y + 1D,
-            new HtmlRenderHitTestOptions { MaximumVisitedVisuals = 1 });
+            new HtmlRenderHitTestOptions { MaxVisitedVisuals = 1 });
 
         Assert.True(report.IsTruncated);
         Assert.True(report.VisitedVisualCount > 1);
@@ -120,7 +120,7 @@ public sealed class HtmlRenderConsumerTests {
         Assert.Empty(result.GetSurface(0).HitTest(
             140D, 120D, new HtmlRenderHitTestOptions { InteractiveOnly = true }).Matches);
         HtmlRenderHitTestReport bounded = result.GetSurface(0).HitTest(
-            60D, 40D, new HtmlRenderHitTestOptions { InteractiveOnly = true, MaximumPathSegments = 1 });
+            60D, 40D, new HtmlRenderHitTestOptions { InteractiveOnly = true, MaxPathSegments = 1 });
         Assert.True(bounded.IsTruncated);
         Assert.Empty(bounded.Matches);
     }
@@ -179,7 +179,7 @@ public sealed class HtmlRenderConsumerTests {
         HtmlRenderHitTestReport report = result.GetSurface(0).HitTest(
             50D, 40D, new HtmlRenderHitTestOptions {
                 InteractiveOnly = true,
-                MaximumPathSegments = 20
+                MaxPathSegments = 20
             });
 
         Assert.False(report.IsTruncated);
@@ -276,7 +276,7 @@ public sealed class HtmlRenderConsumerTests {
 
         Assert.Equal("image/png", Assert.Single(archive.Manifest.Pages).MimeType);
         Assert.Throws<OfficeLimitExceededException>(() => result.ExportArchive(
-            new HtmlRenderArchiveOptions { MaximumArchiveBytes = 32 }));
+            new HtmlRenderArchiveOptions { MaxArchiveBytes = 32 }));
         Assert.Throws<InvalidOperationException>(() => HtmlRenderEngine.Execute(
                 HtmlConversionDocument.Parse("<p>display list</p>"),
                 HtmlRenderRequest.Create(HtmlRenderIntentProfile.ScreenFullPage, HtmlRenderEncoder.DisplayList))

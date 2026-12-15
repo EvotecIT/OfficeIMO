@@ -63,8 +63,8 @@ public sealed class Jpeg2000DecoderTests {
     [Fact]
     public void RejectsImagesBeyondPixelAndMemoryBudgets() {
         byte[] bytes = File.ReadAllBytes(Path.Combine(Folder, "jasper-tile4x2-res5.jp2"));
-        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaximumPixels = 1000 }, out _));
-        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaximumWorkingBytes = 64 * 1024 }, out _));
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxPixels = 1000 }, out _));
+        Assert.False(OfficeJpeg2000Decoder.TryDecode(bytes, new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 64 * 1024 }, out _));
         Assert.ThrowsAny<OperationCanceledException>(() => OfficeJpeg2000Decoder.TryDecode(bytes,
             new OfficeJpeg2000DecodeOptions { CancellationToken = new CancellationToken(true) }, out _));
     }
@@ -77,7 +77,7 @@ public sealed class Jpeg2000DecoderTests {
     public void MalformedInputFailsClosed(string file) {
         byte[] original = File.ReadAllBytes(Path.Combine(Folder, file));
         var random = new Random(file.Length);
-        var options = new OfficeJpeg2000DecodeOptions { MaximumWorkingBytes = 32L * 1024 * 1024 };
+        var options = new OfficeJpeg2000DecodeOptions { MaxWorkingBytes = 32L * 1024 * 1024 };
         for (int length = 0; length < original.Length; length += Math.Max(1, original.Length / 97))
             OfficeJpeg2000Decoder.TryDecode(original.Take(length).ToArray(), options, out _);
         for (int round = 0; round < 300; round++) {

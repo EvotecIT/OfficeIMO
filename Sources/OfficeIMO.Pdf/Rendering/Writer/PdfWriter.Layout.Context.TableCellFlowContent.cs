@@ -48,7 +48,7 @@ internal static partial class PdfWriter {
             TableCellContentFrame contentFrame = textFrame.Content;
             double innerW = textFrame.InnerWidth;
             double cellBottom = cellTop - cellHeight;
-            OfficeAlignment align = GetTableCellAlignment(style, rowIndex, c, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, c, cell.Text);
             var cellFont = GetTableRowFont(currentOpts, rowUsesBold);
             // A neighboring horizontal cell can continue the row after the
             // turned cell's content has already been painted on its first fragment.
@@ -88,7 +88,7 @@ internal static partial class PdfWriter {
                 double textClipX = inkClip.Left - textClipBleed;
                 double textClipWidth = inkClip.Width + (textClipBleed * 2D);
                 if (cell.Viewport == null && !style.ClipTextToCellBounds) ExpandTableCellTextClip(cellX + cellPadLeft, visibleXOffsets, visibleWidths, ref textClipX, ref textClipWidth);
-                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(align), textColor);
+                var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
                 string structureType = renderAsHeader ? "TH" : "TD";
                 int tableColumnSpan = cell.ColumnSpan > 1 ? cell.ColumnSpan : 1;
                 int tableRowSpan = fragmentRowSpan ?? (wholeRowSegment && cell.RowSpan > 1 ? cell.RowSpan : 1);
@@ -120,7 +120,7 @@ internal static partial class PdfWriter {
                         alignments: visibleAlignments, offsets: visibleXOffsets, widths: visibleWidths, baselineFont: cellFont);
                 if (cell.Viewport != null || style.PreservePartialCellLines)
                     OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
-                        paragraph.Align, firstBaseline, contentFrame.Left + cellPadLeft, innerW,
+                        paragraph.Alignment, firstBaseline, contentFrame.Left + cellPadLeft, innerW,
                         inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, rowLeading, rowSize, currentOpts, cellFont);
                 if (cell.TextRotation != 0)
                     RenderOrientedTableCellContent(cell, style, rowIndex, c, contentFrame, cellX, cellTop, cellWidth, cellHeight, cellFont, rowSize, rowLeading, runFontSizeScale, paragraph, markedStructureType, markedContentId, includeCellObjects: !suppressCellObjects);
@@ -134,11 +134,11 @@ internal static partial class PdfWriter {
             }
             if (cell.TextRotation == 0 && !suppressCellObjects && (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0) && sourceStartLine == 0) {
                 if (CanRenderTableCellCheckBoxInline(cell, lines, sourceStartLine, visibleLineCount)) {
-                    RenderTableCellInlineCheckBox(currentPage!, cell, align, lines.Lines[sourceStartLine], cellX + cellPadLeft, innerW, AdjustRichLineBaseline(firstBaseline, lines.Lines[sourceStartLine], currentOpts, rowSize, cellFont));
+                    RenderTableCellInlineCheckBox(currentPage!, cell, alignment, lines.Lines[sourceStartLine], cellX + cellPadLeft, innerW, AdjustRichLineBaseline(firstBaseline, lines.Lines[sourceStartLine], currentOpts, rowSize, cellFont));
                 } else {
                     double formFieldTop = textFrame.ContentTop - (string.IsNullOrEmpty(cell.Text) ? 0D : visibleTextHeight + TableCellCheckBoxGap);
                     TableCellContentFrame? clip = cell.Viewport == null ? null : new TableCellContentFrame(cellX, cellTop, cellWidth, cellHeight);
-                    RenderTableCellObjects(currentPage!, cell, align, contentFrame.Left + cellPadLeft, innerW, formFieldTop,
+                    RenderTableCellObjects(currentPage!, cell, alignment, contentFrame.Left + cellPadLeft, innerW, formFieldTop,
                         clip.HasValue ? ViewportImageWriter(clip.Value) : null, clip);
                 }
             }

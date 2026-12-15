@@ -10,14 +10,14 @@ internal static class PdfPrintJobComposer {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(layout);
         ArgumentNullException.ThrowIfNull(options);
-        int maximumSheets = options.MaximumSheets;
-        long maximumBytes = options.MaximumContentBytes, maximumPixels = options.MaximumPixelsPerImage;
+        int maximumSheets = options.MaxSheets;
+        long maximumBytes = options.MaxContentBytes, maximumPixels = options.MaxPixelsPerImage;
         double rasterDpi = options.RasterContentDpi;
-        if (maximumSheets <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaximumSheets must be positive.");
-        if (maximumBytes <= 0 || maximumBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(options), "MaximumContentBytes must be positive and below 2 GiB.");
+        if (maximumSheets <= 0) throw new ArgumentOutOfRangeException(nameof(options), "MaxSheets must be positive.");
+        if (maximumBytes <= 0 || maximumBytes > int.MaxValue) throw new ArgumentOutOfRangeException(nameof(options), "MaxContentBytes must be positive and below 2 GiB.");
         if (!OfficeRuntimeCompatibility.IsFinite(rasterDpi) || rasterDpi < 72 || rasterDpi > 600) throw new ArgumentOutOfRangeException(nameof(options), "RasterContentDpi must be between 72 and 600.");
         // The shared decoder bounds every raster that preview or delivery decodes.
-        _ = new OfficeRasterDecodeOptions { MaximumDecodedPixels = maximumPixels };
+        _ = new OfficeRasterDecodeOptions { MaxDecodedPixels = maximumPixels };
         PrintPlan plan = PrintPlan.Create(document, layout, token);
         if (plan.Sheets.Count > maximumSheets) throw new InvalidOperationException($"Print jobs are limited to {maximumSheets} sheets.");
         token.ThrowIfCancellationRequested();
@@ -150,7 +150,7 @@ internal static class PdfPrintJobComposer {
                     placement.SlotX, placement.SlotY, OfficeClipPath.Rectangle(placement.SlotWidth, placement.SlotHeight));
             }
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-                Scale = dpi / 72, Background = OfficeColor.White, MaximumRasterPixels = maximumPixels,
+                Scale = dpi / 72, Background = OfficeColor.White, MaxRasterPixels = maximumPixels,
                 ThrowOnImageDecodeFailure = true, CancellationToken = token
             });
             return OfficePngWriter.Encode(raster, token);

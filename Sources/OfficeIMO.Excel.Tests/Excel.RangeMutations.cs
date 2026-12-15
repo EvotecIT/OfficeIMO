@@ -245,7 +245,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(2, 1).Value("text");
 
             ExcelMutationResult result = sheet.InsertCells("A1", ExcelCellShiftDirection.Down,
-                new ExcelMutationPlanOptions { MaximumDiagnostics = int.MaxValue });
+                new ExcelMutationPlanOptions { MaxDiagnostics = int.MaxValue });
 
             Assert.Empty(result.Diagnostics);
             Assert.True(sheet.Cell(2, 1).GetValue<bool>());

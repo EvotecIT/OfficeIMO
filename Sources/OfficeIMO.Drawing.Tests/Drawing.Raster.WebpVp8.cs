@@ -132,7 +132,7 @@ public sealed class DrawingWebpVp8Tests {
     public void PixelLimitAndCancellationStopOwnedDecode() {
         byte[] encoded = ReadFixture("independent-vp8-pattern.webp");
         Assert.False(OfficeRasterImageDecoder.TryDecode(encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 100 }, out _, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 100 }, out _, out _));
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(encoded,

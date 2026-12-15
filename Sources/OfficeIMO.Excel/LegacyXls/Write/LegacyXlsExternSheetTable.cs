@@ -197,7 +197,11 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             var declaredTargets = new List<string>();
             linkTargets = declaredTargets;
             if (!TryCollectDeclaredExternalWorkbookReferences(ExcelPartRef.Workbook(document), references, declaredTargets, out string? reason)) {
-                throw new NotSupportedException($"Native XLS saving does not support {reason ?? "external workbook link metadata"}.");
+                // Formulas that refer to the links left out keep their cached results.
+                LegacyXlsWriter.OmitOrRefuse(LegacyXlsWritePreflight.Codes.ExternalLink, null,
+                    $"Native XLS saving does not yet support {reason ?? "external workbook link metadata"}. Save as .xlsx or remove this feature before saving as .xls.");
+                references.Clear();
+                declaredTargets.Clear();
             }
 
             foreach (string formulaText in EnumerateFormulaTexts(document, sheets)) {

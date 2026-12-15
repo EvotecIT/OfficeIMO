@@ -105,8 +105,8 @@ public partial class Word {
     public void OwnedEdits_RemovingListPrunesItsHyperlinkAndKeepsTheOutsideLink() {
         using var fixture = WordDocument.Create();
         WordList list = fixture.AddList(WordListStyle.Numbered);
-        list.AddItem(string.Empty).AddHyperLink("Remove", new Uri("https://example.test/list"));
-        fixture.AddParagraph().AddHyperLink("Keep", new Uri("https://example.test/keep"));
+        list.AddItem(string.Empty).AddHyperlink("Remove", new Uri("https://example.test/list"));
+        fixture.AddParagraph().AddHyperlink("Keep", new Uri("https://example.test/keep"));
 
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         Assert.Single(document.Lists).Remove();

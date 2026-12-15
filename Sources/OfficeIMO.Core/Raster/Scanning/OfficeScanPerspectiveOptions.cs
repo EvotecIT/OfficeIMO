@@ -11,9 +11,9 @@ public sealed class OfficeScanPerspectiveOptions {
     /// <summary>Bottom-left corner.</summary>
     public OfficePoint BottomLeft { get; set; } = new OfficePoint(0, 1);
     /// <summary>Maximum source and output pixels.</summary>
-    public long MaximumPixels { get; set; } = 20_000_000;
+    public long MaxPixels { get; set; } = 20_000_000;
     /// <summary>Maximum accounted source and output pixel-buffer bytes.</summary>
-    public long MaximumWorkingBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxWorkingBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Creates an independent settings snapshot.</summary>
     public OfficeScanPerspectiveOptions Clone() => (OfficeScanPerspectiveOptions)MemberwiseClone();
     /// <summary>Rejects crossed, concave, reversed, degenerate, or out-of-image corners and invalid budgets.</summary>
@@ -28,7 +28,7 @@ public sealed class OfficeScanPerspectiveOptions {
             if ((b.X - a.X) * (c.Y - b.Y) - (b.Y - a.Y) * (c.X - b.X) < 0.000001D)
                 throw new ArgumentException("Perspective corners must form a non-degenerate convex page in clockwise order.");
         }
-        if (MaximumPixels <= 0 || MaximumPixels > OfficeRasterGuards.MaximumPixels) throw new ArgumentOutOfRangeException(nameof(MaximumPixels));
-        if (MaximumWorkingBytes <= 0 || MaximumWorkingBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaximumWorkingBytes));
+        if (MaxPixels <= 0 || MaxPixels > OfficeRasterGuards.MaxPixels) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
+        if (MaxWorkingBytes <= 0 || MaxWorkingBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaxWorkingBytes));
     }
 }

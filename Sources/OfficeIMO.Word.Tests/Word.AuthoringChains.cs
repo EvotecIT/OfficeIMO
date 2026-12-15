@@ -33,7 +33,7 @@ public sealed class WordAuthoringChainsTests {
         Assert.True(actual.DoubleStrikethrough);
         Assert.Equal("Aptos", actual.FontFamily);
         Assert.Equal(OfficeLength.Points(13), actual.FontSize);
-        Assert.Equal(WordParagraphAlignment.Center, actual.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, actual.Alignment);
     }
 
     [Theory]

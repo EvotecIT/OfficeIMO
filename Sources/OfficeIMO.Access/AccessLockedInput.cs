@@ -5,6 +5,7 @@ namespace OfficeIMO.Access {
     /// <summary>A database file opened for reading and locked until disposal. Windows uses the sharing mode, other systems an advisory lock.</summary>
     internal sealed class AccessLockedInput : Stream {
         private const int Shared = 1, Exclusive = 2, NonBlocking = 4, Unlock = 8;
+        private const int Interrupted = 4, BusyLinux = 11, BusyDarwin = 35;
         private readonly FileStream _file;
         private readonly bool _locked;
         private bool _disposed;
@@ -13,10 +14,14 @@ namespace OfficeIMO.Access {
             _file = file;
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) return;
             // The regular-file opener returns an already-open descriptor, so FileStream takes no lock of its own.
-            if (LockFile(file.SafeFileHandle, (exclusive ? Exclusive : Shared) | NonBlocking) != 0) {
-                int error = Marshal.GetLastWin32Error();
+            int operation = (exclusive ? Exclusive : Shared) | NonBlocking, error;
+            // A signal can interrupt the call before the lock is decided; only a held lock or a real failure is final.
+            do error = LockFile(file.SafeFileHandle, operation) == 0 ? 0 : Marshal.GetLastWin32Error();
+            while (error == Interrupted);
+            if (error != 0) {
                 file.Dispose();
-                throw new IOException("Unable to lock the Access file for offline use.", error);
+                throw new IOException("Unable to lock the Access file for offline use (" +
+                    (error is BusyLinux or BusyDarwin ? "another process or handle holds it" : "OS error " + error) + ").", error);
             }
             _locked = true;
         }

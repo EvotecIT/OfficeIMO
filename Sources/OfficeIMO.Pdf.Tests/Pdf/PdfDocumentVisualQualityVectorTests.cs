@@ -24,7 +24,7 @@ public partial class PdfDocumentVisualQualityTests {
                 strokeColor: global::OfficeIMO.OfficeColor.FromRgb(26, 51, 77),
                 strokeWidth: 2,
                 fillColor: global::OfficeIMO.OfficeColor.FromRgb(204, 179, 153),
-                align: OfficeAlignment.Center,
+                alignment: OfficeAlignment.Center,
                 spacingBefore: 4,
                 spacingAfter: 6)
             .ToBytes();
@@ -55,7 +55,7 @@ public partial class PdfDocumentVisualQualityTests {
                 y2: 40,
                 strokeColor: global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153),
                 strokeWidth: 2,
-                align: OfficeAlignment.Center,
+                alignment: OfficeAlignment.Center,
                 spacingBefore: 4,
                 spacingAfter: 6,
                 strokeDashStyle: OfficeStrokeDashStyle.Dash)
@@ -84,7 +84,7 @@ public partial class PdfDocumentVisualQualityTests {
                 y2: 0,
                 strokeColor: global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153),
                 strokeWidth: 3,
-                align: OfficeAlignment.Center,
+                alignment: OfficeAlignment.Center,
                 spacingBefore: 4,
                 spacingAfter: 6,
                 strokeLineCap: OfficeStrokeLineCap.Square,
@@ -113,7 +113,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(30), Right = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(30), Bottom = global::OfficeIMO.OfficeLength.Points(30) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Right)
+            .Shape(shape, alignment: OfficeAlignment.Right)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -538,7 +538,7 @@ public partial class PdfDocumentVisualQualityTests {
                 height: 24,
                 strokeColor: global::OfficeIMO.OfficeColor.FromRgb(51, 102, 153),
                 strokeWidth: 2,
-                align: OfficeAlignment.Left,
+                alignment: OfficeAlignment.Left,
                 strokeDashStyle: OfficeStrokeDashStyle.DashDot)
             .ToBytes();
 
@@ -565,7 +565,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Shape(shape, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -596,7 +596,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Shape(shape, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -626,7 +626,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Shape(shape, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -654,7 +654,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Shape(shape, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -684,7 +684,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Shape(shape, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Shape(shape, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -718,7 +718,7 @@ public partial class PdfDocumentVisualQualityTests {
                     Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
                 }
             })
-            .Drawing(drawing, align: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
+            .Drawing(drawing, alignment: OfficeAlignment.Center, spacingBefore: 4, spacingAfter: 6)
             .ToBytes();
 
         string content = PdfTestContentText.ReadDecoded(bytes);
@@ -760,7 +760,7 @@ public partial class PdfDocumentVisualQualityTests {
                 },
                 CompressContentStreams = false
             })
-            .Drawing(scaled, align: OfficeAlignment.Center)
+            .Drawing(scaled, alignment: OfficeAlignment.Center)
             .ToBytes();
 
         PdfReadDocument readback = PdfReadDocument.Open(bytes);

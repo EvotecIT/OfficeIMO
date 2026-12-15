@@ -18,7 +18,7 @@ public partial class Word {
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
         WordParagraph headerParagraph = header.AddParagraph("Header ");
-        WordParagraph linked = headerParagraph.AddHyperLink("Original", new Uri("https://example.com/")).Paragraph;
+        WordParagraph linked = headerParagraph.AddHyperlink("Original", new Uri("https://example.com/")).Paragraph;
         linked.Edit(p => {
             Hyperlink hyperlink = p.Elements<Hyperlink>().Single();
             hyperlink.RemoveAllChildren();
@@ -57,16 +57,16 @@ public partial class Word {
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
             header.AddParagraph("LeftHeaderOverflowMarker");
             WordParagraph centeredHeader = header.AddParagraph("CenterHeaderOverflowMarker");
-            centeredHeader.ParagraphAlignment = WordParagraphAlignment.Center;
+            centeredHeader.Alignment = WordParagraphAlignment.Center;
             WordParagraph rightHeader = header.AddParagraph("RightHeaderOverflowMarker");
-            rightHeader.ParagraphAlignment = WordParagraphAlignment.Right;
+            rightHeader.Alignment = WordParagraphAlignment.Right;
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             footer.AddParagraph("LeftFooterOverflowMarker");
             WordParagraph centeredFooter = footer.AddParagraph("CenterFooterOverflowMarker");
-            centeredFooter.ParagraphAlignment = WordParagraphAlignment.Center;
+            centeredFooter.Alignment = WordParagraphAlignment.Center;
             WordParagraph rightFooter = footer.AddParagraph("RightFooterOverflowMarker");
-            rightFooter.ParagraphAlignment = WordParagraphAlignment.Right;
+            rightFooter.Alignment = WordParagraphAlignment.Right;
 
             document.AddParagraph("Wide header footer body");
             document.Save();
@@ -351,7 +351,7 @@ public partial class Word {
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             WordParagraph footerParagraph = footer.AddParagraph();
-            footerParagraph.ParagraphAlignment = WordParagraphAlignment.Right;
+            footerParagraph.Alignment = WordParagraphAlignment.Right;
             footerParagraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(34), OfficeIMO.OfficeLength.Points(14), OfficeIMO.OfficeColor.Parse("#ffe699"), OfficeIMO.OfficeColor.Parse("#663300"), OfficeIMO.OfficeLength.Points(1.25));
 
             document.AddParagraph("Native header footer shape body");
@@ -386,7 +386,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("Native image header");
-            headerParagraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            headerParagraph.Alignment = WordParagraphAlignment.Center;
             headerParagraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32));
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);
@@ -426,7 +426,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordParagraph headerParagraph = RequireSectionHeader(document, 0, HeaderFooterValues.Default).AddParagraph("Native picture-control header");
-            headerParagraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            headerParagraph.Alignment = WordParagraphAlignment.Center;
             headerParagraph.AddPictureControl(imagePath, OfficeLength.Pixels(32), OfficeLength.Pixels(32), "Header Logo", "HeaderLogo");
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 3, WordTableStyle.TableNormal);

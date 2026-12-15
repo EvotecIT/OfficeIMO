@@ -973,8 +973,8 @@
     {
       "id": "source-officeimo-examples-showcase-documentfeatureshowcase-powerpoint-cs",
       "path": "/downloads/showcase/source/Showcase/DocumentFeatureShowcase.PowerPoint.cs.txt",
-      "bytes": 8599,
-      "sha256": "9b6c9f3ce2302b1d623b30bab66cbda45435e1dc5ff152755dc3caddaac25db1",
+      "bytes": 8595,
+      "sha256": "8fb60bc950943807b8c4457653f113479334e441567327ee9c8273b6f7439e69",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -1077,8 +1077,8 @@
     {
       "id": "source-officeimo-examples-powerpoint-themeandlayoutpowerpoint-cs",
       "path": "/downloads/showcase/source/PowerPoint/ThemeAndLayoutPowerPoint.cs.txt",
-      "bytes": 8505,
-      "sha256": "e1d0da09bb8f9dbfc9943e14a5954f1638586df2c3d2a6ac42fe83f844c1e30d",
+      "bytes": 8493,
+      "sha256": "9a19fb5b33f15f38c0378424e3e2d3d8ab269db8c4b409a6c851d02cb50d6c82",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "C# source for the runnable example."
     },
@@ -2269,8 +2269,8 @@
     {
       "id": "powerpoint-branching-playbook-source",
       "path": "/downloads/showcase/workflows/powerpoint-branching-playbook/BranchingPlaybook.cs.txt",
-      "bytes": 3703,
-      "sha256": "6dce68ee7591191ee10c0c56391bd6fa5acc49c0b132156a1b4fb8d1d338a794",
+      "bytes": 3699,
+      "sha256": "4989a1c62b60dbf21484de28923d5b4219d9fa50b0c61c6950d5ede2780fd0eb",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },
@@ -2565,8 +2565,8 @@
     {
       "id": "visio-team-organisation-source",
       "path": "/downloads/showcase/workflows/visio-team-organisation/TeamOrganisation.cs.txt",
-      "bytes": 1652,
-      "sha256": "9e39adafb4ec616ed21add63d0163dd699fe25572b154b676c2cfe41dd21b3cc",
+      "bytes": 1653,
+      "sha256": "26d505a129527a13da14f418723bc5976f3a5d040e11eddcad37008ba8c9c2c4",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     },

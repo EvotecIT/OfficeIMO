@@ -70,7 +70,7 @@ public static class OfficeLimitOwners {
     /// <summary>OPML outlines.</summary>
     public const string Opml = "opml";
     /// <summary>The shared output limit, <see cref="OfficeOutputOptions.MaxOutputBytes"/>, of a save or conversion. The limit is also reported under this
-    /// name when a writer or workflow sets it through its own option, such as MaximumOutputBytes.</summary>
+    /// name when a writer or workflow sets it through its own option, such as MaxOutputBytes.</summary>
     public const string Output = "output";
     /// <summary>Parquet tables.</summary>
     public const string Parquet = "parquet";

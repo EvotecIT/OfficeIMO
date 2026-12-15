@@ -146,7 +146,7 @@ public sealed class MermaidDocumentTests {
         });
         using var word = parsed.Document.ToWord(new MarkupWordExportOptions {
             AllowDataUriImages = allowed,
-            MaximumDataUriImageBytes = oversized ? 1 : 16L * 1024 * 1024
+            MaxDataUriImageBytes = oversized ? 1 : 16L * 1024 * 1024
         });
         if (allowed && !oversized) {
             AssertWordImageFitsContent(word);

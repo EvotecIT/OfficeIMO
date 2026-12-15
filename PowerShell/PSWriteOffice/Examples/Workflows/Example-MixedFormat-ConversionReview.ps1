@@ -21,10 +21,10 @@ Module name or manifest path to import.
 param(
     [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string] $OutputDirectory,
     [ValidateNotNullOrEmpty()][string] $InputDirectory = (Join-Path $PSScriptRoot '../Samples/ConversionReview'),
-    [ValidateRange(1, 8)][int] $MaximumConcurrency = 2,
-    [ValidateRange(1, 10000)][int] $MaximumFiles = 250,
-    [ValidateRange(1, [long]::MaxValue)][long] $MaximumInputBytes = 16MB,
-    [ValidateRange(1, [long]::MaxValue)][long] $MaximumOutputBytes = 32MB,
+    [ValidateRange(1, 8)][int] $MaxConcurrency = 2,
+    [ValidateRange(1, 10000)][int] $MaxFiles = 250,
+    [ValidateRange(1, [long]::MaxValue)][long] $MaxInputBytes = 16MB,
+    [ValidateRange(1, [long]::MaxValue)][long] $MaxOutputBytes = 32MB,
     [switch] $RetryFailed,
     [version] $ModuleVersion,
     [string] $ModulePath = 'PSWriteOffice'
@@ -58,10 +58,10 @@ $batch = @{
     OutputDirectory = $pdfRoot
     CheckpointPath = (Join-Path $checkpointRoot 'batch.json')
     ReportPath = $nativeReportPath
-    ThrottleLimit = $MaximumConcurrency
-    MaximumFiles = $MaximumFiles
-    MaximumInputBytes = $MaximumInputBytes
-    MaximumOutputBytes = $MaximumOutputBytes
+    ThrottleLimit = $MaxConcurrency
+    MaxFiles = $MaxFiles
+    MaxInputBytes = $MaxInputBytes
+    MaxOutputBytes = $MaxOutputBytes
     Resume = $true
     RetryFailed = $RetryFailed
     SummaryVariable = 'batchSummary'
@@ -125,7 +125,7 @@ $assemblyPath = (Get-Command Convert-OfficeDocument).ImplementingType.Assembly.L
     ScriptSha256 = (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
     PowerShellVersion = $PSVersionTable.PSVersion.ToString()
     SourceDirectory = $sourceRoot; PdfDirectory = $pdfRoot; CheckpointDirectory = $checkpointRoot
-    Limits = [ordered]@{ Files = $MaximumFiles; InputBytes = $MaximumInputBytes; OutputBytes = $MaximumOutputBytes; Concurrency = $MaximumConcurrency }
+    Limits = [ordered]@{ Files = $MaxFiles; InputBytes = $MaxInputBytes; OutputBytes = $MaxOutputBytes; Concurrency = $MaxConcurrency }
     Summary = $batchSummary; ReviewRequired = $reviewCount
     AvailablePdfRoutes = @($routes | Select-Object Id,SourceExtensions,TargetExtension,PackageId,KnownLimitations)
     Outcomes = $outcomes

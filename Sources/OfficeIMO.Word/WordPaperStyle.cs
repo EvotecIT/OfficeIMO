@@ -117,7 +117,7 @@ public sealed partial class WordPaperStyle {
     public void ApplyValueCard(WordTableCell cell, string label, string value, string tone, string tint) {
         ArgumentNullException.ThrowIfNull(cell);
         cell.ShadingFillValue = tint;
-        cell.VerticalAlignment = WordTableVerticalAlignment.Center;
+        cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
         cell.MarginTop = global::OfficeIMO.OfficeLength.Points(7.5D);
         cell.MarginBottom = global::OfficeIMO.OfficeLength.Points(7.5D);
         cell.MarginLeft = global::OfficeIMO.OfficeLength.Points(8.5D);
@@ -218,14 +218,14 @@ public sealed partial class WordPaperStyle {
         foreach (WordHeader part in new[] { defaultHeader, document.PageSetup.EvenPageHeader }) {
             WordParagraph paragraph = part.AddParagraph(header);
             Format(paragraph, 8, Muted);
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraphs.Add(paragraph);
         }
         foreach (WordFooter part in new[] { document.PageSetup.Footer, document.PageSetup.EvenPageFooter }) {
             WordParagraph paragraph = part.AddParagraph(footer);
             paragraph.AddPageNumber(includeTotalPages: true, separator: " / ");
             Format(paragraph, 8, Muted);
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraphs.Add(paragraph);
         }
         return (paragraphs[0], paragraphs[1], paragraphs[2], paragraphs[3]);

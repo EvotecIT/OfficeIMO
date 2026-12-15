@@ -36,7 +36,7 @@ internal sealed partial class WordMl2003Projection {
             }
             element = next;
         }
-        _remainingReconstructionBytes = Math.Min(WordXmlInterchange.MaximumXmlBytes, policy.MaxTotalUncompressedBytes);
+        _remainingReconstructionBytes = Math.Min(WordXmlInterchange.MaxXmlBytes, policy.MaxTotalUncompressedBytes);
     }
 
     private int AdmitTableGrid(XElement table, XElement? grid) {
@@ -71,7 +71,7 @@ internal sealed partial class WordMl2003Projection {
         // Even namespace-free <gridCol/> requires ten characters and UTF-8 bytes.
         // Reserve this lower bound before building DOM nodes; exact package admission still follows.
         long minimumMarkup = (long)reserved * 10;
-        long partLimit = Math.Min(WordXmlInterchange.MaximumXmlBytes,
+        long partLimit = Math.Min(WordXmlInterchange.MaxXmlBytes,
             Math.Min(_resourcePolicy.MaxPartUncompressedBytes, _resourcePolicy.MaxXmlCharactersInPart));
         _storyGridMarkupBytes.TryGetValue(_story.PartName, out long used);
         if (minimumMarkup > partLimit || used > partLimit - minimumMarkup || minimumMarkup > _remainingReconstructionBytes)

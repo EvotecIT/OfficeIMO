@@ -391,7 +391,7 @@ internal static class OfficePngContainerValidator {
             long reservation = checked(SuggestedPaletteEntryOverheadBytes + nameLength * 4L);
             long updatedMetadataBytes = checked(metadataBytes + reservation);
             if (updatedMetadataBytes > MaximumSuggestedPaletteMetadataBytes ||
-                checked(encodedBytes + updatedMetadataBytes + 64L * 1024L) > OfficeRasterGuards.MaximumDecodedBytes) {
+                checked(encodedBytes + updatedMetadataBytes + 64L * 1024L) > OfficeRasterGuards.MaxDecodedBytes) {
                 return false;
             }
             metadataBytes = updatedMetadataBytes;
@@ -515,7 +515,7 @@ internal static class OfficePngContainerValidator {
         if (compressedLength < 6 || !TryGetCompressedMetadataOutputLimit(
                 bytes.LongLength,
                 compressedLength,
-                OfficeRasterGuards.MaximumEncodedBytes,
+                OfficeRasterGuards.MaxEncodedBytes,
                 out int maximumProfileBytes)) return false;
         var compressed = new byte[compressedLength];
         Buffer.BlockCopy(bytes, compressedOffset, compressed, 0, compressedLength);
@@ -656,7 +656,7 @@ internal static class OfficePngContainerValidator {
         if (encodedBytes < 0L || compressedBytes < 0L || requestedMaximumOutputBytes < 1) return false;
         try {
             long availableBytes = checked(
-                OfficeRasterGuards.MaximumDecodedBytes - encodedBytes - compressedBytes - 64L * 1024L);
+                OfficeRasterGuards.MaxDecodedBytes - encodedBytes - compressedBytes - 64L * 1024L);
             // Bounded zlib output can retain MemoryStream growth capacity and its final ToArray copy together.
             long boundedOutputBytes = Math.Min(requestedMaximumOutputBytes, availableBytes / 3L);
             if (boundedOutputBytes < 1L) return false;

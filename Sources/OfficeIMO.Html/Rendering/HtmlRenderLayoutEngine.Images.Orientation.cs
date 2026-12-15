@@ -51,8 +51,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Orientation normalization must not flatten a multipage native source before
             // the adapter can enforce its static-image policy. Inspection is also admitted work.
             var decodeOptions = new OfficeRasterDecodeOptions {
-                MaximumEncodedBytes = (int)Math.Min(budget.Limits.MaxImageBytes, 128L * 1024L * 1024L),
-                MaximumDecodedPixels = Math.Min(budget.Limits.MaxDecodedImagePixels, 50_000_000L),
+                MaxEncodedBytes = (int)Math.Min(budget.Limits.MaxImageBytes, 128L * 1024L * 1024L),
+                MaxDecodedPixels = Math.Min(budget.Limits.MaxDecodedImagePixels, 50_000_000L),
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             };
             if (OfficeRasterContainerInspector.TryInspect(bytes, decodeOptions, out OfficeRasterContainerInfo? container)

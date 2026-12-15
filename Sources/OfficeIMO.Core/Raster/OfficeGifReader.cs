@@ -172,7 +172,7 @@ internal static class OfficeGifReader {
                         backgroundColor = ResolveCanvasBackground(globalColorTable, backgroundColorIndex, transparentIndex);
                         long canvasBytes = checked((long)width * height * 4L);
                         if (bytes.LongLength + canvasBytes + retainedManagedBytes + 64L * 1024L >
-                            OfficeRasterGuards.MaximumDecodedBytes) {
+                            OfficeRasterGuards.MaxDecodedBytes) {
                             return false;
                         }
                         cancellationToken.ThrowIfCancellationRequested();
@@ -185,7 +185,7 @@ internal static class OfficeGifReader {
                     bool requiresRestore = disposalMethod == 3 && frameCount < frameIndex;
                     long retainedCanvasBytes = canvas.PixelBuffer.LongLength * (requiresRestore ? 2L : 1L);
                     if (bytes.LongLength + retainedCanvasBytes + retainedManagedBytes + 64L * 1024L >
-                        OfficeRasterGuards.MaximumDecodedBytes) return false;
+                        OfficeRasterGuards.MaxDecodedBytes) return false;
                     restoreCanvas = requiresRestore
                         ? OfficeRasterImage.FromRgba32(canvas.Width, canvas.Height, canvas.PixelBuffer)
                         : null;
@@ -282,7 +282,7 @@ internal static class OfficeGifReader {
             return false;
         }
         if (!OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels)) return false;
-        if (decodedFramePixels > OfficeRasterGuards.MaximumPixels - framePixels) return false;
+        if (decodedFramePixels > OfficeRasterGuards.MaxPixels - framePixels) return false;
         decodedFramePixels += framePixels;
 
         OfficeColor[]? colorTable = globalColorTable;
@@ -367,7 +367,7 @@ internal static class OfficeGifReader {
         if ((packed & 0x18) != 0 || width <= 0 || height <= 0 ||
             (long)left + width > canvasWidth || (long)top + height > canvasHeight ||
             !OfficeRasterGuards.TryEnsurePixelCount(width, height, out int framePixels) ||
-            decodedFramePixels > OfficeRasterGuards.MaximumPixels - framePixels) {
+            decodedFramePixels > OfficeRasterGuards.MaxPixels - framePixels) {
             return false;
         }
         decodedFramePixels += framePixels;
@@ -703,7 +703,7 @@ internal static class OfficeGifReader {
         long peakBytes = checked(
             encodedBytes + canvasBytes + restoreBytes + lzwBytes + framePixels +
             colorCount * 4L + dictionaryBytes + retainedManagedBytes + 64L * 1024L);
-        return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+        return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
     }
 
     private static bool SkipSubBlocks(byte[] bytes, ref int offset) =>

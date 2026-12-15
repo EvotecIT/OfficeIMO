@@ -176,13 +176,13 @@ namespace OfficeIMO.PowerPoint {
             return Math.Max(lineHeight, layout.Height);
         }
 
-        private static double ResolveTextBoxVerticalOffset(PowerPointTextVerticalAlignment? alignment, double textHeight, double flowHeight) {
+        private static double ResolveTextBoxVerticalOffset(OfficeTextVerticalAlignment? alignment, double textHeight, double flowHeight) {
             double extraHeight = Math.Max(0D, textHeight - flowHeight);
-            if (alignment == PowerPointTextVerticalAlignment.Center) {
+            if (alignment == OfficeTextVerticalAlignment.Center) {
                 return extraHeight / 2D;
             }
 
-            if (alignment == PowerPointTextVerticalAlignment.Bottom) {
+            if (alignment == OfficeTextVerticalAlignment.Bottom) {
                 return extraHeight;
             }
 

@@ -6,7 +6,7 @@ namespace OfficeIMO.Ocr;
 /// <summary>Coordinates bounded calls to a shared OCR engine instance.</summary>
 public static partial class OcrEngineRunner {
     /// <summary>Maximum accepted length of an OCR engine identifier before surrounding whitespace is removed.</summary>
-    public static int MaximumEngineIdCharacters => 256;
+    public static int MaxEngineIdCharacters => 256;
 
     private static readonly ConditionalWeakTable<IOcrEngine, SemaphoreSlim> NonConcurrentEngineGates =
         new ConditionalWeakTable<IOcrEngine, SemaphoreSlim>();
@@ -20,9 +20,9 @@ public static partial class OcrEngineRunner {
     internal static string ValidateEngineId(string? rawEngineId, string parameterName) {
         if (string.IsNullOrEmpty(rawEngineId)) throw new ArgumentException("OCR engine id cannot be empty.", parameterName);
         string raw = rawEngineId!;
-        if (raw.Length > MaximumEngineIdCharacters) {
+        if (raw.Length > MaxEngineIdCharacters) {
             throw new ArgumentException(
-                "OCR engine id cannot exceed " + MaximumEngineIdCharacters + " characters.",
+                "OCR engine id cannot exceed " + MaxEngineIdCharacters + " characters.",
                 parameterName);
         }
 

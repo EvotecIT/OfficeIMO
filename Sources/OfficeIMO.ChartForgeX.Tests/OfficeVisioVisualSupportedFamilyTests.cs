@@ -8,6 +8,7 @@ using global::ChartForgeX.VisualBlocks;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 
@@ -110,7 +111,7 @@ public sealed class OfficeVisioVisualSupportedFamilyTests {
 
     private static void AssertLoss(OfficeVisioVisualConversionResult result, OfficeVisioVisualDiagnosticCode code, string entityId) {
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, item => item.Code == code && item.EntityId == entityId &&
             item.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
         Assert.Throws<OfficeVisioVisualFidelityException>(() => result.Envelope.ToOfficeVisio(

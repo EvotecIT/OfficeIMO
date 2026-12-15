@@ -495,6 +495,18 @@
           "new": "PptWritePreflightReport"
         }
       ]
+    },
+    {
+      "id": "powerpoint-image-mime-type",
+      "title": "`PowerPointImage.MimeType`",
+      "action": "remove",
+      "old": [
+        "PowerPointImage.MimeType"
+      ],
+      "new": [
+        "PowerPointImage.ContentType"
+      ],
+      "replacement": "Read `ContentType`, like `WordImage.ContentType` and `ExcelImage.ContentType`; it returns the same value."
     }
   ]
 }

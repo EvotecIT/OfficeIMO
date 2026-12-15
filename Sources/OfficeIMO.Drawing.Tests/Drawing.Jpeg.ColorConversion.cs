@@ -135,7 +135,7 @@ public sealed class DrawingJpegColorConversionTests {
     private static byte[] DecodeWithoutRowTables(byte[] jpeg, OfficeJpegDecodeOptions options) {
         // The largest retained size that still decodes leaves no budget for row tables.
         long low = 0L;
-        long high = OfficeRasterGuards.MaximumDecodedBytes;
+        long high = OfficeRasterGuards.MaxDecodedBytes;
         while (low < high) {
             long middle = low + (high - low + 1L) / 2L;
             if (OfficeJpegCodec.TryDecode(jpeg, CancellationToken.None, middle, out _, options)) low = middle;

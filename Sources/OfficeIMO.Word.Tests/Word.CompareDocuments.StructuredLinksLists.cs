@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_links_lists_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Anchor paragraph").AddBookmark("OriginalAnchor");
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/source"));
                 WordList sourceList = document.AddList(WordListStyle.Numbered);
                 sourceList.AddItem("Collect requirements");
                 sourceList.AddItem("Draft proposal");
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_links_lists_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Anchor paragraph").AddBookmark("UpdatedAnchor");
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/target"));
                 WordList targetList = document.AddList(WordListStyle.Numbered);
                 targetList.AddItem("Collect requirements");
                 targetList.AddItem("Draft final proposal");
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_links_lists_options_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Anchor paragraph").AddBookmark("OriginalAnchor");
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/source"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/source"));
                 document.AddList(WordListStyle.Bulleted).AddItem("Original checklist item");
                 document.Save();
             }
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_links_lists_options_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Anchor paragraph").AddBookmark("UpdatedAnchor");
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/target"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/target"));
                 document.AddList(WordListStyle.Bulleted).AddItem("Updated checklist item");
                 document.Save();
             }
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_links_lists_insert_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Anchor paragraph").AddBookmark("StableAnchor");
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/stable"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/stable"));
                 WordList sourceList = document.AddList(WordListStyle.Numbered);
                 sourceList.AddItem("Collect requirements");
                 sourceList.AddItem("Draft proposal");
@@ -99,8 +99,8 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Inserted anchor").AddBookmark("InsertedAnchor");
                 document.AddParagraph("Anchor paragraph").AddBookmark("StableAnchor");
-                document.AddParagraph("Inserted portal: ").AddHyperLink("Open inserted portal", new Uri("https://example.com/inserted"));
-                document.AddParagraph("Portal: ").AddHyperLink("Open portal", new Uri("https://example.com/stable"));
+                document.AddParagraph("Inserted portal: ").AddHyperlink("Open inserted portal", new Uri("https://example.com/inserted"));
+                document.AddParagraph("Portal: ").AddHyperlink("Open portal", new Uri("https://example.com/stable"));
                 WordList targetList = document.AddList(WordListStyle.Numbered);
                 targetList.AddItem("Inserted task");
                 targetList.AddItem("Collect requirements");

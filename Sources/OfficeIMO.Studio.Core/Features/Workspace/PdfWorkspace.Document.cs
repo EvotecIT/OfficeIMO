@@ -77,7 +77,7 @@ internal sealed partial class PdfWorkspace {
                 void Draw(string? template, double y, OfficeAlignment align) {
                     if (string.IsNullOrWhiteSpace(template)) return;
                     canvas.Text(Expand(template), global::OfficeIMO.OfficeLength.Points(options.Margin), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(lineHeight), fontSize: global::OfficeIMO.OfficeLength.Points(options.FontSize),
-                        color: global::OfficeIMO.OfficeColor.FromRgb(71, 84, 103), align: align);
+                        color: global::OfficeIMO.OfficeColor.FromRgb(71, 84, 103), alignment: align);
                 }
                 Draw(options.HeaderLeft, headerY, OfficeAlignment.Left);
                 Draw(options.HeaderCenter, headerY, OfficeAlignment.Center);

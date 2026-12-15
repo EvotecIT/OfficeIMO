@@ -512,7 +512,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
         }
 
         if (effectiveStyle.BorderColor.HasValue && effectiveStyle.BorderWidth.ToPoints() > 0) {
-            if (effectiveStyle.BorderStyle == PdfFormFieldBorderStyle.Underline) {
+            if (effectiveStyle.BorderStyle == PdfBorderStyle.Underline) {
                 content += BuildUnderlineBorderAppearanceContent(width, effectiveStyle);
             } else {
                 content += BuildBorderStrokeOperators(effectiveStyle.BorderColor.Value, effectiveStyle.BorderWidth.ToPoints(), GetEffectiveBorderDashPattern(effectiveStyle)) +
@@ -547,7 +547,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             return string.Empty;
         }
 
-        if (style.CornerRadius.ToPoints() <= 0D || style.BorderStyle == PdfFormFieldBorderStyle.Underline || style.BorderStyle == PdfFormFieldBorderStyle.Beveled || style.BorderStyle == PdfFormFieldBorderStyle.Inset) {
+        if (style.CornerRadius.ToPoints() <= 0D || style.BorderStyle == PdfBorderStyle.Underline || style.BorderStyle == PdfBorderStyle.Beveled || style.BorderStyle == PdfBorderStyle.Inset) {
             return BuildRectangularBorderAppearanceContent(width, height, style.BorderColor.Value, style.BorderWidth.ToPoints(), GetEffectiveBorderDashPattern(style), style.BorderStyle);
         }
 
@@ -586,16 +586,16 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             Format(left) + " " + Format(bottom + radius - control) + " " + Format(left + radius - control) + " " + Format(bottom) + " " + Format(left + radius) + " " + Format(bottom) + " c h ";
     }
 
-    internal static string BuildRectangularBorderAppearanceContent(double width, double height, global::OfficeIMO.OfficeColor borderColor, double borderWidth, IReadOnlyList<double>? dashPattern, PdfFormFieldBorderStyle borderStyle) {
+    internal static string BuildRectangularBorderAppearanceContent(double width, double height, global::OfficeIMO.OfficeColor borderColor, double borderWidth, IReadOnlyList<double>? dashPattern, PdfBorderStyle borderStyle) {
         if (borderWidth <= 0D) {
             return string.Empty;
         }
 
-        if (borderStyle == PdfFormFieldBorderStyle.Underline) {
+        if (borderStyle == PdfBorderStyle.Underline) {
             return BuildUnderlineBorderAppearanceContent(width, borderColor, borderWidth);
         }
 
-        if (borderStyle == PdfFormFieldBorderStyle.Beveled || borderStyle == PdfFormFieldBorderStyle.Inset) {
+        if (borderStyle == PdfBorderStyle.Beveled || borderStyle == PdfBorderStyle.Inset) {
             return BuildBeveledOrInsetBorderAppearanceContent(width, height, borderColor, borderWidth, borderStyle);
         }
 
@@ -618,14 +618,14 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             "0 " + Format(y) + " m " + Format(width) + " " + Format(y) + " l S\n";
     }
 
-    private static string BuildBeveledOrInsetBorderAppearanceContent(double width, double height, global::OfficeIMO.OfficeColor borderColor, double borderWidth, PdfFormFieldBorderStyle borderStyle) {
+    private static string BuildBeveledOrInsetBorderAppearanceContent(double width, double height, global::OfficeIMO.OfficeColor borderColor, double borderWidth, PdfBorderStyle borderStyle) {
         double inset = Math.Max(0.5D, borderWidth * 0.5D);
         double right = Math.Max(inset, width - inset);
         double top = Math.Max(inset, height - inset);
         global::OfficeIMO.OfficeColor light = Lighten(borderColor);
         global::OfficeIMO.OfficeColor dark = Darken(borderColor);
-        global::OfficeIMO.OfficeColor topLeft = borderStyle == PdfFormFieldBorderStyle.Inset ? dark : light;
-        global::OfficeIMO.OfficeColor bottomRight = borderStyle == PdfFormFieldBorderStyle.Inset ? light : dark;
+        global::OfficeIMO.OfficeColor topLeft = borderStyle == PdfBorderStyle.Inset ? dark : light;
+        global::OfficeIMO.OfficeColor bottomRight = borderStyle == PdfBorderStyle.Inset ? light : dark;
 
         return BuildBorderStrokeOperators(topLeft, borderWidth, null) +
             Format(inset) + " " + Format(inset) + " m " +
@@ -648,7 +648,7 @@ internal static partial class PdfAcroFormDictionaryBuilder {
             return style.BorderDashPattern?.Select(static length => length.ToPoints()).ToArray();
         }
 
-        return style.BorderStyle == PdfFormFieldBorderStyle.Dashed
+        return style.BorderStyle == PdfBorderStyle.Dashed
             ? DefaultBorderDashPattern
             : null;
     }

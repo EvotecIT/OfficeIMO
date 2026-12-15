@@ -95,7 +95,11 @@
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Latex.Markdown\OfficeIMO.Latex.Markdown.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.GoogleWorkspace\OfficeIMO.GoogleWorkspace.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Word.GoogleDocs\OfficeIMO.Word.GoogleDocs.csproj" />
-    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.ChartForgeX\OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Word.ChartForgeX\OfficeIMO.Word.ChartForgeX.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Excel.ChartForgeX\OfficeIMO.Excel.ChartForgeX.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.PowerPoint.ChartForgeX\OfficeIMO.PowerPoint.ChartForgeX.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Pdf.ChartForgeX\OfficeIMO.Pdf.ChartForgeX.csproj" />
+    <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Visio.ChartForgeX\OfficeIMO.Visio.ChartForgeX.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Word.CodeGlyphX\OfficeIMO.Word.CodeGlyphX.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.Excel.CodeGlyphX\OfficeIMO.Excel.CodeGlyphX.csproj" />
     <ProjectReference Include="$(OfficeIMORoot)\Sources\OfficeIMO.PowerPoint.CodeGlyphX\OfficeIMO.PowerPoint.CodeGlyphX.csproj" />

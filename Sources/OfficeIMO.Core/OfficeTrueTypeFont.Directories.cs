@@ -44,7 +44,7 @@ public sealed partial class OfficeTrueTypeFont {
     /// <summary>Includes conventional nested user font folders without following links or scanning an unbounded tree.</summary>
     internal static IEnumerable<string> EnumerateUserFontDirectories(string root, CancellationToken cancellationToken = default) {
         const int MaximumDirectories = 512;
-        const int MaximumDepth = 8;
+        const int MaxDepth = 8;
         var pending = new Queue<(string Path, int Depth)>();
         pending.Enqueue((root, 0));
         int discovered = 1;
@@ -52,7 +52,7 @@ public sealed partial class OfficeTrueTypeFont {
             cancellationToken.ThrowIfCancellationRequested();
             var current = pending.Dequeue();
             yield return current.Path;
-            if (current.Depth >= MaximumDepth || discovered >= MaximumDirectories) continue;
+            if (current.Depth >= MaxDepth || discovered >= MaximumDirectories) continue;
             foreach (string child in OfficeCloudFontFiles.EnumerateChildren(current.Path, directories: true,
                 maximum: MaximumDirectories)) {
                 cancellationToken.ThrowIfCancellationRequested();

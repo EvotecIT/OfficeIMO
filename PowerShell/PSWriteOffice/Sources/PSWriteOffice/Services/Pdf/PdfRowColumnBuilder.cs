@@ -64,7 +64,7 @@ internal static class PdfRowColumnBuilder
                 break;
             case "panel":
             case "callout":
-                column.PanelParagraph(p => p.AddText(GetRequiredString(specification, "Text", "Panel")), align: GetAlign(specification), color: GetColor(specification, "Color"));
+                column.PanelParagraph(p => p.AddText(GetRequiredString(specification, "Text", "Panel")), alignment: GetAlign(specification), color: GetColor(specification, "Color"));
                 break;
             case "list":
             case "bullets":
@@ -114,7 +114,7 @@ internal static class PdfRowColumnBuilder
 
         if (TryGetString(specification, out var panel, "Panel", "Callout"))
         {
-            column.PanelParagraph(p => p.AddText(panel), align: GetAlign(specification), color: GetColor(specification, "PanelColor", "Color"));
+            column.PanelParagraph(p => p.AddText(panel), alignment: GetAlign(specification), color: GetColor(specification, "PanelColor", "Color"));
         }
 
         if (TryGetValue(specification, out var listValue, "List", "Bullets", "Items"))

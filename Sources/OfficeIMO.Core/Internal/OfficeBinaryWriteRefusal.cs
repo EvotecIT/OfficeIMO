@@ -1,7 +1,7 @@
 namespace OfficeIMO.Core.Internal;
 
 /// <summary>
-/// Turns the refusal of a binary writer that can't leave content out (.doc, .xls) into the save's
+/// Turns the refusal of a binary writer that can't leave content out into the save's
 /// <see cref="OfficeConversionException"/>, under every loss policy. Nothing has reached the destination when it is thrown.
 /// </summary>
 internal static class OfficeBinaryWriteRefusal {
@@ -18,7 +18,8 @@ internal static class OfficeBinaryWriteRefusal {
         return exception;
     }
 
-    private static bool IsUnwritable(NotSupportedException exception) => exception.Data[UnwritableKey] is true;
+    /// <summary>Whether <paramref name="exception"/> was created by <see cref="Unwritable"/>.</summary>
+    internal static bool IsUnwritable(Exception exception) => exception.Data[UnwritableKey] is true;
 
     /// <summary>Runs the writer. A <see cref="NotSupportedException"/> for content it can't hold becomes the refusal; one
     /// created by <see cref="Unwritable"/> passes through.</summary>
@@ -26,15 +27,17 @@ internal static class OfficeBinaryWriteRefusal {
     /// <param name="target">The binary file type, such as DOC.</param>
     /// <param name="code">The diagnostic code of the refusal.</param>
     /// <param name="write">The writer call.</param>
-    internal static T Run<T>(string format, string target, string code, Func<T> write) {
+    /// <param name="refusalSuffix">Replaces the sentence added to the refusal's message, for a writer that leaves other
+    /// content out under <see cref="OfficeLossPolicy.Report"/>.</param>
+    internal static T Run<T>(string format, string target, string code, Func<T> write, string? refusalSuffix = null) {
         try {
             return write();
         } catch (NotSupportedException refusal) when (!IsUnwritable(refusal)) {
             var report = new OfficeSaveReport(format);
             report.Add(new OfficeDiagnostic(code, OfficeDiagnosticSeverity.Error, refusal.Message, format: target,
                 lossKind: OfficeConversionLossKind.Failure));
-            throw report.Refused(refusal.Message + $" Nothing was written: {target} saves can't leave content out, even with LossPolicy set to Report.",
-                refusal);
+            throw report.Refused(refusal.Message + (refusalSuffix
+                ?? $" Nothing was written: {target} saves can't leave content out, even with LossPolicy set to Report."), refusal);
         }
     }
 }

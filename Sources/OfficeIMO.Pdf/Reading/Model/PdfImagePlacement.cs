@@ -61,12 +61,12 @@ public sealed class PdfImagePlacement {
         ClipPath = clipPath;
         Clip = clipPath.HasValue ? new PdfImageClipInfo(clipPath.Value) : null;
         ImageMaskColor = imageMaskColor ?? OfficeColor.Black;
-        ImageOpacity = imageOpacity;
+        AuthoredOpacity = imageOpacity;
         InlineImageStream = inlineImageStream;
         InlineImageResources = inlineImageResources;
         PaintOrder = paintOrder;
         RenderingIntent = renderingIntent;
-        BlendMode = blendMode;
+        AuthoredBlendMode = blendMode;
         HasUnsupportedBlendMode = hasUnsupportedBlendMode;
         HasUnsupportedPaintState = hasUnsupportedPaintState;
         HasUnsupportedImagePaintEffect = hasUnsupportedImagePaintEffect;
@@ -140,13 +140,10 @@ public sealed class PdfImagePlacement {
     public OfficeColor ImageMaskColor { get; }
 
     /// <summary>Authored or inherited nondefault opacity, or null when the effective opacity is one.</summary>
-    public double? ImageOpacity { get; }
-
-    /// <summary>Authored or inherited nondefault opacity, or null when the effective opacity is one.</summary>
-    public double? AuthoredOpacity => ImageOpacity;
+    public double? AuthoredOpacity { get; }
 
     /// <summary>Effective image opacity from zero through one.</summary>
-    public double Opacity => ImageOpacity ?? 1D;
+    public double EffectiveOpacity => AuthoredOpacity ?? 1D;
 
     internal PdfStream? InlineImageStream { get; }
 
@@ -165,13 +162,10 @@ public sealed class PdfImagePlacement {
     public OfficeIccRenderingIntent RenderingIntent { get; }
 
     /// <summary>Authored or inherited supported blend mode, or null for the normal default.</summary>
-    public OfficeBlendMode? BlendMode { get; }
-
-    /// <summary>Authored or inherited supported blend mode, or null for the normal default.</summary>
-    public OfficeBlendMode? AuthoredBlendMode => BlendMode;
+    public OfficeBlendMode? AuthoredBlendMode { get; }
 
     /// <summary>Effective supported blend mode.</summary>
-    public OfficeBlendMode EffectiveBlendMode => BlendMode ?? OfficeBlendMode.Normal;
+    public OfficeBlendMode EffectiveBlendMode => AuthoredBlendMode ?? OfficeBlendMode.Normal;
 
     /// <summary>True when the source declared a blend mode that could not be represented.</summary>
     public bool HasUnsupportedBlendMode { get; }
@@ -210,10 +204,10 @@ public sealed class PdfImagePlacement {
         new PdfImagePlacement(
             PageNumber, ResourceName, ObjectNumber, DirectStreamIdentity,
             A, B, C, D, E, F, X, Y, Width, Height, ClipPath,
-            ImageMaskColor, ImageOpacity, InlineImageStream, InlineImageResources,
+            ImageMaskColor, AuthoredOpacity, InlineImageStream, InlineImageResources,
             PaintOrder,
             renderingIntent: RenderingIntent,
-            blendMode: BlendMode,
+            blendMode: AuthoredBlendMode,
             hasUnsupportedBlendMode: HasUnsupportedBlendMode,
             hasUnsupportedPaintState: HasUnsupportedPaintState,
             hasUnsupportedImagePaintEffect: HasUnsupportedImagePaintEffect,
@@ -234,10 +228,10 @@ public sealed class PdfImagePlacement {
         new PdfImagePlacement(
             PageNumber, ResourceName, ObjectNumber, DirectStreamIdentity,
             A, B, C, D, E, F, X, Y, Width, Height, ClipPath,
-            ImageMaskColor, ImageOpacity, InlineImageStream, InlineImageResources,
+            ImageMaskColor, AuthoredOpacity, InlineImageStream, InlineImageResources,
             PaintOrder,
             renderingIntent: RenderingIntent,
-            blendMode: BlendMode,
+            blendMode: AuthoredBlendMode,
             hasUnsupportedBlendMode: HasUnsupportedBlendMode,
             hasUnsupportedPaintState: HasUnsupportedPaintState,
             hasUnsupportedImagePaintEffect: HasUnsupportedImagePaintEffect,
@@ -258,10 +252,10 @@ public sealed class PdfImagePlacement {
         new PdfImagePlacement(
             PageNumber, ResourceName, ObjectNumber, DirectStreamIdentity,
             A, B, C, D, E, F, X, Y, Width, Height, ClipPath,
-            ImageMaskColor, ImageOpacity, InlineImageStream, InlineImageResources,
+            ImageMaskColor, AuthoredOpacity, InlineImageStream, InlineImageResources,
             PaintOrder,
             renderingIntent: RenderingIntent,
-            blendMode: BlendMode,
+            blendMode: AuthoredBlendMode,
             hasUnsupportedBlendMode: HasUnsupportedBlendMode,
             hasUnsupportedPaintState: HasUnsupportedPaintState,
             hasUnsupportedImagePaintEffect: HasUnsupportedImagePaintEffect,
@@ -296,12 +290,12 @@ public sealed class PdfImagePlacement {
             Height,
             ClipPath,
             imageMaskColor,
-            ImageOpacity,
+            AuthoredOpacity,
             InlineImageStream,
             InlineImageResources,
             paintOrder,
             renderingIntent: RenderingIntent,
-            blendMode: BlendMode,
+            blendMode: AuthoredBlendMode,
             hasUnsupportedBlendMode: HasUnsupportedBlendMode,
             hasUnsupportedPaintState: HasUnsupportedPaintState,
             hasUnsupportedImagePaintEffect: HasUnsupportedImagePaintEffect,

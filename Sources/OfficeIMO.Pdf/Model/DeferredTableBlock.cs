@@ -9,22 +9,22 @@ internal sealed class DeferredTableBlock : IPdfBlock {
     internal DeferredTableBlock(
         System.Func<System.Collections.Generic.IEnumerable<PdfTableCell[]>> rowFactory,
         int batchSize,
-        OfficeAlignment align,
+        OfficeAlignment alignment,
         PdfTableStyle? style) {
         Guard.NotNull(rowFactory, nameof(rowFactory));
         if (batchSize <= 0) {
             throw new System.ArgumentOutOfRangeException(nameof(batchSize), "Deferred table batch size must be greater than zero.");
         }
 
-        align = Guard.LeftCenterRightAlign(align, nameof(align), "Deferred table");
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "Deferred table");
         _rowFactory = rowFactory;
         BatchSize = batchSize;
-        Align = align;
+        Alignment = alignment;
         Style = style?.Clone();
     }
 
     internal int BatchSize { get; }
-    internal OfficeAlignment Align { get; }
+    internal OfficeAlignment Alignment { get; }
     internal PdfTableStyle? Style { get; }
 
     internal System.Collections.Generic.IEnumerable<PdfTableCell[]> EnumerateRows() {
@@ -150,7 +150,7 @@ internal sealed class DeferredTableBlock : IPdfBlock {
         AddRows(footers, rows, sourceIndexes);
 
         PdfTableStyle batchStyle = CreateBatchStyle(effectiveStyle, sourceIndexes, isFirst, isLast, footers.Length);
-        var table = new TableBlock(rows, Align, batchStyle);
+        var table = new TableBlock(rows, Alignment, batchStyle);
         int bodyRowOffset = bodyRows.Count == 0 ? 0 : bodyRows[0].SourceIndex - headers.Count;
         return new DeferredTableBatch(table, isFirst, isLast, bodyRowOffset, sourceIndexes.ToArray(), previousBodyRow, nextBodyRow);
     }

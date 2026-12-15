@@ -58,8 +58,8 @@ public partial class VisioDocument {
                     break;
                 case "VerticalAlign":
                     if (TryParseCellIntValue(v, out int connectorVerticalAlign) &&
-                        Enum.IsDefined(typeof(VisioTextVerticalAlignment), connectorVerticalAlign)) {
-                        EnsureConnectorTextStyle(connector).VerticalAlignment = (VisioTextVerticalAlignment)connectorVerticalAlign;
+                        Enum.IsDefined(typeof(OfficeTextVerticalAlignment), connectorVerticalAlign)) {
+                        EnsureConnectorTextStyle(connector).VerticalAlignment = (OfficeTextVerticalAlignment)connectorVerticalAlign;
                     } else {
                         connector.PreservedCellElements.Add(new XElement(cell));
                     }

@@ -155,7 +155,7 @@ public sealed class MhtmlDocumentTests {
                     ? value.Replace("/blocked.png", "/rewritten.png")
                     : null
                 : value;
-        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
+        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
         policy.ResourceFetcher = (request, cancellationToken) => {
             requested.Add(request.Uri);
             return Task.FromResult<MhtmlRemoteResourceResponse?>(
@@ -201,7 +201,7 @@ public sealed class MhtmlDocumentTests {
             contentLocation: "https://example.test/page.html");
         var requested = new List<Uri>();
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
+        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
         policy.ResourceFetcher = (request, cancellationToken) => {
             requested.Add(request.Uri);
             MhtmlRemoteResourceResponse response = request.Uri.AbsolutePath switch {
@@ -231,20 +231,20 @@ public sealed class MhtmlDocumentTests {
     public void RemotePolicyRejectsRelationallyInconsistentResourceLimits() {
         var document = new MhtmlDocument("<p>Limits</p>", contentLocation: "https://example.test/page.html");
         MhtmlRemoteResourcePolicy bytePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile();
-        bytePolicy.MaximumResourceBytes = 10;
-        bytePolicy.MaximumTotalResourceBytes = 5;
+        bytePolicy.MaxResourceBytes = 10;
+        bytePolicy.MaxTotalResourceBytes = 5;
 
         ArgumentOutOfRangeException byteException = Assert.Throws<ArgumentOutOfRangeException>(
             () => document.ConfigureRenderOptions(new HtmlRenderOptions(), bytePolicy));
-        Assert.Equal(nameof(MhtmlRemoteResourcePolicy.MaximumTotalResourceBytes), byteException.ParamName);
+        Assert.Equal(nameof(MhtmlRemoteResourcePolicy.MaxTotalResourceBytes), byteException.ParamName);
 
         MhtmlRemoteResourcePolicy requestPolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile();
-        requestPolicy.MaximumResourceCount = 2;
-        requestPolicy.MaximumResourceRequests = 1;
+        requestPolicy.MaxResourceCount = 2;
+        requestPolicy.MaxResourceRequests = 1;
 
         ArgumentOutOfRangeException requestException = Assert.Throws<ArgumentOutOfRangeException>(
             () => document.ConfigureRenderOptions(new HtmlRenderOptions(), requestPolicy));
-        Assert.Equal(nameof(MhtmlRemoteResourcePolicy.MaximumResourceRequests), requestException.ParamName);
+        Assert.Equal(nameof(MhtmlRemoteResourcePolicy.MaxResourceRequests), requestException.ParamName);
     }
 
     [Fact]
@@ -255,9 +255,9 @@ public sealed class MhtmlDocumentTests {
         int calls = 0;
         var bothFetchesStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var options = new HtmlRenderOptions();
-        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
-        policy.MaximumResourceCount = 2;
-        policy.MaximumResourceRequests = 2;
+        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
+        policy.MaxResourceCount = 2;
+        policy.MaxResourceRequests = 2;
         policy.ResourceFetcher = async (request, cancellationToken) => {
             if (Interlocked.Increment(ref calls) == 2) bothFetchesStarted.TrySetResult(true);
             await bothFetchesStarted.Task.ConfigureAwait(false);
@@ -278,9 +278,9 @@ public sealed class MhtmlDocumentTests {
             contentLocation: "https://example.test/page.html");
         int calls = 0;
         var options = new HtmlRenderOptions();
-        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 2);
-        policy.MaximumResourceCount = 1;
-        policy.MaximumResourceRequests = 1;
+        MhtmlRemoteResourcePolicy policy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 2);
+        policy.MaxResourceCount = 1;
+        policy.MaxResourceRequests = 1;
         policy.ResourceFetcher = (request, cancellationToken) => {
             calls++;
             return Task.FromResult<MhtmlRemoteResourceResponse?>(
@@ -622,7 +622,7 @@ public sealed class MhtmlDocumentTests {
 
         int boundedCalls = 0;
         var bounded = new HtmlRenderOptions();
-        MhtmlRemoteResourcePolicy boundedPolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
+        MhtmlRemoteResourcePolicy boundedPolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
         boundedPolicy.ResourceFetcher = (request, cancellationToken) => {
             boundedCalls++;
             return Task.FromResult<MhtmlRemoteResourceResponse?>(request.RedirectNumber == 0
@@ -640,7 +640,7 @@ public sealed class MhtmlDocumentTests {
         Assert.Equal(1, accepted.RedirectCount);
 
         var missingFetcher = new HtmlRenderOptions();
-        document.ConfigureRenderOptions(missingFetcher, MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1));
+        document.ConfigureRenderOptions(missingFetcher, MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1));
         HtmlResolvedResource? missingFetcherResult = await missingFetcher.ResourceResolver!(
             new HtmlRenderResourceRequest(new Uri("https://example.test/missing.png"), "https://example.test/missing.png", HtmlResourceKind.Image),
             CancellationToken.None);
@@ -648,7 +648,7 @@ public sealed class MhtmlDocumentTests {
 
         int redirectedCalls = 0;
         var redirected = new HtmlRenderOptions();
-        MhtmlRemoteResourcePolicy redirectedPolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
+        MhtmlRemoteResourcePolicy redirectedPolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
         redirectedPolicy.ResourceFetcher = (request, cancellationToken) => {
             redirectedCalls++;
             return Task.FromResult<MhtmlRemoteResourceResponse?>(
@@ -708,7 +708,7 @@ public sealed class MhtmlDocumentTests {
         var options = new HtmlPdfExportOptions {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
-        MhtmlRemoteResourcePolicy remotePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maximumRedirects: 1);
+        MhtmlRemoteResourcePolicy remotePolicy = MhtmlRemoteResourcePolicy.CreateSameOriginProfile(maxRedirects: 1);
         remotePolicy.ResourceFetcher = (request, cancellationToken) => {
                 calls++;
                 return Task.FromResult<MhtmlRemoteResourceResponse?>(

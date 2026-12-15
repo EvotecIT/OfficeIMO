@@ -224,7 +224,7 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode SdtRunNode(this WordParagraph paragraph) => paragraph.InlineControl;
 
     /// <summary>The run properties the hyperlink's run carries, or <see cref="OfficeXmlNode.None"/>.</summary>
-    internal static OfficeXmlNode RunPropertiesNode(this WordHyperLink hyperlink) => hyperlink.PropertiesNode;
+    internal static OfficeXmlNode RunPropertiesNode(this WordHyperlink hyperlink) => hyperlink.PropertiesNode;
 
     /// <summary>The style's <c>w:style</c> element, parsed when first asked for.</summary>
     internal static OfficeXmlNode ElementNode(this WordStyleDefinitionsReader.StyleDefinition style) => style.Node;
@@ -884,7 +884,7 @@ internal static partial class WordConverterNodes {
         WordEquation.GetDirectChild(paragraph, element);
 
     /// <summary>The hyperlink's <c>w:hyperlink</c>.</summary>
-    internal static OfficeXmlNode Node(this WordHyperLink hyperlink) => hyperlink.ElementNode;
+    internal static OfficeXmlNode Node(this WordHyperlink hyperlink) => hyperlink.ElementNode;
 
     // ---- Word.Html (build) ---
 
@@ -945,15 +945,15 @@ internal static partial class WordConverterNodes {
         WordTable.CreateCellContentWidthEstimatorInDxa(document, table);
 
     /// <summary>Adds an internal hyperlink to <paramref name="anchor"/> holding <paramref name="inlineContent"/>.</summary>
-    internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
+    internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, string anchor,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, anchor,
+        WordHyperlink.AddHyperlinkContent(paragraph, inlineContent, anchor,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>Adds an external hyperlink to <paramref name="uri"/> holding <paramref name="inlineContent"/>.</summary>
-    internal static WordParagraph AddHyperLinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
+    internal static WordParagraph AddHyperlinkContent(WordParagraph paragraph, IEnumerable<OfficeXmlNode> inlineContent, Uri uri,
         bool addStyle = false, string tooltip = "", bool history = true, bool moveContent = false) =>
-        WordHyperLink.AddHyperLinkContent(paragraph, inlineContent, uri,
+        WordHyperlink.AddHyperlinkContent(paragraph, inlineContent, uri,
             addStyle, tooltip, history, moveContent);
 
     /// <summary>The story root (document, header, footer, notes or comments) that holds the paragraph.</summary>

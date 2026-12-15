@@ -52,7 +52,7 @@ public class PdfEmbeddedFontFollowThroughTests {
     [InlineData(OfficeAlignment.Right)]
     public void StampAlignmentAnchorsTheTextAtX(OfficeAlignment align) {
         PdfDocument source = PdfDocument.Create(pdf => pdf.Content(content => content.Paragraph(p => p.AddText("Body"))));
-        byte[] bytes = source.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(300), Y = OfficeLength.Points(36), Align = align, EmbedFont = false }).ToBytes();
+        byte[] bytes = source.Stamp.Text("Page 1 of 1", new PdfTextStampOptions { X = OfficeLength.Points(300), Y = OfficeLength.Points(36), Alignment = align, EmbedFont = false }).ToBytes();
 
         PdfTextSpan span = PdfReadDocument.Open(bytes).Pages[0].GetTextSpans().First(item => item.Text.Contains("Page"));
         double expected = align == OfficeAlignment.Left ? span.X : align == OfficeAlignment.Center ? span.X + span.Advance / 2 : span.X + span.Advance;

@@ -36,7 +36,7 @@ namespace OfficeIMO.Drawing {
                 long cropPeak = checked(((long)sourceWidth * sourceHeight + (long)resizeWidth * resizeHeight + (long)width * height) * 4L + 72L + 65536L);
                 workingBytes = Math.Max(workingBytes, cropPeak);
             }
-            if (workingBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Resize intermediates exceed the managed image working-set limit.", nameof(options));
+            if (workingBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Resize intermediates exceed the managed image working-set limit.", nameof(options));
             return new OfficeRasterResizePlan(sourceWidth, sourceHeight, resizeWidth, resizeHeight, width, height, fit, mode, colorSpace, workingBytes);
         }
 

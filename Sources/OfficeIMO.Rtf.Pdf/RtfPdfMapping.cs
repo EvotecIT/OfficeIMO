@@ -185,7 +185,7 @@ internal static class RtfPdfMapping {
 
         var fills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>();
         var paddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
-        var verticalAlignments = new Dictionary<(int Row, int Column), PdfCore.PdfCellVerticalAlign>();
+        var verticalAlignments = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeTextVerticalAlignment>();
         var borders = new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
 
         int pdfRowIndex = 0;
@@ -210,7 +210,7 @@ internal static class RtfPdfMapping {
                     paddings[key] = padding;
                 }
 
-                PdfCore.PdfCellVerticalAlign? verticalAlignment = ToPdfCellVerticalAlign(cell.VerticalAlignment);
+                global::OfficeIMO.OfficeTextVerticalAlignment? verticalAlignment = ToPdfCellVerticalAlign(cell.VerticalAlignment);
                 if (verticalAlignment.HasValue) {
                     verticalAlignments[key] = verticalAlignment.Value;
                 }
@@ -285,14 +285,14 @@ internal static class RtfPdfMapping {
         };
     }
 
-    private static PdfCore.PdfCellVerticalAlign? ToPdfCellVerticalAlign(RtfTableCellVerticalAlignment? alignment) {
+    private static global::OfficeIMO.OfficeTextVerticalAlignment? ToPdfCellVerticalAlign(OfficeTextVerticalAlignment? alignment) {
         switch (alignment) {
-            case RtfTableCellVerticalAlignment.Top:
-                return PdfCore.PdfCellVerticalAlign.Top;
-            case RtfTableCellVerticalAlignment.Center:
-                return PdfCore.PdfCellVerticalAlign.Middle;
-            case RtfTableCellVerticalAlignment.Bottom:
-                return PdfCore.PdfCellVerticalAlign.Bottom;
+            case OfficeTextVerticalAlignment.Top:
+                return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
+            case OfficeTextVerticalAlignment.Center:
+                return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
+            case OfficeTextVerticalAlignment.Bottom:
+                return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
             default:
                 return null;
         }

@@ -149,7 +149,7 @@ public sealed class ExcelXlsbDataValidationTests {
         });
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(xlsx));
-        Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class ExcelXlsbDataValidationTests {
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
         loaded["Data"].Range("C1").Validation().WholeNumber(ExcelDataValidationOperator.GreaterThan, 0);
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("Office 2010 validations", error.Message, StringComparison.Ordinal);
     }
 

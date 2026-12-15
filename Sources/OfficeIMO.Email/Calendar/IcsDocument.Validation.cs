@@ -62,7 +62,7 @@ public sealed partial class IcsDocument {
         ICollection<ContentLineValidationIssue> issues, ISet<ContentLineComponent> active,
         IReadOnlyDictionary<(string Name, string Uid), ContentLineComponent> recurrenceMasters,
         int depth) {
-        if (depth > ContentLineComponent.MaximumTraversalDepth) {
+        if (depth > ContentLineComponent.MaxTraversalDepth) {
             issues.Add(Issue("ICAL_COMPONENT_DEPTH_EXCEEDED",
                 "The mutable iCalendar component graph exceeds the supported nesting depth.",
                 ContentLineValidationSeverity.Error, component));
@@ -357,7 +357,7 @@ public sealed partial class IcsDocument {
 
     private static void ValidateTimeZoneReferences(ContentLineComponent component, ISet<string> definedTimeZones,
         ICollection<ContentLineValidationIssue> issues, ISet<ContentLineComponent> active, int depth) {
-        if (depth > ContentLineComponent.MaximumTraversalDepth || !active.Add(component)) return;
+        if (depth > ContentLineComponent.MaxTraversalDepth || !active.Add(component)) return;
         try {
             foreach (ContentLineProperty property in component.Properties) {
                 ContentLineParameter[] timeZones = property.Parameters.Where(parameter =>

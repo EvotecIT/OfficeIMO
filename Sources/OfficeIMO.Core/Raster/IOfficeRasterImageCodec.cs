@@ -25,9 +25,9 @@ internal sealed class OfficeDrawingRasterRenderOptions {
     /// <summary>Optional source label attached to rasterization diagnostics.</summary>
     public string? DiagnosticSource { get; set; }
     /// <summary>Maximum pixels allowed for the output and every nested raster surface.</summary>
-    public long MaximumRasterPixels { get; set; } = OfficeImageExportOptions.DefaultMaxRasterPixels;
+    public long MaxRasterPixels { get; set; } = OfficeImageExportOptions.DefaultMaxRasterPixels;
     /// <summary>Maximum polygon edge checks while painting through non-antialiased clips on one raster canvas.</summary>
-    public long MaximumClipEdgeChecks { get; set; } = 100_000_000L;
+    public long MaxClipEdgeChecks { get; set; } = 100_000_000L;
     /// <summary>Cancellation observed between drawing elements and nested render stages.</summary>
     public System.Threading.CancellationToken CancellationToken { get; set; }
     /// <summary>

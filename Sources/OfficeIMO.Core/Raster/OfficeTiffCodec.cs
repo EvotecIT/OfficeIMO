@@ -115,7 +115,7 @@ internal static partial class OfficeTiffCodec {
     public static bool TryGetPageCount(byte[]? encodedBytes, out int pageCount) {
         pageCount = 0;
         if (!IsTiff(encodedBytes) || encodedBytes == null ||
-            encodedBytes.Length > OfficeRasterGuards.MaximumEncodedBytes) {
+            encodedBytes.Length > OfficeRasterGuards.MaxEncodedBytes) {
             return false;
         }
 

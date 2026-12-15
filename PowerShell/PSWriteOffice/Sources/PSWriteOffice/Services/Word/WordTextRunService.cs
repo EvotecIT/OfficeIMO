@@ -56,7 +56,7 @@ internal static class WordTextRunService
 
         if (!string.IsNullOrWhiteSpace(spec.LinkDestinationName))
         {
-            paragraph.AddHyperLink(text, spec.LinkDestinationName!, true, spec.LinkContents ?? string.Empty, true);
+            paragraph.AddHyperlink(text, spec.LinkDestinationName!, true, spec.LinkContents ?? string.Empty, true);
             return;
         }
 
@@ -65,10 +65,10 @@ internal static class WordTextRunService
             throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(spec.LinkUri));
         }
 
-        paragraph.AddHyperLink(text, uri, true, spec.LinkContents ?? string.Empty, true);
+        paragraph.AddHyperlink(text, uri, true, spec.LinkContents ?? string.Empty, true);
     }
 
-    private static void ApplyHyperlinkStyle(WordHyperLink? hyperlink, OfficeTextRunSpec spec, WordUnderlineStyle? underline)
+    private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, WordUnderlineStyle? underline)
     {
         if (hyperlink == null) return;
         foreach (var run in hyperlink.Runs) {

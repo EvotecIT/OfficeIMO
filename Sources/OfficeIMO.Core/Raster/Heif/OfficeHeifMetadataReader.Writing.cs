@@ -27,7 +27,7 @@ public static partial class OfficeHeifMetadataReader {
             }
             if (xmp != null) {
                 ReserveBytes(checked(xmp.Length * 2L + 24L));
-                if (StrictXmpUtf8.GetByteCount(xmp) > OfficeExifProfileCodec.MaximumProfileBytes) {
+                if (StrictXmpUtf8.GetByteCount(xmp) > OfficeExifProfileCodec.MaxProfileBytes) {
                     return false;
                 }
             }
@@ -102,9 +102,9 @@ public static partial class OfficeHeifMetadataReader {
             }
 
             long outputLength = data.LongLength + (isClearingItemData ? 0L : 8L + itemData.LongLength);
-            if (outputLength > OfficeRasterGuards.MaximumEncodedBytes ||
-                itemData.Length > OfficeExifProfileCodec.MaximumProfileBytes + 10L ||
-                checked(_sourceBytes + _allocatedBytes + itemData.LongLength + outputLength + 48L) > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (outputLength > OfficeRasterGuards.MaxEncodedBytes ||
+                itemData.Length > OfficeExifProfileCodec.MaxProfileBytes + 10L ||
+                checked(_sourceBytes + _allocatedBytes + itemData.LongLength + outputLength + 48L) > OfficeRasterGuards.MaxDecodedBytes) {
                 return false;
             }
             if (extent.Offset < 0 || extent.Length < 0 || extent.Offset > data.Length - extent.Length) {

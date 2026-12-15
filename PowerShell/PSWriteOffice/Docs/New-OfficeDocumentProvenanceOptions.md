@@ -11,7 +11,7 @@ Creates structural, Unicode integrity and optional content-credential verificati
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeDocumentProvenanceOptions [-NoTextIntegrity] [-NoEmbeddedAssets] [-MaximumAssetBytes <long>] [-MaximumManifestBytes <long>] [-MaximumCarriers <int>] [-MaximumContainerEntries <int>] [-MaximumExpandedContainerBytes <long>] [-MaximumEmbeddedAssets <int>] [-MaximumTextCharacters <int>] [-MaximumFindings <int>] [-NoTypographicSpaces] [-NoVariationSelectors] [-VerificationTimeoutSeconds <int>] [-AllowNetworkAccess] [-IncludeRawReport] [-TrustAnchorsPath <string>] [-AllowedListPath <string>] [-TrustConfigurationPath <string>] [<CommonParameters>]
+New-OfficeDocumentProvenanceOptions [-NoTextIntegrity] [-NoEmbeddedAssets] [-MaxAssetBytes <long>] [-MaxManifestBytes <long>] [-MaxCarriers <int>] [-MaxContainerEntries <int>] [-MaxExpandedContainerBytes <long>] [-MaxEmbeddedAssets <int>] [-MaxTextCharacters <int>] [-MaxFindings <int>] [-NoTypographicSpaces] [-NoVariationSelectors] [-VerificationTimeoutSeconds <int>] [-AllowNetworkAccess] [-IncludeRawReport] [-TrustAnchorsPath <string>] [-AllowedListPath <string>] [-TrustConfigurationPath <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -76,7 +76,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumAssetBytes
+### -MaxAssetBytes
 Maximum source asset bytes.
 
 ```yaml
@@ -92,7 +92,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumCarriers
+### -MaxCarriers
 Maximum provenance carriers.
 
 ```yaml
@@ -108,7 +108,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumContainerEntries
+### -MaxContainerEntries
 Maximum container entries.
 
 ```yaml
@@ -124,7 +124,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumEmbeddedAssets
+### -MaxEmbeddedAssets
 Maximum embedded assets.
 
 ```yaml
@@ -140,7 +140,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumExpandedContainerBytes
+### -MaxExpandedContainerBytes
 Maximum expanded container bytes.
 
 ```yaml
@@ -156,7 +156,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumFindings
+### -MaxFindings
 Maximum text-integrity findings.
 
 ```yaml
@@ -172,7 +172,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumManifestBytes
+### -MaxManifestBytes
 Maximum manifest bytes.
 
 ```yaml
@@ -188,7 +188,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTextCharacters
+### -MaxTextCharacters
 Maximum text characters inspected.
 
 ```yaml

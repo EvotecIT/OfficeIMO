@@ -54,9 +54,9 @@ public sealed partial class WordPaperStyle {
                     if (TableLineSpacing.HasValue) {
                         paragraph.LineSpacing = WordLineSpacing.Exact(TableLineSpacing.Value);
                     }
-                    paragraph.ParagraphAlignment = numericColumns.Contains(column) ? WordParagraphAlignment.Right : WordParagraphAlignment.Left;
+                    paragraph.Alignment = numericColumns.Contains(column) ? WordParagraphAlignment.Right : WordParagraphAlignment.Left;
                     if (!header && numericColumns.Contains(column)) {
-                        paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
+                        paragraph.Alignment = WordParagraphAlignment.Right;
                         foreach (OfficeXmlNode run in paragraph.ParagraphNode.Children(W, "r")) {
                             OfficeXmlNode properties = run.GetOrPrependChild(W, "rPr");
                             OfficeXmlNode old = properties.Child(W14, "numSpacing");
@@ -118,7 +118,7 @@ public sealed partial class WordPaperStyle {
         table.AutoFitToContents();
         foreach (WordTableRow row in table.Rows) {
             if (row.Cells.Count < 2) continue;
-            foreach (WordParagraph paragraph in row.Cells[1].Paragraphs) paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
+            foreach (WordParagraph paragraph in row.Cells[1].Paragraphs) paragraph.Alignment = WordParagraphAlignment.Right;
         }
     }
 

@@ -15,7 +15,7 @@ public static partial class OfficeScanProcessor {
         long sourcePixels = (long)source.Width * source.Height;
         CheckPixels(sourcePixels, effective);
         long analysisBytes = sourcePixels * (effective.Deskew && effective.NormalizeBackground ? 6L : 1L) +
-            (long)effective.MaximumAnalysisSamples * 16L + 64_000L;
+            (long)effective.MaxAnalysisSamples * 16L + 64_000L;
         CheckMemory(sourcePixels * 4L + analysisBytes, effective);
         var steps = new List<OfficeScanProcessingStep>();
         double quarterRotation = effective.ClockwiseQuarterTurns * 90D;
@@ -42,13 +42,13 @@ public static partial class OfficeScanProcessor {
         OfficeRasterImage output = OfficeRasterResampler.Transform(source, transform, width, height,
             OfficeColor.White, cancellationToken);
         ApplyPhotometricCorrections(output, effective, steps, cancellationToken);
-        if (effective.MaximumDimension.HasValue && Math.Max(width, height) > effective.MaximumDimension.Value) {
-            double ratio = effective.MaximumDimension.Value / (double)Math.Max(width, height);
+        if (effective.MaxDimension.HasValue && Math.Max(width, height) > effective.MaxDimension.Value) {
+            double ratio = effective.MaxDimension.Value / (double)Math.Max(width, height);
             int targetWidth = Math.Max(1, (int)Math.Floor(width * ratio));
             int targetHeight = Math.Max(1, (int)Math.Floor(height * ratio));
             if (!OfficeRasterResampler.TryGetHighQualityWorkingSetBytes(width, height, targetWidth, targetHeight,
                     OfficeRasterResamplingMode.Area, sourcePixels * 4L, out long resizeBytes)) {
-                throw OfficeScanLimit.Exceeded(nameof(effective.MaximumWorkingBytes), effective.MaximumWorkingBytes, null,
+                throw OfficeScanLimit.Exceeded(nameof(effective.MaxWorkingBytes), effective.MaxWorkingBytes, null,
                     "Scan downsampling exceeds the managed resampling limit.");
             }
             workingBytes = Math.Max(workingBytes, resizeBytes);
@@ -72,9 +72,9 @@ public static partial class OfficeScanProcessor {
     }
 
     private static void CheckPixels(long pixels, OfficeScanProcessingOptions options) {
-        if (pixels <= 0 || pixels > options.MaximumPixels) throw OfficeScanLimit.Exceeded(nameof(options.MaximumPixels), options.MaximumPixels, Math.Max(0L, pixels), "Scan pixel count exceeds MaximumPixels.");
+        if (pixels <= 0 || pixels > options.MaxPixels) throw OfficeScanLimit.Exceeded(nameof(options.MaxPixels), options.MaxPixels, Math.Max(0L, pixels), "Scan pixel count exceeds MaxPixels.");
     }
     private static void CheckMemory(long bytes, OfficeScanProcessingOptions options) {
-        if (bytes > options.MaximumWorkingBytes) throw OfficeScanLimit.Exceeded(nameof(options.MaximumWorkingBytes), options.MaximumWorkingBytes, bytes, "Scan buffers exceed MaximumWorkingBytes.");
+        if (bytes > options.MaxWorkingBytes) throw OfficeScanLimit.Exceeded(nameof(options.MaxWorkingBytes), options.MaxWorkingBytes, bytes, "Scan buffers exceed MaxWorkingBytes.");
     }
 }

@@ -11,7 +11,11 @@
     <Compile Include="../../Build/Verification/PowerPoint/PowerPointDesktopReferenceRenderer.cs" Link="Verification/PowerPointDesktopReferenceRenderer.cs" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../OfficeIMO.ChartForgeX/OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Word.ChartForgeX/OfficeIMO.Word.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Excel.ChartForgeX/OfficeIMO.Excel.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.PowerPoint.ChartForgeX/OfficeIMO.PowerPoint.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Pdf.ChartForgeX/OfficeIMO.Pdf.ChartForgeX.csproj" />
+    <ProjectReference Include="../OfficeIMO.Visio.ChartForgeX/OfficeIMO.Visio.ChartForgeX.csproj" />
     <ProjectReference Include="../OfficeIMO.Word.Pdf/OfficeIMO.Word.Pdf.csproj" />
   </ItemGroup>
 </Project>

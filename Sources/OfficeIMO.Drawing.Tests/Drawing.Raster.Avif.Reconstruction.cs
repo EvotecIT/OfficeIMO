@@ -59,9 +59,9 @@ public sealed class DrawingAv1ReconstructionTests {
         var (bytes,sequence,frame)=Read(name,false);
         var stage=deblocked?OfficeAv1ReconstructionStage.Deblocked:OfficeAv1ReconstructionStage.Unfiltered;
         Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {RetainedManagedBytes=long.MaxValue},stage));
-        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes-500000},stage));
-        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {MaximumDecodedPixels=frame.Width*frame.Height-1},stage));
-        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {MaximumEncodedBytes=bytes.Length-1},stage));
+        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes-500000},stage));
+        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {MaxDecodedPixels=frame.Width*frame.Height-1},stage));
+        Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {MaxEncodedBytes=bytes.Length-1},stage));
         Assert.Throws<FormatException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {MaximumInspectionWorkPixels=1},stage));
         using var cancel=new CancellationTokenSource();cancel.Cancel();
         Assert.Throws<OperationCanceledException>(()=>OfficeAv1FrameReconstructor.Decode(bytes,sequence,frame,new OfficeRasterDecodeOptions {CancellationToken=cancel.Token},stage));

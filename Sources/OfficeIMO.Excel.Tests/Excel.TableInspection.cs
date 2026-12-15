@@ -32,7 +32,7 @@ public sealed class ExcelWorksheetTableInspectionTests {
         using var workbook = ExcelDocument.Create();
         var original = workbook.AddSheet("Orders");
         workbook.AddSheet("Plain");
-        workbook.RemoveWorksheet("Orders");
+        workbook.RemoveSheet("Orders");
         var replacement = workbook.AddSheet("Orders");
         replacement.Cell(1, 1).Value("Item");
         replacement.Cell(2, 1).Value("Beta");

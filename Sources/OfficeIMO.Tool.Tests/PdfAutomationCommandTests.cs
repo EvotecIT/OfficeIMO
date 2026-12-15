@@ -41,7 +41,7 @@ public sealed class PdfAutomationCommandTests {
         var unsafeFolder = await Run(["split", source, "--output-directory", scope.Root, "--force"]);
         Assert.Equal((int)OfficeImoToolExitCode.Usage, unsafeFolder.Exit);
         Assert.True(File.Exists(source));
-        var limited = await Run(["split", source, "--output-directory", scope.File("too-many"), "--maximum-pages", "2"]);
+        var limited = await Run(["split", source, "--output-directory", scope.File("too-many"), "--max-pages", "2"]);
         Assert.NotEqual(0, limited.Exit);
         Assert.False(Directory.Exists(scope.File("too-many")));
     }
@@ -83,7 +83,7 @@ public sealed class PdfAutomationCommandTests {
         Assert.Equal(1, reopened.Inspect().PageCount);
         Assert.True(string.IsNullOrWhiteSpace(PdfReadDocument.Open(await File.ReadAllBytesAsync(destination)).Pages[0].ExtractText()));
         Assert.Single(reopened.Images.Placements());
-        var limited = await Run(["flatten", source, "--output", scope.File("limited.pdf"), "--maximum-pixels-per-page", "1", "--acknowledge-raster-output"]);
+        var limited = await Run(["flatten", source, "--output", scope.File("limited.pdf"), "--max-pixels-per-page", "1", "--acknowledge-raster-output"]);
         Assert.NotEqual(0, limited.Exit); Assert.False(File.Exists(scope.File("limited.pdf")));
     }
 

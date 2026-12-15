@@ -278,7 +278,7 @@ namespace OfficeIMO.Word {
 
             if (info.Format == OfficeImageFormat.Heic) {
                 byte[] encoded = OfficeIMO.Core.Internal.OfficeStreamReader.ReadAllBytes(
-                    stream, new OfficeRasterDecodeOptions().MaximumEncodedBytes);
+                    stream, new OfficeRasterDecodeOptions().MaxEncodedBytes);
                 byte[] normalized = OfficeImageReader.NormalizeForEmbedding(encoded, null, out _);
                 return new MemoryStream(normalized, writable: false);
             }
@@ -287,7 +287,7 @@ namespace OfficeIMO.Word {
             var options = new OfficeRasterDecodeOptions {
                 FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames
             };
-            if (stream.Length > options.MaximumEncodedBytes) {
+            if (stream.Length > options.MaxEncodedBytes) {
                 throw new InvalidDataException($"The {format} image exceeds the supported encoded byte limit.");
             }
             stream.Position = 0;

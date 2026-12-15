@@ -163,7 +163,7 @@ namespace OfficeIMO.Excel {
             builder.AppendLine($"Missing cached results: {MissingCachedResults}");
             builder.AppendLine($"Dirty formulas: {DirtyFormulas}");
             builder.AppendLine($"Dependency issues: {DependencyIssueCount}");
-            builder.AppendLine($"Maximum formula dependency depth: {DependencyGraph.MaximumDependencyDepth}");
+            builder.AppendLine($"Maximum formula dependency depth: {DependencyGraph.MaxDependencyDepth}");
             builder.AppendLine($"Circular reference groups: {DependencyGraph.CircularReferenceCount}");
             builder.AppendLine($"Dependency graph analysis complete: {(DependencyGraph.AnalysisTruncated ? "no" : "yes")}");
             builder.AppendLine();
@@ -215,7 +215,7 @@ namespace OfficeIMO.Excel {
             string? analysisTruncationReason) {
             Nodes = nodes;
             CircularReferences = circularReferences;
-            MaximumDependencyDepth = maximumDependencyDepth;
+            MaxDependencyDepth = maximumDependencyDepth;
             AnalysisTruncationReason = analysisTruncationReason;
             _nodesByReference = nodes.ToDictionary(node => node.Reference, StringComparer.OrdinalIgnoreCase);
         }
@@ -230,7 +230,7 @@ namespace OfficeIMO.Excel {
         public int EdgeCount => Nodes.Sum(node => node.FormulaDependencies.Count);
 
         /// <summary>Longest resolvable formula-to-formula dependency chain, counting formula cells.</summary>
-        public int MaximumDependencyDepth { get; }
+        public int MaxDependencyDepth { get; }
 
         /// <summary>Circular formula-reference groups detected in the workbook.</summary>
         public IReadOnlyList<ExcelFormulaCircularReference> CircularReferences { get; }
@@ -343,7 +343,7 @@ namespace OfficeIMO.Excel {
             return new ExcelFormulaDependencyGraph(
                 nodes,
                 circularReferences,
-                analysis.MaximumDepth,
+                analysis.MaxDepth,
                 analysisTruncationReason);
         }
 
@@ -364,7 +364,7 @@ namespace OfficeIMO.Excel {
             builder.AppendLine();
             builder.AppendLine($"Formula nodes: {NodeCount}");
             builder.AppendLine($"Formula dependency edges: {EdgeCount}");
-            builder.AppendLine($"Maximum dependency depth: {MaximumDependencyDepth}");
+            builder.AppendLine($"Maximum dependency depth: {MaxDependencyDepth}");
             builder.AppendLine($"Circular reference groups: {CircularReferenceCount}");
             builder.AppendLine($"Analysis complete: {(AnalysisTruncated ? "no" : "yes")}");
             if (AnalysisTruncationReason != null) builder.AppendLine($"Analysis issue: {AnalysisTruncationReason}");

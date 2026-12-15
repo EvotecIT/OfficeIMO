@@ -15,48 +15,48 @@ public enum HtmlRenderHitTestAccuracy {
 [PowerForge.Fluent.Fluent]
 public sealed class HtmlRenderHitTestOptions {
     /// <summary>Default maximum matches returned by one query.</summary>
-    public static int DefaultMaximumResults => 32;
+    public static int DefaultMaxResults => 32;
     /// <summary>Default maximum scene nodes visited by one query.</summary>
-    public static int DefaultMaximumVisitedVisuals => 100_000;
+    public static int DefaultMaxVisitedVisuals => 100_000;
     /// <summary>Default maximum flattened clip-path line segments evaluated by one query.</summary>
-    public static int DefaultMaximumPathSegments => 100_000;
+    public static int DefaultMaxPathSegments => 100_000;
 
     /// <summary>Maximum topmost-first matches returned.</summary>
-    public int MaximumResults { get; set; } = DefaultMaximumResults;
+    public int MaxResults { get; set; } = DefaultMaxResults;
     /// <summary>Maximum scene nodes inspected before the report is marked truncated.</summary>
-    public int MaximumVisitedVisuals { get; set; } = DefaultMaximumVisitedVisuals;
+    public int MaxVisitedVisuals { get; set; } = DefaultMaxVisitedVisuals;
     /// <summary>Maximum flattened freeform clip-path line segments evaluated across one query.</summary>
-    public int MaximumPathSegments { get; set; } = DefaultMaximumPathSegments;
+    public int MaxPathSegments { get; set; } = DefaultMaxPathSegments;
     /// <summary>Return only links and retained form controls.</summary>
     public bool InteractiveOnly { get; set; }
     /// <summary>Include grouping nodes in addition to leaf visuals and form controls.</summary>
     public bool IncludeContainers { get; set; }
 
     /// <summary>Returns an independent options copy with another result limit.</summary>
-    public HtmlRenderHitTestOptions WithMaximumResults(int maximumResults) {
+    public HtmlRenderHitTestOptions WithMaximumResults(int maxResults) {
         var copy = Clone();
-        copy.MaximumResults = maximumResults;
+        copy.MaxResults = maxResults;
         copy.Validate();
         return copy;
     }
 
     internal HtmlRenderHitTestOptions Clone() => new HtmlRenderHitTestOptions {
-        MaximumResults = MaximumResults,
-        MaximumVisitedVisuals = MaximumVisitedVisuals,
-        MaximumPathSegments = MaximumPathSegments,
+        MaxResults = MaxResults,
+        MaxVisitedVisuals = MaxVisitedVisuals,
+        MaxPathSegments = MaxPathSegments,
         InteractiveOnly = InteractiveOnly,
         IncludeContainers = IncludeContainers
     };
 
     internal void Validate() {
-        if (MaximumResults < 1 || MaximumResults > 10_000) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumResults), "MaximumResults must be between 1 and 10000.");
+        if (MaxResults < 1 || MaxResults > 10_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxResults), "MaxResults must be between 1 and 10000.");
         }
-        if (MaximumVisitedVisuals < 1 || MaximumVisitedVisuals > 10_000_000) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumVisitedVisuals), "MaximumVisitedVisuals must be between 1 and 10000000.");
+        if (MaxVisitedVisuals < 1 || MaxVisitedVisuals > 10_000_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxVisitedVisuals), "MaxVisitedVisuals must be between 1 and 10000000.");
         }
-        if (MaximumPathSegments < 1 || MaximumPathSegments > 10_000_000) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumPathSegments), "MaximumPathSegments must be between 1 and 10000000.");
+        if (MaxPathSegments < 1 || MaxPathSegments > 10_000_000) {
+            throw new ArgumentOutOfRangeException(nameof(MaxPathSegments), "MaxPathSegments must be between 1 and 10000000.");
         }
     }
 }
@@ -133,7 +133,7 @@ internal static class HtmlRenderHitTester {
         for (int index = visuals.Count - 1; index >= 0 && !state.Stop; index--) {
             state.CancellationToken.ThrowIfCancellationRequested();
             HtmlRenderVisual visual = visuals[index];
-            if (++state.Visited > state.Options.MaximumVisitedVisuals) {
+            if (++state.Visited > state.Options.MaxVisitedVisuals) {
                 state.Truncated = true;
                 return;
             }
@@ -191,7 +191,7 @@ internal static class HtmlRenderHitTester {
                 visualClipped
                     ? HtmlRenderHitTestAccuracy.ClipAwareTransformedBounds
                     : HtmlRenderHitTestAccuracy.TransformedBounds));
-            if (state.Matches.Count >= state.Options.MaximumResults) {
+            if (state.Matches.Count >= state.Options.MaxResults) {
                 state.Truncated = HasPotentialAdditionalMatches(visuals, index) || depth > 0;
                 return;
             }
@@ -340,7 +340,7 @@ internal static class HtmlRenderHitTester {
     }
 
     private static bool AddPathSegments(State state, int count) {
-        if (state.PathSegments > state.Options.MaximumPathSegments - count) {
+        if (state.PathSegments > state.Options.MaxPathSegments - count) {
             state.Truncated = true;
             return false;
         }
@@ -368,6 +368,6 @@ internal static class HtmlRenderHitTester {
         internal int Visited { get; set; }
         internal int PathSegments { get; set; }
         internal bool Truncated { get; set; }
-        internal bool Stop => Truncated || Matches.Count >= Options.MaximumResults;
+        internal bool Stop => Truncated || Matches.Count >= Options.MaxResults;
     }
 }

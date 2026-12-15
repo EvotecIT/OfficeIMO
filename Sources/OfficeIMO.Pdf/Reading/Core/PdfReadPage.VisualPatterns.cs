@@ -34,7 +34,7 @@ public sealed partial class PdfReadPage {
             paint.Resource.HorizontalStep,
             paint.Resource.VerticalStep,
             localTransform,
-            maximumTileCount: 16384,
+            maxTileCount: 16384,
             opacity: paint.Opacity);
         drawing.AddClippedDrawing(patternDrawing, fitted.X, fitted.Y, clip);
     }
@@ -74,7 +74,7 @@ public sealed partial class PdfReadPage {
             paint.Resource.HorizontalStep,
             paint.Resource.VerticalStep,
             localTransform,
-            maximumTileCount: 16384,
+            maxTileCount: 16384,
             opacity: paint.Opacity);
 
         OfficeDrawing strokeMask = CreatePatternStrokeMask(primitive, fitted);

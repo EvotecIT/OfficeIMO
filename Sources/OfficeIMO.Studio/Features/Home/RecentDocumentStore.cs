@@ -17,8 +17,8 @@ internal interface IRecentDocumentStore {
 }
 
 internal sealed class JsonRecentDocumentStore : IRecentDocumentStore {
-    private const int MaximumEntries = 12;
-    private const int MaximumBytes = 512 * 1024;
+    private const int MaxEntries = 12;
+    private const int MaxBytes = 512 * 1024;
     private readonly string _path;
     private readonly Func<bool> _enabled;
     private readonly Infrastructure.StudioLocalDocumentRoot? _documents;
@@ -39,13 +39,13 @@ internal sealed class JsonRecentDocumentStore : IRecentDocumentStore {
 
     public IReadOnlyList<RecentDocumentViewModel> LoadRetained() {
         try {
-            if (!File.Exists(_path) || new FileInfo(_path).Length > MaximumBytes) return [];
+            if (!File.Exists(_path) || new FileInfo(_path).Length > MaxBytes) return [];
             RecentDocumentEntry?[]? entries = JsonSerializer.Deserialize<RecentDocumentEntry?[]>(File.ReadAllText(_path));
             if (entries is null) return [];
 
-            var documents = new List<RecentDocumentViewModel>(MaximumEntries);
+            var documents = new List<RecentDocumentViewModel>(MaxEntries);
             foreach (RecentDocumentEntry? entry in entries) {
-                if (documents.Count == MaximumEntries) break;
+                if (documents.Count == MaxEntries) break;
                 if (entry is null || string.IsNullOrWhiteSpace(entry.Path)) continue;
                 try {
                     if (entry.Reference is { } reference && (reference.Name is null || reference.Name.Length > 4096 ||
@@ -81,7 +81,7 @@ internal sealed class JsonRecentDocumentStore : IRecentDocumentStore {
             string? directory = Path.GetDirectoryName(_path);
             if (!string.IsNullOrWhiteSpace(directory)) Directory.CreateDirectory(directory);
             RecentDocumentEntry[] entries = documents
-                .Take(MaximumEntries)
+                .Take(MaxEntries)
                 .Select(document => {
                     string path = _documents?.GetIdentity(document.Path) ?? document.Path;
                     return new RecentDocumentEntry(path, document.OpenedAt,
@@ -90,7 +90,7 @@ internal sealed class JsonRecentDocumentStore : IRecentDocumentStore {
                 .ToArray();
             string json = JsonSerializer.Serialize(entries, new JsonSerializerOptions { WriteIndented = true });
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(json);
-            if (bytes.Length > MaximumBytes) throw new IOException("Recent document references exceed their storage limit.");
+            if (bytes.Length > MaxBytes) throw new IOException("Recent document references exceed their storage limit.");
             OfficeIMO.Core.Internal.OfficeFileCommit.WriteAllBytes(_path, bytes,
                 OfficeIMO.Core.Internal.OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
         } catch (Exception exception) when (exception is IOException or UnauthorizedAccessException) {

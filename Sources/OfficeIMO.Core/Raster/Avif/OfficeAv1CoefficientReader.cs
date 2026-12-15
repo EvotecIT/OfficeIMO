@@ -28,7 +28,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if ((uint)frame.BaseQIndex>255) throw new FormatException("Invalid AV1 coefficient quantizer.");
         _baseQ=frame.BaseQIndex; _reduced=frame.ReducedTransformSet; _cancellation=options.CancellationToken;
         for (int i=0;i<8;i++) {
@@ -40,7 +40,7 @@ internal sealed partial class OfficeAv1CoefficientReader {
         // CDF payload/array headers, leaf overlays/type grid, scan and one at-most-1024 coefficient result.
         const int fixedBytes=196608;
         const string limit="AV1 coefficient context exceeds the retained-memory limit.";
-        if (options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-fixedBytes) throw new FormatException(limit);
+        if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+fixedBytes;
         for (int p=0;p<3;p++) {
             int sub=p==0?0:1;

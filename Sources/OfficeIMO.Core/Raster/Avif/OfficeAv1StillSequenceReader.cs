@@ -8,7 +8,7 @@ internal static class OfficeAv1StillSequenceReader {
         options.Validate();
         options.CancellationToken.ThrowIfCancellationRequested();
         sequence = null;
-        if (bytes == null || item == null || bytes.Length > options.MaximumEncodedBytes) return false;
+        if (bytes == null || item == null || bytes.Length > options.MaxEncodedBytes) return false;
         try {
             Require(item.Offset >= 0 && item.Length > 0 && item.Offset <= bytes.Length - item.Length);
             int end = item.Offset + item.Length;
@@ -91,7 +91,7 @@ internal static class OfficeAv1StillSequenceReader {
         result.MaximumWidth = bits.Read(result.WidthBits) + 1;
         result.MaximumHeight = bits.Read(result.HeightBits) + 1;
         Require(OfficeRasterGuards.TryEnsurePixelCount(result.MaximumWidth, result.MaximumHeight,
-            options.MaximumDecodedPixels, out _));
+            options.MaxDecodedPixels, out _));
         // Actual UpscaledWidth/FrameHeight are checked against ispe by the frame parser, not inferred from maxima.
         Require(item.Width <= result.MaximumWidth && item.Height <= result.MaximumHeight);
         if (!result.ReducedStillHeader && bits.Flag()) {

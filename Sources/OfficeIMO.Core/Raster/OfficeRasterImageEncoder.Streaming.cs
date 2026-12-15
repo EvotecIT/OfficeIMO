@@ -29,14 +29,16 @@ public static partial class OfficeRasterImageEncoder {
     /// and enforcing an encoded-byte ceiling as bytes are produced.
     /// </summary>
     /// <remarks>The destination remains open after encoding.</remarks>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public static void EncodeTo(
         OfficeRasterImage image,
         OfficeImageExportFormat format,
         Stream destination,
         OfficeRasterEncodingOptions? options,
-        long maximumEncodedBytes,
+        long maxEncodedBytes,
         CancellationToken cancellationToken = default) {
-        var budget = new OfficeImageExportEncodingBudget(maximumEncodedBytes);
+#pragma warning restore RS0026
+        var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         EncodeTo(image, format, destination, options, budget, cancellationToken);
     }
 
@@ -58,11 +60,11 @@ public static partial class OfficeRasterImageEncoder {
         OfficeImageExportFormat format,
         Stream destination,
         OfficeRasterEncodingOptions? options,
-        long maximumEncodedBytes,
+        long maxEncodedBytes,
         CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint> checkpointObserver) {
         ArgumentNullException.ThrowIfNull(checkpointObserver);
-        var budget = new OfficeImageExportEncodingBudget(maximumEncodedBytes);
+        var budget = new OfficeImageExportEncodingBudget(maxEncodedBytes);
         using var guarded = new OfficeImageExportEncodingStream(destination, budget, cancellationToken);
         EncodeToCore(image, format, guarded, options, cancellationToken, checkpointObserver);
         cancellationToken.ThrowIfCancellationRequested();

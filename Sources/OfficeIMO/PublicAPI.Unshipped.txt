@@ -83,3 +83,23 @@ static OfficeIMO.OfficeConverter.ConvertAsync(string! source, System.IO.Stream! 
 static OfficeIMO.OfficeConverter.ConvertAsync(string! source, string! destination, OfficeIMO.OfficeConversionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 static OfficeIMO.OfficeConverter.ConvertBatchAsync(OfficeIMO.OfficeBatchOptions! options, System.IProgress<OfficeIMO.OfficeBatchItemReport!>? progress = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeBatchReport!>!
 static OfficeIMO.OfficeDocument.InspectEntities(string! path, OfficeIMO.Entities.EntityFinderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeEntityReport!
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.get -> int
+OfficeIMO.OfficeBatchOptions.MaxFiles.get -> int
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumFiles.set -> void
+OfficeIMO.OfficeBatchOptions.MaxFiles.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.get -> long
+OfficeIMO.OfficeBatchOptions.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumInputBytes.set -> void
+OfficeIMO.OfficeBatchOptions.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.get -> long
+OfficeIMO.OfficeBatchOptions.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumOutputBytes.set -> void
+OfficeIMO.OfficeBatchOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.get -> long
+OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.get -> long
+*REMOVED*OfficeIMO.OfficeBatchOptions.MaximumXmlCharactersInPart.set -> void
+OfficeIMO.OfficeBatchOptions.MaxXmlCharactersInPart.set -> void
+*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.get -> long
+OfficeIMO.OfficeInspectOptions.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.OfficeInspectOptions.MaximumInputBytes.set -> void
+OfficeIMO.OfficeInspectOptions.MaxInputBytes.set -> void

@@ -319,7 +319,7 @@ namespace OfficeIMO.Tests {
 
         [Fact]
         public void Test_NumberFormatPrecisionIsBoundedBeforeAllocation() {
-            Assert.Equal(30, ExcelNumberFormats.MaximumDecimalPlaces);
+            Assert.Equal(30, ExcelNumberFormats.MaxDecimalPlaces);
             Assert.Throws<ArgumentOutOfRangeException>(() => ExcelNumberFormats.Get(ExcelNumberPreset.Decimal, 31));
             Assert.Throws<ArgumentOutOfRangeException>(() => new ExcelColumnFormatPlan().Add("Value", ExcelNumberPreset.Decimal, decimals: 31));
         }

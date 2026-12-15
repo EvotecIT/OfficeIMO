@@ -23,7 +23,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = explicitlySelected ? [report, backup] : [folder],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore, MaximumArchiveEntryBytes = maximumEntryBytes }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = ignore, MaxArchiveEntryBytes = maximumEntryBytes }
         });
 
         if (expectedError == null) {
@@ -52,7 +52,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [explicitlySelected ? backup : folder],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = maximumEntryBytes }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaxArchiveEntryBytes = maximumEntryBytes }
         });
 
         if (entryCount == null) {
@@ -94,7 +94,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder], OutputPath = output,
-            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaximumArchiveEntryBytes = unsafePath ? 598 : 599 }
+            Options = new PdfAssemblyOptions { IgnoreDiscoveredUnsupportedFiles = true, MaxArchiveEntryBytes = unsafePath ? 598 : 599 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -218,8 +218,8 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [archive], OutputPath = output,
             Options = new PdfAssemblyOptions {
                 IgnoreDiscoveredUnsupportedFiles = true,
-                MaximumArchiveEntryBytes = expectedError == "configured uncompressed-size limit" ? report.Length - 1 : 1024 * 1024,
-                MaximumArchiveBytes = ignored.Length + report.Length - (expectedError == "MaxExpandedBytes" ? 1 : 0)
+                MaxArchiveEntryBytes = expectedError == "configured uncompressed-size limit" ? report.Length - 1 : 1024 * 1024,
+                MaxArchiveBytes = ignored.Length + report.Length - (expectedError == "MaxExpandedBytes" ? 1 : 0)
             }
         });
 

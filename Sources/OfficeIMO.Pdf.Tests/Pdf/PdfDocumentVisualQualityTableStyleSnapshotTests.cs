@@ -12,12 +12,12 @@ public partial class PdfDocumentVisualQualityTests {
     [Fact]
     public void TableStyle_AlignmentListsSnapshotAssignedCollections() {
         var horizontal = new List<OfficeAlignment> { OfficeAlignment.Left, OfficeAlignment.Center };
-        var vertical = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Top, PdfCellVerticalAlign.Middle };
+        var vertical = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Top, OfficeTextVerticalAlignment.Center };
         var cellHorizontal = new Dictionary<(int Row, int Column), OfficeAlignment> {
             [(1, 1)] = OfficeAlignment.Right
         };
-        var cellVertical = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-            [(1, 1)] = PdfCellVerticalAlign.Bottom
+        var cellVertical = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+            [(1, 1)] = OfficeTextVerticalAlignment.Bottom
         };
         var style = PdfTableStyles.Minimal();
 
@@ -27,18 +27,18 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellVerticalAlignments = cellVertical;
 
         horizontal[0] = OfficeAlignment.Right;
-        vertical[0] = PdfCellVerticalAlign.Bottom;
+        vertical[0] = OfficeTextVerticalAlignment.Bottom;
         cellHorizontal[(1, 1)] = OfficeAlignment.Center;
-        cellVertical[(1, 1)] = PdfCellVerticalAlign.Middle;
+        cellVertical[(1, 1)] = OfficeTextVerticalAlignment.Center;
 
         Assert.NotNull(style.Alignments);
         Assert.NotNull(style.VerticalAlignments);
         Assert.NotNull(style.CellAlignments);
         Assert.NotNull(style.CellVerticalAlignments);
         Assert.Equal(OfficeAlignment.Left, style.Alignments![0]);
-        Assert.Equal(PdfCellVerticalAlign.Top, style.VerticalAlignments![0]);
+        Assert.Equal(OfficeTextVerticalAlignment.Top, style.VerticalAlignments![0]);
         Assert.Equal(OfficeAlignment.Right, style.CellAlignments![(1, 1)]);
-        Assert.Equal(PdfCellVerticalAlign.Bottom, style.CellVerticalAlignments![(1, 1)]);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, style.CellVerticalAlignments![(1, 1)]);
     }
 
     [Fact]
@@ -239,8 +239,8 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellAlignments = new Dictionary<(int Row, int Column), OfficeAlignment> {
             [(0, 0)] = OfficeAlignment.Right
         };
-        style.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-            [(0, 0)] = PdfCellVerticalAlign.Bottom
+        style.CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+            [(0, 0)] = OfficeTextVerticalAlignment.Bottom
         };
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(11);
         style.PreferredWidth = global::OfficeIMO.OfficeLength.Points(160);
@@ -281,7 +281,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.NotNull(clone.CellAlignments);
         Assert.NotNull(clone.CellVerticalAlignments);
         Assert.Equal(OfficeAlignment.Right, clone.CellAlignments![(0, 0)]);
-        Assert.Equal(PdfCellVerticalAlign.Bottom, clone.CellVerticalAlignments![(0, 0)]);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, clone.CellVerticalAlignments![(0, 0)]);
         Assert.Equal(11, clone.CellSpacing.ToPoints());
         Assert.NotNull(clone.RowMinHeights);
         Assert.Equal(16, clone.RowMinHeights![0]?.ToPoints());

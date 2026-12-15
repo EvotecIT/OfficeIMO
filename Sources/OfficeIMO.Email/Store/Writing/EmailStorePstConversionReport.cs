@@ -65,11 +65,9 @@ public sealed class EmailStorePstConversionReport : OfficeConversionReport {
     /// <summary>True when this run continued an integrity-checked migration checkpoint.</summary>
     public bool WasResumed { get; }
     /// <summary>Strict final loss disposition.</summary>
-    public EmailStoreMigrationDisposition Disposition => !WasTruncated && SkippedItems == 0 && !HasDataLoss
+    public EmailStoreMigrationDisposition Disposition => !WasTruncated && SkippedItems == 0 && !HasLoss
         ? EmailStoreMigrationDisposition.Completed
         : EmailStoreMigrationDisposition.CompletedWithAcceptedLoss;
-    /// <summary>True when the conversion emitted a warning or error.</summary>
-    public bool HasDataLoss => HasLoss;
     /// <summary>Category-preserving Store conversion diagnostics.</summary>
     protected override IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> GetDiagnostics() => FidelityDiagnostics;
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics => _fidelityDiagnostics;

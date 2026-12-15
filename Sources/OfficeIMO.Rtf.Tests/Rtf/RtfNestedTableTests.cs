@@ -219,7 +219,7 @@ public class RtfNestedTableTests {
 
     [Fact]
     public void Conversion_Surfaces_Reject_Table_Nesting_Beyond_Shared_Limit() {
-        RtfDocument document = CreateNestedDocument(RtfTableTraversalGuard.MaximumDepth + 1);
+        RtfDocument document = CreateNestedDocument(RtfTableTraversalGuard.MaxDepth + 1);
 
         AssertTableDepthLimit(() => document.ToRtf());
         AssertTableDepthLimit(() => document.ToHtml());
@@ -232,7 +232,7 @@ public class RtfNestedTableTests {
     public void Word_To_Rtf_Rejects_Table_Nesting_Beyond_Shared_Limit() {
         using WordDocument document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
-        for (int depth = 1; depth < RtfTableTraversalGuard.MaximumDepth + 1; depth++) {
+        for (int depth = 1; depth < RtfTableTraversalGuard.MaxDepth + 1; depth++) {
             table = table.Rows[0].Cells[0].AddTable(1, 1);
         }
 
@@ -241,7 +241,7 @@ public class RtfNestedTableTests {
 
     [Fact]
     public void Shared_Table_Nesting_Limit_Allows_The_Maximum_Depth() {
-        RtfDocument document = CreateNestedDocument(RtfTableTraversalGuard.MaximumDepth);
+        RtfDocument document = CreateNestedDocument(RtfTableTraversalGuard.MaxDepth);
 
         RtfTableTraversalGuard.ValidateDocument(document);
     }
@@ -270,7 +270,7 @@ public class RtfNestedTableTests {
 
     private static void AssertTableDepthLimit(Action action) {
         InvalidDataException exception = Assert.Throws<InvalidDataException>(action);
-        Assert.Contains(RtfTableTraversalGuard.MaximumDepth.ToString(), exception.Message, StringComparison.Ordinal);
+        Assert.Contains(RtfTableTraversalGuard.MaxDepth.ToString(), exception.Message, StringComparison.Ordinal);
     }
 
     private static int CountOccurrences(string value, string token) {

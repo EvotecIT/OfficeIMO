@@ -221,12 +221,12 @@ document.SaveAsPdf("report.pdf");
 Every document type saves the same way: `Save` and `SaveAsync` take nothing, a path or a stream, then the format's save options and a cancellation token, and `ToBytes(options, cancellationToken)` returns the bytes. `Save()` writes back to `FilePath`.
 
 - Every save returns an `OfficeConversionReport`, or a type derived from it. `report.HasLoss` and `report.Diagnostics` say what the file couldn't keep; a save that keeps everything returns an empty report. Saves that returned nothing, the document or a write result now return this report.
-- With the default `LossPolicy = OfficeLossPolicy.Fail`, a save that would leave something out throws `OfficeConversionException` before the destination is touched, and the exception carries the report. Set `LossPolicy = OfficeLossPolicy.Report` to save anyway. That includes `.doc`, `.xls`, `.xlsb` and `.ppt` documents with content the save can't keep, which used to throw `NotSupportedException`. RTF, EPUB and bibliography saves report by default.
+- With the default `LossPolicy = OfficeLossPolicy.Fail`, a save that would leave something out throws `OfficeConversionException` before the destination is touched, and the exception carries the report. Set `LossPolicy = OfficeLossPolicy.Report` to save anyway. That includes `.doc`, `.xls`, `.xlsb` and `.ppt` documents with content the save can't keep, which used to throw `NotSupportedException`. With `Report`, `.doc`, `.xls` and `.xlsb` saves leave out each part the format can't hold, such as a floating picture, a chart or unsupported formatting, and the report lists each one. A save still throws `NotSupportedException` when no valid file of the format can hold the document at all, such as a Word 6/95 source or a `.doc` with more bookmarks than the format can number. RTF, EPUB and bibliography saves report by default.
 - A cancellation token that followed the path or stream now follows the options: `SaveAsync(path, cancellationToken: token)`.
 - Canceling a save to a stream that can seek leaves the old content untouched, or lets the save finish once the stream has started to change. Some formats used to leave a cut-off document. A stream that can't seek, such as a network response, still stops where it is. A save that fails, for example because it reaches `MaxOutputBytes`, also keeps the old content.
 - TOML, YAML and Jupyter saves, and `OfficeConverter` conversions to a stream, replace the content of a stream that can seek and rewind it, as the other formats do. To append a document to a stream, write the result of `ToBytes()`.
 - A lambda passed where both `Action` and `Func` overloads exist can bind to the `Func` one, because the save has a result. In PowerShell, `$document.Save()` now writes the report to the pipeline; assign it, as in `$null = $document.Save()`, or use the `Save-Office…` command.
-- A conversion that saves a Word, Excel, PowerPoint or OpenDocument file applies its own `LossPolicy` and `MaxOutputBytes` to that file too. Its report also lists what the file type can't hold, such as content a `.doc` drops.
+- A conversion that saves a Word, Excel, PowerPoint or OpenDocument file applies its own `LossPolicy` and `MaxOutputBytes` to that file too. Its report also lists what the file type can't hold, such as content a `.doc` drops. A conversion to `.doc`, `.xls` or `.xlsb` with `CompatibilityMode = PreferEditable` writes the file without the parts the format can't hold and lists each one as dropped; `PreferVisual`, `BestEffort` and `PreservationOnly` still write page images when the document doesn't fit.
 - `SaveAsExcel` on a markup document follows the loss, file conflict and size settings of `MarkupExcelExportOptions`. Pass `saveOptions` to set them for the Excel file yourself.
 - Project XML to MPP conversion writes a file with reported loss under `LossPolicy = Report`, the default of `OfficeConversionOptions`; it used to refuse. Set `Fail` to keep refusing.
 - PDF to HTML throws `OfficeLimitExceededException` at `MaxOutputCharacters`, instead of `InvalidOperationException`.
@@ -449,7 +449,7 @@ long limit = OfficeOutputOptions.DefaultMaxOutputBytes;
 
 ## Binary DOC and XLS saves refuse content with `OfficeConversionException`
 
-A save to .doc or .xls that meets content the binary format can't hold now throws `OfficeConversionException` instead of `NotSupportedException`, under every `LossPolicy`: these writers can't leave content out yet, so `Report` refuses too and nothing is written. The exception's `Report` has one error diagnostic with the writer's message, and the original `NotSupportedException` is its `InnerException`. `NotSupportedException` remains for saves the format can't produce at all, such as Word 6/95 sources, early BIFF workbooks, records past the format's size limits and workbooks over 2 GiB. Binary .ppt saves leave such content out under `Report` and refuse it with `OfficeConversionException` by default.
+A save to .doc or .xls that meets content the binary format can't hold now throws `OfficeConversionException` instead of `NotSupportedException`, before anything is written, and the exception's `Report` lists every such part. With `LossPolicy = OfficeLossPolicy.Report`, the save leaves those parts out, writes the file and lists each one, as `.xlsb` and `.ppt` saves do. Content the writer has no part to leave out for, such as a .doc compatibility setting the format can't express or a few kinds of .xls content, still refuses under `Report`: that exception's `Report` has one error diagnostic with the writer's message, and the original `NotSupportedException` is its `InnerException`. `NotSupportedException` remains for saves the format can't produce at all, such as Word 6/95 sources, early BIFF workbooks, records past the format's size limits and workbooks over 2 GiB.
 
 ```csharp
 // Before
@@ -465,4 +465,16 @@ try {
 } catch (OfficeConversionException ex) {
     foreach (OfficeDiagnostic diagnostic in ex.Report.Diagnostics) Console.WriteLine(diagnostic.Message);
 }
+```
+
+## Limits are named `Max…`
+
+Every option, property and constant that sets or reports a limit uses the `Max` prefix: replace `Maximum` with `Max` at the start of the name, for example `OfficeOperationLimits.MaximumOutputBytes` → `MaxOutputBytes`, `OfficeSvgDrawingReaderOptions.MaximumElements` → `MaxElements`, `DefaultMaximumElements` → `DefaultMaxElements` and `MaximumAllowedElements` → `MaxAllowedElements`. `ReaderWebOptions.MaximumResponseBytes`, the ceiling for `MaxResponseBytes`, is `MaxAllowedResponseBytes`. `OfficeBatchOptions` and `OfficeOperationLimits` follow the same rule now. Method and constructor parameters that take a limit follow it too, so named arguments change: `ToBytes(maximumBytes: 1024)` becomes `ToBytes(maxBytes: 1024)` and `WriteAzw3(source, destination, maximumInputBytes: limit)` becomes `WriteAzw3(source, destination, maxInputBytes: limit)`. Parameters keep `maximum` where the matching name does, such as `maximumValue`, `maximumWidth` and `maximumInclusive`. Names that describe data or a measured value keep `Maximum`: `MaximumValue`, `MaximumDate`, `MaximumCrossing`, `MaximumChannelDifference`, `MaximumDigitWidthPixels`, `MaximumOffset`, the HTML form `MaximumLength`, `PrinterCapabilities.MaximumCopies` and `BookOnixDiscount.MaximumQuantity`, as do layout and review thresholds such as `MaximumWidth`, `MaximumCategoryAxisLabels`, `MaximumTinyFontSize`, `MaximumUncertainWordFraction` and the `PowerPointDeckRhythm` streaks.
+
+```csharp
+// Before
+var limits = new OfficeOperationLimits { MaximumOutputBytes = 64L * 1024 * 1024 };
+
+// After
+var limits = new OfficeOperationLimits { MaxOutputBytes = 64L * 1024 * 1024 };
 ```

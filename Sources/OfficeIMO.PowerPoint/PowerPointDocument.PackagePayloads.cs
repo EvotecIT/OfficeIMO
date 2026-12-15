@@ -35,7 +35,7 @@ public sealed partial class PowerPointDocument {
     }
 
     /// <summary>Inspects attached VBA metadata without executing code, within an explicit decoded-size limit.</summary>
-    public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaximumProjectBytes) {
+    public OfficeVbaProjectInfo? InspectVbaProject(bool includeSha256 = false, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
         ThrowIfDisposed();
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
         if (TryReadPackageVbaProject(maxBytes, inspectSignature: true, out var project, out byte[]? bytes)) {

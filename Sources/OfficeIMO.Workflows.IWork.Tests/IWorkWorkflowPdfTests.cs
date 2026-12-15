@@ -301,7 +301,7 @@ public sealed partial class IWorkWorkflowTests {
         OfficeWorkflowRequest request = files.Request("pages-pdf");
         request.RouteOptions = new IWorkWorkflowOptions();
         request.FileConflict = OfficeFileConflictPolicy.Replace;
-        request.Limits.MaximumOutputBytes = 32;
+        request.Limits.MaxOutputBytes = 32;
         OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
         Assert.False(result.Succeeded);
         Assert.NotNull(result.ConversionEvidence);

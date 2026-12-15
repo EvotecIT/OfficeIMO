@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Nested Tables.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Lets add table ");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 
@@ -42,7 +42,7 @@ namespace OfficeIMO.Examples.Word {
                 }
 
                 var paragraph1 = document.AddParagraph("Lets add table number 2 ");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 
@@ -54,7 +54,7 @@ namespace OfficeIMO.Examples.Word {
 
 
                 var paragraph2 = document.AddParagraph("Lets add table number 3 ");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.Underline = WordUnderlineStyle.DotDash;
 

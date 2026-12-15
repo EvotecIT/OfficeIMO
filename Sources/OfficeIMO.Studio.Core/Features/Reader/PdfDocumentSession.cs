@@ -188,7 +188,7 @@ internal sealed class PdfDocumentSession {
          (info.Geometry.EffectiveBox?.Height ?? info.Height) * (info.UserUnit ?? 1D));
 
     /// <summary>
-    /// Renders a page as PNG. The page image stays within <see cref="StudioPdfSecurityPolicy.MaximumRasterPixels"/>;
+    /// Renders a page as PNG. The page image stays within <see cref="StudioPdfSecurityPolicy.MaxRasterPixels"/>;
     /// a larger scale is refused before any page content is read.
     /// </summary>
     internal async Task<PdfRenderedPage> RenderPageAsync(
@@ -200,9 +200,9 @@ internal sealed class PdfDocumentSession {
         }
         (double displayWidth, double displayHeight) = GetDisplaySize(pageNumber);
         double pixels = Math.Ceiling(displayWidth * scale) * Math.Ceiling(displayHeight * scale);
-        if (!(pixels <= StudioPdfSecurityPolicy.MaximumRasterPixels)) {
+        if (!(pixels <= StudioPdfSecurityPolicy.MaxRasterPixels)) {
             throw new ArgumentOutOfRangeException(nameof(scale), scale,
-                $"At this scale the page needs {pixels:N0} pixels; pages render at up to {StudioPdfSecurityPolicy.MaximumRasterPixels:N0}.");
+                $"At this scale the page needs {pixels:N0} pixels; pages render at up to {StudioPdfSecurityPolicy.MaxRasterPixels:N0}.");
         }
 
         // Studio scales are pixels per point; the image export scale is relative to 96 DPI.
@@ -248,7 +248,7 @@ internal sealed class PdfDocumentSession {
     /// <summary>
     /// Renders a rectangle of a page as opaque RGBA pixels for display. The page image at <paramref name="scale"/> is
     /// the page's display size times the scale, each side rounded up; the rectangle may be all of it or a tile, and
-    /// tiles join without seams. A rectangle holds at most <see cref="StudioPdfSecurityPolicy.MaximumRasterPixels"/>.
+    /// tiles join without seams. A rectangle holds at most <see cref="StudioPdfSecurityPolicy.MaxRasterPixels"/>.
     /// Recently rendered pages and their decoded images are kept for further tiles and zoom levels of this revision.
     /// </summary>
     internal async Task<PdfRenderedPixels> RenderRegionAsync(
@@ -256,12 +256,12 @@ internal sealed class PdfDocumentSession {
         if (pageNumber <= 0 || pageNumber > Pages.Count) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         if (!(scale > 0D) || double.IsInfinity(scale))
             throw new ArgumentOutOfRangeException(nameof(scale), scale, "The scale must be a finite positive number.");
-        if (width <= 0 || height <= 0 || (long)width * height > StudioPdfSecurityPolicy.MaximumRasterPixels) {
+        if (width <= 0 || height <= 0 || (long)width * height > StudioPdfSecurityPolicy.MaxRasterPixels) {
             throw new ArgumentOutOfRangeException(nameof(width),
-                $"A rectangle holds 1 to {StudioPdfSecurityPolicy.MaximumRasterPixels:N0} pixels; render a larger area as tiles.");
+                $"A rectangle holds 1 to {StudioPdfSecurityPolicy.MaxRasterPixels:N0} pixels; render a larger area as tiles.");
         }
         var limits = new PdfPageRegionLimits {
-            MaximumRegionPixels = StudioPdfSecurityPolicy.MaximumRasterPixels,
+            MaximumRegionPixels = StudioPdfSecurityPolicy.MaxRasterPixels,
             MaximumWorkingPixels = StudioPdfSecurityPolicy.MaximumRenderWorkingPixels,
             Timeout = StudioPdfSecurityPolicy.RenderTimeout
         };

@@ -115,7 +115,7 @@ public sealed class DrawingAv1FrameTests {
             item.Configuration, item.IsAlpha, item.ColorDescription);
         Assert.False(OfficeAv1StillFrameReader.TryRead(bytes, mismatch, sequence, new OfficeRasterDecodeOptions(), out _));
         Assert.False(OfficeAv1StillFrameReader.TryRead(bytes, item, sequence,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1616 }, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1616 }, out _));
         Assert.Throws<OperationCanceledException>(() => OfficeAv1StillFrameReader.TryRead(bytes, item, sequence,
             new OfficeRasterDecodeOptions { CancellationToken = new CancellationToken(true) }, out _));
     }

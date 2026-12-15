@@ -132,9 +132,9 @@ internal static partial class PdfAnnotationFlattener {
         global::OfficeIMO.OfficeColor? borderColor = TryReadColor(objects, annotation, "C");
         double borderWidth = TryReadBorderWidth(objects, annotation);
         IReadOnlyList<double>? borderDashPattern = TryReadBorderDashPattern(objects, annotation);
-        PdfFormFieldBorderStyle borderStyle = TryReadBorderStyle(objects, annotation);
+        PdfBorderStyle borderStyle = TryReadBorderStyle(objects, annotation);
         global::OfficeIMO.OfficeColor? fillColor = TryReadColor(objects, annotation, "IC");
-        OfficeAlignment textAlign = TryReadFreeTextAlignment(objects, annotation, defaultStyle.TextAlign);
+        OfficeAlignment textAlign = TryReadFreeTextAlignment(objects, annotation, defaultStyle.TextAlignment);
         IReadOnlyList<PdfAnnotationPathPoint> calloutLine = TryReadFreeTextCalloutLine(objects, annotation, x, y, width, height);
         string? calloutLineEnding = TryReadFreeTextCalloutLineEnding(objects, annotation);
         double[]? rectangleDifferences = TryReadFreeTextRectangleDifferences(objects, annotation, width, height);
@@ -685,23 +685,23 @@ internal static partial class PdfAnnotationFlattener {
         return hasPositiveSegment ? values : null;
     }
 
-    private static PdfFormFieldBorderStyle TryReadBorderStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation) {
+    private static PdfBorderStyle TryReadBorderStyle(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation) {
         if (ResolveDictionary(objects, annotation.Items.TryGetValue("BS", out PdfObject? borderStyleObject) ? borderStyleObject : null) is not PdfDictionary borderStyle ||
             borderStyle.Get<PdfName>("S") is not PdfName styleName) {
-            return PdfFormFieldBorderStyle.Solid;
+            return PdfBorderStyle.Solid;
         }
 
         switch (styleName.Name) {
             case "D":
-                return PdfFormFieldBorderStyle.Dashed;
+                return PdfBorderStyle.Dashed;
             case "U":
-                return PdfFormFieldBorderStyle.Underline;
+                return PdfBorderStyle.Underline;
             case "B":
-                return PdfFormFieldBorderStyle.Beveled;
+                return PdfBorderStyle.Beveled;
             case "I":
-                return PdfFormFieldBorderStyle.Inset;
+                return PdfBorderStyle.Inset;
             default:
-                return PdfFormFieldBorderStyle.Solid;
+                return PdfBorderStyle.Solid;
         }
     }
 

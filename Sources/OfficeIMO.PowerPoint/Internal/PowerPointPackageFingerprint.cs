@@ -10,7 +10,7 @@ namespace OfficeIMO.PowerPoint {
         private const int MaximumPartDepth = 256;
         private const int MaximumRelationshipCount = 1000000;
         internal const long MaximumNormalizedXmlBytes = 64L * 1024 * 1024;
-        internal const long MaximumContentBytes = 512L * 1024 * 1024;
+        internal const long MaxContentBytes = 512L * 1024 * 1024;
 
         internal static void EnforcePartCharacterLimit(OfficeOpcPackage package, string part, long limit) {
             if (limit <= 0 || package.GetPartLength(part) <= limit) return;

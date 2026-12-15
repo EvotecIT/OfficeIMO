@@ -15,7 +15,7 @@ public static partial class HtmlComputedStyleEngine {
     /// the processing budget is charged exactly as without sharing; only the cascade itself is reused.
     /// </remarks>
     private sealed class StyleSharingCache {
-        private const int MaximumEntries = 4096;
+        private const int MaxEntries = 4096;
         private const int MaximumAttributeCharacters = 1024;
         private readonly bool _enabled;
         private readonly Dictionary<IElement, object> _tokens = new();
@@ -41,7 +41,7 @@ public static partial class HtmlComputedStyleEngine {
             _styles.TryGetValue(key, out template!);
 
         internal void Add(SharedStyleKey key, HtmlComputedStyle template) {
-            if (_styles.Count < MaximumEntries) _styles[key] = template;
+            if (_styles.Count < MaxEntries) _styles[key] = template;
         }
 
         private object CreateToken(IElement element) {
@@ -55,7 +55,7 @@ public static partial class HtmlComputedStyleEngine {
                 var internKey = (parentToken!, element.LocalName, attributes);
                 if (!_internedTokens.TryGetValue(internKey, out token!)) {
                     token = new SharedToken();
-                    if (_internedTokens.Count < MaximumEntries) _internedTokens.Add(internKey, token);
+                    if (_internedTokens.Count < MaxEntries) _internedTokens.Add(internKey, token);
                 }
             }
             _tokens[element] = token;

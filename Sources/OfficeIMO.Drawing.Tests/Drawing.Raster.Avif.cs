@@ -72,8 +72,8 @@ public sealed class DrawingAvifTests {
     [Fact]
     public void ContainerHonorsEncodedPixelAndCancellationLimits() {
         byte[] bytes = Fixture("avif-alpha");
-        Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { MaximumEncodedBytes = bytes.Length - 1 }, out _));
-        Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 49 * 33 - 1 }, out _));
+        Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { MaxEncodedBytes = bytes.Length - 1 }, out _));
+        Assert.False(OfficeAvifContainerReader.TryRead(bytes, new OfficeRasterDecodeOptions { MaxDecodedPixels = 49 * 33 - 1 }, out _));
         Assert.Throws<OperationCanceledException>(() => OfficeAvifContainerReader.TryRead(bytes,
             new OfficeRasterDecodeOptions { CancellationToken = new CancellationToken(true) }, out _));
     }

@@ -36,7 +36,7 @@ namespace OfficeIMO.ChartForgeX.Tests {
         public void ValidEllipseRetainsItsFourCubicsAndExactCommandBudget() {
             OfficeDrawing drawing = Preset(OfficeShapeKind.Ellipse);
             Assert.True(OfficeDrawingPortableExporter.TryExportJson(drawing,
-                new OfficeDrawingPortableOptions(Family) { MaximumCommands = 6 }, out string? json, out IReadOnlyList<OfficeDiagnostic> diagnostics));
+                new OfficeDrawingPortableOptions(Family) { MaxCommands = 6 }, out string? json, out IReadOnlyList<OfficeDiagnostic> diagnostics));
             Assert.Empty(diagnostics);
             using JsonDocument document = JsonDocument.Parse(json!);
             JsonElement path = document.RootElement.GetProperty("elements")[0];
@@ -57,7 +57,7 @@ namespace OfficeIMO.ChartForgeX.Tests {
             Assert.Equal("close", commands[5].GetProperty("op").GetString());
             Assert.Equal("000000", path.GetProperty("fill").GetString());
             Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing,
-                new OfficeDrawingPortableOptions(Family) { MaximumCommands = 5 }, out json, out diagnostics));
+                new OfficeDrawingPortableOptions(Family) { MaxCommands = 5 }, out json, out diagnostics));
             Assert.Null(json);
             Assert.Equal("DRAWING_COMMAND_LIMIT", Assert.Single(diagnostics).Code);
         }

@@ -90,7 +90,7 @@ public sealed partial class MarkdownPdfStyle {
         style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(paddingY);
         style.ColumnWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(20D), null };
         style.Alignments = new System.Collections.Generic.List<global::OfficeIMO.OfficeAlignment> { global::OfficeIMO.OfficeAlignment.Center, global::OfficeIMO.OfficeAlignment.Left };
-        style.VerticalAlignments = new System.Collections.Generic.List<PdfCore.PdfCellVerticalAlign> { PdfCore.PdfCellVerticalAlign.Top, PdfCore.PdfCellVerticalAlign.Top };
+        style.VerticalAlignments = new System.Collections.Generic.List<global::OfficeIMO.OfficeTextVerticalAlignment> { global::OfficeIMO.OfficeTextVerticalAlignment.Top, global::OfficeIMO.OfficeTextVerticalAlignment.Top };
         style.BodyColumnFills = new System.Collections.Generic.List<global::OfficeIMO.OfficeColor?> { null, null };
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(3);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(8);

@@ -17,13 +17,13 @@ public sealed partial class OfficeWorkflowRunner {
         string physicalManifestPath = built.PhysicalManifestPath;
         PdfRedactionBatchResult result;
         if (request.PublicationPolicy == PdfRedactionBatchPublicationPolicy.AtomicAll) {
-            return await RunAtomicRedactionBatchAsync(items, physicalManifestPath, request.Limits.MaximumEvidenceBytes, request.FileConflict, progress, cancellationToken).ConfigureAwait(false);
+            return await RunAtomicRedactionBatchAsync(items, physicalManifestPath, request.Limits.MaxEvidenceBytes, request.FileConflict, progress, cancellationToken).ConfigureAwait(false);
         } else {
             result = await RunContinuePerItemBatchAsync(items, progress, cancellationToken).ConfigureAwait(false);
         }
 
         byte[] manifest = JsonSerializer.SerializeToUtf8Bytes(new PdfRedactionBatchRecord(result), PdfRedactionWorkflowJsonContext.Default.PdfRedactionBatchRecord);
-        if (manifest.LongLength > request.Limits.MaximumEvidenceBytes) throw new InvalidOperationException("Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
+        if (manifest.LongLength > request.Limits.MaxEvidenceBytes) throw new InvalidOperationException("Privacy-safe redaction batch manifest exceeds the configured evidence-byte limit.");
         try {
             PublishPreparedFiles(new[] { new PreparedFile(manifestPath, manifest, physicalManifestPath) }, request.FileConflict, cancellationToken);
             return result;
@@ -57,18 +57,18 @@ public sealed partial class OfficeWorkflowRunner {
             sourcePaths = OfficeRuntimeCompatibility.EnumerateFiles(inputRoot, batch.SearchPattern, batch.RecurseSubdirectories)
                 .Where(static path => string.Equals(Path.GetExtension(path), ".pdf", StringComparison.OrdinalIgnoreCase))
                 .Select(Path.GetFullPath)
-                .Take(batch.Limits.MaximumBatchItems + 1)
+                .Take(batch.Limits.MaxBatchItems + 1)
                 .OrderBy(path => OfficeRuntimeCompatibility.GetRelativePath(inputRoot, path), StringComparer.Ordinal)
                 .ToArray();
         } else {
-            if (batch.InputPaths.Count > batch.Limits.MaximumBatchItems) throw new InvalidOperationException($"The redaction batch selected {batch.InputPaths.Count} items, above the configured {batch.Limits.MaximumBatchItems}-item limit.");
+            if (batch.InputPaths.Count > batch.Limits.MaxBatchItems) throw new InvalidOperationException($"The redaction batch selected {batch.InputPaths.Count} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
             sourcePaths = batch.InputPaths
                 .Select(relativePath => ResolveRelativePath(inputRoot, relativePath, "input"))
                 .OrderBy(path => OfficeRuntimeCompatibility.GetRelativePath(inputRoot, path), StringComparer.Ordinal)
                 .ToArray();
         }
 
-        if (sourcePaths.Length > batch.Limits.MaximumBatchItems) throw new InvalidOperationException($"The redaction batch selected {sourcePaths.Length} items, above the configured {batch.Limits.MaximumBatchItems}-item limit.");
+        if (sourcePaths.Length > batch.Limits.MaxBatchItems) throw new InvalidOperationException($"The redaction batch selected {sourcePaths.Length} items, above the configured {batch.Limits.MaxBatchItems}-item limit.");
         EnsurePortableUniquePaths(sourcePaths, "Batch inputs");
         var requests = new PdfRedactionWorkflowRequest[sourcePaths.Length];
         var destinations = new List<string>(sourcePaths.Length * 2 + 1) { manifestPath };
@@ -154,7 +154,7 @@ public sealed partial class OfficeWorkflowRunner {
         IProgress<OfficeWorkflowProgress>? progress,
         CancellationToken cancellationToken) {
         if (items.Length == 0) return new PdfRedactionBatchResult(OfficeWorkflowStatus.Completed, Array.Empty<PdfRedactionWorkflowResult>(), false, "The redaction batch was empty.");
-        int maximumConcurrency = items.Min(static item => item.Limits.MaximumConcurrency);
+        int maximumConcurrency = items.Min(static item => item.Limits.MaxConcurrency);
         var results = new PdfRedactionWorkflowResult[items.Length];
         using var gate = new SemaphoreSlim(maximumConcurrency, maximumConcurrency);
         Task[] tasks = items.Select((item, index) => Task.Run(async () => {
@@ -185,7 +185,7 @@ public sealed partial class OfficeWorkflowRunner {
         if (batch.FileConflict == OfficeFileConflictPolicy.Rename) throw new ArgumentException("Redaction batches require Fail or Replace conflict policy.");
         if ((batch.InputRoot == null || string.IsNullOrWhiteSpace(batch.InputRoot)) || !Directory.Exists(batch.InputRoot)) throw new DirectoryNotFoundException("Redaction batch input root was not found.");
         if (batch.InputPaths is null || batch.ProtectedInputPaths is null || batch.ExternalValidators is null || batch.Recipe is null || batch.Limits is null) throw new ArgumentException("Redaction batch collections, recipe, and limits cannot be null.");
-        if (batch.Limits.MaximumBatchItems <= 0 || batch.Limits.MaximumBatchItems > 10_000 || batch.Limits.MaximumConcurrency <= 0 || batch.Limits.MaximumConcurrency > 32 || batch.Limits.MaximumBatchPreparedBytes <= 0 || batch.Limits.MaximumEvidenceBytes <= 0) throw new ArgumentOutOfRangeException(nameof(batch.Limits), "Redaction batch limits require 1 through 10,000 items, 1 through 32 workers, and positive prepared/evidence byte budgets.");
+        if (batch.Limits.MaxBatchItems <= 0 || batch.Limits.MaxBatchItems > 10_000 || batch.Limits.MaxConcurrency <= 0 || batch.Limits.MaxConcurrency > 32 || batch.Limits.MaxBatchPreparedBytes <= 0 || batch.Limits.MaxEvidenceBytes <= 0) throw new ArgumentOutOfRangeException(nameof(batch.Limits), "Redaction batch limits require 1 through 10,000 items, 1 through 32 workers, and positive prepared/evidence byte budgets.");
         if ((batch.EvidenceRoot == null || string.IsNullOrWhiteSpace(batch.EvidenceRoot)) || (batch.ManifestPath == null || string.IsNullOrWhiteSpace(batch.ManifestPath))) throw new ArgumentException("Redaction batches require EvidenceRoot and ManifestPath.");
         if (batch.Mode != PdfRedactionWorkflowMode.PlanOnly && ((batch.OutputRoot == null || string.IsNullOrWhiteSpace(batch.OutputRoot)) || (batch.DecisionsRoot == null || string.IsNullOrWhiteSpace(batch.DecisionsRoot)))) throw new ArgumentException("Apply and verify batches require OutputRoot and DecisionsRoot.");
         ValidateBatchSuffix(batch.OutputSuffix, nameof(batch.OutputSuffix));

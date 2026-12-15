@@ -191,11 +191,11 @@ public sealed class OfficeWorkflowStreamInputTests {
         var request = new OfficeWorkflowRequest {
             InputPath = "content://provider/source", InputStream = source.Input("source.pdf"),
             Operation = OfficeWorkflowOperation.Optimize, OutputPath = output,
-            Limits = new() { MaximumInputBytes = 8 }
+            Limits = new() { MaxInputBytes = 8 }
         };
         var runner = new OfficeWorkflowRunner();
         Assert.Equal(OfficeWorkflowStatus.Failed, (await runner.RunAsync(request)).Status);
-        request.Limits.MaximumInputBytes = 1024 * 1024;
+        request.Limits.MaxInputBytes = 1024 * 1024;
         request.InputStream = source.Input("source.pdf", new string('0', 64));
         Assert.Equal(OfficeWorkflowStatus.Failed, (await runner.RunAsync(request)).Status);
         Assert.False(File.Exists(output));

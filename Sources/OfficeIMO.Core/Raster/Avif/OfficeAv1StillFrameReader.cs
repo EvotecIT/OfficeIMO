@@ -8,7 +8,7 @@ internal static partial class OfficeAv1StillFrameReader {
         options.Validate();
         options.CancellationToken.ThrowIfCancellationRequested();
         frame = null;
-        if (bytes == null || item == null || sequence == null || bytes.Length > options.MaximumEncodedBytes) return false;
+        if (bytes == null || item == null || sequence == null || bytes.Length > options.MaxEncodedBytes) return false;
         try {
             Require(sequence.BitDepth is 8 or 10 && sequence.BitDepth == item.BitDepth);
             Require(item.Offset >= 0 && item.Length > 0 && item.Offset <= bytes.Length - item.Length);
@@ -36,7 +36,7 @@ internal static partial class OfficeAv1StillFrameReader {
                 Require(result.UpscaledWidth <= sequence.MaximumWidth && result.Height <= sequence.MaximumHeight);
             }
             Require(result.UpscaledWidth == item.Width && result.Height == item.Height);
-            Require(OfficeRasterGuards.TryEnsurePixelCount(result.UpscaledWidth, result.Height, options.MaximumDecodedPixels, out _));
+            Require(OfficeRasterGuards.TryEnsurePixelCount(result.UpscaledWidth, result.Height, options.MaxDecodedPixels, out _));
             if (sequence.SuperResolution && bits.Flag()) result.SuperResolutionDenominator = bits.Read(3) + 9;
             result.Width = (result.UpscaledWidth * 8 + result.SuperResolutionDenominator / 2) / result.SuperResolutionDenominator;
             result.MiCols = 2 * ((result.Width + 7) >> 3);

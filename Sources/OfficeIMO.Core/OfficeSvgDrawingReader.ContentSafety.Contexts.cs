@@ -36,7 +36,7 @@ public static partial class OfficeSvgDrawingReader {
         }
         if (!TryNestedViewportLength(element.Attribute("width")?.Value, parentViewWidth, out double width)
             || !TryNestedViewportLength(element.Attribute("height")?.Value, parentViewHeight, out double height)
-            || !IsSupportedSvgViewport(width, height, document.MaximumViewportDimension, document.MaximumViewportPixels)) {
+            || !IsSupportedSvgViewport(width, height, document.MaxViewportDimension, document.MaxViewportPixels)) {
             return false;
         }
 
@@ -47,7 +47,7 @@ public static partial class OfficeSvgDrawingReader {
         } else {
             if (!TryParseNumberList(viewBoxText, out IReadOnlyList<double> viewBox)
                 || viewBox.Count != 4
-                || !IsSupportedSvgViewport(viewBox[2], viewBox[3], document.MaximumViewportDimension, document.MaximumViewportPixels)) {
+                || !IsSupportedSvgViewport(viewBox[2], viewBox[3], document.MaxViewportDimension, document.MaxViewportPixels)) {
                 return false;
             }
             childViewX = viewBox[0];

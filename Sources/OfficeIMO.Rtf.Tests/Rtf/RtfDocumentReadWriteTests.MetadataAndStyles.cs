@@ -321,7 +321,7 @@ public partial class RtfDocumentReadWriteTests {
         Assert.Equal(2, cell.ShadingForegroundColorIndex);
         Assert.Equal(3750, cell.ShadingPatternPercent);
         Assert.Equal(RtfShadingPattern.DarkHorizontal, cell.ShadingPattern);
-        Assert.Equal(RtfTableCellVerticalAlignment.Center, cell.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, cell.VerticalAlignment);
         Assert.Equal(RtfTableCellTextFlow.LeftToRightTopToBottomVertical, cell.TextFlow);
         Assert.True(cell.NoWrap);
         Assert.True(cell.FitText);

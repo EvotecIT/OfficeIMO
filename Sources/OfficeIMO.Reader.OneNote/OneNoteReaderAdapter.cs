@@ -254,9 +254,9 @@ internal static partial class OneNoteReaderAdapter {
             // Reader metadata counts all related pages even when their chunk projection is disabled.
             IncludeConflictPages = true,
             IncludeVersionHistory = true,
-            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.NotebookOptions.MaxSectionGroupDepth),
-            MaxPageRelationshipDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.OneNoteOptions.MaxPageRelationshipDepth),
-            MaxContentDepth = Math.Min(OneNoteSaveOptions.MaximumTraversalDepth, options.OneNoteOptions.MaxPropertySetDepth)
+            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.NotebookOptions.MaxSectionGroupDepth),
+            MaxPageRelationshipDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPageRelationshipDepth),
+            MaxContentDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPropertySetDepth)
         });
     }
 

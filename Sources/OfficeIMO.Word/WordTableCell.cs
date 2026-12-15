@@ -261,19 +261,19 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets or sets cell vertical alignment in a Table Cell
         /// </summary>
-        public WordTableVerticalAlignment? VerticalAlignment {
+        public OfficeTextVerticalAlignment? VerticalAlignment {
             get => this.PropertiesNode().WChild("vAlign").WVal() switch {
                 null => null,
-                "top" => WordTableVerticalAlignment.Top,
-                "center" => WordTableVerticalAlignment.Center,
-                "bottom" => WordTableVerticalAlignment.Bottom,
+                "top" => OfficeTextVerticalAlignment.Top,
+                "center" => OfficeTextVerticalAlignment.Center,
+                "bottom" => OfficeTextVerticalAlignment.Bottom,
                 string token => throw new ArgumentOutOfRangeException(nameof(token), token, "Unsupported Word cell alignment.")
             };
             set => SetPropertyToken("vAlign", value switch {
                 null => null,
-                WordTableVerticalAlignment.Top => "top",
-                WordTableVerticalAlignment.Center => "center",
-                WordTableVerticalAlignment.Bottom => "bottom",
+                OfficeTextVerticalAlignment.Top => "top",
+                OfficeTextVerticalAlignment.Center => "center",
+                OfficeTextVerticalAlignment.Bottom => "bottom",
                 _ => throw new ArgumentOutOfRangeException(nameof(value))
             });
         }

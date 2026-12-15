@@ -21,6 +21,11 @@
     <ProjectReference Include="..\OfficeIMO.AsciiDoc.Pdf\OfficeIMO.AsciiDoc.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Bibliography\OfficeIMO.Bibliography.csproj" />
     <ProjectReference Include="..\OfficeIMO.ChartForgeX\OfficeIMO.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Word.ChartForgeX\OfficeIMO.Word.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Excel.ChartForgeX\OfficeIMO.Excel.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.PowerPoint.ChartForgeX\OfficeIMO.PowerPoint.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Pdf.ChartForgeX\OfficeIMO.Pdf.ChartForgeX.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Visio.ChartForgeX\OfficeIMO.Visio.ChartForgeX.csproj" />
     <ProjectReference Include="..\OfficeIMO.Chm\OfficeIMO.Chm.csproj" />
     <ProjectReference Include="..\OfficeIMO.Chm.Epub\OfficeIMO.Chm.Epub.csproj" />
     <ProjectReference Include="..\OfficeIMO.Chm.Markdown\OfficeIMO.Chm.Markdown.csproj" />
@@ -175,6 +180,11 @@
     <TrimmerRootAssembly Include="OfficeIMO.AsciiDoc.Pdf" />
     <TrimmerRootAssembly Include="OfficeIMO.Bibliography" />
     <TrimmerRootAssembly Include="OfficeIMO.ChartForgeX" />
+    <TrimmerRootAssembly Include="OfficeIMO.Word.ChartForgeX" />
+    <TrimmerRootAssembly Include="OfficeIMO.Excel.ChartForgeX" />
+    <TrimmerRootAssembly Include="OfficeIMO.PowerPoint.ChartForgeX" />
+    <TrimmerRootAssembly Include="OfficeIMO.Pdf.ChartForgeX" />
+    <TrimmerRootAssembly Include="OfficeIMO.Visio.ChartForgeX" />
     <TrimmerRootAssembly Include="OfficeIMO.Chm" />
     <TrimmerRootAssembly Include="OfficeIMO.Chm.Epub" />
     <TrimmerRootAssembly Include="OfficeIMO.Chm.Markdown" />

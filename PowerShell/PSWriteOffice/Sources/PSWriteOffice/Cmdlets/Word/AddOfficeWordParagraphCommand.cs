@@ -127,7 +127,7 @@ public sealed class AddOfficeWordParagraphCommand : PSCmdlet
 
         if (Alignment.HasValue)
         {
-            paragraph.ParagraphAlignment = Alignment.Value switch {
+            paragraph.Alignment = Alignment.Value switch {
                 OfficeAlignment.Left or OfficeAlignment.Start => WordParagraphAlignment.Left,
                 OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
                 OfficeAlignment.Center => WordParagraphAlignment.Center,

@@ -13,13 +13,13 @@ internal sealed record StudioSessionSnapshot(int SchemaVersion, DateTimeOffset U
     IReadOnlyList<StudioSessionDocument> Documents);
 
 internal sealed class StudioSessionStore(string path) {
-    private const int MaximumDocuments = 32;
-    private const int MaximumBytes = 512 * 1024;
+    private const int MaxDocuments = 32;
+    private const int MaxBytes = 512 * 1024;
     private readonly string _path = Path.GetFullPath(path);
 
     internal StudioSessionSnapshot Load() {
         try {
-            if (!File.Exists(_path) || new FileInfo(_path).Length > MaximumBytes) return Empty();
+            if (!File.Exists(_path) || new FileInfo(_path).Length > MaxBytes) return Empty();
             var snapshot = JsonSerializer.Deserialize(File.ReadAllBytes(_path), StudioSessionJsonContext.Default.StudioSessionSnapshot);
             if (snapshot?.SchemaVersion != 1 || snapshot.Documents is null ||
                 snapshot.UpdatedAt < DateTimeOffset.UtcNow.AddDays(-30) || snapshot.UpdatedAt > DateTimeOffset.UtcNow.AddDays(1)) return Empty();
@@ -32,7 +32,7 @@ internal sealed class StudioSessionStore(string path) {
     internal void Save(StudioSessionSnapshot snapshot) {
         var bounded = snapshot with { SchemaVersion = 1, UpdatedAt = DateTimeOffset.UtcNow, Documents = Normalize(snapshot.Documents) };
         byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(bounded, StudioSessionJsonContext.Default.StudioSessionSnapshot);
-        if (bytes.Length > MaximumBytes) throw new IOException("The session record exceeds its storage limit.");
+        if (bytes.Length > MaxBytes) throw new IOException("The session record exceeds its storage limit.");
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         OfficeFileCommit.WriteAllBytes(_path, bytes, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
     }
@@ -56,7 +56,7 @@ internal sealed class StudioSessionStore(string path) {
                     OfficeStorageIdentity.GetPersistenceKey(reference.Location) != identity)) continue;
                 if (!identities.Add(identity)) continue;
                 result.Add(document with { Path = location, View = document.View.Normalize() });
-                if (result.Count == MaximumDocuments) break;
+                if (result.Count == MaxDocuments) break;
             } catch (Exception error) when (error is ArgumentException or NotSupportedException or UriFormatException) {
                 // A malformed record does not hide the other recoverable documents.
             }

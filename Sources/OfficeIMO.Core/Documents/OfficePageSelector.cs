@@ -84,17 +84,17 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
 
     /// <summary>Resolves the ordered selection, rejecting it before retaining more than the supplied page budget.</summary>
     /// <exception cref="ArgumentException">The selector names parts, and pages of this document have no names.</exception>
-    public IReadOnlyList<int> Resolve(int pageCount, int maximumPages) {
+    public IReadOnlyList<int> Resolve(int pageCount, int maxPages) {
         if (pageCount < 1) {
             throw new ArgumentOutOfRangeException(nameof(pageCount), "Document page count must be 1 or greater.");
         }
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumPages);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPages);
         foreach (SelectorTerm term in _terms) {
             if (term.Kind == SelectorTermKind.Name) {
                 throw new ArgumentException("The selector names a part ('" + term.Name + "'), but this document's parts are numbered, not named.");
             }
         }
-        return ResolveTerms(_terms, pageCount, maximumPages);
+        return ResolveTerms(_terms, pageCount, maxPages);
     }
 
     /// <summary>
@@ -102,10 +102,10 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
     /// <paramref name="partNames"/>. Names and position terms can be mixed.
     /// </summary>
     /// <exception cref="ArgumentException">A named part does not exist.</exception>
-    public IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maximumParts) {
+    public IReadOnlyList<int> Resolve(IReadOnlyList<string> partNames, int maxParts) {
         ArgumentNullException.ThrowIfNull(partNames);
         if (partNames.Count < 1) throw new ArgumentOutOfRangeException(nameof(partNames), "The document has no parts to select.");
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumParts);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxParts);
         var terms = new SelectorTerm[_terms.Length];
         for (int i = 0; i < _terms.Length; i++) {
             SelectorTerm term = _terms[i];
@@ -123,7 +123,7 @@ public sealed class OfficePageSelector : IEquatable<OfficePageSelector> {
             if (position < 0) throw new ArgumentException("No part named '" + term.Name + "' exists.", nameof(partNames));
             terms[i] = SelectorTerm.Page(PageEndpoint.Absolute(position), term.Exclude);
         }
-        return ResolveTerms(terms, partNames.Count, maximumParts);
+        return ResolveTerms(terms, partNames.Count, maxParts);
     }
 
     private static IReadOnlyList<int> ResolveTerms(SelectorTerm[] selectorTerms, int pageCount, int maximumPages) {

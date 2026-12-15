@@ -110,7 +110,7 @@ public sealed class OfficeWorkflowRequest {
     public OfficeIMO.OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Maximum selected pages for ExtractPages, including repeats. Must be 1 through 100,000.</summary>
-    public int MaximumExtractedPages { get; set; } = 100_000;
+    public int MaxExtractedPages { get; set; } = 100_000;
 
     /// <summary>Comparison input used by <see cref="OfficeWorkflowOperation.Compare"/>.</summary>
     public string? ComparisonPath { get; set; }
@@ -205,7 +205,7 @@ public interface IOfficeWorkflowRunner {
 
     /// <summary>
     /// Snapshots and runs a bounded batch sequentially. Implementations reject more than
-    /// <see cref="OfficeWorkflowRunner.MaximumBatchRequestCount"/> requests.
+    /// <see cref="OfficeWorkflowRunner.MaxBatchRequestCount"/> requests.
     /// </summary>
     Task<IReadOnlyList<OfficeWorkflowResult>> RunBatchAsync(
         IEnumerable<OfficeWorkflowRequest> requests,

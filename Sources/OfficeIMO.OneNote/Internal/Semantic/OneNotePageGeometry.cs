@@ -6,7 +6,7 @@ namespace OfficeIMO.OneNote;
 internal static class OneNotePageGeometry {
     internal static (double Width, double Height) GetNamedSizeHalfInches(
         OneNotePageSize size,
-        OneNotePageOrientation? orientation = null) {
+        OfficePageOrientation? orientation = null) {
         OfficePageSize physical;
         switch (size) {
             case OneNotePageSize.Statement: physical = OfficePageSizes.Statement; break;
@@ -28,13 +28,13 @@ internal static class OneNotePageGeometry {
         }
         double width = physical.Width.ToPoints() / OneNotePageRenderer.PointsPerHalfInch;
         double height = physical.Height.ToPoints() / OneNotePageRenderer.PointsPerHalfInch;
-        if (orientation == OneNotePageOrientation.Landscape && height > width) (width, height) = (height, width);
+        if (orientation == OfficePageOrientation.Landscape && height > width) (width, height) = (height, width);
         return (width, height);
     }
 
     internal static (double Width, double Height) GetNamedSizePoints(
         OneNotePageSize size,
-        OneNotePageOrientation? orientation = null) {
+        OfficePageOrientation? orientation = null) {
         (double width, double height) = GetNamedSizeHalfInches(size, orientation);
         return (width * OneNotePageRenderer.PointsPerHalfInch, height * OneNotePageRenderer.PointsPerHalfInch);
     }

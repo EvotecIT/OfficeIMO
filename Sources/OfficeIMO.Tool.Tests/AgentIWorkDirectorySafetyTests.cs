@@ -24,7 +24,7 @@ public sealed partial class AgentIWorkConversionTests {
         using (var padding = File.Create(member)) padding.SetLength(ReaderToolArguments.DefaultMaxInputBytes + 1);
         RefreshTransport();
         const long maximum = 96L * 1024 * 1024;
-        AgentConvertResult result = await service.ConvertAsync(input, files.Output("docx"), "docx", maximumInputBytes: maximum);
+        AgentConvertResult result = await service.ConvertAsync(input, files.Output("docx"), "docx", maxInputBytes: maximum);
         Assert.True(result.Workflow!.Succeeded, result.Workflow.Summary);
         Assert.Equal(result.SourceId, registry.Resolve(result.SourceId).SourceId);
         Assert.Equal(result.SourceId, registry.Resolve(result.SourceId, input).SourceId);
@@ -32,7 +32,7 @@ public sealed partial class AgentIWorkConversionTests {
         Assert.Equal(result.SourceId, registry.Resolve(result.SourceId).SourceId);
         Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id, sourcePath: input)));
         if (failedConversion) {
-            var rejected = await service.ConvertAsync(input, files.Output("docx"), "docx", overwrite: true, maximumInputBytes: 32);
+            var rejected = await service.ConvertAsync(input, files.Output("docx"), "docx", overwrite: true, maxInputBytes: 32);
             Assert.False(rejected.Workflow!.Succeeded);
             Assert.Contains("hello pages", AgentJson.Serialize(await service.FetchAsync(result.SourceId, hit.Id)));
         } else {

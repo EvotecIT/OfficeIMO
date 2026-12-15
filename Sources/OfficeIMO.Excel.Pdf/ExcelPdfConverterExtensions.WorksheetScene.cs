@@ -250,7 +250,7 @@ namespace OfficeIMO.Excel.Pdf {
             style.HeaderFontSize = style.FontSize;
             style.FooterFontSize = style.FontSize;
             style.LineHeight = 1D;
-            style.VerticalAlignments = Enumerable.Repeat(PdfCore.PdfCellVerticalAlign.Bottom, chunk.ColumnIndexes.Count).ToList();
+            style.VerticalAlignments = Enumerable.Repeat(global::OfficeIMO.OfficeTextVerticalAlignment.Bottom, chunk.ColumnIndexes.Count).ToList();
             style.MinRowHeight = global::OfficeIMO.OfficeLength.Points(0D);
             style.MaxWidth = null;
             style.PreserveWidth = true;

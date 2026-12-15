@@ -1,19 +1,19 @@
 namespace OfficeIMO.Drawing;
 
 internal static class OfficeRasterGuards {
-    internal const long MaximumPixels = 50_000_000L;
-    internal const int MaximumEncodedBytes = 128 * 1024 * 1024;
-    internal const long MaximumDecodedBytes = 256L * 1024L * 1024L;
+    internal const long MaxPixels = 50_000_000L;
+    internal const int MaxEncodedBytes = 128 * 1024 * 1024;
+    internal const long MaxDecodedBytes = 256L * 1024L * 1024L;
 
     internal static bool IsEncodedPayloadWithinLimits(int length) =>
-        length > 0 && length <= MaximumEncodedBytes;
+        length > 0 && length <= MaxEncodedBytes;
 
     public static void EnsurePayloadWithinLimits(int length, string message) {
-        if (length < 0 || length > MaximumEncodedBytes) throw new FormatException(message);
+        if (length < 0 || length > MaxEncodedBytes) throw new FormatException(message);
     }
 
     public static bool TryEnsurePixelCount(int width, int height, out int pixels) =>
-        TryEnsurePixelCount(width, height, MaximumPixels, out pixels);
+        TryEnsurePixelCount(width, height, MaxPixels, out pixels);
 
     public static bool TryEnsurePixelCount(int width, int height, long maximumPixels, out int pixels) {
         pixels = 0;
@@ -30,7 +30,7 @@ internal static class OfficeRasterGuards {
     }
 
     public static int EnsureByteCount(long bytes, string message) {
-        if (bytes <= 0 || bytes > int.MaxValue || bytes > MaximumEncodedBytes) throw new FormatException(message);
+        if (bytes <= 0 || bytes > int.MaxValue || bytes > MaxEncodedBytes) throw new FormatException(message);
         return (int)bytes;
     }
 
@@ -55,7 +55,7 @@ internal static class OfficeRasterGuards {
         } catch (OverflowException) {
             throw new FormatException(message);
         }
-        if (aggregateBytes > MaximumDecodedBytes) throw new FormatException(message);
+        if (aggregateBytes > MaxDecodedBytes) throw new FormatException(message);
         return (int)elements;
     }
 
@@ -83,7 +83,7 @@ internal static class OfficeRasterGuards {
     }
 
     public static int EnsureOutputBytes(long bytes, string message) {
-        if (bytes <= 0 || bytes > int.MaxValue || bytes > MaximumEncodedBytes) throw new ArgumentException(message);
+        if (bytes <= 0 || bytes > int.MaxValue || bytes > MaxEncodedBytes) throw new ArgumentException(message);
         return (int)bytes;
     }
 }

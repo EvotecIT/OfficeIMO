@@ -12,7 +12,7 @@ internal sealed class OfficeAv1Deblocker {
     internal OfficeAv1Deblocker(OfficeAv1StillFrame frame,bool monochrome,OfficeRasterDecodeOptions options) {
         options.CancellationToken.ThrowIfCancellationRequested();
         if(frame.BitDepth!=8 && frame.BitDepth!=10) throw new FormatException("Invalid AV1 deblocking bit depth.");
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-ContextBytes(frame,monochrome))
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-ContextBytes(frame,monochrome))
             throw new FormatException("AV1 deblocking contexts exceed retained memory.");
         if(frame.LoopFilterSharpness<0 || frame.LoopFilterSharpness>7) throw new FormatException("Invalid AV1 filter sharpness.");
         foreach(int v in frame.LoopFilterLevels) if(v<0 || v>63) throw new FormatException("Invalid AV1 filter level.");

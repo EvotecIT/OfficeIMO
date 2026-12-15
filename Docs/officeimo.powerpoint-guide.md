@@ -225,7 +225,7 @@ legacy input; ordinary loads keep the default import behavior.
 
 `InspectEmbeddedPayloads(options, cancellationToken)` inventories inert package,
 OLE and ActiveX descriptors and provides selected bounded `OpenRead(ordinal)`
-streams. `OpenEmbeddedPayload(id, maximumBytes, cancellationToken)` opens one
+streams. `OpenEmbeddedPayload(id, maxBytes, cancellationToken)` opens one
 payload directly. Keep the presentation open while requesting reads; returned
 complete read-only streams are caller-owned and survive presentation disposal.
 The [Core payload contract](officeimo.core-guide.md#bounded-embedded-payload-reads)

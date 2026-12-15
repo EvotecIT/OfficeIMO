@@ -35,7 +35,7 @@ public partial class Word {
             formatted.Bold = true;
             formatted.Italic = true;
             formatted.Underline = WordUnderlineStyle.Single;
-            formatted.ParagraphAlignment = WordParagraphAlignment.Center;
+            formatted.Alignment = WordParagraphAlignment.Center;
 
             WordList list = document.AddList(WordListStyle.ArticleSections);
             list.AddItem("Numbered Item 1");
@@ -460,7 +460,7 @@ public partial class Word {
         string pdfPath = Path.Combine(_directoryWithFiles, "PdfHyperlink.pdf");
 
         using (WordDocument document = WordDocument.Create(docPath)) {
-            document.AddHyperLink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+            document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
             document.Save();
 
             document.SaveAsPdf(pdfPath);
@@ -520,7 +520,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             var target = document.AddParagraph("Bookmark target");
             target.AddBookmark("TargetBookmark");
-            document.AddHyperLink("Go to bookmark", "TargetBookmark");
+            document.AddHyperlink("Go to bookmark", "TargetBookmark");
             document.Save();
 
             document.SaveAsPdf(pdfPath);

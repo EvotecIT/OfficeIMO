@@ -814,7 +814,7 @@ public sealed partial class PdfReadPage {
             var host = new OfficeDrawing(fitted.Width, fitted.Height);
             OfficeTransform localUnitSquare = CreateImageUnitSquareTransform(placement, pageHeight)
                 .Then(OfficeTransform.Translate(-fitted.X, -fitted.Y));
-            TryAddFullMatrixImage(host, image, image.Bytes, localUnitSquare, placement.ImageOpacity ?? 1D, clipPath: null);
+            TryAddFullMatrixImage(host, image, image.Bytes, localUnitSquare, placement.AuthoredOpacity ?? 1D, clipPath: null);
             maskDrawing.AddClippedDrawing(host, 0D, 0D, fullMatrixClip);
         } else {
             OfficeImageProjection localProjection = projection.Value.Translate(-fitted.X, -fitted.Y);
@@ -829,7 +829,7 @@ public sealed partial class PdfReadPage {
                     image.MimeType,
                     localProjection,
                     image.Interpolate,
-                    opacity: placement.ImageOpacity ?? 1D);
+                    opacity: placement.AuthoredOpacity ?? 1D);
             } else {
                 OfficeClipPath? localClip = fitted.ToOfficeClipPath(fitted.X, fitted.Y);
                 if (localClip == null) return Type3PatternImageMaskDrawingResult.Unsupported;
@@ -841,7 +841,7 @@ public sealed partial class PdfReadPage {
                     0D,
                     0D,
                     localClip,
-                    opacity: placement.ImageOpacity ?? 1D);
+                    opacity: placement.AuthoredOpacity ?? 1D);
             }
         }
         if (maskDrawing.Elements.Count == 0) return Type3PatternImageMaskDrawingResult.Unsupported;

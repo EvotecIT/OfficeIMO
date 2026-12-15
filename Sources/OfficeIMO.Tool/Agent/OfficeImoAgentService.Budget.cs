@@ -1,14 +1,14 @@
 namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
-    private static void TrimInspect(AgentInspectResult result, int maximumCharacters) {
+    private static void TrimInspect(AgentInspectResult result, int maxCharacters) {
         var folders = result.Folders.ToList();
         var metadata = result.Metadata.ToList();
         var diagnostics = result.Diagnostics.ToList();
         result.Folders = folders;
         result.Metadata = metadata;
         result.Diagnostics = diagnostics;
-        while (AgentJson.Measure(result) > maximumCharacters) {
+        while (AgentJson.Measure(result) > maxCharacters) {
             result.Truncated = true;
             if (folders.Count > 0) {
                 int remove = Math.Max(1, folders.Count / 2);
@@ -49,18 +49,18 @@ internal sealed partial class OfficeImoAgentService {
             }
             break;
         }
-        EnsureWithinBudget(result, maximumCharacters);
+        EnsureWithinBudget(result, maxCharacters);
     }
 
     private static void TrimSearch(
         AgentSearchResult result,
-        int maximumCharacters,
+        int maxCharacters,
         int cursor) {
         var hits = result.Results.ToList();
         result.Results = hits;
         var diagnostics = result.Diagnostics?.ToList();
         result.Diagnostics = diagnostics;
-        while (AgentJson.Measure(result) > maximumCharacters) {
+        while (AgentJson.Measure(result) > maxCharacters) {
             result.Truncated = true;
             if (diagnostics is { Count: > 0 }) {
                 diagnostics.RemoveAt(diagnostics.Count - 1);
@@ -95,12 +95,12 @@ internal sealed partial class OfficeImoAgentService {
             }
             break;
         }
-        EnsureWithinBudget(result, maximumCharacters);
+        EnsureWithinBudget(result, maxCharacters);
     }
 
     private static void TrimFetch(
         AgentFetchResult result,
-        int maximumCharacters,
+        int maxCharacters,
         int cursor) {
         var metadata = result.Metadata.ToList();
         var diagnostics = result.Diagnostics.ToList();
@@ -110,7 +110,7 @@ internal sealed partial class OfficeImoAgentService {
         // Reserve the cursor before measuring, so adding continuation cannot break the hard JSON bound.
         result.NextCursor = cursor + result.Content.Length < result.ContentLength || result.Content.Length > 0
             ? result.ContentLength : null;
-        while (AgentJson.Measure(result) > maximumCharacters) {
+        while (AgentJson.Measure(result) > maxCharacters) {
             result.Truncated = true;
             if (diagnostics.Count > 0) {
                 diagnostics.RemoveAt(diagnostics.Count - 1);
@@ -125,7 +125,7 @@ internal sealed partial class OfficeImoAgentService {
                 continue;
             }
             if (result.Content.Length > 0) {
-                FitFetchContent(result, maximumCharacters);
+                FitFetchContent(result, maxCharacters);
                 if (result.Content.Length > 0) break;
             }
             if (result.Location != null) {
@@ -142,17 +142,17 @@ internal sealed partial class OfficeImoAgentService {
             result.Truncated = true;
             result.NextCursor = returnedUntil;
         } else result.NextCursor = null;
-        EnsureWithinBudget(result, maximumCharacters);
+        EnsureWithinBudget(result, maxCharacters);
     }
 
-    private static void FitFetchContent(AgentFetchResult result, int maximumCharacters) {
+    private static void FitFetchContent(AgentFetchResult result, int maxCharacters) {
         string content = result.Content;
         int low = 0;
         int high = content.Length;
         while (low < high) {
             int middle = low + (high - low + 1) / 2;
             result.Content = Prefix(middle);
-            if (AgentJson.Measure(result) <= maximumCharacters) low = middle;
+            if (AgentJson.Measure(result) <= maxCharacters) low = middle;
             else high = middle - 1;
         }
         result.Content = Prefix(low);
@@ -168,11 +168,11 @@ internal sealed partial class OfficeImoAgentService {
             ? null
             : AgentJson.Limit(value, value.Length / 2);
 
-    private static void EnsureWithinBudget<T>(T result, int maximumCharacters) {
+    private static void EnsureWithinBudget<T>(T result, int maxCharacters) {
         int actual = AgentJson.Measure(result);
-        if (actual <= maximumCharacters) return;
+        if (actual <= maxCharacters) return;
         throw new AgentUsageException(
             "The output budget is too small for stable identifiers in this result. " +
-            "Increase max output characters above " + maximumCharacters + ".");
+            "Increase max output characters above " + maxCharacters + ".");
     }
 }

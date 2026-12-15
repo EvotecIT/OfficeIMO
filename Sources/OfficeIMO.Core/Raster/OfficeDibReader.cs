@@ -22,7 +22,7 @@ internal static class OfficeDibReader {
             options.Validate();
             options.CancellationToken.ThrowIfCancellationRequested();
             if (dibBytes == null || dibBytes.Length < BitmapInfoHeaderSize ||
-                dibBytes.Length > options.MaximumEncodedBytes) return false;
+                dibBytes.Length > options.MaxEncodedBytes) return false;
             int dibHeaderSize = ReadInt32LittleEndian(dibBytes, 0);
             if (dibHeaderSize < BitmapInfoHeaderSize || dibHeaderSize > dibBytes.Length) return false;
 
@@ -30,7 +30,7 @@ internal static class OfficeDibReader {
             int signedHeight = ReadInt32LittleEndian(dibBytes, 8);
             if (width <= 0 || signedHeight == 0 ||
                 !OfficeRasterImageDecoder.IsWithinPixelLimit(
-                    width, Math.Abs(signedHeight), options.MaximumDecodedPixels)) return false;
+                    width, Math.Abs(signedHeight), options.MaxDecodedPixels)) return false;
 
             int bitsPerPixel = ReadUInt16LittleEndian(dibBytes, 14);
             int compression = ReadInt32LittleEndian(dibBytes, 16);
@@ -40,7 +40,7 @@ internal static class OfficeDibReader {
             int bmpLength = checked(BitmapFileHeaderSize + dibBytes.Length);
             long retainedManagedBytes = checked(
                 options.RetainedManagedBytes + dibBytes.LongLength + 24L);
-            if (bmpLength > OfficeRasterGuards.MaximumEncodedBytes ||
+            if (bmpLength > OfficeRasterGuards.MaxEncodedBytes ||
                 !OfficeBmpReader.IsDecodeWorkingSetWithinLimit(
                     bmpLength, width, Math.Abs(signedHeight), retainedManagedBytes)) return false;
             byte[] bmpBytes = new byte[bmpLength];
@@ -67,14 +67,14 @@ internal static class OfficeDibReader {
         options.Validate();
         var token = options.CancellationToken;
         token.ThrowIfCancellationRequested();
-        if (bytes.Length < BitmapInfoHeaderSize || bytes.Length > options.MaximumEncodedBytes ||
+        if (bytes.Length < BitmapInfoHeaderSize || bytes.Length > options.MaxEncodedBytes ||
             ReadInt32LittleEndian(bytes, 0) != BitmapInfoHeaderSize || ReadUInt16LittleEndian(bytes, 12) != 1 ||
             ReadInt32LittleEndian(bytes, 16) != 0) return false;
 
         int width = ReadInt32LittleEndian(bytes, 4), height = ReadInt32LittleEndian(bytes, 8);
         int depth = ReadUInt16LittleEndian(bytes, 14);
         if (depth is not (4 or 8) ||
-            !OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaximumDecodedPixels, out _) ||
+            !OfficeRasterGuards.TryEnsurePixelCount(width, height, options.MaxDecodedPixels, out _) ||
             !OfficeBmpReader.IsDecodeWorkingSetWithinLimit(bytes.Length, width, height, options.RetainedManagedBytes))
             return false;
         int paletteSize = 1 << depth;

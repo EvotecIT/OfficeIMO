@@ -292,12 +292,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Collection of all hyperlinks in the document.
         /// </summary>
-        public IReadOnlyList<WordHyperLink> HyperLinks {
+        public IReadOnlyList<WordHyperlink> Hyperlinks {
             get {
-                List<WordHyperLink> list = new List<WordHyperLink>();
+                List<WordHyperlink> list = new List<WordHyperlink>();
                 using (UseBodySectionSnapshot()) {
                     foreach (var section in this.Sections) {
-                        list.AddRange(section.HyperLinks);
+                        list.AddRange(section.Hyperlinks);
                     }
                 }
 

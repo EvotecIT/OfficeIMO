@@ -14,7 +14,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeImagePlacement area = layout.Area;
         using var clip = canvas.PushClipRectangle(area.X, area.Y, area.Width, area.Height);
         if (!canvas.HasVisibleClipBounds) return;
-        var placements = layout.GetTilePlacements(pattern.MaximumTileCount);
+        var placements = layout.GetTilePlacements(pattern.MaxTileCount);
         bool visibleTile = false;
         foreach (OfficeImagePlacement placement in placements) {
             cancellationToken.ThrowIfCancellationRequested();

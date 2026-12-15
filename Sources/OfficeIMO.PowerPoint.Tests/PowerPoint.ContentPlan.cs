@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
         public void PreviewAndRenderUseTheLogicalPlanPositionAfterTableContinuations() {
             using var document = PowerPointDocument.Create();
             var table = new PowerPointLayoutTable(new[] { "Evidence" },
-                Enumerable.Range(1, 5).Select(index => (IReadOnlyList<string>)new[] { "Row " + index }).ToArray()) { MaximumRows = 1 };
+                Enumerable.Range(1, 5).Select(index => (IReadOnlyList<string>)new[] { "Row " + index }).ToArray()) { MaxRows = 1 };
             var plan = new PowerPointDeckPlan()
                 .AddContent("Evidence", new PowerPointLayoutBlock[] { table })
                 .AddContent("Actions", new PowerPointLayoutBlock[] { new PowerPointLayoutList(new[] { "Publish the evidence" }) });

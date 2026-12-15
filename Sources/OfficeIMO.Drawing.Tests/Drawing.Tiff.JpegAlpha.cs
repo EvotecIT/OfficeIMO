@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 public sealed class TiffJpegAlphaTests {
     [Fact]
     public void RawExtraChannelCountsTowardTheJpegWorkingSetLimit() {
-        long retained = OfficeRasterGuards.MaximumDecodedBytes - 64L * 1024 - 4L * 1024 * 1024;
+        long retained = OfficeRasterGuards.MaxDecodedBytes - 64L * 1024 - 4L * 1024 * 1024;
         Assert.True(OfficeJpegReader.TryInitializeDecodeWorkingSet(retained, 1024, 1024, 1, out _, outputComponents: 4));
         Assert.False(OfficeJpegReader.TryInitializeDecodeWorkingSet(retained, 1024, 1024, 1, out _, outputComponents: 5));
     }

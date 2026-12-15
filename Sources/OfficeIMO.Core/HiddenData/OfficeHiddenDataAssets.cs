@@ -127,7 +127,7 @@ internal static class OfficeHiddenDataAssets {
         options.Limits.MaxManifestBytes = carriers.Limits.MaxManifestBytes;
         options.Limits.MaxCarriers = carriers.Limits.MaxCarriers;
         // Anything the inspection above can find must be removable too, or it would be reported as kept.
-        options.Limits.MaxContainerEntries = Math.Max(carriers.Limits.MaxContainerEntries, OfficeJpegExtendedXmp.MaximumXmlNodes);
+        options.Limits.MaxContainerEntries = Math.Max(carriers.Limits.MaxContainerEntries, OfficeJpegExtendedXmp.MaxXmlNodes);
         options.Limits.MaxExpandedContainerBytes = carriers.Limits.MaxExpandedContainerBytes;
         try {
             OfficeProvenanceRemovalResult result = OfficeProvenanceRemover.Remove(data, location, options);
@@ -230,7 +230,7 @@ internal static class OfficeHiddenDataAssets {
     }
 
     /// <summary>The limits <see cref="OfficeImageMetadata.Read(byte[], CancellationToken)"/> uses to join a JPEG's extended XMP, so a packet it returns can be read here too.</summary>
-    private static OfficeProvenanceOptions ImageXmpLimits() => new OfficeProvenanceOptions { MaxContainerEntries = OfficeJpegExtendedXmp.MaximumXmlNodes };
+    private static OfficeProvenanceOptions ImageXmpLimits() => new OfficeProvenanceOptions { MaxContainerEntries = OfficeJpegExtendedXmp.MaxXmlNodes };
 
     /// <summary>
     /// Rewrites only the metadata containers; ICC colour, density and orientation stay so the image looks the same.

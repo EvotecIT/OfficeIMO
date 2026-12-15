@@ -25,7 +25,7 @@ public sealed partial class OfficeDrawing {
                 var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                     Scale = plan.Limit.Scale, Background = effective.BackgroundColor,
                     ImageCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source),
-                    MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
+                    MaxRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
                     TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
                     DiagnosticSource = source, CancellationToken = token
                 });
@@ -80,7 +80,7 @@ public sealed partial class OfficeDrawing {
             if (plan.Diagnostic != null) diagnostics.Add(plan.Diagnostic);
             var image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = plan.Limit.Scale, Background = effective.BackgroundColor, ImageCodec = codec,
-                MaximumRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
+                MaxRasterPixels = effective.MaxRasterPixels, TextShapingProvider = effective.TextShapingProvider,
                 TextShapingLanguage = effective.TextShapingLanguage, DiagnosticSink = diagnostics,
                 DiagnosticSource = source, CancellationToken = token
             });

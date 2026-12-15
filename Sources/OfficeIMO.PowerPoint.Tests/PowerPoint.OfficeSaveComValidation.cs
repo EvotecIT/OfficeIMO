@@ -95,7 +95,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
         PowerPointTextBox callout = formatted.AddTextBox("Centered callout", OfficeLength.Points(660), OfficeLength.Points(100), OfficeLength.Points(240), OfficeLength.Points(120));
         callout.FillColor = OfficeColor.Parse("E7F7FF");
         callout.OutlineColor = Brand;
-        callout.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+        callout.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         callout.ApplyTextStyle(PowerPointTextStyle.Body.WithColor(Brand));
 
         PowerPointSlide twoColumn = presentation.AddSlide(PowerPointSlideLayoutType.TwoColumnText);
@@ -122,7 +122,7 @@ public sealed class PowerPointOfficeSaveComValidationTests {
                 PowerPointTableCell cell = table.GetCell(row, column);
                 cell.Text = (row * column * 10).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 cell.FontSize = OfficeLength.Points(12);
-                cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                 cell.PaddingLeft = OfficeLength.Points(4);
             }
         }

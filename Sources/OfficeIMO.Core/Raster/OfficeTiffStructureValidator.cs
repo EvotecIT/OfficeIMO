@@ -3,7 +3,7 @@ namespace OfficeIMO.Drawing;
 /// <summary>Validates bounded classic-TIFF structure used by images and embedded Exif metadata.</summary>
 internal static partial class OfficeTiffStructureValidator {
     private const int MaximumIfdCount = 1024;
-    private const int MaximumEntryCount = 65535;
+    private const int MaxEntryCount = 65535;
 
     /// <summary>Checks byte order, typed value ranges, and all reachable IFD pointer chains.</summary>
     internal static bool TryValidate(byte[] bytes, int offset, int count) =>
@@ -43,7 +43,7 @@ internal static partial class OfficeTiffStructureValidator {
 
             int absoluteIfd = offset + ifdOffset;
             int entryCount = ReadUInt16(bytes, absoluteIfd, littleEndian);
-            if (entryCount > MaximumEntryCount - totalEntries) return false;
+            if (entryCount > MaxEntryCount - totalEntries) return false;
             totalEntries += entryCount;
             long tableLength = 2L + entryCount * 12L + 4L;
             if (tableLength > count - ifdOffset) return false;

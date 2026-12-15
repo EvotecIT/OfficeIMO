@@ -75,19 +75,19 @@ internal static partial class PdfOcr {
         try {
             // Reject optional cleanup before decoding when the caller's processing budget cannot hold its input.
             long sourcePixels = (long)originalWidth * originalHeight;
-            if (sourcePixels > scanOptions.MaximumPixels || sourcePixels * 4L > scanOptions.MaximumWorkingBytes) {
+            if (sourcePixels > scanOptions.MaxPixels || sourcePixels * 4L > scanOptions.MaxWorkingBytes) {
                 prepared.Diagnostics.Add("ocr-scan-limit: Retained the original rendered image because its decoded input exceeds the scan-processing budget.");
                 return prepared;
             }
             var decodeOptions = new OfficeRasterDecodeOptions {
-                MaximumDecodedPixels = scanOptions.MaximumPixels,
+                MaxDecodedPixels = scanOptions.MaxPixels,
                 CancellationToken = token
             };
             if (!OfficeRasterImageDecoder.TryDecode(request.Payload, decodeOptions, out OfficeRasterImage? original, out _) || original == null)
                 throw new NotSupportedException("The rendered PNG could not be decoded for scan processing.");
             OfficeScanProcessingResult processed = OfficeScanProcessor.Process(original, scanOptions, token);
             byte[] payload = OfficeRasterImageEncoder.Encode(processed.Image, OfficeImageExportFormat.Png,
-                options: null, maximumEncodedBytes: options.MaxRenderedBytesPerPage, cancellationToken: token);
+                options: null, maxEncodedBytes: options.MaxRenderedBytesPerPage, cancellationToken: token);
             prepared.Report = processed.Report;
             prepared.PointsToSource = OfficeTransform.Scale(originalWidth / originalPointWidth, originalHeight / originalPointHeight)
                 .Then(processed.Report.ProcessedToSource)

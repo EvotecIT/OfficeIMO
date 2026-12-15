@@ -120,7 +120,7 @@ internal static class PdfPageChangeAnalyzer {
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = options.RenderScale,
                 Background = options.Background,
-                MaximumRasterPixels = options.MaxPixelsPerPage,
+                MaxRasterPixels = options.MaxPixelsPerPage,
                 CancellationToken = cancellationToken
             });
             byte[] rgba = image.GetPixels();

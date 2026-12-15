@@ -56,7 +56,7 @@ public sealed class IWorkProviderDirectoryWorkflowTests {
     public async Task Provider_limits_and_access_denial_do_not_publish(string failure) {
         using var package = new Package("numbers", "xlsx");
         var request = package.Request("numbers-xlsx", failure == "entries" ? 1 : 10000);
-        if (failure == "bytes") request.Limits.MaximumInputBytes = 1;
+        if (failure == "bytes") request.Limits.MaxInputBytes = 1;
         if (failure == "guard") package.RootChanged = true;
         using var cancellation = new CancellationTokenSource();
         if (failure == "cancel") cancellation.Cancel();

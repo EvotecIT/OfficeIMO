@@ -108,7 +108,7 @@ public sealed class OfficeBatchRunReportTests {
         using var scope = new RunDirectory(checkpointed: true);
         scope.Source("first.txt", "First retained source");
         string second = scope.Source("second.txt", new string('x', 256));
-        scope.Job.MaximumInputBytes = 64; scope.SaveJob();
+        scope.Job.MaxInputBytes = 64; scope.SaveJob();
         OfficeBatchReport first = await OfficeConverter.ConvertBatchAsync(scope.Job);
         Assert.Equal(OfficeBatchRunState.Failed, first.State);
         Assert.Equal(1, first.Summary.Completed); Assert.Equal(1, first.Summary.Failed);
@@ -179,7 +179,7 @@ public sealed class OfficeBatchRunReportTests {
     public async Task CallerCancellationAndDiscoveryFailureRetainTheirOwnStates(bool callerCancelled) {
         using var scope = new RunDirectory(checkpointed: true);
         scope.Source("first.txt", "First source"); scope.Source("second.txt", "Second source");
-        scope.Job.MaxParallelism = 1; scope.Job.MaximumFiles = callerCancelled ? 2 : 1; scope.SaveJob();
+        scope.Job.MaxParallelism = 1; scope.Job.MaxFiles = callerCancelled ? 2 : 1; scope.SaveJob();
         using var cancellation = new CancellationTokenSource();
         var progress = new BatchProgress(item => { if (callerCancelled && item.Status == OfficeBatchItemStatus.Completed) cancellation.Cancel(); });
         OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(scope.Job, progress, cancellation.Token);
@@ -255,7 +255,7 @@ public sealed class OfficeBatchRunReportTests {
         Assert.ThrowsAny<JsonException>(() => OfficeBatchReport.TryDeleteFinished(scope.ReportPath)); Assert.Equal("Foreign content", File.ReadAllText(scope.ReportPath));
         File.WriteAllText(scope.ReportPath, json); File.WriteAllText(scope.ReportPath + ".lease", new string('a', 32));
         Assert.Throws<InvalidDataException>(() => OfficeBatchReport.TryDeleteFinished(scope.ReportPath)); Assert.Equal(json, File.ReadAllText(scope.ReportPath));
-        using (var file = new FileStream(scope.ReportPath, FileMode.Create, FileAccess.Write)) file.SetLength(OfficeBatchReportSerializer.MaximumReportBytes + 1L);
+        using (var file = new FileStream(scope.ReportPath, FileMode.Create, FileAccess.Write)) file.SetLength(OfficeBatchReportSerializer.MaxReportBytes + 1L);
         Assert.Throws<InvalidDataException>(() => OfficeBatchReport.Load(scope.ReportPath));
     }
 

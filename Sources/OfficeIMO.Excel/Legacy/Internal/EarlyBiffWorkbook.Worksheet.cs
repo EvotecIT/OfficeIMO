@@ -180,7 +180,7 @@ internal sealed partial class EarlyBiffWorkbook {
         }
 
         if (sheet.GlobalColumnWidthMask != null) {
-            var columns = new LegacyXls.Model.LegacyXlsColumnLayout?[MaximumColumns];
+            var columns = new LegacyXls.Model.LegacyXlsColumnLayout?[MaxColumns];
             foreach (var column in sheet.Columns) {
                 for (int index = column.StartColumn - 1; index < column.EndColumn; index++) columns[index] = column;
             }
@@ -201,8 +201,8 @@ internal sealed partial class EarlyBiffWorkbook {
         void AddCell(Record record, object? value, bool error) {
             int row = ReadUInt16(record, 0);
             int column = ReadUInt16(record, 2);
-            int coordinate = row * MaximumColumns + column;
-            if (row >= MaximumRows || column >= MaximumColumns || !coordinates.Add(coordinate)) {
+            int coordinate = row * MaxColumns + column;
+            if (row >= MaxRows || column >= MaxColumns || !coordinates.Add(coordinate)) {
                 throw new InvalidDataException("The early BIFF worksheet contains an invalid or duplicate cell address.");
             }
             outOfOrder |= coordinate < previousCell;

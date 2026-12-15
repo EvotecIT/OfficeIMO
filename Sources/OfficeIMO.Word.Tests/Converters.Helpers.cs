@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
                 paragraph.AddFormattedText("Strike").Strikethrough = true;
                 var codeRun = paragraph.AddFormattedText("Code");
                 codeRun.FontFamily(WordFontResolver.Resolve("monospace")!);
-                paragraph.AddHyperLink("Link", new Uri("https://example.com/"));
+                paragraph.AddHyperlink("Link", new Uri("https://example.com/"));
                 paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
 
                 document.Save();

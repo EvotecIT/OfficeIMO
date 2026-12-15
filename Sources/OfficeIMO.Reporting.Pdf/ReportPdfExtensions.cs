@@ -151,7 +151,7 @@ public static partial class ReportPdfExtensions {
                                 TextColor = Color(item.Appearance.TextRgb ?? (page.UseStandardFontMetrics || page.UseRdlTextMetrics ? 0 : null)),
                                 PaddingX = OfficeLength.Points(0),
                                 PaddingY = OfficeLength.Points(0),
-                                Align = item.Alignment switch {
+                                Alignment = item.Alignment switch {
                                     ReportTextAlignment.Center => OfficeAlignment.Center,
                                     ReportTextAlignment.Right => OfficeAlignment.Right,
                                     ReportTextAlignment.Justify => OfficeAlignment.Justify,

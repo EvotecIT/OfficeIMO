@@ -236,7 +236,7 @@ namespace OfficeIMO.Word.Pdf {
                 // A Word marker inherits the source text colour when its numbering level leaves it unset.
                 // Make that resolved colour explicit so PDF authoring-theme defaults do not replace it.
                 MarkerColor = ParseNativeColor(info.MarkerColorHex) ?? markerTextStyle.MarkerColor ?? global::OfficeIMO.OfficeColor.Black,
-                MarkerAlign = MapNativeListMarkerAlign(info.LevelJustification) ?? global::OfficeIMO.OfficeAlignment.Left,
+                MarkerAlignment = MapNativeListMarkerAlign(info.LevelJustification) ?? global::OfficeIMO.OfficeAlignment.Left,
                 MarkerBold = info.MarkerBold ?? markerTextStyle.Bold,
                 MarkerItalic = info.MarkerItalic ?? markerTextStyle.Italic
             };
@@ -484,7 +484,7 @@ namespace OfficeIMO.Word.Pdf {
                    NullableDoubleEquals((left.SpacingAfter?.ToPoints()), (right.SpacingAfter?.ToPoints())) &&
                    NullableDoubleEquals((left.ItemSpacing?.ToPoints()), (right.ItemSpacing?.ToPoints())) &&
                    left.MarkerColor.Equals(right.MarkerColor) &&
-                   left.MarkerAlign == right.MarkerAlign &&
+                   left.MarkerAlignment == right.MarkerAlignment &&
                    left.MarkerFont == right.MarkerFont &&
                    string.Equals(left.MarkerFontFamily, right.MarkerFontFamily, StringComparison.OrdinalIgnoreCase) &&
                    NullableDoubleEquals((left.MarkerFontSize?.ToPoints()), (right.MarkerFontSize?.ToPoints())) &&

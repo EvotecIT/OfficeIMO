@@ -13,35 +13,35 @@ public sealed class NewOfficeLatexLoadOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")] public LatexDocumentProfile? Profile { get; set; }
     /// <summary>MacroExpansion override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public LatexMacroExpansion? MacroExpansion { get; set; }
-    /// <summary>MaximumInputLength override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumInputLength { get; set; }
-    /// <summary>MaximumInputBytes override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public long? MaximumInputBytes { get; set; }
-    /// <summary>MaximumTokenCount override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumTokenCount { get; set; }
-    /// <summary>MaximumNestingDepth override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumNestingDepth { get; set; }
-    /// <summary>MaximumExpansionDepth override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumExpansionDepth { get; set; }
-    /// <summary>MaximumExpansionLength override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumExpansionLength { get; set; }
-    /// <summary>MaximumExpansionInputLength override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumExpansionInputLength { get; set; }
-    /// <summary>MaximumExpansionTokenCount override; omission preserves the native default.</summary>
-    [Parameter(ParameterSetName = "Default")] public int? MaximumExpansionTokenCount { get; set; }
+    /// <summary>MaxInputLength override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxInputLength { get; set; }
+    /// <summary>MaxInputBytes override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public long? MaxInputBytes { get; set; }
+    /// <summary>MaxTokenCount override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxTokenCount { get; set; }
+    /// <summary>MaxNestingDepth override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxNestingDepth { get; set; }
+    /// <summary>MaxExpansionDepth override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxExpansionDepth { get; set; }
+    /// <summary>MaxExpansionLength override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxExpansionLength { get; set; }
+    /// <summary>MaxExpansionInputLength override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxExpansionInputLength { get; set; }
+    /// <summary>MaxExpansionTokenCount override; omission preserves the native default.</summary>
+    [Parameter(ParameterSetName = "Default")] public int? MaxExpansionTokenCount { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
         var options = new OfficeIMO.Latex.LatexLoadOptions();
         if (Profile != null) options.Profile = Profile.Value;
         if (MacroExpansion != null) options.MacroExpansion = MacroExpansion.Value;
-        if (MaximumInputLength != null) options.MaxInputLength = MaximumInputLength.Value;
-        if (MaximumInputBytes != null) options.MaxInputBytes = MaximumInputBytes.Value;
-        if (MaximumTokenCount != null) options.MaxTokenCount = MaximumTokenCount.Value;
-        if (MaximumNestingDepth != null) options.MaxNestingDepth = MaximumNestingDepth.Value;
-        if (MaximumExpansionDepth != null) options.MaxExpansionDepth = MaximumExpansionDepth.Value;
-        if (MaximumExpansionLength != null) options.MaxExpansionLength = MaximumExpansionLength.Value;
-        if (MaximumExpansionInputLength != null) options.MaxExpansionInputLength = MaximumExpansionInputLength.Value;
-        if (MaximumExpansionTokenCount != null) options.MaxExpansionTokenCount = MaximumExpansionTokenCount.Value;
+        if (MaxInputLength != null) options.MaxInputLength = MaxInputLength.Value;
+        if (MaxInputBytes != null) options.MaxInputBytes = MaxInputBytes.Value;
+        if (MaxTokenCount != null) options.MaxTokenCount = MaxTokenCount.Value;
+        if (MaxNestingDepth != null) options.MaxNestingDepth = MaxNestingDepth.Value;
+        if (MaxExpansionDepth != null) options.MaxExpansionDepth = MaxExpansionDepth.Value;
+        if (MaxExpansionLength != null) options.MaxExpansionLength = MaxExpansionLength.Value;
+        if (MaxExpansionInputLength != null) options.MaxExpansionInputLength = MaxExpansionInputLength.Value;
+        if (MaxExpansionTokenCount != null) options.MaxExpansionTokenCount = MaxExpansionTokenCount.Value;
         WriteObject(options);
     }
 }

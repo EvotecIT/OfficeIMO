@@ -83,7 +83,7 @@ public sealed class DrawingSvgTextResourceLimitTests {
     [InlineData(true)]
     public void TransformedCffMeasurementsShareTheDocumentBudgetAndOmitExhaustedRuns(bool singleRun) {
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
-        var options = new OfficeSvgDrawingReaderOptions { MaximumViewportDimension = 100_000D };
+        var options = new OfficeSvgDrawingReaderOptions { MaxViewportDimension = 100_000D };
         options.Fonts.Add("Source Sans", font);
         OfficeFontFace face = Assert.Single(options.Fonts.Faces);
         var cff = Assert.IsAssignableFrom<IOfficeCffBoundedFontProgram>(face.Program);

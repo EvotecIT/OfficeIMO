@@ -155,7 +155,7 @@ internal static class OfficeApngDecoder {
         long canvasBytes = checked((long)container.CanvasWidth * container.CanvasHeight * 4L);
         long structuralBytes = checked(encodedLength + canvasBytes + retainedManagedBytes + container.Count * 128L +
             ((long)segmentCount + 1L) * 32L);
-        if (length < 0 || structuralBytes > OfficeRasterGuards.MaximumDecodedBytes) return false;
+        if (length < 0 || structuralBytes > OfficeRasterGuards.MaxDecodedBytes) return false;
         payload.Add(offset, length);
         segmentCount++;
         return true;
@@ -213,7 +213,7 @@ internal static class OfficeApngDecoder {
             (applyDisposal && frame.Disposal == OfficeRasterFrameDisposal.Previous ? canvasBytes : 0L) +
             standaloneLength * 2L + compressedBytes * 3L + maximumScanlineBytes +
             frameRgbaBytes + frame.Width * 16L + retainedManagedBytes);
-        return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+        return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
     }
 
     private static int GetStandalonePngLength(

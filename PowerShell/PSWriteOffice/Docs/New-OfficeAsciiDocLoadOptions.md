@@ -11,7 +11,7 @@ Creates native AsciiDocLoadOptions settings for document operations.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeAsciiDocLoadOptions [-Profile <AsciiDocDocumentProfile>] [-MaximumInputLength <Int32>] [-MaximumBlockCount <Int32>] [-MaximumInlineNestingDepth <Int32>] [-MaximumInlineNodeCount <Int32>] [-MaximumTableCellCount <Int32>] [-MaximumTableColumnCount <Int32>] [-MaximumTableSpan <Int32>] [<CommonParameters>]
+New-OfficeAsciiDocLoadOptions [-Profile <AsciiDocDocumentProfile>] [-MaxInputLength <Int32>] [-MaxBlockCount <Int32>] [-MaxInlineNestingDepth <Int32>] [-MaxInlineNodeCount <Int32>] [-MaxTableCellCount <Int32>] [-MaxTableColumnCount <Int32>] [-MaxTableSpan <Int32>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,8 +27,8 @@ $options = New-OfficeAsciiDocLoadOptions
 
 ## PARAMETERS
 
-### -MaximumBlockCount
-MaximumBlockCount override; omission preserves the native default.
+### -MaxBlockCount
+MaxBlockCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -43,8 +43,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInlineNestingDepth
-MaximumInlineNestingDepth override; omission preserves the native default.
+### -MaxInlineNestingDepth
+MaxInlineNestingDepth override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -59,8 +59,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInlineNodeCount
-MaximumInlineNodeCount override; omission preserves the native default.
+### -MaxInlineNodeCount
+MaxInlineNodeCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -75,8 +75,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumInputLength
-MaximumInputLength override; omission preserves the native default.
+### -MaxInputLength
+MaxInputLength override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -91,8 +91,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableCellCount
-MaximumTableCellCount override; omission preserves the native default.
+### -MaxTableCellCount
+MaxTableCellCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -107,8 +107,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableColumnCount
-MaximumTableColumnCount override; omission preserves the native default.
+### -MaxTableColumnCount
+MaxTableColumnCount override; omission preserves the native default.
 
 ```yaml
 Type: Int32
@@ -123,8 +123,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTableSpan
-MaximumTableSpan override; omission preserves the native default.
+### -MaxTableSpan
+MaxTableSpan override; omission preserves the native default.
 
 ```yaml
 Type: Int32

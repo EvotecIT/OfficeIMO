@@ -102,7 +102,7 @@ public sealed class OcrEngineCatalog {
 
     private static string ValidateIdentity(string? value, string parameterName) {
         if (string.IsNullOrWhiteSpace(value)) throw new ArgumentException("OCR provider identity cannot be empty.", parameterName);
-        if (value!.Length > OcrEngineRunner.MaximumEngineIdCharacters) throw new ArgumentException("OCR provider identity is too long.", parameterName);
+        if (value!.Length > OcrEngineRunner.MaxEngineIdCharacters) throw new ArgumentException("OCR provider identity is too long.", parameterName);
         return value.Trim();
     }
 

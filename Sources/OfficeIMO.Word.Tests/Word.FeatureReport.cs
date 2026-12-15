@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
                 revisionParagraph.AddInsertedText("Inserted text", "Jane Doe");
                 revisionParagraph.AddDeletedText("Deleted text", "Jane Doe");
                 document.AddParagraph("Choice").AddCheckBox(true, "Approval", "ApprovalTag");
-                document.AddParagraph("External ").AddHyperLink("site", new Uri("https://example.com"));
+                document.AddParagraph("External ").AddHyperlink("site", new Uri("https://example.com"));
                 document.AddEmbeddedFragment("<html><body><p>Imported</p></body></html>", WordAlternativeFormatImportPartType.Html);
                 document.AddMacro(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
                 document.ApplicationProperties.HasDigitalSignatureMetadata = true;
@@ -509,7 +509,7 @@ namespace OfficeIMO.Tests {
             });
             using WordDocument document = WordDocument.Load(fixture);
             WordParagraph held = document.AddParagraph("Pending inventory entry");
-            held.AddHyperLink("Guide", new Uri("https://example.com/fixture"));
+            held.AddHyperlink("Guide", new Uri("https://example.com/fixture"));
 
             var report = document.InspectFeatures();
             var pendingNotes = Assert.Single(report.FindFeatures("Footnotes"));

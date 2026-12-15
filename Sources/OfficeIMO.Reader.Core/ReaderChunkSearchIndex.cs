@@ -34,14 +34,14 @@ public sealed class ReaderChunkSearchIndex {
     /// <summary>Number of indexed chunks.</summary>
     public int Count => _chunks.Length;
 
-    /// <summary>True when <see cref="OfficeDocumentRankingOptions.MaximumIndexedTokens"/> cut indexing short.</summary>
+    /// <summary>True when <see cref="OfficeDocumentRankingOptions.MaxIndexedTokens"/> cut indexing short.</summary>
     public bool LimitReached => _index.LimitReached;
 
-    /// <summary>Returns up to <paramref name="maximumResults"/> chunks, best first.</summary>
-    public ReaderChunkSearchResult Search(string query, int maximumResults = 100) {
+    /// <summary>Returns up to <paramref name="maxResults"/> chunks, best first.</summary>
+    public ReaderChunkSearchResult Search(string query, int maxResults = 100) {
         if (query == null) throw new ArgumentNullException(nameof(query));
-        if (maximumResults < 1) throw new ArgumentOutOfRangeException(nameof(maximumResults));
-        OfficeTextIndexSearchResult result = ReaderRankedSearch.Search(_index, query, _ranking, maximumResults);
+        if (maxResults < 1) throw new ArgumentOutOfRangeException(nameof(maxResults));
+        OfficeTextIndexSearchResult result = ReaderRankedSearch.Search(_index, query, _ranking, maxResults);
         ReaderChunkSearchHit[] hits = result.Hits
             .Select(hit => new ReaderChunkSearchHit(_chunks[hit.DocumentIndex], hit.Score, ReaderRankedSearch.BodyHighlights(hit)))
             .ToArray();

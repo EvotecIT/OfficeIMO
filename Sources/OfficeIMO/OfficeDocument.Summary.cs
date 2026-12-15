@@ -8,8 +8,8 @@ namespace OfficeIMO;
 public static partial class OfficeDocument {
     private static void InspectSummary(OfficeDocumentInfo result, Stream source, OfficeInspectOptions settings,
         CancellationToken cancellationToken, bool sourceIsPath = false) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaximumInputBytes, nameof(settings.MaximumInputBytes));
-        long maximum = Math.Min(settings.MaximumInputBytes, settings.Reader.MaxInputBytes ?? long.MaxValue);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(settings.MaxInputBytes, nameof(settings.MaxInputBytes));
+        long maximum = Math.Min(settings.MaxInputBytes, settings.Reader.MaxInputBytes ?? long.MaxValue);
         ReaderOptions readOptions = DocumentReaderEngine.NormalizeOptions(settings.Reader, inheritProjection: false);
         readOptions.MaxInputBytes = maximum;
         var detectionOptions = settings.Detection ?? new ReaderDetectionOptions {

@@ -6,7 +6,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets hyperlinks, filtered by text, URL or bookmark anchor.</summary>
 [Cmdlet(VerbsCommon.Get, "OfficeWordHyperlink", DefaultParameterSetName = "Document")]
-[OutputType(typeof(WordHyperLink))]
+[OutputType(typeof(WordHyperlink))]
 public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
     /// <summary>Path for this inspection.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -49,13 +49,13 @@ public sealed class GetOfficeWordHyperlinkCommand : PSCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        if (ParameterSetName == "Section") { Emit(Section!.HyperLinks); return; }
+        if (ParameterSetName == "Section") { Emit(Section!.Hyperlinks); return; }
         if (ParameterSetName == "Paragraph") { if (Paragraph!.Hyperlink != null) Emit(new[] { Paragraph.Hyperlink }); return; }
         WordQuerySource.Visit(this, ParameterSetName, Path, LiteralPath, Document, Inspect);
     }
 
-    private void Inspect(WordDocument document) => Emit(document.HyperLinks);
-    private void Emit(IEnumerable<WordHyperLink> items) {
+    private void Inspect(WordDocument document) => Emit(document.Hyperlinks);
+    private void Emit(IEnumerable<WordHyperlink> items) {
         var text = WordFilterHelpers.BuildPatterns(Text);
         var url = WordFilterHelpers.BuildPatterns(Url);
         var anchor = WordFilterHelpers.BuildPatterns(Anchor);

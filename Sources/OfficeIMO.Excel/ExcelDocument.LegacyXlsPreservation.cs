@@ -62,20 +62,33 @@ public partial class ExcelDocument {
         if (SourceFormat == ExcelFileFormat.Xls && !HasLegacyPreservationTransforms(options) && GetLegacyXlsPreservationSnapshot(cancellationToken)?.TryCreatePlan(this, out var plan, cancellationToken) == true) {
             preserved = true;
             long maximumBytes = Math.Min(GetPackageMaterializationLimit(options) ?? int.MaxValue, int.MaxValue);
-            return RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WithinWorkbookSizeLimit(maximumBytes, () => plan!.Write(null, maximumBytes, cancellationToken, calculation)));
+            return RefuseUnsupportedXlsContent(() => {
+                using ExcelBinaryWriteLoss preservedLoss = ExcelBinaryWriteLoss.BeginXls(this, options);
+                byte[] preservedBytes = LegacyXlsWriter.WithinWorkbookSizeLimit(maximumBytes, () => plan!.Write(null, maximumBytes, cancellationToken, calculation));
+                preservedLoss.Complete();
+                return preservedBytes;
+            });
         }
         EnsureLegacyXlsSaveDoesNotDropImportedContent(options, preserveLinkedVbaProject: true);
         byte[] bytes = Array.Empty<byte>();
         if (RefuseUnsupportedXlsContent(() => TryBuildDirectTabularLegacyXls(options, cancellationToken, out bytes, directDestination))) { direct = true; return bytes; }
         PrepareWorkbookForSave(options, applyCalculationPolicy: false);
         cancellationToken.ThrowIfCancellationRequested();
-        return RefuseUnsupportedXlsContent(() => LegacyXlsWriter.WriteWorkbook(this));
+        // Content BIFF8 can't hold is collected across the whole write, then refused or reported before anything is committed.
+        return RefuseUnsupportedXlsContent(() => {
+            using ExcelBinaryWriteLoss loss = ExcelBinaryWriteLoss.BeginXls(this, options);
+            byte[] written = LegacyXlsWriter.WriteWorkbook(this);
+            loss.Complete();
+            return written;
+        });
     }
 
     /// <summary>
-    /// The BIFF8 writer can't leave content out, so content it can't hold refuses the save under every loss policy, with the
-    /// writer's first problem as the report's diagnostic. Nothing has reached the destination by then.
+    /// Content the BIFF8 writer can't leave out refuses the save under every loss policy, with the writer's problem as the
+    /// report's diagnostic; content it can leave out follows the loss policy inside <paramref name="write"/>. A format limit
+    /// no XLS file can hold passes through as <see cref="NotSupportedException"/>. Nothing has reached the destination by then.
     /// </summary>
     internal static T RefuseUnsupportedXlsContent<T>(Func<T> write) =>
-        OfficeBinaryWriteRefusal.Run("Excel", "XLS", "xls-write-unsupported-content", write);
+        OfficeBinaryWriteRefusal.Run("Excel", "XLS", "xls-write-unsupported-content", write,
+            " Nothing was written: the XLS writer can't leave this content out, even with LossPolicy set to Report.");
 }

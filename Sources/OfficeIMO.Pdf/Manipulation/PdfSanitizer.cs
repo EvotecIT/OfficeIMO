@@ -38,7 +38,7 @@ internal static partial class PdfSanitizer {
     internal static PdfSanitizationResult Sanitize(byte[] pdf, PdfSanitizationOptions? options, PdfLoadOptions? readOptions) {
         Guard.NotNull(pdf, nameof(pdf));
         PdfSanitizationOptions policy = options ?? new PdfSanitizationOptions();
-        if (policy.MaximumOutputBytes <= 0L) {
+        if (policy.MaxOutputBytes <= 0L) {
             throw new ArgumentOutOfRangeException(nameof(options), "Maximum sanitized output bytes must be positive.");
         }
         System.Threading.CancellationToken cancellationToken = policy.CancellationToken;
@@ -75,12 +75,12 @@ internal static partial class PdfSanitizer {
                         ? security.InfoObjectNumber
                         : null;
                 },
-                maximumOutputBytes: policy.MaximumOutputBytes,
+                maximumOutputBytes: policy.MaxOutputBytes,
                 cancellationToken: cancellationToken);
         } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
-                $"The sanitized PDF exceeded the configured {policy.MaximumOutputBytes:N0}-byte output limit while it was being serialized.",
-                policy.MaximumOutputBytes, innerException: exception);
+                $"The sanitized PDF exceeded the configured {policy.MaxOutputBytes:N0}-byte output limit while it was being serialized.",
+                policy.MaxOutputBytes, innerException: exception);
         }
         cancellationToken.ThrowIfCancellationRequested();
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, sanitized.LongLength);

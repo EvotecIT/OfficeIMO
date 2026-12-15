@@ -76,7 +76,7 @@ public sealed class ProviderOutputPreparationTests {
         try {
             var result = await new OfficeWorkflowRunner().ExportPdfPagesAsync(new() {
                 InputPath = "content://provider/source", InputStream = new("source.pdf", _ => Task.FromResult<Stream>(new MemoryStream(source))),
-                OutputDirectory = "content://provider/selected-folder", MaximumDimension = 32, FileConflict = OfficeFileConflictPolicy.Replace,
+                OutputDirectory = "content://provider/selected-folder", MaxDimension = 32, FileConflict = OfficeFileConflictPolicy.Replace,
                 DirectoryOutput = new((name, _) => {
                     string? actual = null;
                     var output = new OfficeWorkflowStreamOutput(name,

@@ -40,16 +40,16 @@ public sealed class OfficeDocumentRankingOptions {
     public OfficeDocumentQueryOperator DefaultOperator { get; set; } = OfficeDocumentQueryOperator.And;
 
     /// <summary>Maximum word, phrase and prefix clauses in one query. Default: 64.</summary>
-    public int MaximumClauses { get; set; } = 64;
+    public int MaxClauses { get; set; } = 64;
 
     /// <summary>Maximum index terms one prefix expands to, in ordinal order. Default: 128.</summary>
-    public int MaximumPrefixExpansions { get; set; } = 128;
+    public int MaxPrefixExpansions { get; set; } = 128;
 
     /// <summary>Maximum postings read for one query. Default: 10,000,000.</summary>
-    public long MaximumPostingsVisited { get; set; } = 10_000_000;
+    public long MaxPostingsVisited { get; set; } = 10_000_000;
 
     /// <summary>Maximum tokens indexed across the searched text; text beyond it is not searchable. Default: 20,000,000.</summary>
-    public long MaximumIndexedTokens { get; set; } = 20_000_000;
+    public long MaxIndexedTokens { get; set; } = 20_000_000;
 }
 
 /// <summary>One matched range in a block or chunk text.</summary>

@@ -46,7 +46,7 @@ internal static partial class PowerPointObjectExport {
             var rows = table.Rows.Cast<DataRow>().Select(row => (IReadOnlyList<string>)columns.Select(column =>
                 PowerShellObjectNormalizer.NormalizeCellText(row[column], normalization)).ToArray()).ToArray();
             plan.AddContent(title, new[] { new PowerPointLayoutTable(columns.Select(column => column.ColumnName).ToArray(), rows) {
-                MaximumRows = maximumRows, IncludeHeaders = true
+                MaxRows = maximumRows, IncludeHeaders = true
             } }, PowerPointLayout.TitleAndContent);
         }
         if (chartRequested) {

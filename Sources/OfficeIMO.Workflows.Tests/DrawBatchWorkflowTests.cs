@@ -30,7 +30,7 @@ public sealed class DrawBatchWorkflowTests {
                     && d.Format == finding.Format && d.LossKind == finding.LossKind);
 
             byte[] originalOutput = File.ReadAllBytes(Path.Combine(request.OutputDirectory, "drawing.pdf"));
-            request.MaximumXmlCharactersInPart = 256;
+            request.MaxXmlCharactersInPart = 256;
             var changed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request);
             Assert.Equal(1, changed.Failed);
             Assert.Equal(1, changed.Reused);
@@ -49,7 +49,7 @@ public sealed class DrawBatchWorkflowTests {
             File.WriteAllText(Path.Combine(input, "text.txt"), "Literal batch marker");
             var request = new OfficeBatchOptions {
                 InputDirectory = input, OutputDirectory = Path.Combine(root, "output"), MaxParallelism = 1,
-                MaximumXmlCharactersInPart = strictLoss ? 1024 * 1024 : 256,
+                MaxXmlCharactersInPart = strictLoss ? 1024 * 1024 : 256,
                 ConversionOptions = new() {
                 LossPolicy = strictLoss ? OfficeLossPolicy.Fail : OfficeLossPolicy.Report
             }

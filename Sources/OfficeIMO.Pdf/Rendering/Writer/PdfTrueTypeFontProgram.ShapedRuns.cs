@@ -98,7 +98,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
     }
 
     private static bool CanMemoizeShaping(string text, PdfTextShapingOptions options) =>
-        text.Length > 0 && text.Length <= ShapedRunMemo.MaximumTextLength &&
+        text.Length > 0 && text.Length <= ShapedRunMemo.MaxTextLength &&
         // A host provider may observe or vary its own calls; only OfficeIMO's own shapers are known to be pure.
         options.ShapingProvider is null or IOfficeDeterministicTextShapingProvider;
 
@@ -164,8 +164,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
     /// when the set is full it starts over, which keeps the frequent words of the current document.
     /// </summary>
     private sealed class ShapedRunMemo {
-        internal const int MaximumTextLength = 1024;
-        private const int MaximumEntries = 1024;
+        internal const int MaxTextLength = 1024;
+        private const int MaxEntries = 1024;
         private const int MaximumGlyphs = 32_768;
         private readonly object _lock = new();
         private readonly System.Collections.Concurrent.ConcurrentDictionary<Key, ShapedRun> _entries = new();
@@ -179,7 +179,7 @@ internal sealed partial class PdfTrueTypeFontProgram {
         internal void Add(string text, PdfTextShapingOptions options, ShapedRun run, int glyphs) {
             if (glyphs > MaximumGlyphs) return;
             lock (_lock) {
-                if (_count >= MaximumEntries || _glyphs + glyphs > MaximumGlyphs) {
+                if (_count >= MaxEntries || _glyphs + glyphs > MaximumGlyphs) {
                     _entries.Clear();
                     _glyphs = 0;
                     _count = 0;

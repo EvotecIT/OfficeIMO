@@ -3,7 +3,7 @@ using OfficeIMO.Studio.Features.Reader;
 namespace OfficeIMO.Studio.Tests;
 
 public sealed class PdfRasterScaleTests {
-    private const long Budget = StudioPdfSecurityPolicy.MaximumRasterPixels;
+    private const long Budget = StudioPdfSecurityPolicy.MaxRasterPixels;
 
     [Theory]
     [InlineData(0.95D, 2D, 2D)]

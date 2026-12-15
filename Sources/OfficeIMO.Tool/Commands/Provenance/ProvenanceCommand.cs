@@ -68,8 +68,8 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
                 provenanceVerifier: parsed.C2paToolPath == null ? null : new C2paToolProvenanceVerifier(parsed.C2paToolPath));
             if (parsed.Command is ProvenanceCommandKind.Audit or ProvenanceCommandKind.Check) {
                 var audit = new OfficeProvenanceAuditRequest { Inputs = parsed.Inputs, Recursive = parsed.Recursive,
-                    Include = parsed.Include, Exclude = parsed.Exclude, MaximumItems = parsed.MaximumItems,
-                    MaximumInputBytes = parsed.MaximumInputBytes, InspectTextIntegrity = parsed.InspectTextIntegrity,
+                    Include = parsed.Include, Exclude = parsed.Exclude, MaxItems = parsed.MaxItems,
+                    MaxInputBytes = parsed.MaxInputBytes, InspectTextIntegrity = parsed.InspectTextIntegrity,
                     ProcessEmbeddedAssets = parsed.ProcessEmbeddedAssets };
                 IReadOnlyList<OfficeProvenanceWorkflowResult> reports = await OfficeProvenanceAudit.RunAsync(audit, activeRunner, cancellationToken).ConfigureAwait(false);
                 if (parsed.Format == ProvenanceOutputFormat.Ndjson) {
@@ -94,7 +94,7 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
                 }
                 IReadOnlyList<OfficeProvenanceWorkflowResult> results = await activeRunner.RunProvenanceBatchAsync(
                     CreateBatchRequests(parsed),
-                    new OfficeProvenanceWorkflowBatchOptions { MaximumRequests = parsed.MaximumItems },
+                    new OfficeProvenanceWorkflowBatchOptions { MaxRequests = parsed.MaxItems },
                     cancellationToken: cancellationToken).ConfigureAwait(false);
                 await ProvenanceOutput.WriteBatchAsync(standardOutput, results, parsed.Format).ConfigureAwait(false);
                 return MapBatch(results);
@@ -156,12 +156,12 @@ and blocks invalidating package signatures unless --remove-invalidated-signature
             OutputPath = output is null ? null : Path.GetFullPath(output),
             FileConflict = parsed.Force ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = parsed.MaximumInputBytes,
-                MaximumOutputBytes = parsed.MaximumOutputBytes
+                MaxInputBytes = parsed.MaxInputBytes,
+                MaxOutputBytes = parsed.MaxOutputBytes
             }
         };
-        long parserInputBytes = Math.Min(parsed.MaximumInputBytes, int.MaxValue);
-        long parserOutputBytes = Math.Min(parsed.MaximumOutputBytes, int.MaxValue);
+        long parserInputBytes = Math.Min(parsed.MaxInputBytes, int.MaxValue);
+        long parserOutputBytes = Math.Min(parsed.MaxOutputBytes, int.MaxValue);
         request.Inspection.MaxAssetBytes = parserInputBytes;
         request.Inspection.ProcessEmbeddedAssets = parsed.ProcessEmbeddedAssets;
         request.Assessment.Structural.MaxAssetBytes = parserInputBytes;

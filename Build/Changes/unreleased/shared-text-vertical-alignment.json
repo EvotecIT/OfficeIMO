@@ -1,0 +1,18 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4527,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.iWork",
+    "OfficeIMO.Visio"
+  ],
+  "description": "Text and table cell vertical alignment uses one `OfficeTextVerticalAlignment` (`Top`, `Center`, `Bottom`) in the `OfficeIMO` namespace across Word, PowerPoint, RTF, PDF, iWork and Visio.",
+  "breaking": [
+    "core/shared-text-vertical-alignment"
+  ]
+}

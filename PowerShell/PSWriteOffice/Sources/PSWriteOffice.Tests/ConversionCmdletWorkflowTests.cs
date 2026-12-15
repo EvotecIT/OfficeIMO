@@ -272,8 +272,8 @@ public sealed partial class ConversionCmdletWorkflowTests {
             shell.AddScript("""
                 Convert-OfficeDocument -Text 'In-memory source' -From Text -To Pdf -OutputPath $destination -WhatIf -ErrorAction Stop
                 $bounded = $false
-                try { Convert-OfficeDocument -Text 'Too many bytes' -From Text -To Pdf -OutputPath $destination -MaximumInputBytes 1 -ErrorAction Stop }
-                catch { $bounded = $_.Exception.Message -like '*exceeds MaximumInputBytes*' }
+                try { Convert-OfficeDocument -Text 'Too many bytes' -From Text -To Pdf -OutputPath $destination -MaxInputBytes 1 -ErrorAction Stop }
+                catch { $bounded = $_.Exception.Message -like '*exceeds MaxInputBytes*' }
                 if (-not $bounded) { throw 'The source byte limit was not enforced' }
                 if (Test-Path -LiteralPath (Split-Path $destination)) { throw 'A rejected conversion created output' }
                 """);

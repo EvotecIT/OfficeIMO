@@ -36,7 +36,7 @@ internal sealed partial class WordPerfectReader {
             int height = checked((int)Math.Ceiling(drawing.Height * 96d / 72d));
             _budget.Image((long)width * height);
             OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-                Scale = 96d / 72d, MaximumRasterPixels = _budget.Limits.MaxImagePixels, CancellationToken = _budget.Cancellation
+                Scale = 96d / 72d, MaxRasterPixels = _budget.Limits.MaxImagePixels, CancellationToken = _budget.Cancellation
             });
             if (_budget.RemainingResourceBytes == 0) throw new InvalidDataException("WordPerfect exceeds the configured resource-byte limit.");
             using var encoded = new OfficeBoundedContentStream(_budget.RemainingResourceBytes);

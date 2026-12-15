@@ -18,7 +18,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (rows.Count > 0 && StartsNativeTableRowOnNewPage(rows[0])) pdf.PageBreak();
                 ApplyNativeTableRowPageBreaks(table, block);
             }
-            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Align, block.Style);
+            pdf.Table(block.Cells.Select(row => row.ToArray()), block.Alignment, block.Style);
         }
 
         /// <summary>
@@ -436,8 +436,8 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
-        private static PdfCore.PdfCellVerticalAlign? ResolveNativeTableCellVerticalAlignment(WordTableCell cell, NativeTableStyleDefaults cellStyleDefaults) {
-            PdfCore.PdfCellVerticalAlign? directAlignment = MapNativeNullableCellVerticalAlign(cell.VerticalAlignment);
+        private static global::OfficeIMO.OfficeTextVerticalAlignment? ResolveNativeTableCellVerticalAlignment(WordTableCell cell, NativeTableStyleDefaults cellStyleDefaults) {
+            global::OfficeIMO.OfficeTextVerticalAlignment? directAlignment = MapNativeNullableCellVerticalAlign(cell.VerticalAlignment);
             if (directAlignment.HasValue) {
                 return directAlignment.Value;
             }

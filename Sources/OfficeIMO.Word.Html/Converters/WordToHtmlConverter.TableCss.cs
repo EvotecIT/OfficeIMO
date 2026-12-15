@@ -279,12 +279,12 @@ namespace OfficeIMO.Word.Html {
             WordParagraphAlignment? GetCellAlignment(WordTableCell cell) {
                 WordParagraphAlignment? align = null;
                 foreach (var p in cell.Paragraphs) {
-                    if (p.ParagraphAlignment == null) {
+                    if (p.Alignment == null) {
                         continue;
                     }
                     if (align == null) {
-                        align = p.ParagraphAlignment;
-                    } else if (align != p.ParagraphAlignment) {
+                        align = p.Alignment;
+                    } else if (align != p.Alignment) {
                         return null;
                     }
                 }

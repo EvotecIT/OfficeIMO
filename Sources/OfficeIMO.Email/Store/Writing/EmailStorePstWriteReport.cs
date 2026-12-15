@@ -50,7 +50,5 @@ public sealed class EmailStorePstWriteReport : OfficeConversionReport {
     public override bool HasLoss => _fidelityDiagnostics.Any(static diagnostic =>
         diagnostic.LossKind != OfficeConversionLossKind.None);
 
-    /// <summary>True when at least one fidelity warning or error was emitted.</summary>
-    public bool HasDataLoss => HasLoss;
 
 }

@@ -156,8 +156,8 @@ namespace OfficeIMO.Excel {
                 }
                 PreflightColumnMutation(firstColumn, last, count, deleting, budget, maximumCellColumn, gridCells);
                 for (int index = 0; index < gridCells; index++) budget.Consume();
-                if (cells > effective.MaximumAffectedCells) {
-                    throw new InvalidOperationException($"Column mutation affects {cells} cells, exceeding MaximumAffectedCells ({effective.MaximumAffectedCells}).");
+                if (cells > effective.MaxAffectedCells) {
+                    throw new InvalidOperationException($"Column mutation affects {cells} cells, exceeding MaxAffectedCells ({effective.MaxAffectedCells}).");
                 }
                 var impacts = new List<ExcelMutationImpact>();
                 if (cells > 0) impacts.Add(new ExcelMutationImpact("cells", cells, "Worksheet cells will be shifted or removed."));

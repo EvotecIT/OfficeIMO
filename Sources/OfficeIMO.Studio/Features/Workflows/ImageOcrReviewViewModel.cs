@@ -52,7 +52,7 @@ public sealed partial class ImageOcrReviewViewModel : ObservableObject, IDisposa
         try {
             byte[] png = await Task.Run(() => {
                 if (!OfficeRasterImageDecoder.TryDecode(_image, new OfficeRasterDecodeOptions {
-                    FrameIndex = frame, MaximumDecodedPixels = 20_000_000, CancellationToken = operation.Token
+                    FrameIndex = frame, MaxDecodedPixels = 20_000_000, CancellationToken = operation.Token
                 }, out var raster, out var info) || raster is null) throw new InvalidDataException(info.Diagnostic);
                 return OfficeRasterImageEncoder.Encode(raster, OfficeImageExportFormat.Png, null, 100L * 1024 * 1024, operation.Token);
             }, operation.Token).ConfigureAwait(true);

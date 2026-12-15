@@ -33,7 +33,7 @@ public sealed class PowerPointNativeTextLayoutTests {
         linked.FontFamily = "NativeFixture";
         linked.FontSize = global::OfficeIMO.OfficeLength.Points(13);
         linked.Paragraphs[0].Runs[0].Hyperlink("https://officeimo.net/native-layout");
-        linked.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+        linked.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         linked.Paragraphs[0].Alignment = PowerPointTextAlignment.Center;
         linked.Paragraphs[0].AddText("TAIL").Bold = true;
 

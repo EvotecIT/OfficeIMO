@@ -24,9 +24,9 @@ public sealed partial class PowerPointDocument {
     }
 
     /// <summary>Opens a complete bounded read-only detached payload stream. The caller owns its lifetime; no external target is accessed.</summary>
-    public Stream OpenEmbeddedPayload(string id, long maximumBytes, CancellationToken cancellationToken = default) {
+    public Stream OpenEmbeddedPayload(string id, long maxBytes, CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentException.ThrowIfNullOrWhiteSpace(id);
         OfficeEmbeddedPayloadSource source = PackagePayloadSources(cancellationToken)
@@ -34,7 +34,7 @@ public sealed partial class PowerPointDocument {
             ?? throw new KeyNotFoundException($"Embedded package payload '{id}' was not found.");
         using var inspection = new OfficeEmbeddedPayloadInspection(new[] { source },
             new OfficeEmbeddedPayloadInspectionOptions {
-                MaxPayloads = 1, MaxPayloadBytes = maximumBytes, MaxTotalPayloadBytes = maximumBytes, MaxReadBytes = maximumBytes
+                MaxPayloads = 1, MaxPayloadBytes = maxBytes, MaxTotalPayloadBytes = maxBytes, MaxReadBytes = maxBytes
             }, cancellationToken);
         return inspection.OpenRead(0, cancellationToken);
     }

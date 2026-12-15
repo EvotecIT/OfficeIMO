@@ -4,6 +4,7 @@ using global::ChartForgeX.VisualArtifacts;
 using OfficeIMO.ChartForgeX;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 using Color = OfficeIMO.OfficeColor;
 
 namespace OfficeIMO.ChartForgeX.Tests;
@@ -126,7 +127,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         OfficeVisioVisualConversionResult result = envelope.ToOfficeVisio();
 
-        Assert.False(result.Report.HasSemanticLoss);
+        Assert.False(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic =>
             diagnostic.Code == OfficeVisioVisualDiagnosticCode.ExtensionKeyRenamed &&
             diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Information);
@@ -718,7 +719,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Contains(result.Report.Warnings, warning => warning.Contains("Sequence-level extensions") && warning.Contains("Shape Data projection was disabled"));
         Assert.Contains(result.Report.Warnings, warning => warning.Contains("participant coordinates and dimensions") && warning.Contains("recomputed"));
         Assert.Contains(result.Report.Warnings, warning => warning.Contains("participant ports") && warning.Contains("remain only in the CFX envelope") && warning.Contains("Shape Data projection was disabled"));
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ShapeDataDisabled);
     }
 
@@ -735,7 +736,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
             IncludeHyperlinks = false
         });
 
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ShapeDataDisabled &&
             diagnostic.Severity == OfficeVisioVisualDiagnosticSeverity.Warning);
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.HyperlinkNotProjected &&
@@ -829,7 +830,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal("Primary", primary.GetShapeDataValue("CFX.SequenceBranchKind"));
         Assert.Equal("Else", fallback.GetShapeDataValue("CFX.SequenceBranchKind"));
         Assert.Equal("Alt", outer.GetShapeDataValue("CFX.SequenceBlockKind"));
-        Assert.False(result.Report.HasSemanticLoss);
+        Assert.False(result.Report.HasLoss);
     }
 
     [Fact]
@@ -850,7 +851,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         VisioShape nested = Assert.Single(result.Page.Shapes, shape => shape.Id == "nested");
         Assert.True(string.IsNullOrEmpty(peer.GetUserCellValue("OfficeIMO.SequenceParentFragmentId")));
         Assert.Equal("peer", nested.GetUserCellValue("OfficeIMO.SequenceParentFragmentId"));
-        Assert.False(result.Report.HasSemanticLoss);
+        Assert.False(result.Report.HasLoss);
     }
 
     [Fact]
@@ -866,7 +867,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         Assert.Contains(result.Report.NativeDiagnostics, diagnostic => diagnostic.Code == OfficeVisioVisualDiagnosticCode.ArtworkNotProjected &&
             diagnostic.EntityKind == OfficeVisioVisualEntityKind.Node && diagnostic.EntityId == "service" && diagnostic.Feature == "nodeAdornment");
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
     }
 
     [Fact]

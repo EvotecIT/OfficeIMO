@@ -54,8 +54,8 @@ internal static class ImageCancellationEvidence {
         using var cancellation = new CancellationTokenSource();
         var options = new OfficeRasterDecodeOptions {
             CancellationToken = cancellation.Token,
-            MaximumEncodedBytes = 32 * 1024 * 1024,
-            MaximumDecodedPixels = 8_000_000
+            MaxEncodedBytes = 32 * 1024 * 1024,
+            MaxDecodedPixels = 8_000_000
         };
         using var beginDecode = new ManualResetEventSlim();
         long cancellationTimestamp = 0L;

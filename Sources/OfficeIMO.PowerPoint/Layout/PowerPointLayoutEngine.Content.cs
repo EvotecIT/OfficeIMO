@@ -418,7 +418,7 @@ namespace OfficeIMO.PowerPoint {
             }
 
             List<int> units = table.Rows.Select(row => RowUnits(context, metrics, row)).ToList();
-            int first = table.MaximumRows ?? TableCapacity(context, slide, metrics, lede != null);
+            int first = table.MaxRows ?? TableCapacity(context, slide, metrics, lede != null);
             if (table.NoSplit || units.Sum() <= first && table.Rows.Count <= first) {
                 if (table.NoSplit && units.Sum() > first) {
                     context.Deck.Report(PowerPointLayoutDiagnosticCodes.TableOverflow, OfficeDiagnosticSeverity.Warning,
@@ -430,10 +430,10 @@ namespace OfficeIMO.PowerPoint {
             }
 
             PowerPointLayoutSlide probe = Continuation(context, slide, 2, 3);
-            int limit = table.MaximumRows ?? Math.Min(first, TableCapacity(context, probe, metrics, false));
+            int limit = table.MaxRows ?? Math.Min(first, TableCapacity(context, probe, metrics, false));
             int pages = (int)Math.Ceiling(table.Rows.Count / (double)limit);
             PowerPointLayoutTable source = table;
-            if (!table.MaximumRows.HasValue && !table.Dense) {
+            if (!table.MaxRows.HasValue && !table.Dense) {
                 // A long reference table reads better on fewer, fuller slides: switch to compact rows when that
                 // saves a slide.
                 PowerPointLayoutTable dense = table.WithRows(table.Rows);
@@ -466,11 +466,11 @@ namespace OfficeIMO.PowerPoint {
             for (; ; pages++) {
                 chunks = Balance(Enumerable.Range(0, table.Rows.Count).ToList(), pages);
                 // A row taller than the limit takes a slide of its own, so this ends at one row per slide at the latest.
-                if (table.MaximumRows.HasValue || pages >= table.Rows.Count
+                if (table.MaxRows.HasValue || pages >= table.Rows.Count
                     || chunks.All(c => c.Sum(i => Math.Min(units[i], limit)) <= limit)) break;
             }
 
-            if (!table.MaximumRows.HasValue && units.Any(unit => RowHeight(metrics, unit) > limit * metrics.RowHeight)) {
+            if (!table.MaxRows.HasValue && units.Any(unit => RowHeight(metrics, unit) > limit * metrics.RowHeight)) {
                 context.Deck.Report(PowerPointLayoutDiagnosticCodes.TableOverflow, OfficeDiagnosticSeverity.Warning,
                     "A table row is taller than one slide; shorten its text or choose fewer columns.", slide.Title);
             }

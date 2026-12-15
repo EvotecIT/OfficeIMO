@@ -107,18 +107,28 @@ namespace OfficeIMO.Word {
                 _saveReport.Add(CreateLoadReport("Word", TimeSpan.Zero).Diagnostics.Where(static finding => finding.LossKind != OfficeConversionLossKind.None));
         }
 
-        private void EnsureLegacyDocSaveDoesNotDropImportedContent(WordSaveOptions? options) {
-            if (SourceFormat != WordFileFormat.Doc
-                || !HasLossyLegacyDocImportState()
-                || options?.AcceptsLoss == true) {
-                return;
-            }
+        private bool RefusesLegacyDocImportLoss(WordSaveOptions? options) =>
+            SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState() && options?.AcceptsLoss != true;
 
-            string source = string.IsNullOrWhiteSpace(_legacyDocSourcePath)
-                ? "a legacy binary DOC source"
-                : $"legacy binary DOC source '{_legacyDocSourcePath}'";
+        private string LegacyDocSourceDescription => string.IsNullOrWhiteSpace(_legacyDocSourcePath)
+            ? "a legacy binary DOC source"
+            : $"legacy binary DOC source '{_legacyDocSourcePath}'";
+
+        /// <summary>The DOC writer's refusal, with the losses of the DOC import listed beside it.</summary>
+        private OfficeConversionException RefuseLegacyDocWriteWithImportLoss(OfficeConversionException writerRefusal) {
             ReportLegacyDocLoss();
-            throw _saveReport.Refused($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content. Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.LossPolicy to Report only when that loss is intentional.");
+            _saveReport.Add(writerRefusal.Report.Diagnostics);
+            return _saveReport.Refused(writerRefusal.Message
+                + $" This document was also loaded from {LegacyDocSourceDescription} with unsupported or preserve-only content; the report lists those losses too.",
+                writerRefusal.InnerException ?? writerRefusal);
+        }
+
+        private void RefuseLegacyDocImportLoss(int writerLosses) {
+            string source = LegacyDocSourceDescription;
+            ReportLegacyDocLoss();
+            string writer = writerLosses == 0 ? string.Empty
+                : $" The binary DOC format also can't hold {writerLosses} kind(s) of content in it; the report lists them.";
+            throw _saveReport.Refused($"Saving is blocked because this document was loaded from {source} with unsupported or preserve-only content.{writer} Review the load report, LegacyDocUnsupportedFeatures, LegacyDocPreservedFeatures, and LegacyDocCompoundFeatures. Set WordSaveOptions.LossPolicy to Report only when that loss is intentional.");
         }
     }
 }

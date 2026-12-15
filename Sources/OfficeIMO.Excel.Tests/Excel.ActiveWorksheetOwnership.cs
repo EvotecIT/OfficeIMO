@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentException>(() => document.ActiveWorksheet(foreignSheet));
             Assert.Equal("Data", document.ActiveWorksheet!.Name);
 
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
             document.AddSheet("Data");
             document.ActiveWorksheet("Other");
             Assert.Throws<ArgumentException>(() => document.ActiveWorksheet(original));

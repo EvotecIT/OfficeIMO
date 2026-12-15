@@ -8,9 +8,9 @@ public static partial class OfficeIccRasterConverter {
         image = null;
         options.Validate();
         options.CancellationToken.ThrowIfCancellationRequested();
-        if (encoded.Length > options.MaximumEncodedBytes ||
+        if (encoded.Length > options.MaxEncodedBytes ||
             !OfficeImageReader.TryIdentifyByContent(encoded, null, options.CancellationToken, out var info) ||
-            !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, options.MaximumDecodedPixels, out int pixels)) return false;
+            !OfficeRasterGuards.TryEnsurePixelCount(info.Width, info.Height, options.MaxDecodedPixels, out int pixels)) return false;
         var effective = options.WithAdditionalRetainedManagedBytes(profile.RetainedByteCount);
         const OfficeIccRenderingIntent intent = OfficeIccRenderingIntent.RelativeColorimetric;
         if (info.Format == OfficeImageFormat.Tiff) {

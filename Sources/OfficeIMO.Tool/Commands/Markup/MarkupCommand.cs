@@ -316,14 +316,14 @@ internal static class MarkupCommand {
 
     private static async Task<byte[]> ReadBoundedAsync(
         Stream input,
-        long maximumBytes,
+        long maxBytes,
         CancellationToken cancellationToken) {
         var buffer = new byte[8192];
-        using var output = new MemoryStream((int)Math.Min(maximumBytes, 64 * 1024));
+        using var output = new MemoryStream((int)Math.Min(maxBytes, 64 * 1024));
         while (true) {
             int read = await input.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
             if (read == 0) return output.ToArray();
-            if (output.Length > maximumBytes - read) {
+            if (output.Length > maxBytes - read) {
                 throw new IOException("Input exceeds the configured byte limit.");
             }
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);

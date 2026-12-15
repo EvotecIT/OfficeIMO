@@ -17,13 +17,13 @@ public sealed class PrintJobOptions {
     internal PrintJobOptions Snapshot() => (PrintJobOptions)MemberwiseClone();
 
     /// <summary>Maximum physical sheets in one job. Defaults to 10,000.</summary>
-    public int MaximumSheets { get; set; } = 10_000;
+    public int MaxSheets { get; set; } = 10_000;
     /// <summary>Maximum bytes of composed job content. Defaults to 256 MiB.</summary>
-    public long MaximumContentBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxContentBytes { get; set; } = 256L * 1024 * 1024;
     /// <summary>Sheet resolution used only when the job content must be raster. Defaults to 300 DPI.</summary>
     public double RasterContentDpi { get; set; } = 300;
     /// <summary>Maximum pixels in one source-page or sheet raster, up to the shared decoder limit of 50 million.</summary>
-    public long MaximumPixelsPerImage { get; set; } = 36_000_000;
+    public long MaxPixelsPerImage { get; set; } = 36_000_000;
 }
 
 /// <summary>Print content composed from a sheet plan, detached from later source-file or workspace changes.</summary>
@@ -37,8 +37,8 @@ public sealed partial class PrintJob {
         IReadOnlyList<string> diagnostics, long maximumPixelsPerImage, long maximumContentBytes) {
         SourcePath = sourcePath; Plan = plan; _content = content; ContentKind = contentKind;
         Diagnostics = Array.AsReadOnly(diagnostics.Distinct().ToArray());
-        MaximumPixelsPerImage = maximumPixelsPerImage;
-        MaximumContentBytes = maximumContentBytes;
+        MaxPixelsPerImage = maximumPixelsPerImage;
+        MaxContentBytes = maximumContentBytes;
     }
 
     /// <summary>Local file the document came from, when known; never used to reopen content during delivery.</summary>
@@ -51,9 +51,9 @@ public sealed partial class PrintJob {
     public IReadOnlyList<string> Diagnostics { get; }
     /// <summary>Length of the composed PDF content in bytes.</summary>
     public long ContentLength => _content.LongLength;
-    internal long MaximumPixelsPerImage { get; }
+    internal long MaxPixelsPerImage { get; }
     /// <summary>The composition byte limit, which also bounds content rasterized for delivery.</summary>
-    internal long MaximumContentBytes { get; }
+    internal long MaxContentBytes { get; }
 
     /// <summary>Opens a read-only stream over the composed PDF, one page per sheet at its planned paper size.</summary>
     /// <remarks>Grayscale plans are applied when sheets are rasterized; the PDF itself keeps source colors.</remarks>
@@ -74,16 +74,16 @@ public sealed partial class PrintJob {
     /// <param name="dpi">Resolution from 36 through 600 DPI.</param>
     /// <param name="cancellationToken">Cancels rendering.</param>
     public PrintSheetImage RenderSheet(int sheetNumber, double dpi, CancellationToken cancellationToken = default) {
-        (OfficeRasterImage raster, IReadOnlyList<string> diagnostics) = RenderRaster(sheetNumber, dpi, MaximumPixelsPerImage, cancellationToken);
+        (OfficeRasterImage raster, IReadOnlyList<string> diagnostics) = RenderRaster(sheetNumber, dpi, MaxPixelsPerImage, cancellationToken);
         return new PrintSheetImage(sheetNumber, OfficePngWriter.Encode(raster, cancellationToken), raster.Width, raster.Height, diagnostics);
     }
 
     /// <summary>Renders every sheet with the plan's color mode and wraps the images in a PDF, one sheet at a time.</summary>
     internal byte[] RasterizeToPdf(double maximumDpi, CancellationToken cancellationToken) =>
         PdfPrintJobComposer.WrapRasterSheets(Plan.Sheets, sheet => {
-            double dpi = PdfPrintRaster.ResolveDpi(maximumDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), MaximumPixelsPerImage);
-            return OfficePngWriter.Encode(RenderRaster(sheet.SheetNumber, dpi, MaximumPixelsPerImage, cancellationToken).Raster, cancellationToken);
-        }, MaximumContentBytes, cancellationToken);
+            double dpi = PdfPrintRaster.ResolveDpi(maximumDpi, maximumDpi, sheet.PaperSize.Width.ToPoints(), sheet.PaperSize.Height.ToPoints(), MaxPixelsPerImage);
+            return OfficePngWriter.Encode(RenderRaster(sheet.SheetNumber, dpi, MaxPixelsPerImage, cancellationToken).Raster, cancellationToken);
+        }, MaxContentBytes, cancellationToken);
 
     internal (OfficeRasterImage Raster, IReadOnlyList<string> Diagnostics) RenderRaster(int sheetNumber, double dpi, long maximumPixels,
         CancellationToken cancellationToken) {

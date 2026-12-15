@@ -30,12 +30,12 @@ internal sealed partial class OfficeAv1PaletteReader {
             throw new FormatException("AV1 palettes require matching eight-bit or ten-bit frame and sequence depths.");
         _bitDepth = sequence.BitDepth; _sampleRange = 1 << _bitDepth;
         _geometry = new OfficeAv1TileGeometry(frame, tile, sequence.Use128Superblock ? 128 : 64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _screen = frame.AllowScreenContentTools; _filter = sequence.FilterIntra; _cancellation = options.CancellationToken;
         const string limit = "AV1 palette context exceeds the retained-memory limit.";
         // Includes fixed CDF/scratch storage and the largest one-leaf colors/maps (64x64 and 32x32).
         const int fixedBytes = 16384;
-        if (options.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - fixedBytes) throw new FormatException(limit);
+        if (options.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - fixedBytes) throw new FormatException(limit);
         long retained = options.RetainedManagedBytes + fixedBytes;
         int cols = tile.MiColEnd - tile.MiColStart, rows = tile.MiRowEnd - tile.MiRowStart;
         _aboveSizes = new byte[OfficeRasterGuards.EnsureByteArrayLength(cols * 2, ref retained, limit)];

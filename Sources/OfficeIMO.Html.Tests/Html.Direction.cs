@@ -44,9 +44,9 @@ namespace OfficeIMO.Tests {
 
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
-            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("Left")).ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Right, doc.Paragraphs.First(p => p.Text.Contains("Right")).ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("LeftAgain")).ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("Left")).Alignment);
+            Assert.Equal(WordParagraphAlignment.Right, doc.Paragraphs.First(p => p.Text.Contains("Right")).Alignment);
+            Assert.Equal(WordParagraphAlignment.Left, doc.Paragraphs.First(p => p.Text.Contains("LeftAgain")).Alignment);
         }
 
         [Fact]
@@ -56,8 +56,8 @@ namespace OfficeIMO.Tests {
             using var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var row = doc.Tables[0].Rows[0];
 
-            Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[0].ParagraphAlignment);
-            Assert.Equal(WordParagraphAlignment.Left, row.Cells[1].Paragraphs[0].ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Right, row.Cells[0].Paragraphs[0].Alignment);
+            Assert.Equal(WordParagraphAlignment.Left, row.Cells[1].Paragraphs[0].Alignment);
         }
     }
 }

@@ -82,15 +82,27 @@ namespace OfficeIMO.Excel.Xlsb.Write {
         internal static XlsbWorksheetFeatureRecords Create(XlsbWorksheetFeatureContext context) {
             ArgumentNullException.ThrowIfNull(context);
             var records = new XlsbWorksheetFeatureRecords();
-            XlsbWorksheetConditionalFormattingWriter.Append(records, context);
-            XlsbWorksheetPageBreakWriter.Append(records, context);
-            XlsbWorksheetIgnoredErrorWriter.Append(records, context);
-            XlsbWorksheetDataValidationWriter.Append(records, context);
+            records.Append(XlsbWriteLoss.Codes.ConditionalFormatting, context, XlsbWorksheetConditionalFormattingWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.PageBreak, context, XlsbWorksheetPageBreakWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.IgnoredError, context, XlsbWorksheetIgnoredErrorWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.DataValidation, context, XlsbWorksheetDataValidationWriter.Append);
             // BrtDrawing precedes the comments' BrtLegacyDrawing in the WORKSHEET grammar.
-            XlsbWorksheetDrawingWriter.Append(records, context);
-            XlsbWorksheetCommentWriter.Append(records, context);
-            XlsbWorksheetTableWriter.Append(records, context);
+            records.Append(XlsbWriteLoss.Codes.Drawing, context, XlsbWorksheetDrawingWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.Comment, context, XlsbWorksheetCommentWriter.Append);
+            records.Append(XlsbWriteLoss.Codes.Table, context, XlsbWorksheetTableWriter.Append);
             return records;
+        }
+
+        /// <summary>Runs one feature writer; a feature the save leaves out keeps none of its records, parts or relationships.</summary>
+        private void Append(string code, XlsbWorksheetFeatureContext context, Action<XlsbWorksheetFeatureRecords, XlsbWorksheetFeatureContext> append) {
+            List<XlsbGeneratedRecord>[] groups = { ConditionalFormatting, DataValidations, PageBreaks, IgnoredErrors, Drawings, TableParts, FutureRecords };
+            int[] counts = groups.Select(static group => group.Count).ToArray();
+            XlsbWorksheetPackageParts.Snapshot? parts = context.Parts?.Mark();
+            if (XlsbWriteLoss.TryWrite(code, context.Sheet, () => append(this, context))) return;
+            for (int index = 0; index < groups.Length; index++) {
+                groups[index].RemoveRange(counts[index], groups[index].Count - counts[index]);
+            }
+            if (parts.HasValue) context.Parts!.Restore(parts.Value);
         }
     }
 }

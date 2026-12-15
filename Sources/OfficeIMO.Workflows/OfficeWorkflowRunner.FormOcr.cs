@@ -17,8 +17,8 @@ public sealed partial class OfficeWorkflowRunner {
         var capturedLimits = (limits ?? new OfficeOperationLimits()).CloneAndValidate();
         var capturedOptions = options?.Clone() ?? new PdfOcrMergeOptions();
         byte[] bytes = document.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken);
-        if (bytes.LongLength > capturedLimits.MaximumInputBytes)
-            throw new InvalidOperationException($"The source PDF exceeds the configured {capturedLimits.MaximumInputBytes:N0}-byte input limit.");
+        if (bytes.LongLength > capturedLimits.MaxInputBytes)
+            throw new InvalidOperationException($"The source PDF exceeds the configured {capturedLimits.MaxInputBytes:N0}-byte input limit.");
         var source = PdfDocument.Load(bytes, document.ReadOptions);
         return await source.PrepareFormOcrAsync(engine, capturedOptions, cancellationToken).ConfigureAwait(false);
     }

@@ -3,14 +3,18 @@ namespace OfficeIMO.Drawing;
 public sealed partial class OfficeDrawing {
     /// <summary>Adds paragraphs with independent styles and render-time font measurement inside one text frame.</summary>
     /// <remarks>Input is limited to 100,000 characters and 4,096 runs including paragraph separators. Layout omits paragraphs whose horizontal margins consume the frame and lines beyond the frame height; glyph ink may extend beyond condensed line spacing. Native auto-sizing is not inferred.</remarks>
+#pragma warning disable RS0026, RS0027 // Existing overload family; the vertical alignment type moved to the OfficeIMO namespace for 4.0.
     public OfficeDrawing AddRichTextParagraphs(IReadOnlyList<OfficeRichTextParagraph> paragraphs,
+#pragma warning restore RS0026, RS0027
         double x, double y, double width, double height, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         bool wrapText = true, OfficeTextPadding? padding = null) =>
         AddRichTextParagraphsCore(paragraphs, x, y, width, height, verticalAlignment, wrapText, padding, shrinkToFit: false);
 
     /// <summary>Adds independently aligned paragraphs in an intrinsically sized text area inside one drawing frame.</summary>
     /// <remarks>The measured area includes paragraph margins and indentation and excludes frame padding. Wrapping uses the padded frame width before placement; shorter lines retain their paragraph alignment inside the measured area. Height clipping does not change the area width, and an unwrapped area wider than the frame retains its requested anchor.</remarks>
+#pragma warning disable RS0026, RS0027 // Existing overload family; the vertical alignment type moved to the OfficeIMO namespace for 4.0.
     public OfficeDrawing AddRichTextParagraphs(IReadOnlyList<OfficeRichTextParagraph> paragraphs,
+#pragma warning restore RS0026, RS0027
         double x, double y, double width, double height, OfficeTextAreaAlignment areaAlignment,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         bool wrapText = true, OfficeTextPadding? padding = null) =>

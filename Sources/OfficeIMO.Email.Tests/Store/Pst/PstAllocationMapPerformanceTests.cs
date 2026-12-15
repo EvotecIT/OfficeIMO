@@ -47,7 +47,7 @@ public sealed class PstAllocationMapPerformanceTests {
                 EmailStorePstWriteReport report = writer.Complete();
                 Assert.Equal(itemCount, report.ItemCount);
                 Assert.False(report.HasErrors);
-                Assert.False(report.HasDataLoss);
+                Assert.False(report.HasLoss);
                 mapWrites = counted.WriteCalls;
                 outputBytes = report.BytesWritten;
             }

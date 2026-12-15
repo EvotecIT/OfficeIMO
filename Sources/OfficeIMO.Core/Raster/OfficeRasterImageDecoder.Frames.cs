@@ -10,20 +10,24 @@ public static partial class OfficeRasterImageDecoder {
     /// Source timing is retained without substituting a playback delay for zero-duration frames.
     /// </remarks>
     /// <param name="bytes">Encoded raster container.</param>
-    /// <param name="options">Decode policy. MaximumDecodedPixels limits the entire decoded sequence.</param>
+    /// <param name="options">Decode policy. MaxDecodedPixels limits the entire decoded sequence.</param>
     /// <param name="frames">Complete decoded sequence on success, otherwise null.</param>
-    /// <param name="maximumFrames">Maximum frame or page count, from one to 4096; the default is 256.</param>
+    /// <param name="maxFrames">Maximum frame or page count, from one to 4096; the default is 256.</param>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
-        out OfficeRasterFrames? frames, int maximumFrames = 256) =>
-        TryDecodeFrames(bytes, options, out frames, out _, maximumFrames);
+        out OfficeRasterFrames? frames, int maxFrames = 256) =>
+#pragma warning restore RS0026
+        TryDecodeFrames(bytes, options, out frames, out _, maxFrames);
 
     /// <summary>Decodes a complete bounded sequence and retains detected format, source descriptors, and failure evidence.</summary>
     /// <remarks>Descriptors describe the source container. Returned GIF/APNG pixels are already composed canvases;
     /// do not apply source blend/disposal instructions to them again. Metadata descriptors do not promise per-page metadata preservation.</remarks>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public static bool TryDecodeFrames(byte[]? bytes, OfficeRasterDecodeOptions? options,
-        out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info, int maximumFrames = 256) {
+        out OfficeRasterFrames? frames, out OfficeRasterDecodeInfo info, int maxFrames = 256) {
+#pragma warning restore RS0026
         frames = null;
-        if (maximumFrames < 1 || maximumFrames > 4096) throw new ArgumentOutOfRangeException(nameof(maximumFrames));
+        if (maxFrames < 1 || maxFrames > 4096) throw new ArgumentOutOfRangeException(nameof(maxFrames));
         var effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
@@ -32,13 +36,13 @@ public static partial class OfficeRasterImageDecoder {
         selected.FrameLossPolicy = OfficeRasterFrameLossPolicy.UseSelectedFrame;
         if (!TryDecode(bytes, selected, out OfficeRasterImage? first, out info) || first == null) return false;
         int count = info.FrameCount;
-        if (count < 1 || count > maximumFrames) {
+        if (count < 1 || count > maxFrames) {
             info = FramesFailure(info, OfficeRasterDecodeFailure.FrameCountLimit, "The source exceeds the requested frame count.");
             return false;
         }
         var decoded = new OfficeRasterFrame[count];
         long pixels = (long)first.Width * first.Height;
-        if (pixels > effective.MaximumDecodedPixels) {
+        if (pixels > effective.MaxDecodedPixels) {
             info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested decoded-pixel limit.");
             return false;
         }
@@ -57,7 +61,7 @@ public static partial class OfficeRasterImageDecoder {
             }
             normalized |= next.OrientationNormalized;
             pixels += (long)image.Width * image.Height;
-            if (pixels > effective.MaximumDecodedPixels) {
+            if (pixels > effective.MaxDecodedPixels) {
                 info = FramesFailure(info, OfficeRasterDecodeFailure.DecodedLimit, "The sequence exceeds the requested aggregate decoded-pixel limit.");
                 return false;
             }

@@ -70,7 +70,7 @@ namespace OfficeIMO.Archives.Tests {
             using var second = ArchiveReader.Open(new MemoryStream(cab), new() { OperationBudget = budget.CreateNested() });
             Assert.Equal(zip.Length + cab.Length, budget.Usage.InputBytes);
             Assert.Equal(2, budget.Usage.EntryCount);
-            Assert.Equal(1, budget.Usage.MaximumDepth);
+            Assert.Equal(1, budget.Usage.MaxDepth);
             var error = Assert.Throws<OfficeLimitExceededException>(() => ArchiveReader.Open(new MemoryStream(zip),
                 new() { OperationBudget = budget.CreateNested().CreateNested() }));
             Assert.Equal("Operation.MaxDepth", error.LimitName);

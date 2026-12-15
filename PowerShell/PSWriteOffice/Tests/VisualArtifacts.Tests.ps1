@@ -122,7 +122,7 @@ Describe 'ChartForgeX visual artifacts' {
         $visual = $SvgPath | ConvertTo-OfficeVisual -Width 300 -SvgPolicy RasterizeWhenNeeded -Id service-health -Title 'Service Health' -AlternativeText 'Health of API and worker services.'
 
         $visual.GetType().FullName | Should -Be 'OfficeIMO.ChartForgeX.OfficeVisualConversionResult'
-        $visual.WidthPoints | Should -Be 300
+        $visual.Width.ToPoints() | Should -Be 300
         $visual.GetPlacementBytes().Count | Should -BeGreaterThan 100
         $visual.PlacementMediaType | Should -BeIn 'image/svg+xml', 'image/png'
         $visual.AlternativeText | Should -Be 'Health of API and worker services.'
@@ -138,7 +138,7 @@ Describe 'ChartForgeX visual artifacts' {
 
         $visual.Id | Should -Be 'portable-health'
         $visual.Title | Should -Be 'Portable Health'
-        $visual.WidthPoints | Should -Be 280
+        $visual.Width.ToPoints() | Should -Be 280
         { $source | ConvertTo-OfficeVisual -Id changed -ErrorAction Stop } | Should -Throw '*cannot be used with an existing OfficeVisualSource*'
     }
 
@@ -150,9 +150,9 @@ Describe 'ChartForgeX visual artifacts' {
             [Text.UTF8Encoding]::new($false))
 
         { $oversizedPath | ConvertTo-OfficeVisual -ErrorAction Stop } | Should -Throw '*exceeds the configured import limits*'
-        $trusted = $oversizedPath | ConvertTo-OfficeVisual -MaximumSvgViewportDimension 9000
-        $trusted.WidthPoints | Should -Be 6750
-        $trusted.HeightPoints | Should -Be 0.75
+        $trusted = $oversizedPath | ConvertTo-OfficeVisual -MaxSvgViewportDimension 9000
+        $trusted.Width.ToPoints() | Should -Be 6750
+        $trusted.Height.ToPoints() | Should -Be 0.75
     }
 
     It 'accepts PathInfo and the ImagePlayground portable visual envelope' {
@@ -182,7 +182,7 @@ Describe 'ChartForgeX visual artifacts' {
         $visual.Id | Should -Be 'portable-pipeline'
         $visual.Title | Should -Be 'Portable pipeline'
         $visual.AlternativeText | Should -Be 'Portable visual across module load contexts.'
-        $visual.WidthPoints | Should -Be 260
+        $visual.Width.ToPoints() | Should -Be 260
     }
 
     It 'converts portable semantic bytes into native editable Visio objects' {
@@ -193,7 +193,7 @@ Describe 'ChartForgeX visual artifacts' {
         $portable.PSObject.TypeNames.Insert(0, 'ImagePlayground.VisualArtifact')
 
         $converted = $portable | ConvertTo-OfficeVisioVisual -PageName 'Portable topology'
-        $converted.GetType().FullName | Should -Be 'OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult'
+        $converted.GetType().FullName | Should -Be 'OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult'
         $converted.Report.AllProjectedObjectsEditable | Should -BeTrue
         $converted.Report.NodeCount | Should -Be 2
         $converted.Page.Shapes.Id | Should -Contain 'api'

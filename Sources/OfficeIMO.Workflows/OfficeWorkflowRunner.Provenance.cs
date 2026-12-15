@@ -246,15 +246,15 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
 
             failureStage = WorkflowFailureStage.Output;
             long stagedBytes = new FileInfo(stagingPath).Length;
-            if (stagedBytes > validated.Limits.MaximumOutputBytes) {
+            if (stagedBytes > validated.Limits.MaxOutputBytes) {
                 throw new InvalidOperationException(
-                    $"Generated artifact is {stagedBytes:N0} bytes, above the configured {validated.Limits.MaximumOutputBytes:N0}-byte limit.");
+                    $"Generated artifact is {stagedBytes:N0} bytes, above the configured {validated.Limits.MaxOutputBytes:N0}-byte limit.");
             }
 
             Report(progress, validated.Id, "validate-output", "Reopening the staged artifact through " + ownerPackage, 0.72D);
             using StagedArtifactFingerprint stagedFingerprint = StagedArtifactFingerprint.CaptureExpected(
                 stagingPath,
-                validated.Limits.MaximumOutputBytes,
+                validated.Limits.MaxOutputBytes,
                 removal.DataLength,
                 removal.ComputeDataSha256(cancellationToken),
                 cancellationToken);
@@ -275,7 +275,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             EnsureEquivalent(removal.After, reopened);
             stagedFingerprint.VerifyStagingPath(
                 stagingPath,
-                validated.Limits.MaximumOutputBytes,
+                validated.Limits.MaxOutputBytes,
                 cancellationToken);
             diagnostics.Add(WorkflowDiagnostics.Create(
                 "ProvenanceOutputReopened",
@@ -303,7 +303,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                 OfficeWorkflowPathIdentity.AreEquivalentWithPortableFallback(validated.InputPath, validated.OutputPath!)
                     ? inputSnapshot
                     : null,
-                validated.Limits.MaximumOutputBytes,
+                validated.Limits.MaxOutputBytes,
                 cancellationToken,
                 beforePublish: () => Report(
                     progress,
@@ -313,7 +313,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
                     0.9D),
                 beforeCommitFinalized: path => {
                     Report(progress, validated.Id, "finalize", "Finalizing the verified provenance artifact", 0.98D);
-                    stagedFingerprint.VerifyPublishedPath(path, validated.Limits.MaximumOutputBytes, cancellationToken);
+                    stagedFingerprint.VerifyPublishedPath(path, validated.Limits.MaxOutputBytes, cancellationToken);
                 },
                 backupCleanupFailed: (path, exception) => {
                     diagnostics.Add(WorkflowDiagnostics.Create(
@@ -483,11 +483,11 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
             throw new ArgumentException("Removal options cannot be null.", nameof(request));
         OfficeProvenanceRemovalOptions removal = CloneRemovalOptions(
             removalSource,
-            limits.MaximumInputBytes,
-            limits.MaximumOutputBytes);
+            limits.MaxInputBytes,
+            limits.MaxOutputBytes);
         OfficeProvenanceOptions removalInputInspection = CreateInspectionOptions(
             removalSource,
-            limits.MaximumInputBytes);
+            limits.MaxInputBytes);
         OfficeProvenanceOptions removalOutputInspection = CreateOutputInspectionOptions(removal);
         string? outputPath = (request.OutputPath == null || string.IsNullOrWhiteSpace(request.OutputPath)) ? null : Path.GetFullPath(request.OutputPath);
 
@@ -527,8 +527,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
     }
 
     private static OfficeProvenanceOptions CloneInspectionOptions(OfficeProvenanceOptions source, OfficeOperationLimits limits) => new() {
-        MaxAssetBytes = Math.Min(source.MaxAssetBytes, limits.MaximumInputBytes),
-        MaxManifestBytes = Math.Min(source.MaxManifestBytes, Math.Min(source.MaxAssetBytes, limits.MaximumInputBytes)),
+        MaxAssetBytes = Math.Min(source.MaxAssetBytes, limits.MaxInputBytes),
+        MaxManifestBytes = Math.Min(source.MaxManifestBytes, Math.Min(source.MaxAssetBytes, limits.MaxInputBytes)),
         MaxCarriers = source.MaxCarriers,
         MaxContainerEntries = source.MaxContainerEntries,
         MaxExpandedContainerBytes = source.MaxExpandedContainerBytes,
@@ -542,8 +542,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         var clone = new OfficeProvenanceAssessmentOptions {
             InspectTextIntegrity = source.InspectTextIntegrity
         };
-        CopyInspectionOptions(source.Structural, clone.Structural, limits.MaximumInputBytes);
-        clone.TextIntegrity.MaxEncodedBytes = Math.Min(source.TextIntegrity.MaxEncodedBytes, limits.MaximumInputBytes);
+        CopyInspectionOptions(source.Structural, clone.Structural, limits.MaxInputBytes);
+        clone.TextIntegrity.MaxEncodedBytes = Math.Min(source.TextIntegrity.MaxEncodedBytes, limits.MaxInputBytes);
         clone.TextIntegrity.MaxCharacters = source.TextIntegrity.MaxCharacters;
         clone.TextIntegrity.MaxFindings = source.TextIntegrity.MaxFindings;
         clone.TextIntegrity.IgnoreLeadingByteOrderMark = source.TextIntegrity.IgnoreLeadingByteOrderMark;
@@ -591,7 +591,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeProvenanceWorkflowRunn
         OfficeProvenanceWorkflowOperation.Inspect => request.Inspection.MaxAssetBytes,
         OfficeProvenanceWorkflowOperation.Assess => request.Assessment.Structural.MaxAssetBytes,
         OfficeProvenanceWorkflowOperation.Remove => request.RemovalInputInspection.MaxAssetBytes,
-        _ => request.Limits.MaximumInputBytes
+        _ => request.Limits.MaxInputBytes
     };
 
     private static OfficeProvenanceOptions CloneInspectionOptions(

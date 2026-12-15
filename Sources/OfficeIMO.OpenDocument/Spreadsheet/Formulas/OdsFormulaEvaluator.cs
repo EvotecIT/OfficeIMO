@@ -34,7 +34,7 @@ public static class OdsFormulaEvaluator {
     internal static OdsFormulaValue EvaluateCell(OdsFormulaEvaluationContext context, string sheetName, long row, long column, int depth) {
         try {
             context.Step();
-            if (depth > context.Options.MaximumDependencyDepth) throw context.FailLimit("Formula dependency depth limit exceeded.");
+            if (depth > context.Options.MaxDependencyDepth) throw context.FailLimit("Formula dependency depth limit exceeded.");
             var key = new OdsFormulaCellKey(sheetName, row, column);
             if (context.TryGetMemo(key, out OdsFormulaValue memo)) return memo;
             if (!context.Enter(key)) throw new OdsFormulaException("Cyclic formula dependency detected at " + key + ".");
@@ -96,12 +96,12 @@ internal sealed class OdsFormulaEvaluationContext {
     internal void Step() {
         if (_limitError != null) throw new OdsFormulaException(_limitError);
         Operations++;
-        if (Operations > Options.MaximumOperations) throw FailLimit("Formula operation limit exceeded.");
+        if (Operations > Options.MaxOperations) throw FailLimit("Formula operation limit exceeded.");
     }
     internal void AddRangeCell() {
         if (_limitError != null) throw new OdsFormulaException(_limitError);
         _rangeCells++;
-        if (_rangeCells > Options.MaximumRangeCells) throw FailLimit("Formula range-cell limit exceeded.");
+        if (_rangeCells > Options.MaxRangeCells) throw FailLimit("Formula range-cell limit exceeded.");
     }
     internal OdsFormulaException FailLimit(string message) {
         _limitError ??= message;
@@ -109,8 +109,8 @@ internal sealed class OdsFormulaEvaluationContext {
     }
     internal void ReserveText(long length) {
         if (_limitError != null) throw new OdsFormulaException(_limitError);
-        if (length > Options.MaximumResultCharacters) throw FailLimit("Formula text-result character limit exceeded.");
-        if (length > Options.MaximumTotalResultCharacters - _textCharacters) throw FailLimit("Formula total text-result character limit exceeded.");
+        if (length > Options.MaxResultCharacters) throw FailLimit("Formula text-result character limit exceeded.");
+        if (length > Options.MaxTotalResultCharacters - _textCharacters) throw FailLimit("Formula total text-result character limit exceeded.");
         _textCharacters += length;
     }
     internal OdsFormulaValue Text(string value) {

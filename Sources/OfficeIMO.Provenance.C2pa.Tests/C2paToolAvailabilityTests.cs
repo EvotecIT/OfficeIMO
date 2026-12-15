@@ -14,7 +14,7 @@ public sealed class C2paToolAvailabilityTests {
         Assert.Equal(expected, result.Available);
         Assert.Equal("explicit-tool", result.ExecutablePath);
         Assert.Equal(new[] { "--version" }, runner.Request!.Arguments);
-        Assert.True(runner.Request.MaximumOutputBytes <= 4096);
+        Assert.True(runner.Request.MaxOutputBytes <= 4096);
     }
 
     [Fact]

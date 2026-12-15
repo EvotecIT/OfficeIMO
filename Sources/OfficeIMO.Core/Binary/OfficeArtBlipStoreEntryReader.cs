@@ -434,7 +434,7 @@ internal static class OfficeArtBlipStoreEntryReader {
     // Decoded ceilings are part of the key so a tighter later call stays strict.
     internal sealed class DelayedBlipReadCache {
         private readonly byte[] _source;
-        private readonly Dictionary<(int Offset, int Boundary, int MaximumBytes), BlipReadResult> _results = new();
+        private readonly Dictionary<(int Offset, int Boundary, int MaxBytes), BlipReadResult> _results = new();
         internal DelayedBlipReadCache(byte[] source) {
             _source = source ?? throw new ArgumentNullException(nameof(source));
             PayloadHashes = new DelayedBlipPayloadHashCache(source);

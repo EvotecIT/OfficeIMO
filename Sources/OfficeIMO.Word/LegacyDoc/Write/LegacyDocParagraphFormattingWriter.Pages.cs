@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Word.LegacyDoc.Write {
     internal static partial class LegacyDocParagraphFormattingWriter {
         internal static IReadOnlyList<IReadOnlyList<LegacyDocWritableParagraphSegment>> CreatePapxFkpPages(
@@ -17,14 +18,14 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
                 currentPage.RemoveAt(currentPage.Count - 1);
                 if (currentPage.Count == 0) {
-                    throw new NotSupportedException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
                 }
 
                 pages.Add(currentPage.ToArray());
                 currentPage.Clear();
                 currentPage.Add(segment);
                 if (!CanFitPapxPage(currentPage, pageSize)) {
-                    throw new NotSupportedException("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
+                    throw OfficeBinaryWriteRefusal.Unwritable("Native DOC saving encountered a paragraph-format run that cannot fit in a paragraph-format page.");
                 }
             }
 

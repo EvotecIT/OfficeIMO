@@ -36,7 +36,7 @@ public sealed class VisioConnectorTextFrameTests {
             Assert.Equal(expected.X, actual.X, 8); Assert.Equal(expected.Y, actual.Y, 8);
             Assert.Equal(before.Width * scale, actual.Width, 8); Assert.Equal(before.Height * scale, actual.Height, 8);
             Assert.Equal(before.Angle + angle, actual.Angle, 8);
-            Assert.Equal(style.Size, Callout(candidate).TextStyle!.Size);
+            Assert.Equal(style.FontSize, Callout(candidate).TextStyle!.FontSize);
             Assert.True(XNode.DeepEquals(text, CalloutElement(candidate).Element(Legacy + "Text")));
         }
         document = Reopen(document, format); connector = Callout(document);

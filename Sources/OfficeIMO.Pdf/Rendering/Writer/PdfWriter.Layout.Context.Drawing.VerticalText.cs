@@ -136,7 +136,7 @@ internal static partial class PdfWriter {
             List<List<OfficePoint>> contours;
             try {
                 contours = font.GetShapedTextContoursBounded(text, result, 0D, 0D, size,
-                    maximumPointCount: 100_000, cancellationToken);
+                    maxPointCount: 100_000, cancellationToken);
             } catch (OperationCanceledException) {
                 throw;
             } catch (ArgumentException) {

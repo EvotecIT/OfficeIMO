@@ -60,13 +60,13 @@ public partial class Word {
     [InlineData(true, true)]
     public void LegacyDoc_HeaderFooterTableResolvesItsOwnHyperlinkRelationship(bool footer, bool contentControl) {
         using WordDocument source = WordDocument.Create();
-        source.AddParagraph().AddHyperLink("BODY", new Uri("https://officeimo.net/body"));
+        source.AddParagraph().AddHyperlink("BODY", new Uri("https://officeimo.net/body"));
         _ = source.PageSetup.Header;
         WordHeaderFooter story = footer ? source.PageSetup.GetFooter(WordHeaderFooterType.Default) : source.PageSetup.GetHeader(WordHeaderFooterType.Default);
         WordTable table = story.AddTable(1, 1, WordTableStyle.TableNormal);
         Uri target = new Uri("https://officeimo.net/story-table");
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
-        paragraph.AddHyperLink("TABLELINK", target);
+        paragraph.AddHyperlink("TABLELINK", target);
         if (contentControl) {
             paragraph.Edit(p => {
                 Hyperlink link = Assert.Single(p.Elements<Hyperlink>());
@@ -77,7 +77,7 @@ public partial class Word {
         using WordDocument restored = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
         WordHeaderFooter restoredStory = footer ? restored.PageSetup.GetFooter(WordHeaderFooterType.Default) : restored.PageSetup.GetHeader(WordHeaderFooterType.Default);
         Assert.Contains(Assert.Single(restoredStory.Tables).Rows[0].Cells[0].Paragraphs.SelectMany(paragraph => paragraph.GetRuns()),
-            run => run.IsHyperLink && run.Hyperlink!.Uri == target);
+            run => run.IsHyperlink && run.Hyperlink!.Uri == target);
     }
 
     [Theory]

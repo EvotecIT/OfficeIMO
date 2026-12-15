@@ -24,7 +24,7 @@ internal static class IWorkTextBoxLayoutReader {
             false, references, ref complete, superArchiveDepth: 2);
         bool? shrink = null;
         bool singleColumn = false;
-        IWorkTextVerticalAlignment? alignment = null;
+        OfficeTextVerticalAlignment? alignment = null;
         double? left = null, top = null, right = null, bottom = null;
         for (int level = chain.Count - 1; level >= 0; level--) {
             var item = chain[level];
@@ -34,7 +34,7 @@ internal static class IWorkTextBoxLayoutReader {
             if (fit.HasValue) shrink = fit;
             if (properties.HasField(2)) {
                 ulong? value = Unsigned(properties, 2, item.Record, "11/2", references, ref complete);
-                if (value <= 2) alignment = (IWorkTextVerticalAlignment)value!.Value;
+                if (value <= 2) alignment = (OfficeTextVerticalAlignment)value!.Value;
                 else { Reject(item.Record, "11/2", properties.FieldCount(2), references, ref complete); }
             }
             // Vertical text and multiple columns need separate destination qualification.

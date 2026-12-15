@@ -39,7 +39,7 @@ public sealed class PdfAnnotation {
         RichContentsPlainText = richContentsPlainText;
         EffectiveFontSize = effectiveFontSize;
         EffectiveTextColor = effectiveTextColor;
-        EffectiveTextAlign = effectiveTextAlign;
+        EffectiveTextAlignment = effectiveTextAlign;
         InteriorColor = interiorColor ?? Array.Empty<double>();
         Opacity = opacity;
         BorderWidth = borderWidth;
@@ -147,7 +147,7 @@ public sealed class PdfAnnotation {
     public global::OfficeIMO.OfficeColor? EffectiveTextColor { get; }
 
     /// <summary>Effective FreeText text alignment resolved from /Q or /DS, when readable.</summary>
-    public OfficeAlignment? EffectiveTextAlign { get; }
+    public OfficeAlignment? EffectiveTextAlignment { get; }
 
     /// <summary>Annotation interior color components from /IC, when readable.</summary>
     public IReadOnlyList<double> InteriorColor { get; }
@@ -211,7 +211,7 @@ public sealed class PdfAnnotation {
         !string.IsNullOrWhiteSpace(RichContents) ||
         EffectiveFontSize.HasValue ||
         EffectiveTextColor.HasValue ||
-        EffectiveTextAlign.HasValue;
+        EffectiveTextAlignment.HasValue;
 
     /// <summary>True when the annotation exposes visual styling metadata beyond the rectangle and subtype.</summary>
     public bool HasVisualStyleMetadata =>
@@ -286,7 +286,7 @@ public sealed class PdfAnnotation {
     internal PdfAnnotation WithPageNumber(int pageNumber) =>
         PageNumber == pageNumber
             ? this
-            : new PdfAnnotation(ObjectNumber, pageNumber, Subtype, Contents, X1, Y1, X2, Y2, HasNormalAppearance, ActionType, AdditionalActions, ChainedActions, Flags, Name, Title, Modified, Color, DefaultAppearance, DefaultStyle, RichContents, RichContentsPlainText, EffectiveFontSize, EffectiveTextColor, EffectiveTextAlign, InteriorColor, Opacity, BorderWidth, BorderStyle, BorderDashPattern, BorderEffectStyle, BorderEffectIntensity, RectangleDifferences, CalloutLine, CalloutLineEnding, LineStartEnding, LineEndEnding, QuadPoints, LineCoordinates, Vertices, InkList, Review, NormalAppearanceObject, AppearanceState, SourceDictionary, HasReadableRectangle, Uri);
+            : new PdfAnnotation(ObjectNumber, pageNumber, Subtype, Contents, X1, Y1, X2, Y2, HasNormalAppearance, ActionType, AdditionalActions, ChainedActions, Flags, Name, Title, Modified, Color, DefaultAppearance, DefaultStyle, RichContents, RichContentsPlainText, EffectiveFontSize, EffectiveTextColor, EffectiveTextAlignment, InteriorColor, Opacity, BorderWidth, BorderStyle, BorderDashPattern, BorderEffectStyle, BorderEffectIntensity, RectangleDifferences, CalloutLine, CalloutLineEnding, LineStartEnding, LineEndEnding, QuadPoints, LineCoordinates, Vertices, InkList, Review, NormalAppearanceObject, AppearanceState, SourceDictionary, HasReadableRectangle, Uri);
 
     private bool HasFlag(int flag) {
         return Flags.HasValue && (Flags.Value & flag) != 0;

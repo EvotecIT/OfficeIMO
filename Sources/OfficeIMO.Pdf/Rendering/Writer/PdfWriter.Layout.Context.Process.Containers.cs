@@ -204,7 +204,7 @@ internal static partial class PdfWriter {
             ValidatePanelStyle(style, outerWidth);
             parentLeft += ResolveContainerInsets(style, parentWidth).Left;
             parentWidth = ResolveContainerAvailableWidth(style, parentWidth);
-            double outerX = style.Align switch {
+            double outerX = style.Alignment switch {
                 OfficeAlignment.Center => parentLeft + (parentWidth - outerWidth) / 2D,
                 OfficeAlignment.Right => parentLeft + parentWidth - outerWidth,
                 _ => parentLeft

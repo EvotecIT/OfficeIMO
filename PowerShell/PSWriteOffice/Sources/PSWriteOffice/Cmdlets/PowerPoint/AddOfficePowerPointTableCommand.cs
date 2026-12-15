@@ -171,7 +171,7 @@ public sealed class AddOfficePowerPointTableCommand : PSWriteOffice.Cmdlets.Offi
             ApplyStyle(table);
             var native = new PowerPointLayoutNativeTable(table, !NoHeader);
             scope.AddTable(new PowerPointLayoutTable(native.Headers, native.Rows) {
-                IncludeHeaders = !NoHeader, MaximumRows = MaxRows, NoSplit = NoSplit, NativeBody = native
+                IncludeHeaders = !NoHeader, MaxRows = MaxRows, NoSplit = NoSplit, NativeBody = native
             });
         } catch {
             table.Remove();

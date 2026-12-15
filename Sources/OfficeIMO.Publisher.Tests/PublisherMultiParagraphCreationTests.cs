@@ -5,7 +5,7 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher.Tests;
 
 public sealed class PublisherMultiParagraphCreationTests {
-    private const long MaximumBytes = 64L * 1024 * 1024;
+    private const long MaxBytes = 64L * 1024 * 1024;
 
     [Theory]
     [InlineData(false)]
@@ -22,7 +22,7 @@ public sealed class PublisherMultiParagraphCreationTests {
         Assert.False(authored.HasFinalParagraphTerminator);
         Assert.True(Assert.Single(document.Pages[0].TextFrames).HasOverflow);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.FrameLayouts(document);
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         PublisherTextStory story = Assert.Single(decoded.TextStories);
         Assert.Equal(CompleteText(paragraphs) + "\n", story.Text);
@@ -48,7 +48,7 @@ public sealed class PublisherMultiParagraphCreationTests {
         Assert.Equal(CompleteText(paragraphs), Assert.Single(document.TextStories).Text);
         Assert.True(Assert.Single(document.Pages[1].TextFrames).HasOverflow);
         PublisherNativeCreationPlan plan = PublisherNativeCreationProjection.LinkedStories(document);
-        byte[] generated = PublisherNativeCreationCodec.Create(plan, new PublisherLoadOptions(), MaximumBytes, CancellationToken.None);
+        byte[] generated = PublisherNativeCreationCodec.Create(plan, new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         PublisherTextStory story = Assert.Single(decoded.TextStories);
         Assert.Equal(CompleteText(paragraphs) + "\n", story.Text);

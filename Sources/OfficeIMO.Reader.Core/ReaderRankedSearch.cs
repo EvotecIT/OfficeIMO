@@ -12,7 +12,7 @@ internal static class ReaderRankedSearch {
         var options = new OfficeTextIndexOptions {
             K1 = effective.K1,
             B = effective.B,
-            MaximumTokens = effective.MaximumIndexedTokens,
+            MaxTokens = effective.MaxIndexedTokens,
             Analyzer = new OfficeTextAnalyzerOptions {
                 CaseFolding = !matchCase,
                 AccentFolding = effective.AccentFolding
@@ -38,10 +38,10 @@ internal static class ReaderRankedSearch {
             : OfficeTextQueryOperator.And);
         if (parsed == null) return index.Search(string.Empty);
         return index.Search(parsed, new OfficeTextIndexSearchOptions {
-            MaximumResults = maximumResults,
-            MaximumClauses = effective.MaximumClauses,
-            MaximumPrefixExpansions = effective.MaximumPrefixExpansions,
-            MaximumPostingsVisited = effective.MaximumPostingsVisited
+            MaxResults = maximumResults,
+            MaxClauses = effective.MaxClauses,
+            MaxPrefixExpansions = effective.MaxPrefixExpansions,
+            MaxPostingsVisited = effective.MaxPostingsVisited
         });
     }
 

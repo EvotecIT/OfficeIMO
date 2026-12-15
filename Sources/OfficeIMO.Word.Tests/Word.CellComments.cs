@@ -117,9 +117,9 @@ public sealed class WordCellCommentTests {
         WordTable second = document.AddTable(1, 1);
         WordTableCell textCell = first.Rows[0].Cells[1];
         textCell.AddParagraph("First", removeExistingParagraphs: true).Bold = true;
-        textCell.AddParagraph("Last").ParagraphAlignment = WordParagraphAlignment.Right;
+        textCell.AddParagraph("Last").Alignment = WordParagraphAlignment.Right;
         WordTableCell emptyCell = first.Rows[1].Cells[0];
-        emptyCell.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Center;
+        emptyCell.Paragraphs[0].Alignment = WordParagraphAlignment.Center;
         var date = new DateTime(2001, 1, 1, 0, 0, 42, DateTimeKind.Utc);
         string text = "  Review\n\tthis 😀 & <literal>  ";
         IReadOnlyList<WordComment> roots = document.AddCellComments(new[] {
@@ -217,7 +217,7 @@ public sealed class WordCellCommentTests {
     public void Whole_table_comments_keep_paragraph_properties_before_anchor_markers() {
         using var document = WordDocument.Create();
         WordTable table = document.AddTable(1, 1);
-        table.Rows[0].Cells[0].Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Center;
+        table.Rows[0].Cells[0].Paragraphs[0].Alignment = WordParagraphAlignment.Center;
         table.AddComment("A", "", "Whole table");
         using var saved = new MemoryStream(); document.Save(saved); saved.Position = 0;
         using var package = WordprocessingDocument.Open(saved, false);

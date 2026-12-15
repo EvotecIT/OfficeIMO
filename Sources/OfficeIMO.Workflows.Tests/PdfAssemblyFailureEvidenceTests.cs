@@ -25,13 +25,13 @@ public sealed class PdfAssemblyFailureEvidenceTests {
             var conversion = await runner.RunAsync(new() {
                 Operation = OfficeWorkflowOperation.Convert, InputPath = input, OutputPath = output,
                 ConversionRouteId = route, FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumOutputBytes = 1 }
+                Limits = new() { MaxOutputBytes = 1 }
             });
             Assert.False(conversion.Succeeded);
             var expected = Assert.Single(conversion.Diagnostics, d => d.Code == "WorkflowFailed");
             var assembly = await runner.AssemblePdfAsync(new() {
                 Sources = [input], OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumOutputBytes = 1 }
+                Limits = new() { MaxOutputBytes = 1 }
             });
             Assert.False(assembly.Succeeded);
             Assert.Equal(conversion.FailureKind, assembly.FailureKind);

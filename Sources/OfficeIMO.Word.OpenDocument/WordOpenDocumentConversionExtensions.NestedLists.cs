@@ -17,7 +17,7 @@ public static partial class WordOpenDocumentConversionExtensions {
     /// keeps the number Word shows for its first item.
     /// </summary>
     private sealed class OdtNestedLists {
-        private const int MaximumDepth = 10;
+        private const int MaxDepth = 10;
         private readonly OdtDocument _target;
         private readonly List<OpenList> _open = new();
 
@@ -33,7 +33,7 @@ public static partial class WordOpenDocumentConversionExtensions {
         internal OdtListItem AddItem(WordParagraphInfo paragraph, ref int lists, ref int flattenedLevels) {
             bool ordered = paragraph.IsOrderedList == true;
             int sourceLevel = Math.Max(0, paragraph.ListLevel ?? 0);
-            int level = Math.Min(MaximumDepth - 1, sourceLevel);
+            int level = Math.Min(MaxDepth - 1, sourceLevel);
             if (level != sourceLevel) flattenedLevels++;
 
             while (_open.Count > 0 && _open[_open.Count - 1].Level > level) _open.RemoveAt(_open.Count - 1);

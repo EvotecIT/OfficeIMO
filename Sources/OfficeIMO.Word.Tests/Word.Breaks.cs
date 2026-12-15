@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             var filePath = Path.Combine(_directoryWithFiles, "BasicWordWithBreaksDifferent.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
                 paragraph.AddText(" This is continutation in the same line");
                 paragraph.AddBreak(WordBreakType.TextWrapping);

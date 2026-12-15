@@ -12,19 +12,19 @@ public sealed class VisioDrawingOptions {
     public VisioLayerRenderMode LayerMode { get; set; } = VisioLayerRenderMode.Printable;
 
     /// <summary>Maximum source page count and pages in a single background composition chain. Default: 1,000.</summary>
-    public int MaximumPages { get; set; } = 1000;
+    public int MaxPages { get; set; } = 1000;
 
     /// <summary>Maximum shapes and connectors visited, including excluded layers. Default: 100,000.</summary>
-    public int MaximumShapes { get; set; } = 100_000;
+    public int MaxShapes { get; set; } = 100_000;
 
     /// <summary>Maximum cached or generated geometry points projected across all pages. Default: 1,000,000.</summary>
-    public int MaximumGeometryPoints { get; set; } = 1_000_000;
+    public int MaxGeometryPoints { get; set; } = 1_000_000;
 
     /// <summary>Maximum decoded bitmap pixels retained across all projected image instances. Default: 64 million.</summary>
-    public long MaximumTotalImagePixels { get; set; } = 64_000_000;
+    public long MaxTotalImagePixels { get; set; } = 64_000_000;
 
     /// <summary>Maximum PNG payload bytes retained across all projected image instances. Default: 128 MiB.</summary>
-    public long MaximumTotalImageBytes { get; set; } = 128 * 1024 * 1024;
+    public long MaxTotalImageBytes { get; set; } = 128 * 1024 * 1024;
 
     /// <summary>
     /// What happens when the report contains an approximation, omission or unassessed feature.
@@ -47,9 +47,9 @@ public sealed class VisioDrawingOptions {
     /// <summary>Creates independent operation settings and a detached font collection.</summary>
     public VisioDrawingOptions Clone() {
         var copy = new VisioDrawingOptions {
-            SourceName = SourceName, LayerMode = LayerMode, MaximumPages = MaximumPages,
-            MaximumShapes = MaximumShapes, MaximumGeometryPoints = MaximumGeometryPoints,
-            MaximumTotalImagePixels = MaximumTotalImagePixels, MaximumTotalImageBytes = MaximumTotalImageBytes,
+            SourceName = SourceName, LayerMode = LayerMode, MaxPages = MaxPages,
+            MaxShapes = MaxShapes, MaxGeometryPoints = MaxGeometryPoints,
+            MaxTotalImagePixels = MaxTotalImagePixels, MaxTotalImageBytes = MaxTotalImageBytes,
             LossPolicy = LossPolicy, TextShapingProvider = TextShapingProvider,
             TextShapingLanguage = TextShapingLanguage, LayoutMetrics = LayoutMetrics
         };
@@ -63,11 +63,11 @@ public sealed class VisioDrawingOptions {
         if (SourceName != null && string.IsNullOrWhiteSpace(SourceName)) throw new ArgumentException("Source name cannot be empty.", nameof(SourceName));
         if (!Enum.IsDefined(typeof(VisioLayerRenderMode), LayerMode)) throw new ArgumentOutOfRangeException(nameof(LayerMode));
         if (!Enum.IsDefined(typeof(OfficeLossPolicy), LossPolicy)) throw new ArgumentOutOfRangeException(nameof(LossPolicy));
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumPages, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumShapes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumGeometryPoints, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalImagePixels, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumTotalImageBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxShapes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxGeometryPoints, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImagePixels, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImageBytes, 1);
         return Clone();
     }
 }

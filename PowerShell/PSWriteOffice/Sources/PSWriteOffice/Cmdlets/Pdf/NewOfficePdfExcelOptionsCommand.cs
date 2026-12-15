@@ -39,7 +39,7 @@ public sealed class NewOfficePdfExcelOptionsCommand : OfficeCmdlet {
     /// <summary>Retain repeated body header rows in merged table segments.</summary>
     [Parameter] public SwitchParameter KeepRepeatedHeaderRows { get; set; }
     /// <summary>Maximum table segments merged into one table.</summary>
-    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaximumContinuationSegments { get; set; }
+    [Parameter] [ValidateRange(1, int.MaxValue)] public int? MaxContinuationSegments { get; set; }
     /// <summary>Physical geometry tolerance for page continuations; bare numbers mean points.</summary>
     [Parameter, OfficeLengthTransformation] public OfficeLength? ContinuationGeometryTolerance { get; set; }
     /// <summary>Worksheet name used when no tables are detected.</summary>
@@ -57,7 +57,7 @@ public sealed class NewOfficePdfExcelOptionsCommand : OfficeCmdlet {
         if (TableStyle.HasValue) options.TableStyle = TableStyle.Value;
         options.NumericCulture = (CultureInfo)Culture.Clone();
         options.TableContinuation = PdfTableContinuation.Create(options.TableContinuation, !BoundSwitch(nameof(NoPageContinuationMerge)),
-            !BoundSwitch(nameof(KeepRepeatedHeaderRows)), MaximumContinuationSegments, ContinuationGeometryTolerance);
+            !BoundSwitch(nameof(KeepRepeatedHeaderRows)), MaxContinuationSegments, ContinuationGeometryTolerance);
         if (EmptyWorkbookSheetName != null) options.EmptyWorkbookSheetName = EmptyWorkbookSheetName;
         WriteObject(options);
     }

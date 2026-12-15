@@ -57,7 +57,7 @@ To process chunks as they are produced instead of collecting them, use `reader.E
 
 ```powershell
 $result = Read-OfficeDocument -As Ingest -Path .\Knowledge -Recurse `
-    -Extension docx,pdf,md -MaximumFiles 1000 -MaximumTotalBytes 2GB
+    -Extension docx,pdf,md -MaxFiles 1000 -MaxTotalBytes 2GB
 ```
 
 ### CLI

@@ -124,12 +124,12 @@ public sealed class WorkflowDirectoryInputTests {
         fixture.Entries.Add(File("first.pdf", bytes));
         fixture.Entries.Add(File("second.pdf", bytes));
         var count = fixture.Request();
-        count.Options.MaximumDiscoveredEntries = 1;
+        count.Options.MaxDiscoveredEntries = 1;
         var countResult = await new OfficeWorkflowRunner().AssemblePdfAsync(count);
         Assert.Equal(OfficeWorkflowStatus.Failed, countResult.Status);
         Assert.Contains("entry limit", countResult.Summary);
         var size = fixture.Request();
-        size.Limits.MaximumInputBytes = bytes.Length;
+        size.Limits.MaxInputBytes = bytes.Length;
         var sizeResult = await new OfficeWorkflowRunner().AssemblePdfAsync(size);
         Assert.Equal(OfficeWorkflowStatus.Failed, sizeResult.Status);
         Assert.Contains("configured size limit", sizeResult.Summary);
@@ -147,7 +147,7 @@ public sealed class WorkflowDirectoryInputTests {
         fixture.Entries.Add(File("source.html", html));
         if (!emptyFirst) fixture.Entries.Add(empty);
         var request = fixture.Request();
-        request.Limits.MaximumInputBytes = html.Length;
+        request.Limits.MaxInputBytes = html.Length;
         var result = await new OfficeWorkflowRunner().AssemblePdfAsync(request);
         Assert.True(result.Succeeded, result.Summary);
         Assert.Equal(1, PdfDocument.Load(result.OutputPath!).Inspect().PageCount);
@@ -170,7 +170,7 @@ public sealed class WorkflowDirectoryInputTests {
         request.SourceDirectories = new Dictionary<string, OfficeWorkflowDirectoryInput> {
             [first] = request.SourceDirectories![first], [second] = new(EmptyFolder)
         };
-        request.Limits.MaximumInputBytes = html.Length;
+        request.Limits.MaxInputBytes = html.Length;
         async IAsyncEnumerable<OfficeWorkflowDirectoryEntry> EmptyFolder(OfficeWorkflowDirectoryReadOptions options,
             [EnumeratorCancellation] CancellationToken token) {
             await Task.CompletedTask;

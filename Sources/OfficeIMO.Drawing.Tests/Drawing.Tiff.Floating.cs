@@ -59,7 +59,7 @@ public sealed class DrawingTiffFloatingTests {
         Assert.True(OfficeIccRasterConverter.TryDecodeToSrgb(bytes, profile, new(), out converted));
         Assert.Equal(OfficeColor.FromRgba(expected.R, expected.G, expected.B, 0), converted!.GetPixel(0, 0));
         Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 322 }, out _, out _));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 322 }, out _, out _));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => OfficeRasterImageDecoder.TryDecode(bytes,
             new OfficeRasterDecodeOptions { CancellationToken = cancellation.Token }, out _, out _));

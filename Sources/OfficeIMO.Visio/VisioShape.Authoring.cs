@@ -43,7 +43,7 @@ namespace OfficeIMO.Visio {
                 throw new System.ArgumentOutOfRangeException(nameof(size), "Font size must be a finite positive number.");
             }
 
-            EnsureTextStyle().Size = size;
+            EnsureTextStyle().FontSizePoints = size;
             return this;
         }
 
@@ -77,7 +77,7 @@ namespace OfficeIMO.Visio {
 
         /// <summary>Sets whole-shape text alignment.</summary>
         [PowerForge.Fluent.FluentMutator]
-        internal VisioShape SetTextAlignment(OfficeAlignment horizontal, VisioTextVerticalAlignment? vertical = null) {
+        internal VisioShape SetTextAlignment(OfficeAlignment horizontal, OfficeTextVerticalAlignment? vertical = null) {
             VisioTextStyle style = EnsureTextStyle();
             style.HorizontalAlignment = horizontal;
             if (vertical.HasValue) {

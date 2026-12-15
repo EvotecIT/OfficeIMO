@@ -593,7 +593,7 @@ public partial class PdfSanitizerTests {
         byte[] source = BuildActiveContentPdf();
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            PdfSanitizer.Sanitize(source, new PdfSanitizationOptions { MaximumOutputBytes = 128L }));
+            PdfSanitizer.Sanitize(source, new PdfSanitizationOptions { MaxOutputBytes = 128L }));
         Assert.Equal("MaxOutputBytes", exception.LimitName);
 
         Assert.Contains("while it was being serialized", exception.Message, StringComparison.Ordinal);

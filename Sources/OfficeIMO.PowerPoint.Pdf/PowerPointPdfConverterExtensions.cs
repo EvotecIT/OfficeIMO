@@ -123,7 +123,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 left + (cellWidth - thumbWidth) / 2D, top, thumbWidth, thumbHeight, options);
             canvas.Text("Slide " + slides[index].Number.ToString(CultureInfo.InvariantCulture),
                 global::OfficeIMO.OfficeLength.Points(left), global::OfficeIMO.OfficeLength.Points(top + thumbHeight + 2D), global::OfficeIMO.OfficeLength.Points(cellWidth), global::OfficeIMO.OfficeLength.Points(labelHeight), fontSize: global::OfficeIMO.OfficeLength.Points(8D),
-                color: global::OfficeIMO.OfficeColor.FromRgb(80, 86, 96), align: global::OfficeIMO.OfficeAlignment.Center);
+                color: global::OfficeIMO.OfficeColor.FromRgb(80, 86, 96), alignment: global::OfficeIMO.OfficeAlignment.Center);
             if (notesHeight > 0D && slides[index].Slide.Notes.TryGetText(out string notes) &&
                 !string.IsNullOrWhiteSpace(notes)) {
                 RenderSpeakerNotes(canvas, notes, left, top + thumbHeight + labelHeight + 2D, cellWidth, notesHeight,
@@ -503,17 +503,17 @@ public static partial class PowerPointPdfConverterExtensions {
         return null;
     }
 
-    private static PdfCore.PdfCellVerticalAlign? MapVerticalAlign(PptCore.PowerPointTextVerticalAlignment? alignment) {
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Center) {
-            return PdfCore.PdfCellVerticalAlign.Middle;
+    private static global::OfficeIMO.OfficeTextVerticalAlignment? MapVerticalAlign(global::OfficeIMO.OfficeTextVerticalAlignment? alignment) {
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Center) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
         }
 
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Bottom) {
-            return PdfCore.PdfCellVerticalAlign.Bottom;
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Bottom) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
         }
 
-        if (alignment == PptCore.PowerPointTextVerticalAlignment.Top) {
-            return PdfCore.PdfCellVerticalAlign.Top;
+        if (alignment == global::OfficeIMO.OfficeTextVerticalAlignment.Top) {
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
         }
 
         return null;

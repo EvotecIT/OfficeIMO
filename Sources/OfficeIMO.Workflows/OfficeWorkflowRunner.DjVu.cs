@@ -9,10 +9,10 @@ public sealed partial class OfficeWorkflowRunner {
     private static (byte[], OfficeWorkflowConversionEvidence) ConvertDjVu(ValidatedRequest request, byte[] input,
         OfficeWorkflowRenderingOptions settings, CancellationToken token) {
         var document = DjVuDocument.Load(input, new DjVuLoadOptions {
-            MaxSourceBytes = Math.Min(256L * 1024 * 1024, request.Limits.MaximumInputBytes)
+            MaxSourceBytes = Math.Min(256L * 1024 * 1024, request.Limits.MaxInputBytes)
         }, token);
         var options = settings.DjVu?.Clone() ?? new DjVuPdfExportOptions();
-        options.MaxOutputBytes = Math.Min(options.MaxOutputBytes, request.Limits.MaximumOutputBytes);
+        options.MaxOutputBytes = Math.Min(options.MaxOutputBytes, request.Limits.MaxOutputBytes);
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = "DjVu", ["sourcePages"] = document.Pages.Count.ToString(CultureInfo.InvariantCulture),
             ["sourceSha256"] = document.SourceSha256, ["pagePolicy"] = "source-dimensions", ["textPolicy"] = "stored-text"
@@ -20,7 +20,7 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocumentConversionResult? conversion = null;
         try {
             conversion = document.ConvertToPdfWithEvidence(options, token);
-            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
+            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token, facts);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (Exception exception) when (conversion != null && exception is not WorkflowConversionFailureException and not OperationCanceledException

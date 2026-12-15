@@ -72,7 +72,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private sealed class SvgElementReferenceRegistry {
         internal bool RetainSourceElementIds { get; set; }
-        internal int MaximumGeometryCommands { get; set; } = MaximumSvgPathCommands;
+        internal int MaxGeometryCommands { get; set; } = MaximumSvgPathCommands;
 
         private readonly SvgDefinitionRegistry _definitions;
         private readonly ISet<string> _activeIds = new HashSet<string>(StringComparer.Ordinal);

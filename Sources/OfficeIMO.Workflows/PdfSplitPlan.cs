@@ -12,12 +12,12 @@ public sealed class PdfSplitPlan {
     /// <summary>Output parts in source page order.</summary>
     public IReadOnlyList<PdfSplitPart> Parts { get; }
     /// <summary>Creates a bounded plan without loading or changing a document.</summary>
-    public static PdfSplitPlan Create(int pageCount, int pagesPerDocument, int maximumParts = 1000) {
+    public static PdfSplitPlan Create(int pageCount, int pagesPerDocument, int maxParts = 1000) {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageCount, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(pagesPerDocument, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumParts, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxParts, 1);
         int count = 1 + (pageCount - 1) / pagesPerDocument;
-        if (count > maximumParts) throw new InvalidOperationException($"The split would create {count} parts, above the configured {maximumParts}-part limit.");
+        if (count > maxParts) throw new InvalidOperationException($"The split would create {count} parts, above the configured {maxParts}-part limit.");
         var parts = new PdfSplitPart[count];
         for (int index = 0; index < count; index++) {
             int first = index * pagesPerDocument + 1;
@@ -30,17 +30,17 @@ public sealed class PdfSplitPlan {
     /// Creates a plan that starts a new part at each supplied page and names parts after their titles.
     /// Pages before the first start become an unnamed leading part; duplicate starts are merged.
     /// </summary>
-    public static PdfSplitPlan FromStarts(int pageCount, IReadOnlyList<PdfSplitStart> starts, int maximumParts = 1000) {
+    public static PdfSplitPlan FromStarts(int pageCount, IReadOnlyList<PdfSplitStart> starts, int maxParts = 1000) {
         ArgumentOutOfRangeException.ThrowIfLessThan(pageCount, 1);
         ArgumentNullException.ThrowIfNull(starts);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumParts, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxParts, 1);
         if (starts.Any(start => start is null || start.FirstPage < 1 || start.FirstPage > pageCount))
             throw new ArgumentException("Every split start must identify a page in the document.", nameof(starts));
         var ordered = starts
             .GroupBy(start => start.FirstPage).Select(group => group.First()).OrderBy(start => start.FirstPage).ToList();
         if (ordered.Count == 0) throw new ArgumentException("No split starts fall inside the document.", nameof(starts));
         if (ordered[0].FirstPage > 1) ordered.Insert(0, new PdfSplitStart(1, string.Empty));
-        if (ordered.Count > maximumParts) throw new InvalidOperationException($"The split would create {ordered.Count} parts, above the configured {maximumParts}-part limit.");
+        if (ordered.Count > maxParts) throw new InvalidOperationException($"The split would create {ordered.Count} parts, above the configured {maxParts}-part limit.");
         var parts = new PdfSplitPart[ordered.Count];
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (int index = 0; index < ordered.Count; index++) {

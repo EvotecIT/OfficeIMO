@@ -8,7 +8,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfPageCanvas {
     /// <summary>Maximum supported outline hierarchy depth.</summary>
-    public static int MaximumOutlineLevel => 64;
+    public static int MaxOutlineLevel => 64;
 
     private readonly List<PdfCanvasItem> _items = new();
     private readonly bool _allowOutOfPageCoordinates;
@@ -63,8 +63,8 @@ public sealed partial class PdfPageCanvas {
         Guard.NotNull(title, nameof(title));
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        if (level <= 0 || level > MaximumOutlineLevel) {
-            throw new ArgumentOutOfRangeException(nameof(level), "Canvas outline levels must be between 1 and " + MaximumOutlineLevel + ".");
+        if (level <= 0 || level > MaxOutlineLevel) {
+            throw new ArgumentOutOfRangeException(nameof(level), "Canvas outline levels must be between 1 and " + MaxOutlineLevel + ".");
         }
 
         ValidateCanvasCoordinate(y, nameof(y));
@@ -154,22 +154,22 @@ public sealed partial class PdfPageCanvas {
     }
 
     /// <summary>Adds text inside a fixed page rectangle using top-left page coordinates.</summary>
-    public PdfPageCanvas Text(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? color = null, OfficeAlignment align = OfficeAlignment.Left, PdfStandardFont? font = null) {
+    public PdfPageCanvas Text(string text, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeLength? fontSize = null, global::OfficeIMO.OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, PdfStandardFont? font = null) {
         Guard.NotNull(text, nameof(text));
-        return Text(new[] { PdfTextRun.Create(text, color, fontSize, standardFont: font) }, x, y, width, height, color, align, fontSize);
+        return Text(new[] { PdfTextRun.Create(text, color, fontSize, standardFont: font) }, x, y, width, height, color, alignment, fontSize);
     }
 
     /// <summary>Adds rich text runs inside a fixed page rectangle using top-left page coordinates.</summary>
-    public PdfPageCanvas Text(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeColor? defaultColor = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? fontSize = null, OfficeLength? lineHeight = null) {
-        return AddText(runs, PdfCanvasTextStructureRole.Paragraph, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), defaultColor, align, (fontSize?.ToPoints()), lineHeight?.ToPoints());
+    public PdfPageCanvas Text(IEnumerable<PdfTextRun> runs, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeColor? defaultColor = null, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? fontSize = null, OfficeLength? lineHeight = null) {
+        return AddText(runs, PdfCanvasTextStructureRole.Paragraph, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), defaultColor, alignment, (fontSize?.ToPoints()), lineHeight?.ToPoints());
     }
 
     /// <summary>Adds tagged rich text runs inside a fixed page rectangle using top-left page coordinates.</summary>
-    public PdfPageCanvas Text(IEnumerable<PdfTextRun> runs, PdfCanvasTextStructureRole structureRole, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeColor? defaultColor = null, OfficeAlignment align = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? fontSize = null, OfficeLength? lineHeight = null) {
-        return AddText(runs, structureRole, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), defaultColor, align, (fontSize?.ToPoints()), lineHeight?.ToPoints());
+    public PdfPageCanvas Text(IEnumerable<PdfTextRun> runs, PdfCanvasTextStructureRole structureRole, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, global::OfficeIMO.OfficeColor? defaultColor = null, OfficeAlignment alignment = OfficeAlignment.Left, global::OfficeIMO.OfficeLength? fontSize = null, OfficeLength? lineHeight = null) {
+        return AddText(runs, structureRole, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), defaultColor, alignment, (fontSize?.ToPoints()), lineHeight?.ToPoints());
     }
 
-    private PdfPageCanvas AddText(IEnumerable<PdfTextRun> runs, PdfCanvasTextStructureRole structureRole, double x, double y, double width, double height, global::OfficeIMO.OfficeColor? defaultColor, OfficeAlignment align, double? fontSize, double? lineHeight) {
+    private PdfPageCanvas AddText(IEnumerable<PdfTextRun> runs, PdfCanvasTextStructureRole structureRole, double x, double y, double width, double height, global::OfficeIMO.OfficeColor? defaultColor, OfficeAlignment alignment, double? fontSize, double? lineHeight) {
         Guard.NotNull(runs, nameof(runs));
         if ((int)structureRole < (int)PdfCanvasTextStructureRole.Paragraph
             || (int)structureRole > (int)PdfCanvasTextStructureRole.Span) {
@@ -179,7 +179,7 @@ public sealed partial class PdfPageCanvas {
         ValidateCanvasCoordinate(y, nameof(y));
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
-        align = Guard.ParagraphAlign(align, nameof(align), "Canvas text");
+        alignment = Guard.ParagraphAlign(alignment, nameof(alignment), "Canvas text");
         if (fontSize.HasValue) {
             Guard.Positive(fontSize.Value, nameof(fontSize));
         }
@@ -193,7 +193,7 @@ public sealed partial class PdfPageCanvas {
             throw new ArgumentException("Canvas text requires at least one text run.", nameof(runs));
         }
 
-        _items.Add(new PdfCanvasTextItem(snapshot, x, y, width, height, defaultColor, align, fontSize, lineHeight, structureRole));
+        _items.Add(new PdfCanvasTextItem(snapshot, x, y, width, height, defaultColor, alignment, fontSize, lineHeight, structureRole));
         return this;
     }
 
@@ -721,13 +721,13 @@ internal sealed class PdfCanvasStructureItem : PdfCanvasItem {
 }
 
 internal sealed class PdfCanvasTextItem : PdfCanvasItem {
-    public PdfCanvasTextItem(IReadOnlyList<PdfTextRun> runs, double x, double y, double width, double height, global::OfficeIMO.OfficeColor? defaultColor, OfficeAlignment align, double? fontSize, double? lineHeight, PdfCanvasTextStructureRole structureRole)
+    public PdfCanvasTextItem(IReadOnlyList<PdfTextRun> runs, double x, double y, double width, double height, global::OfficeIMO.OfficeColor? defaultColor, OfficeAlignment alignment, double? fontSize, double? lineHeight, PdfCanvasTextStructureRole structureRole)
         : base(x, y) {
         Runs = runs;
         Width = width;
         Height = height;
         DefaultColor = defaultColor;
-        Align = align;
+        Alignment = alignment;
         FontSize = fontSize;
         LineHeight = lineHeight;
         StructureRole = structureRole;
@@ -737,7 +737,7 @@ internal sealed class PdfCanvasTextItem : PdfCanvasItem {
     public double Width { get; }
     public double Height { get; }
     public global::OfficeIMO.OfficeColor? DefaultColor { get; }
-    public OfficeAlignment Align { get; }
+    public OfficeAlignment Alignment { get; }
     public double? FontSize { get; }
     public double? LineHeight { get; }
     public PdfCanvasTextStructureRole StructureRole { get; }
@@ -854,7 +854,7 @@ internal sealed class PdfCanvasFreeTextAnnotationItem : PdfCanvasItem {
         BorderColor = borderColor;
         BorderWidth = borderWidth;
         FillColor = fillColor;
-        TextAlign = textAlign;
+        TextAlignment = textAlign;
         Padding = padding;
         LineHeight = lineHeight;
     }
@@ -867,7 +867,7 @@ internal sealed class PdfCanvasFreeTextAnnotationItem : PdfCanvasItem {
     public global::OfficeIMO.OfficeColor? BorderColor { get; }
     public double BorderWidth { get; }
     public global::OfficeIMO.OfficeColor? FillColor { get; }
-    public OfficeAlignment TextAlign { get; }
+    public OfficeAlignment TextAlignment { get; }
     public double Padding { get; }
     public double? LineHeight { get; }
 }

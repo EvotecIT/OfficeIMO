@@ -17,7 +17,7 @@ internal static class OfficeJpegExtendedXmp {
     /// the declarations in scope, so many descriptions under many or long declarations would otherwise grow far beyond the size of the packet.</summary>
     internal const int MaximumCopiedNamespaceCharacters = 1024 * 1024;
     /// <summary>XML nodes loaded from one packet. Photoshop can record tens of thousands of document ancestors, more than the general XMP limit allows.</summary>
-    internal const int MaximumXmlNodes = 512 * 1024;
+    internal const int MaxXmlNodes = 512 * 1024;
     /// <summary>Attribute and namespace lookups allowed for one packet. LINQ to XML scans both linearly, so without a limit a small packet with
     /// tens of thousands of declarations or attributes could take minutes. Ordinary packets stay far below it.</summary>
     internal const long MaximumLookups = 1L << 30;
@@ -100,7 +100,7 @@ internal static class OfficeJpegExtendedXmp {
     /// <remarks>The extended portion is joined only when exactly one standard packet references exactly one extended serialization,
     /// all chunks agree on GUID and full length, offsets are contiguous and the MD5 digest matches the GUID.</remarks>
     internal static byte[]? ReadJoined(byte[] jpeg, CancellationToken token) {
-        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token };
+        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaxProfileBytes, CancellationToken = token };
         byte[]? standard = null, extension = null;
         int standards = 0, extensions = 0;
         bool valid = true;
@@ -139,7 +139,7 @@ internal static class OfficeJpegExtendedXmp {
         }
         RemoveExtendedReferences(standardDocument!);
         // Two parts within the limits can exceed them together, and the packet would then be refused when it is applied again.
-        return CountNodes(standardDocument!) > MaximumXmlNodes || !IsWithinLookupLimit(standardDocument!) ? null : Serialize(standardDocument!);
+        return CountNodes(standardDocument!) > MaxXmlNodes || !IsWithinLookupLimit(standardDocument!) ? null : Serialize(standardDocument!);
     }
 
     private static void Move(List<Candidate> moved, XElement extendedRdf, Dictionary<XElement, XElement> targets, string rdfLanguage, ref int namespaceBudget, CancellationToken token) {
@@ -268,7 +268,7 @@ internal static class OfficeJpegExtendedXmp {
     }
 
     private static XDocument? Load(byte[] packet, CancellationToken token) {
-        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaximumProfileBytes, CancellationToken = token, MaxContainerEntries = MaximumXmlNodes };
+        var options = new OfficeProvenanceOptions { MaxAssetBytes = OfficeExifProfileCodec.MaxProfileBytes, CancellationToken = token, MaxContainerEntries = MaxXmlNodes };
         try {
             return OfficeProvenanceXml.TryLoadDocument(packet, options, out XDocument? document) && IsWithinLookupLimit(document!) ? document : null;
         } catch (InvalidDataException) {
@@ -279,7 +279,7 @@ internal static class OfficeJpegExtendedXmp {
     /// <summary>Serializes a document, or returns null when it would exceed the profile limit. The limit stops the writer, because
     /// namespace declarations repeated on many elements can make the output far larger than the document.</summary>
     private static byte[]? Serialize(XDocument document) {
-        using var stream = new OfficeProvenanceBoundedMemoryStream(OfficeExifProfileCodec.MaximumProfileBytes);
+        using var stream = new OfficeProvenanceBoundedMemoryStream(OfficeExifProfileCodec.MaxProfileBytes);
         var settings = new XmlWriterSettings {
             Encoding = new UTF8Encoding(false),
             Indent = false,

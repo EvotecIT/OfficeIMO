@@ -58,8 +58,8 @@ public sealed class PdfDrawingBrushWriterTests {
     public void NestedPatternsRetainReusableCellsWithoutExpandingEveryTile() {
         var shape = OfficeShape.Rectangle(1, 1); shape.FillColor = OfficeColor.Red;
         var unit = new OfficeDrawing(1, 1).AddShape(shape, 0, 0);
-        var tile = new OfficeDrawing(10, 1).AddTilingPattern(unit, new OfficeImagePlacement(0, 0, 10, 1), 1, 1, maximumTileCount: 16);
-        var drawing = new OfficeDrawing(100, 1).AddTilingPattern(tile, new OfficeImagePlacement(0, 0, 100, 1), 10, 1, maximumTileCount: 16);
+        var tile = new OfficeDrawing(10, 1).AddTilingPattern(unit, new OfficeImagePlacement(0, 0, 10, 1), 1, 1, maxTileCount: 16);
+        var drawing = new OfficeDrawing(100, 1).AddTilingPattern(tile, new OfficeImagePlacement(0, 0, 100, 1), 10, 1, maxTileCount: 16);
         byte[] bytes = Write(drawing);
         Assert.Contains("/PatternType 1", Encoding.ASCII.GetString(bytes));
         var raster = OfficeDrawingRasterRenderer.Render(PdfPageImageRenderer.RenderPage(bytes), background: OfficeColor.White);

@@ -19,8 +19,8 @@ public sealed class VisioMasterTextStyleSerializationTests {
     public void SimpleMasterFrameDefaultsAgreeBeforeAndAfterReopeningAndResizing(int profile) {
         VisioDocument document = VisioDocument.Create();
         VisioTextStyle? style = profile == 3 ? null : new VisioTextStyle {
-            FontFamily = "Arial", Size = 16, Color = OfficeColor.Black, BackgroundColor = OfficeColor.Red,
-            HorizontalAlignment = OfficeAlignment.Center, VerticalAlignment = VisioTextVerticalAlignment.Middle,
+            FontFamily = "Arial", FontSize = OfficeLength.Points(16), Color = OfficeColor.Black, BackgroundColor = OfficeColor.Red,
+            HorizontalAlignment = OfficeAlignment.Center, VerticalAlignment = OfficeTextVerticalAlignment.Center,
             LeftMargin = 0, RightMargin = 0, TopMargin = 0, BottomMargin = 0
         };
         if (profile == 1) { style!.TextLocPinX = 0.5; style.TextLocPinY = 0.1; style.TextAngle = Math.PI / 2; }
@@ -95,9 +95,9 @@ public sealed class VisioMasterTextStyleSerializationTests {
             AssertFrameStyle(byName.TextStyle);
             Assert.NotSame(blueprint.TextStyle, byMaster.TextStyle);
             Assert.NotSame(blueprint.TextStyle, byName.TextStyle);
-            byMaster.TextStyle!.Size = 18;
-            Assert.Equal(16, byName.TextStyle!.Size);
-            Assert.Equal(16, blueprint.TextStyle.Size);
+            byMaster.TextStyle!.FontSize = OfficeLength.Points(18);
+            Assert.Equal(16, byName.TextStyle!.FontSize?.ToPoints());
+            Assert.Equal(16, blueprint.TextStyle.FontSize?.ToPoints());
             Assert.Equal(sourceName, blueprint.NameU);
         }
 
@@ -159,14 +159,14 @@ public sealed class VisioMasterTextStyleSerializationTests {
         }
         Assert.Equal("Dynamic connector", master.Shape.NameU);
         if (frame) AssertFrameStyle(master.Shape.TextStyle);
-        else Assert.Null(master.Shape.TextStyle.Size);
+        else Assert.Null(master.Shape.TextStyle.FontSize);
     }
 
     private static VisioShape Blueprint(string? name) => new("1", OfficeLength.Inches(1), OfficeLength.Inches(0.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "Styled master") { NameU = name };
 
     private static VisioTextStyle FrameStyle() => new() {
-        FontFamily = "Arial", Size = 16, Bold = true, Color = OfficeColor.Red,
-        HorizontalAlignment = OfficeAlignment.Right, VerticalAlignment = VisioTextVerticalAlignment.Middle,
+        FontFamily = "Arial", FontSize = OfficeLength.Points(16), Bold = true, Color = OfficeColor.Red,
+        HorizontalAlignment = OfficeAlignment.Right, VerticalAlignment = OfficeTextVerticalAlignment.Center,
         LeftMargin = 0.1, RightMargin = 0.2, TopMargin = 0.03, BottomMargin = 0.04,
         TextPinX = 1.5, TextPinY = 0.5, TextWidth = 1, TextHeight = 0.25,
         TextLocPinX = 1, TextLocPinY = 0.125, TextAngle = -Math.PI / 2
@@ -175,11 +175,11 @@ public sealed class VisioMasterTextStyleSerializationTests {
     private static void AssertFrameStyle(VisioTextStyle? style) {
         Assert.NotNull(style);
         Assert.Equal("Arial", style.FontFamily);
-        Assert.Equal(16, style.Size);
+        Assert.Equal(16, style.FontSize?.ToPoints());
         Assert.True(style.Bold);
         Assert.Equal(OfficeColor.Red, style.Color);
         Assert.Equal(OfficeAlignment.Right, style.HorizontalAlignment);
-        Assert.Equal(VisioTextVerticalAlignment.Middle, style.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, style.VerticalAlignment);
         Assert.Equal(0.1, style.LeftMargin);
         Assert.Equal(0.2, style.RightMargin);
         Assert.Equal(0.03, style.TopMargin);
@@ -212,7 +212,7 @@ public sealed class VisioMasterTextStyleSerializationTests {
 
     private static void AssertResolvedFrame(VisioTextStyle? style, int profile, bool resized) {
         Assert.NotNull(style);
-        if (profile != 3) Assert.Equal(16, style.Size);
+        if (profile != 3) Assert.Equal(16, style.FontSize?.ToPoints());
         Assert.Equal(profile == 2 ? resized ? 1.6 : 0.8 : resized ? 3.5 : 1.75, style.TextWidth);
         Assert.Equal(profile == 2 ? resized ? 1.2 : 0.4 : resized ? 2.25 : 0.75, style.TextHeight!.Value, 12);
         Assert.Equal(resized ? 2 : 1, style.TextPinX);

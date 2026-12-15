@@ -387,7 +387,7 @@ public class PdfFormCreationTests {
             BackgroundColor = global::OfficeIMO.OfficeColor.White,
             BorderColor = global::OfficeIMO.OfficeColor.FromRgb(30, 64, 175),
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            BorderStyle = PdfFormFieldBorderStyle.Underline,
+            BorderStyle = PdfBorderStyle.Underline,
             TextColor = global::OfficeIMO.OfficeColor.Black
         };
 
@@ -408,7 +408,7 @@ public class PdfFormCreationTests {
             BackgroundColor = global::OfficeIMO.OfficeColor.White,
             BorderColor = global::OfficeIMO.OfficeColor.Black,
             BorderWidth = global::OfficeIMO.OfficeLength.Points(2),
-            BorderStyle = PdfFormFieldBorderStyle.Beveled,
+            BorderStyle = PdfBorderStyle.Beveled,
             TextColor = global::OfficeIMO.OfficeColor.Black
         };
 
@@ -937,7 +937,7 @@ public class PdfFormCreationTests {
                         .ChoiceField("Left.Country", new[] { "Poland", "Germany" }, value: "Poland", width: global::OfficeIMO.OfficeLength.Points(120), height: global::OfficeIMO.OfficeLength.Points(20)))
                     .PercentColumn(50, column => column
                         .Paragraph(p => p.AddText("Right column"))
-                        .CheckBox("Right.Enabled", isChecked: true, size: global::OfficeIMO.OfficeLength.Points(14), align: OfficeAlignment.Center, spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
+                        .CheckBox("Right.Enabled", isChecked: true, size: global::OfficeIMO.OfficeLength.Points(14), alignment: OfficeAlignment.Center, spacingAfter: global::OfficeIMO.OfficeLength.Points(8))
                         .MultiSelectChoiceField("Right.Countries", new[] { "Poland", "Germany", "United States" }, values: new[] { "Germany" }, width: global::OfficeIMO.OfficeLength.Points(120), height: global::OfficeIMO.OfficeLength.Points(44))
                         .RadioButtonGroup("Right.Contact", new[] { "Email", "Phone" }, value: "Phone", size: global::OfficeIMO.OfficeLength.Points(12), gap: global::OfficeIMO.OfficeLength.Points(4))));
             })))
@@ -984,10 +984,10 @@ public class PdfFormCreationTests {
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextField(" "));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().TextField("Name", width: global::OfficeIMO.OfficeLength.Points(0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().TextField("Name", height: global::OfficeIMO.OfficeLength.Points(-1)));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextField("Name", align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().TextField("Name", alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().CheckBox(" "));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().CheckBox("AcceptTerms", size: 0));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().CheckBox("AcceptTerms", align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().CheckBox("AcceptTerms", alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().CheckBox("AcceptTerms", checkedValueName: " "));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().CheckBox("AcceptTerms", checkedValueName: "Off"));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().ChoiceField(" ", new[] { "One" }));
@@ -998,7 +998,7 @@ public class PdfFormCreationTests {
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().ChoiceField("Country", new[] { "One" }, value: "Two"));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().ChoiceField("Country", new[] { "One" }, width: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().ChoiceField("Country", new[] { "One" }, height: -1));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().ChoiceField("Country", new[] { "One" }, align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().ChoiceField("Country", new[] { "One" }, alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().MultiSelectChoiceField("Countries", Array.Empty<string>()));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().MultiSelectChoiceField("Countries", new[] { "One" }, values: Array.Empty<string>()));
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().MultiSelectChoiceField("Countries", new[] { "One" }, values: new[] { "Two" }));
@@ -1014,16 +1014,16 @@ public class PdfFormCreationTests {
         Assert.Throws<ArgumentException>(() => PdfDocument.Create().RadioButtonGroup("Group", new[] { "Y\u2713" }));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().RadioButtonGroup("Group", new[] { "One" }, size: 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Create().RadioButtonGroup("Group", new[] { "One" }, gap: -1));
-        Assert.Throws<ArgumentException>(() => PdfDocument.Create().RadioButtonGroup("Group", new[] { "One" }, align: OfficeAlignment.Justify));
+        Assert.Throws<ArgumentException>(() => PdfDocument.Create().RadioButtonGroup("Group", new[] { "One" }, alignment: OfficeAlignment.Justify));
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderWidth = global::OfficeIMO.OfficeLength.Points(-1) });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { CornerRadius = global::OfficeIMO.OfficeLength.Points(-1) });
 
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { BorderDashPattern = Array.Empty<double>().Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { BorderDashPattern = new[] { 0D, 0D }.Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderDashPattern = new[] { -1D }.Select(global::OfficeIMO.OfficeLength.Points).ToArray() });
-        Assert.Equal(PdfFormFieldBorderStyle.Beveled, new PdfFormFieldStyle { BorderStyle = PdfFormFieldBorderStyle.Beveled }.BorderStyle);
-        Assert.Equal(PdfFormFieldBorderStyle.Inset, new PdfFormFieldStyle { BorderStyle = PdfFormFieldBorderStyle.Inset }.BorderStyle);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderStyle = (PdfFormFieldBorderStyle)999 });
+        Assert.Equal(PdfBorderStyle.Beveled, new PdfFormFieldStyle { BorderStyle = PdfBorderStyle.Beveled }.BorderStyle);
+        Assert.Equal(PdfBorderStyle.Inset, new PdfFormFieldStyle { BorderStyle = PdfBorderStyle.Inset }.BorderStyle);
+        Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { BorderStyle = (PdfBorderStyle)999 });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { AlternateName = " " });
         Assert.Throws<ArgumentException>(() => new PdfFormFieldStyle { MappingName = " " });
         Assert.Throws<ArgumentOutOfRangeException>(() => new PdfFormFieldStyle { TextAlignment = PdfFormFieldTextAlignment.Unknown });

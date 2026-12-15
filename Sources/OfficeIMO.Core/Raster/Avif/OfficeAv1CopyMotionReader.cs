@@ -26,10 +26,10 @@ internal sealed partial class OfficeAv1CopyMotionReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _allowed=frame.AllowIntraBlockCopy; _monochrome=sequence.Monochrome; _cancellation=options.CancellationToken;
         const string limit="AV1 copy context exceeds the retained-memory limit.";
-        if (options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-4096) throw new FormatException(limit);
+        if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-4096) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+4096;
         long count=(long)(tile.MiRowEnd-tile.MiRowStart)*(tile.MiColEnd-tile.MiColStart);
         OfficeRasterGuards.EnsureByteArrayLength(count*8,ref retained,limit);

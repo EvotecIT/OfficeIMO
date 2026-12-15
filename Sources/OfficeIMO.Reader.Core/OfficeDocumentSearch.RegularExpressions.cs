@@ -22,7 +22,7 @@ public static partial class OfficeDocumentReadResultExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (options.WholeWord && !IsWholeWord(text, match.Index, match.Length)) continue;
                 matches.Add(match);
-                if (matches.Count >= options.MaximumResults - hits.Count) break;
+                if (matches.Count >= options.MaxResults - hits.Count) break;
             }
             var correlatedPages = !exactFragments && locations.Count > 0
                 ? CorrelateRegularExpressionMatches(locations, block.Id, text, matches, expression, comparison, options.WholeWord, cancellationToken)
@@ -48,7 +48,7 @@ public static partial class OfficeDocumentReadResultExtensions {
                     pages = text.Length == 0 ? locations : Array.Empty<OfficeDocumentPageLocation>();
                 }
                 hits.Add(new OfficeDocumentSearchHit(block, match.Index, match.Length, pages));
-                if (hits.Count >= options.MaximumResults) return Result(true);
+                if (hits.Count >= options.MaxResults) return Result(true);
             }
         }
         return Result(false);

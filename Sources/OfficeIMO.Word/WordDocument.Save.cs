@@ -110,7 +110,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds. A DOC save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the DOC writer can't leave content out yet; the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, the document has a setting a DOC file can't express; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(string path, WordSaveOptions? options = null, CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             return SaveFileCore(path, options, cancellationToken);
@@ -218,7 +218,7 @@ namespace OfficeIMO.Word {
         /// <param name="options">Save settings, or null for the defaults. Loss is refused unless <see cref="OfficeOutputOptions.LossPolicy"/> accepts it.</param>
         /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
         /// <returns>What was written and what the file type could not carry.</returns>
-        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds. A DOC save throws this under every <see cref="OfficeOutputOptions.LossPolicy"/>, because the DOC writer can't leave content out yet; the destination is not changed.</exception>
+        /// <exception cref="OfficeConversionException">The Word file type can't carry content the document holds and <see cref="OfficeOutputOptions.LossPolicy"/> is <see cref="OfficeLossPolicy.Fail"/>, or, under either policy, the document has a setting a DOC file can't express; the exception's report lists every such item, and the destination is not changed.</exception>
         public OfficeConversionReport Save(Stream stream, WordSaveOptions? options = null, CancellationToken cancellationToken = default) =>
             Save(stream, options?.Format ?? WordFileFormat.Docx, options, cancellationToken);
 
@@ -324,11 +324,33 @@ namespace OfficeIMO.Word {
         private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
             SettleFormattingRevisions();
             if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
-            byte[] bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate);
-            ReportLegacyDocLoss();
-            _saveReport.Add(written.Diagnostics);
+            if (RefusesLegacyDocImportLoss(options)) {
+                // The refusal lists what the DOC writer would leave out as well, not only the import's losses.
+                int writerLosses = 0;
+                try {
+                    LegacyDocWriter.WriteDocument(this, out OfficeConversionReport collected,
+                        WordSaveOptions.CreateEffective(options).WithLossPolicy(OfficeConversionLossPolicy.Allow), isTemplate, omitUnsupported: true);
+                    writerLosses = collected.Diagnostics.Count(static finding => finding.LossKind != OfficeConversionLossKind.None);
+                    _saveReport.Add(collected.Diagnostics);
+                } catch (OfficeConversionException writerRefusal) {
+                    throw RefuseLegacyDocWriteWithImportLoss(writerRefusal);
+                } catch (NotSupportedException) {
+                    // A document no DOC file can hold is refused for its import losses alone.
+                }
+                RefuseLegacyDocImportLoss(writerLosses);
+            }
+            byte[] bytes;
+            try {
+                bytes = LegacyDocWriter.WriteDocument(this, out OfficeConversionReport written, options, isTemplate, omitUnsupported: true);
+                ReportLegacyDocLoss();
+                _saveReport.Add(written.Diagnostics);
+            } catch (OfficeConversionException writerRefusal) when (SourceFormat == WordFileFormat.Doc && HasLossyLegacyDocImportState()) {
+                // A setting the format can't express refuses under Report too; the refusal still lists the import's losses.
+                throw RefuseLegacyDocWriteWithImportLoss(writerRefusal);
+            }
             return bytes;
         }
+
 
         private void EnsureDestinationFileWritable(string filePath) {
             EnsureSeparateXmlDestination(filePath);

@@ -46,7 +46,7 @@ public partial class Word {
         if (clearTop) table.Rows[0].Cells[0].MarginTop = OfficeLength.Zero;
         // The second cell's direct zero keeps its top margin out of the row maximum.
         table.Rows[0].Cells[1].MarginTop = OfficeLength.Zero;
-        table.Rows[0].Cells[1].VerticalAlignment = WordTableVerticalAlignment.Bottom;
+        table.Rows[0].Cells[1].VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         SetVerticalGeometryCellText(table.Rows[0].Cells[0].Paragraphs[0], "Upper");
         SetVerticalGeometryCellText(table.Rows[0].Cells[1].Paragraphs[0], "Lower");
         SetVerticalGeometryCellText(table.Rows[1].Cells[0].Paragraphs[0], "Nextrow");

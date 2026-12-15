@@ -52,7 +52,7 @@ public sealed class WordCreatedObjectTests {
     public void CommentsAttachToEmptyParagraphsAndHyperlinkOnlyParagraphs(bool linked) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        if (linked) paragraph.AddHyperLink("Linked text", new Uri("https://example.com/"));
+        if (linked) paragraph.AddHyperlink("Linked text", new Uri("https://example.com/"));
         WordComment comment = paragraph.AddComment("Reviewer", "RV", "Initial");
         comment.Text = "Edited";
         WordComment tableComment = document.AddTable(1, 1).AddComment("Reviewer", "RV", "Table");
@@ -86,13 +86,13 @@ public sealed class WordCreatedObjectTests {
         using var document = WordDocument.Create();
         WordBookmark bookmark = document.AddBookmark("Original");
         bookmark.Name = "Destination";
-        WordHyperLink link = document.AddHyperLink("Go", "Original");
+        WordHyperlink link = document.AddHyperlink("Go", "Original");
         link.Anchor = "Destination";
         WordEquation equation = document.AddEquation("<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath>");
         equation.Text = "y";
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Contains(loaded.Bookmarks, item => item.Name == "Destination");
-        Assert.Contains(loaded.HyperLinks, item => item.Anchor == "Destination");
+        Assert.Contains(loaded.Hyperlinks, item => item.Anchor == "Destination");
         Assert.Equal("y", loaded.Equations.Single().Text);
     }
 }

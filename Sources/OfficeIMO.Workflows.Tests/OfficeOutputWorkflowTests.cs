@@ -109,8 +109,8 @@ public sealed partial class OfficeOutputWorkflowTests {
                 InputPath = input,
                 OutputDirectory = output,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = 16L * 1024L * 1024L,
-                    MaximumOutputBytes = 32L
+                    MaxInputBytes = 16L * 1024L * 1024L,
+                    MaxOutputBytes = 32L
                 }
             });
 
@@ -676,7 +676,7 @@ public sealed partial class OfficeOutputWorkflowTests {
                 Sources = [htmlPath],
                 OutputPath = output,
                 FileConflict = OfficeFileConflictPolicy.Fail,
-                Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
+                Options = new PdfAssemblyOptions { MaxDiscoveredEntries = 1 }
             },
             new InlineProgress<OfficeWorkflowProgress>(update => {
                 if (removed || update.Stage != "normalize") return;
@@ -708,7 +708,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [htmlPath],
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Fail,
-            Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
+            Options = new PdfAssemblyOptions { MaxDiscoveredEntries = 1 }
         });
 
         Assert.True(result.Succeeded, result.Summary);
@@ -824,8 +824,8 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [folder],
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 1_250L,
-                MaximumOutputBytes = 16L * 1024L * 1024L
+                MaxInputBytes = 1_250L,
+                MaxOutputBytes = 16L * 1024L * 1024L
             }
         });
 
@@ -911,7 +911,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [folder],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 2 }
+            Options = new PdfAssemblyOptions { MaxDiscoveredEntries = 2 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -931,7 +931,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [firstArchive, secondArchive],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 3 }
+            Options = new PdfAssemblyOptions { MaxDiscoveredEntries = 3 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -949,7 +949,7 @@ public sealed partial class OfficeOutputWorkflowTests {
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [archive],
             OutputPath = output,
-            Options = new PdfAssemblyOptions { MaximumArchiveEntries = 10 }
+            Options = new PdfAssemblyOptions { MaxArchiveEntries = 10 }
         });
 
         Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
@@ -975,7 +975,7 @@ public sealed partial class OfficeOutputWorkflowTests {
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
             Sources = [first, second], OutputPath = output,
-            Options = new PdfAssemblyOptions { MaximumDiscoveredEntries = 1 }
+            Options = new PdfAssemblyOptions { MaxDiscoveredEntries = 1 }
         });
 
         if (hasExtraEntry) {
@@ -1167,8 +1167,8 @@ public sealed partial class OfficeOutputWorkflowTests {
             OutputPath = output,
             FileConflict = OfficeFileConflictPolicy.Fail,
             Options = new PdfAssemblyOptions {
-                MaximumArchiveEntryBytes = Math.Max(firstBytes, secondBytes),
-                MaximumArchiveBytes = firstBytes + secondBytes
+                MaxArchiveEntryBytes = Math.Max(firstBytes, secondBytes),
+                MaxArchiveBytes = firstBytes + secondBytes
             }
         });
 
@@ -1217,10 +1217,10 @@ public sealed partial class OfficeOutputWorkflowTests {
             TestArchives.Write(new ArchiveFormat(ArchiveContainer.Tar, bzip2 ? ArchiveCompression.BZip2 : ArchiveCompression.Zstandard), archive, entries);
         }
         string output = Path.Combine(scope.Path, "assembled.pdf");
-        var options = new PdfAssemblyOptions { MaximumArchiveEntryBytes = maximumEntryBytes };
+        var options = new PdfAssemblyOptions { MaxArchiveEntryBytes = maximumEntryBytes };
         if (rejectExpansion) {
             long payloadBytes = (long)firstBytes.Length + secondBytes.Length + 3;
-            options.MaximumArchiveCompressionRatio = Math.Max(1D, (double)payloadBytes / new FileInfo(archive).Length);
+            options.MaxArchiveCompressionRatio = Math.Max(1D, (double)payloadBytes / new FileInfo(archive).Length);
         }
 
         PdfAssemblyResult result = await new OfficeWorkflowRunner().AssemblePdfAsync(new PdfAssemblyRequest {
@@ -1256,7 +1256,7 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [archive], OutputPath = output,
             Options = new PdfAssemblyOptions {
                 IgnoreDiscoveredUnsupportedFiles = true,
-                MaximumArchiveEntryBytes = rejectSelected ? report.Length - 1 : report.Length
+                MaxArchiveEntryBytes = rejectSelected ? report.Length - 1 : report.Length
             }
         });
 
@@ -1443,8 +1443,8 @@ public sealed partial class OfficeOutputWorkflowTests {
             Sources = [first, second],
             OutputPath = output,
             Limits = new OfficeOperationLimits {
-                MaximumInputBytes = 16L * 1024L * 1024L,
-                MaximumOutputBytes = 256L
+                MaxInputBytes = 16L * 1024L * 1024L,
+                MaxOutputBytes = 256L
             }
         });
 

@@ -53,6 +53,13 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal static LegacyDocSourcePackage FromModel(WordPackageModel model) =>
             new(model.Package, model.MainPartName, ownsPackage: false, source: null) { MaxCharactersInPart = model.MaximumCharactersInPart };
 
+        /// <summary>
+        /// A fresh reader of the same package, which this one keeps owning. Elements left out since the last reader was
+        /// made are gone from every part it reads, styles included.
+        /// </summary>
+        internal LegacyDocSourcePackage Reread() =>
+            new(_package, MainPartName, ownsPackage: false, source: null) { MaxCharactersInPart = MaxCharactersInPart };
+
         internal string MainPartName { get; private set; }
 
         private long MaxCharactersInPart { get; init; }

@@ -114,7 +114,7 @@ namespace OfficeIMO.Word.Pdf {
             if (paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) {
                 return AppendNativeTextWithEquation(paragraph.Text, paragraph);
             }
-            if (paragraph.IsHyperLink && paragraph.Hyperlink != null) {
+            if (paragraph.IsHyperlink && paragraph.Hyperlink != null) {
                 return paragraph.Hyperlink.Text;
             }
 

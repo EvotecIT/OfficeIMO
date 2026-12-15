@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(1, 1).Formula("A2+1");
 
                 Assert.Equal(3, document.Calculate());
-                Assert.Equal(3, document.InspectFormulas().DependencyGraph.MaximumDependencyDepth);
+                Assert.Equal(3, document.InspectFormulas().DependencyGraph.MaxDependencyDepth);
                 bytes = document.ToBytes(format);
             }
 
@@ -27,7 +27,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("A2+1", reloadedSheet.GetFormulaText(1, 1));
             Assert.True(reloadedSheet.TryGetCachedFormulaValue(1, 1, out string? cached));
             Assert.Equal("4", cached);
-            Assert.Equal(3, reloaded.InspectFormulas().DependencyGraph.MaximumDependencyDepth);
+            Assert.Equal(3, reloaded.InspectFormulas().DependencyGraph.MaxDependencyDepth);
         }
 
         [Fact]

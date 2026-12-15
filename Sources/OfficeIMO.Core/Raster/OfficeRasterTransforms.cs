@@ -207,7 +207,7 @@ public static class OfficeRasterTransforms {
 
     private static void EnsureWorkingSet(OfficeRasterImage source, long additionalBytes, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if ((long)source.Width * source.Height * 4 + additionalBytes + 65536 > OfficeRasterGuards.MaximumDecodedBytes) {
+        if ((long)source.Width * source.Height * 4 + additionalBytes + 65536 > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("The raster transformation exceeds the managed working-set limit.", nameof(source));
         }
     }

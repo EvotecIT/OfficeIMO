@@ -5,8 +5,8 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Bounds aggregate image-validation work during one document conversion.</summary>
 internal sealed class OdfImageValidationBudget {
     private const int MaximumImages = 256;
-    private const long MaximumEncodedBytes = 128L * 1024L * 1024L;
-    private const long MaximumPixels = 100_000_000L;
+    private const long MaxEncodedBytes = 128L * 1024L * 1024L;
+    private const long MaxPixels = 100_000_000L;
     private int _images;
     private long _encodedBytes;
     private long _pixels;
@@ -16,14 +16,14 @@ internal sealed class OdfImageValidationBudget {
         // payload. Failed identification still consumes the attempt and encoded-byte
         // allowance, so malformed images cannot bypass the conversion-wide budget.
         if (_images >= MaximumImages ||
-            _encodedBytes >= MaximumEncodedBytes ||
-            _pixels >= MaximumPixels) {
+            _encodedBytes >= MaxEncodedBytes ||
+            _pixels >= MaxPixels) {
             return false;
         }
 
         _images++;
-        if (_encodedBytes > MaximumEncodedBytes - bytes.LongLength) {
-            _encodedBytes = MaximumEncodedBytes;
+        if (_encodedBytes > MaxEncodedBytes - bytes.LongLength) {
+            _encodedBytes = MaxEncodedBytes;
             return false;
         }
         _encodedBytes += bytes.LongLength;
@@ -33,8 +33,8 @@ internal sealed class OdfImageValidationBudget {
 
         long pixels = (long)info.Width * info.Height;
         if (pixels <= 0) return false;
-        if (_pixels > MaximumPixels - pixels) {
-            _pixels = MaximumPixels;
+        if (_pixels > MaxPixels - pixels) {
+            _pixels = MaxPixels;
             return false;
         }
 

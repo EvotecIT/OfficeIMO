@@ -139,8 +139,8 @@ public sealed class ConvertDocumentOcrWorkflowTests : IDisposable {
             string input = source;
             if (mode == "InvalidSource") { input = Path.Combine(_root, "not-an-image.bin"); File.WriteAllText(input, "unsupported"); }
             shell.AddCommand("Convert-OfficeDocument").AddParameter("Path", input).AddParameter("OutputPath", output).AddParameter("OcrOptions", recognition);
-            if (mode == "InputLimit") shell.AddParameter("MaximumInputBytes", 1L);
-            if (mode == "OutputLimit") shell.AddParameter("MaximumOutputBytes", 1L);
+            if (mode == "InputLimit") shell.AddParameter("MaxInputBytes", 1L);
+            if (mode == "OutputLimit") shell.AddParameter("MaxOutputBytes", 1L);
             if (mode == "NoClobber") {
                 shell.AddParameter("NoClobber");
                 var skipped = Assert.IsType<OfficeBatchItemReport>(Assert.Single(shell.Invoke()).BaseObject);

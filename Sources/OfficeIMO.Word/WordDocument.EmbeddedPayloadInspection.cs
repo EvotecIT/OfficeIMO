@@ -25,14 +25,14 @@ public partial class WordDocument {
     }
 
     /// <summary>Opens a complete bounded read-only detached payload stream. The caller owns its lifetime; no external target is accessed.</summary>
-    public Stream OpenEmbeddedPayload(string id, long maximumBytes, CancellationToken cancellationToken = default) {
+    public Stream OpenEmbeddedPayload(string id, long maxBytes, CancellationToken cancellationToken = default) {
         WordPackageModel model = Model;
-        ArgumentOutOfRangeException.ThrowIfNegative(maximumBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(maxBytes);
         cancellationToken.ThrowIfCancellationRequested();
         OwnedPayload payload = FindOwnedPayload(model, id);
         using var inspection = new OfficeEmbeddedPayloadInspection(new[] { CreateOwnedPayloadSource(model, payload) },
             new OfficeEmbeddedPayloadInspectionOptions {
-                MaxPayloads = 1, MaxPayloadBytes = maximumBytes, MaxTotalPayloadBytes = maximumBytes, MaxReadBytes = maximumBytes
+                MaxPayloads = 1, MaxPayloadBytes = maxBytes, MaxTotalPayloadBytes = maxBytes, MaxReadBytes = maxBytes
             }, cancellationToken);
         return inspection.OpenRead(0, cancellationToken);
     }

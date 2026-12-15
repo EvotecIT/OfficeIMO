@@ -20,7 +20,7 @@ internal static partial class PdfWriter {
                 // Fit Text refits the remaining authored lines to the continuation width, replacing the width
                 // and spacing the wrapped runs carry from the previous frame.
                 var runs = continued ? BuildTextRunsFromWrappedLines(previous.Lines, start, end - start) : paragraph.Runs;
-                paragraphs.Add(new PdfTableCellParagraph(runs, paragraph.SpacingAfter, paragraph.Align,
+                paragraphs.Add(new PdfTableCellParagraph(runs, paragraph.SpacingAfter, paragraph.Alignment,
                     global::OfficeIMO.OfficeLength.Points(continued ? 0D : paragraph.SpacingBefore.ToPoints()), paragraph.LeftIndent, paragraph.RightIndent,
                     global::OfficeIMO.OfficeLength.Points(continued ? 0D : paragraph.FirstLineIndent.ToPoints()), paragraph.LineHeight, paragraph.DefaultTabStopWidth,
                     paragraph.TabStops, paragraph.FontSize, paragraph.LineSpacing,

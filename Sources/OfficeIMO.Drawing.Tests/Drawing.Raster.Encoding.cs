@@ -400,7 +400,7 @@ public sealed partial class DrawingRasterEncodingTests {
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(
             webp,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = (long)width * height },
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = (long)width * height },
             out OfficeRasterImage? image,
             out OfficeRasterDecodeInfo info));
         Assert.Equal((width, height), (image!.Width, image.Height));
@@ -462,7 +462,7 @@ public sealed partial class DrawingRasterEncodingTests {
     public void Vp8lAllocationBudgetRejectsAggregateBuffersBeyondTheManagedBoundary() {
         var budget = new OfficeWebpCodec.Vp8lAllocationBudget();
 
-        Assert.True(budget.TryReserveBytes(OfficeRasterGuards.MaximumDecodedBytes - 128L));
+        Assert.True(budget.TryReserveBytes(OfficeRasterGuards.MaxDecodedBytes - 128L));
         Assert.True(budget.TryReserveArray(16, sizeof(uint)));
         Assert.False(budget.TryReserveArray(16, sizeof(uint)));
     }
@@ -693,10 +693,10 @@ public sealed partial class DrawingRasterEncodingTests {
 
         Assert.True(OfficeTiffCodec.TryValidateAllPages(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 4 }));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 4 }));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 3 }));
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 3 }));
     }
 
     [Fact]
@@ -708,12 +708,12 @@ public sealed partial class DrawingRasterEncodingTests {
 
         Assert.True(OfficeRasterContainerInspector.TryInspect(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 5 },
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 5 },
             out OfficeRasterContainerInfo? container));
         Assert.Equal(2, container!.Count);
         Assert.False(OfficeRasterContainerInspector.TryInspect(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 4 },
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 4 },
             out _));
     }
 
@@ -744,7 +744,7 @@ public sealed partial class DrawingRasterEncodingTests {
         SetTiffLongTag(encoded, secondIfd, 273, aliasedStripOffset);
         SetTiffLongTag(encoded, secondIfd, 279, aliasedStripLength);
         long oneVisitWork = aliasedStripLength + 4L;
-        var options = new OfficeRasterDecodeOptions { MaximumDecodedPixels = 2 };
+        var options = new OfficeRasterDecodeOptions { MaxDecodedPixels = 2 };
 
         Assert.True(OfficeTiffCodec.TryValidateAllPages(encoded, options, oneVisitWork * 2));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(encoded, options, oneVisitWork * 2 - 1));
@@ -769,11 +769,11 @@ public sealed partial class DrawingRasterEncodingTests {
 
         Assert.True(OfficeTiffCodec.TryValidateAllPages(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 },
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 },
             maximumValidationWorkBytes: 8));
         Assert.False(OfficeTiffCodec.TryValidateAllPages(
             encoded,
-            new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 },
+            new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 },
             maximumValidationWorkBytes: 7));
     }
 
@@ -984,13 +984,13 @@ public sealed partial class DrawingRasterEncodingTests {
             paletteBytes: 0L,
             transparencyBytes: 0L,
             includeRgbaOutput: true,
-            retainedManagedBytes: OfficeRasterGuards.MaximumDecodedBytes));
+            retainedManagedBytes: OfficeRasterGuards.MaxDecodedBytes));
     }
 
     [Fact]
     public void JpegDecodeAccountsForTheRetainedEncodedPayload() {
         Assert.False(OfficeJpegReader.TryInitializeDecodeWorkingSet(
-            retainedEncodedBytes: OfficeRasterGuards.MaximumEncodedBytes,
+            retainedEncodedBytes: OfficeRasterGuards.MaxEncodedBytes,
             width: 8192,
             height: 4096,
             orientation: 1,
@@ -1007,7 +1007,7 @@ public sealed partial class DrawingRasterEncodingTests {
     [Fact]
     public void BmpDecodeAccountsForTheRetainedEncodedPayloadAndRgbaOutput() {
         Assert.False(OfficeBmpReader.IsDecodeWorkingSetWithinLimit(
-            encodedBytes: OfficeRasterGuards.MaximumEncodedBytes,
+            encodedBytes: OfficeRasterGuards.MaxEncodedBytes,
             width: 8192,
             height: 4096));
         Assert.True(OfficeBmpReader.IsDecodeWorkingSetWithinLimit(
@@ -1041,7 +1041,7 @@ public sealed partial class DrawingRasterEncodingTests {
             width, height, ref reservedBytes, ref orientationCanvasReserved));
         Assert.Equal(initialReservation + (long)width * height * 4L, reservedBytes);
 
-        reservedBytes = OfficeRasterGuards.MaximumDecodedBytes - (long)width * height * 4L + 1L;
+        reservedBytes = OfficeRasterGuards.MaxDecodedBytes - (long)width * height * 4L + 1L;
         orientationCanvasReserved = false;
         Assert.False(OfficeJpegReader.TryReserveOrientationCanvas(
             width, height, ref reservedBytes, ref orientationCanvasReserved));
@@ -1121,7 +1121,7 @@ public sealed partial class DrawingRasterEncodingTests {
         SetTiffLongTag(encoded, firstIfd, 257, 1000);
         var options = new OfficeRasterDecodeOptions {
             FrameIndex = 1,
-            MaximumDecodedPixels = 4
+            MaxDecodedPixels = 4
         };
 
         Assert.True(OfficeRasterImageDecoder.TryDecode(

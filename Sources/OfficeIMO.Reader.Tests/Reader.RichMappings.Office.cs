@@ -18,10 +18,10 @@ public sealed class ReaderOfficeRichMappingTests {
             document.Properties.Title = "Rich policy";
             document.Properties.Creator = "OfficeIMO";
             document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Read ").AddHyperLink("the policy", new Uri("https://example.test/policy"));
+            document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
             WordParagraph footnoteReference = noteReference.AddFootNote("Footnote detail ").Paragraph;
-            footnoteReference.FootNote!.Paragraphs![1].AddHyperLink(
+            footnoteReference.FootNote!.Paragraphs![1].AddHyperlink(
                 "footnote source",
                 new Uri("https://example.test/footnote"));
             noteReference.AddEndNote("Endnote detail");
@@ -114,7 +114,7 @@ public sealed class ReaderOfficeRichMappingTests {
             WordParagraph paragraph = document.AddParagraph();
             paragraph.AddText(plainBoundaryRun);
             paragraph.AddText(formattedBoundaryRun).Bold = true;
-            WordParagraph hyperlink = paragraph.AddHyperLink(hyperlinkText, new Uri(hyperlinkUri)).Paragraph;
+            WordParagraph hyperlink = paragraph.AddHyperlink(hyperlinkText, new Uri(hyperlinkUri)).Paragraph;
             hyperlink.Bold = true;
             hyperlink.Italic = true;
             paragraph.AddText(finalRun).Italic = true;
@@ -177,7 +177,7 @@ public sealed class ReaderOfficeRichMappingTests {
         string destination = "https://example.test/" + new string('a', 3000);
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph().AddHyperLink(new string('x', 1000), new Uri(destination));
+            document.AddParagraph().AddHyperlink(new string('x', 1000), new Uri(destination));
             document.Save();
         }
         stream.Position = 0;

@@ -382,11 +382,11 @@ internal static partial class PdfWriter {
             }
 
             double verticalOffset = 0D;
-            PdfCellVerticalAlign verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
+            OfficeTextVerticalAlignment verticalAlign = GetTableCellVerticalAlignment(style, rowIndex, columnIndex);
             if (availableHeight > contentHeight) {
-                if (verticalAlign == PdfCellVerticalAlign.Middle) {
+                if (verticalAlign == OfficeTextVerticalAlignment.Center) {
                     verticalOffset = (availableHeight - contentHeight) / 2D;
-                } else if (verticalAlign == PdfCellVerticalAlign.Bottom) {
+                } else if (verticalAlign == OfficeTextVerticalAlignment.Bottom) {
                     verticalOffset = availableHeight - contentHeight;
                 }
             }
@@ -408,9 +408,9 @@ internal static partial class PdfWriter {
                 visibleLines = StripRichLineLinksWhenCellLinked(visibleLines, linkUri, linkDestinationName);
             }
 
-            OfficeAlignment align = GetTableCellAlignment(style, rowIndex, columnIndex, cell.Text);
+            OfficeAlignment alignment = GetTableCellAlignment(style, rowIndex, columnIndex, cell.Text);
             global::OfficeIMO.OfficeColor? textColor = rowIsHeader ? style.HeaderTextColor : rowIsFooter ? style.FooterTextColor : style.TextColor;
-            var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(align), textColor);
+            var paragraph = RichParagraphBlock.ForSnapshot(StripRunLinksWhenCellLinked(cell.Runs, linkUri, linkDestinationName), MapTableCellAlignment(alignment), textColor);
             TableCellContentFrame inkClip = GetTableCellInkClipFrame(style, rowIndex, columnIndex, cellX, cellTop, cellWidth, cellHeight);
             if (cell.Viewport == null)
                 ReportFullyClippedFrameLine("table-cell-content-clipped", "PdfTableCell[" + rowIndex + "," + columnIndex + "]",
@@ -425,7 +425,7 @@ internal static partial class PdfWriter {
                 localTransform: CreateCanvasRotationTransform(item.X, currentOpts.PageHeight.ToPoints() - item.Y - item.Height, item.Width, item.Height, item.RotationAngle));
             if (cell.Viewport != null || style.PreservePartialCellLines)
                 OmitInvisibleTableCellViewportLines(visibleLines, visibleHeights, visibleAlignments, visibleXOffsets, visibleWidths,
-                    paragraph.Align, firstBaseline, contentFrame.Left + padLeft, innerWidth,
+                    paragraph.Alignment, firstBaseline, contentFrame.Left + padLeft, innerWidth,
                     inkClip.Left, inkClip.Top - inkClip.Height, inkClip.Width, inkClip.Height, leading, fontSize, currentOpts, cellFont);
             int? markedContentId = RegisterTextStructureElement(
                 cellIsHeader ? "TH" : "TD",
@@ -459,7 +459,7 @@ internal static partial class PdfWriter {
             AddTableCellNamedDestinationName(cell.NamedDestinationName, cellTop, markedContentId);
             if (cell.Images.Count > 0 || cell.CheckBoxes.Count > 0 || cell.FormFields.Count > 0) {
                 if (CanRenderTableCellCheckBoxInline(cell, lines, 0, lineCount)) {
-                    RenderTableCellInlineCheckBox(currentPage!, cell, align, lines.Lines[0], cellX + padLeft, innerWidth, AdjustRichLineBaseline(firstBaseline, lines.Lines[0], currentOpts, fontSize, cellFont));
+                    RenderTableCellInlineCheckBox(currentPage!, cell, alignment, lines.Lines[0], cellX + padLeft, innerWidth, AdjustRichLineBaseline(firstBaseline, lines.Lines[0], currentOpts, fontSize, cellFont));
                 } else {
                     double textHeight = MeasureTableCellTextHeight(lines, 0, lineCount, leading);
                     double formFieldTop = contentFrame.Top - padTop - verticalOffset - (string.IsNullOrEmpty(cell.Text) ? 0D : textHeight + TableCellCheckBoxGap);
@@ -467,7 +467,7 @@ internal static partial class PdfWriter {
                     RenderTableCellObjects(
                         currentPage!,
                         cell,
-                        align,
+                        alignment,
                         contentFrame.Left + padLeft,
                         innerWidth,
                         formFieldTop,

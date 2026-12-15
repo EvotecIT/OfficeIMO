@@ -51,7 +51,7 @@ internal static partial class OfficeBatchExecutor {
         string? registered = OfficeConverter.CaptureRegisteredConfiguration(routeId, options);
         if (!OfficeConverter.IsBuiltinRoute(routeId)) {
             string identity = (registered ?? throw new NotSupportedException("The registered route cannot fingerprint its runtime configuration."))
-                + "\n" + settings.MaximumXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                + "\n" + settings.MaxXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture);
             if (options.EpubSave != null) identity += "\nEpubSave=" + OfficeBatchRendererSettings.DescribeEpub(options.EpubSave);
             return Hash(identity);
         }
@@ -59,7 +59,7 @@ internal static partial class OfficeBatchExecutor {
         using (var stream = new CryptoStream(Stream.Null, hash, CryptoStreamMode.Write)) {
             JsonSerializer.Serialize(stream, new OfficeBatchRenderingConfiguration(routeId, settings.OutputProfile, OfficeBatchRendererSettings.Capture(options),
                 Environment.MachineName, routeId is "odg-pdf" or "visio-pdf" or "docx-pdf" or "xlsx-pdf" or "pptx-pdf"
-                    ? settings.MaximumXmlCharactersInPart : 0), ConfigurationContext.OfficeBatchRenderingConfiguration);
+                    ? settings.MaxXmlCharactersInPart : 0), ConfigurationContext.OfficeBatchRenderingConfiguration);
             stream.FlushFinalBlock();
         }
         return OfficeRuntimeCompatibility.ToHexString(hash.Hash!);

@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
             }
 
             internal bool WasExceeded { get; private set; }
-            internal long MaximumCharacters => _maximumCharacters;
+            internal long MaxCharacters => _maximumCharacters;
 
             internal void Reset() => _remainingCharacters = _maximumCharacters;
 

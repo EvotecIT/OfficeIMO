@@ -200,7 +200,7 @@ public sealed class DrawingRasterResamplingQualityTests {
             out long workingSetBytes);
 
         Assert.False(accepted);
-        Assert.True(workingSetBytes > OfficeRasterGuards.MaximumDecodedBytes);
+        Assert.True(workingSetBytes > OfficeRasterGuards.MaxDecodedBytes);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class DrawingRasterResamplingQualityTests {
         Assert.InRange(
             workingSetBytes,
             230L * 1024L * 1024L,
-            OfficeRasterGuards.MaximumDecodedBytes);
+            OfficeRasterGuards.MaxDecodedBytes);
     }
 
     [Theory]

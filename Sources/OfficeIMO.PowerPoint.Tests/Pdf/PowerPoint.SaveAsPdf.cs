@@ -347,19 +347,19 @@ public partial class PowerPointSaveAsPdfTests {
         PowerPointSlide slide = presentation.AddSlide();
 
         PowerPointTextBox top = slide.AddTextBox("TopPpt",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90));
-        top.TextVerticalAlignment = PowerPointTextVerticalAlignment.Top;
+        top.TextVerticalAlignment = OfficeTextVerticalAlignment.Top;
         top.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         top.FillColor = OfficeColor.Parse("FFFFFF");
         top.FillTransparency = 100;
 
         PowerPointTextBox middle = slide.AddTextBox("MiddlePpt",global::OfficeIMO.OfficeLength.Points(130),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90));
-        middle.TextVerticalAlignment = PowerPointTextVerticalAlignment.Center;
+        middle.TextVerticalAlignment = OfficeTextVerticalAlignment.Center;
         middle.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         middle.FillColor = OfficeColor.Parse("FFFFFF");
         middle.FillTransparency = 100;
 
         PowerPointTextBox bottom = slide.AddTextBox("BottomPpt",global::OfficeIMO.OfficeLength.Points(240),global::OfficeIMO.OfficeLength.Points(30),global::OfficeIMO.OfficeLength.Points(90),global::OfficeIMO.OfficeLength.Points(90));
-        bottom.TextVerticalAlignment = PowerPointTextVerticalAlignment.Bottom;
+        bottom.TextVerticalAlignment = OfficeTextVerticalAlignment.Bottom;
         bottom.FontSize = global::OfficeIMO.OfficeLength.Points(10);
         bottom.FillColor = OfficeColor.Parse("FFFFFF");
         bottom.FillTransparency = 100;
@@ -1335,7 +1335,7 @@ public partial class PowerPointSaveAsPdfTests {
         score.Text = "99";
         score.FillColor = OfficeColor.Parse("EAF4FF");
         score.HorizontalAlignment = PowerPointTextAlignment.Center;
-        score.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+        score.VerticalAlignment = OfficeTextVerticalAlignment.Center;
 
         PdfCore.PdfDocumentConversionResult result = presentation.ConvertToPdfWithEvidence();
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(result.Value.Blocks));

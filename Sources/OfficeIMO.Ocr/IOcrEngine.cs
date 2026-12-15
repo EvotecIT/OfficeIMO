@@ -5,7 +5,7 @@ public interface IOcrEngine {
     /// <summary>
     /// Stable provider identifier used in diagnostics and provenance. The value must remain unchanged for the
     /// lifetime of this configured engine instance, and the untrimmed value must not exceed
-    /// <see cref="OcrEngineRunner.MaximumEngineIdCharacters"/> characters.
+    /// <see cref="OcrEngineRunner.MaxEngineIdCharacters"/> characters.
     /// </summary>
     string Id { get; }
 

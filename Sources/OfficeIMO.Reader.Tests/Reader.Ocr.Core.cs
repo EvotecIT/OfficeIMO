@@ -38,7 +38,7 @@ public sealed partial class ReaderOcrCoreTests {
     [Fact]
     public void DelegateOcrEngine_RejectsOversizedRawIdentifierBeforeNormalization() {
         Assert.Throws<ArgumentException>(() => new DelegateOcrEngine(
-            new string(' ', OcrEngineRunner.MaximumEngineIdCharacters) + "x",
+            new string(' ', OcrEngineRunner.MaxEngineIdCharacters) + "x",
             (_, _) => Task.FromResult(new OcrResult())));
     }
 
@@ -646,7 +646,7 @@ public sealed partial class ReaderOcrCoreTests {
 
         public string Id => Interlocked.Increment(ref _idReadCount) == 1
             ? "snapshot-engine"
-            : new string('x', OcrEngineRunner.MaximumEngineIdCharacters + 1);
+            : new string('x', OcrEngineRunner.MaxEngineIdCharacters + 1);
 
         public OcrEngineCapabilities Capabilities {
             get {

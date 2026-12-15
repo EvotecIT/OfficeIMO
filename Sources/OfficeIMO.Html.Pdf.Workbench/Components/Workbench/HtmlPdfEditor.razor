@@ -2,14 +2,14 @@
 @inject IJSRuntime JavaScript
 
 <div class="panel editor-panel">
-    <div class="panel-heading"><div><p>SOURCE</p><h2>HTML + CSS</h2></div><span>@((Html.Length + Css.Length).ToString("N0")) / @HtmlPdfWorkbenchConversionService.MaximumInputCharacters.ToString("N0") chars</span></div>
+    <div class="panel-heading"><div><p>SOURCE</p><h2>HTML + CSS</h2></div><span>@((Html.Length + Css.Length).ToString("N0")) / @HtmlPdfWorkbenchConversionService.MaxInputCharacters.ToString("N0") chars</span></div>
     <label class="field"><span>Template</span><select value="@SelectedTemplateId" @onchange="SelectTemplate">@foreach (HtmlPdfWorkbenchTemplate template in Templates) { <option value="@template.Id">@template.Name — @template.Description</option> }</select></label>
     <div class="editor-tabs" role="group" aria-label="Editor tabs">
         <button type="button" class="@(_showCss ? null : "active")" @onclick="() => _showCss = false">HTML</button>
         <button type="button" class="@(_showCss ? "active" : null)" @onclick="() => _showCss = true">CSS</button>
     </div>
-    <textarea @ref="_htmlEditor" class="code-editor" hidden="@_showCss" aria-label="HTML source" maxlength="@HtmlPdfWorkbenchConversionService.MaximumInputCharacters" value="@Html" spellcheck="false"></textarea>
-    <textarea @ref="_cssEditor" class="code-editor" hidden="@(!_showCss)" aria-label="CSS source" maxlength="@HtmlPdfWorkbenchConversionService.MaximumInputCharacters" value="@Css" spellcheck="false"></textarea>
+    <textarea @ref="_htmlEditor" class="code-editor" hidden="@_showCss" aria-label="HTML source" maxlength="@HtmlPdfWorkbenchConversionService.MaxInputCharacters" value="@Html" spellcheck="false"></textarea>
+    <textarea @ref="_cssEditor" class="code-editor" hidden="@(!_showCss)" aria-label="CSS source" maxlength="@HtmlPdfWorkbenchConversionService.MaxInputCharacters" value="@Css" spellcheck="false"></textarea>
 </div>
 
 @code {
@@ -97,7 +97,7 @@
         IJSObjectReference module = _module ?? throw new InvalidOperationException("The editor is not connected.");
         EditorSnapshot snapshot = await module.InvokeAsync<EditorSnapshot>("beginRead", cancellationToken, editor);
         try {
-            if (snapshot.Length > HtmlPdfWorkbenchConversionService.MaximumInputCharacters) {
+            if (snapshot.Length > HtmlPdfWorkbenchConversionService.MaxInputCharacters) {
                 throw new InvalidOperationException("Editor input exceeds the workbench limit.");
             }
             var value = new System.Text.StringBuilder(snapshot.Length);

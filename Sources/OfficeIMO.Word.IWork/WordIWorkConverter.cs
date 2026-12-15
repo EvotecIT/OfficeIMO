@@ -378,7 +378,7 @@ public static partial class WordIWorkConverter {
             WordParagraph run;
             if (sourceRun.Hyperlink != null
                 && Uri.TryCreate(sourceRun.Hyperlink, UriKind.Absolute, out Uri? uri)) {
-                run = paragraph.AddHyperLink(lines[index], uri).Runs.Single();
+                run = paragraph.AddHyperlink(lines[index], uri).Runs.Single();
             } else {
                 run = paragraph.AddText(lines[index]);
             }
@@ -415,7 +415,7 @@ public static partial class WordIWorkConverter {
         paragraph.BiDi = OfficeTextElements.ResolveBaseDirection(text)
             == OfficeTextDirection.RightToLeft;
         if (style.Alignment.HasValue) {
-            paragraph.ParagraphAlignment = style.Alignment.Value switch {
+            paragraph.Alignment = style.Alignment.Value switch {
                 IWorkTextAlignment.Natural => WordParagraphAlignment.Start,
                 IWorkTextAlignment.Left => WordParagraphAlignment.Left,
                 IWorkTextAlignment.Center => WordParagraphAlignment.Center,

@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 // set font family sets it for FontFamily, FontFamilyEastAsia, FontFamilyHighAnsi and FontFamilyComplexScript
@@ -118,13 +118,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
 
                 var paragraph = document.AddParagraph("Basic paragraph - Page 1");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Red;
 
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 2");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Yellow;
 
                 Assert.True(paragraph.DoNotCheckSpellingOrGrammar == false, "DoNotCheckSpellingOrGrammar should not be set.");
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
                 document.AddPageBreak();
 
                 paragraph = document.AddParagraph("Basic paragraph - Page 3");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Color = OfficeIMO.OfficeColor.Blue;
 
                 paragraph.Bold().FontFamily("Tahoma");
@@ -283,16 +283,16 @@ namespace OfficeIMO.Tests {
                 var listOfStyles = (WordParagraphStyles[])Enum.GetValues(typeof(WordParagraphStyles));
                 foreach (var style in listOfStyles) {
                     var paragraph = document.AddParagraph(style.ToString());
-                    paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                    paragraph.Alignment = WordParagraphAlignment.Center;
                     paragraph.Style = style;
                 }
 
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     count++;
                 }
 
@@ -306,9 +306,9 @@ namespace OfficeIMO.Tests {
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     count++;
                 }
                 document.Save();
@@ -319,9 +319,9 @@ namespace OfficeIMO.Tests {
                 var count = 0;
                 foreach (var style in listOfStyles) {
                     Assert.True(document.Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     Assert.True(document.Sections[0].Paragraphs[count].Style == style, "Style should match for every paragraph");
-                    Assert.True(document.Sections[0].Paragraphs[count].ParagraphAlignment == WordParagraphAlignment.Center, "Alignment should match");
+                    Assert.True(document.Sections[0].Paragraphs[count].Alignment == WordParagraphAlignment.Center, "Alignment should match");
                     count++;
                 }
                 document.Save();

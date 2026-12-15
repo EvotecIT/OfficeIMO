@@ -24,8 +24,14 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 _definitions = definitions;
             }
 
-            internal static LegacyXlsSharedFormulaTable Create(OfficeXmlNode sheetData, string sheetName, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+            /// <summary>
+            /// Collects the sheet's shared formulas. One BIFF8 can't hold is left out, so its cells keep their cached results;
+            /// one that spans more cells than a BIFF8 shared formula is written as a formula in each cell.
+            /// </summary>
+            internal static LegacyXlsSharedFormulaTable Create(OfficeXmlNode sheetData, ExcelSheet sheet, int sheetIndex, LegacyXlsFormulaNameIndex formulaNameIndex) {
+                string sheetName = sheet.Name;
                 var definitions = new Dictionary<uint, LegacyXlsSharedFormulaDefinition>();
+                var omitted = new HashSet<uint>();
                 if (sheetData.IsNone) {
                     return new LegacyXlsSharedFormulaTable(definitions);
                 }
@@ -58,8 +64,15 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                         }
 
                         uint sharedIndex = index.Value;
-                        if (definitions.ContainsKey(sharedIndex)) {
-                            throw new NotSupportedException($"Native XLS saving found duplicate shared formula definition index {sharedIndex} on worksheet '{sheetName}'. Save as .xlsx or remove this formula before saving as .xls.");
+                        if (omitted.Contains(sharedIndex)) {
+                            continue;
+                        }
+
+                        if (definitions.Remove(sharedIndex)) {
+                            // The cells of an index defined twice can't be told apart, so neither definition is written.
+                            omitted.Add(sharedIndex);
+                            OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving found duplicate shared formula definition index {sharedIndex} on worksheet '{sheetName}'. Save as .xlsx or remove this formula before saving as .xls.");
+                            continue;
                         }
 
                         ushort anchorRow = checked((ushort)(effectiveRow - 1U));
@@ -69,20 +82,24 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                             || anchorRow > lastRow
                             || anchorColumn < firstColumn
                             || anchorColumn > lastColumn) {
-                            throw new NotSupportedException($"Native XLS saving does not support shared formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                            omitted.Add(sharedIndex);
+                            OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not support shared formula range '{formula.Attribute("ref")}' at {ToA1Address(anchorRow, anchorColumn)}. Save as .xlsx or remove this formula before saving as .xls.");
+                            continue;
                         }
 
                         if (!LegacyXlsFormulaEncoder.TryEncode(formulaText, formulaNameIndex, sheetIndex, out byte[] formulaTokens, out string? reason)) {
-                            throw new NotSupportedException($"Native XLS saving does not yet support shared formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                            omitted.Add(sharedIndex);
+                            OmitOrRefuse(LegacyXlsWritePreflight.Codes.Formula, sheet, $"Native XLS saving does not yet support shared formula '{formulaText}' at {ToA1Address(anchorRow, anchorColumn)}: {reason} Save as .xlsx or remove this formula before saving as .xls.");
+                            continue;
                         }
 
                         byte[] sharedFormulaTokens = Array.Empty<byte>();
                         bool shared = CanWriteSharedParsedFormula(formulaTokens)
+                            && GetSharedFormulaCellCount(firstRow, firstColumn, lastRow, lastColumn) <= byte.MaxValue
                             && TryBuildSharedFormulaTokens(formulaTokens, anchorRow, anchorColumn, out sharedFormulaTokens);
                         byte[] payload = Array.Empty<byte>();
                         if (shared) {
                             EnsureSupportedSharedFormulaPayloadLength(sharedFormulaTokens, ToA1Address(anchorRow, anchorColumn));
-                            EnsureSupportedSharedFormulaCellCount(firstRow, firstColumn, lastRow, lastColumn, ToA1Address(anchorRow, anchorColumn));
                             payload = BuildSharedFormulaPayload(firstRow, firstColumn, lastRow, lastColumn, sharedFormulaTokens);
                         }
                         definitions[sharedIndex] = new LegacyXlsSharedFormulaDefinition(
@@ -101,11 +118,6 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 return sharedIndex.HasValue && _definitions.TryGetValue(sharedIndex.Value, out definition);
             }
 
-            private static void EnsureSupportedSharedFormulaCellCount(ushort firstRow, ushort firstColumn, ushort lastRow, ushort lastColumn, string address) {
-                if (GetSharedFormulaCellCount(firstRow, firstColumn, lastRow, lastColumn) > byte.MaxValue) {
-                    throw new NotSupportedException($"Native XLS saving does not yet support shared formula ranges with more than 255 cells at {address}. Save as .xlsx or split this shared formula before saving as .xls.");
-                }
-            }
         }
 
         private readonly struct LegacyXlsSharedFormulaDefinition {

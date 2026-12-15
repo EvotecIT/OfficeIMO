@@ -66,14 +66,14 @@ namespace OfficeIMO.Tests {
                 PowerPointImage picture = slide.AddImage(imagePath);
 
                 Assert.Equal(expectedContentType, picture.ContentType);
-                Assert.Equal(expectedContentType, picture.MimeType);
+                Assert.Equal(expectedContentType, picture.ContentType);
                 presentation.Save();
             }
 
             using (PowerPointDocument presentation = PowerPointDocument.Load(filePath)) {
                 PowerPointImage picture = Assert.Single(presentation.Slides.Single().Images);
                 Assert.Equal(expectedContentType, picture.ContentType);
-                Assert.Equal(expectedContentType, picture.MimeType);
+                Assert.Equal(expectedContentType, picture.ContentType);
             }
 
             File.Delete(filePath);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                 using PowerPointDocument reopened = PowerPointDocument.Load(filePath);
                 PowerPointImage pictureModel = Assert.Single(reopened.Slides.Single().Images);
                 Assert.Null(pictureModel.ContentType);
-                Assert.Null(pictureModel.MimeType);
+                Assert.Null(pictureModel.ContentType);
             } finally {
                 if (File.Exists(filePath)) File.Delete(filePath);
             }
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
                 using FileStream stream = new(newImagePath, FileMode.Open, FileAccess.Read);
                 picture.UpdateImage(stream, type);
                 Assert.Equal(expectedContentType, picture.ContentType);
-                Assert.Equal(expectedContentType, picture.MimeType);
+                Assert.Equal(expectedContentType, picture.ContentType);
                 presentation.Save();
             }
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Tests {
                 PowerPointSlide slide = presentation.Slides.Single();
                 PowerPointImage picture = slide.Images.First();
                 Assert.Equal(expectedContentType, picture.ContentType);
-                Assert.Equal(expectedContentType, picture.MimeType);
+                Assert.Equal(expectedContentType, picture.ContentType);
             }
 
             File.Delete(filePath);

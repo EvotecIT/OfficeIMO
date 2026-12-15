@@ -44,17 +44,17 @@ namespace OfficeIMO.Excel {
         }
 
         private sealed class CanonicalByteScan {
-            private const int MaximumAttributes = 32;
+            private const int MaxAttributes = 32;
             private const string XmlNamespaceUri = "http://www.w3.org/XML/1998/namespace";
             private const string XmlnsNamespaceUri = "http://www.w3.org/2000/xmlns/";
 
             private readonly byte[] _buffer;
             private readonly int _length;
-            private readonly int[] _attributeStarts = new int[MaximumAttributes];
-            private readonly int[] _attributeEnds = new int[MaximumAttributes];
-            private readonly int[] _attributeColons = new int[MaximumAttributes];
-            private readonly int[] _valueStarts = new int[MaximumAttributes];
-            private readonly int[] _valueEnds = new int[MaximumAttributes];
+            private readonly int[] _attributeStarts = new int[MaxAttributes];
+            private readonly int[] _attributeEnds = new int[MaxAttributes];
+            private readonly int[] _attributeColons = new int[MaxAttributes];
+            private readonly int[] _valueStarts = new int[MaxAttributes];
+            private readonly int[] _valueEnds = new int[MaxAttributes];
             private int[] _elementStarts = new int[16];
             private int[] _elementLengths = new int[16];
             private int[] _bindingStarts = new int[8];
@@ -320,7 +320,7 @@ namespace OfficeIMO.Excel {
                         selfClosing = true;
                         break;
                     }
-                    if (position == whitespaceStart || _attributeCount == MaximumAttributes) return false;
+                    if (position == whitespaceStart || _attributeCount == MaxAttributes) return false;
 
                     int nameStart = position;
                     if (!TryReadName(nameStart, out int nameEnd, out int colon)

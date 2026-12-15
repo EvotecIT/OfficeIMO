@@ -30,7 +30,7 @@ public sealed class OfficeIccRasterConversionOptions {
     public long MaxPixels { get; set; } = 4_000_000L;
 
     /// <summary>Maximum accounted source, profile, parser, and destination bytes; at most 256 MiB.</summary>
-    public long MaxManagedBytes { get; set; } = OfficeRasterGuards.MaximumDecodedBytes;
+    public long MaxManagedBytes { get; set; } = OfficeRasterGuards.MaxDecodedBytes;
 
     /// <summary>ICC rendering intent applied to every device sample.</summary>
     public OfficeIccRenderingIntent RenderingIntent { get; set; } = OfficeIccRenderingIntent.RelativeColorimetric;
@@ -45,8 +45,8 @@ public sealed class OfficeIccRasterConversionOptions {
 
     internal void Validate() {
         if (MaxProfileBytes < 1 || MaxProfileBytes > MaxProfileBytesCeiling) throw new ArgumentOutOfRangeException(nameof(MaxProfileBytes));
-        if (MaxPixels < 1L || MaxPixels > OfficeRasterGuards.MaximumPixels) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
-        if (MaxManagedBytes < 1L || MaxManagedBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaxManagedBytes));
+        if (MaxPixels < 1L || MaxPixels > OfficeRasterGuards.MaxPixels) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
+        if (MaxManagedBytes < 1L || MaxManagedBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaxManagedBytes));
         if (RenderingIntent < OfficeIccRenderingIntent.Perceptual || RenderingIntent > OfficeIccRenderingIntent.AbsoluteColorimetric) {
             throw new ArgumentOutOfRangeException(nameof(RenderingIntent), "Rendering intent is unsupported.");
         }
@@ -84,7 +84,7 @@ public static partial class OfficeIccRasterConverter {
             return OfficeIccRasterConversionStatus.ProfileLimitExceeded;
         }
         long pixels = (long)width * height;
-        if (pixels > effective.MaxPixels || pixels > OfficeRasterGuards.MaximumPixels) {
+        if (pixels > effective.MaxPixels || pixels > OfficeRasterGuards.MaxPixels) {
             return OfficeIccRasterConversionStatus.PixelLimitExceeded;
         }
         // Profile parsing can expand LUT entries into doubles. Reserve a conservative upper bound

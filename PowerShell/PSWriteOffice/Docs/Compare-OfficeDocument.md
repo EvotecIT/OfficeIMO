@@ -11,12 +11,12 @@ Compares native document content or rendered pages and optionally publishes a re
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Compare-OfficeDocument [-ReferencePath] <string> [-DifferencePath] <string> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaximumDifferences <Int32>] [-Password <securestring>] [-DifferencePassword <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compare-OfficeDocument [-ReferencePath] <string> [-DifferencePath] <string> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaxDifferences <Int32>] [-Password <securestring>] [-DifferencePassword <securestring>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Document
 ```powershell
-Compare-OfficeDocument [-ReferenceDocument] <Object> [-DifferenceDocument] <Object> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaximumDifferences <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
+Compare-OfficeDocument [-ReferenceDocument] <Object> [-DifferenceDocument] <Object> [-Visual] [-Page <OfficePageRange>] [-OutputPath <string>] [-Options <Object[]>] [-MaxDifferences <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -86,7 +86,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDifferences
+### -MaxDifferences
 Maximum native findings returned; Excel also enforces this during its comparison.
 
 ```yaml

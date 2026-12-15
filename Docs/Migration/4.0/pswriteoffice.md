@@ -122,7 +122,7 @@ $paragraph.Bold = $true
 ## Image option cmdlets
 
 - `New-Office*ImageOptions` cmdlets gain `-LossPolicy`; `New-OfficeHtmlRenderOptions -FidelityPolicy` → `-LossPolicy`.
-- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaximumOutputWidth` and `-MaximumOutputHeight`; new `-Target Display|Print`.
+- `New-OfficePdfImageOptions -ThumbnailMaxDimension` → `-MaxOutputWidth` and `-MaxOutputHeight`; new `-Target Display|Print`.
 - The PowerPoint, Visio and Excel option cmdlets replace their include and exclude switches with `-Content`, and Excel adds `-HiddenContent`, `-Scope` and `-PageBreaks`. `New-OfficeVisioImageOptions -FontCollectionIndex` is removed.
 - `Export-OfficeDocumentImage` and `ConvertTo-OfficeDocumentImage`: `-Dpi` together with `-Scale` throws; without `-Dpi`, PDF and Word pages render at 96 DPI; `-Page '3,1,3'` keeps the order and repeats.
 
@@ -214,7 +214,7 @@ The cmdlets follow the new HTML options, and HTML from Excel, PowerPoint, Word a
 
 - `-Style` picks the built-in look, `-Shell Fragment` writes a fragment, and `-DefaultStyles None|Inline|Link|ExternalFile` with `-StylesheetHref` chooses how styles reach the page.
 - `New-OfficePowerPointHtmlOptions`: `-Heading Omit` and `-SlideHeadings Omit` replace the `-No…` switches. `New-OfficeExcelHtmlOptions` has `-Heading` and `-SheetHeadings`.
-- `New-OfficeWordHtmlOptions` and `New-OfficeRtfHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.
+- `New-OfficeWordHtmlOptions`: fonts and list styles are on by default; `-NoFontStyles` and `-NoListStyles` turn them off. `-ImageExportMode Files` writes the image files that `-UseImagePaths` only named.
 - `New-OfficePdfHtmlOptions -TitleFallback` applies only when the PDF has no title; `-Title` replaces the PDF's title.
 
 | Before | After |
@@ -385,4 +385,30 @@ Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object SheetName, Kind, In
 
 # After
 Get-OfficeExcelPageBreak -Path ./Report.xlsx | Select-Object Sheet, Type, Position
+```
+
+## `New-OfficeRtfHtmlOptions` settings
+
+`New-OfficeRtfHtmlOptions` returns `RtfHtmlExportOptions`, the settings the RTF-to-HTML conversion reads. It used to return Word HTML settings, which `Convert-OfficeDocument` rejected for an RTF file. `-Font`, `-NoFontStyles`, `-NoListStyles`, `-IncludeParagraphClasses` and `-IncludeRunClasses` have no RTF equivalent and are gone; choose the look with `-Style` and `-Theme`. Images are left out and reported unless `-ImageExportMode` is `Embedded` or `Auto`, and `Files` is not accepted.
+
+```powershell
+# Before
+$options = New-OfficeRtfHtmlOptions -Font 'Segoe UI' -IncludeParagraphClasses
+Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Options $options
+
+# After
+$options = New-OfficeRtfHtmlOptions -Theme Modern -DefaultStyles ExternalFile
+Convert-OfficeDocument -Path .\Letter.rtf -To Html -OutputPath .\Letter.html -Options $options
+```
+
+## `-Max…` limit parameters
+
+Limit parameters use the `Max` prefix of the C# options, for example `Convert-OfficeDocument -MaxFiles`, `-MaxInputBytes`, `-MaxOutputBytes` and `-MaxXmlCharactersInPart`, `Search-OfficeDocument -MaxResults`, `Read-OfficeDocument -MaxStoreItems` and the `-MaxEntryBytes`, `-MaxInputLength` and similar parameters of the `New-Office…LoadOptions` commands. Hashtables passed as options use the new property names too.
+
+```powershell
+# Before
+Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaximumFiles 100
+
+# After
+Convert-OfficeDocument -Path .\Inbox -To pdf -OutputDirectory .\Out -MaxFiles 100
 ```

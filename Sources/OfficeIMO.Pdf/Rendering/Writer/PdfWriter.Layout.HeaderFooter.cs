@@ -120,22 +120,22 @@ internal static partial class PdfWriter {
                 pageNumber,
                 totalPages,
                 documentPages,
-                image.Align,
+                image.Alignment,
                 isHeader);
-            double imagesWidth = MeasureHeaderFooterImagesWidth(images, image.Align);
+            double imagesWidth = MeasureHeaderFooterImagesWidth(images, image.Alignment);
             System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes = isHeader
                 ? options.GetHeaderShapesForPage(variantPageNumber)
                 : options.GetFooterShapesForPage(variantPageNumber);
-            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, image.Align);
+            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, image.Alignment);
             double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-            double groupX = AlignHeaderFooterGroup(options, groupWidth, image.Align);
-            double consumedWidth = consumedWidths.TryGetValue(image.Align, out double value) ? value : 0D;
+            double groupX = AlignHeaderFooterGroup(options, groupWidth, image.Alignment);
+            double consumedWidth = consumedWidths.TryGetValue(image.Alignment, out double value) ? value : 0D;
             double imageX = groupX +
                 (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
                 consumedWidth;
 
             AddHeaderFooterImage(page, options, image, imageX, isHeader);
-            consumedWidths[image.Align] = consumedWidth + image.Width.ToPoints() + HeaderFooterInlineGap;
+            consumedWidths[image.Alignment] = consumedWidth + image.Width.ToPoints() + HeaderFooterInlineGap;
         }
     }
 
@@ -160,11 +160,11 @@ internal static partial class PdfWriter {
         page.Images.Add(pageImage);
     }
 
-    private static double MeasureHeaderFooterImagesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment align) {
+    private static double MeasureHeaderFooterImagesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterImage> images, OfficeAlignment alignment) {
         double width = 0D;
         int count = 0;
         foreach (PdfHeaderFooterImage image in images) {
-            if (image.Align != align) {
+            if (image.Alignment != alignment) {
                 continue;
             }
 
@@ -175,11 +175,11 @@ internal static partial class PdfWriter {
         return width + Math.Max(0, count - 1) * HeaderFooterInlineGap;
     }
 
-    private static double MeasureHeaderFooterShapesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes, OfficeAlignment align) {
+    private static double MeasureHeaderFooterShapesWidth(System.Collections.Generic.IReadOnlyList<PdfHeaderFooterShape> shapes, OfficeAlignment alignment) {
         double width = 0D;
         int count = 0;
         foreach (PdfHeaderFooterShape shape in shapes) {
-            if (shape.Align != align) {
+            if (shape.Alignment != alignment) {
                 continue;
             }
 
@@ -205,10 +205,10 @@ internal static partial class PdfWriter {
         return width + Math.Max(0, groups - 1) * HeaderFooterInlineGap;
     }
 
-    private static double AlignHeaderFooterGroup(PdfCreateOptions options, double groupWidth, OfficeAlignment align) {
+    private static double AlignHeaderFooterGroup(PdfCreateOptions options, double groupWidth, OfficeAlignment alignment) {
         double contentLeft = options.MarginLeft.ToPoints();
         double contentWidth = options.PageWidth.ToPoints() - options.MarginLeft.ToPoints() - options.MarginRight.ToPoints();
-        return GetHeaderFooterAlignedObjectX(contentLeft, contentWidth, groupWidth, align);
+        return GetHeaderFooterAlignedObjectX(contentLeft, contentWidth, groupWidth, alignment);
     }
 
     private static string BuildHeaderFooterShapes(
@@ -268,20 +268,20 @@ internal static partial class PdfWriter {
                 pageNumber,
                 totalPages,
                 documentPages,
-                shape.Align,
+                shape.Alignment,
                 isHeader);
-            double imagesWidth = MeasureHeaderFooterImagesWidth(images, shape.Align);
-            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, shape.Align);
+            double imagesWidth = MeasureHeaderFooterImagesWidth(images, shape.Alignment);
+            double shapesWidth = MeasureHeaderFooterShapesWidth(shapes, shape.Alignment);
             double groupWidth = CombineHeaderFooterInlineWidths(textWidth, imagesWidth, shapesWidth);
-            double groupX = AlignHeaderFooterGroup(options, groupWidth, shape.Align);
-            double consumedWidth = consumedWidths.TryGetValue(shape.Align, out double value) ? value : 0D;
+            double groupX = AlignHeaderFooterGroup(options, groupWidth, shape.Alignment);
+            double consumedWidth = consumedWidths.TryGetValue(shape.Alignment, out double value) ? value : 0D;
             double shapeX = groupX +
                 (textWidth > 0D ? textWidth + HeaderFooterInlineGap : 0D) +
                 (imagesWidth > 0D ? imagesWidth + HeaderFooterInlineGap : 0D) +
                 consumedWidth;
 
             AddHeaderFooterShape(paintCache, sb, page, options, shape, shapeX, isHeader);
-            consumedWidths[shape.Align] = consumedWidth + shape.Width.ToPoints() + HeaderFooterInlineGap;
+            consumedWidths[shape.Alignment] = consumedWidth + shape.Width.ToPoints() + HeaderFooterInlineGap;
         }
     }
 
@@ -463,9 +463,9 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static double GetHeaderFooterAlignedObjectX(double containerX, double containerWidth, double objectWidth, OfficeAlignment align) {
-        if (align == OfficeAlignment.Center) return containerX + ((containerWidth - objectWidth) / 2);
-        if (align == OfficeAlignment.Right) return containerX + containerWidth - objectWidth;
+    private static double GetHeaderFooterAlignedObjectX(double containerX, double containerWidth, double objectWidth, OfficeAlignment alignment) {
+        if (alignment == OfficeAlignment.Center) return containerX + ((containerWidth - objectWidth) / 2);
+        if (alignment == OfficeAlignment.Right) return containerX + containerWidth - objectWidth;
         return containerX;
     }
 

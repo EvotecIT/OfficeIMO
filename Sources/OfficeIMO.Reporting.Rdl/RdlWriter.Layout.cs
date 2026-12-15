@@ -150,7 +150,7 @@ internal sealed partial class RdlWriter {
     }
 
     private static void CheckDepth(int depth) {
-        if (depth > RdlXmlDepthReader.MaximumDepth) {
+        if (depth > RdlXmlDepthReader.MaxDepth) {
             throw new ReportException("RDL_EXPORT_LIMIT", "Layout", "The report layout exceeds the RDL export nesting limit.");
         }
     }

@@ -11,7 +11,7 @@ Creates an immutable document reader with common policies, format options and op
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeDocumentReader [-Options <Object[]>] [-Processor <IOfficeDocumentProcessor[]>] [-ProcessorFailureBehavior <OfficeDocumentProcessorFailureBehavior>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-MaximumStoreItems <int>] [-MaximumConcurrentReads <int>] [<CommonParameters>]
+New-OfficeDocumentReader [-Options <Object[]>] [-Processor <IOfficeDocumentProcessor[]>] [-ProcessorFailureBehavior <OfficeDocumentProcessorFailureBehavior>] [-Ocr] [-OcrOptions <OfficeOcrOptions>] [-MaxStoreItems <int>] [-MaxConcurrentReads <int>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -22,7 +22,7 @@ Creates an immutable document reader with common policies, format options and op
 ### EXAMPLE 1
 ```powershell
 $options = New-OfficeDocumentReaderOptions -Projection TextAndMetadata
-$reader = New-OfficeDocumentReader -Options $options -MaximumConcurrentReads 4
+$reader = New-OfficeDocumentReader -Options $options -MaxConcurrentReads 4
 Read-OfficeDocument ./Reports -Recurse -Reader $reader -As Text
 ```
 
@@ -37,7 +37,7 @@ Read-OfficeDocument ./Scans -Reader $reader
 
 ## PARAMETERS
 
-### -MaximumConcurrentReads
+### -MaxConcurrentReads
 Maximum concurrent native document reads.
 
 ```yaml
@@ -53,7 +53,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumStoreItems
+### -MaxStoreItems
 Maximum items projected from each mail store; zero means all.
 
 ```yaml

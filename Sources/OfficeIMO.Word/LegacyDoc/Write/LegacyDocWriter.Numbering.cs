@@ -39,14 +39,15 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             roots.AddRange(source.FooterParts.Select(part => source.Root(part.PartName)));
             roots.AddRange(source.Styles.Definitions
                 .Where(style => LegacyDocStyleCatalog.StyleId(style) is string id && styles.ContainsKey(id)));
-            foreach (LegacyDocElement properties in roots.Where(root => root.Exists).SelectMany(root => root.Descendants("numPr"))) {
+            foreach (LegacyDocElement properties in roots.Where(root => root.Exists).SelectMany(root => root.Descendants("numPr")).ToList()) {
                 int? id = LegacyDocValues.Int32(properties.Child("numId").Val);
                 if (!id.HasValue || id == 0) continue;
                 int level = LegacyDocValues.Int32(properties.Child("ilvl").Val) ?? 0;
                 if (!instances.TryGetValue(id.Value, out LegacyDocElement instance)
                     || !definitions.TryGetValue(LegacyDocValues.Int32(instance.Child("abstractNumId").Val) ?? -1, out LegacyDocElement definition)
                     || !definition.Elements("lvl").Any(item => LegacyDocValues.Int32(item.Attr("ilvl")) == level))
-                    throw new NotSupportedException("Native DOC paragraph or style references an unavailable list instance or level.");
+                    OmitOrRefuse("Native DOC paragraph or style references an unavailable list instance or level.",
+                        _ => LegacyDocWriteOmissions.Remove(properties));
             }
         }
 
@@ -113,7 +114,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 if (!nativeIds.TryGetValue(LegacyDocValues.Int32(instance.Child("abstractNumId").Val) ?? -1, out int nativeId))
                     throw new NotSupportedException("Native DOC list instance references an unavailable definition.");
                 LegacyDocElement[] overrides = byId.ContainsKey(id) ? instance.Elements("lvlOverride").ToArray() : Array.Empty<LegacyDocElement>();
-                ValidateListOverrides(overrides, levelGroups[nativeId - 1].Length);
+                using (LegacyDocWriteTrace.Enter(instance)) ValidateListOverrides(overrides, levelGroups[nativeId - 1].Length);
                 WriteInt32(instanceStream, nativeId); WriteInt32(instanceStream, 0); WriteInt32(instanceStream, 0);
                 instanceStream.WriteByte((byte)overrides.Length); instanceStream.WriteByte(0); WriteUInt16(instanceStream, 0);
             }

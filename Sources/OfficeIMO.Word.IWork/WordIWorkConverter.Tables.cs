@@ -53,7 +53,7 @@ public static partial class WordIWorkConverter {
                     ? perimeter : source.GetBorders(row, column);
                 IWorkParagraphStyle? style = source.GetParagraphStyle(row, column);
                 IWorkCellPadding? padding = source.GetPadding(row, column);
-                IWorkCellVerticalAlignment? vertical = source.GetVerticalAlignment(row, column);
+                OfficeTextVerticalAlignment? vertical = source.GetVerticalAlignment(row, column);
                 if (fill == null && style == null && padding == null && vertical == null && borders.Left == null && borders.Top == null && borders.Right == null && borders.Bottom == null && !hasBorderDeclarations) continue;
                 targetCells ??= rows[row - 1].Cells;
                 WordTableCell target = targetCells[column - 1];
@@ -65,9 +65,9 @@ public static partial class WordIWorkConverter {
                     target.MarginBottom = global::OfficeIMO.OfficeLength.Points((checked((short)ToSignedTwips(padding.BottomPoints))) / 20D);
                 }
                 if (vertical.HasValue) target.VerticalAlignment = vertical.Value switch {
-                    IWorkCellVerticalAlignment.Top => WordTableVerticalAlignment.Top,
-                    IWorkCellVerticalAlignment.Middle => WordTableVerticalAlignment.Center,
-                    _ => WordTableVerticalAlignment.Bottom
+                    OfficeTextVerticalAlignment.Top => OfficeTextVerticalAlignment.Top,
+                    OfficeTextVerticalAlignment.Center => OfficeTextVerticalAlignment.Center,
+                    _ => OfficeTextVerticalAlignment.Bottom
                 };
 
 

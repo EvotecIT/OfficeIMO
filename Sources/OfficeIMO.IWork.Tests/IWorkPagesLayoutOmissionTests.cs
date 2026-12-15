@@ -56,7 +56,7 @@ public sealed partial class IWorkBoundaryTests {
         using var result = source.ToWord(new() { KeepPartialEditableContent = true });
         var layout = Assert.IsType<IWorkTextBoxLayout>(Assert.Single(result.Projection.TextBoxObjects).Layout);
         Assert.Equal(8d, layout.LeftInsetPoints);
-        Assert.Equal(IWorkTextVerticalAlignment.Middle, layout.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Center, layout.VerticalAlignment);
         Assert.True(layout.ShrinkToFit);
         Assert.Contains(result.Report.Diagnostics,
             diagnostic => diagnostic.Code == "IWORK_PAGES_TEXT_FRAME_LAYOUT_OMITTED"

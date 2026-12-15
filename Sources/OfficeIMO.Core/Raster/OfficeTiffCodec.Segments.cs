@@ -239,7 +239,7 @@ internal static partial class OfficeTiffCodec {
             long conversionPeak = retainPixels
                 ? checked(encodedLength + sourceLength + finalRgbaLength + retainedManagedBytes + 64L * 1024L)
                 : 0L;
-            return Math.Max(segmentPeak, conversionPeak) <= OfficeRasterGuards.MaximumDecodedBytes;
+            return Math.Max(segmentPeak, conversionPeak) <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

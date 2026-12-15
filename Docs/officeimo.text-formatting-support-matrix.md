@@ -97,13 +97,14 @@ PdfDocument document = PdfDocument.Create(pdf => pdf.Content(content => content
 Visio maps the supported subset to native ShapeSheet Character cells:
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Drawing;
 using OfficeIMO.Visio;
 
 VisioShape shape = page.AddRectangle(2, 4, 2.5, 1, "Release Status");
 shape.TextStyle = new VisioTextStyle {
     FontFamily = "Aptos",
-    Size = 14,
+    FontSize = OfficeLength.Points(14),
     Color = OfficeColor.DarkBlue,
     Bold = true,
     UnderlineStyle = OfficeTextDecorationStyle.Double,

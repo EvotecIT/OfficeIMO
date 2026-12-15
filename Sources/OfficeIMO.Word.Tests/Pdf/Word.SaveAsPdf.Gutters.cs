@@ -62,7 +62,7 @@ public partial class Word {
             var paragraph = document.AddParagraph(marker);
             paragraph.FontFamily = "Arial"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(12);
             paragraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-            if (marker == "RightMarker") paragraph.ParagraphAlignment = WordParagraphAlignment.Right;
+            if (marker == "RightMarker") paragraph.Alignment = WordParagraphAlignment.Right;
         }
         using var source = new MemoryStream(document.ToBytes(format));
         using WordDocument loaded = WordDocument.Load(source);

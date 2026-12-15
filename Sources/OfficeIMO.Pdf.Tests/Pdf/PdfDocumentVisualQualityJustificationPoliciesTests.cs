@@ -150,8 +150,8 @@ public partial class PdfDocumentVisualQualityTests {
         var words = new[] { new PdfTextRun("Alpha beta gamma\nShort final words") };
         var characters = new[] { new PdfTextRun("Second final") };
         var paragraphs = new[] {
-            new PdfTableCellParagraph(words, align: OfficeAlignment.Justify, justifyExplicitLineBreaks: true),
-            new PdfTableCellParagraph(characters, align: OfficeAlignment.Justify,
+            new PdfTableCellParagraph(words, alignment: OfficeAlignment.Justify, justifyExplicitLineBreaks: true),
+            new PdfTableCellParagraph(characters, alignment: OfficeAlignment.Justify,
                 justificationMode: PdfJustificationMode.Characters, justifyLastLine: true)
         };
         var cell = new PdfTableCell(words.Concat(characters), paragraphs);

@@ -17,7 +17,7 @@ internal sealed partial class EarlyBiffWorkbook {
                 state.Members.Add(anchor, members);
             }
             if (++state.MemberCount > _limits.MaxItems) throw new InvalidDataException("Early BIFF exceeds the configured array formula cell limit.");
-            members.Add(ReadUInt16(record, 0) * MaximumColumns + ReadUInt16(record, 2));
+            members.Add(ReadUInt16(record, 0) * MaxColumns + ReadUInt16(record, 2));
         }
     }
 
@@ -32,10 +32,10 @@ internal sealed partial class EarlyBiffWorkbook {
             int lastRow = ReadUInt16(record, 2);
             int firstColumn = _data[record.Offset + 4];
             int lastColumn = _data[record.Offset + 5];
-            if (lastRow < firstRow || lastRow >= MaximumRows || lastColumn < firstColumn) {
+            if (lastRow < firstRow || lastRow >= MaxRows || lastColumn < firstColumn) {
                 throw new InvalidDataException("Invalid early BIFF array formula range.");
             }
-            int anchor = firstRow * MaximumColumns + firstColumn;
+            int anchor = firstRow * MaxColumns + firstColumn;
             if (!anchors.Add(anchor)) throw new InvalidDataException("Duplicate early BIFF array formula anchor.");
             int count = ReadUInt16(record, 8);
             if (count > record.Length - 10) throw new InvalidDataException("Truncated early BIFF array formula tokens.");
@@ -44,8 +44,8 @@ internal sealed partial class EarlyBiffWorkbook {
             bool complete = true;
             foreach (int member in members) {
                 _cancellationToken.ThrowIfCancellationRequested();
-                int row = member / MaximumColumns;
-                int column = member % MaximumColumns;
+                int row = member / MaxColumns;
+                int column = member % MaxColumns;
                 if (row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) {
                     complete = false;
                     break;
@@ -68,8 +68,8 @@ internal sealed partial class EarlyBiffWorkbook {
         if (record.Length < 23 || ReadUInt16(record, 16) != 5 || _data[record.Offset + 18] != 0x01) return false;
         int row = ReadUInt16(record, 19);
         int column = ReadUInt16(record, 21);
-        if (row >= MaximumRows || column >= MaximumColumns) return false;
-        anchor = row * MaximumColumns + column;
+        if (row >= MaxRows || column >= MaxColumns) return false;
+        anchor = row * MaxColumns + column;
         return true;
     }
 

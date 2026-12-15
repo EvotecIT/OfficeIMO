@@ -47,7 +47,7 @@ public static partial class IWorkWorkflow {
     }
 
     private static OfficeWorkflowStreamInput DirectoryInput(string path, IWorkLoadOptions reading, OfficeOperationLimits limits) {
-        var snapshot = new IWorkDirectoryPackageSnapshot(path, reading, limits.MaximumInputBytes);
+        var snapshot = new IWorkDirectoryPackageSnapshot(path, reading, limits.MaxInputBytes);
         return new OfficeWorkflowStreamInput(Path.GetFileName(path), token => Task.Run(() => snapshot.OpenStream(token), token), null, OfficeWorkflowSourceSnapshotKind.DirectoryPackage, new DirectorySourceGuard(snapshot));
     }
 
@@ -58,7 +58,7 @@ public static partial class IWorkWorkflow {
 
     private static IWorkLoadOptions Bound(IWorkLoadOptions options, OfficeOperationLimits limits) {
         IWorkLoadOptions copy = options.Clone();
-        copy.MaxPackageBytes = Math.Min(copy.MaxPackageBytes, limits.MaximumInputBytes);
+        copy.MaxPackageBytes = Math.Min(copy.MaxPackageBytes, limits.MaxInputBytes);
         return copy;
     }
 

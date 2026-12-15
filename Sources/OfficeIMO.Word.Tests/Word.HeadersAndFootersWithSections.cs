@@ -517,8 +517,8 @@ namespace OfficeIMO.Tests {
                 tableHeader.Rows[0].Cells[3].Paragraphs[0].Text = "This is sparta";
 
                 GetSectionDefaultHeader(document, 0, "section 0 default header").AddHorizontalLine();
-                GetSectionDefaultHeader(document, 0, "section 0 default header").AddHyperLink("Link to website!", new Uri("https://evotec.xyz"));
-                GetSectionDefaultHeader(document, 0, "section 0 default header").AddHyperLink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
+                GetSectionDefaultHeader(document, 0, "section 0 default header").AddHyperlink("Link to website!", new Uri("https://evotec.xyz"));
+                GetSectionDefaultHeader(document, 0, "section 0 default header").AddHyperlink("Przemysław Klys Email Me", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"));
                 GetSectionDefaultHeader(document, 0, "section 0 default header").AddField(WordFieldType.Author, WordFieldFormat.FirstCap);
 
                 Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").Paragraphs.Count == 8);
@@ -527,22 +527,22 @@ namespace OfficeIMO.Tests {
                 var tableFooter = GetSectionDefaultFooter(section2, "section2 default footer").AddTable(2, 3);
                 tableFooter.Rows[0].Cells[2].Paragraphs[0].Text = "This is not sparta";
                 GetSectionDefaultFooter(section2, "section2 default footer").AddHorizontalLine();
-                GetSectionDefaultFooter(section2, "section2 default footer").AddHyperLink("Link to website!", new Uri("https://evotec.pl"));
-                GetSectionDefaultFooter(section2, "section2 default footer").AddHyperLink("Przemysław Email Me", new Uri("mailto:contact@evotec.pl?subject=Test Subject"));
+                GetSectionDefaultFooter(section2, "section2 default footer").AddHyperlink("Link to website!", new Uri("https://evotec.pl"));
+                GetSectionDefaultFooter(section2, "section2 default footer").AddHyperlink("Przemysław Email Me", new Uri("mailto:contact@evotec.pl?subject=Test Subject"));
                 GetSectionDefaultFooter(section2, "section2 default footer").AddField(WordFieldType.Author, WordFieldFormat.FirstCap);
 
                 Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").Paragraphs.Count == 8);
-                Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").ParagraphsHyperLinks.Count == 2);
+                Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").ParagraphsHyperlinks.Count == 2);
                 Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").ParagraphsFields.Count == 1);
                 Assert.True(GetSectionDefaultHeader(document, 0, "section 0 default header").Tables.Count == 1);
 
                 Assert.True(GetSectionDefaultFooter(document, 2, "section 2 default footer").Paragraphs.Count == 7);
-                Assert.True(GetSectionDefaultFooter(document, 2, "section 2 default footer").ParagraphsHyperLinks.Count == 2);
+                Assert.True(GetSectionDefaultFooter(document, 2, "section 2 default footer").ParagraphsHyperlinks.Count == 2);
                 Assert.True(GetSectionDefaultFooter(document, 2, "section 2 default footer").ParagraphsFields.Count == 1);
                 Assert.True(GetSectionDefaultFooter(document, 2, "section 2 default footer").Tables.Count == 1);
 
                 Assert.True(GetSectionDefaultFooter(section2, "section2 default footer").Paragraphs.Count == 7);
-                Assert.True(GetSectionDefaultFooter(section2, "section2 default footer").ParagraphsHyperLinks.Count == 2);
+                Assert.True(GetSectionDefaultFooter(section2, "section2 default footer").ParagraphsHyperlinks.Count == 2);
                 Assert.True(GetSectionDefaultFooter(section2, "section2 default footer").ParagraphsFields.Count == 1);
                 Assert.True(GetSectionDefaultFooter(section2, "section2 default footer").Tables.Count == 1);
 

@@ -4356,7 +4356,7 @@
           ],
           "summary": "Convert many files with per-file results, retries and optional checkpoints.",
           "usage": [
-            "officeimo workflow batch [<source>...] --output-directory <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--profile faithful|lightweight|printready|textonly] [--maximum-files <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>] [--maximum-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
+            "officeimo workflow batch [<source>...] --output-directory <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--profile faithful|lightweight|printready|textonly] [--max-files <count>] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
           ],
           "options": [
             {
@@ -4420,19 +4420,19 @@
               "value": "faithful|lightweight|printready|textonly"
             },
             {
-              "name": "--maximum-files",
+              "name": "--max-files",
               "value": "<count>"
             },
             {
-              "name": "--maximum-input-bytes",
+              "name": "--max-input-bytes",
               "value": "<bytes>"
             },
             {
-              "name": "--maximum-output-bytes",
+              "name": "--max-output-bytes",
               "value": "<bytes>"
             },
             {
-              "name": "--maximum-xml-characters-in-part",
+              "name": "--max-xml-characters-in-part",
               "value": "<characters>"
             },
             {
@@ -5020,7 +5020,7 @@
           ],
           "summary": "Export embedded images, fonts, ICC profiles, page SVGs and asset reports to a new folder.",
           "usage": [
-            "officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output-directory <new-folder> [--preserve-image-format] [--password-env <name>] [--maximum-pages <count>] [--maximum-input-bytes <bytes>] [--maximum-output-bytes <bytes>]"
+            "officeimo pdf extract-assets <input.pdf> [<input.pdf> ...] --output-directory <new-folder> [--preserve-image-format] [--password-env <name>] [--max-pages <count>] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>]"
           ],
           "options": [
             {
@@ -5036,15 +5036,15 @@
               "value": "<name>"
             },
             {
-              "name": "--maximum-pages",
+              "name": "--max-pages",
               "value": "<count>"
             },
             {
-              "name": "--maximum-input-bytes",
+              "name": "--max-input-bytes",
               "value": "<bytes>"
             },
             {
-              "name": "--maximum-output-bytes",
+              "name": "--max-output-bytes",
               "value": "<bytes>"
             }
           ]
@@ -5502,7 +5502,7 @@
           "description": "Trusted assembly that contains an OCR provider."
         },
         {
-          "name": "--maximum-pages",
+          "name": "--max-pages",
           "value": "1..10000",
           "description": "Page limit. The default is 500 for asset extraction and 100 for other PDF operations."
         },

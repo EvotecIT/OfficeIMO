@@ -3853,7 +3853,7 @@ namespace OfficeIMO.Tests {
                 ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single(item => item.Reference == "A1");
                 cell.CellFormula = new ExcelGridFormula(formula);
                 sheet.MarkRequiresSavePreparation();
-            });
+            }, formatLimit: true);
         }
 
         [Fact]
@@ -4057,30 +4057,47 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void LegacyXls_NativeSave_BlocksSharedFormulaRangesAboveBiffUseLimitBeforeWriting() {
-            AssertNativeXlsSaveNotSupported("shared formula ranges with more than 255 cells", (document, sheet) => {
-                for (int row = 1; row <= 256; row++) {
-                    sheet.Cell(row, 1).Value(row);
-                    sheet.Cell(row, 2).Value(row + 5);
-                    sheet.Cell(row, 2).Formula($"A{row}+5");
+        public void LegacyXls_NativeSave_WritesSharedFormulaRangesAboveBiffUseLimitAsCellFormulas() {
+            string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
+            string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
+            try {
+                using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
+                    ExcelSheet sheet = document.AddSheet("Shared");
+                    for (int row = 1; row <= 256; row++) {
+                        sheet.Cell(row, 1).Value(row);
+                        sheet.Cell(row, 2).Value(row + 5);
+                        sheet.Cell(row, 2).Formula($"A{row}+5");
+                    }
+
+                    ExcelGridCell sharedRoot = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Single(cell => string.Equals(cell.Reference, "B1", StringComparison.OrdinalIgnoreCase));
+                    sharedRoot.CellFormula!.FormulaType = ExcelFormulaKind.Shared;
+                    sharedRoot.CellFormula.SharedIndex = 0U;
+                    sharedRoot.CellFormula.Reference = "B1:B256";
+
+                    foreach (ExcelGridCell sharedFollower in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
+                        .Where(cell => !string.Equals(cell.Reference, "B1", StringComparison.OrdinalIgnoreCase)
+                            && cell.Reference?.StartsWith("B", StringComparison.OrdinalIgnoreCase) == true)) {
+                        sharedFollower.CellFormula!.FormulaType = ExcelFormulaKind.Shared;
+                        sharedFollower.CellFormula.SharedIndex = 0U;
+                        sharedFollower.CellFormula.Text = string.Empty;
+                    }
+
+                    sheet.MarkRequiresSavePreparation();
+                    document.Save(xlsOutputPath);
                 }
 
-                ExcelGridCell sharedRoot = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
-                    .Single(cell => string.Equals(cell.Reference, "B1", StringComparison.OrdinalIgnoreCase));
-                sharedRoot.CellFormula!.FormulaType = ExcelFormulaKind.Shared;
-                sharedRoot.CellFormula.SharedIndex = 0U;
-                sharedRoot.CellFormula.Reference = "B1:B256";
-
-                foreach (ExcelGridCell sharedFollower in ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData())
-                    .Where(cell => !string.Equals(cell.Reference, "B1", StringComparison.OrdinalIgnoreCase)
-                        && cell.Reference?.StartsWith("B", StringComparison.OrdinalIgnoreCase) == true)) {
-                    sharedFollower.CellFormula!.FormulaType = ExcelFormulaKind.Shared;
-                    sharedFollower.CellFormula.SharedIndex = 0U;
-                    sharedFollower.CellFormula.Text = string.Empty;
-                }
-
-                sheet.MarkRequiresSavePreparation();
-            });
+                // BIFF8 shares a formula over at most 255 cells, so a larger range is written cell by cell without loss.
+                using LegacyXlsLoadResult result = ExcelDocument.LoadLegacyXlsWithReport(xlsOutputPath);
+                LegacyXlsWorksheet worksheet = Assert.Single(result.Workbook.Worksheets);
+                LegacyXlsCell last = Assert.Single(worksheet.Cells, cell => cell.Row == 256 && cell.Column == 2);
+                Assert.True(last.IsFormula);
+                Assert.Equal("A256+5", last.FormulaText);
+                Assert.Equal(261d, Assert.IsType<double>(last.Value));
+            } finally {
+                TryDelete(openXmlPath);
+                TryDelete(xlsOutputPath);
+            }
         }
 
         [Fact]
@@ -4514,7 +4531,8 @@ namespace OfficeIMO.Tests {
             sheet.AddExternalHyperlinkReference(reference, target, style: false, tooltip: string.IsNullOrWhiteSpace(tooltip) ? null : tooltip);
         }
 
-        private static void AssertNativeXlsSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure) {
+        /// <param name="formatLimit">True when no valid .xls file can hold the content (a BIFF8 size limit), so the save throws <see cref="NotSupportedException"/> under any loss policy.</param>
+        private static void AssertNativeXlsSaveNotSupported(string expectedMessagePart, Action<ExcelDocument, ExcelSheet> configure, bool formatLimit = false) {
             string openXmlPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xlsx");
             string xlsOutputPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".xls");
 
@@ -4523,9 +4541,11 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Unsupported");
                 configure(document, sheet);
 
-                OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
+                Exception exception = formatLimit
+                    ? Assert.Throws<NotSupportedException>(() => document.Save(xlsOutputPath))
+                    : Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {
@@ -4553,7 +4573,7 @@ namespace OfficeIMO.Tests {
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(xlsOutputPath));
                 Assert.True(
-                    Assert.Single(exception.Report.Diagnostics).Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
+                    exception.Message.Contains(expectedMessagePart, StringComparison.OrdinalIgnoreCase),
                     exception.Message);
                 Assert.False(File.Exists(xlsOutputPath));
             } finally {

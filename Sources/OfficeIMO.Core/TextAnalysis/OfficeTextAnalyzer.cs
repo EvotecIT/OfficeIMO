@@ -25,13 +25,13 @@ public sealed class OfficeTextAnalyzerOptions {
     public bool AccentFolding { get; set; }
 
     /// <summary>Tokens longer than this many UTF-16 code units are skipped. Default: 256.</summary>
-    public int MaximumTokenLength { get; set; } = 256;
+    public int MaxTokenLength { get; set; } = 256;
 
     internal OfficeTextAnalyzerOptions Clone() => new() {
         Normalization = Normalization,
         CaseFolding = CaseFolding,
         AccentFolding = AccentFolding,
-        MaximumTokenLength = MaximumTokenLength
+        MaxTokenLength = MaxTokenLength
     };
 }
 
@@ -71,8 +71,8 @@ public sealed class OfficeTextAnalyzer {
     /// <summary>Creates an analyser. The options are copied.</summary>
     public OfficeTextAnalyzer(OfficeTextAnalyzerOptions? options = null) {
         _options = (options ?? new OfficeTextAnalyzerOptions()).Clone();
-        if (_options.MaximumTokenLength < 1) {
-            throw new ArgumentOutOfRangeException(nameof(options), "MaximumTokenLength must be positive.");
+        if (_options.MaxTokenLength < 1) {
+            throw new ArgumentOutOfRangeException(nameof(options), "MaxTokenLength must be positive.");
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class OfficeTextAnalyzer {
         if (text == null) throw new ArgumentNullException(nameof(text));
         var tokens = new List<OfficeTextToken>();
         foreach (UnicodeTextSegment segment in UnicodeTextSegmenter.GetWordSegments(text)) {
-            if (!segment.IsWordLike || segment.Length > _options.MaximumTokenLength) continue;
+            if (!segment.IsWordLike || segment.Length > _options.MaxTokenLength) continue;
             string term = NormalizeTerm(text.Substring(segment.Start, segment.Length));
             if (term.Length == 0) continue;
             tokens.Add(new OfficeTextToken(term, segment.Start, segment.Length, tokens.Count));

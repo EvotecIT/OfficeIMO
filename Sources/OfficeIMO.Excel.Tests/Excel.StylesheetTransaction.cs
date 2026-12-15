@@ -65,7 +65,7 @@ public sealed partial class ExcelStylesheetTransactionTests {
 
         var options = new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb };
         if (containsOpaqueContent) {
-            var error = Assert.Throws<NotSupportedException>(() => document.ToBytes(options));
+            var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(options));
             Assert.Contains("opaque differential format collection content", error.Message);
             return;
         }

@@ -405,12 +405,12 @@ HtmlRenderSurface firstSurface = retained.GetSurface(0);
 OfficeDrawing preview = firstSurface.CreateDrawing();
 HtmlRenderHitTestReport hits = firstSurface.HitTest(120, 80, new HtmlRenderHitTestOptions {
     InteractiveOnly = true,
-    MaximumResults = 8
+    MaxResults = 8
 });
 firstSurface.TryMapToSource(120, 80, out HtmlRenderSourcePoint? sourcePoint);
 
 HtmlRenderArchiveResult archive = retained.ExportArchive(new HtmlRenderArchiveOptions {
-    MaximumArchiveBytes = 128 * 1024 * 1024
+    MaxArchiveBytes = 128 * 1024 * 1024
 });
 File.WriteAllBytes("screen-pages.zip", archive.Bytes);
 ```

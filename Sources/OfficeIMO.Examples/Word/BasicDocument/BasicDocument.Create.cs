@@ -20,7 +20,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "BasicDocumentWithParagraphs.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Adding paragraph with some text");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 Console.WriteLine(OfficeIMO.OfficeColor.Blue.ToRgbHex());
                 Console.WriteLine(OfficeIMO.OfficeColor.Crimson.ToRgbHex());
                 Console.WriteLine(OfficeIMO.OfficeColor.Aquamarine.ToRgbHex());

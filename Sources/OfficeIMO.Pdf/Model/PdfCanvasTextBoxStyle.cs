@@ -20,7 +20,7 @@ public sealed class PdfCanvasTextBoxStyle {
     private global::OfficeIMO.OfficeLength? _lineHeight;
     private double? _backgroundOpacity;
     private PdfStandardFont? _font;
-    private PdfVerticalAlign _verticalAlign = PdfVerticalAlign.Top;
+    private OfficeTextVerticalAlignment _verticalAlign = OfficeTextVerticalAlignment.Top;
 
     private global::OfficeIMO.OfficeLength _textTopInset;
     private global::OfficeIMO.OfficeLength _textLeftInset;
@@ -177,19 +177,19 @@ public sealed class PdfCanvasTextBoxStyle {
     public global::OfficeIMO.OfficeColor? TextColor { get; set; }
 
     /// <summary>Text alignment inside the text box.</summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.ParagraphAlign(value, nameof(Align), "Canvas text box");
+            value = Guard.ParagraphAlign(value, nameof(Alignment), "Canvas text box");
             _align = value;
         }
     }
 
     /// <summary>Vertical alignment of wrapped text inside the text box.</summary>
-    public PdfVerticalAlign VerticalAlign {
+    public OfficeTextVerticalAlignment VerticalAlignment {
         get => _verticalAlign;
         set {
-            ValidateVerticalAlign(value, nameof(VerticalAlign));
+            ValidateVerticalAlign(value, nameof(VerticalAlignment));
             _verticalAlign = value;
         }
     }
@@ -259,8 +259,8 @@ public sealed class PdfCanvasTextBoxStyle {
             PaddingTop = PaddingTop,
             PaddingBottom = PaddingBottom,
             TextColor = TextColor,
-            Align = Align,
-            VerticalAlign = VerticalAlign,
+            Alignment = Alignment,
+            VerticalAlignment = VerticalAlignment,
             FontSize = FontSize,
             LineHeight = LineHeight,
             LineSpacing = LineSpacing,
@@ -296,8 +296,8 @@ public sealed class PdfCanvasTextBoxStyle {
         }
     }
 
-    private static void ValidateVerticalAlign(PdfVerticalAlign value, string paramName) {
-        if (value != PdfVerticalAlign.Top && value != PdfVerticalAlign.Middle && value != PdfVerticalAlign.Bottom) {
+    private static void ValidateVerticalAlign(OfficeTextVerticalAlignment value, string paramName) {
+        if (value != OfficeTextVerticalAlignment.Top && value != OfficeTextVerticalAlignment.Center && value != OfficeTextVerticalAlignment.Bottom) {
             throw new System.ArgumentException("Canvas text box vertical alignment must be Top, Middle, or Bottom.", paramName);
         }
     }

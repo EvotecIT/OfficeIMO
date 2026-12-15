@@ -1,6 +1,7 @@
 using System.Management.Automation;
 using OfficeIMO.ChartForgeX;
 using PSWriteOffice.Services.Visuals;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.Visio;
 

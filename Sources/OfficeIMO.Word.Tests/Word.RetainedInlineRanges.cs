@@ -20,12 +20,12 @@ public partial class Word {
     public void RetainedHyperlinksSharingATargetEditAfterRangeOperations() {
         var target = new Uri("https://example.test/shared");
         using var fixture = WordDocument.Create();
-        WordHyperLink first = fixture.AddParagraph("Intro ").AddHyperLink("First", target);
-        WordHyperLink second = fixture.AddParagraph("Middle ").AddHyperLink("Second", target);
+        WordHyperlink first = fixture.AddParagraph("Intro ").AddHyperlink("First", target);
+        WordHyperlink second = fixture.AddParagraph("Middle ").AddHyperlink("Second", target);
         second.Id = first.Id;
         fixture.AddParagraph("Linked text");
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
-        WordHyperLink[] links = document.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!).ToArray();
+        WordHyperlink[] links = document.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!).ToArray();
         Assert.Equal(2, links.Length);
         Assert.Equal(links[0].Id, links[1].Id);
 
@@ -34,12 +34,12 @@ public partial class Word {
         middle.Format(run => run.Bold = true);
         middle.AddBookmark("middle");
         middle.AddComment("Reviewer", "R", "Checked");
-        document.Paragraphs.Last(p => p.Text == "Linked text").GetRange(0, 6).AddHyperLink(new Uri("https://example.test/range"));
+        document.Paragraphs.Last(p => p.Text == "Linked text").GetRange(0, 6).AddHyperlink(new Uri("https://example.test/range"));
         links[0].Text = "First edited";
         links[1].Uri = new Uri("https://example.test/second");
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        WordHyperLink[] saved = reopened.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!)
+        WordHyperlink[] saved = reopened.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!)
             .GroupBy(link => link.Id).Select(group => group.First()).ToArray();
         Assert.Equal(new[] { "First edited", "Second", "Linked" }, saved.Select(link => link.Text));
         Assert.Equal(target, saved[0].Uri);
@@ -55,11 +55,11 @@ public partial class Word {
         var target = new Uri("https://example.test/header");
         using var fixture = WordDocument.Create();
         WordParagraph header = fixture.Sections[0].PageSetup.Header.AddParagraph("Header TOKEN ");
-        header.AddHyperLink("Header link", target);
-        fixture.Sections[0].PageSetup.Header.AddParagraph("Second ").AddHyperLink("Second link", target);
+        header.AddHyperlink("Header link", target);
+        fixture.Sections[0].PageSetup.Header.AddParagraph("Second ").AddHyperlink("Second link", target);
         using var document = WordDocument.Load(new MemoryStream(fixture.ToBytes()));
         var loaded = document.Sections[0].PageSetup.Header;
-        WordHyperLink[] links = loaded.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!).ToArray();
+        WordHyperlink[] links = loaded.Paragraphs.Select(p => p.Hyperlink).Where(link => link != null).Select(link => link!).ToArray();
         Assert.Equal(2, links.Length);
 
         Assert.Equal(1, document.ReplaceAll(new Regex("TOKEN"), (match, content) => content.AddText("filled").Bold = true));
@@ -69,7 +69,7 @@ public partial class Word {
 
         using var reopened = WordDocument.Load(new MemoryStream(document.ToBytes()));
         var saved = reopened.Sections[0].PageSetup.Header;
-        WordHyperLink link = Assert.Single(saved.Paragraphs.Select(p => p.Hyperlink).Where(item => item != null).Select(item => item!)
+        WordHyperlink link = Assert.Single(saved.Paragraphs.Select(p => p.Hyperlink).Where(item => item != null).Select(item => item!)
             .GroupBy(item => item.Id).Select(group => group.First()));
         Assert.Equal("Edited link", link.Text);
         Assert.Equal(target, link.Uri);

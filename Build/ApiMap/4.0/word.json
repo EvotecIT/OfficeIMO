@@ -533,7 +533,7 @@
         "MarkdownWordExportOptions.MaxOutputBytes",
         "MarkdownWordExportOptions.Clone"
       ],
-      "replacement": "- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.\n- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.\n- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).\n- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.\n- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.",
+      "replacement": "- `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.\n- `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.\n- `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.\n- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaxBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).\n- Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.\n- `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.",
       "renames": [
         {
           "old": "MarkdownWordExportOptions.AllowLocalImages",
@@ -565,7 +565,7 @@
         },
         {
           "old": "MarkdownWordExportOptions.MaximumRemoteImageBytes",
-          "new": "MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaximumBytes"
+          "new": "MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaxBytes"
         },
         {
           "old": "MarkdownWordExportOptions.AllowDataUriImages",
@@ -865,6 +865,86 @@
           "new": "DocWriteAssessment"
         }
       ]
+    },
+    {
+      "id": "word-hyperlink-spelling",
+      "title": "Word hyperlinks",
+      "action": "rename",
+      "old": [
+        "WordHyperLink",
+        "AddHyperLink",
+        "HyperLinks",
+        "ParagraphsHyperLinks",
+        "IsHyperLink",
+        "WordHyperLink.RemoveHyperLink"
+      ],
+      "new": [
+        "WordHyperlink",
+        "AddHyperlink",
+        "Hyperlinks",
+        "ParagraphsHyperlinks",
+        "IsHyperlink",
+        "WordHyperlink.Remove"
+      ],
+      "replacement": "Word spells hyperlink one way. `WordHyperLink` is `WordHyperlink`, and the `AddHyperLink`, `HyperLinks`, `ParagraphsHyperLinks` and `IsHyperLink` members of documents, sections, headers, footers and paragraphs follow it, as do the fluent `Hyperlink(...)` scope methods. `WordHyperlink.RemoveHyperLink(...)` did the same as `Remove(...)` and is gone; `WordParagraph.RemoveHyperlink(...)` still removes the paragraph's hyperlink.",
+      "renames": [
+        {
+          "old": "WordHyperLink",
+          "new": "WordHyperlink"
+        },
+        {
+          "old": "AddHyperLink",
+          "new": "AddHyperlink"
+        },
+        {
+          "old": "HyperLinks",
+          "new": "Hyperlinks"
+        },
+        {
+          "old": "ParagraphsHyperLinks",
+          "new": "ParagraphsHyperlinks"
+        },
+        {
+          "old": "WordParagraph.IsHyperLink",
+          "new": "WordParagraph.IsHyperlink"
+        },
+        {
+          "old": "WordParagraph.RemoveHyperLink",
+          "new": "WordParagraph.RemoveHyperlink"
+        },
+        {
+          "old": "WordHyperLink.RemoveHyperLink",
+          "new": "WordHyperlink.Remove"
+        },
+        {
+          "old": "HyperLink(...) scope methods",
+          "new": "Hyperlink(...)"
+        }
+      ]
+    },
+    {
+      "id": "word-paragraph-alignment",
+      "title": "`WordParagraph.ParagraphAlignment`",
+      "action": "rename",
+      "old": [
+        "WordParagraph.ParagraphAlignment"
+      ],
+      "new": [
+        "WordParagraph.Alignment"
+      ],
+      "replacement": "Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned."
+    },
+    {
+      "id": "word-paragraph-getliststyle",
+      "title": "`WordParagraph.GetListStyle()`",
+      "action": "remove",
+      "old": [
+        "WordParagraph.GetListStyle"
+      ],
+      "new": [
+        "WordParagraph.ListStyle"
+      ],
+      "replacement": "Read `WordParagraph.ListStyle`; it returns the same value."
     }
   ]
 }

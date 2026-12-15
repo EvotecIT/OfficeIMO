@@ -21,7 +21,7 @@ public partial class WordParagraph {
         bool numeric = WordNumericText.IsNumber(Text);
         OfficeXmlNode properties = paragraph.ModelChild("pPr");
         if (numeric && properties.ModelChild("jc").IsNone && properties.ModelChild("pStyle").IsNone && paragraph.ModelChildren("r").Count() == 1)
-            ParagraphAlignment = alignment;
+            Alignment = alignment;
         ApplyDefaultNumericHeaderAlignment(table, cell, numeric, alignment);
     }
 
@@ -52,7 +52,7 @@ public partial class WordParagraph {
             if (!WordNumericText.IsNumber(text)) return;
             sawNumber = true;
         }
-        if (sawNumber) Wrap(_document, paragraph).ParagraphAlignment = alignment;
+        if (sawNumber) Wrap(_document, paragraph).Alignment = alignment;
 
         static OfficeXmlNode FindCell(OfficeXmlNode row, int column) => WordTableXml.Cells(row)
             .FirstOrDefault(candidate => candidate.IsModelElement() &&

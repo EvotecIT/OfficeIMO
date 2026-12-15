@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
             document.GetSheet("Source").Cell(2, 2).Value(50d);
 
             Assert.Throws<InvalidOperationException>(() => rows.MaterializePivotTable("RowsPivot",
-                new ExcelMutationPlanOptions { MaximumAffectedCells = 20 }));
+                new ExcelMutationPlanOptions { MaxAffectedCells = 20 }));
 
             Assert.Equal(rowBefore, CapturePivotWorksheet(rows));
             Assert.Equal(columnBefore, CapturePivotWorksheet(columns));

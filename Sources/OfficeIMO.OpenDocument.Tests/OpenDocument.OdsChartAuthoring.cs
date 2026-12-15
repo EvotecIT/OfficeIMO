@@ -19,7 +19,7 @@ public sealed class OpenDocumentOdsChartAuthoringTests {
             OdfRect.FromCentimeters(1, 1, 8, 5));
         XElement frame = Assert.Single(document.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Draw + "frame"));
-        for (int index = 0; index < OdsSheet.DefaultMaximumChartFrames; index++)
+        for (int index = 0; index < OdsSheet.DefaultMaxChartFrames; index++)
             frame.Parent!.Add(new XElement(frame));
         document.MarkPartDirty("content.xml");
 

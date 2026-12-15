@@ -69,7 +69,7 @@ internal static class PdfHiddenData {
 
         PdfSanitizationOptions policy = CreatePolicy(options.Kinds);
         if (options.QuarantineAttachments) policy.EmbeddedFiles = PdfEmbeddedFileSanitizationMode.Quarantine;
-        policy.MaximumOutputBytes = maximumOutputBytes;
+        policy.MaxOutputBytes = maximumOutputBytes;
         policy.CancellationToken = cancellationToken;
         PdfSanitizationResult sanitized = PdfSanitizer.Sanitize(current, policy, currentReadOptions);
         if (!sanitized.IsSanitized || !sanitized.PreservationReport.IsPreserved) {

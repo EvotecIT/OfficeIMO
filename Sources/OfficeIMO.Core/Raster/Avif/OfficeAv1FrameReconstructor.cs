@@ -37,7 +37,7 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
             throw new ArgumentOutOfRangeException(nameof(stage));
         if(frame.Width<1 || frame.Width>65536 || frame.UpscaledWidth<frame.Width || frame.UpscaledWidth>65536 || frame.Height<1 || frame.Height>65536 ||
            frame.MiCols!=((frame.Width+7)/8)*2 || frame.MiRows!=((frame.Height+7)/8)*2 ||
-           (long)frame.UpscaledWidth*frame.Height>Math.Min(options.MaximumDecodedPixels,options.MaximumInspectionWorkPixels) || bytes.Length>options.MaximumEncodedBytes)
+           (long)frame.UpscaledWidth*frame.Height>Math.Min(options.MaxDecodedPixels,options.MaximumInspectionWorkPixels) || bytes.Length>options.MaxEncodedBytes)
             throw new FormatException("AV1 reconstruction exceeds frame or input limits.");
         _frame=frame;_sequence=sequence;_cancellation=options.CancellationToken;_sb=sequence.Use128Superblock?128:64;
         _maximumSample=(1<<sequence.BitDepth)-1;
@@ -57,7 +57,7 @@ internal sealed partial class OfficeAv1FrameReconstructor : IOfficeAv1TileConsum
         long filter=deblock+cdef+restoration+upscale;
         long owned=storage+scratch+OfficeAv1IntraPredictor.ContextBytes+OfficeAv1ResidualTransform.ContextBytes+filter;
         long all=owned+tileContext+bytes.LongLength;
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-all)
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-all)
             throw new FormatException("AV1 reconstruction exceeds aggregate retained memory.");
         _tileOptions=options.WithAdditionalRetainedManagedBytes(owned);
         var child=options.WithAdditionalRetainedManagedBytes(storage+scratch+tileContext+bytes.LongLength+filter);

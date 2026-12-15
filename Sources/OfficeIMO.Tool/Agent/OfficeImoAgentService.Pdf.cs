@@ -33,7 +33,7 @@ internal sealed partial class OfficeImoAgentService {
             Operation = kind, InputPath = input, InputStream = PdfInput(input), OutputPath = destination,
             PdfPassword = password, PdfOwnerPassword = kind == OfficeWorkflowOperation.RemovePdfProtection ? password : null,
             PageSelector = kind == OfficeWorkflowOperation.ExtractPages ? settings.Selector() : null,
-            MaximumExtractedPages = settings.MaximumPages,
+            MaxExtractedPages = settings.MaxPages,
             ScanCleanup = kind == OfficeWorkflowOperation.ScanCleanup ? new OfficeScanCleanupOptions {
                 AcknowledgeRasterOutput = true, PageSelector = settings.Selector(), Preparation = OcrOptions(settings)
             } : null,
@@ -97,7 +97,7 @@ internal sealed partial class OfficeImoAgentService {
         string destination = PreparePdfOutput(outputDirectory, [input], true, settings.Overwrite, "split", maxOutputCharacters);
         PdfSplitWorkflowResult result = await new OfficeWorkflowRunner().SplitPdfAsync(new PdfSplitWorkflowRequest {
             InputPath = input, InputStream = PdfInput(input), OutputDirectory = destination,
-            PagesPerDocument = pagesPerDocument, MaximumParts = settings.MaximumPages, PdfPassword = PdfPassword(settings),
+            PagesPerDocument = pagesPerDocument, MaxParts = settings.MaxPages, PdfPassword = PdfPassword(settings),
             FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult("split", result.Status, OfficeWorkflowFailureKind.None, result.Succeeded ? destination : null,
@@ -142,18 +142,18 @@ internal sealed partial class OfficeImoAgentService {
         return settings.Password();
     }
 
-    internal AgentPdfOcrProvidersResult PdfOcrProviders(int maximumCharacters) {
-        maximumCharacters = ValidateOutputBudget(maximumCharacters);
+    internal AgentPdfOcrProvidersResult PdfOcrProviders(int maxCharacters) {
+        maxCharacters = ValidateOutputBudget(maxCharacters);
         var all = _pdfOcrCatalog.Discover();
         var ids = all.Take(25).Select(provider => provider.Id).ToList();
         var result = new AgentPdfOcrProvidersResult { ProviderCount = all.Count, ProviderIds = ids, Truncated = all.Count > ids.Count };
-        while (AgentJson.Measure(result) > maximumCharacters) { ids.RemoveAt(ids.Count - 1); result.Truncated = true; }
+        while (AgentJson.Measure(result) > maxCharacters) { ids.RemoveAt(ids.Count - 1); result.Truncated = true; }
         return result;
     }
 
     private static PdfOcrMergeOptions OcrOptions(PdfWorkflowSettings settings) => new() {
-        Dpi = settings.Dpi, MaxPages = settings.MaximumPages, MaxPixelsPerPage = settings.MaximumPixelsPerPage,
-        MaxRenderedBytesPerPage = Math.Min(25L * 1024 * 1024, settings.MaximumOutputBytes),
+        Dpi = settings.Dpi, MaxPages = settings.MaxPages, MaxPixelsPerPage = settings.MaximumPixelsPerPage,
+        MaxRenderedBytesPerPage = Math.Min(25L * 1024 * 1024, settings.MaxOutputBytes),
         MaxDiagnosticsPerPage = 100, MaxDiagnosticCharactersPerPage = 16_000
     };
 
@@ -170,7 +170,7 @@ internal sealed partial class OfficeImoAgentService {
     });
 
     private string PreparePdfOutput(string path, IReadOnlyList<string> sources, bool isDirectory, bool overwrite,
-        string operation, int maximumCharacters, string extension = ".pdf") {
+        string operation, int maxCharacters, string extension = ".pdf") {
         string destination = _pathPolicy.ResolveOutput(path);
         if (!isDirectory && !Path.GetExtension(destination).Equals(extension, StringComparison.OrdinalIgnoreCase))
             throw new AgentUsageException("Output must have the " + extension + " extension.");
@@ -185,14 +185,14 @@ internal sealed partial class OfficeImoAgentService {
         var minimal = new AgentPdfWorkflowResult { Operation = operation, Status = "Completed", FailureKind = "OperationFailed", Succeeded = true, OutputPath = destination, Truncated = true };
         // A PDF/A result always carries its report, which keeps the profile and counts when every entry is trimmed.
         if (operation == "convert-to-pdfa") minimal.PdfA = new AgentPdfAReport { Profile = new string('x', 16), ChangeCount = int.MaxValue, ViolationCount = int.MaxValue };
-        if (AgentJson.Measure(minimal) + 64 > maximumCharacters)
+        if (AgentJson.Measure(minimal) + 64 > maxCharacters)
             throw new AgentUsageException("Increase maxOutputCharacters to include the required output path.");
         return destination;
     }
 
     private static AgentPdfWorkflowResult PdfResult(string operation, OfficeWorkflowStatus status,
         OfficeWorkflowFailureKind failureKind, string? outputPath, long bytes, IReadOnlyList<AgentPdfArtifact> artifacts,
-        IReadOnlyList<OfficeDiagnostic> diagnostics, int maximumCharacters, int words = 0, string? summary = null,
+        IReadOnlyList<OfficeDiagnostic> diagnostics, int maxCharacters, int words = 0, string? summary = null,
         AgentPdfAReport? pdfA = null) {
         var sampledArtifacts = artifacts.Take(25).ToList();
         var sampledDiagnostics = diagnostics.Take(10).Select(item => new AgentPdfDiagnostic {
@@ -208,7 +208,7 @@ internal sealed partial class OfficeImoAgentService {
         };
         var pdfAChanges = pdfA?.Changes as List<AgentPdfAEntry>;
         var pdfAViolations = pdfA?.Violations as List<AgentPdfAEntry>;
-        while (AgentJson.Measure(result) > maximumCharacters) {
+        while (AgentJson.Measure(result) > maxCharacters) {
             result.Truncated = true;
             // Counts stay exact; the change sample goes first, then the violation sample.
             if (pdfAChanges is { Count: > 0 }) pdfAChanges.RemoveAt(pdfAChanges.Count - 1);

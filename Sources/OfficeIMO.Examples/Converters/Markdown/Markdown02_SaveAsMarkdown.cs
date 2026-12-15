@@ -24,7 +24,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             var codeFont = WordFontResolver.Resolve("monospace") ?? "Consolas";
             paragraph.AddText("code").FontFamily(codeFont);
             paragraph.AddText(" plus a ");
-            paragraph.AddHyperLink("link", new Uri("https://example.com"));
+            paragraph.AddHyperlink("link", new Uri("https://example.com"));
             paragraph.AddText(".");
 
             var list = doc.AddList(WordListStyle.Bulleted);

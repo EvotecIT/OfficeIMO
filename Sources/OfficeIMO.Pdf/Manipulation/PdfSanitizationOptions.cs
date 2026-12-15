@@ -13,7 +13,7 @@ internal sealed class PdfSanitizationOptions : IPdfOperationCancellation {
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Optional maximum byte count for the sanitized full-rewrite artifact.</summary>
-    public long? MaximumOutputBytes { get; set; }
+    public long? MaxOutputBytes { get; set; }
 
     /// <summary>Action types that may remain. Values are PDF action names without a leading slash.</summary>
     public ISet<string> AllowedActionTypes { get; } = new HashSet<string>(StringComparer.Ordinal);

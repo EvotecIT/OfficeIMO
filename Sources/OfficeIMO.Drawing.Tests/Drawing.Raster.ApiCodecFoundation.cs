@@ -217,10 +217,10 @@ namespace OfficeIMO.Tests {
             Assert.Equal(frames[0].Image.GetPixels(), decoded[0].Image.GetPixels());
             Assert.Equal(frames[1].Image.GetPixels(), decoded[1].Image.GetPixels());
             Assert.Equal(60D, OfficeImageMetadata.Read(encoded.EncodedBytes).Resolution.Horizontal);
-            Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded.EncodedBytes, null, out _, out OfficeRasterDecodeInfo rejected, maximumFrames: 1));
+            Assert.False(OfficeRasterImageDecoder.TryDecodeFrames(encoded.EncodedBytes, null, out _, out OfficeRasterDecodeInfo rejected, maxFrames: 1));
             Assert.Equal(OfficeRasterDecodeFailure.FrameCountLimit, rejected.Failure);
             Assert.Equal(OfficeImageFormat.Tiff, rejected.Format);
-            Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded.EncodedBytes, maximumFrames: 1));
+            Assert.Throws<InvalidDataException>(() => OfficeRasterImageDecoder.DecodeFrames(encoded.EncodedBytes, maxFrames: 1));
             Assert.Throws<NotSupportedException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(frames, OfficeImageExportFormat.Png, metadata));
         }
 
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
         public void MetadataEncodingReturnsNoPartialResultForLimitsOrCancellation() {
             var image = new OfficeRasterImage(3, 2, OfficeColor.Blue);
             var metadata = new OfficeImageMetadata { XmpProfile = Encoding.UTF8.GetBytes("<x:xmpmeta>" + new string('a', 4096) + "</x:xmpmeta>") };
-            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, maximumEncodedBytes: 512));
+            Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, maxEncodedBytes: 512));
             using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
             Assert.Throws<OperationCanceledException>(() => OfficeRasterImageEncoder.EncodeWithMetadata(image, OfficeImageExportFormat.Png, metadata, cancellationToken: cancellation.Token));
         }

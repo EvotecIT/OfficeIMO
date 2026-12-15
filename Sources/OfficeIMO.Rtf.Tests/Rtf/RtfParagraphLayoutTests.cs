@@ -269,10 +269,10 @@ public class RtfParagraphLayoutTests {
         using WordDocument word = result.Document.ToWord();
 
         Assert.Equal(4, word.Paragraphs.Count);
-        Assert.Equal(WordParagraphAlignment.Center, word.Paragraphs[0].ParagraphAlignment);
-        Assert.Equal(WordParagraphAlignment.Right, word.Paragraphs[1].ParagraphAlignment);
-        Assert.Equal(WordParagraphAlignment.Both, word.Paragraphs[2].ParagraphAlignment);
-        Assert.Null(word.Paragraphs[3].ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, word.Paragraphs[0].Alignment);
+        Assert.Equal(WordParagraphAlignment.Right, word.Paragraphs[1].Alignment);
+        Assert.Equal(WordParagraphAlignment.Both, word.Paragraphs[2].Alignment);
+        Assert.Null(word.Paragraphs[3].Alignment);
         Assert.Equal(720, checked((int?)(word.Paragraphs[3].IndentationBefore?.ToTwips())));
         Assert.Equal(360, checked((int?)(word.Paragraphs[3].IndentationAfter?.ToTwips())));
         Assert.Null(checked((int?)(word.Paragraphs[3].IndentationFirstLine?.ToTwips())));
@@ -283,9 +283,9 @@ public class RtfParagraphLayoutTests {
     public void Word_To_Rtf_Bridge_Carries_Paragraph_Alignment_And_Indents() {
         using WordDocument word = WordDocument.Create();
         WordParagraph centred = word.AddParagraph("Centred");
-        centred.ParagraphAlignment = WordParagraphAlignment.Center;
+        centred.Alignment = WordParagraphAlignment.Center;
         WordParagraph justified = word.AddParagraph("Justified");
-        justified.ParagraphAlignment = WordParagraphAlignment.Both;
+        justified.Alignment = WordParagraphAlignment.Both;
         WordParagraph indented = word.AddParagraph("Indented");
         indented.IndentationBefore = global::OfficeIMO.OfficeLength.Points(36D);
         indented.IndentationAfter = global::OfficeIMO.OfficeLength.Points(18D);
@@ -308,10 +308,10 @@ public class RtfParagraphLayoutTests {
         Assert.Contains(@"\fi-360", rtf, StringComparison.Ordinal);
 
         Assert.Equal(3, roundTrip.Paragraphs.Count);
-        Assert.Equal(WordParagraphAlignment.Center, roundTrip.Paragraphs[0].ParagraphAlignment);
-        Assert.Equal(WordParagraphAlignment.Both, roundTrip.Paragraphs[1].ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Center, roundTrip.Paragraphs[0].Alignment);
+        Assert.Equal(WordParagraphAlignment.Both, roundTrip.Paragraphs[1].Alignment);
         // The Normal style retains the source's unset direct alignment.
-        Assert.Null(roundTrip.Paragraphs[2].ParagraphAlignment);
+        Assert.Null(roundTrip.Paragraphs[2].Alignment);
         Assert.Equal(720, checked((int?)(roundTrip.Paragraphs[2].IndentationBefore?.ToTwips())));
         Assert.Equal(360, checked((int?)(roundTrip.Paragraphs[2].IndentationAfter?.ToTwips())));
         Assert.Null(checked((int?)(roundTrip.Paragraphs[2].IndentationFirstLine?.ToTwips())));

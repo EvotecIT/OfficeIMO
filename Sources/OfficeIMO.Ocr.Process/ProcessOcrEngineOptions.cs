@@ -15,7 +15,7 @@ public sealed class ProcessOcrEngineOptions {
 
     /// <summary>
     /// Stable engine identifier. Defaults to <c>process</c>; the untrimmed value must not exceed
-    /// <see cref="OcrEngineRunner.MaximumEngineIdCharacters"/> characters.
+    /// <see cref="OcrEngineRunner.MaxEngineIdCharacters"/> characters.
     /// </summary>
     public string Id { get; set; } = "process";
 

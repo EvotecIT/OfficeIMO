@@ -104,18 +104,18 @@ public sealed class LatexMacroSafetyRegressionTests {
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
             invocation,
             document.MacroDefinitions,
-            maximumDepth: 16,
-            maximumOutputLength: 4,
-            maximumInputLength: 128);
+            maxDepth: 16,
+            maxOutputLength: 4,
+            maxInputLength: 128);
 
         Assert.Equal("x", result.Value);
         Assert.Empty(result.Diagnostics);
         Assert.Throws<ArgumentException>(() => LatexSimpleMacroExpander.Expand(
             invocation,
             document.MacroDefinitions,
-            maximumDepth: 16,
-            maximumOutputLength: 4,
-            maximumInputLength: 32));
+            maxDepth: 16,
+            maxOutputLength: 4,
+            maxInputLength: 32));
     }
 
     [Fact]
@@ -127,9 +127,9 @@ public sealed class LatexMacroSafetyRegressionTests {
         LatexMacroExpansionResult result = LatexSimpleMacroExpander.Expand(
             "\\x",
             document.MacroDefinitions,
-            maximumDepth: 16,
-            maximumOutputLength: 32,
-            maximumInputLength: 2);
+            maxDepth: 16,
+            maxOutputLength: 32,
+            maxInputLength: 2);
 
         Assert.Equal("hello", result.Value);
         Assert.Empty(result.Diagnostics);

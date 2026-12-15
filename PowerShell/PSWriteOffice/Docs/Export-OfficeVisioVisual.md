@@ -229,7 +229,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 
 ## OUTPUTS
 
-- `OfficeIMO.ChartForgeX.OfficeVisioVisualConversionResult`
+- `OfficeIMO.Visio.ChartForgeX.OfficeVisioVisualConversionResult`
 - `System.IO.FileInfo`
 
 ## RELATED LINKS

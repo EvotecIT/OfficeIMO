@@ -62,11 +62,11 @@ namespace OfficeIMO.Visio.Stencils {
             VisioSemanticUserCells.MarkGeneratedAdornment(titleShape);
             titleShape.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos Display",
-                Size = 18D,
+                FontSizePoints = 18D,
                 Bold = true,
                 Color = effectiveOptions.TitleColor,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             double gridTop = page.HeightInches - effectiveOptions.Top - titleHeight - titleGap;
@@ -174,13 +174,13 @@ namespace OfficeIMO.Visio.Stencils {
             VisioSemanticUserCells.MarkGeneratedAdornment(label);
             label.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = size,
+                FontSizePoints = size,
                 Bold = bold,
                 Color = color,
                 BackgroundColor = OfficeColor.White,
                 BackgroundTransparency = 0,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
         }
 

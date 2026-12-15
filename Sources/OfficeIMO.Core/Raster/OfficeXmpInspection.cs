@@ -67,8 +67,8 @@ internal static class OfficeXmpInspector {
     internal static void Read(byte[] packet, string source, OfficeImageMetadataInspectionOptions policy,
         List<OfficeXmpProperty> properties, List<string> issues, CancellationToken token) {
         token.ThrowIfCancellationRequested();
-        if (packet.Length > policy.MaximumProfileBytes) { AddIssue(issues, "xmp:profile-byte-limit"); return; }
-        var xmlPolicy = new OfficeProvenanceOptions { MaxAssetBytes = policy.MaximumProfileBytes, MaxContainerEntries = policy.MaximumXmlNodes, CancellationToken = token };
+        if (packet.Length > policy.MaxProfileBytes) { AddIssue(issues, "xmp:profile-byte-limit"); return; }
+        var xmlPolicy = new OfficeProvenanceOptions { MaxAssetBytes = policy.MaxProfileBytes, MaxContainerEntries = policy.MaxXmlNodes, CancellationToken = token };
         XDocument? document;
         try {
             if (!OfficeProvenanceXml.TryLoadDocument(packet, xmlPolicy, out document) || document == null) { AddIssue(issues, "xmp:invalid-xml"); return; }
@@ -118,12 +118,12 @@ internal static class OfficeXmpInspector {
     private static void Add(XName name, string value, OfficeXmpValueKind kind, string? language, int? index, string source,
         OfficeImageMetadataInspectionOptions policy, List<OfficeXmpProperty> properties, List<string> issues, ref long retainedCharacters, bool resource = false) {
         if (name.NamespaceName.Length == 0 || name.Namespace == Rdf) { AddIssue(issues, "xmp:unqualified-property-omitted"); return; }
-        if (properties.Count >= policy.MaximumXmpProperties) { AddIssue(issues, "xmp:property-limit"); return; }
-        bool truncated = value.Length > policy.MaximumValueCharacters;
-        if (truncated) { value = value.Substring(0, policy.MaximumValueCharacters); AddIssue(issues, "xmp:value-character-limit"); }
-        if (language != null && language.Length > policy.MaximumValueCharacters) { language = language.Substring(0, policy.MaximumValueCharacters); AddIssue(issues, "xmp:value-character-limit"); truncated = true; }
+        if (properties.Count >= policy.MaxXmpProperties) { AddIssue(issues, "xmp:property-limit"); return; }
+        bool truncated = value.Length > policy.MaxValueCharacters;
+        if (truncated) { value = value.Substring(0, policy.MaxValueCharacters); AddIssue(issues, "xmp:value-character-limit"); }
+        if (language != null && language.Length > policy.MaxValueCharacters) { language = language.Substring(0, policy.MaxValueCharacters); AddIssue(issues, "xmp:value-character-limit"); truncated = true; }
         long characters = value.Length + (long)(language?.Length ?? 0);
-        if (characters > policy.MaximumRetainedXmpCharacters - retainedCharacters) { AddIssue(issues, "xmp:aggregate-character-limit"); return; }
+        if (characters > policy.MaxRetainedXmpCharacters - retainedCharacters) { AddIssue(issues, "xmp:aggregate-character-limit"); return; }
         retainedCharacters += characters;
         properties.Add(new OfficeXmpProperty(name.NamespaceName, name.LocalName, value, kind, language, index, source, truncated, resource || kind == OfficeXmpValueKind.Resource));
     }

@@ -217,10 +217,10 @@ internal static partial class PdfImageEditor {
         if (placement.ClipPath != null) {
             throw new NotSupportedException("Replacing or moving a clipped image placement is not supported because the clip path cannot be preserved by image stamping.");
         }
-        if (placement.ImageOpacity.HasValue && Math.Abs(placement.ImageOpacity.Value - 1D) > TransformTolerance) {
+        if (placement.AuthoredOpacity.HasValue && Math.Abs(placement.AuthoredOpacity.Value - 1D) > TransformTolerance) {
             throw new NotSupportedException("Replacing or moving an image placement with graphics-state opacity is not supported because the opacity cannot be preserved by image stamping.");
         }
-        if (placement.BlendMode.HasValue && placement.BlendMode.Value != OfficeBlendMode.Normal) {
+        if (placement.AuthoredBlendMode.HasValue && placement.AuthoredBlendMode.Value != OfficeBlendMode.Normal) {
             throw new NotSupportedException("Replacing or moving an image placement with a non-normal blend mode is not supported because the blend state cannot be preserved by image stamping.");
         }
         if (placement.HasUnsupportedBlendMode) {
@@ -316,12 +316,12 @@ internal static partial class PdfImageEditor {
             placement.Height,
             placement.ClipPath,
             placement.ImageMaskColor,
-            placement.ImageOpacity,
+            placement.AuthoredOpacity,
             placement.InlineImageStream,
             placement.InlineImageResources,
             placement.PaintOrder,
             renderingIntent: placement.RenderingIntent,
-            blendMode: placement.BlendMode,
+            blendMode: placement.AuthoredBlendMode,
             hasUnsupportedBlendMode: placement.HasUnsupportedBlendMode,
             hasUnsupportedPaintState: placement.HasUnsupportedPaintState,
             hasUnsupportedImagePaintEffect: placement.HasUnsupportedImagePaintEffect,

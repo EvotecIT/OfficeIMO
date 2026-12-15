@@ -33,26 +33,26 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     /// <summary>Gets or sets the conversion factor from ChartForgeX pixels to Office points. Defaults to 0.75.</summary>
     public double PointsPerPixel { get; set; } = 0.75D;
 
-    /// <summary>Gets or sets an optional output width in points. Together with height this defines the fit bounds; alone it preserves proportions.</summary>
-    public double? WidthPoints { get; set; }
+    /// <summary>Gets or sets an optional output width. Together with height this defines the fit bounds; alone it preserves proportions.</summary>
+    public OfficeLength? Width { get; set; }
 
-    /// <summary>Gets or sets an optional output height in points. Together with width this defines the fit bounds; alone it preserves proportions.</summary>
-    public double? HeightPoints { get; set; }
+    /// <summary>Gets or sets an optional output height. Together with width this defines the fit bounds; alone it preserves proportions.</summary>
+    public OfficeLength? Height { get; set; }
 
     /// <summary>Gets or sets the SVG importer element limit.</summary>
-    public int MaxSvgElements { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumElements;
+    public int MaxSvgElements { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxElements;
 
     /// <summary>
     /// Gets or sets the maximum accepted SVG viewport width or height. The safe default is 8,192;
     /// increase this only for trusted input.
     /// </summary>
-    public double MaxSvgViewportDimension { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumViewportDimension;
+    public double MaxSvgViewportDimension { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxViewportDimension;
 
     /// <summary>
     /// Gets or sets the maximum accepted SVG viewport area in pixels. The safe default is 16 megapixels;
     /// increase this only for trusted input.
     /// </summary>
-    public double MaxSvgViewportPixels { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaximumViewportPixels;
+    public double MaxSvgViewportPixels { get; set; } = OfficeSvgDrawingReaderOptions.DefaultMaxViewportPixels;
 
     /// <summary>Creates an independent copy. <see cref="RenderOptions"/> is a ChartForgeX type and is shared, not copied.</summary>
     public OfficeVisualConversionOptions Clone() => (OfficeVisualConversionOptions)CloneCore();
@@ -64,8 +64,8 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
             SvgPolicy = SvgPolicy,
             Fit = Fit,
             PointsPerPixel = PointsPerPixel,
-            WidthPoints = WidthPoints,
-            HeightPoints = HeightPoints,
+            Width = Width,
+            Height = Height,
             MaxSvgElements = MaxSvgElements,
             MaxSvgViewportDimension = MaxSvgViewportDimension,
             MaxSvgViewportPixels = MaxSvgViewportPixels,
@@ -82,13 +82,13 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
         if (Fit != OfficeImageFit.Contain && Fit != OfficeImageFit.Stretch)
             throw new ArgumentOutOfRangeException(nameof(Fit), Fit, "Visuals support Contain or Stretch; cropping is not supported.");
         ValidatePositiveFinite(PointsPerPixel, nameof(PointsPerPixel));
-        if (WidthPoints.HasValue) ValidatePositiveFinite(WidthPoints.Value, nameof(WidthPoints));
-        if (HeightPoints.HasValue) ValidatePositiveFinite(HeightPoints.Value, nameof(HeightPoints));
-        if (MaxSvgElements <= 0 || MaxSvgElements > OfficeSvgDrawingReaderOptions.MaximumAllowedElements) {
+        if (Width is { } width) ValidatePositiveFinite(width.ToPoints(), nameof(Width));
+        if (Height is { } height) ValidatePositiveFinite(height.ToPoints(), nameof(Height));
+        if (MaxSvgElements <= 0 || MaxSvgElements > OfficeSvgDrawingReaderOptions.MaxAllowedElements) {
             throw new ArgumentOutOfRangeException(nameof(MaxSvgElements), MaxSvgElements, "SVG element limit is outside the supported range.");
         }
-        ValidateSvgLimit(MaxSvgViewportDimension, OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension, nameof(MaxSvgViewportDimension));
-        ValidateSvgLimit(MaxSvgViewportPixels, OfficeSvgDrawingReaderOptions.MaximumAllowedViewportPixels, nameof(MaxSvgViewportPixels));
+        ValidateSvgLimit(MaxSvgViewportDimension, OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension, nameof(MaxSvgViewportDimension));
+        ValidateSvgLimit(MaxSvgViewportPixels, OfficeSvgDrawingReaderOptions.MaxAllowedViewportPixels, nameof(MaxSvgViewportPixels));
     }
 
     /// <summary>The validated copy one conversion works on.</summary>
@@ -101,13 +101,14 @@ public sealed class OfficeVisualConversionOptions : OfficeOutputOptions {
     internal (double Width, double Height) ResolveSize(double sourceWidth, double sourceHeight) {
         ValidatePositiveFinite(sourceWidth, nameof(sourceWidth));
         ValidatePositiveFinite(sourceHeight, nameof(sourceHeight));
-        if (WidthPoints.HasValue && HeightPoints.HasValue) {
+        double? width = Width?.ToPoints(), height = Height?.ToPoints();
+        if (width.HasValue && height.HasValue) {
             var placement = OfficeImagePlacement.Fit(sourceWidth, sourceHeight, 0D, 0D,
-                WidthPoints.Value, HeightPoints.Value, Fit);
+                width.Value, height.Value, Fit);
             return (placement.Width, placement.Height);
         }
-        if (WidthPoints.HasValue) return (WidthPoints.Value, WidthPoints.Value * sourceHeight / sourceWidth);
-        if (HeightPoints.HasValue) return (HeightPoints.Value * sourceWidth / sourceHeight, HeightPoints.Value);
+        if (width.HasValue) return (width.Value, width.Value * sourceHeight / sourceWidth);
+        if (height.HasValue) return (height.Value * sourceWidth / sourceHeight, height.Value);
         return (sourceWidth * PointsPerPixel, sourceHeight * PointsPerPixel);
     }
 

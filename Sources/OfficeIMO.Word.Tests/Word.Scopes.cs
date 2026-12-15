@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             WordSection landscape = plain.AddSection(WordSectionBreakType.NextPage);
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
             landscape.PageSetup.FirstPageHeader.AddParagraph("First page only");
-            landscape.AddParagraph("Landscape part").AddHyperLink(" (details)", new Uri("https://example.org/details"));
+            landscape.AddParagraph("Landscape part").AddHyperlink(" (details)", new Uri("https://example.org/details"));
 
             using WordDocument scoped = WordDocument.Create(Path.Combine(_directoryWithFiles, "ScopeSectionDsl.docx"), d => d
                 .Paragraph("Portrait part")
@@ -86,7 +86,7 @@ namespace OfficeIMO.Tests {
                     .PageSetup(p => p
                         .Orientation(OfficePageOrientation.Landscape)
                         .FirstPageHeader(h => h.Paragraph("First page only")))
-                    .Paragraph("Landscape part", p => p.HyperLink(" (details)", new Uri("https://example.org/details")))));
+                    .Paragraph("Landscape part", p => p.Hyperlink(" (details)", new Uri("https://example.org/details")))));
 
             AssertSamePackage(plain, scoped);
         }

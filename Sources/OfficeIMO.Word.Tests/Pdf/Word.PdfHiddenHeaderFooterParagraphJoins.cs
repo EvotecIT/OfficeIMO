@@ -63,9 +63,9 @@ public partial class Word {
         using WordDocument document = CreateJoinedParagraphDocument();
         document.AddParagraph("BODY"); _ = document.PageSetup.Header;
         WordHeaderFooter story = footer ? document.PageSetup.GetFooter(WordHeaderFooterType.Default) : document.PageSetup.GetHeader(WordHeaderFooterType.Default);
-        WordParagraph alpha = story.AddParagraph("ALPHA "); alpha.ParagraphAlignment = WordParagraphAlignment.Center; HideJoinMark(alpha, true);
+        WordParagraph alpha = story.AddParagraph("ALPHA "); alpha.Alignment = WordParagraphAlignment.Center; HideJoinMark(alpha, true);
         WordParagraph hidden = story.AddParagraph("SECRET"); hidden.Hidden = true; HideJoinMark(hidden, true);
-        WordParagraph beta = story.AddParagraph("BETA"); beta.ParagraphAlignment = WordParagraphAlignment.Right;
+        WordParagraph beta = story.AddParagraph("BETA"); beta.Alignment = WordParagraphAlignment.Right;
         story.AddParagraph("SECOND");
         using var pdf = OpenJoinedParagraphPdf(document);
         var words = pdf.GetPage(1).GetWords().ToArray();

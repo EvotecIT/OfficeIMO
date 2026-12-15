@@ -16,7 +16,7 @@ namespace OfficeIMO.Tests
                 typeof(WordHeaderFooterType),
                 typeof(WordParagraphAlignment),
                 typeof(WordUnderlineStyle),
-                typeof(WordTableVerticalAlignment),
+                typeof(OfficeTextVerticalAlignment),
                 typeof(WordDocumentProtectionType),
                 typeof(WordTextDirection),
                 typeof(WordHorizontalRelativePosition),
@@ -31,24 +31,24 @@ namespace OfficeIMO.Tests
             string filePath = Path.Combine(_directoryWithFiles, "PowerShellSafeWordValues.docx");
             using WordDocument document = WordDocument.Create(filePath);
             WordParagraph paragraph = document.AddParagraph("Formatted");
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.Underline(WordUnderlineStyle.Double);
             paragraph.AddBreak(WordBreakType.Page);
             WordSection section = document.Sections[0];
             Assert.NotNull(section.PageSetup.FirstPageHeader);
             Assert.NotNull(section.PageSetup.EvenPageFooter);
             WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
-            cell.VerticalAlignment = WordTableVerticalAlignment.Bottom;
+            cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
             cell.TextDirection = WordTextDirection.TopToBottomRightToLeft;
             document.Settings.ProtectionPassword = "TemporaryTestOnly";
             document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
             WordTextBox textBox = document.AddTextBox("Positioned");
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
-            Assert.Equal(WordParagraphAlignment.Center, paragraph.ParagraphAlignment);
+            Assert.Equal(WordParagraphAlignment.Center, paragraph.Alignment);
             Assert.Equal(WordUnderlineStyle.Double, paragraph.Underline);
             Assert.Contains(paragraph.Xml().Descendants<Break>(), item => item.Type?.Value == BreakValues.Page);
-            Assert.Equal(WordTableVerticalAlignment.Bottom, cell.VerticalAlignment);
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom, cell.VerticalAlignment);
             Assert.Equal(WordTextDirection.TopToBottomRightToLeft, cell.TextDirection);
             cell.TextDirection = null;
             Assert.Null(cell.TextDirection);

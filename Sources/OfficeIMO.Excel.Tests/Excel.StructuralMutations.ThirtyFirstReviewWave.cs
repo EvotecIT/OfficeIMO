@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             string dataSheetName = chart.DataRange!.SheetName;
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                document.RemoveWorksheet(dataSheetName));
+                document.RemoveSheet(dataSheetName));
 
             Assert.Contains("referenced by OfficeIMO-authored charts", exception.Message, StringComparison.Ordinal);
             chart.UpdateData(new OfficeChartData(
@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(document.Sheets, sheet => sheet.Name == dataSheetName);
 
             chart.Remove();
-            document.RemoveWorksheet(dataSheetName);
+            document.RemoveSheet(dataSheetName);
             Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == dataSheetName);
 
             ExcelModernChart replacement = dashboard.AddChart(ExcelModernChartType.Treemap, new OfficeChartData(

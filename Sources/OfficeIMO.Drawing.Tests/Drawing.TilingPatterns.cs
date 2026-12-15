@@ -192,7 +192,7 @@ public partial class DrawingTests {
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
-                MaximumRasterPixels = 500_000L
+                MaxRasterPixels = 500_000L
             }));
 
         Assert.Equal(1_000_000L, exception.Actual);
@@ -214,7 +214,7 @@ public partial class DrawingTests {
             1D,
             repeatX: true,
             repeatY: false,
-            maximumTileCount: 20000);
+            maxTileCount: 20000);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
 
@@ -236,7 +236,7 @@ public partial class DrawingTests {
             1D,
             repeatX: true,
             repeatY: false,
-            maximumTileCount: 2);
+            maxTileCount: 2);
         drawing.AddTilingPattern(
             tile,
             new OfficeImagePlacement(0D, 1D, 2D, 1D),
@@ -245,7 +245,7 @@ public partial class DrawingTests {
             repeatX: true,
             repeatY: false,
             originY: 1D,
-            maximumTileCount: 2);
+            maxTileCount: 2);
 
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
             () => OfficeDrawingSvgExporter.ToSvg(drawing));

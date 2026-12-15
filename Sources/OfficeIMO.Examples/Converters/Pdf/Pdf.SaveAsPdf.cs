@@ -34,7 +34,7 @@ namespace OfficeIMO.Examples.Word {
                 formatted.Bold = true;
                 formatted.Italic = true;
                 formatted.Underline = WordUnderlineStyle.Single;
-                formatted.ParagraphAlignment = WordParagraphAlignment.Center;
+                formatted.Alignment = WordParagraphAlignment.Center;
 
                 WordList list = document.AddList(WordListStyle.ArticleSections);
                 list.AddItem("First Item");
@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.Word {
                 nested.Rows[0].Cells[0].Paragraphs[0].Text = "N1";
 
                 document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-                document.AddHyperLink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
+                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

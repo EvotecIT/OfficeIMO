@@ -223,7 +223,7 @@ Describe 'Legacy Office conversion cmdlets' {
         $source = Join-Path $dbxAssets 'Inbox.dbx'
         $sourceHash = (Get-FileHash -LiteralPath $source).Hash
 
-        $document = Get-Item -LiteralPath $source | Read-OfficeDocument -MaximumStoreItems 10 -ErrorAction Stop
+        $document = Get-Item -LiteralPath $source | Read-OfficeDocument -MaxStoreItems 10 -ErrorAction Stop
         $document.Kind.ToString() | Should -Be Email
         ($document.Metadata | Where-Object Name -EQ StoreFormat).Value | Should -Be Dbx
         ($document.Metadata | Where-Object Name -EQ ItemCount).Value | Should -Be '1'
@@ -258,7 +258,7 @@ Describe 'Legacy Office conversion cmdlets' {
         [IO.File]::WriteAllText($destination, 'Keep the existing destination')
         $destinationHash = (Get-FileHash -LiteralPath $destination).Hash
 
-        { Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -AllowLegacyImportLoss -MaximumInputBytes ((Get-Item -LiteralPath $source).Length - 1) -ErrorAction Stop } |
+        { Convert-OfficeDocument -LiteralPath $source -OutputPath $destination -AllowLegacyImportLoss -MaxInputBytes ((Get-Item -LiteralPath $source).Length - 1) -ErrorAction Stop } |
             Should -Throw
         (Get-FileHash -LiteralPath $destination).Hash | Should -Be $destinationHash
         (Get-FileHash -LiteralPath $source).Hash | Should -Be $sourceHash

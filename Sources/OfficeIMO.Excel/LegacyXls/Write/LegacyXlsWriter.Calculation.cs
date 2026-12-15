@@ -16,7 +16,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             uint iterationCount = properties.UInt32Attribute("iterateCount") ?? 100U;
             if (iterationCount > short.MaxValue) {
-                throw new NotSupportedException("Native XLS saving supports calculation iteration counts up to 32,767.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Calculation, null, "Native XLS saving supports calculation iteration counts up to 32,767.");
+                iterationCount = 100U;
             }
             WriteUInt16Record(stream, 0x000c, (ushort)iterationCount);
 
@@ -28,7 +29,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             double iterateDelta = properties.DoubleAttribute("iterateDelta") ?? 0.001d;
             if (double.IsNaN(iterateDelta) || double.IsInfinity(iterateDelta) || iterateDelta < 0d) {
-                throw new NotSupportedException("Native XLS saving requires a non-negative finite calculation iteration delta.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.Calculation, null, "Native XLS saving requires a non-negative finite calculation iteration delta.");
+                iterateDelta = 0.001d;
             }
             WriteRecord(stream, 0x0010, BuildDoublePayload(iterateDelta));
 

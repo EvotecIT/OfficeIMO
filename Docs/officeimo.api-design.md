@@ -81,10 +81,10 @@ A theme applies when a document is created. Loading or opening an existing docum
 
 ### Shared enums and options
 
-- Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeImageFormat`, `OfficePageOrientation`.
+- Concepts that exist in several formats have one enum in Core, prefixed `Office`: `OfficeChartType`, `OfficeAlignment`, `OfficeTextVerticalAlignment`, `OfficeImageFormat`, `OfficePageOrientation`.
 - Format-only concepts keep a format prefix: `ExcelTableStyle`, `WordBreakType`.
 - Shared options follow the same rule: `OfficeTableOptions`, `OfficeChartOptions`.
-- Default and maximum policy limits (`DefaultMaxOutputBytes`, `DefaultMaxRasterPixels`) are static read-only properties, so a later release can change them without recompiling callers. Limits a file format fixes (`ExcelA1.MaxRows`, `ExcelCell.MaximumTextLength`) stay constants, as do limits a public method uses as a default parameter value.
+- Default and maximum policy limits (`DefaultMaxOutputBytes`, `DefaultMaxRasterPixels`) are static read-only properties, so a later release can change them without recompiling callers. Limits a file format fixes (`ExcelA1.MaxRows`, `ExcelCell.MaxTextLength`) stay constants, as do limits a public method uses as a default parameter value.
 - An option that behaves differently once the caller sets it records the assignment; it never compares the value with the default.
 
 ### Results and diagnostics

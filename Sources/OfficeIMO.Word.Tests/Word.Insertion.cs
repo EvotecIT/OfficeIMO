@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph removed = document.AddParagraph("Removed");
                 removed.Remove();
 
-                created.ParagraphAlignment = WordParagraphAlignment.Center;
+                created.Alignment = WordParagraphAlignment.Center;
                 added.Bold = true;
                 more.Italic = true;
                 removed.Underline = WordUnderlineStyle.Single;
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(runs[0].Bold);
                 Assert.False(runs[0].Italic);
                 Assert.True(runs[1].Italic);
-                Assert.Equal(WordParagraphAlignment.Center, runs[0].ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, runs[0].Alignment);
                 Assert.Equal(WordUnderlineStyle.Single, document.Paragraphs.Single(paragraph => paragraph.Text == "Removed").Underline);
             }
         }

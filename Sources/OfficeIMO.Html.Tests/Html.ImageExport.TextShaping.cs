@@ -196,14 +196,14 @@ public sealed partial class HtmlRenderingTests {
         var cache = new HtmlShapedTextMeasurementCache();
         var font = new OfficeFontInfo("OfficeIMO Shaping Test", 12D);
 
-        for (int index = 0; index < HtmlShapedTextMeasurementCache.MaximumEntries * 2; index++) {
+        for (int index = 0; index < HtmlShapedTextMeasurementCache.MaxEntries * 2; index++) {
             cache.Store("token-" + index.ToString(System.Globalization.CultureInfo.InvariantCulture), font,
                 OfficeTextFeatureSettings.Default, "ar", index);
         }
         string oversizedText = new string('x', HtmlShapedTextMeasurementCache.MaximumCacheableTextCharacters + 1);
         cache.Store(oversizedText, font, OfficeTextFeatureSettings.Default, "ar", 1D);
 
-        Assert.Equal(HtmlShapedTextMeasurementCache.MaximumEntries, cache.Count);
+        Assert.Equal(HtmlShapedTextMeasurementCache.MaxEntries, cache.Count);
         Assert.InRange(cache.RetainedKeyCharacters, 1, HtmlShapedTextMeasurementCache.MaximumRetainedKeyCharacters);
         Assert.True(cache.TryGet("token-0", font, OfficeTextFeatureSettings.Default, "ar", out double measured));
         Assert.Equal(0D, measured);

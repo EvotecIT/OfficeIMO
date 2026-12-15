@@ -9,7 +9,6 @@ $types = @(
     'PowerPointLineDashStyle'
     'PowerPointRectangleAlignment'
     'PowerPointTextAlignment'
-    'PowerPointTextVerticalAlignment'
     'PowerPointNumberingScheme'
     'PowerPointUnderlineStyle'
     'PowerPointTextDirection'
@@ -23,6 +22,7 @@ $types = @(
 )
 
 $sharedTypes = @(
+    'OfficeTextVerticalAlignment'
     'OfficeChartDisplayUnit'
     'OfficeChartAxisCrossBetween'
     'OfficeChartAxisCrossingPosition'

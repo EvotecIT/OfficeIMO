@@ -101,7 +101,6 @@ public sealed class EmailConversionMatrixTests {
 
         OfficeDiagnostic diagnostic = Assert.Single(report.Diagnostics);
 
-        Assert.True(report.HasPotentialDataLoss);
         Assert.True(report.HasLoss);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
     }

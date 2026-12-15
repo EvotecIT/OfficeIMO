@@ -19,7 +19,7 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             LegacyPptVbaProject? source) => new(
                 source?.PersistId, source?.GetBytes());
 
-        internal const int MaximumProjectBytes = 64 * 1024 * 1024;
+        internal const int MaxProjectBytes = 64 * 1024 * 1024;
 
         internal bool TryGetChange(LegacyPptPackageView view,
             out byte[]? currentBytes, out bool changed) {
@@ -31,11 +31,11 @@ namespace OfficeIMO.PowerPoint.LegacyPpt.Internal {
             if (!part.IsNone) {
                 try {
                     if (view.TryGetStoredLength(part.Name, out long length)
-                        && length > MaximumProjectBytes) {
+                        && length > MaxProjectBytes) {
                         return false;
                     }
                     currentBytes = part.GetBytes();
-                    if (currentBytes.Length > MaximumProjectBytes
+                    if (currentBytes.Length > MaxProjectBytes
                         || !LegacyPptVbaProjectCodec.IsValidProject(
                             currentBytes, out _)) {
                         return false;

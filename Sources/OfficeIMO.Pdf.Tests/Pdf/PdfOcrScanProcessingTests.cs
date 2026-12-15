@@ -219,7 +219,7 @@ public sealed class PdfOcrScanProcessingTests {
                 Deskew = false,
                 NormalizeBackground = false,
                 ColorMode = OfficeScanColorMode.PreserveColor,
-                MaximumDimension = maximumDimension
+                MaxDimension = maximumDimension
             }
         });
         PdfRecognizedWord word = Assert.Single(review.Ocr.Pages[0].Words);
@@ -274,7 +274,7 @@ public sealed class PdfOcrScanProcessingTests {
         var source = PdfDocument.Load(Source());
         var result = await source.ReadWithOcrAsync(engine, new PdfOcrMergeOptions {
             Dpi = 72,
-            ScanProcessing = new OfficeScanProcessingOptions { MaximumPixels = 10 }
+            ScanProcessing = new OfficeScanProcessingOptions { MaxPixels = 10 }
         });
         Assert.Equal(1, calls);
         Assert.Contains(result.Pages[0].Diagnostics, message => message.StartsWith("ocr-scan-limit:", StringComparison.Ordinal));

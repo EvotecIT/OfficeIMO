@@ -34,7 +34,7 @@ public static partial class ComicReader {
     }
 
     private static ArchiveMemberReadOptions ArchiveOptions(long maximumInputBytes, string? sourcePassword = null) => new() {
-        MaxInputBytes = Math.Min(MaximumInputBytes, maximumInputBytes), MaxEntryCount = 2_000,
+        MaxInputBytes = Math.Min(MaxInputBytes, maximumInputBytes), MaxEntryCount = 2_000,
         MaxEntryBytes = 16L * 1024 * 1024, MaxExpandedBytes = 120L * 1024 * 1024, MaxPathDepth = 16,
         Password = sourcePassword
     };

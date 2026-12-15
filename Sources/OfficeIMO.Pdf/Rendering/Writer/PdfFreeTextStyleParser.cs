@@ -7,14 +7,14 @@ internal readonly struct PdfFreeTextDefaultStyle {
     public PdfFreeTextDefaultStyle(double? fontSize, global::OfficeIMO.OfficeColor? textColor, OfficeAlignment? textAlign) {
         FontSize = fontSize;
         TextColor = textColor;
-        TextAlign = textAlign;
+        TextAlignment = textAlign;
     }
 
     public double? FontSize { get; }
 
     public global::OfficeIMO.OfficeColor? TextColor { get; }
 
-    public OfficeAlignment? TextAlign { get; }
+    public OfficeAlignment? TextAlignment { get; }
 }
 
 internal readonly struct PdfFreeTextRichTextRun {
@@ -347,22 +347,22 @@ internal static class PdfFreeTextStyleParser {
         }
     }
 
-    private static bool TryReadCssTextAlign(string value, out OfficeAlignment align) {
+    private static bool TryReadCssTextAlign(string value, out OfficeAlignment alignment) {
         switch (value.Trim().ToLowerInvariant()) {
             case "left":
             case "start":
-                align = OfficeAlignment.Left;
+                alignment = OfficeAlignment.Left;
                 return true;
             case "center":
             case "middle":
-                align = OfficeAlignment.Center;
+                alignment = OfficeAlignment.Center;
                 return true;
             case "right":
             case "end":
-                align = OfficeAlignment.Right;
+                alignment = OfficeAlignment.Right;
                 return true;
             default:
-                align = OfficeAlignment.Left;
+                alignment = OfficeAlignment.Left;
                 return false;
         }
     }

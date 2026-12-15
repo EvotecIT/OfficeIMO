@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
                 .AddEffectDrawing(source, transform, blend, new OfficeDrawingSoftMask(source));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 100L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 100L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = new OfficeDrawing(10D, 10D).AddClippedDrawing(content, 0D, 0D, clip);
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 100L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 100L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
                 .AddEffectDrawing(inner, OfficeTransform.Scale(1D, .1D));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 20_000L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 20_000L });
 
             Assert.All(image.GetPixels(), value => Assert.Equal((byte)0, value));
         }
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 .AddEffectDrawing(inner, OfficeTransform.Scale(2D, 2D).Then(OfficeTransform.Translate(-2.3D, 0D)));
 
             OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 6L });
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 6L });
 
             Assert.True(image.GetPixel(0, 0).A > 0);
         }
@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
             OfficeDrawing drawing = ClippedBoundaryEffect(vertical, blend, magnified: true);
 
             Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
-                new OfficeDrawingRasterRenderOptions { MaximumRasterPixels = 64L }));
+                new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 64L }));
         }
 
         [Theory]

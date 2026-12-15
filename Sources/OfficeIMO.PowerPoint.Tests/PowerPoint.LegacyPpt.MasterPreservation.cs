@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             });
             textBox.TextMargins(global::OfficeIMO.OfficeLength.Points(5), global::OfficeIMO.OfficeLength.Points(6), global::OfficeIMO.OfficeLength.Points(7), global::OfficeIMO.OfficeLength.Points(8));
             textBox.TextVerticalAlignment =
-                PowerPointTextVerticalAlignment.Bottom;
+                OfficeTextVerticalAlignment.Bottom;
             textBox.TextDirection = PowerPointTextDirection.Vertical;
             textBox.TextAutoFit = PowerPointTextAutoFit.None;
             textBox.XmlElement.Child(OfficeXmlNamespaces.PresentationML, "txBody")
@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(6D, reopenedText.TextMarginTop?.ToPoints());
             Assert.Equal(7D, reopenedText.TextMarginRight?.ToPoints());
             Assert.Equal(8D, reopenedText.TextMarginBottom?.ToPoints());
-            Assert.Equal(PowerPointTextVerticalAlignment.Bottom,
+            Assert.Equal(OfficeTextVerticalAlignment.Bottom,
                 reopenedText.TextVerticalAlignment);
             Assert.Equal(PowerPointTextDirection.Vertical,
                 reopenedText.TextDirection);

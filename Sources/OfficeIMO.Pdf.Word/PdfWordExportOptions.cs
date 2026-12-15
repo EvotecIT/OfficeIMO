@@ -134,10 +134,10 @@ namespace OfficeIMO.Pdf.Word {
         public bool PreserveSourcePageSize { get; set; } = true;
 
         /// <summary>
-        /// Uniform page margin, in points, used by source-sized editable sections. Must be finite and not negative. The narrow
-        /// default leaves enough flow space for dense business documents while retaining a printable margin.
+        /// Uniform page margin used by source-sized editable sections. Must not be negative. The narrow default of half an
+        /// inch leaves enough flow space for dense business documents while retaining a printable margin.
         /// </summary>
-        public double EditablePageMarginPoints { get; set; } = 36D;
+        public OfficeLength EditablePageMargin { get; set; } = OfficeLength.Points(36D);
 
         /// <summary>
         /// Whether imported PDF paragraphs and headings should suppress Word's style-level before/after spacing.
@@ -252,7 +252,7 @@ namespace OfficeIMO.Pdf.Word {
                 IncludeMetadata = IncludeMetadata,
                 PreservePageBreaks = PreservePageBreaks,
                 PreserveSourcePageSize = PreserveSourcePageSize,
-                EditablePageMarginPoints = EditablePageMarginPoints,
+                EditablePageMargin = EditablePageMargin,
                 PreserveCompactSourceSpacing = PreserveCompactSourceSpacing,
                 IncludeEmptyPages = IncludeEmptyPages,
                 ImportHeadings = ImportHeadings,
@@ -294,8 +294,8 @@ namespace OfficeIMO.Pdf.Word {
                 throw new ArgumentOutOfRangeException(nameof(MaxImageTextOverlapComparisons), MaxImageTextOverlapComparisons, "The comparison limit must be positive.");
             }
             if (MaxTableRows is < 1) throw new ArgumentOutOfRangeException(nameof(MaxTableRows), MaxTableRows, "The table row limit must be positive; use null to import all rows.");
-            if (double.IsNaN(EditablePageMarginPoints) || double.IsInfinity(EditablePageMarginPoints) || EditablePageMarginPoints < 0D) {
-                throw new ArgumentOutOfRangeException(nameof(EditablePageMarginPoints), EditablePageMarginPoints, "The editable page margin must be finite and not negative.");
+            if (EditablePageMargin < OfficeLength.Zero) {
+                throw new ArgumentOutOfRangeException(nameof(EditablePageMargin), EditablePageMargin, "The editable page margin must not be negative.");
             }
             if (BookmarkPrefix == null) throw new ArgumentNullException(nameof(BookmarkPrefix));
             if (EmptyDocumentMessage == null) throw new ArgumentNullException(nameof(EmptyDocumentMessage));

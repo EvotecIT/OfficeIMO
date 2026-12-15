@@ -194,7 +194,7 @@ internal static class OfficePngAnimationValidator {
             long peakBytes = checked(
                 encodedBytes + retainedPayloadBytes + compressedBytes + validationWorkingSetBytes +
                 segmentCount * 16L + paletteBytes + 64L * 1024L);
-            return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -241,7 +241,7 @@ internal static class OfficePngAnimationValidator {
         if (decodedFramePixels < 0L || fallbackCanvasPixels < 0 || framePixels < 1) return false;
         try {
             long additionalPixels = checked((long)fallbackCanvasPixels + framePixels);
-            if (decodedFramePixels > OfficeRasterGuards.MaximumPixels - additionalPixels) return false;
+            if (decodedFramePixels > OfficeRasterGuards.MaxPixels - additionalPixels) return false;
             decodedFramePixels += additionalPixels;
             return true;
         } catch (OverflowException) {
@@ -276,11 +276,11 @@ internal static class OfficePngAnimationValidator {
         internal List<FrameSegment>? Segments { get; }
 
         internal void AddSegment(int offset, int length, int encodedLength) {
-            if (length < 0 || CompressedLength > OfficeRasterGuards.MaximumEncodedBytes - length) {
+            if (length < 0 || CompressedLength > OfficeRasterGuards.MaxEncodedBytes - length) {
                 throw new FormatException("APNG compressed frame data exceeds size limits.");
             }
             long segmentBytes = checked(((long)Segments!.Count + 1L) * 16L);
-            if (encodedLength + segmentBytes > OfficeRasterGuards.MaximumDecodedBytes) {
+            if (encodedLength + segmentBytes > OfficeRasterGuards.MaxDecodedBytes) {
                 throw new FormatException("APNG frame segment metadata exceeds memory limits.");
             }
             Segments.Add(new FrameSegment(offset, length));

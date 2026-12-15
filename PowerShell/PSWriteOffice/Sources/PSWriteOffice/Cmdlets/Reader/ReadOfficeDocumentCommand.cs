@@ -38,8 +38,8 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     private OfficeDocumentReader _reader = null!;
     private OfficeOcrOptions? _ocrOptions;
     private bool _recurseBound, _extensionBound, _maximumFilesBound;
-    private long? TotalByteAllowance => MaximumTotalBytes ?? _configuration.Common.FolderOptions?.MaxTotalBytes;
-    private int FileCeiling => _maximumFilesBound ? MaximumFiles : Math.Max(1, _configuration.Common.FolderOptions?.MaxFiles ?? MaximumFiles);
+    private long? TotalByteAllowance => MaxTotalBytes ?? _configuration.Common.FolderOptions?.MaxTotalBytes;
+    private int FileCeiling => _maximumFilesBound ? MaxFiles : Math.Max(1, _configuration.Common.FolderOptions?.MaxFiles ?? MaxFiles);
 
     /// <summary>Already read document; its source is never reopened.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "InputObject")]
@@ -104,27 +104,27 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     /// <summary>Maximum characters per source chunk.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(256, int.MaxValue)]
-    public int? MaximumChunkCharacters { get; set; }
+    public int? MaxChunkCharacters { get; set; }
 
     /// <summary>Maximum rows per table chunk.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(1, int.MaxValue)]
-    public int? MaximumTableRows { get; set; }
+    public int? MaxTableRows { get; set; }
 
     /// <summary>Maximum bytes per source. Native owner limits still apply.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(1, long.MaxValue)]
-    public long? MaximumInputBytes { get; set; }
+    public long? MaxInputBytes { get; set; }
 
     /// <summary>Maximum XML characters in one Office package part.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(1, long.MaxValue)]
-    public long? MaximumXmlCharactersInPart { get; set; }
+    public long? MaxXmlCharactersInPart { get; set; }
 
     /// <summary>Maximum items per mail store; zero means all.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(0, int.MaxValue)]
-    public int MaximumStoreItems { get; set; } = 1000;
+    public int MaxStoreItems { get; set; } = 1000;
 
     /// <summary>Recognize text in source images and scanned pages using an optional OCR engine.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
@@ -159,18 +159,18 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
     /// <summary>Maximum selected files; zero means no limit.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(0, int.MaxValue)]
-    public int MaximumFiles { get; set; } = 500;
+    public int MaxFiles { get; set; } = 500;
 
     /// <summary>Maximum combined source bytes accepted in this read batch.</summary>
     [Parameter(ParameterSetName = "Path")] [Parameter(ParameterSetName = "LiteralPath")]
     [ValidateRange(1, long.MaxValue)]
-    public long? MaximumTotalBytes { get; set; }
+    public long? MaxTotalBytes { get; set; }
 
     /// <inheritdoc />
     protected override Task BeginProcessingAsync() {
         _recurseBound = MyInvocation.BoundParameters.ContainsKey(nameof(Recurse));
         _extensionBound = MyInvocation.BoundParameters.ContainsKey(nameof(Extension));
-        _maximumFilesBound = MyInvocation.BoundParameters.ContainsKey(nameof(MaximumFiles));
+        _maximumFilesBound = MyInvocation.BoundParameters.ContainsKey(nameof(MaxFiles));
         if (!Enum.IsDefined(typeof(OfficeReadView), As)) throw new PSArgumentException("Unknown document view.");
         if (ByPage && As is not (OfficeReadView.Text or OfficeReadView.Markdown)) throw new PSArgumentException("ByPage applies to Text or Markdown.");
         if (Bundle && As is not (OfficeReadView.Tables or OfficeReadView.Visuals)) throw new PSArgumentException("Bundle applies to Tables or Visuals.");
@@ -211,7 +211,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
         ReaderCommandUtilities.ValidateBatchConcurrency(_reader, batch);
         var folder = OfficeReadConfiguration.CreateFolder(_configuration.Common, _recurseBound ? (bool)Recurse : (bool?)null, Extension, _extensionBound);
         var selected = ReaderCommandUtilities.CollectDocumentPaths(_reader.EnumerateDocumentPaths(_paths, folder, CancelToken), batch.MaxDocuments, folder.Extensions, out bool limited);
-        if (limited) WriteWarning($"Document selection reached MaximumFiles ({FileCeiling}). Use zero for no limit.");
+        if (limited) WriteWarning($"Document selection reached MaxFiles ({FileCeiling}). Use zero for no limit.");
         var paths = As == OfficeReadView.Ocr ? SelectWithinByteBudget(selected) : selected;
         if (As == OfficeReadView.Ocr) {
             var reviewEngine = new Lazy<Task<IOcrEngine>>(() => OfficeReadOcr.CreateEngineAsync(_ocrOptions!, CancelToken));
@@ -254,7 +254,7 @@ public sealed partial class ReadOfficeDocumentCommand : OfficeInputCmdlet {
             try {
                 long length = new System.IO.FileInfo(path).Length;
                 if (length > TotalByteAllowance.Value - accepted) {
-                    WriteWarning("Skipped because MaximumTotalBytes would be exceeded: " + path);
+                    WriteWarning("Skipped because MaxTotalBytes would be exceeded: " + path);
                     continue;
                 }
                 accepted += length;

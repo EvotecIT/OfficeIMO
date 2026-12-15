@@ -17,7 +17,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         long nextChartDataRow = 1;
         var readers = new Dictionary<string, ChartCellReader>(StringComparer.Ordinal);
         foreach ((OdsSheet odsSheet, ExcelSheet excelSheet) in chartTargets) {
-            IReadOnlyList<OdsChart> charts = odsSheet.GetCharts(OdsSheet.DefaultMaximumChartFrames,
+            IReadOnlyList<OdsChart> charts = odsSheet.GetCharts(OdsSheet.DefaultMaxChartFrames,
                 out bool chartFramesTruncated);
             if (chartFramesTruncated) truncated = true;
             foreach (OdsChart chart in charts) {

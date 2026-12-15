@@ -111,8 +111,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         long remainingPixels = maximumRasterPixels - transformedTextBudget.IntermediatePixels;
         var decodeOptions = new OfficeRasterDecodeOptions {
             ImageCodec = imageCodec is OfficeRasterImageFallbackCodec fallbackCodec ? fallbackCodec.SourceCodec : imageCodec,
-            MaximumDecodedPixels = Math.Min(maximumRasterPixels, OfficeRasterGuards.MaximumPixels),
-            MaximumInspectionWorkPixels = Math.Max(1L, Math.Min(remainingPixels, OfficeRasterGuards.MaximumPixels)),
+            MaxDecodedPixels = Math.Min(maximumRasterPixels, OfficeRasterGuards.MaxPixels),
+            MaximumInspectionWorkPixels = Math.Max(1L, Math.Min(remainingPixels, OfficeRasterGuards.MaxPixels)),
             CancellationToken = cancellationToken
         };
         bool identifiedManagedRaster = OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo identified) &&
@@ -194,7 +194,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         // Managed raster providers, including caller-decoded WebP, run inside
         // the shared inspected boundary. Only the unsupported JPEG frame subset
         // has a separate fallback because managed inspection cannot describe it.
-        bool callerCodecInputWithinLimit = bytes.Length <= decodeOptions.MaximumEncodedBytes;
+        bool callerCodecInputWithinLimit = bytes.Length <= decodeOptions.MaxEncodedBytes;
         bool callerDecodedJpeg = callerCodecInputWithinLimit && identifiedManagedRaster && identified.Format == OfficeImageFormat.Jpeg &&
             OfficeImageReader.HasCompleteJpegPayload(bytes, cancellationToken,
                 requireManagedFrame: false, validateMetadata: true) &&
@@ -237,7 +237,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 DiagnosticSink = diagnosticSink,
                 DiagnosticSource = diagnosticSource,
                 TransformedTextBudget = transformedTextBudget,
-                MaximumRasterPixels = maximumRasterPixels,
+                MaxRasterPixels = maximumRasterPixels,
                 CancellationToken = cancellationToken
             }, scaleX, scaleY);
             return true;

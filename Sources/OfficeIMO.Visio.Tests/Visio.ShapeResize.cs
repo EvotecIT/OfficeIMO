@@ -28,7 +28,7 @@ public class VisioShapeResizeTests {
         child.TextStyle.TextWidth = child.Width.ToInches() * .75; child.TextStyle.TextHeight = child.Height.ToInches() * .8;
         child.TextStyle.TextPinX = child.Width.ToInches() * .6; child.TextStyle.TextPinY = child.Height.ToInches() * .4;
         child.TextStyle.TextLocPinX = child.Width.ToInches() * .2; child.TextStyle.TextLocPinY = child.Height.ToInches() * .3;
-        child.TextStyle.Size = 12; child.TextStyle.LeftMargin = .04;
+        child.TextStyle.FontSize = OfficeLength.Points(12); child.TextStyle.LeftMargin = .04;
         var other = page.AddRectangle(OfficeLength.Inches(9), OfficeLength.Inches(4), OfficeLength.Inches(1), OfficeLength.Inches(1));
         var connector = page.AddConnector(child, other, ConnectorKind.Straight, VisioSide.Right, VisioSide.Left);
         connector.EndPoint = new OfficePoint(11, 4);
@@ -45,7 +45,7 @@ public class VisioShapeResizeTests {
         Assert.Same(child, instance.Children[0]); Assert.Same(style, child.TextStyle); Assert.Same(point, connector.FromConnectionPoint);
         Assert.Equal(childWidth * 2, child.Width.ToInches(), 8); Assert.Equal(childPin * 2, child.PinX.ToInches(), 8);
         Assert.Equal(textWidth * 2, style.TextWidth!.Value, 8); Assert.Equal(textHeight * .5, style.TextHeight!.Value, 8);
-        Assert.Equal(12, style.Size); Assert.Equal(.04, style.LeftMargin);
+        Assert.Equal(12, style.FontSize?.ToPoints()); Assert.Equal(.04, style.LeftMargin);
         Assert.Equal(4, instance.PinX.ToInches()); Assert.Equal(4, instance.PinY.ToInches()); Assert.Equal(.4, instance.Angle);
         double cosine = Math.Cos(instance.Angle), sine = Math.Sin(instance.Angle);
         double localX = (before.X - 4) * cosine + (before.Y - 4) * sine;

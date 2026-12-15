@@ -27,14 +27,14 @@ namespace OfficeIMO.Access {
         /// <summary>Ascending detail key within each group, or null for unspecified detail order.</summary>
         public string? OrderField { get; }
 
-        private const int MaximumRows = 1_000_000;
+        private const int MaxRows = 1_000_000;
 
         /// <summary>Buffers validated row snapshots in ascending report order, nulls first.
         /// Equal keys retain input order. Supply a limit from one to one million rows.</summary>
         public IReadOnlyList<IReadOnlyDictionary<string, object?>> SortRows(
             IEnumerable<IReadOnlyDictionary<string, object?>> rows, int maxRows, CancellationToken cancellationToken = default) {
             if (rows == null) throw new ArgumentNullException(nameof(rows));
-            if (maxRows < 1 || maxRows > MaximumRows) throw new ArgumentOutOfRangeException(nameof(maxRows));
+            if (maxRows < 1 || maxRows > MaxRows) throw new ArgumentOutOfRangeException(nameof(maxRows));
             cancellationToken.ThrowIfCancellationRequested();
             var inputs = new AccessExpressionContext(CultureInfo.InvariantCulture, default);
             var records = new List<(object? Group, object? Detail, int Index, IReadOnlyDictionary<string, object?> Values)>();
@@ -95,7 +95,7 @@ namespace OfficeIMO.Access {
             int count = 0;
             foreach (var values in rows) {
                 cancellation.ThrowIfCancellationRequested();
-                if (++count > MaximumRows) throw new InvalidOperationException("A report cannot exceed one million rows.");
+                if (++count > MaxRows) throw new InvalidOperationException("A report cannot exceed one million rows.");
                 var row = ValidateInput(inputs, values, count);
                 grand?.Add(row);
                 var current = GroupField == null ? null : row.Resolve(GroupField);

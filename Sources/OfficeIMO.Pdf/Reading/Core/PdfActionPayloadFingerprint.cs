@@ -6,8 +6,8 @@ using System.Runtime.CompilerServices;
 namespace OfficeIMO.Pdf;
 
 internal static class PdfActionPayloadFingerprint {
-    private const int MaximumDepth = 32;
-    private const int MaximumNodes = 4096;
+    private const int MaxDepth = 32;
+    private const int MaxNodes = 4096;
     private static readonly ConditionalWeakTable<Dictionary<int, PdfIndirectObject>, PageNumberLookupCache> PageNumberLookups = new();
     private static readonly ConditionalWeakTable<Dictionary<int, PdfIndirectObject>, StreamHashCache> StreamHashes = new();
     private static readonly ConditionalWeakTable<Dictionary<int, PdfIndirectObject>, StringHashCache> StringHashes = new();
@@ -45,7 +45,7 @@ internal static class PdfActionPayloadFingerprint {
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         nodes++;
-        if (depth > MaximumDepth || nodes > MaximumNodes) {
+        if (depth > MaxDepth || nodes > MaxNodes) {
             complete = false;
             return;
         }
@@ -130,7 +130,7 @@ internal static class PdfActionPayloadFingerprint {
                     depth + 1,
                     () => CreateReferenceHash(indirect.Value, objects, pageNumbers, key, depth + 1, cancellationToken), cancellationToken);
                 nodes = checked(nodes + result.Nodes);
-                if (!result.Complete || nodes > MaximumNodes) {
+                if (!result.Complete || nodes > MaxNodes) {
                     complete = false;
                     return;
                 }
@@ -156,7 +156,7 @@ internal static class PdfActionPayloadFingerprint {
         bool useReferenceHashes,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (dictionary.Items.Count > MaximumNodes + (isActionRoot ? 2 : 0)) {
+        if (dictionary.Items.Count > MaxNodes + (isActionRoot ? 2 : 0)) {
             complete = false;
             return;
         }

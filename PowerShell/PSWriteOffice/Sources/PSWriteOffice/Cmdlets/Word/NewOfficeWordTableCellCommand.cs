@@ -35,7 +35,7 @@ public sealed class NewOfficeWordTableCellCommand : PSCmdlet {
     /// <summary>VerticalAlignment for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Content")]
-    public WordTableVerticalAlignment? VerticalAlignment { get; set; }
+    public OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
     /// <summary>Bold for the cell.</summary>
     [Parameter(ParameterSetName = "Text")]
     public SwitchParameter Bold { get; set; }

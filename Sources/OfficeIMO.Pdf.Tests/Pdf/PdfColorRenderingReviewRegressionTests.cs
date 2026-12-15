@@ -257,7 +257,7 @@ public class PdfColorRenderingReviewRegressionTests {
             colorSpace,
             string.Empty,
             objects,
-            context.MaximumRetainedBytes,
+            context.MaxRetainedBytes,
             OfficeIccRenderingIntent.RelativeColorimetric,
             outputIntentColorTransform: null,
             colorFunctionEvaluationBudget: null,

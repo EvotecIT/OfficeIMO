@@ -549,3 +549,11 @@ notebook.SaveAsHtml("analysis.html", new JupyterHtmlExportOptions {
 | Before | After |
 | --- | --- |
 | `BibliographyReadOptions` | `BibliographyLoadOptions` |
+
+## `OneNotePage.Orientation`
+
+`OneNotePage.Orientation` takes the shared `OfficePageOrientation`, with the same `Portrait` and `Landscape` members. Replace the type name.
+
+## OpenDocument paragraph alignment
+
+`OdtParagraph.Alignment` and `OdpParagraph.Alignment` take the shared `OfficeAlignment`, with the same `Start`, `Center`, `End`, `Justify`, `Left` and `Right` members. Replace the type name; code that stored the values as numbers must map them by name, because the numbers differ.

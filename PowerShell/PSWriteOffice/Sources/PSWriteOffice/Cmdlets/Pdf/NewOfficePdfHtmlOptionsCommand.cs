@@ -43,7 +43,7 @@ public sealed class NewOfficePdfHtmlOptionsCommand : OfficeCmdlet {
     /// <summary>A complete HTML document, the default, or a fragment to place in another page.</summary>
     [Parameter]
     public OfficeHtmlShell Shell { get; set; }
-    /// <summary>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; or None. ExternalFile writes them to a .css file named after the HTML file and needs a save straight to a path, so Convert-OfficeDocument rejects it.</summary>
+    /// <summary>How the built-in styles reach the page: Inline, the default; Link with -StylesheetHref; ExternalFile, a .css file written next to the HTML file; or None.</summary>
     [Parameter]
     public OfficeHtmlStyleDelivery DefaultStyles { get; set; }
     /// <summary>Address of your own stylesheet, used with -DefaultStyles Link.</summary>

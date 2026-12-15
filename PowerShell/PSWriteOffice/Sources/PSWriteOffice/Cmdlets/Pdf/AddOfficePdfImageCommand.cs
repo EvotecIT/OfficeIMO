@@ -6,6 +6,7 @@ using OfficeIMO.Pdf;
 using PSWriteOffice.Foundation;
 using PSWriteOffice.Services.Pdf;
 using PSWriteOffice.Services.Visuals;
+using OfficeIMO.Pdf.ChartForgeX;
 
 namespace PSWriteOffice.Cmdlets.Pdf;
 
@@ -75,18 +76,18 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
     public new double PointsPerPixel { get => base.PointsPerPixel; set => base.PointsPerPixel = value; }
-    /// <summary>MaximumSvgElements for a reusable visual input.</summary>
+    /// <summary>MaxSvgElements for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new int? MaximumSvgElements { get => base.MaximumSvgElements; set => base.MaximumSvgElements = value; }
-    /// <summary>MaximumSvgViewportDimension for a reusable visual input.</summary>
+    public new int? MaxSvgElements { get => base.MaxSvgElements; set => base.MaxSvgElements = value; }
+    /// <summary>MaxSvgViewportDimension for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new double? MaximumSvgViewportDimension { get => base.MaximumSvgViewportDimension; set => base.MaximumSvgViewportDimension = value; }
-    /// <summary>MaximumSvgViewportPixelCount for a reusable visual input.</summary>
+    public new double? MaxSvgViewportDimension { get => base.MaxSvgViewportDimension; set => base.MaxSvgViewportDimension = value; }
+    /// <summary>MaxSvgViewportPixelCount for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
-    public new long? MaximumSvgViewportPixelCount { get => base.MaximumSvgViewportPixelCount; set => base.MaximumSvgViewportPixelCount = value; }
+    public new long? MaxSvgViewportPixelCount { get => base.MaxSvgViewportPixelCount; set => base.MaxSvgViewportPixelCount = value; }
     /// <summary>Id for a reusable visual input.</summary>
     [Parameter(ParameterSetName = "InputObject")]
     [Parameter(ParameterSetName = "DocumentInputObject")]
@@ -101,13 +102,13 @@ public sealed class AddOfficePdfImageCommand : OfficeVisualCommandBase {
         if (InputObject != null) {
             var visual = ResolveVisual(InputObject, nativePlacement: true);
             if (Width.HasValue || Height.HasValue) {
-                double width = Width?.ToPoints() ?? visual.WidthPoints * Height!.Value.ToPoints() / visual.HeightPoints;
-                visual = visual.WithSize(width, Height?.ToPoints(), OfficeImageFit.Stretch);
+                OfficeLength width = Width ?? visual.Width * (Height!.Value.ToPoints() / visual.Height.ToPoints());
+                visual = visual.WithSize(width, Height, OfficeImageFit.Stretch);
             }
             if (cell != null) {
                 if (visual.PlacementFormat == OfficeVisualMediaFormat.Svg)
                     throw new PSNotSupportedException("Native PDF table-cell images require a raster placement; this vector visual needs a native drawing cell.");
-                cell.Images.Add(new PdfTableCellImage(visual.GetPlacementBytes(), OfficeLength.Points(visual.WidthPoints), OfficeLength.Points(visual.HeightPoints),
+                cell.Images.Add(new PdfTableCellImage(visual.GetPlacementBytes(), visual.Width, visual.Height,
                     new PdfImageStyle { AltText = AlternativeText ?? visual.AlternativeText }, Link, LinkContents));
                 return;
             }

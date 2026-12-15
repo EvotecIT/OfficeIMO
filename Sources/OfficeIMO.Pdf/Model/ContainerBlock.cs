@@ -63,7 +63,7 @@ internal sealed class ContainerBlock : IPdfBlock {
         innerStyle.HorizontalOffset = global::OfficeIMO.OfficeLength.Points(0D);
         innerStyle.SpacingBefore = innerStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
         innerStyle.KeepTogether = innerStyle.KeepWithNext = false;
-        FrameTable = new TableBlock(table.Cells.Select(row => row.ToArray()), table.Align, innerStyle);
+        FrameTable = new TableBlock(table.Cells.Select(row => row.ToArray()), table.Alignment, innerStyle);
         Blocks = new[] { FrameTable };
     }
 }

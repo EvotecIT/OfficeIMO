@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
 
             bool cancelled = false;
             try {
-                sheet.ApplyNamedStyle("Input", "B1:XFD2", maximumCells: 40_000, cancellation.Token);
+                sheet.ApplyNamedStyle("Input", "B1:XFD2", maxCells: 40_000, cancellation.Token);
             } catch (OperationCanceledException) {
                 cancelled = true;
             } finally {

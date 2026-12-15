@@ -79,7 +79,7 @@ public sealed partial class OfficeDrawing {
                 replacement = new OfficeDrawingTilingPattern(
                     tile, pattern.Area, pattern.HorizontalStep, pattern.VerticalStep,
                     pattern.RepeatX, pattern.RepeatY, pattern.Transform,
-                    pattern.OriginX, pattern.OriginY, pattern.MaximumTileCount, pattern.Opacity);
+                    pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, pattern.Opacity);
             }
 
             if (replacement != null) ReplaceElement(i, current, replacement);

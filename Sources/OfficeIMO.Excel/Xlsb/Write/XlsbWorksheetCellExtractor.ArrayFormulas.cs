@@ -22,6 +22,12 @@ internal static partial class XlsbWorksheetCellExtractor {
                 return (position.Row, position.Col, position.Row, position.Col, cell);
             }));
         foreach (var anchor in arrays) {
+            // An array the save leaves out keeps its anchor's ordinary formula and the members' cached values.
+            XlsbWriteLoss.TryWrite(XlsbWriteLoss.Codes.ArrayFormula, sheet, () => ApplyArrayFormulaGroup(anchor), anchor.Reference);
+        }
+        return result.Values.OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).ToList();
+
+        void ApplyArrayFormulaGroup(CellMarkup anchor) {
             string referenceText = anchor.Formula.Attribute("ref") ?? string.Empty;
             if (!ExcelA1.TryParseRange(referenceText, out int top, out int left, out int bottom, out int right)) {
                 // Native Excel writes single-cell CSE groups as e.g. H1, not H1:H1.
@@ -53,13 +59,13 @@ internal static partial class XlsbWorksheetCellExtractor {
                     : new XlsbWriteCell(position.Row, position.Col, member.StyleIndex ?? 0, XlsbWriteCellKind.Blank, null));
             }
             if (members.Count != expected) throw new NotSupportedException("The native XLSB array requires every member cell in its declared range.");
+            if (members.Any(member => occupied.Contains((member.Row, member.Column)))) throw new NotSupportedException("Native XLSB array formula ranges cannot overlap.");
             foreach (var member in members) {
-                if (!occupied.Add((member.Row, member.Column))) throw new NotSupportedException("Native XLSB array formula ranges cannot overlap.");
+                occupied.Add((member.Row, member.Column));
                 var converted = XlsbWorksheetPartWriter.WithFormula(member, reference);
                 if (member.Row == top && member.Column == left) converted.FormulaGroup = new XlsbGeneratedRecord(426, definition);
                 result[(member.Row, member.Column)] = converted;
             }
         }
-        return result.Values.OrderBy(cell => cell.Row).ThenBy(cell => cell.Column).ToList();
     }
 }

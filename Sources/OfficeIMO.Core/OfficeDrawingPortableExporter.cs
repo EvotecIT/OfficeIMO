@@ -19,8 +19,8 @@ public static partial class OfficeDrawingPortableExporter {
             Dimension(drawing.Width, "width"); Dimension(drawing.Height, "height");
             var context = new ProjectionContext(options);
             List<Element> elements = context.Project(drawing, OfficeTransform.Identity, null, 0, "elements");
-            ValidateOutputDepth(elements, 1, options.MaximumDepth);
-            json = Serialize(drawing.Width, drawing.Height, elements, options.MaximumJsonCharacters);
+            ValidateOutputDepth(elements, 1, options.MaxDepth);
+            json = Serialize(drawing.Width, drawing.Height, elements, options.MaxJsonCharacters);
             diagnostics = Array.Empty<OfficeDiagnostic>();
             return true;
         } catch (ProjectionException error) {
@@ -43,7 +43,7 @@ public static partial class OfficeDrawingPortableExporter {
             int depth, string location) {
             if (drawing.PostCompositionColorTransform != null)
                 Fail("DRAWING_COLOR_TRANSFORM_UNSUPPORTED", "The portable profile does not preserve post-composition color transforms.", location);
-            if (depth > Options.MaximumDepth) Fail("DRAWING_DEPTH_LIMIT", "Drawing nesting exceeds the configured limit.", location);
+            if (depth > Options.MaxDepth) Fail("DRAWING_DEPTH_LIMIT", "Drawing nesting exceeds the configured limit.", location);
             if (drawing.TextShapingProvider != null || drawing.TextShapingLanguage != null)
                 Fail("DRAWING_TEXT_SHAPING_UNSUPPORTED", "The portable profile does not preserve an external shaping provider or language override.", location);
             OfficeFontFaceCollection fonts = inheritedFonts?.Clone() ?? new OfficeFontFaceCollection();
@@ -79,20 +79,20 @@ public static partial class OfficeDrawingPortableExporter {
         }
 
         internal void CountElement(string location) {
-            if (++_elements > Options.MaximumElements) Fail("DRAWING_ELEMENT_LIMIT", "Drawing elements exceed the configured limit.", location);
+            if (++_elements > Options.MaxElements) Fail("DRAWING_ELEMENT_LIMIT", "Drawing elements exceed the configured limit.", location);
         }
         internal void RequireElements(int count, string location) {
-            if (count > Options.MaximumElements - _elements) Fail("DRAWING_ELEMENT_LIMIT", "Drawing elements exceed the configured limit.", location);
+            if (count > Options.MaxElements - _elements) Fail("DRAWING_ELEMENT_LIMIT", "Drawing elements exceed the configured limit.", location);
         }
         internal void RequireCommands(int count, string location) {
-            if (count > Options.MaximumCommands - _commands) Fail("DRAWING_COMMAND_LIMIT", "Drawing commands exceed the configured limit.", location);
+            if (count > Options.MaxCommands - _commands) Fail("DRAWING_COMMAND_LIMIT", "Drawing commands exceed the configured limit.", location);
         }
         internal void CountCommands(int count, string location) {
-            if (count > Options.MaximumCommands - _commands) Fail("DRAWING_COMMAND_LIMIT", "Drawing commands exceed the configured limit.", location);
+            if (count > Options.MaxCommands - _commands) Fail("DRAWING_COMMAND_LIMIT", "Drawing commands exceed the configured limit.", location);
             _commands += count;
         }
         internal void CountText(int count, string location) {
-            if (count > Options.MaximumTextCharacters - _textCharacters) Fail("DRAWING_TEXT_LIMIT", "Drawing text exceeds the configured limit.", location);
+            if (count > Options.MaxTextCharacters - _textCharacters) Fail("DRAWING_TEXT_LIMIT", "Drawing text exceeds the configured limit.", location);
             _textCharacters += count;
         }
     }

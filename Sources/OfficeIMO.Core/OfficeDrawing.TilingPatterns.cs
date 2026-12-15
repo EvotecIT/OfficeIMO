@@ -2,6 +2,7 @@ namespace OfficeIMO.Drawing;
 
 public sealed partial class OfficeDrawing {
     /// <summary>Adds a clipped, transform-aware vector tiling pattern.</summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public OfficeDrawing AddTilingPattern(
         OfficeDrawing tile,
         OfficeImagePlacement area,
@@ -10,11 +11,13 @@ public sealed partial class OfficeDrawing {
         OfficeTransform? transform = null,
         double originX = 0D,
         double originY = 0D,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D) =>
-        AddTilingPattern(tile, area, horizontalStep, verticalStep, true, true, transform, originX, originY, maximumTileCount, opacity);
+#pragma warning restore RS0026
+        AddTilingPattern(tile, area, horizontalStep, verticalStep, true, true, transform, originX, originY, maxTileCount, opacity);
 
     /// <summary>Adds a clipped, transform-aware vector tiling pattern with independent axis repetition.</summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public OfficeDrawing AddTilingPattern(
         OfficeDrawing tile,
         OfficeImagePlacement area,
@@ -25,14 +28,15 @@ public sealed partial class OfficeDrawing {
         OfficeTransform? transform = null,
         double originX = 0D,
         double originY = 0D,
-        int maximumTileCount = 16384,
+        int maxTileCount = 16384,
         double opacity = 1D) {
+#pragma warning restore RS0026
         if (area.X < 0D || area.Y < 0D || area.X + area.Width > Width || area.Y + area.Height > Height) {
             throw new ArgumentOutOfRangeException(nameof(area), "Pattern area must fit inside the drawing bounds.");
         }
         ArgumentNullException.ThrowIfNull(tile);
         Fonts.AddRange(tile.Fonts);
-        _elements.Add(new OfficeDrawingTilingPattern(tile, area, horizontalStep, verticalStep, repeatX, repeatY, transform, originX, originY, maximumTileCount, opacity));
+        _elements.Add(new OfficeDrawingTilingPattern(tile, area, horizontalStep, verticalStep, repeatX, repeatY, transform, originX, originY, maxTileCount, opacity));
         return this;
     }
 
@@ -55,7 +59,7 @@ public sealed partial class OfficeDrawing {
             transform,
             pattern.OriginX,
             pattern.OriginY,
-            pattern.MaximumTileCount,
+            pattern.MaxTileCount,
             pattern.Opacity));
     }
 }

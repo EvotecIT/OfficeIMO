@@ -22,32 +22,32 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRunner {
     private static OfficePackageSecurityOptions CreateOpenXmlPackageSecurity(OfficeOperationLimits limits) {
         OfficePackageSecurityOptions security = OfficePackageSecurityOptions.SecureDefaults;
-        security.MaxPackageBytes = limits.MaximumInputBytes;
-        security.MaxXmlCharactersInPart = limits.MaximumXmlCharactersInPart;
+        security.MaxPackageBytes = limits.MaxInputBytes;
+        security.MaxXmlCharactersInPart = limits.MaxXmlCharactersInPart;
         return security;
     }
 
     private static OfficeOpenXmlPackageOptions CreateOpenXmlLoadSettings(OfficeOperationLimits limits) => new() {
-        MaxCharactersInPart = limits.MaximumXmlCharactersInPart
+        MaxCharactersInPart = limits.MaxXmlCharactersInPart
     };
 
     private static WordLoadOptions CreateWordLoadOptions(OfficeOperationLimits limits) => new() {
         AccessMode = DocumentAccessMode.ReadOnly,
-        MaxInputBytes = limits.MaximumInputBytes,
+        MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static ExcelLoadOptions CreateExcelLoadOptions(OfficeOperationLimits limits) => new() {
         AccessMode = DocumentAccessMode.ReadOnly,
-        MaxInputBytes = limits.MaximumInputBytes,
+        MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
 
     private static PowerPointLoadOptions CreatePowerPointLoadOptions(OfficeOperationLimits limits) => new() {
         AccessMode = DocumentAccessMode.ReadOnly,
-        MaxInputBytes = limits.MaximumInputBytes,
+        MaxInputBytes = limits.MaxInputBytes,
         PackageSecurity = CreateOpenXmlPackageSecurity(limits),
         PackageOptions = CreateOpenXmlLoadSettings(limits)
     };
@@ -60,7 +60,7 @@ public sealed partial class OfficeWorkflowRunner {
             return ConvertDiskBackedComic(request, diagnostics, cancellationToken);
         byte[] input = OfficeWorkflowInputReader.ReadAllBytes(
             request.InputPath,
-            request.Limits.MaximumInputBytes,
+            request.Limits.MaxInputBytes,
             cancellationToken);
         return Convert(request, input, diagnostics, cancellationToken);
     }
@@ -87,7 +87,7 @@ public sealed partial class OfficeWorkflowRunner {
         }
         PdfLoadOptions? readOptions = settings.CreateReadOptions();
         cancellationToken.ThrowIfCancellationRequested();
-        long maximumOutputBytes = request.Limits.MaximumOutputBytes;
+        long maximumOutputBytes = request.Limits.MaxOutputBytes;
         byte[] bytes;
         bool hasLoss = false;
         OfficeWorkflowConversionEvidence? evidence = null;
@@ -140,7 +140,7 @@ public sealed partial class OfficeWorkflowRunner {
             }
             case "xps-pdf": {
                 var limits = new XpsLoadOptions();
-                limits.Limits.MaxInputBytes = (int)Math.Min(limits.Limits.MaxInputBytes, request.Limits.MaximumInputBytes);
+                limits.Limits.MaxInputBytes = (int)Math.Min(limits.Limits.MaxInputBytes, request.Limits.MaxInputBytes);
                 var document = XpsDocument.Load(input, limits, cancellationToken);
                 using var output = new OfficeWorkflowBoundedMemoryStream(maximumOutputBytes);
                 document.SaveAsPdf(output, settings.Xps, cancellationToken);
@@ -268,7 +268,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private static byte[] CompressConvertedPdfOutput(byte[] bytes, ValidatedRequest request,
         List<OfficeDiagnostic> diagnostics, CancellationToken cancellationToken) {
-        PdfOptimizationActionResult optimized = OfficeConverter.CompressPdfBytes(bytes, request.Limits.MaximumOutputBytes,
+        PdfOptimizationActionResult optimized = OfficeConverter.CompressPdfBytes(bytes, request.Limits.MaxOutputBytes,
             request.OutputPdfLoadOptions, cancellationToken);
         diagnostics.Add(WorkflowDiagnostics.Create(global::OfficeIMO.OfficeDiagnosticCodes.PdfOutputCompressed, "Verified lossless PDF compression completed; saved " + optimized.SavedBytes + " bytes.",
             OfficeDiagnosticSeverity.Information, "convert"));

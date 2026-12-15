@@ -19,9 +19,9 @@ internal sealed partial class OfficeAv1IntraPredictor {
         if(bitDepth!=8 && bitDepth!=10) throw new FormatException("Unsupported AV1 prediction bit depth.");
         _maximumSample=(1<<bitDepth)-1;_middle=1<<(bitDepth-1);
         const long context=ContextBytes; // reusable edges, CfL samples, numeric facts and object/array overhead
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-context)
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-context)
             throw new FormatException("AV1 prediction contexts exceed the retained-memory limit.");
-        _retained=options.RetainedManagedBytes+context;_maximumPixels=options.MaximumDecodedPixels;
+        _retained=options.RetainedManagedBytes+context;_maximumPixels=options.MaxDecodedPixels;
         _cancellation=options.CancellationToken;
         _above=new int[258];_left=new int[258];_copy=new int[132];_neighbors=new int[7];_luma=new int[1024];
     }
@@ -54,7 +54,7 @@ internal sealed partial class OfficeAv1IntraPredictor {
         _cancellation.ThrowIfCancellationRequested();
         if((uint)size>=19) throw new FormatException("Invalid AV1 prediction transform size.");
         int w=OfficeAv1TransformSize.Width(size),h=OfficeAv1TransformSize.Height(size);
-        if(w*h>_maximumPixels || 2L*w*h+64>OfficeRasterGuards.MaximumDecodedBytes-_retained)
+        if(w*h>_maximumPixels || 2L*w*h+64>OfficeRasterGuards.MaxDecodedBytes-_retained)
             throw new FormatException("AV1 prediction output exceeds its pixel or retained-memory limit.");
         return (w,h);
     }

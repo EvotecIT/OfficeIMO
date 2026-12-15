@@ -95,7 +95,7 @@ internal static class OfficeSaLineBreaks {
     private static bool IsLeadingVowel(int scalar) => scalar is >= 0x0E40 and <= 0x0E44 or >= 0x0EC0 and <= 0x0EC4;
 
     private sealed class DictionaryTrie {
-        private const int MaximumNodes = 250_000;
+        private const int MaxNodes = 250_000;
         private const int TerminalFlag = unchecked((int)0x80000000);
         private readonly int _blockStart;
         private readonly int[] _offsets;
@@ -109,7 +109,7 @@ internal static class OfficeSaLineBreaks {
             using var reader = new BinaryReader(compressed);
             if (reader.ReadInt32() != 0x31304153) throw new InvalidDataException("Invalid line-break dictionary signature.");
             int nodes = reader.ReadInt32();
-            if (nodes < 2 || nodes > MaximumNodes) throw new InvalidDataException("Invalid line-break dictionary size.");
+            if (nodes < 2 || nodes > MaxNodes) throw new InvalidDataException("Invalid line-break dictionary size.");
             _offsets = new int[nodes + 1];
             for (int index = 0; index < _offsets.Length; index++) _offsets[index] = reader.ReadInt32();
             _edges = reader.ReadBytes(nodes - 1);

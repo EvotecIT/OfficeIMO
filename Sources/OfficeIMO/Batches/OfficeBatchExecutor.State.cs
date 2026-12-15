@@ -95,7 +95,7 @@ internal static partial class OfficeBatchExecutor {
 
     private static OfficeBatchOptions Snapshot(OfficeBatchOptions request, IReadOnlyList<OfficeConversionExecutionRoute> routes) {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.MaxParallelism is < 1 or > 32 || request.MaximumFiles < 1 || request.MaximumInputBytes < 1 || request.MaximumOutputBytes < 1 || request.MaximumXmlCharactersInPart < 1)
+        if (request.MaxParallelism is < 1 or > 32 || request.MaxFiles < 1 || request.MaxInputBytes < 1 || request.MaxOutputBytes < 1 || request.MaxXmlCharactersInPart < 1)
             throw new ArgumentException("Batch resource limits are invalid.", nameof(request));
         var copy = request with {
             InputDirectory = request.InputDirectory == null ? null : Path.GetFullPath(request.InputDirectory),
@@ -110,7 +110,7 @@ internal static partial class OfficeBatchExecutor {
             throw new NotSupportedException("A common Theme is execution-only and requires an ordinary batch without checkpoints.");
         if (copy.InputDirectory == null && copy.InputPaths is not { Length: > 0 })
             throw new ArgumentException("Select an input directory or explicit input files.", nameof(request));
-        if (copy.InputPaths?.Length > copy.MaximumFiles) throw new ArgumentException("Explicit selection exceeds its file limit.", nameof(request));
+        if (copy.InputPaths?.Length > copy.MaxFiles) throw new ArgumentException("Explicit selection exceeds its file limit.", nameof(request));
         if (!OfficeRuntimeCompatibility.IsDefined(copy.OutputProfile) || !OfficeRuntimeCompatibility.IsDefined(copy.FileConflict)) throw new ArgumentException("Choose supported output settings.");
         if (copy.CheckpointDirectory != null && copy.FileConflict != OfficeFileConflictPolicy.Fail)
             throw new ArgumentException("Durable jobs require the Fail conflict policy. Ordinary batches also support Rename and Replace.");

@@ -59,12 +59,12 @@ public sealed class OfficeDrawingPortableTests {
         Assert.Null(rejected);
         Assert.Equal("DRAWING_ALPHA_UNSUPPORTED", Assert.Single(diagnostics).Code);
         Assert.Equal("elements[1]", diagnostics[0].Location);
-        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaximumElements = 1 }, out rejected, out diagnostics));
+        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaxElements = 1 }, out rejected, out diagnostics));
         Assert.Null(rejected); Assert.Equal("DRAWING_ELEMENT_LIMIT", Assert.Single(diagnostics).Code);
         var valid = new OfficeDrawing(100, 100); valid.AddShape(shape, 0, 0);
-        Assert.False(OfficeDrawingPortableExporter.TryExportJson(valid, new OfficeDrawingPortableOptions(Family) { MaximumCommands = 2 }, out rejected, out diagnostics));
+        Assert.False(OfficeDrawingPortableExporter.TryExportJson(valid, new OfficeDrawingPortableOptions(Family) { MaxCommands = 2 }, out rejected, out diagnostics));
         Assert.Null(rejected); Assert.Equal("DRAWING_COMMAND_LIMIT", Assert.Single(diagnostics).Code);
-        Assert.False(OfficeDrawingPortableExporter.TryExportJson(valid, new OfficeDrawingPortableOptions(Family) { MaximumJsonCharacters = 30 }, out rejected, out diagnostics));
+        Assert.False(OfficeDrawingPortableExporter.TryExportJson(valid, new OfficeDrawingPortableOptions(Family) { MaxJsonCharacters = 30 }, out rejected, out diagnostics));
         Assert.Null(rejected); Assert.Equal("DRAWING_JSON_LIMIT", Assert.Single(diagnostics).Code);
     }
 
@@ -88,9 +88,9 @@ public sealed class OfficeDrawingPortableTests {
         Assert.Equal(left, letters[0].GetProperty("x").GetDouble(), 6);
         Assert.Equal(left + natural - secondAdvance * size / face.UnitsPerEm, letters[1].GetProperty("x").GetDouble(), 6);
         Assert.All(letters, item => Assert.Equal(33, item.GetProperty("y").GetDouble()));
-        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaximumElements = 2 }, out json, out diagnostics));
+        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaxElements = 2 }, out json, out diagnostics));
         Assert.Null(json); Assert.Equal("DRAWING_ELEMENT_LIMIT", Assert.Single(diagnostics).Code);
-        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaximumDepth = 1 }, out json, out diagnostics));
+        Assert.False(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family) { MaxDepth = 1 }, out json, out diagnostics));
         Assert.Null(json); Assert.Equal("DRAWING_DEPTH_LIMIT", Assert.Single(diagnostics).Code);
     }
 

@@ -17,7 +17,7 @@ public sealed class DrawingRasterPngRenderCancellationTests {
         var diagnostics = new CancellingDiagnostics(cancel ? cancellation : null);
         var options = new OfficeDrawingRasterRenderOptions {
             Background = OfficeColor.White,
-            MaximumRasterPixels = 4,
+            MaxRasterPixels = 4,
             DiagnosticSink = diagnostics,
             CancellationToken = cancellation.Token
         };

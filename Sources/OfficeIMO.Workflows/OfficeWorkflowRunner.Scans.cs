@@ -30,21 +30,21 @@ public sealed partial class OfficeWorkflowRunner {
             PdfScanPreview preview = source.PreviewScanAsync(page, preparation, token).GetAwaiter().GetResult();
             PdfDocument output = preview.CreateImagePdf(token);
             retainedBytes = checked(retainedBytes + output.ToBytes().LongLength);
-            if (retainedBytes > request.Limits.MaximumOutputBytes) throw new IOException("Prepared scan pages exceed the output byte budget.");
+            if (retainedBytes > request.Limits.MaxOutputBytes) throw new IOException("Prepared scan pages exceed the output byte budget.");
             documents.Add(output);
             foreach (string message in preview.Diagnostics) {
                 token.ThrowIfCancellationRequested();
                 string diagnostic = $"Page {page}: {message}";
                 diagnosticCount++;
                 diagnosticCharacters = checked(diagnosticCharacters + diagnostic.Length);
-                if (diagnosticCount > settings.MaximumDiagnostics || diagnosticCharacters > settings.MaximumDiagnosticCharacters)
+                if (diagnosticCount > settings.MaxDiagnostics || diagnosticCharacters > settings.MaxDiagnosticCharacters)
                     throw new IOException("Prepared scan diagnostics exceed the workflow budget.");
                 diagnostics.Add(WorkflowDiagnostics.Create("ScanPreparation", diagnostic, OfficeDiagnosticSeverity.Warning, "scan"));
             }
         }
         PdfDocument result = documents.Count == 1 ? documents[0] : PdfDocument.Merge(documents, token);
         byte[] bytes = result.ToBytes();
-        if (sourceProtection != null) bytes = sourceProtection.ProtectGenerated(bytes, request.Limits.MaximumOutputBytes, token);
+        if (sourceProtection != null) bytes = sourceProtection.ProtectGenerated(bytes, request.Limits.MaxOutputBytes, token);
         if (PdfDocument.Load(bytes, request.OutputPdfLoadOptions).Inspect(request.OutputPdfLoadOptions, token).PageCount != pages.Length)
             throw new IOException("The prepared scan page count could not be verified.");
         diagnostics.Add(WorkflowDiagnostics.Create("RasterScanCopy", "Saved rendered page appearances only; native text and interactive content are omitted.", OfficeDiagnosticSeverity.Warning, "scan"));

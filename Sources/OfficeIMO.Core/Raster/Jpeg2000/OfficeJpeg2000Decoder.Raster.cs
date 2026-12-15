@@ -10,8 +10,8 @@ internal static partial class OfficeJpeg2000Decoder {
         image = null;
         if (options.FrameIndex != 0) return false;
         var decodeOptions = new OfficeJpeg2000DecodeOptions {
-            MaximumPixels = options.MaximumDecodedPixels,
-            MaximumWorkingBytes = Math.Max(0L, OfficeRasterGuards.MaximumDecodedBytes - options.RetainedManagedBytes),
+            MaxPixels = options.MaxDecodedPixels,
+            MaxWorkingBytes = Math.Max(0L, OfficeRasterGuards.MaxDecodedBytes - options.RetainedManagedBytes),
             CancellationToken = options.CancellationToken
         };
         if (!TryDecode(bytes, decodeOptions, out OfficeJpeg2000Image? decoded) || decoded == null) return false;

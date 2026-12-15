@@ -101,13 +101,15 @@ presentation.Save("review.pptx");
 
 A transform or HTML registration takes a snapshot of the render settings and stencil library order. Set `RequireLossless` to keep the authored fence and report an error if the renderer encounters a fidelity loss.
 
-For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source and `OfficeIMO.ChartForgeX` to place the rendered page in an Office document. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
+For a standalone diagram, reference `ChartForgeX.Drawio` to load and render the source, and the ChartForgeX package for each format you write (`OfficeIMO.Word.ChartForgeX`, `OfficeIMO.Pdf.ChartForgeX`, `OfficeIMO.Visio.ChartForgeX`) to place the rendered page. `DrawioDocument.Load` reads native draw.io XML (`.drawio` or `.xml`) and SVG or PNG exports saved with **Include a copy of my diagram** enabled.
 
 ~~~csharp
 using ChartForgeX.Drawio;
-using OfficeIMO.ChartForgeX;
 using OfficeIMO.Pdf;
+using OfficeIMO.Pdf.ChartForgeX;
+using OfficeIMO.Visio.ChartForgeX;
 using OfficeIMO.Word;
+using OfficeIMO.Word.ChartForgeX;
 
 using var source = File.OpenRead("review.png");
 var diagram = DrawioDocument.Load(source);
@@ -131,7 +133,7 @@ visio.Document.Save("review.vsdx");
 
 Use `diagram.Save(...)` to keep an editable draw.io XML file alongside the Office outputs, or `diagram.ToXml()` to read the editable XML. The Word and PDF examples place the rendered page.
 
-The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See the [Office artifact placement guide](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
+The Visio example produces editable shapes, native groups and glued connectors for the supported topology subset. Inspect `visio.Report` for Visio-specific approximations and omissions. Call `page.ThrowIfLoss()` to reject warnings from draw.io before placement. See [OfficeIMO.Visio.ChartForgeX](../OfficeIMO.Visio.ChartForgeX/README.md) for the Visio options and [OfficeIMO.ChartForgeX](../OfficeIMO.ChartForgeX/README.md) for sizing and vector fallback policies.
 
 ## Word and PDF
 
@@ -192,7 +194,7 @@ presentation.Save("report.pptx");
 
 The parser preserves transformed fences within list items, slide bodies and directive columns (`::column`, `::left` and `::right`). Text-only presentation layouts use the normal block renderer when a list contains images or other nested content.
 
-For Word markup, select `OfficeMarkupProfile.Document` and import `OfficeIMO.Markup.Word`, then call `parsed.Document.ToWord()`. Word markup fits unsized embedded images to the current section and honors explicit image dimensions. `MarkupWordExportOptions.AllowDataUriImages` and `MaximumDataUriImageBytes` control embedded images.
+For Word markup, select `OfficeMarkupProfile.Document` and import `OfficeIMO.Markup.Word`, then call `parsed.Document.ToWord()`. Word markup fits unsized embedded images to the current section and honors explicit image dimensions. `MarkupWordExportOptions.AllowDataUriImages` and `MaxDataUriImageBytes` control embedded images.
 
 The PowerPoint exporter embeds the generated image bytes in process, preserves their aspect ratio and alternative text, and includes image captions. With the default SVG format, the slide picture is the SVG itself, without a PNG fallback; pass `MermaidMarkdownImageFormat.Png` to `CreateTransform` when the presentation must open in PowerPoint versions or viewers without SVG support. PNG, JPEG and SVG data URI images are enabled by default, with a 16 MiB decoded-image limit. Set `MarkupPowerPointExportOptions.IncludeDataUriImages` or `MaxDataUriImageBytes` to apply a stricter policy. Existing file-path access rules continue to apply to file images.
 

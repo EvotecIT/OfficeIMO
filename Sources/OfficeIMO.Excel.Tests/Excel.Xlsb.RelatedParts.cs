@@ -48,8 +48,25 @@ public sealed class ExcelXlsbRelatedPartsTests {
         } else ChildNamed(ExcelPartRef.ChartsheetParts(document).First().Root, "sheetPr").SetAttribute("codeName", "ChangedHost");
         byte[] sentinel = { 1, 2, 3, 4 };
         using var destination = new MemoryStream(); destination.Write(sentinel, 0, sentinel.Length);
-        Assert.Throws<NotSupportedException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
+        OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => document.Save(destination, ExcelFileFormat.Xlsb));
+        Assert.Contains(refusal.Report.Diagnostics, finding => finding.Code == "xlsb-write-package-part");
         Assert.Equal(sentinel, destination.ToArray());
+    }
+
+    [Fact]
+    public void A_left_out_drawing_edit_still_reports_a_retained_part_change() {
+        using var document = ExcelDocument.Load(Fixture);
+        var image = new OfficeIMO.Drawing.OfficeRasterImage(4, 2, OfficeIMO.OfficeColor.Transparent);
+        image.Fill(OfficeIMO.OfficeColor.Blue);
+        document.Sheets[0].AddImage(3, 2, OfficeIMO.Drawing.OfficePngWriter.Encode(image), new ExcelImageOptions { ContentType = "image/png" });
+        document.RemoveMacros();
+        var reports = new List<OfficeIMO.OfficeConversionReport>();
+
+        document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeIMO.OfficeLossPolicy.Report, OnReport = reports.Add });
+
+        var findings = Assert.Single(reports).Diagnostics;
+        Assert.Single(findings, finding => finding.Code == "xlsb-write-drawing");
+        Assert.Single(findings, finding => finding.Code == "xlsb-write-package-part");
     }
 
     [Fact]
@@ -67,7 +84,7 @@ public sealed class ExcelXlsbRelatedPartsTests {
     public void Direct_workbook_DOM_changes_are_validated_before_source_copy() {
         using var document = ExcelDocument.Load(Fixture);
         ChildNamed(document.WorkbookPartRoot.Root, "workbookPr").SetAttribute("codeName", "ChangedWorkbookHost");
-        Assert.Throws<NotSupportedException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
+        Assert.Throws<OfficeConversionException>(() => document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
     }
 
     [Fact]

@@ -27,7 +27,7 @@ public static partial class OfficeSvgDrawingReader {
         IReadOnlyList<SvgContentSafetyCandidate> candidates = CreateSvgContentSafetyCandidates(
             document.Root,
             computedRoot,
-            document.MaximumElements);
+            document.MaxElements);
         PopulateSvgLogicalInstructionSignals(candidates, options);
         var byComputedText = candidates.ToDictionary(item => item.ComputedText, item => item);
         var observer = new SvgContentSafetyTextObserver(byComputedText);
@@ -47,8 +47,8 @@ public static partial class OfficeSvgDrawingReader {
         int workFundedComparisons = (int)Math.Max(
             0L,
             Math.Min(int.MaxValue, MaximumSvgContentSafetyDocumentWorkBytes / estimatedDocumentPassBytes - 1L));
-        bool hasComparisonElementCapacity = document.Root.Descendants().Take(document.MaximumElements).Count() <
-            document.MaximumElements;
+        bool hasComparisonElementCapacity = document.Root.Descendants().Take(document.MaxElements).Count() <
+            document.MaxElements;
         int maximumComparisons = hasComparisonElementCapacity
             ? Math.Min(pixelFundedComparisons, workFundedComparisons)
             : 0;
@@ -62,7 +62,7 @@ public static partial class OfficeSvgDrawingReader {
         bool baselineRendered = maximumComparisons > 0 && TryRenderSvgContentSafety(
             sourceBytes,
             readerOptions,
-            Math.Min(document.MaximumViewportPixels, maximumRasterPixels),
+            Math.Min(document.MaxViewportPixels, maximumRasterPixels),
             out baseline,
             out baselineUnsupported);
         if (requestedComparisons == 0) builder.AddDiagnostic("SVG visual comparison was disabled by the caller; structural inspection still covered every bounded native text candidate.");
@@ -852,11 +852,11 @@ public static partial class OfficeSvgDrawingReader {
                 "text-anchor:inherit!important;writing-mode:inherit!important"),
             target.Value);
         target.ReplaceWith(suppressed);
-        byte[] bytes = SerializeSvgContentSafetyDocument(variant, MaximumInputBytes);
+        byte[] bytes = SerializeSvgContentSafetyDocument(variant, MaxInputBytes);
         if (!TryRenderSvgContentSafety(
                 bytes,
                 readerOptions,
-                Math.Min(document.MaximumViewportPixels, maximumRasterPixels),
+                Math.Min(document.MaxViewportPixels, maximumRasterPixels),
                 out OfficeRasterImage? without,
                 out int unsupported) ||
             unsupported != baselineUnsupported || without!.Width != baseline.Width || without.Height != baseline.Height) {
@@ -904,7 +904,7 @@ public static partial class OfficeSvgDrawingReader {
             image = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
                 Scale = scale,
                 Background = OfficeColor.Transparent,
-                MaximumRasterPixels = maximumPixels
+                MaxRasterPixels = maximumPixels
             });
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.ImageExport) {
             // Structural inspection remains available when decoded, transformed or

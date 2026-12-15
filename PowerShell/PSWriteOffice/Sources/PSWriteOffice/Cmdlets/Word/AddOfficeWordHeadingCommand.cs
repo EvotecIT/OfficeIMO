@@ -75,7 +75,7 @@ public sealed class AddOfficeWordHeadingCommand : PSWriteOffice.Cmdlets.OfficeMu
         else
             paragraph.Style = WordHeadingStyleMapper.GetHeadingStyleForLevel((int)Level);
         if (Alignment.HasValue) {
-            paragraph.ParagraphAlignment = Alignment.Value switch {
+            paragraph.Alignment = Alignment.Value switch {
                 OfficeAlignment.Left or OfficeAlignment.Start => WordParagraphAlignment.Left,
                 OfficeAlignment.Right or OfficeAlignment.End => WordParagraphAlignment.Right,
                 OfficeAlignment.Center => WordParagraphAlignment.Center,

@@ -17,9 +17,9 @@ public partial class Word {
         source.AddParagraph("LINKTARGET").AddBookmark("CellLinkTarget");
         WordTableCell cell = source.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0];
         cell.Paragraphs[0].Text = "PLAINCELLTEXT";
-        cell.AddParagraph(" ").AddHyperLink("FIRSTLINK", new Uri("https://example.test/first"), tooltip: "First link tooltip");
+        cell.AddParagraph(" ").AddHyperlink("FIRSTLINK", new Uri("https://example.test/first"), tooltip: "First link tooltip");
         cell.Edit(markup => markup.Append(new W.Paragraph(new W.Hyperlink(RichNoteRun("ANCHORLINK")) { Anchor = "CellLinkTarget" })));
-        if (secondExternal) cell.AddParagraph(" ").AddHyperLink("SECONDLINK", new Uri("https://example.test/second"), tooltip: "Second link tooltip");
+        if (secondExternal) cell.AddParagraph(" ").AddHyperlink("SECONDLINK", new Uri("https://example.test/second"), tooltip: "Second link tooltip");
         Assert.Empty(source.ValidateDocument());
 
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

@@ -26,7 +26,7 @@ internal static class OfficeTiffPixelRanges {
 
     internal static List<(long Start, long Length)> Read(byte[] input, CancellationToken token, long additionallyRetainedBytes = 0L) {
         token.ThrowIfCancellationRequested();
-        if (checked(input.LongLength + additionallyRetainedBytes + PlanningBytes) > OfficeRasterGuards.MaximumDecodedBytes) {
+        if (checked(input.LongLength + additionallyRetainedBytes + PlanningBytes) > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("TIFF metadata planning exceeds the managed working-set limit.");
         }
         if (!OfficeTiffStructureValidator.TryValidate(input, 0, input.Length, token)) {
@@ -103,7 +103,7 @@ internal static class OfficeTiffPixelRanges {
         }
         // Exact capacity prevents List growth from transiently retaining two large arrays.
         long retained = checked(input.LongLength + additionallyRetainedBytes + PlanningBytes + references * 16L + 24L);
-        if (retained > OfficeRasterGuards.MaximumDecodedBytes) {
+        if (retained > OfficeRasterGuards.MaxDecodedBytes) {
             throw new ArgumentException("TIFF pixel ranges exceed the managed working-set limit.");
         }
         var result = new List<(long Start, long Length)>(references);

@@ -57,8 +57,8 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Provides a list of paragraphs that contain hyperlinks.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
-            get { return Paragraphs.Where(p => p.IsHyperLink).ToList(); }
+        public IReadOnlyList<WordParagraph> ParagraphsHyperlinks {
+            get { return Paragraphs.Where(p => p.IsHyperlink).ToList(); }
         }
 
         /// <summary>
@@ -392,7 +392,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets all hyperlinks within the section.
         /// </summary>
-        public IReadOnlyList<WordHyperLink> HyperLinks => GetSectionHyperlinks();
+        public IReadOnlyList<WordHyperlink> Hyperlinks => GetSectionHyperlinks();
 
         /// <summary>
         /// Gets all tab characters defined in the section.

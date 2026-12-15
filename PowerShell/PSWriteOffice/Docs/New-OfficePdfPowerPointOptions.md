@@ -11,7 +11,7 @@ Creates discoverable PDF-to-PowerPoint reconstruction settings.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaximumPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
+New-OfficePdfPowerPointOptions [-Mode <PowerPointPdfImportMode>] [-Page <OfficePageRange>] [-Dpi <Double>] [-MaxPages <Int32>] [-MaxPixelCountPerPage <Int64>] [-MaxOutputBytesPerPage <Int64>] [-MaxOutputBytes <Int64>] [-MaxEditableObjectsPerPage <Int32>] [-MaxRows <Int32>] [-MergePageContinuations] [-SuppressRepeatedBodyHeaderRows] [-MaxRowsPerSlide <Int32>] [-MaxColumnsPerSlide <Int32>] [-TableStyle <PowerPointTableStylePreset>] [-IncludeSourceTitles] [-IncludeColumnHeaderRows] [-BandedRows] [-AlignNumericColumns] [-EmptyPresentationTitle <string>] [-EmptyPresentationMessage <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -28,7 +28,7 @@ Convert-OfficeDocument -Path ./Source.pdf -To PowerPoint -OutputPath ./Slides.pp
 
 ### EXAMPLE 2
 ```powershell
-$options = New-OfficePdfPowerPointOptions -Mode VisualPages -Dpi 96 -MaximumPixelCountPerPage 2000000
+$options = New-OfficePdfPowerPointOptions -Mode VisualPages -Dpi 96 -MaxPixelCountPerPage 2000000
 Convert-OfficeDocument -Path ./Review.pdf -To PowerPoint -OutputPath ./Review.pptx -Options $options
 ```
 
@@ -179,22 +179,6 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPixelCountPerPage
-Maximum pixels per rendered page.
-
-```yaml
-Type: Int64
-Parameter Sets: Default
-Aliases: None
-Possible values:
-
-Required: False
-Position: named
-Default value: None
-Accept pipeline input: False
-Accept wildcard characters: False
-```
-
 ### -MaxOutputBytes
 Maximum bytes for the rendered page images together and for the saved presentation.
 
@@ -232,6 +216,22 @@ Maximum pages imported.
 
 ```yaml
 Type: Int32
+Parameter Sets: Default
+Aliases: None
+Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -MaxPixelCountPerPage
+Maximum pixels per rendered page.
+
+```yaml
+Type: Int64
 Parameter Sets: Default
 Aliases: None
 Possible values:

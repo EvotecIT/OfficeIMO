@@ -6,24 +6,74 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal static byte[] WriteDocument(WordDocument document, WordSaveOptions? options = null,
             bool isTemplate = false) => WriteDocument(document, out _, options, isTemplate);
 
+        /// <summary>
+        /// Encodes the document as binary DOC. Without <paramref name="omitUnsupported"/>, content the writer can't
+        /// encode throws <see cref="NotSupportedException"/>. With it, the save follows the loss contract: every such
+        /// element is found and listed, the default policy refuses with <see cref="OfficeConversionException"/>, and
+        /// <see cref="OfficeLossPolicy.Report"/> writes the document without them. Format limits refuse either way.
+        /// </summary>
         internal static byte[] WriteDocument(WordDocument document, out OfficeConversionReport report,
-            WordSaveOptions? options = null, bool isTemplate = false) {
+            WordSaveOptions? options = null, bool isTemplate = false, bool omitUnsupported = false) {
             ArgumentNullException.ThrowIfNull(document);
             var timer = System.Diagnostics.Stopwatch.StartNew();
-            using var palette = new LegacyDocPaletteProjection();
-            int sectionCount = 0;
-            // The writer can't leave content out, so content it can't hold refuses the save under every loss policy.
-            byte[] bytes = OfficeBinaryWriteRefusal.Run("Word", "DOC", "doc-write-unsupported-content",
-                () => WriteDocumentCore(document, options, isTemplate, out sectionCount));
-            report = palette.CreateReport(document, sectionCount, timer.Elapsed);
-            if (options?.AcceptsLoss != true) report.ThrowIfLoss();
+            byte[] bytes;
+            int sectionCount;
+            IReadOnlyCollection<OfficeDiagnostic> approximations;
+            IReadOnlyList<OfficeDiagnostic> omitted = Array.Empty<OfficeDiagnostic>();
+            try {
+                using var palette = new LegacyDocPaletteProjection();
+                bytes = WriteDocumentCore(document, options, isTemplate, copy: null, out sectionCount);
+                approximations = palette.Diagnostics;
+            } catch (NotSupportedException exception) when (omitUnsupported && !OfficeBinaryWriteRefusal.IsUnwritable(exception)) {
+                var omissions = new LegacyDocWriteOmissions();
+                try {
+                    bytes = omissions.Write(document, options, isTemplate, out sectionCount, out approximations);
+                } catch (NotSupportedException refusal) when (!OfficeBinaryWriteRefusal.IsUnwritable(refusal)) {
+                    throw RefuseContentThatCantBeLeftOut(document, omissions.Findings, refusal, timer.Elapsed);
+                }
+                omitted = omissions.Findings;
+            }
+
+            report = new OfficeConversionReport(document.FilePath ?? "Word", "Doc", itemsWritten: sectionCount,
+                elapsed: timer.Elapsed, diagnostics: omitted.Concat(approximations));
+            if (options?.AcceptsLoss == true) return bytes;
+            if (omitted.Count > 0) throw new OfficeConversionException(DescribeRefusal(omitted), report);
+            report.ThrowIfLoss();
             return bytes;
         }
+
+        /// <summary>
+        /// The refusal for content the writer can't encode and has no element to leave out, such as a document setting
+        /// the format can't express. It refuses under every loss policy, and its report also lists what the save found
+        /// it could leave out before it.
+        /// </summary>
+        private static OfficeConversionException RefuseContentThatCantBeLeftOut(WordDocument document,
+            IReadOnlyList<OfficeDiagnostic> omitted, NotSupportedException refusal, TimeSpan elapsed) {
+            var failure = new OfficeDiagnostic(UnwritableContentCode, OfficeDiagnosticSeverity.Error, refusal.Message,
+                format: "Doc", lossKind: OfficeConversionLossKind.Failure);
+            var report = new OfficeConversionReport(document.FilePath ?? "Word", "Doc", elapsed: elapsed,
+                diagnostics: new[] { failure }.Concat(omitted));
+            string others = omitted.Count > 0
+                ? $" The binary DOC format also can't hold {omitted.Count} other kind(s) of content in it; the report lists them."
+                : string.Empty;
+            return new OfficeConversionException(refusal.Message + others
+                + " Nothing was written: the DOC writer can't leave this content out, even with LossPolicy set to Report.",
+                report, refusal);
+        }
+
+        /// <summary>The diagnostic code of content a DOC save can't encode and can't leave out.</summary>
+        internal const string UnwritableContentCode = "doc-write-unsupported-content";
+
+        private static string DescribeRefusal(IReadOnlyList<OfficeDiagnostic> omitted) =>
+            $"The binary DOC format can't hold {omitted.Count} kind(s) of content in this document, so nothing was saved. "
+            + "Set LossPolicy to Report to save without it. "
+            + string.Join(" ", omitted.Select(finding => finding.Message));
 
         private static byte[] WriteDocumentCore(
             WordDocument document,
             WordSaveOptions? options,
             bool isTemplate,
+            LegacyDocSourcePackage? copy,
             out int sectionCount) {
             ArgumentNullException.ThrowIfNull(document);
 
@@ -33,7 +83,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
 
             ThrowIfUnsupportedLegacyDocImportState(document, options);
 
-            using LegacyDocSourcePackage source = document.OpenLegacyDocSource();
+            using LegacyDocSourcePackage? opened = copy == null ? document.OpenLegacyDocSource() : null;
+            LegacyDocSourcePackage source = copy ?? opened!;
             LegacyDocSourcePackage? previousSource = t_writingSource;
             t_writingSource = source;
             try {

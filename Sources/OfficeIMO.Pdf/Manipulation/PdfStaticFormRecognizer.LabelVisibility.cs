@@ -222,7 +222,7 @@ internal static partial class PdfStaticFormRecognizer {
     // need separate visibility evidence, such as caller-supplied positioned OCR.
     private static bool HasUnprovenImageOverlap(PdfLogicalPage page,
         PdfImagePlacement placement, VisualRect label) {
-        if (placement.IsHiddenOptionalContent || placement.Opacity <= 0D ||
+        if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D ||
             placement.Width <= 0D || placement.Height <= 0D) return false;
         PdfVisualBounds mapped = page.TransformBoundsToVisual(placement.X, placement.Y,
             placement.X + placement.Width, placement.Y + placement.Height);

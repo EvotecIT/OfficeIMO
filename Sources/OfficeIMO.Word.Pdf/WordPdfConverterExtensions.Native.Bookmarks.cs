@@ -63,7 +63,7 @@ public static partial class WordPdfConverterExtensions {
         internal string? Resolve(string? name) => string.IsNullOrWhiteSpace(name) || !projectedNames.Contains(name!)
             ? null : name;
 
-        internal void Report(WordHyperLink link) {
+        internal void Report(WordHyperlink link) {
             if (link.Uri?.IsAbsoluteUri == true || string.IsNullOrWhiteSpace(link.Anchor) ||
                 projectedNames.Contains(link.Anchor!) || options == null || !reported.Add(link.Anchor!)) return;
             bool exists = sourceNames.Contains(link.Anchor!);
@@ -89,7 +89,7 @@ public static partial class WordPdfConverterExtensions {
             .Select(bookmark => bookmark.WAttr("name")).OfType<string>().Where(name => !string.IsNullOrWhiteSpace(name)), StringComparer.Ordinal);
         var projected = new HashSet<string>(StringComparer.Ordinal);
         var paragraphs = new List<WordParagraph>();
-        var standaloneLinks = new List<WordHyperLink>();
+        var standaloneLinks = new List<WordHyperlink>();
         var referencedNotes = new HashSet<(OfficeXmlNode Source, WordSection Section)>();
         IReadOnlyList<WordSection> sections = document.Sections;
         foreach (WordSection section in sections) {
@@ -121,10 +121,10 @@ public static partial class WordPdfConverterExtensions {
         // the same visible run wrappers now and deduplicate repeated link runs.
         foreach (WordParagraph paragraph in paragraphs) {
             foreach (WordParagraph run in GetNativeRuns(paragraph, includeInlineContentControls: true))
-                if (!IsNativeHiddenTextRun(run, paragraph) && run.IsHyperLink && run.Hyperlink is { } link &&
+                if (!IsNativeHiddenTextRun(run, paragraph) && run.IsHyperlink && run.Hyperlink is { } link &&
                     !string.IsNullOrEmpty(link.Text)) result.Report(link);
         }
-        foreach (WordHyperLink link in standaloneLinks)
+        foreach (WordHyperlink link in standaloneLinks)
             if (!string.IsNullOrEmpty(link.Text)) result.Report(link);
         return result;
 
@@ -139,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
                             throw new InvalidDataException($"Text-box nesting exceeds the supported limit of {MaximumNativeHeaderFooterTextBoxNestingDepth} levels.");
                         Collect(GetNativeTextBoxParagraphs(box), admitBookmarks: false, structuredDepth, tableDepth, textBoxDepth + 1);
                     }
-                } else if (element is WordHyperLink link) {
+                } else if (element is WordHyperlink link) {
                     standaloneLinks.Add(link);
                 } else if (element is WordTableOfContent stored && stored.ShowsStoredEntries) {
                     EnsureNativeStructuredDocumentTagDepth(structuredDepth);

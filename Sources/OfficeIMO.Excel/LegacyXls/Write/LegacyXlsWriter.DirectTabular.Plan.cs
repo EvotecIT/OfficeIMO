@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Excel.LegacyXls.Write {
     internal static partial class LegacyXlsWriter {
@@ -11,7 +12,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             int totalRows = checked(rows.RowCount + rowOffset);
             int columnCount = rows.ColumnCount;
             if (totalRows > 65_536 || columnCount > 256) {
-                throw new NotSupportedException("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
+                throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving supports the BIFF8 worksheet limit of 65,536 rows and 256 columns.");
             }
 
             var firstColumns = new ushort[totalRows];

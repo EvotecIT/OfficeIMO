@@ -13,7 +13,7 @@ internal sealed partial class OfficeRasterCanvas {
         }
     }
 
-    internal long MaximumClipEdgeChecks { get => _clipWorkBudget.Maximum; set => _clipWorkBudget.Maximum = value; }
+    internal long MaxClipEdgeChecks { get => _clipWorkBudget.Maximum; set => _clipWorkBudget.Maximum = value; }
 
     /// <summary>Whether the current clip can be applied per source-over child without repeating fractional coverage.</summary>
     internal bool HasBinaryClipCoverage =>

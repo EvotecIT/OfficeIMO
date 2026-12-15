@@ -15,7 +15,7 @@ public partial class WordRtfConverterTests {
         paragraph.AddText("Hello ");
         paragraph.AddText("RTF").Bold();
         paragraph.AddText(" at ");
-        paragraph.AddHyperLink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
+        paragraph.AddHyperlink("OfficeIMO", new Uri("https://github.com/EvotecIT/OfficeIMO"), addStyle: true);
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false }).Value;
@@ -29,7 +29,7 @@ public partial class WordRtfConverterTests {
         Assert.Contains(hyperlinkField.Result.Runs, run => run.Text == "OfficeIMO");
         Assert.Contains(@"HYPERLINK ""https://github.com/EvotecIT/OfficeIMO""", rtf, StringComparison.Ordinal);
         Assert.Equal("Hello RTF at OfficeIMO", string.Concat(roundTrip.Paragraphs.Select(paragraphFromRtf => paragraphFromRtf.Text)));
-        WordHyperLink roundTripLink = Assert.Single(roundTrip.HyperLinks);
+        WordHyperlink roundTripLink = Assert.Single(roundTrip.Hyperlinks);
         Assert.Equal("OfficeIMO", roundTripLink.Text);
         Assert.Equal("https://github.com/EvotecIT/OfficeIMO", roundTripLink.Uri?.ToString());
     }

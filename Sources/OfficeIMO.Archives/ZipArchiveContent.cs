@@ -154,7 +154,7 @@ internal static partial class ZipArchiveContent {
     internal static void Charge(OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, ref long work) {
         long next = work;
         long charge = Work(record);
-        ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaximumBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
+        ArchiveLimits.Add(ref next, charge, limits.DecompressionWork.MaxBytes, nameof(ArchiveDecompressionOptions.MaxDecompressionWorkBytes));
         limits.Operation.ReserveRead(record.UncompressedSize, record.UncompressedSize, charge);
         work = next;
     }

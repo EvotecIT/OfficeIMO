@@ -54,7 +54,7 @@ public sealed partial class OfficeImageMetadata {
         present = OfficeImageMetadataProfileKinds.None;
         if (!OfficeBmpStructureValidator.TryValidate(input, token, out OfficeBmpStructureValidator.Layout layout, checked(additionallyRetainedBytes + (metadata?.RetainedProfileBytes ?? 0L)))) throw new FormatException("The BMP storage is malformed, incomplete, or exceeds the working-set limit.");
         if (metadata != null && (metadata.HasExifProfile || metadata._xmp != null || metadata._iptc != null)) throw new NotSupportedException("BMP supports ICC color profiles and density; Exif, XMP, and IPTC IIM profiles have no standard BMP carrier.");
-        if (checked(input.LongLength * (metadata?._icc != null ? 3L : 2L) + additionallyRetainedBytes + (metadata?.RetainedProfileBytes ?? 0L) * 2L + 256L) > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
+        if (checked(input.LongLength * (metadata?._icc != null ? 3L : 2L) + additionallyRetainedBytes + (metadata?.RetainedProfileBytes ?? 0L) * 2L + 256L) > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentException("Metadata rewriting exceeds the managed working-set limit.");
         byte[] output = (byte[])input.Clone();
         int header = checked((int)OfficeExifProfileCodec.Read(input, 14, 4, true));
         if (layout.ProfileLength != 0) {

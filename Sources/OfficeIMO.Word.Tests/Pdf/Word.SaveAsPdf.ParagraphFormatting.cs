@@ -323,7 +323,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 WordParagraph paragraph = document.AddParagraph("Native justified paragraph alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau wraps across multiple visual lines.");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Both;
+                paragraph.Alignment = WordParagraphAlignment.Both;
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
                     IncludePageNumbers = false,
@@ -902,7 +902,7 @@ namespace OfficeIMO.Tests {
             styled.StyleId(styleId);
             WordParagraph directOverride = document.AddParagraph("Native direct alignment override");
             directOverride.StyleId(styleId);
-            directOverride.ParagraphAlignment = WordParagraphAlignment.Right;
+            directOverride.Alignment = WordParagraphAlignment.Right;
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("ResolveNativeParagraphAlign", BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordParagraph), typeof(bool) }, modifiers: null)!;
 

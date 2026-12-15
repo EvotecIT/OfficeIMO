@@ -273,7 +273,7 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
         style.Caption = "SignalCaption";
-        style.CaptionAlign = OfficeAlignment.Right;
+        style.CaptionAlignment = OfficeAlignment.Right;
         style.CaptionColor = global::OfficeIMO.OfficeColor.FromRgb(80, 90, 100);
         style.CaptionFontSize = global::OfficeIMO.OfficeLength.Points(8);
         style.CaptionSpacingAfter = global::OfficeIMO.OfficeLength.Points(10);
@@ -313,7 +313,7 @@ public partial class PdfDocumentVisualQualityTests {
         var style = PdfTableStyles.Minimal();
         style.HeaderRowCount = 0;
         style.Caption = "SignalCaption";
-        style.CaptionAlign = OfficeAlignment.Right;
+        style.CaptionAlignment = OfficeAlignment.Right;
         style.CaptionColor = global::OfficeIMO.OfficeColor.FromRgb(80, 90, 100);
         style.CaptionFontSize = global::OfficeIMO.OfficeLength.Points(8);
         style.CaptionSpacingAfter = global::OfficeIMO.OfficeLength.Points(10);
@@ -489,7 +489,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(options)
             .Table(new[] {
                 new[] { "Alpha", "Beta" }
-            }, align: OfficeAlignment.Right, style: style)
+            }, alignment: OfficeAlignment.Right, style: style)
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -525,7 +525,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { "Alpha", "Beta" }
-                                }, align: OfficeAlignment.Center, style: style))))))
+                                }, alignment: OfficeAlignment.Center, style: style))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -557,7 +557,7 @@ public partial class PdfDocumentVisualQualityTests {
         byte[] bytes = PdfDocument.Create(options)
             .Table(new[] {
                 new[] { "Alpha", "Beta" }
-            }, align: OfficeAlignment.Left, style: style)
+            }, alignment: OfficeAlignment.Left, style: style)
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));
@@ -594,7 +594,7 @@ public partial class PdfDocumentVisualQualityTests {
                             row.PercentColumn(100, column =>
                                 column.Table(new[] {
                                     new[] { "Alpha", "Beta" }
-                                }, align: OfficeAlignment.Left, style: style))))))
+                                }, alignment: OfficeAlignment.Left, style: style))))))
             .ToBytes();
 
         using var pdf = PdfPigDocument.Open(new MemoryStream(bytes));

@@ -26,17 +26,28 @@ internal sealed class XlsbProjectionPreservationGuard {
 
     internal static XlsbProjectionPreservationGuard Capture(ExcelDocument document) => new(document);
 
-    internal void Validate(ExcelDocument document) {
+    /// <param name="document">The workbook being saved.</param>
+    /// <param name="leftOutWorksheets">Worksheet parts whose drawing change a collecting save has already reported: parts
+    /// only they reach are not compared again.</param>
+    internal void Validate(ExcelDocument document, IReadOnlyCollection<string>? leftOutWorksheets = null) {
         var bindings = ReadCurrent(document);
         var currentUris = new HashSet<string>(bindings.Select(binding => binding.Part.Name), StringComparer.Ordinal);
         var renames = _bindings.GetReverseRenames(document);
         var chartNames = new Dictionary<string, string>(_originalSheetNames, StringComparer.OrdinalIgnoreCase);
         foreach (var rename in renames) chartNames[rename.Key] = rename.Value;
         var actual = CaptureParts(document, worksheets: false, renames, chartNames);
+        var preserved = _preservedParts;
+        if (leftOutWorksheets?.Count > 0) {
+            var currentOwners = ExcelWorksheetPartOwnership.Capture(document);
+            bool LeftOut(Dictionary<string, HashSet<string>> owners, string part) =>
+                owners.TryGetValue(part, out var reachedFrom) && reachedFrom.All(leftOutWorksheets.Contains);
+            actual = actual.Where(item => !LeftOut(currentOwners, item.Key)).ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+            preserved = _preservedParts.Where(item => !LeftOut(_owners, item.Key)).ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal);
+        }
         bool valid = _bindings.Originals.Where(item => !item.Value.Worksheet).All(item => currentUris.Contains(item.Key))
-            && _preservedParts.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
+            && preserved.All(item => actual.TryGetValue(item.Key, out string? value) ? value == item.Value
                 : _owners.TryGetValue(item.Key, out var owners) && owners.All(owner => !currentUris.Contains(owner)))
-            && actual.Keys.All(_preservedParts.ContainsKey);
+            && actual.Keys.All(preserved.ContainsKey);
         if (!valid) throw new NotSupportedException("Native XLSB rewriting cannot modify retained chart, VBA or related-part graphs.");
     }
 

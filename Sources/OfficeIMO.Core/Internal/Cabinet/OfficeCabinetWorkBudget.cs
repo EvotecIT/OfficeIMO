@@ -2,14 +2,14 @@ namespace OfficeIMO.Core.Internal.Cabinet;
 
 /// <summary>Shared, finite processing budget for all CAB frames decoded by one operation.</summary>
 internal sealed class OfficeCabinetWorkBudget {
-    internal const long DefaultMaximumBytes = 2L * 1024 * 1024 * 1024;
+    internal const long DefaultMaxBytes = 2L * 1024 * 1024 * 1024;
     private readonly long _maximumBytes;
     private long _remainingBytes;
     private readonly Action<long, long>? _consumeFrame;
     private readonly Action<long>? _select;
     private readonly Action<long, long>? _checkFolder;
 
-    internal OfficeCabinetWorkBudget(long maximumBytes = DefaultMaximumBytes, Action<long, long>? consumeFrame = null, Action<long>? select = null)
+    internal OfficeCabinetWorkBudget(long maximumBytes = DefaultMaxBytes, Action<long, long>? consumeFrame = null, Action<long>? select = null)
         : this(maximumBytes, consumeFrame, select, null) { }
 
     internal OfficeCabinetWorkBudget(long maximumBytes, Action<long, long>? consumeFrame, Action<long>? select,
@@ -23,7 +23,7 @@ internal sealed class OfficeCabinetWorkBudget {
 
     /// <summary>Frame-processing work actually charged, including attempts that fail after charging.</summary>
     internal long ConsumedBytes => _maximumBytes - _remainingBytes;
-    internal long MaximumBytes => _maximumBytes;
+    internal long MaxBytes => _maximumBytes;
 
     internal void Select(long bytes) => _select?.Invoke(bytes);
 

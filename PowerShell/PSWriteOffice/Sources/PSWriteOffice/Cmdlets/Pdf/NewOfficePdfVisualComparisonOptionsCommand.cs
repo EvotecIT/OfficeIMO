@@ -23,9 +23,9 @@ public sealed class NewOfficePdfVisualComparisonOptionsCommand : OfficeCmdlet {
     /// <summary>Maximum pages on either side.</summary>
     [Parameter, ValidateRange(1, int.MaxValue)] public int? MaxPages { get; set; }
     /// <summary>Maximum pixels in one expected, actual or difference image.</summary>
-    [Parameter, ValidateRange(1, long.MaxValue)] public long? MaximumPixelCountPerImage { get; set; }
+    [Parameter, ValidateRange(1, long.MaxValue)] public long? MaxPixelCountPerImage { get; set; }
     /// <summary>Maximum aggregate raster pixels.</summary>
-    [Parameter, ValidateRange(1, long.MaxValue)] public long? MaximumTotalPixelCount { get; set; }
+    [Parameter, ValidateRange(1, long.MaxValue)] public long? MaxTotalPixelCount { get; set; }
     /// <summary>Maximum retained PNG bytes.</summary>
     [Parameter, ValidateRange(1, long.MaxValue)] public long? MaxTotalOutputBytes { get; set; }
     /// <summary>Explicitly ignore authenticated owner-imposed restrictions on the reference PDF.</summary>
@@ -46,8 +46,8 @@ public sealed class NewOfficePdfVisualComparisonOptionsCommand : OfficeCmdlet {
         if (Alignment.HasValue) native.Alignment = Alignment.Value;
         if (BackgroundColor.HasValue) native.Background = BackgroundColor.Value;
         if (MaxPages.HasValue) native.MaxPages = MaxPages.Value;
-        if (MaximumPixelCountPerImage.HasValue) native.MaxPixelsPerImage = MaximumPixelCountPerImage.Value;
-        if (MaximumTotalPixelCount.HasValue) native.MaxTotalPixels = MaximumTotalPixelCount.Value;
+        if (MaxPixelCountPerImage.HasValue) native.MaxPixelsPerImage = MaxPixelCountPerImage.Value;
+        if (MaxTotalPixelCount.HasValue) native.MaxTotalPixels = MaxTotalPixelCount.Value;
         if (MaxTotalOutputBytes.HasValue) native.MaxTotalOutputBytes = MaxTotalOutputBytes.Value;
         var reference = ReferenceLoadOptions?.Clone();
         var difference = DifferenceLoadOptions?.Clone();

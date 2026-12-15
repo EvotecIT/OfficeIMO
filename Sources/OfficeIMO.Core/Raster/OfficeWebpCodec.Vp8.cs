@@ -5,7 +5,7 @@ internal static partial class OfficeWebpCodec {
         long retainedManagedBytes, out OfficeRasterImage? image) {
         image = null;
         cancellationToken.ThrowIfCancellationRequested();
-        if (encodedBytes == null || encodedBytes.Length > OfficeRasterGuards.MaximumEncodedBytes ||
+        if (encodedBytes == null || encodedBytes.Length > OfficeRasterGuards.MaxEncodedBytes ||
             !IsWebp(encodedBytes) || ReadUInt32(encodedBytes, 4) != encodedBytes.Length - 8 ||
             !OfficeImageReader.TryIdentifyByContent(encodedBytes, null, cancellationToken, out OfficeImageInfo info) ||
             info.Format != OfficeImageFormat.Webp ||

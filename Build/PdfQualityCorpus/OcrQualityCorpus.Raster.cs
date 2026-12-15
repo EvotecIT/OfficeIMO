@@ -32,7 +32,7 @@ internal static partial class OcrQualityCorpus {
             bytes = preview.GetPreparedPng();
         }
         if (!OfficeRasterImageDecoder.TryDecode(bytes, new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = 25 * 1024 * 1024, MaximumDecodedPixels = 20_000_000,
+            MaxEncodedBytes = 25 * 1024 * 1024, MaxDecodedPixels = 20_000_000,
             CancellationToken = token
         }, out image, out _) || image == null) throw new NotSupportedException("The qualification raster did not decode.");
         if (!label.File.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) {
@@ -45,7 +45,7 @@ internal static partial class OcrQualityCorpus {
             if (label.Cleanup) image = OfficeScanProcessor.Process(image, new OfficeScanProcessingOptions(), token).Image;
         }
         bytes = OfficeRasterImageEncoder.Encode(image, OfficeImageExportFormat.Png, options: null,
-            maximumEncodedBytes: 25 * 1024 * 1024, cancellationToken: token);
+            maxEncodedBytes: 25 * 1024 * 1024, cancellationToken: token);
         if (repetition == 1) await File.WriteAllBytesAsync(Path.Combine(output, label.Id + "-raster.png"), bytes, token);
         return new OcrRequest { Payload = bytes, MediaType = "image/png", FileName = label.Id + ".png",
             CandidateId = label.Id, PageNumber = label.Page, Language = label.Language,

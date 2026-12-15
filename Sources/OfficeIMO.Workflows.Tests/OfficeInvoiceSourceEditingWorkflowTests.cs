@@ -88,9 +88,9 @@ public sealed class OfficeInvoiceSourceEditingWorkflowTests {
     public async Task EditedXmlCountsOnceAgainstBatchArtifactBudget() {
         var request = OfficeInvoiceWorkflowRequest.ForSourceEdit(Source(InvoiceSyntax.Ubl), new(number: "EDITED"));
         var first = await OfficeInvoiceBufferWorkflow.RunAsync(request);
-        var exact = Assert.Single(await OfficeInvoiceBufferWorkflow.RunBatchAsync([request], new() { MaximumOutputBytes = first.OutputByteLength }));
+        var exact = Assert.Single(await OfficeInvoiceBufferWorkflow.RunBatchAsync([request], new() { MaxOutputBytes = first.OutputByteLength }));
         Assert.True(exact.Succeeded);
-        var tooSmall = Assert.Single(await OfficeInvoiceBufferWorkflow.RunBatchAsync([request], new() { MaximumOutputBytes = first.OutputByteLength - 1 }));
+        var tooSmall = Assert.Single(await OfficeInvoiceBufferWorkflow.RunBatchAsync([request], new() { MaxOutputBytes = first.OutputByteLength - 1 }));
         Assert.False(tooSmall.Succeeded); Assert.Null(tooSmall.ToOutputBytes());
         Assert.Contains(tooSmall.Diagnostics, d => d.Code == "INV-WORKFLOW-BATCH-OUTPUT");
     }

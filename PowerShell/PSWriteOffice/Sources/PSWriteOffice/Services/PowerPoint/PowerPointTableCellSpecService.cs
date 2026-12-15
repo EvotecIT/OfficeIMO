@@ -65,7 +65,7 @@ internal static class PowerPointTableCellSpecService
         }
 
         if (!string.IsNullOrWhiteSpace(style.VerticalAlign) &&
-            OpenXmlValueParser.TryParse<PowerPointTextVerticalAlignment>(style.VerticalAlign, out var verticalAlignment))
+            OpenXmlValueParser.TryParse<OfficeTextVerticalAlignment>(style.VerticalAlign, out var verticalAlignment))
         {
             cell.VerticalAlignment = verticalAlignment;
         }

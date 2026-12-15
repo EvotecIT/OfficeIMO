@@ -185,7 +185,7 @@ internal static partial class PdfWriter {
             return style.BorderDashPattern?.Select(static length => length.ToPoints()).ToArray();
         }
 
-        return style.BorderStyle == PdfFormFieldBorderStyle.Dashed ? FormFieldDefaultBorderDashPattern : null;
+        return style.BorderStyle == PdfBorderStyle.Dashed ? FormFieldDefaultBorderDashPattern : null;
     }
 
     private static void AppendMultilineFormFieldTextAppearance(

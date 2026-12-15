@@ -83,7 +83,7 @@ public sealed class ExcelOwnedCellRoundTripTests {
         sheet.Cell(1, 1).Value("before");
 
         sheet.ApplyTransactionalMutation(_ => sheet.Cell(1, 1).Value("after"), 1,
-            new ExcelMutationPlanOptions { MaximumSnapshotCharacters = long.MaxValue }, default);
+            new ExcelMutationPlanOptions { MaxSnapshotCharacters = long.MaxValue }, default);
         Assert.Equal("after", sheet.Cell(1, 1).GetValue<string>());
     }
 

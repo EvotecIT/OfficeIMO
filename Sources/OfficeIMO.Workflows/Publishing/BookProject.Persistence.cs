@@ -9,7 +9,7 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
     /// <summary>Maximum stored project size, including its bounded EPUB and review record.</summary>
-    public static long MaximumProjectBytes => 260L * 1024 * 1024;
+    public static long MaxProjectBytes => 260L * 1024 * 1024;
     private const long MaximumPublicationBytes = 128L * 1024 * 1024;
     private const long MaximumReviewBytes = 1024L * 1024;
     private const string PublicationEntry = "publication.epub";
@@ -32,16 +32,16 @@ public sealed partial class BookProject {
         var storedEntries = new List<OfficeProvenanceZipWriteEntry> { Entry(PublicationEntry, publication, false), Entry(ReviewEntry, review, true) };
         storedEntries.AddRange(_revisions.Select(item => Entry(RevisionEntry(item.Info.Id), item.Bytes, false)));
         return OfficeIMO.Core.Internal.OfficeOutputLimit.ForContent("The project exceeds its byte bound.", () => OfficeProvenanceZipWriter.Write(storedEntries,
-            MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, maximumOutputBytes: MaximumProjectBytes, cancellationToken: cancellationToken));
+            MaximumPublicationBytes + MaximumReviewBytes + MaxRevisionBytes, maximumOutputBytes: MaxProjectBytes, cancellationToken: cancellationToken));
     }
     /// <summary>Loads an .oibook project after physical ZIP, byte, schema and entry validation. No files are extracted.</summary>
     public static BookProject LoadProject(byte[] bytes, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.LongLength > MaximumProjectBytes) throw new InvalidDataException("The project exceeds its input-byte bound.");
+        if (bytes.LongLength > MaxProjectBytes) throw new InvalidDataException("The project exceeds its input-byte bound.");
         cancellationToken.ThrowIfCancellationRequested();
         OfficeProvenanceZip.ValidateForOwningPackageMutation(bytes, new OfficeProvenanceOptions {
-            MaxContainerEntries = MaximumRevisionCount + 2, MaxAssetBytes = MaximumPublicationBytes,
-            MaxExpandedContainerBytes = MaximumPublicationBytes + MaximumReviewBytes + MaximumRevisionBytes, CancellationToken = cancellationToken
+            MaxContainerEntries = MaxRevisionCount + 2, MaxAssetBytes = MaximumPublicationBytes,
+            MaxExpandedContainerBytes = MaximumPublicationBytes + MaximumReviewBytes + MaxRevisionBytes, CancellationToken = cancellationToken
         }, validateOpcMetadata: false);
         using var stream = new MemoryStream(bytes, false);
         using var archive = new ZipArchive(stream, ZipArchiveMode.Read);

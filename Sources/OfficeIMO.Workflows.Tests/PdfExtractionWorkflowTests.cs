@@ -66,7 +66,7 @@ public sealed class PdfExtractionWorkflowTests {
             var result = await new OfficeWorkflowRunner().RunAsync(new() {
                 Operation = OfficeWorkflowOperation.ExtractPages, InputPath = source, OutputPath = output,
                 FileConflict = OfficeFileConflictPolicy.Replace,
-                PageSelector = invalid is null ? null : OfficePageSelector.Parse(invalid), MaximumExtractedPages = 4
+                PageSelector = invalid is null ? null : OfficePageSelector.Parse(invalid), MaxExtractedPages = 4
             });
             Assert.Equal(OfficeWorkflowStatus.Failed, result.Status);
             Assert.Null(result.OutputPath);

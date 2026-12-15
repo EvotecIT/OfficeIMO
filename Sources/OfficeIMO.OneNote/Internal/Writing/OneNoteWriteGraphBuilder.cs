@@ -231,7 +231,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         if (page.WidthHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageWidth, page.WidthHalfInches.Value));
         if (page.HeightHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageHeight, page.HeightHalfInches.Value));
         if (page.PageSize.HasValue) pageProperties.Add(Scalar(OneNoteSchema.PageSize, (uint)page.PageSize.Value));
-        if (page.Orientation.HasValue) pageProperties.Add(Boolean(OneNoteSchema.PortraitPage, page.Orientation.Value == OneNotePageOrientation.Portrait));
+        if (page.Orientation.HasValue) pageProperties.Add(Boolean(OneNoteSchema.PortraitPage, page.Orientation.Value == OfficePageOrientation.Portrait));
         if (page.Margins.LeftHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginLeft, page.Margins.LeftHalfInches.Value));
         if (page.Margins.RightHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginRight, page.Margins.RightHalfInches.Value));
         if (page.Margins.TopHalfInches.HasValue) pageProperties.Add(Float(OneNoteSchema.PageMarginTop, page.Margins.TopHalfInches.Value));

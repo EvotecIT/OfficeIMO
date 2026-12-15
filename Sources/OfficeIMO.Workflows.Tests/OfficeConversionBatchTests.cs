@@ -103,7 +103,7 @@ public sealed class OfficeConversionBatchTests {
             OutputDirectory = scope.Output,
             ResumeFrom = Path.Combine(scope.State, "plan.json"),
             ConversionOptions = options,
-            MaximumFiles = 1
+            MaxFiles = 1
         };
         Assert.Equal(1, (await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request)).Completed);
         using (var pdf = ReadPdf.Open(Path.Combine(scope.Output, "geometry.pdf"))) {
@@ -111,9 +111,9 @@ public sealed class OfficeConversionBatchTests {
         }
         var resumed = await OfficeBatchExecutor.RunAsync(new OfficeConversionExecutor(), request with {
             MaxParallelism = 9,
-            MaximumFiles = 10,
-            MaximumInputBytes = 128 * 1024 * 1024,
-            MaximumOutputBytes = 512 * 1024 * 1024
+            MaxFiles = 10,
+            MaxInputBytes = 128 * 1024 * 1024,
+            MaxOutputBytes = 512 * 1024 * 1024
         });
         Assert.Equal(1, resumed.Reused);
         text.PdfOptions.DefaultFontSize = global::OfficeIMO.OfficeLength.Points(18);
@@ -320,7 +320,7 @@ public sealed class OfficeConversionBatchTests {
             InputDirectory = scope.Input,
             OutputDirectory = scope.Output,
             ResumeFrom = Path.Combine(scope.State, "plan.json"),
-            MaximumOutputBytes = 16 * 1024,
+            MaxOutputBytes = 16 * 1024,
             ConversionOptions = new() {
                 Markdown = new() {
                     BaseDirectory = scope.Input,

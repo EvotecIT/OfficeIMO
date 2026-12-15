@@ -23,8 +23,8 @@ internal static class IWorkConvertCommand {
                 switch (option) {
                     case "--output": case "-o": destination = Value(); break;
                     case "--force": force = true; break;
-                    case "--max-input-bytes": limits.MaximumInputBytes = Positive(Value(), option); break;
-                    case "--max-output-bytes": limits.MaximumOutputBytes = Positive(Value(), option); break;
+                    case "--max-input-bytes": limits.MaxInputBytes = Positive(Value(), option); break;
+                    case "--max-output-bytes": limits.MaxOutputBytes = Positive(Value(), option); break;
                     case "--allow-partial": policy.KeepPartialEditableContent = true; break;
                     case "--allow-incomplete-preview": policy.RequireCompleteVisualCoverage = false; break;
                     case "--normalize-worksheet-names": policy.NormalizeWorksheetNames = true; break;

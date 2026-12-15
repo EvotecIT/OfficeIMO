@@ -83,7 +83,7 @@ public sealed class DrawingSvgClippingTests {
     public void SvgOverflowExpansionRespectsTheConfiguredViewportBudget() {
         const string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20' viewBox='0 0 100 100'>" +
             "<rect x='-50' width='200' height='100' fill='red'/></svg>";
-        var options = new OfficeSvgDrawingReaderOptions { MaximumViewportDimension = 100, MaximumViewportPixels = 10000 };
+        var options = new OfficeSvgDrawingReaderOptions { MaxViewportDimension = 100, MaxViewportPixels = 10000 };
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), options, out _, out int unsupported));
         Assert.True(unsupported > 0);
     }

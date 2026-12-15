@@ -111,7 +111,7 @@ public static partial class PdfHtmlConverterExtensions {
         if (maximumDecodedPixels <= 0L || !OfficeRasterImageDecoder.TryDecode(
             imageBytes,
             new OfficeRasterDecodeOptions {
-                MaximumDecodedPixels = maximumDecodedPixels,
+                MaxDecodedPixels = maximumDecodedPixels,
                 CancellationToken = cancellationToken
             },
             out OfficeRasterImage? raster,

@@ -33,9 +33,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Returns paragraphs that include hyperlinks.
         /// </summary>
-        public IReadOnlyList<WordParagraph> ParagraphsHyperLinks {
+        public IReadOnlyList<WordParagraph> ParagraphsHyperlinks {
             get {
-                return Paragraphs.Where(p => p.IsHyperLink).ToList();
+                return Paragraphs.Where(p => p.IsHyperlink).ToList();
             }
         }
 

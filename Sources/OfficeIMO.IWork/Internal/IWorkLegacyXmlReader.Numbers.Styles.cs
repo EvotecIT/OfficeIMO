@@ -9,7 +9,7 @@ internal static partial class IWorkLegacyXmlReader {
         internal IWorkNumberFormat? NumberFormat { get; set; }
         internal IWorkCellFill? Fill { get; set; }
         internal IWorkCellPadding? Padding { get; set; }
-        internal IWorkCellVerticalAlignment? VerticalAlignment { get; set; }
+        internal OfficeTextVerticalAlignment? VerticalAlignment { get; set; }
     }
 
     /// <summary>Resolves selected and region styles once per source style, retaining sparse blank cells.</summary>
@@ -88,13 +88,13 @@ internal static partial class IWorkLegacyXmlReader {
         return new IWorkCellPadding(sides[0], sides[1], sides[2], sides[3]);
     }
 
-    private static IWorkCellVerticalAlignment? ReadLegacyVertical(XElement? property, IWorkLegacyXmlCatalog catalog) {
+    private static OfficeTextVerticalAlignment? ReadLegacyVertical(XElement? property, IWorkLegacyXmlCatalog catalog) {
         if (property == null) return null;
         string? value = (string?)property.Element(Sf + "number")?.Attribute(Sfa + "number");
-        IWorkCellVerticalAlignment? alignment = value switch {
-            "0" => IWorkCellVerticalAlignment.Top,
-            "1" => IWorkCellVerticalAlignment.Middle,
-            "2" => IWorkCellVerticalAlignment.Bottom,
+        OfficeTextVerticalAlignment? alignment = value switch {
+            "0" => OfficeTextVerticalAlignment.Top,
+            "1" => OfficeTextVerticalAlignment.Center,
+            "2" => OfficeTextVerticalAlignment.Bottom,
             _ => null
         };
         if (alignment == null) catalog.AddLoss("IWORK_LEGACY_TABLE_LAYOUT_OMITTED",

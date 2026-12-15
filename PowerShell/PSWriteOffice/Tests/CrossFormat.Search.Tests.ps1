@@ -44,12 +44,12 @@ Describe 'Cross-format document search' {
         $path = Join-Path $TestDrive 'limits.md'
         Set-Content -LiteralPath $path -Value 'INV-1 INV-2 USD-3' -Encoding UTF8
         $warnings = @()
-        $limited = @(Search-OfficeDocument -Path $path -Pattern 'INV-\d+', 'USD-\d+' -MaximumResults 2 `
+        $limited = @(Search-OfficeDocument -Path $path -Pattern 'INV-\d+', 'USD-\d+' -MaxResults 2 `
             -WarningAction SilentlyContinue -WarningVariable +warnings)
         $limited | Should -HaveCount 2
         $limited.SearchLimitReached | Should -Not -Contain $false
         $warnings | Should -Not -BeNullOrEmpty
-        @(Search-OfficeDocument -Path $path -Pattern 'INV-\d+', 'USD-\d+' -MaximumResults 0).Count | Should -Be 3
+        @(Search-OfficeDocument -Path $path -Pattern 'INV-\d+', 'USD-\d+' -MaxResults 0).Count | Should -Be 3
     }
 
     It 'rejects invalid patterns before attempting input discovery' {

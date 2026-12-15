@@ -238,7 +238,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             pageNumberStyle = null;
-            if (paragraph.IsHyperLink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph)) {
+            if (paragraph.IsHyperlink && paragraph.Hyperlink != null && !IsNativeHiddenTextRun(paragraph)) {
                 string linkedText = string.Concat(GetNativeRuns(paragraph)
                     .Where(run => run.HyperlinkNode() == paragraph.HyperlinkNode() && !IsNativeHiddenTextRun(run, paragraph))
                     .Select(run => ApplyNativeTextTransform(run.Text, run, paragraph)));
@@ -437,13 +437,13 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode equationRun = ApplyNativeTrackedChangeMarkup(baseRun, segment.EquationElement);
                 if (equationRun == baseRun) return sourceRun;
                 OfficeXmlNode hyperlink = source.IsW("hyperlink") ? source
-                    : sourceRun.IsHyperLink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default;
+                    : sourceRun.IsHyperlink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default;
                 return paragraph._document.RunView(paragraph.Node(), equationRun, hyperlink);
             }
             if (!source.IsW("r")) return sourceRun;
             OfficeXmlNode markupRun = ApplyNativeTrackedChangeMarkup(source);
             if (markupRun == source) return sourceRun;
-            return paragraph._document.RunView(paragraph.Node(), markupRun, sourceRun.IsHyperLink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default);
+            return paragraph._document.RunView(paragraph.Node(), markupRun, sourceRun.IsHyperlink ? GetNativeRunHyperlinkNode(source, paragraph.Node()) : default);
         }
 
         private static OfficeXmlNode GetNativeRunHyperlinkNode(OfficeXmlNode run, OfficeXmlNode paragraph) {

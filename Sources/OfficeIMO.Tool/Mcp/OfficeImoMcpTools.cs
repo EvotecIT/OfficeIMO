@@ -159,8 +159,8 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Output format: markdown, json, reader-json, or a route destination extension such as pdf, epub, azw3, docx, xlsx, pptx, odt, ods, odp, csv, yaml, xml, mpp, eml, or msg. Omit it to use the output path extension; a format that does not match the extension is refused. json is the data of a YAML, TOML, CSV, TSV, XML, JSON Lines or XLSX file and the Reader result of any other document; reader-json is always the Reader result.")] string? format = null,
         [Description("Whether an existing destination may be replaced.")] bool overwrite = false,
         [Description("Typed iWork representation and acceptance options. Defaults reject partial output and incomplete previews; PDF always requires complete editable output.")] AgentIWorkOptions? iworkOptions = null,
-        [Description("Maximum captured input bytes for route and iWork conversions.")] long maximumInputBytes = 256L * 1024L * 1024L,
-        [Description("Maximum generated destination bytes for route and iWork conversions.")] long maximumOutputBytes = 512L * 1024L * 1024L,
+        [Description("Maximum captured input bytes for route and iWork conversions.")] long maxInputBytes = 256L * 1024L * 1024L,
+        [Description("Maximum generated destination bytes for route and iWork conversions.")] long maxOutputBytes = 512L * 1024L * 1024L,
         CancellationToken cancellationToken = default,
         [Description("Output profile supported by the selected route. TextOnly uses the Reader text projection for email and EPUB PDF.")] OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
         [Description("Layout for PDF-to-EPUB conversion. Choose Auto, Reflowable, or FixedLayout. Omit for automatic layout selection.")] PdfEpubLayout? epubLayout = null,
@@ -172,7 +172,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Project XML to MPP only. Choose mpp14 (default), mpp12, mpp9 or mpp8. Rejects fidelity loss.")] string? projectFormat = null,
         [Description("Three-letter currency code for Project XML export from a schedule without a currency code, including MPX.")] string? projectCurrencyCode = null) =>
         await ExecuteAsync(
-            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maximumInputBytes, maximumOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale, projectFormat, projectCurrencyCode),
+            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maxInputBytes, maxOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale, projectFormat, projectCurrencyCode),
             result => result.Workflow is { Succeeded: false } failed ? failed.Summary : "Wrote " + result.Format + " to " + result.OutputPath + ".",
             result => result.Workflow is { Succeeded: false }).ConfigureAwait(false);
 

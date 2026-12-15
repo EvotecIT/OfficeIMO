@@ -9,7 +9,7 @@ public sealed class OfficeBatchReportTests {
     public void CollectorRetainsBoundedItemsWithoutLosingAggregateCounts() {
         var collector = new OfficeBatchReportCollector();
         var item = Item("Small observation");
-        for (int index = 0; index <= OfficeBatchReportCollector.MaximumItems; index++) collector.Report(item);
+        for (int index = 0; index <= OfficeBatchReportCollector.MaxItems; index++) collector.Report(item);
         var summary = new OfficeBatchSummary(10_001, 10_001, 0, 0, false);
         OfficeBatchReport report = collector.Complete(summary);
         Assert.True(report.Succeeded);
@@ -23,7 +23,7 @@ public sealed class OfficeBatchReportTests {
     [Fact]
     public void CollectorBoundsEncodedBytesAndRejectsOneOversizedObservation() {
         var collector = new OfficeBatchReportCollector();
-        var oversized = Item(new string('x', OfficeBatchReportCollector.MaximumItemBytes + 1));
+        var oversized = Item(new string('x', OfficeBatchReportCollector.MaxItemBytes + 1));
         collector.Report(oversized);
         Assert.Throws<InvalidDataException>(() => OfficeBatchReportSerializer.SerializeItemEvent(oversized));
         var encoded = Item(new string('\u0001', 400_000));
@@ -33,7 +33,7 @@ public sealed class OfficeBatchReportTests {
         Assert.InRange(report.Items.Count, 1, 9);
         Assert.Equal(11, report.Summary.Completed);
         string json = OfficeBatchReportSerializer.Serialize(report);
-        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= OfficeBatchReportSerializer.MaximumReportBytes);
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= OfficeBatchReportSerializer.MaxReportBytes);
         Assert.Equal(report.Items.Count, OfficeBatchReportSerializer.Deserialize(json).Items.Count);
     }
 
@@ -76,7 +76,7 @@ public sealed class OfficeBatchReportTests {
         else if (invalidCase == 1) json = json.Insert(1, "\"schema\":\"officeimo.conversion.batch.v1\",");
         else if (invalidCase == 2) json = json.Replace("\"Completed\"", "0");
         else {
-            Assert.Throws<InvalidDataException>(() => OfficeBatchReportSerializer.Deserialize(new string(' ', OfficeBatchReportSerializer.MaximumReportBytes + 1)));
+            Assert.Throws<InvalidDataException>(() => OfficeBatchReportSerializer.Deserialize(new string(' ', OfficeBatchReportSerializer.MaxReportBytes + 1)));
             return;
         }
         Assert.Throws<JsonException>(() => OfficeBatchReportSerializer.Deserialize(json));

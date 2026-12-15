@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
                 WordTable reloadedTable = Assert.Single(reloaded.Tables);
                 WordParagraph paragraph = Assert.Single(Assert.Single(reloadedTable.Rows).Cells[0].Paragraphs);
                 Assert.Equal("Inherited text", paragraph.Text);
-                Assert.Equal(WordParagraphAlignment.Center, paragraph.ParagraphAlignment);
+                Assert.Equal(WordParagraphAlignment.Center, paragraph.Alignment);
                 Assert.Equal(360, checked((int?)(paragraph.IndentationBefore?.ToTwips())));
                 Assert.Equal(240, checked((int?)(paragraph.LineSpacingAfter?.ToTwips())));
                 Assert.True(paragraph.Bold);

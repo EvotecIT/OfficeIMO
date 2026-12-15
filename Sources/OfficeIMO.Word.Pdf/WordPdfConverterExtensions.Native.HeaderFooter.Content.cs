@@ -57,7 +57,7 @@ namespace OfficeIMO.Word.Pdf {
                     case WordTable table:
                         AddNativeHeaderFooterTableText(parts, table, listMarkers, nativeFontMap, options);
                         break;
-                    case WordHyperLink link when !string.IsNullOrWhiteSpace(link.Text):
+                    case WordHyperlink link when !string.IsNullOrWhiteSpace(link.Text):
                         parts.AppendLeft(link.Text);
                         break;
                 }

@@ -92,7 +92,7 @@ public sealed class ExcelTypedTableChartPreservationTests {
         sheet.AddTable(new[] { new Order { Customer = "Northwind", Total = 12.5m } });
         sheet.AddChart(OfficeIMO.OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "Northwind" },
             new[] { new OfficeSeries("Total", new[] { 12.5 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
-        if (remove) book.RemoveWorksheet("Orders");
+        if (remove) book.RemoveSheet("Orders");
         else book.CopyWorksheet(sheet, "Copied orders");
         using var saved = SpreadsheetDocument.Open(new MemoryStream(book.ToBytes()), false);
         var workbook = saved.WorkbookPart!;

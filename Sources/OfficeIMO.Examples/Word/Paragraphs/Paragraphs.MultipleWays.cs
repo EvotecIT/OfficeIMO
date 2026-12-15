@@ -42,7 +42,7 @@ internal static partial class Paragraphs {
             paragraph = document.AddParagraph("7th Highlight me on a new page?");
             paragraph.Highlight = WordHighlightColor.Yellow;
             paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(15);
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.PageBreakBefore = true;
 
 
@@ -95,7 +95,7 @@ internal static partial class Paragraphs {
             paragraph.Bold = true;
             paragraph.Color = OfficeColor.Parse("4F48E2");
             paragraph.FontFamily = "Tahoma";
-            paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+            paragraph.Alignment = WordParagraphAlignment.Center;
             paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple(6.25);
 
             Console.WriteLine("Found paragraphs in document: " + document.Paragraphs.Count);

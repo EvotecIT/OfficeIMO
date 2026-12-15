@@ -76,7 +76,7 @@ internal static partial class PdfReaderAdapter {
         double imageArea = 0;
         foreach (PdfImagePlacement placement in placements) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (placement.IsHiddenOptionalContent || placement.Opacity <= 0D) continue;
+            if (placement.IsHiddenOptionalContent || placement.EffectiveOpacity <= 0D) continue;
 
             double left = Math.Max(box?.Left ?? 0D, placement.X);
             double bottom = Math.Max(box?.Bottom ?? 0D, placement.Y);

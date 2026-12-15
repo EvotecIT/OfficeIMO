@@ -52,7 +52,7 @@ public partial class Word {
         table.LayoutMode = WordTableLayoutMode.Fixed; table.GridColumnWidth = new List<int> { 9360 }.Select(value => global::OfficeIMO.OfficeLength.Emus(checked((long)value * 635))).ToList();
         WordTableCell cell = table.Rows[0].Cells[0]; cell.Width = WordTableWidth.Length(global::OfficeIMO.OfficeLength.Emus(checked((long)(9360) * 635)));
         WordParagraph alpha = cell.AddParagraph("ALPHA", removeExistingParagraphs: true);
-        alpha.FontSize = global::OfficeIMO.OfficeLength.Points(16); alpha.ParagraphAlignment = WordParagraphAlignment.Right;
+        alpha.FontSize = global::OfficeIMO.OfficeLength.Points(16); alpha.Alignment = WordParagraphAlignment.Right;
         alpha.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(80D); HideJoinMark(alpha, true);
         WordParagraph beta = cell.AddParagraph("BETA"); beta.FontSize = global::OfficeIMO.OfficeLength.Points(8);
         beta.EditRun(run => run.Append(new W.Break(), new W.Text("TAIL"), new W.Break(), new W.Text("END")));

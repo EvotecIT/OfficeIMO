@@ -17,7 +17,7 @@ public partial class WordList {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(destination);
         var paragraph = AddItem(string.Empty, level);
-        paragraph.AddHyperLink(text, destination, addStyle);
+        paragraph.AddHyperlink(text, destination, addStyle);
         return paragraph;
     }
 }

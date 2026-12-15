@@ -29,7 +29,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
                     if (!CanEncodeFreeTextAppearanceLine(segments, measurementOptions)) continue; // Encoding has its own diagnostic owner.
-                    var paragraph = new RichParagraphBlock(runs, annotation.TextAlign, annotation.TextColor);
+                    var paragraph = new RichParagraphBlock(runs, annotation.TextAlignment, annotation.TextColor);
                     // Appearance baselines do not use paragraph line-box correction.
                     var lines = new List<List<RichSeg>> { new List<RichSeg>(segments) };
                     ReportRichPaintDiagnostics(PaintDiagnosticCodes.FreeTextAnnotation, source, paragraph, lines, new[] { leading },

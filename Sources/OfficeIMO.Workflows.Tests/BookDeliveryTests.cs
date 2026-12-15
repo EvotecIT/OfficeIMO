@@ -97,8 +97,8 @@ public sealed class BookDeliveryTests {
         // This bound permits the EPUB itself but fails while packaging the delivery.
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToDeliveryBytes(options, complete.Length - 1)).LimitName);
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToDeliveryBytes(new EpubSaveOptions { MaxOutputBytes = 16 })).LimitName);
-        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maximumOutputBytes: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maximumOutputBytes: BookProject.MaximumDeliveryBytes + 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maxOutputBytes: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToDeliveryBytes(maxOutputBytes: BookProject.MaxDeliveryBytes + 1));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => project.ToDeliveryBytes(cancellationToken: cancellation.Token));
         Assert.Equal(before, project.ToProjectBytes());

@@ -100,7 +100,7 @@ internal static class PowerPointShapeReader
                 info.ColumnCount = table.Columns.Count;
                 break;
             case PowerPointImage picture:
-                info.MimeType = picture.MimeType;
+                info.MimeType = picture.ContentType;
                 break;
             case PowerPointAutoShape autoShape:
                 info.AutoShapeType = autoShape.ShapeType?.ToString();

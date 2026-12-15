@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests
             });
             var sheet = document.GetSheet("ScalarCol");
             string before = sheet.SdkWorksheetPart().Worksheet.OuterXml;
-            var exception = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol", new ExcelMutationPlanOptions { MaximumAffectedCells = 512 }));
+            var exception = Assert.Throws<InvalidOperationException>(() => sheet.MaterializePivotTable("PivotScalarCol", new ExcelMutationPlanOptions { MaxAffectedCells = 512 }));
             Assert.Contains("measure input visits", exception.Message);
             Assert.Equal(before, sheet.SdkWorksheetPart().Worksheet.OuterXml);
         }

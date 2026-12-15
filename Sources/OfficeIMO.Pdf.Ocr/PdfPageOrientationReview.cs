@@ -52,7 +52,7 @@ public sealed class PdfPageOrientationReview {
             ClockwiseQuarterTurns = (proposal.ClockwiseCorrectionDegrees ?? 0) / 90,
             Deskew = false, NormalizeBackground = false, ColorMode = OfficeScanColorMode.PreserveColor
         };
-        processing.MaximumPixels = Math.Min(processing.MaximumPixels, options.MaxPixelsPerPage);
+        processing.MaxPixels = Math.Min(processing.MaxPixels, options.MaxPixelsPerPage);
         options.ScanProcessing = processing;
         var preview = await _source.PreviewScanAsync(proposal.PageNumber, options, cancellationToken).ConfigureAwait(false);
         if (proposal.CanApply && preview.ScanProcessing?.Steps.Any(step => step.Operation == "orientation" && step.Applied) != true)

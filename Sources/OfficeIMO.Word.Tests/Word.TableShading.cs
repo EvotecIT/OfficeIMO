@@ -164,12 +164,18 @@ public partial class Word {
     }
 
     [Fact]
-    public void TableShading_VisibleNativeDocGapsRemainExplicitlyUnsupported() {
+    public void TableShading_VisibleNativeDocGapsAreRefusedOrReported() {
         using WordDocument document = WordDocument.Create();
         WordTableStyleDetails style = document.AddTable(1, 1).StyleDetails!;
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(6);
         style.ShadingFillColor = OfficeColor.Parse("80C0FF");
-        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report }));
+        var error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }));
         Assert.Contains("table gap shading", error.Message);
+
+        var reports = new List<OfficeConversionReport>();
+        byte[] bytes = document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+        Assert.Contains(Assert.Single(reports).Diagnostics, finding => finding.Message.Contains("table gap shading", StringComparison.Ordinal));
+        using var reopened = WordDocument.LoadLegacyDocWithReport(new MemoryStream(bytes));
+        Assert.Single(reopened.Document.Tables);
     }
 }

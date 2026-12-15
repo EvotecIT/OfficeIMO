@@ -11,7 +11,7 @@ Creates native Markdown-to-PDF conversion options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeMarkdownPdfOptions [-BaseOptions <MarkdownPdfExportOptions>] [-PdfOptions <PdfCreateOptions>] [-Theme <OfficeThemeInput>] [-Font <string>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-BaseDirectory <string>] [-NoDefaultTheme] [-IncludeLocalImages] [-IncludeDataUriImages] [-NoLocalImageRestriction] [-MaximumDataUriImageBytes <Int32>] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-FrontMatterRenderMode <MarkdownPdfFrontMatterRenderMode>] [-NoFrontMatterTheme] [-NoFrontMatterMetadata] [-NoFirstHeadingTitle] [-NoOutline] [<CommonParameters>]
+New-OfficeMarkdownPdfOptions [-BaseOptions <MarkdownPdfExportOptions>] [-PdfOptions <PdfCreateOptions>] [-Theme <OfficeThemeInput>] [-Font <string>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-BaseDirectory <string>] [-NoDefaultTheme] [-IncludeLocalImages] [-IncludeDataUriImages] [-NoLocalImageRestriction] [-MaxDataUriImageBytes <Int32>] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-FrontMatterRenderMode <MarkdownPdfFrontMatterRenderMode>] [-NoFrontMatterTheme] [-NoFrontMatterMetadata] [-NoFirstHeadingTitle] [-NoOutline] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -189,7 +189,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDataUriImageBytes
+### -MaxDataUriImageBytes
 Maximum decoded bytes for one data URI image.
 
 ```yaml

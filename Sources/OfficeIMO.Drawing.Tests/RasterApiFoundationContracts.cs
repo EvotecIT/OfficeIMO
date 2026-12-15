@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<ArgumentOutOfRangeException>(() => frames.Resize(0));
             var wide = new OfficeRasterFrames(new[] { new OfficeRasterFrame(new OfficeRasterImage(101, 1)) });
             Assert.Throws<ArgumentOutOfRangeException>(() => wide.Resize(int.MaxValue));
-            Assert.Throws<ArgumentException>(() => frames.Resize(50, additionalRetainedBytes: OfficeRasterGuards.MaximumDecodedBytes));
+            Assert.Throws<ArgumentException>(() => frames.Resize(50, additionalRetainedBytes: OfficeRasterGuards.MaxDecodedBytes));
             Assert.Equal((3, 4), (frames[0].Image.Width, frames[0].Image.Height));
             Assert.Equal(OfficeColor.Blue, frames[0].Image.GetPixel(0, 0));
         }

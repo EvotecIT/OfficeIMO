@@ -5,6 +5,7 @@ using global::ChartForgeX.Primitives;
 using global::ChartForgeX.Topology;
 using OfficeIMO.Visio;
 using Xunit;
+using OfficeIMO.Visio.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Tests;
 
@@ -51,11 +52,11 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         Assert.Equal(OfficeAlignment.Right, node.HorizontalAlignment);
         Assert.Equal(OfficeColor.FromRgb(102, 51, 153), node.Color);
         Assert.Equal("Arial", node.FontFamily);
-        Assert.Equal(12, node.Size!.Value, 5);
+        Assert.Equal(12, node.FontSize!.Value.ToPoints(), 5);
         Assert.True(node.Bold);
         Assert.True(node.Italic);
         var link = Assert.Single(page.Connectors).TextStyle!;
-        Assert.Equal(9, link.Size!.Value, 5);
+        Assert.Equal(9, link.FontSize!.Value.ToPoints(), 5);
         Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.UnderlineStyle);
         Assert.Equal(Drawing.OfficeTextDecorationStyle.Double, link.StrikethroughStyle);
         Assert.False(link.Bold == true);
@@ -83,7 +84,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
         var page = Assert.Single(VisioDocument.Load(new MemoryStream(result.Document.ToBytes())).Pages);
         var text = Assert.Single(page.Shapes, item => item.Id == "api").TextStyle;
         Assert.Equal(OfficeAlignment.Right, text?.HorizontalAlignment);
-        Assert.Equal(VisioTextVerticalAlignment.Bottom, text?.VerticalAlignment);
+        Assert.Equal(OfficeTextVerticalAlignment.Bottom, text?.VerticalAlignment);
         var connector = Assert.Single(page.Connectors);
         Assert.Equal(4d / 120, connector.LineWeight, 6);
         Assert.Equal(textOverride ? OfficeColor.FromRgb(204, 0, 51) : OfficeColor.FromRgb(18, 52, 86), connector.TextStyle?.Color);
@@ -231,7 +232,7 @@ public sealed partial class OfficeVisioVisualIntegrationTests {
 
         var result = envelope.ToOfficeVisio(options);
         Assert.True(result.Report.AllProjectedObjectsEditable);
-        Assert.True(result.Report.HasSemanticLoss);
+        Assert.True(result.Report.HasLoss);
         var diagnostic = Assert.Single(result.Report.NativeDiagnostics, item => item.Code == OfficeVisioVisualDiagnosticCode.NodeShapeNormalized);
         Assert.Equal("api", diagnostic.EntityId);
         Assert.Equal("nodeShape", diagnostic.Feature);

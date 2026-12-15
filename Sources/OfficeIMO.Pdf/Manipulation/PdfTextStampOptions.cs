@@ -130,10 +130,10 @@ public sealed class PdfTextStampOptions : IPdfOperationCancellation {
     /// text at X, <see cref="OfficeAlignment.Center"/> centres it on X and <see cref="OfficeAlignment.Right"/> ends it at X. When X is
     /// null, centred text uses the page centre and right-aligned text ends 36 points from the right page edge.
     /// </summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Align), "Text stamp");
+            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Text stamp");
             _align = value;
         }
     }

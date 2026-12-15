@@ -6,10 +6,10 @@ namespace OfficeIMO.Workflows;
 public sealed partial class OfficeWorkflowRunner {
     private static (byte[] Bytes, OfficeWorkflowConversionEvidence Evidence) ConvertChm(ValidatedRequest request, byte[] input,
         OfficeWorkflowRenderingOptions settings, CancellationToken token, bool emitHtmlTaggedStructure) {
-        var reading = new ChmLoadOptions(); reading.MaxInputBytes = Math.Min(reading.MaxInputBytes, request.Limits.MaximumInputBytes);
+        var reading = new ChmLoadOptions(); reading.MaxInputBytes = Math.Min(reading.MaxInputBytes, request.Limits.MaxInputBytes);
         ChmDocument source = ChmDocument.Load(input, reading, token);
         ChmConversionOptions conversion = settings.Chm?.Clone() ?? new ChmConversionOptions();
-        conversion.MaxOutputBytes = Math.Min(conversion.MaxOutputBytes, request.Limits.MaximumOutputBytes);
+        conversion.MaxOutputBytes = Math.Min(conversion.MaxOutputBytes, request.Limits.MaxOutputBytes);
         var facts = new Dictionary<string, string> {
             ["sourceContainer"] = "ITSF", ["topicCount"] = source.Topics.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["resourcePolicy"] = "Embedded archive resources only"

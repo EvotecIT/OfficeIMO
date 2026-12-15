@@ -26,7 +26,7 @@ public static class OfficeImagePngConverter {
             OfficeImageOrientation orientation = OfficeRasterOrientation.ReadWebpOrientation(imageBytes, cancellationToken);
             if (orientation != OfficeImageOrientation.Normal) {
                 long retained = imageBytes.LongLength + (long)image.Width * image.Height * 8;
-                if (effective.RetainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - retained) return false;
+                if (effective.RetainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - retained) return false;
                 int width = image.Width, height = image.Height;
                 byte[] pixels = OfficeRasterOrientation.Apply(image.PixelBuffer, ref width, ref height,
                     (int)orientation, cancellationToken, "Oriented image exceeds supported dimensions.");

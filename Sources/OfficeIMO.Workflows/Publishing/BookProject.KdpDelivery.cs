@@ -9,11 +9,11 @@ namespace OfficeIMO.Workflows;
 
 public sealed partial class BookProject {
     /// <summary>Local KDP handoff ZIP ceiling, including the publication and separate cover.</summary>
-    public const long MaximumKdpDeliveryBytes = 184L * 1024 * 1024;
+    public const long MaxKdpDeliveryBytes = 184L * 1024 * 1024;
     /// <summary>Conservative local cover byte cap: strictly below 50 decimal MB.</summary>
-    public static int MaximumKdpCoverBytes => 49_999_999;
+    public static int MaxKdpCoverBytes => 49_999_999;
     /// <summary>Local cover decoding limit, independent of the retailer's dimension rules.</summary>
-    public static long MaximumKdpCoverPixels => 16_000_000;
+    public static long MaxKdpCoverPixels => 16_000_000;
 
     /// <summary>
     /// Prepares an offline KDP handoff containing publication.epub, package.opf, a separate
@@ -30,18 +30,18 @@ public sealed partial class BookProject {
     /// No files are written, accounts accessed or publications uploaded.
     /// </remarks>
     public byte[] ToKdpDeliveryBytes(byte[] listingCover, EpubSaveOptions? options = null,
-        long maximumOutputBytes = MaximumKdpDeliveryBytes, CancellationToken cancellationToken = default) {
+        long maxOutputBytes = MaxKdpDeliveryBytes, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(listingCover);
-        if (maximumOutputBytes <= 0 || maximumOutputBytes > MaximumKdpDeliveryBytes)
-            throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
+        if (maxOutputBytes <= 0 || maxOutputBytes > MaxKdpDeliveryBytes)
+            throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
         return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) =>
-            BuildKdpDelivery(listingCover, options, maximumOutputBytes, cancellationToken, out report));
+            BuildKdpDelivery(listingCover, options, maxOutputBytes, cancellationToken, out report));
     }
 
     private byte[] BuildKdpDelivery(byte[] listingCover, EpubSaveOptions? options, long maximumOutputBytes, CancellationToken cancellationToken,
         out OfficeConversionReport report) {
         cancellationToken.ThrowIfCancellationRequested();
-        if (listingCover.Length == 0 || listingCover.Length > MaximumKdpCoverBytes)
+        if (listingCover.Length == 0 || listingCover.Length > MaxKdpCoverBytes)
             throw new InvalidDataException("The listing cover must be nonempty and smaller than 50,000,000 bytes.");
         // Keep the checked cover, its hash and its packaged bytes bound to one snapshot.
         byte[] cover = (byte[])listingCover.Clone();
@@ -65,7 +65,7 @@ public sealed partial class BookProject {
         return OfficeProvenanceZipWriter.Write([
             Entry("publication.epub", publication, false), Entry("package.opf", package, true),
             Entry(coverName, cover, false), Entry("manifest.json", manifestBytes, true)
-        ], MaximumPublicationBytes + MaximumDeliveryMetadataBytes + MaximumReviewBytes + MaximumKdpCoverBytes,
+        ], MaximumPublicationBytes + MaximumDeliveryMetadataBytes + MaximumReviewBytes + MaxKdpCoverBytes,
             maximumOutputBytes: maximumOutputBytes, cancellationToken: cancellationToken);
     }
 
@@ -80,10 +80,10 @@ public sealed partial class BookProject {
         string colorStructure = info.Format == OfficeImageFormat.Jpeg ? "three-component-jpeg" : "rgb-tiff";
         if (info.Width > 10000 || info.Height > 10000)
             throw new InvalidDataException("The listing cover must be at most 10000 pixels per axis.");
-        if ((long)info.Width * info.Height > MaximumKdpCoverPixels)
+        if ((long)info.Width * info.Height > MaxKdpCoverPixels)
             throw new InvalidDataException("The listing cover exceeds the local 16,000,000-pixel decoding limit.");
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = MaximumKdpCoverBytes, MaximumDecodedPixels = MaximumKdpCoverPixels,
+            MaxEncodedBytes = MaxKdpCoverBytes, MaxDecodedPixels = MaxKdpCoverPixels,
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             CancellationToken = cancellationToken
         };
@@ -125,8 +125,8 @@ internal sealed class BookKdpCoverChecks {
     public string DimensionBasis { get; set; } = "decoded-display-after-embedded-orientation";
     public string FormatAndDimensions { get; set; } = "passed";
     public string ManagedPixelDecode { get; set; } = "passed";
-    public long MaximumEncodedBytes { get; set; } = BookProject.MaximumKdpCoverBytes;
-    public long MaximumDecodedPixels { get; set; } = BookProject.MaximumKdpCoverPixels;
+    public long MaxEncodedBytes { get; set; } = BookProject.MaxKdpCoverBytes;
+    public long MaxDecodedPixels { get; set; } = BookProject.MaxKdpCoverPixels;
     public string EncodedColorStructure { get; set; } = string.Empty;
     public string ColorModeAndSeparation { get; set; } = "not-checked";
     public string OrientationResolutionAndVisualQuality { get; set; } = "not-checked";

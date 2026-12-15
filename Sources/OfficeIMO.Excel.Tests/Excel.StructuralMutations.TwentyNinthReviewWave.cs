@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests
             sales.SheetEntryMarkup.SetAttribute(relationships, "id", "missingRelationship");
             try
             {
-                Assert.Throws<InvalidDataException>(() => document.RemoveWorksheet("Sales"));
+                Assert.Throws<InvalidDataException>(() => document.RemoveSheet("Sales"));
                 Assert.Single(document.GetPivotInteractions());
                 Assert.Contains(document.Sheets, sheet => sheet.Name == "Sales");
             }
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests
                 sales.SheetEntryMarkup.SetAttribute(relationships, "id", relationshipId);
             }
 
-            document.RemoveWorksheet("Sales");
+            document.RemoveSheet("Sales");
             Assert.Empty(document.GetPivotInteractions());
             Assert.DoesNotContain(document.Sheets, sheet => sheet.Name == "Sales");
         }

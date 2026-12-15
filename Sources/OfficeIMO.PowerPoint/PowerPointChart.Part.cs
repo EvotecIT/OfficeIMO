@@ -199,7 +199,7 @@ namespace OfficeIMO.PowerPoint {
             public string ContentType => _package.ContentType ?? string.Empty;
 
             // Readers bound the workbook to this size, so a longer stored package is refused before it is read.
-            public Stream OpenRead() => _package.OpenRead(OfficeOpenXmlChartWorkbookSecurity.MaximumPackageBytes);
+            public Stream OpenRead() => _package.OpenRead(OfficeOpenXmlChartWorkbookSecurity.MaxPackageBytes);
 
             public void Replace(byte[] data) => _package.ReplaceBytes(data);
         }

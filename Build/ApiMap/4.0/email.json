@@ -347,6 +347,22 @@
           "new": "ContentLineLoadOptions"
         }
       ]
+    },
+    {
+      "id": "email-loss-aliases",
+      "title": "Email report loss aliases",
+      "action": "remove",
+      "old": [
+        "EmailConversionReport.HasPotentialDataLoss",
+        "EmailStorePstConversionReport.HasDataLoss",
+        "EmailStorePstWriteReport.HasDataLoss",
+        "EmailStorePstMutationReport.HasDataLoss",
+        "EmailStorePstCompactionReport.HasDataLoss"
+      ],
+      "new": [
+        "OfficeConversionReport.HasLoss"
+      ],
+      "replacement": "Read `HasLoss`, which every report inherits from `OfficeConversionReport`. The removed properties returned the same value."
     }
   ]
 }

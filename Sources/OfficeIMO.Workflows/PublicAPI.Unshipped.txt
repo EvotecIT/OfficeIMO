@@ -18,10 +18,260 @@
 *REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteVisualPdf(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.Pdf.OneNoteVisualPdfExportOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
 OfficeIMO.Workflows.BookProject.CoverImage(byte[]! bytes, string! mediaType, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookProject!
 OfficeIMO.Workflows.BookProject.Stylesheet(string! css, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Workflows.BookProject!
-static OfficeIMO.Workflows.BookProject.MaximumKdpCoverBytes.get -> int
-static OfficeIMO.Workflows.BookProject.MaximumKdpCoverPixels.get -> long
-static OfficeIMO.Workflows.BookProject.MaximumProjectBytes.get -> long
-static OfficeIMO.Workflows.BookProject.MaximumRevisionBytes.get -> long
-static OfficeIMO.Workflows.BookProject.MaximumRevisionCount.get -> int
-static OfficeIMO.Workflows.BookProject.MaximumRevisionExpandedBytes.get -> long
-static OfficeIMO.Workflows.OfficeWorkflowRunner.MaximumBatchRequestCount.get -> int
+static OfficeIMO.Workflows.BookProject.MaxKdpCoverBytes.get -> int
+static OfficeIMO.Workflows.BookProject.MaxKdpCoverPixels.get -> long
+static OfficeIMO.Workflows.BookProject.MaxProjectBytes.get -> long
+static OfficeIMO.Workflows.BookProject.MaxRevisionBytes.get -> long
+static OfficeIMO.Workflows.BookProject.MaxRevisionCount.get -> int
+static OfficeIMO.Workflows.BookProject.MaxRevisionExpandedBytes.get -> long
+static OfficeIMO.Workflows.OfficeWorkflowRunner.MaxBatchRequestCount.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaximumInputBytes.get -> long
+OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaximumInputBytes.init -> void
+OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaxInputBytes.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaximumOutputBytes.get -> long
+OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaximumOutputBytes.init -> void
+OfficeIMO.Workflows.OfficeInvoiceStorageWorkflowRequest.MaxOutputBytes.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumInputBytes.get -> long
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumInputBytes.set -> void
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumOutputBytes.get -> long
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumOutputBytes.set -> void
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumRequests.get -> int
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxRequests.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaximumRequests.set -> void
+OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions.MaxRequests.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumInputBytes.get -> long
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumInputBytes.init -> void
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxInputBytes.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumItems.get -> int
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxItems.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumItems.init -> void
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxItems.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumVisitedEntries.get -> int
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxVisitedEntries.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaximumVisitedEntries.init -> void
+OfficeIMO.Workflows.OfficeProvenanceAuditRequest.MaxVisitedEntries.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions.MaximumRequests.get -> int
+OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions.MaxRequests.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions.MaximumRequests.set -> void
+OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions.MaxRequests.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumDecodedPixels.get -> long
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxDecodedPixels.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumDecodedPixels.set -> void
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxDecodedPixels.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumOcrSpans.get -> int
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxOcrSpans.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumOcrSpans.set -> void
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxOcrSpans.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumOutputBytes.get -> long
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumOutputBytes.set -> void
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumPixelAnalysisWork.get -> long
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxPixelAnalysisWork.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumPixelAnalysisWork.set -> void
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxPixelAnalysisWork.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumRegionComparisons.get -> long
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxRegionComparisons.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaximumRegionComparisons.set -> void
+OfficeIMO.Workflows.OfficeRasterContentSafetyOptions.MaxRegionComparisons.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeScanCleanupOptions.MaximumDiagnosticCharacters.get -> long
+OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnosticCharacters.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeScanCleanupOptions.MaximumDiagnosticCharacters.set -> void
+OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnosticCharacters.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeScanCleanupOptions.MaximumDiagnostics.get -> int
+OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnostics.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeScanCleanupOptions.MaximumDiagnostics.set -> void
+OfficeIMO.Workflows.OfficeScanCleanupOptions.MaxDiagnostics.set -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.MaximumEntries.get -> int
+OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.MaxEntries.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.Deconstruct(out bool IncludeSubdirectories, out int MaximumEntries, out int MaximumDepth) -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.Deconstruct(out bool IncludeSubdirectories, out int MaxEntries, out int MaxDepth) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaximumDepth.get -> int
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxDepth.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaximumDepth.init -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxDepth.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaximumEntries.get -> int
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxEntries.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaximumEntries.init -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.MaxEntries.init -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaximumEntries, int MaximumDepth = 32) -> void
+OfficeIMO.Workflows.OfficeWorkflowDirectoryReadOptions.OfficeWorkflowDirectoryReadOptions(bool IncludeSubdirectories, int MaxEntries, int MaxDepth = 32) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.MaximumRetainedBytes.get -> long
+OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.MaxRetainedBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.MaximumExtractedPages.get -> int
+OfficeIMO.Workflows.OfficeWorkflowRequest.MaxExtractedPages.get -> int
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRequest.MaximumExtractedPages.set -> void
+OfficeIMO.Workflows.OfficeWorkflowRequest.MaxExtractedPages.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveBytes.get -> long
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveBytes.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveCompressionRatio.get -> double
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveCompressionRatio.get -> double
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveCompressionRatio.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveCompressionRatio.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveEntries.get -> int
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveEntries.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveEntries.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveEntries.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveEntryBytes.get -> long
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveEntryBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumArchiveEntryBytes.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxArchiveEntryBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumDiscoveredEntries.get -> int
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxDiscoveredEntries.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumDiscoveredEntries.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxDiscoveredEntries.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumSourceCount.get -> int
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxSourceCount.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfAssemblyOptions.MaximumSourceCount.set -> void
+OfficeIMO.Workflows.PdfAssemblyOptions.MaxSourceCount.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumDimension.get -> int?
+OfficeIMO.Workflows.PdfPageImageExportRequest.MaxDimension.get -> int?
+*REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumDimension.set -> void
+OfficeIMO.Workflows.PdfPageImageExportRequest.MaxDimension.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumPages.get -> int
+OfficeIMO.Workflows.PdfPageImageExportRequest.MaxPages.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfPageImageExportRequest.MaximumPages.set -> void
+OfficeIMO.Workflows.PdfPageImageExportRequest.MaxPages.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumAreas.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxAreas.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumAreas.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxAreas.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumBatchItems.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxBatchItems.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumBatchItems.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxBatchItems.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumBatchPreparedBytes.get -> long
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxBatchPreparedBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumBatchPreparedBytes.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxBatchPreparedBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumCandidates.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxCandidates.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumCandidates.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxCandidates.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumConcurrency.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxConcurrency.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumConcurrency.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxConcurrency.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumEvidenceBytes.get -> long
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxEvidenceBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumEvidenceBytes.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxEvidenceBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumGeometryPoints.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxGeometryPoints.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumGeometryPoints.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxGeometryPoints.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumInputBytes.get -> long
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxInputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumInputBytes.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxInputBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumOutputBytes.get -> long
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxOutputBytes.get -> long
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumOutputBytes.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxOutputBytes.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumRuleCharacters.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxRuleCharacters.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumRuleCharacters.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxRuleCharacters.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumRules.get -> int
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxRules.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaximumRules.set -> void
+OfficeIMO.Workflows.PdfRedactionWorkflowLimits.MaxRules.set -> void
+*REMOVED*OfficeIMO.Workflows.PdfSplitWorkflowRequest.MaximumParts.get -> int
+OfficeIMO.Workflows.PdfSplitWorkflowRequest.MaxParts.get -> int
+*REMOVED*OfficeIMO.Workflows.PdfSplitWorkflowRequest.MaximumParts.set -> void
+OfficeIMO.Workflows.PdfSplitWorkflowRequest.MaxParts.set -> void
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumDeliveryBytes = 140509184 -> long
+const OfficeIMO.Workflows.BookProject.MaxDeliveryBytes = 140509184 -> long
+*REMOVED*const OfficeIMO.Workflows.BookProject.MaximumKdpDeliveryBytes = 192937984 -> long
+const OfficeIMO.Workflows.BookProject.MaxKdpDeliveryBytes = 192937984 -> long
+*REMOVED*static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaximumInputBytes(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, long value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaxInputBytes(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, long value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaximumOutputBytes(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, long value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaxOutputBytes(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, long value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaximumRequests(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, int value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+static OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptionsFluent.MaxRequests(this OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions! officeInvoiceWorkflowBatchOptions, int value) -> OfficeIMO.Workflows.OfficeInvoiceWorkflowBatchOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptionsFluent.MaximumRequests(this OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions! officeProvenanceWorkflowBatchOptions, int value) -> OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions!
+static OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptionsFluent.MaxRequests(this OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions! officeProvenanceWorkflowBatchOptions, int value) -> OfficeIMO.Workflows.OfficeProvenanceWorkflowBatchOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaximumDecodedPixels(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaxDecodedPixels(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaximumOcrSpans(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, int value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaxOcrSpans(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, int value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaximumOutputBytes(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaxOutputBytes(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaximumPixelAnalysisWork(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaxPixelAnalysisWork(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaximumRegionComparisons(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+static OfficeIMO.Workflows.OfficeRasterContentSafetyOptionsFluent.MaxRegionComparisons(this OfficeIMO.Workflows.OfficeRasterContentSafetyOptions! officeRasterContentSafetyOptions, long value) -> OfficeIMO.Workflows.OfficeRasterContentSafetyOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeScanCleanupOptionsFluent.MaximumDiagnosticCharacters(this OfficeIMO.Workflows.OfficeScanCleanupOptions! officeScanCleanupOptions, long value) -> OfficeIMO.Workflows.OfficeScanCleanupOptions!
+static OfficeIMO.Workflows.OfficeScanCleanupOptionsFluent.MaxDiagnosticCharacters(this OfficeIMO.Workflows.OfficeScanCleanupOptions! officeScanCleanupOptions, long value) -> OfficeIMO.Workflows.OfficeScanCleanupOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeScanCleanupOptionsFluent.MaximumDiagnostics(this OfficeIMO.Workflows.OfficeScanCleanupOptions! officeScanCleanupOptions, int value) -> OfficeIMO.Workflows.OfficeScanCleanupOptions!
+static OfficeIMO.Workflows.OfficeScanCleanupOptionsFluent.MaxDiagnostics(this OfficeIMO.Workflows.OfficeScanCleanupOptions! officeScanCleanupOptions, int value) -> OfficeIMO.Workflows.OfficeScanCleanupOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.MaximumExtractedPages(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, int value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.MaxExtractedPages(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, int value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumArchiveBytes(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, long value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxArchiveBytes(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, long value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumArchiveCompressionRatio(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, double value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxArchiveCompressionRatio(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, double value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumArchiveEntries(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxArchiveEntries(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumArchiveEntryBytes(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, long value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxArchiveEntryBytes(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, long value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumDiscoveredEntries(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxDiscoveredEntries(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaximumSourceCount(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+static OfficeIMO.Workflows.PdfAssemblyOptionsFluent.MaxSourceCount(this OfficeIMO.Workflows.PdfAssemblyOptions! pdfAssemblyOptions, int value) -> OfficeIMO.Workflows.PdfAssemblyOptions!
+*REMOVED*static OfficeIMO.Workflows.PdfPageImageExportRequestFluent.MaximumDimension(this OfficeIMO.Workflows.PdfPageImageExportRequest! pdfPageImageExportRequest, int? value) -> OfficeIMO.Workflows.PdfPageImageExportRequest!
+static OfficeIMO.Workflows.PdfPageImageExportRequestFluent.MaxDimension(this OfficeIMO.Workflows.PdfPageImageExportRequest! pdfPageImageExportRequest, int? value) -> OfficeIMO.Workflows.PdfPageImageExportRequest!
+*REMOVED*static OfficeIMO.Workflows.PdfPageImageExportRequestFluent.MaximumPages(this OfficeIMO.Workflows.PdfPageImageExportRequest! pdfPageImageExportRequest, int value) -> OfficeIMO.Workflows.PdfPageImageExportRequest!
+static OfficeIMO.Workflows.PdfPageImageExportRequestFluent.MaxPages(this OfficeIMO.Workflows.PdfPageImageExportRequest! pdfPageImageExportRequest, int value) -> OfficeIMO.Workflows.PdfPageImageExportRequest!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumAreas(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxAreas(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumBatchItems(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxBatchItems(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumBatchPreparedBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxBatchPreparedBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumCandidates(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxCandidates(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumConcurrency(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxConcurrency(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumEvidenceBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxEvidenceBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumGeometryPoints(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxGeometryPoints(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumInputBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxInputBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumOutputBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxOutputBytes(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, long value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumRuleCharacters(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxRuleCharacters(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaximumRules(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+static OfficeIMO.Workflows.PdfRedactionWorkflowLimitsFluent.MaxRules(this OfficeIMO.Workflows.PdfRedactionWorkflowLimits! pdfRedactionWorkflowLimits, int value) -> OfficeIMO.Workflows.PdfRedactionWorkflowLimits!
+*REMOVED*static OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.MaximumParts(this OfficeIMO.Workflows.PdfSplitWorkflowRequest! pdfSplitWorkflowRequest, int value) -> OfficeIMO.Workflows.PdfSplitWorkflowRequest!
+static OfficeIMO.Workflows.PdfSplitWorkflowRequestFluent.MaxParts(this OfficeIMO.Workflows.PdfSplitWorkflowRequest! pdfSplitWorkflowRequest, int value) -> OfficeIMO.Workflows.PdfSplitWorkflowRequest!
+*REMOVED*OfficeIMO.Workflows.BookProject.ToDeliveryBytes(OfficeIMO.Epub.EpubSaveOptions? options = null, long maximumOutputBytes = 140509184, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*OfficeIMO.Workflows.BookProject.ToKdpDeliveryBytes(byte[]! listingCover, OfficeIMO.Epub.EpubSaveOptions? options = null, long maximumOutputBytes = 192937984, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.OfficeWorkflowDirectoryPackageInput(string! name, OfficeIMO.Workflows.OfficeWorkflowDirectoryInput! directory, OfficeIMO.IOfficePublicationGuard! sourcePublicationGuard, int maximumEntries = 10000) -> void
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.OfficeWorkflowOutputRecoveryStore(string! directory, long maximumRetainedBytes = 1073741824) -> void
+*REMOVED*static OfficeIMO.Workflows.BookManuscriptImporter.CreateLocalResourceResolver(string! manuscriptPath, long maximumResourceBytes = 10485760) -> OfficeIMO.Html.HtmlRenderResourceResolver!
+*REMOVED*static OfficeIMO.Workflows.BookManuscriptImporter.ImportFileAsync(string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, long maximumInputBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!
+*REMOVED*static OfficeIMO.Workflows.PdfSplitPlan.Create(int pageCount, int pagesPerDocument, int maximumParts = 1000) -> OfficeIMO.Workflows.PdfSplitPlan!
+*REMOVED*static OfficeIMO.Workflows.PdfSplitPlan.FromStarts(int pageCount, System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.PdfSplitStart!>! starts, int maximumParts = 1000) -> OfficeIMO.Workflows.PdfSplitPlan!
+OfficeIMO.Workflows.BookProject.ToDeliveryBytes(OfficeIMO.Epub.EpubSaveOptions? options = null, long maxOutputBytes = 140509184, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Workflows.BookProject.ToKdpDeliveryBytes(byte[]! listingCover, OfficeIMO.Epub.EpubSaveOptions? options = null, long maxOutputBytes = 192937984, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
+OfficeIMO.Workflows.OfficeWorkflowDirectoryPackageInput.OfficeWorkflowDirectoryPackageInput(string! name, OfficeIMO.Workflows.OfficeWorkflowDirectoryInput! directory, OfficeIMO.IOfficePublicationGuard! sourcePublicationGuard, int maxEntries = 10000) -> void
+OfficeIMO.Workflows.OfficeWorkflowOutputRecoveryStore.OfficeWorkflowOutputRecoveryStore(string! directory, long maxRetainedBytes = 1073741824) -> void
+static OfficeIMO.Workflows.BookManuscriptImporter.CreateLocalResourceResolver(string! manuscriptPath, long maxResourceBytes = 10485760) -> OfficeIMO.Html.HtmlRenderResourceResolver!
+static OfficeIMO.Workflows.BookManuscriptImporter.ImportFileAsync(string! path, OfficeIMO.Epub.EpubManuscriptOptions? options = null, long maxInputBytes = 67108864, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Epub.EpubManuscriptResult!>!
+static OfficeIMO.Workflows.PdfSplitPlan.Create(int pageCount, int pagesPerDocument, int maxParts = 1000) -> OfficeIMO.Workflows.PdfSplitPlan!
+static OfficeIMO.Workflows.PdfSplitPlan.FromStarts(int pageCount, System.Collections.Generic.IReadOnlyList<OfficeIMO.Workflows.PdfSplitStart!>! starts, int maxParts = 1000) -> OfficeIMO.Workflows.PdfSplitPlan!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowBuilderFluent.Limits(this OfficeIMO.Workflows.OfficeWorkflowBuilder! officeWorkflowBuilder, long maximumInputBytes, long maximumOutputBytes) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!
+static OfficeIMO.Workflows.OfficeWorkflowBuilderFluent.Limits(this OfficeIMO.Workflows.OfficeWorkflowBuilder! officeWorkflowBuilder, long maxInputBytes, long maxOutputBytes) -> OfficeIMO.Workflows.OfficeWorkflowBuilder!

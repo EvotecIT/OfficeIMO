@@ -18,7 +18,7 @@ public static partial class OfficeImageReader {
             int imageOffset = checked((int)ReadUInt32LittleEndian(data, entryOffset + 12));
             var key = (imageOffset, imageLength);
             if (!validatedPayloads.TryGetValue(key, out IconPayloadValidation validation)) {
-                if (aggregateValidationBytes > OfficeRasterGuards.MaximumEncodedBytes - imageLength) return false;
+                if (aggregateValidationBytes > OfficeRasterGuards.MaxEncodedBytes - imageLength) return false;
                 aggregateValidationBytes += imageLength;
                 var payload = new byte[imageLength];
                 Buffer.BlockCopy(data, imageOffset, payload, 0, imageLength);

@@ -25,7 +25,7 @@ internal static partial class RtfDocumentWriter {
         var context = new RtfWriteContext(document.Settings.DefaultLanguageId, unicodeSkipCount,
             document.Styles.Any(style => style.Id == 0 && style.Kind == RtfStyleKind.Paragraph) ? 0 : (int?)null,
             formattingDocument: options.MaterializeStyleFormatting ? document : null) {
-            MaximumCharacters = maximumCharacters, CancellationToken = cancellationToken
+            MaxCharacters = maximumCharacters, CancellationToken = cancellationToken
         };
         context.TrackMaterialization(report);
 

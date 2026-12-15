@@ -603,7 +603,7 @@ namespace OfficeIMO.Tests {
                 Assert.NotEqual(imageChanged.ContentHashes[replyPath], commentChanged.ContentHashes[replyPath]);
 
                 tableParagraph.AddFormattedText(" Bold", bold: true);
-                tableParagraph.AddHyperLink(" Link", new Uri("https://example.test/"));
+                tableParagraph.AddHyperlink(" Link", new Uri("https://example.test/"));
                 GoogleDocsSyncCheckpoint tableChanged = GoogleDocsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(commentChanged.ContentHashes[tableCellPath], tableChanged.ContentHashes[tableCellPath]);
             } finally {

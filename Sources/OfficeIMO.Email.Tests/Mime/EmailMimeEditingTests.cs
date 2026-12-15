@@ -20,7 +20,7 @@ public sealed class EmailMimeEditingTests {
         document.Subject = "Revised archive summary";
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
 
-        Assert.False(writer.AnalyzeConversion(document).HasPotentialDataLoss);
+        Assert.False(writer.AnalyzeConversion(document).HasLoss);
         using var output = new MemoryStream();
         EmailWriteResult result = await writer.WriteAsync(document, output);
 

@@ -174,8 +174,8 @@ namespace OfficeIMO.Word.Pdf {
                 BorderColor = null,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 TextColor = null,
-                Align = GetNativeVmlTextAlign(document, element),
-                VerticalAlign = GetNativeVmlVerticalAlign(element),
+                Alignment = GetNativeVmlTextAlign(document, element),
+                VerticalAlignment = GetNativeVmlVerticalAlign(element),
                 FontSize = global::OfficeIMO.OfficeLength.Points(GetNativeVmlDefaultFontSize(runs)),
                 LineHeight = global::OfficeIMO.OfficeLength.Points(GetNativeVmlDefaultFontSize(runs) * 1.2D)
             };
@@ -265,14 +265,14 @@ namespace OfficeIMO.Word.Pdf {
             return global::OfficeIMO.OfficeAlignment.Left;
         }
 
-        private static PdfCore.PdfVerticalAlign GetNativeVmlVerticalAlign(OfficeXmlNode element) {
+        private static global::OfficeIMO.OfficeTextVerticalAlignment GetNativeVmlVerticalAlign(OfficeXmlNode element) {
             Dictionary<string, string> style = ParseNativeVmlStyle(GetNativeOpenXmlAttribute(element, "style"));
             if (style.TryGetValue("v-text-anchor", out string? anchor)) {
-                if (anchor.Equals("middle", StringComparison.OrdinalIgnoreCase)) return PdfCore.PdfVerticalAlign.Middle;
-                if (anchor.Equals("bottom", StringComparison.OrdinalIgnoreCase)) return PdfCore.PdfVerticalAlign.Bottom;
+                if (anchor.Equals("middle", StringComparison.OrdinalIgnoreCase)) return global::OfficeIMO.OfficeTextVerticalAlignment.Center;
+                if (anchor.Equals("bottom", StringComparison.OrdinalIgnoreCase)) return global::OfficeIMO.OfficeTextVerticalAlignment.Bottom;
             }
 
-            return PdfCore.PdfVerticalAlign.Top;
+            return global::OfficeIMO.OfficeTextVerticalAlignment.Top;
         }
 
         private static void ApplyNativeVmlTextBoxInset(PdfCore.PdfCanvasTextBoxStyle style, OfficeXmlNode element) {

@@ -96,7 +96,7 @@ public sealed class ImageOcrWorkflowTests {
             var decision = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
             var request = new ImageOcrWorkflowRequest {
                 InputPath = source, OutputPath = output, FileConflict = OfficeFileConflictPolicy.Replace,
-                Limits = new() { MaximumOutputBytes = action == "too-large" ? 1 : 1024 },
+                Limits = new() { MaxOutputBytes = action == "too-large" ? 1 : 1024 },
                 ReviewAsync = (review, _) => { entered.SetResult(review); return decision.Task; }
             };
             var engine = new DelegateOcrEngine("image-fixture", (_, _) => Task.FromResult(new OcrResult {

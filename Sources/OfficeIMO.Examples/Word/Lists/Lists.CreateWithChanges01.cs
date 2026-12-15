@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Lists with custom styling.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("This is 1st list - LowerLetterWithBracket");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 WordList wordList1 = document.AddList(WordListStyle.LowerLetterWithBracket);
                 wordList1.Bold = true;
@@ -24,7 +24,7 @@ namespace OfficeIMO.Examples.Word {
                 wordList1.AddItem("Text 3", 2);
 
                 paragraph = document.AddParagraph("This is 2nd list - LowerLetterWithDot");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
                 paragraph.Bold = true;
                 paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(16);
                 paragraph.Color = Color.AliceBlue;

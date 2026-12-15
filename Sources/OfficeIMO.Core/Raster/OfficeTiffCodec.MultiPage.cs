@@ -10,7 +10,7 @@ internal static partial class OfficeTiffCodec {
 
     /// <summary>Encodes bounded TIFF pages while observing cancellation during planning, compression, and copying.</summary>
     public static byte[] EncodePages(IReadOnlyList<OfficeRasterImage> pages,
-        OfficeTiffEncodeOptions? options, CancellationToken cancellationToken) => EncodePages(pages, options, cancellationToken, OfficeRasterGuards.MaximumEncodedBytes, 0L);
+        OfficeTiffEncodeOptions? options, CancellationToken cancellationToken) => EncodePages(pages, options, cancellationToken, OfficeRasterGuards.MaxEncodedBytes, 0L);
 
     internal static byte[] EncodePages(IReadOnlyList<OfficeRasterImage> pages,
         OfficeTiffEncodeOptions? options, CancellationToken cancellationToken, long maximumEncodedBytes, long additionallyRetainedBytes) {
@@ -25,7 +25,7 @@ internal static partial class OfficeTiffCodec {
             cancellationToken.ThrowIfCancellationRequested();
             OfficeRasterImage page = pages[index] ?? throw new ArgumentException("TIFF pages cannot contain null images.", nameof(pages));
             totalPixels = checked(totalPixels + (long)page.Width * page.Height);
-            if (totalPixels > OfficeRasterGuards.MaximumPixels) {
+            if (totalPixels > OfficeRasterGuards.MaxPixels) {
                 throw new ArgumentException("TIFF pages exceed the aggregate decoded-pixel limit.", nameof(pages));
             }
         }
@@ -98,7 +98,7 @@ internal static partial class OfficeTiffCodec {
         if (sourceBytes < 0L || retainedStripBytes < 0L || outputBytes < 0L) return false;
         try {
             return checked(sourceBytes + retainedStripBytes + outputBytes + 64L * 1024L) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -111,7 +111,7 @@ internal static partial class OfficeTiffCodec {
         if (sourceBytes < 0L || retainedStripBytes < 0L || pendingAllocationBytes < 0L) return false;
         try {
             return checked(sourceBytes + retainedStripBytes + pendingAllocationBytes + 64L * 1024L) <=
-                   OfficeRasterGuards.MaximumDecodedBytes;
+                   OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

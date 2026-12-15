@@ -59,7 +59,7 @@ namespace OfficeIMO.Word.Markdown {
         }
 
         private static string GetAlignmentMarker(WordTableCell cell) {
-            var alignment = cell.Paragraphs.FirstOrDefault()?.ParagraphAlignment;
+            var alignment = cell.Paragraphs.FirstOrDefault()?.Alignment;
             if (alignment == WordParagraphAlignment.Center) {
                 return ":---:";
             }

@@ -19,10 +19,10 @@ public static partial class OfficeRasterContentSafety {
         if (result == null) throw new InvalidDataException("The OCR engine returned no result.");
         IReadOnlyList<OcrTextSpan> rawSpans = result.Spans ?? Array.Empty<OcrTextSpan>();
         IReadOnlyList<OcrDiagnostic> rawDiagnostics = result.Diagnostics ?? Array.Empty<OcrDiagnostic>();
-        if (rawSpans.Count > options.MaximumOcrSpans) {
+        if (rawSpans.Count > options.MaxOcrSpans) {
             throw new InvalidDataException("The OCR result exceeds the configured span limit.");
         }
-        if (rawDiagnostics.Count > options.MaximumOcrSpans) {
+        if (rawDiagnostics.Count > options.MaxOcrSpans) {
             throw new InvalidDataException("The OCR result exceeds the configured diagnostic limit.");
         }
         long retainedProviderBytes = ValidateOcrOutputCharacters(
@@ -365,7 +365,7 @@ public static partial class OfficeRasterContentSafety {
             IReadOnlyDictionary<string, string> attributes = diagnostic.Attributes ??
                 new Dictionary<string, string>(StringComparer.Ordinal);
             totalAttributes = checked(totalAttributes + attributes.Count);
-            if (totalAttributes > options.MaximumOcrSpans) {
+            if (totalAttributes > options.MaxOcrSpans) {
                 throw new InvalidDataException("The OCR result exceeds the configured diagnostic-attribute limit.");
             }
             foreach (KeyValuePair<string, string> attribute in attributes) {

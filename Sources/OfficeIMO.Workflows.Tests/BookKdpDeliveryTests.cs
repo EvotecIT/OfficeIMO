@@ -154,7 +154,7 @@ public sealed class BookKdpDeliveryTests {
 
     [Fact]
     public void RejectsCoverAtExclusiveByteLimit() {
-        byte[] cover = new byte[BookProject.MaximumKdpCoverBytes + 1];
+        byte[] cover = new byte[BookProject.MaxKdpCoverBytes + 1];
         Assert.Throws<InvalidDataException>(() => BookProject.Create("Book").ToKdpDeliveryBytes(cover));
     }
 
@@ -178,8 +178,8 @@ public sealed class BookKdpDeliveryTests {
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToKdpDeliveryBytes(cover, options, packet.Length - 1)).LimitName);
         Assert.Equal("MaxOutputBytes", Assert.Throws<OfficeLimitExceededException>(() => project.ToKdpDeliveryBytes(cover, new EpubSaveOptions { MaxOutputBytes = 16 })).LimitName);
         Assert.Equal(256L * 1024 * 1024, options.MaxOutputBytes);
-        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maximumOutputBytes: 0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maximumOutputBytes: BookProject.MaximumKdpDeliveryBytes + 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maxOutputBytes: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => project.ToKdpDeliveryBytes(cover, maxOutputBytes: BookProject.MaxKdpDeliveryBytes + 1));
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => project.ToKdpDeliveryBytes(cover, cancellationToken: cancellation.Token));
         Assert.Equal(before, project.ToProjectBytes());

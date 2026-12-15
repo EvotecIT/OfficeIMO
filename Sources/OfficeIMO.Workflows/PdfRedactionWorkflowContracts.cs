@@ -152,27 +152,27 @@ public sealed class PdfRedactionRecipe {
 [PowerForge.Fluent.Fluent]
 public sealed class PdfRedactionWorkflowLimits {
     /// <summary>Maximum input bytes.</summary>
-    public long MaximumInputBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxInputBytes { get; set; } = 256L * 1024L * 1024L;
     /// <summary>Maximum output bytes.</summary>
-    public long MaximumOutputBytes { get; set; } = 512L * 1024L * 1024L;
+    public long MaxOutputBytes { get; set; } = 512L * 1024L * 1024L;
     /// <summary>Maximum serialized privacy-safe evidence bytes for one item.</summary>
-    public long MaximumEvidenceBytes { get; set; } = 64L * 1024L * 1024L;
+    public long MaxEvidenceBytes { get; set; } = 64L * 1024L * 1024L;
     /// <summary>Maximum aggregate output and evidence bytes retained while preparing one atomic batch.</summary>
-    public long MaximumBatchPreparedBytes { get; set; } = 1L * 1024L * 1024L * 1024L;
+    public long MaxBatchPreparedBytes { get; set; } = 1L * 1024L * 1024L * 1024L;
     /// <summary>Maximum recipe rules.</summary>
-    public int MaximumRules { get; set; } = 500;
+    public int MaxRules { get; set; } = 500;
     /// <summary>Maximum aggregate characters in rule kinds and values.</summary>
-    public int MaximumRuleCharacters { get; set; } = 1_000_000;
+    public int MaxRuleCharacters { get; set; } = 1_000_000;
     /// <summary>Maximum normalized redaction areas.</summary>
-    public int MaximumAreas { get; set; } = 10_000;
+    public int MaxAreas { get; set; } = 10_000;
     /// <summary>Maximum aggregate geometry points and nested area declarations.</summary>
-    public int MaximumGeometryPoints { get; set; } = 100_000;
+    public int MaxGeometryPoints { get; set; } = 100_000;
     /// <summary>Maximum discovered candidates.</summary>
-    public int MaximumCandidates { get; set; } = 25_000;
+    public int MaxCandidates { get; set; } = 25_000;
     /// <summary>Maximum selected items in one file-set batch.</summary>
-    public int MaximumBatchItems { get; set; } = 100;
+    public int MaxBatchItems { get; set; } = 100;
     /// <summary>Maximum items prepared concurrently before transactional publication.</summary>
-    public int MaximumConcurrency { get; set; } = 1;
+    public int MaxConcurrency { get; set; } = 1;
 }
 
 /// <summary>One source-bound reviewed decision manifest.</summary>

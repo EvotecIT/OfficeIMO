@@ -11,7 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         PublisherLoadOptions read = settings.PublisherRead?.Clone() ?? new PublisherLoadOptions();
         ArgumentNullException.ThrowIfNull(read.Limits);
-        read.Limits.MaxInputBytes = (int)Math.Min(read.Limits.MaxInputBytes, request.Limits.MaximumInputBytes);
+        read.Limits.MaxInputBytes = (int)Math.Min(read.Limits.MaxInputBytes, request.Limits.MaxInputBytes);
         PublisherDocument source = PublisherDocument.Load(input, read, token);
         var facts = new Dictionary<string, string> {
             ["sourceFormat"] = "PUB",
@@ -22,7 +22,7 @@ public sealed partial class OfficeWorkflowRunner {
         PdfDocumentConversionResult? conversion = null;
         try {
             conversion = source.ConvertToPdfWithEvidence(new PublisherPdfExportOptions { PdfOptions = settings.PublisherPdf ?? new() }, token);
-            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaximumOutputBytes, token, facts);
+            var (bytes, evidence) = SerializePdfConversion(conversion, request.Limits.MaxOutputBytes, token, facts);
             if (settings.LossPolicy == OfficeLossPolicy.Fail) evidence.ThrowIfLoss();
             return (bytes, evidence);
         } catch (OperationCanceledException exception) when (token.IsCancellationRequested && exception is not WorkflowConversionCancellationException) {

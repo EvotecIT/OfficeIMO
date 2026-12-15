@@ -49,9 +49,9 @@ public sealed class DrawingAvifPublicDecodeTests {
     public void PixelEncodedRetainedAndCanceledRequestsCannotReachTheCallerCodec(string name) {
         byte[] bytes=File.ReadAllBytes(Asset(name + ".avif"));var codec=new RejectingCodec();
         foreach(var options in new[] {
-            new OfficeRasterDecodeOptions {MaximumDecodedPixels=49*33-1},
-            new OfficeRasterDecodeOptions {MaximumEncodedBytes=bytes.Length-1},
-            new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaximumDecodedBytes}
+            new OfficeRasterDecodeOptions {MaxDecodedPixels=49*33-1},
+            new OfficeRasterDecodeOptions {MaxEncodedBytes=bytes.Length-1},
+            new OfficeRasterDecodeOptions {RetainedManagedBytes=OfficeRasterGuards.MaxDecodedBytes}
         }) {
             options.ImageCodec=codec;Assert.False(OfficeRasterImageDecoder.TryDecode(bytes,options,out var image,out _));Assert.Null(image);
         }
@@ -85,7 +85,7 @@ public sealed class DrawingAvifPublicDecodeTests {
         byte[] bytes = File.ReadAllBytes(Asset("avif-alpha.avif"));
         var codec = new AcceptingCodec();
         foreach (var options in new[] {
-            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - 100000 },
+            new OfficeRasterDecodeOptions { RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 100000 },
             new OfficeRasterDecodeOptions { MaximumInspectionWorkPixels = 49 * 33 - 1 }
         }) {
             options.ImageCodec = codec;

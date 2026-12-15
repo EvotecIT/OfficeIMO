@@ -517,13 +517,13 @@ internal static partial class PdfWriter {
             var prepared = PrepareCanvasTextBoxText(runs, item.Width, style, currentOpts, textHeight, cancellationToken);
             double textWidth = prepared.TextWidth;
             double lineWidth = textWidth - style.EffectiveTextLeftInset;
-            var lineWidths = style.FitRightAlignedInk && style.Align == OfficeAlignment.Right
+            var lineWidths = style.FitRightAlignedInk && style.Alignment == OfficeAlignment.Right
                 ? MeasureRightAlignedCanvasWidths(prepared.Lines, lineWidth, currentOpts, cancellationToken)
                 : null;
             double size = prepared.FontSize;
             double leading = prepared.Leading;
             PdfStandardFont baseFont = prepared.BaseFont;
-            var blockText = new RichParagraphBlock(runs, style.Align, style.TextColor);
+            var blockText = new RichParagraphBlock(runs, style.Alignment, style.TextColor);
             if (prepared.Lines.Count > 0) {
                 double textContentHeight = prepared.ContentHeight;
                 double verticalOffset = GetCanvasTextBoxVerticalOffset(style, textHeight, textContentHeight, prepared.TextTopInset);

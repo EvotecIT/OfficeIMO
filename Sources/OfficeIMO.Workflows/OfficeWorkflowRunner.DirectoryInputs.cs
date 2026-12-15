@@ -51,7 +51,7 @@ public sealed partial class OfficeWorkflowRunner {
 
     private sealed record DirectoryMembership(OfficeWorkflowDirectoryInput Source,
         OfficeWorkflowDirectoryReadOptions Options, string[] Manifest,
-        IReadOnlyDictionary<string, (string Fingerprint, WorkflowSourceAccess Access)> Files, long MaximumBytes);
+        IReadOnlyDictionary<string, (string Fingerprint, WorkflowSourceAccess Access)> Files, long MaxBytes);
 
     private sealed class DirectoryMembershipPublicationGuard(IOfficePublicationGuard? host,
         DirectoryMembership[] directories) : IOfficePublicationGuard {
@@ -74,7 +74,7 @@ public sealed partial class OfficeWorkflowRunner {
                         Stream stream = await entry.Input!.OpenRead(cancellation).ConfigureAwait(false);
                         try { cancellation.ThrowIfCancellationRequested(); expected.Access.VerifyOpenedStream(stream); return stream; }
                         catch { await stream.DisposeAsync().ConfigureAwait(false); throw; }
-                    }, expected.Fingerprint, directory.MaximumBytes, token).ConfigureAwait(false);
+                    }, expected.Fingerprint, directory.MaxBytes, token).ConfigureAwait(false);
                 }
             }
         }
@@ -91,9 +91,9 @@ public sealed partial class OfficeWorkflowRunner {
         var directories = new HashSet<string>(StringComparer.Ordinal);
         await foreach (var entry in directory.Enumerate(options, token).WithCancellation(token).ConfigureAwait(false)) {
             token.ThrowIfCancellationRequested();
-            if (entries.Count >= options.MaximumEntries) throw new InvalidDataException("The provider folder exceeds the workflow entry limit.");
+            if (entries.Count >= options.MaxEntries) throw new InvalidDataException("The provider folder exceeds the workflow entry limit.");
             if (entry is null) throw new InvalidDataException("The provider returned an empty folder entry.");
-            string relative = ValidateDirectoryMemberPath(entry.RelativePath, options.MaximumDepth);
+            string relative = ValidateDirectoryMemberPath(entry.RelativePath, options.MaxDepth);
             if (!options.IncludeSubdirectories && relative.Contains('/'))
                 throw new InvalidDataException("The provider returned nested entries when recursion was disabled.");
             string location = OfficeStorageIdentity.Normalize(entry.Location);

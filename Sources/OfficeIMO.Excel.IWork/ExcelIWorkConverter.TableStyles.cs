@@ -25,8 +25,8 @@ public static partial class ExcelIWorkConverter {
                 if (borders.Left.HasValue || borders.Top.HasValue || borders.Right.HasValue || borders.Bottom.HasValue)
                     ApplyTableBorders(sheet.Cell(row, column), borders);
                 if (table.GetVerticalAlignment(row, column) is { } vertical) sheet.Cell(row, column).VerticalAlignment(vertical switch {
-                    IWorkCellVerticalAlignment.Top => ExcelVerticalAlignment.Top,
-                    IWorkCellVerticalAlignment.Middle => ExcelVerticalAlignment.Center,
+                    OfficeTextVerticalAlignment.Top => ExcelVerticalAlignment.Top,
+                    OfficeTextVerticalAlignment.Center => ExcelVerticalAlignment.Center,
                     _ => ExcelVerticalAlignment.Bottom
                 });
                 if (table.GetParagraphStyle(row, column) is not { } style) continue;

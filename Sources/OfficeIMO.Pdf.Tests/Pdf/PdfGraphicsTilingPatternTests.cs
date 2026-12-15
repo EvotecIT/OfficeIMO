@@ -70,7 +70,7 @@ public sealed class PdfGraphicsTilingPatternTests {
             .AddLink("https://example.com/second", 1D, 0D, 1D, 1D)
             .AddLink("https://example.com/third", 2D, 0D, 1D, 1D);
         var drawing = new OfficeDrawing(6D, 1D).AddTilingPattern(tile,
-            new OfficeImagePlacement(0D, 0D, 6D, 1D), 3D, 1D, maximumTileCount: 4);
+            new OfficeImagePlacement(0D, 0D, 6D, 1D), 3D, 1D, maxTileCount: 4);
         var error = Assert.Throws<InvalidOperationException>(() => PdfDocument.Create(Options()).Drawing(drawing).ToBytes());
         Assert.Contains("pattern annotation aggregate expansion", error.Message, StringComparison.Ordinal);
     }
@@ -81,7 +81,7 @@ public sealed class PdfGraphicsTilingPatternTests {
     public void PatternAnnotationBudgetIsSharedAcrossPagesAndRunningContexts(bool header) {
         var tile = new OfficeDrawing(1D, 1D).AddLink("https://example.com/", 0D, 0D, 1D, 1D);
         var drawing = new OfficeDrawing(2D, 1D).AddTilingPattern(tile,
-            new OfficeImagePlacement(0D, 0D, 2D, 1D), 1D, 1D, maximumTileCount: 3);
+            new OfficeImagePlacement(0D, 0D, 2D, 1D), 1D, 1D, maxTileCount: 3);
         var document = PdfDocument.Create(Options());
         if (header) document.Header(builder => builder.Content(content => content.Drawing(drawing, spacingBefore: global::OfficeIMO.OfficeLength.Points(0D), spacingAfter: global::OfficeIMO.OfficeLength.Points(0D)), global::OfficeIMO.OfficeLength.Points(8D)));
         document.Drawing(drawing);
@@ -93,9 +93,9 @@ public sealed class PdfGraphicsTilingPatternTests {
     private static OfficeDrawing CreateNestedLinkedPattern(int maximumTileCount) {
         var unit = new OfficeDrawing(1D, 1D).AddLink("https://example.com/", 0D, 0D, 1D, 1D);
         var tile = new OfficeDrawing(2D, 2D).AddTilingPattern(unit,
-            new OfficeImagePlacement(0D, 0D, 2D, 2D), 1D, 1D, maximumTileCount: maximumTileCount);
+            new OfficeImagePlacement(0D, 0D, 2D, 2D), 1D, 1D, maxTileCount: maximumTileCount);
         return new OfficeDrawing(4D, 4D).AddTilingPattern(tile,
-            new OfficeImagePlacement(0D, 0D, 4D, 4D), 2D, 2D, maximumTileCount: maximumTileCount);
+            new OfficeImagePlacement(0D, 0D, 4D, 4D), 2D, 2D, maxTileCount: maximumTileCount);
     }
 
     private static OfficeDrawing CreatePattern(bool repeatX, bool repeatY, bool transformed) {

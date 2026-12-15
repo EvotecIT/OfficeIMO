@@ -94,7 +94,7 @@ namespace OfficeIMO.Excel {
             foreach (ExcelWorksheetInfo worksheet in snapshot.Worksheets.Where(sheet => sheet.Hidden)) {
                 string name = worksheet.Name;
                 collector.Add(OfficeHiddenDataKind.HiddenContent, name,
-                    worksheet.VisibilityState == "veryHidden" ? "Very hidden worksheet" : "Hidden worksheet", null, () => RemoveWorksheet(name));
+                    worksheet.VisibilityState == "veryHidden" ? "Very hidden worksheet" : "Hidden worksheet", null, () => RemoveSheet(name));
             }
         }
 

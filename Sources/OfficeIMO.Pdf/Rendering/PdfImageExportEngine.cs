@@ -434,7 +434,7 @@ internal static class PdfImageExportEngine {
                 TextShapingLanguage = options.TextShapingLanguage,
                 DiagnosticSink = diagnostics,
                 DiagnosticSource = source,
-                MaximumRasterPixels = options.MaxRasterPixels,
+                MaxRasterPixels = options.MaxRasterPixels,
                 PdfRasterConventions = true,
                 CancellationToken = cancellationToken
             });

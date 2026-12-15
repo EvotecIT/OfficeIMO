@@ -40,14 +40,14 @@ public static class OfficeRasterContainerInspector {
         OfficeRasterDecodeOptions effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
-        if (encodedBytes == null || encodedBytes.Length == 0 || encodedBytes.Length > effective.MaximumEncodedBytes ||
+        if (encodedBytes == null || encodedBytes.Length == 0 || encodedBytes.Length > effective.MaxEncodedBytes ||
             !IsInspectionWorkingSetWithinLimit(encodedBytes.LongLength, effective.RetainedManagedBytes, frameCount: 0) ||
             !TryIdentifyForInspection(encodedBytes, effective, out OfficeImageInfo imageInfo, out pngValidation)) {
             return false;
         }
         detectedFormat = imageInfo.Format;
         if (imageInfo.Format != OfficeImageFormat.Tiff &&
-            !OfficeRasterImageDecoder.IsWithinPixelLimit(imageInfo.Width, imageInfo.Height, effective.MaximumDecodedPixels)) {
+            !OfficeRasterImageDecoder.IsWithinPixelLimit(imageInfo.Width, imageInfo.Height, effective.MaxDecodedPixels)) {
             return false;
         }
 
@@ -111,7 +111,7 @@ public static class OfficeRasterContainerInspector {
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {
             if (!OfficeBoundedStreamReader.TryRead(
-                    stream, effective.MaximumEncodedBytes, effective.CancellationToken,
+                    stream, effective.MaxEncodedBytes, effective.CancellationToken,
                     out byte[] bytes, out long retainedManagedBytes)) {
                 container = null;
                 return false;
@@ -460,7 +460,7 @@ public static class OfficeRasterContainerInspector {
                 if ((flags & 0xFC) != 0 || width < 1 || height < 1 ||
                     x > imageInfo.Width - width || y > imageInfo.Height - height) return false;
                 long framePixels = checked((long)width * height);
-                if (framePixels > System.Math.Min(options.MaximumDecodedPixels, options.MaximumInspectionWorkPixels) - validatedFramePixels ||
+                if (framePixels > System.Math.Min(options.MaxDecodedPixels, options.MaximumInspectionWorkPixels) - validatedFramePixels ||
                     !TryValidateWebpAnimationFramePayload(
                         bytes, data + 16, length - 16, width, height,
                         checked(options.RetainedManagedBytes + (frames.Count + 1L) * 128L),
@@ -568,7 +568,7 @@ public static class OfficeRasterContainerInspector {
         try {
             return checked(
                 encodedBytes + retainedManagedBytes + frameCount * 128L + 64L * 1024L) <=
-                OfficeRasterGuards.MaximumDecodedBytes;
+                OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -585,7 +585,7 @@ public static class OfficeRasterContainerInspector {
         int wrappedLength = checked(12 + chunkLength);
         long retainedManagedBytes = checked(
             source.LongLength + 24L + retainedFrameInventoryBytes + 64L * 1024L);
-        if (retainedManagedBytes > OfficeRasterGuards.MaximumDecodedBytes - wrappedLength - 24L) return false;
+        if (retainedManagedBytes > OfficeRasterGuards.MaxDecodedBytes - wrappedLength - 24L) return false;
         var wrapped = new byte[wrappedLength];
         wrapped[0] = (byte)'R';
         wrapped[1] = (byte)'I';

@@ -16,8 +16,9 @@ namespace OfficeIMO.Tests {
             destination.Write(sentinel, 0, sentinel.Length);
             destination.Position = 2;
 
-            Assert.Throws<OfficeConversionException>(() =>
-                document.Save(destination, new ExcelSaveOptions { Format = ExcelFileFormat.Xls }));
+            // No .xls file can hold a 257th column, so the save throws NotSupportedException under every loss policy.
+            Assert.Throws<NotSupportedException>(() =>
+                document.Save(destination, new ExcelSaveOptions { Format = ExcelFileFormat.Xls, LossPolicy = OfficeLossPolicy.Report }));
 
             Assert.Equal(sentinel, destination.ToArray());
             Assert.Equal(2, destination.Position);

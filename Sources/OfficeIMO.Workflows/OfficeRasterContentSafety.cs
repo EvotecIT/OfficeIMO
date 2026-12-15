@@ -88,8 +88,8 @@ public static partial class OfficeRasterContentSafety {
             throw new NotSupportedException("The configured OCR engine does not advertise support for normalized PNG input.");
         }
         var decodeOptions = new OfficeRasterDecodeOptions {
-            MaximumEncodedBytes = checked((int)maximumEncodedBytes),
-            MaximumDecodedPixels = options.MaximumDecodedPixels,
+            MaxEncodedBytes = checked((int)maximumEncodedBytes),
+            MaxDecodedPixels = options.MaxDecodedPixels,
             FrameLossPolicy = OfficeRasterFrameLossPolicy.RejectMultipleFrames,
             CancellationToken = cancellationToken,
             RetainedManagedBytes = additionalRetainedManagedBytes
@@ -118,7 +118,7 @@ public static partial class OfficeRasterContentSafety {
             image,
             OfficeImageExportFormat.Png,
             CreateMetadataFreePngEncodingOptions(),
-            options.MaximumOutputBytes,
+            options.MaxOutputBytes,
             cancellationToken,
             checked(input.LongLength + 24L + additionalRetainedManagedBytes));
         var request = new OcrRequest {
@@ -191,8 +191,8 @@ public static partial class OfficeRasterContentSafety {
         private int _comparisonCount;
 
         internal RasterWorkBudget(OfficeRasterContentSafetyOptions.Snapshot options) {
-            _remainingPixels = options.MaximumPixelAnalysisWork;
-            _remainingComparisons = options.MaximumRegionComparisons;
+            _remainingPixels = options.MaxPixelAnalysisWork;
+            _remainingComparisons = options.MaxRegionComparisons;
         }
 
         internal void ChargePixels(long count) {

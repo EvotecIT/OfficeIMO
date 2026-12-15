@@ -63,7 +63,7 @@ public sealed class AdditionalRasterFormatTests {
         byte[] gray = Encoding.ASCII.GetBytes("P5\n2 1\n65535\n").Concat(new byte[] { 0, 0, 255, 255 }).ToArray(); Assert.True(OfficeRasterImageDecoder.TryDecode(gray, out OfficeRasterImage? grayscale)); Assert.Equal(OfficeColor.Black, grayscale!.GetPixel(0, 0)); Assert.Equal(OfficeColor.White, grayscale.GetPixel(1, 0));
         var source = new OfficeRasterImage(9, 1, OfficeColor.Black); source.SetPixel(0, 0, OfficeColor.FromRgba(0, 0, 0, 0));
         Assert.True(OfficeRasterImageDecoder.TryDecode(OfficeRasterImageEncoder.Encode(source, OfficeImageExportFormat.Pbm), out OfficeRasterImage? binary)); Assert.Equal(OfficeColor.White, binary!.GetPixel(0, 0)); Assert.Equal(OfficeColor.Black, binary.GetPixel(8, 0));
-        Assert.False(OfficeRasterImageDecoder.TryDecode(ascii, new OfficeRasterDecodeOptions { MaximumDecodedPixels = 1 }, out _, out _));
+        Assert.False(OfficeRasterImageDecoder.TryDecode(ascii, new OfficeRasterDecodeOptions { MaxDecodedPixels = 1 }, out _, out _));
     }
     [Fact]
     public void TgaRlePacketsRespectOriginAndRejectRunsOutsideTheImage() {

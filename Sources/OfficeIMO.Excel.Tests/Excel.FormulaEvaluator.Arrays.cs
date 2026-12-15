@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
             var thread = new System.Threading.Thread(() => {
                 try {
                     using var document = ExcelDocument.Create();
-                    document.Calculation.MaximumDependencyDepth = 320;
+                    document.Calculation.MaxDependencyDepth = 320;
                     var sheet = document.AddSheet("Arrays");
                     for (int i = 0; i < 150; i++) {
                         int row = 1 + i * 2;

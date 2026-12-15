@@ -58,7 +58,7 @@ public partial class Word {
             var target = table.Rows[1].Cells[side == "right" ? 1 : 0];
             target.MarginLeft = target.MarginRight = OfficeLength.Zero;
             target.Paragraphs[0].Text = "Edge";
-            if (side == "left") target.Paragraphs[0].ParagraphAlignment = WordParagraphAlignment.Right;
+            if (side == "left") target.Paragraphs[0].Alignment = WordParagraphAlignment.Right;
         }
         for (int row = 2; row < table.Rows.Count; row++) table.Rows[row].Cells[0].Paragraphs[0].Text = $"Body {row}";
         if (repeated) {

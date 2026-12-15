@@ -173,8 +173,8 @@ public sealed class ConversionOptionsTests {
                 OutputPath = output,
                 OutputProfile = OfficeConversionProfile.Lightweight,
                 Limits = new OfficeOperationLimits {
-                    MaximumInputBytes = 1024 * 1024,
-                    MaximumOutputBytes = tightLimit ? originalBytes : 1024 * 1024
+                    MaxInputBytes = 1024 * 1024,
+                    MaxOutputBytes = tightLimit ? originalBytes : 1024 * 1024
                 },
                 ConversionOptions = (new OfficeConversionOptions() {
                     CompressPdfOutput = true

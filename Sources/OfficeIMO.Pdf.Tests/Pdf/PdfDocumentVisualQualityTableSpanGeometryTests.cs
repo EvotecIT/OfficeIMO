@@ -106,7 +106,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
         style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(60), global::OfficeIMO.OfficeLength.Points(70), global::OfficeIMO.OfficeLength.Points(70) };
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Middle };
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Center };
 
         byte[] bytes = PdfDocument.Create(options)
             .Table(new[] {
@@ -152,7 +152,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(4);
         style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(4);
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45), global::OfficeIMO.OfficeLength.Points(45) };
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> { PdfCellVerticalAlign.Middle };
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { OfficeTextVerticalAlignment.Center };
 
         byte[] bytes = PdfDocument.Create(options)
             .Compose(document =>

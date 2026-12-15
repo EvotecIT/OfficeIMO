@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.LegacyXls.Model;
 using OfficeIMO.OpenXml.Internal;
@@ -14,7 +15,7 @@ internal sealed partial class LegacyXlsFontTable {
         if (name.Length > byte.MaxValue) throw new NotSupportedException("Native XLS saving does not yet support cell font names longer than 255 characters.");
 
         double size = font.Child(main, "sz").DoubleAttribute("val") ?? DefaultFontSize;
-        if (size <= 0 || size * 20d > ushort.MaxValue) throw new NotSupportedException("Native XLS saving does not yet support cell font sizes outside BIFF8 limits.");
+        if (size <= 0 || size * 20d > ushort.MaxValue) throw OfficeBinaryWriteRefusal.Unwritable("Native XLS saving does not yet support cell font sizes outside BIFF8 limits.");
 
         ushort colorIndex = AutomaticColorIndex;
         if (font.Child(main, "color").Exists

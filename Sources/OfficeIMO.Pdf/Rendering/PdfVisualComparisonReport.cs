@@ -58,11 +58,13 @@ public sealed class PdfVisualComparisonReport {
         ToHtmlGallery(title, long.MaxValue, CancellationToken.None);
 
     /// <summary>Builds a self-contained HTML gallery without allowing its UTF-8 representation to exceed the supplied byte limit.</summary>
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
     public string ToHtmlGallery(
         string? title,
-        long maximumOutputBytes,
+        long maxOutputBytes,
         CancellationToken cancellationToken = default) {
-        var html = new BoundedUtf8HtmlBuilder(maximumOutputBytes);
+#pragma warning restore RS0026
+        var html = new BoundedUtf8HtmlBuilder(maxOutputBytes);
         string heading = title ?? "PDF visual comparison";
         html.Append("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>");
         html.AppendHtmlEncoded(heading);

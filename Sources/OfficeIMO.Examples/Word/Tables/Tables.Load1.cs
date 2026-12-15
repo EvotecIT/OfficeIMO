@@ -8,7 +8,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Document with Tables1.docx");
             using (WordDocument document = WordDocument.Load(filePath)) {
                 var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-                paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                paragraph.Alignment = WordParagraphAlignment.Center;
 
                 WordTable wordTable = document.AddTable(3, 4, WordTableStyle.GridTable1LightAccent5);
                 wordTable.Rows[0].Cells[0].Paragraphs[0].Text = "Test 1";

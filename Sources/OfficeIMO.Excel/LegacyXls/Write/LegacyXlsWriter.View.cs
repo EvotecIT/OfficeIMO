@@ -229,15 +229,17 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         private static void ReserveWorksheetTabColors(IReadOnlyList<ExcelSheet> sheets, LegacyXlsFontTable fontTable) {
             foreach (ExcelSheet sheet in sheets) {
                 if (!TryGetSheetTabColorIndex(sheet, fontTable, out _, out string? reason)) {
-                    throw new NotSupportedException($"Native XLS saving does not yet support {reason}. Save as .xlsx or remove this feature before saving as .xls.");
+                    OmitOrRefuse(LegacyXlsWritePreflight.Codes.TabColor, sheet, $"Native XLS saving does not yet support {reason}. Save as .xlsx or remove this feature before saving as .xls.");
                 }
             }
         }
 
         private static bool TryCreateSheetExtensionPayload(ExcelSheet sheet, LegacyXlsFontTable fontTable, out byte[]? payload) {
             payload = null;
+            if (Omits(sheet, LegacyXlsWritePreflight.Codes.TabColor)) return false;
             if (!TryGetSheetTabColorIndex(sheet, fontTable, out ushort colorIndex, out string? reason)) {
-                throw new NotSupportedException($"Native XLS saving does not yet support {reason}. Save as .xlsx or remove this feature before saving as .xls.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.TabColor, sheet, $"Native XLS saving does not yet support {reason}. Save as .xlsx or remove this feature before saving as .xls.");
+                return false;
             }
 
             if (colorIndex == 0x7fff) {
@@ -245,7 +247,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
             }
 
             if (colorIndex > 0x7f) {
-                throw new NotSupportedException($"Native XLS saving does not yet support worksheet tab color index {colorIndex}. Save as .xlsx or remove this feature before saving as .xls.");
+                OmitOrRefuse(LegacyXlsWritePreflight.Codes.TabColor, sheet, $"Native XLS saving does not yet support worksheet tab color index {colorIndex}. Save as .xlsx or remove this feature before saving as .xls.");
+                return false;
             }
 
             using var stream = new MemoryStream();

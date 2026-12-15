@@ -39,6 +39,15 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             return null;
         }
 
+        /// <summary>Every kind of worksheet content the native writers can't encode, each named once.</summary>
+        internal static IEnumerable<string> FindAllUnsupported(OfficeXmlNode worksheet) {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            if (ExcelDocument.HasMiscellaneousPartChildren(worksheet)) yield return "worksheet comments or processing instructions";
+            foreach (OfficeXmlNode child in worksheet.Children()) {
+                if (!IsSupported(child) && seen.Add(child.LocalName)) yield return child.LocalName;
+            }
+        }
+
         /// <summary>Returns the first worksheet relationship the native writers cannot carry.</summary>
         internal static string? FindUnsupportedPart(ExcelSheet sheet, string externalContent) {
             ExcelPartRef worksheet = ExcelPartRef.WorksheetForMetadata(sheet);

@@ -24,7 +24,7 @@ internal sealed class OfficeAv1Restorer {
         options.CancellationToken.ThrowIfCancellationRequested();
         if((sequence.BitDepth!=8 && sequence.BitDepth!=10) || frame.BitDepth!=sequence.BitDepth)
             throw new FormatException("Invalid or inconsistent AV1 restoration bit depth.");
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-ContextBytes(frame,sequence.Monochrome,sb))
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-ContextBytes(frame,sequence.Monochrome,sb))
             throw new FormatException("AV1 restoration exceeds retained memory.");
         _width=frame.UpscaledWidth;_height=frame.Height;_cancellation=options.CancellationToken;_workLimit=options.MaximumInspectionWorkPixels;
         _units=new OfficeAv1RestorationUnit[sequence.Monochrome?1:3][];_assigned=new bool[_units.Length][];

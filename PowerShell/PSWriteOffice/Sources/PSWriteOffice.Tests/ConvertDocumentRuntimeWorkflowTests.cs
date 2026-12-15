@@ -201,12 +201,12 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         runspace.SessionStateProxy.SetVariable("settings", new OfficeConversionOptions { MaxInputBytes = commonOverride ? 64 : 32 });
         using var shell = PowerShell.Create();
         shell.Runspace = runspace;
-        string limit = commonOverride ? " -MaximumInputBytes 32" : string.Empty;
+        string limit = commonOverride ? " -MaxInputBytes 32" : string.Empty;
         shell.AddScript("@('1234567890123456', '1234567890123456') | Convert-OfficeDocument -Text { $_ } -From Text -To Pdf -OutputPath $output -Options $settings" + limit + " -ErrorAction Stop");
         Assert.Empty(shell.Invoke());
         var failure = Assert.Single(shell.Streams.Error);
         Assert.IsType<PSArgumentException>(failure.Exception);
-        Assert.Contains("MaximumInputBytes", failure.Exception.Message);
+        Assert.Contains("MaxInputBytes", failure.Exception.Message);
         Assert.False(Directory.Exists(Path.GetDirectoryName(output)));
     }
 

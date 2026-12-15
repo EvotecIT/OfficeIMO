@@ -188,7 +188,7 @@ PDF conversion, set `PdfOptions.MaxGeneratedPages` on the Draw export settings o
 `--diagram-max-pages 100` to single or batch conversion. The limit applies
 to each drawing after loading and includes blank pages. An over-limit file
 produces no partial PDF. Workflow evidence records `sourcePages` and
-`maximumPages` even when the page limit prevents projection. Keep input
+`maxPages` even when the page limit prevents projection. Keep input
 byte and XML limits in place to bound loading.
 
 ### Native Draw text editing

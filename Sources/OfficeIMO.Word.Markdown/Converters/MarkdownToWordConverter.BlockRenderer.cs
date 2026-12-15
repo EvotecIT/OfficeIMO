@@ -264,7 +264,7 @@ namespace OfficeIMO.Word.Markdown {
                         ? null
                         : ResolveInternalLinkBookmark("#" + entry.Anchor.TrimStart('#'), _options);
                     if (entryBookmark != null) {
-                        WordParagraph link = paragraph.AddHyperLink(entry.Text, entryBookmark, addStyle: true).Paragraph;
+                        WordParagraph link = paragraph.AddHyperlink(entry.Text, entryBookmark, addStyle: true).Paragraph;
                         InlineFormatState format = ResolveNativeTextContext(paragraph, _options);
                         if (format.NativeDefaults.Exists) ApplyHyperlinkFormattingOmd(link, format, ResolveDefaultFontFamily(_options), _options);
                     } else {

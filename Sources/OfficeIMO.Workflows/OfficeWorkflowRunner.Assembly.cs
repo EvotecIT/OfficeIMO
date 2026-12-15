@@ -81,10 +81,10 @@ public sealed partial class OfficeWorkflowRunner {
                 AssemblySource source = sources[index];
                 double fraction = 0.12D + (double)index / Math.Max(1, sources.Count) * 0.55D;
                 Report(progress, validated.Id, "normalize", $"Preparing {index + 1:N0} of {sources.Count:N0} inputs", fraction);
-                long remainingOutputBytes = validated.Limits.MaximumOutputBytes - normalizedBytes;
+                long remainingOutputBytes = validated.Limits.MaxOutputBytes - normalizedBytes;
                 if (remainingOutputBytes <= 0L) {
                     throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
-                        $"Normalized inputs exceed the configured {validated.Limits.MaximumOutputBytes:N0}-byte output limit.");
+                        $"Normalized inputs exceed the configured {validated.Limits.MaxOutputBytes:N0}-byte output limit.");
                 }
                 PdfDocument normalized = NormalizeAssemblySource(
                     source,
@@ -122,7 +122,7 @@ public sealed partial class OfficeWorkflowRunner {
                 FileOptions.Asynchronous | FileOptions.SequentialScan))
             using (var boundedOutput = new OfficeWorkflowBoundedWriteStream(
                 outputStream,
-                validated.Limits.MaximumOutputBytes,
+                validated.Limits.MaxOutputBytes,
                 leaveOpen: false)) {
                 await merged.SaveAsync(boundedOutput, new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }, cancellationToken).ConfigureAwait(false);
             }
@@ -154,7 +154,7 @@ public sealed partial class OfficeWorkflowRunner {
             cancellationToken.ThrowIfCancellationRequested();
             if (validated.OutputStream is { } provider) {
                 ProviderPublicationOutcome outcome = await PublishProviderArtifactAsync(stagingPath, validated.OutputPath, provider,
-                    validated.Limits.MaximumOutputBytes, validated.PublicationGuard, () => {
+                    validated.Limits.MaxOutputBytes, validated.PublicationGuard, () => {
                         File.Delete(stagingPath);
                         stagingPath = null;
                         Directory.Delete(providerStagingDirectory!, recursive: false);
@@ -257,9 +257,9 @@ public sealed partial class OfficeWorkflowRunner {
         if (request.Sources.Any(string.IsNullOrWhiteSpace)) throw new ArgumentException("Source paths cannot be empty.", nameof(request));
         if ((request.OutputPath == null || string.IsNullOrWhiteSpace(request.OutputPath))) throw new ArgumentException("Output path cannot be empty.", nameof(request));
         PdfAssemblyOptions options = (request.Options ?? throw new ArgumentException("Assembly options cannot be null.", nameof(request))).CloneAndValidate();
-        if (request.Sources.Count > options.MaximumSourceCount) {
+        if (request.Sources.Count > options.MaxSourceCount) {
             throw new ArgumentException(
-                $"Source count exceeds the configured {options.MaximumSourceCount:N0}-item limit.",
+                $"Source count exceeds the configured {options.MaxSourceCount:N0}-item limit.",
                 nameof(request));
         }
         string outputPath = request.OutputStream is null ? ValidateLocalOutput(request.OutputPath) : OfficeIMO.Internal.OfficeStorageIdentity.Normalize(request.OutputPath);
@@ -303,8 +303,8 @@ public sealed partial class OfficeWorkflowRunner {
             request.OutputProfile,
             options,
             limits,
-            CreatePdfLoadOptions(request.PdfPassword, limits.MaximumInputBytes),
-            CreatePdfLoadOptions(request.PdfPassword, limits.MaximumOutputBytes),
+            CreatePdfLoadOptions(request.PdfPassword, limits.MaxInputBytes),
+            CreatePdfLoadOptions(request.PdfPassword, limits.MaxOutputBytes),
             request.PublicationGuard,
             sourceStreams, OutputStream: request.OutputStream, SourceDirectories: sourceDirectories);
     }
@@ -318,9 +318,9 @@ public sealed partial class OfficeWorkflowRunner {
         var sources = new List<AssemblySource>();
         long expandedInputBytes = 0L;
         long archiveBytes = 0L;
-        long archiveLimit = Math.Min(request.Options.MaximumArchiveBytes, request.Limits.MaximumInputBytes);
+        long archiveLimit = Math.Min(request.Options.MaxArchiveBytes, request.Limits.MaxInputBytes);
         var archiveBudget = new ArchiveOperationBudget(new ArchiveOperationLimits {
-            MaxInputBytes = long.MaxValue, MaxEntryCount = request.Options.MaximumDiscoveredEntries,
+            MaxInputBytes = long.MaxValue, MaxEntryCount = request.Options.MaxDiscoveredEntries,
             MaxExpandedBytes = archiveLimit, MaxSelectedBytes = archiveLimit
         });
         int archiveIndex = 0;
@@ -343,7 +343,7 @@ public sealed partial class OfficeWorkflowRunner {
                 HtmlDependencyDiscovery dependencyDiscovery = FindReferencedHtmlDependencies(
                     files,
                     physicalRoot,
-                    request.Limits.MaximumInputBytes,
+                    request.Limits.MaxInputBytes,
                     pathComparer,
                     cancellationToken);
                 AddInputBytes(dependencyDiscovery.TotalBytes);
@@ -366,7 +366,7 @@ public sealed partial class OfficeWorkflowRunner {
                     HtmlDependencyDiscovery dependencyDiscovery = FindReferencedHtmlDependencies(
                         [fullInputPath],
                         physicalRoot,
-                        request.Limits.MaximumInputBytes,
+                        request.Limits.MaxInputBytes,
                         pathComparer,
                         cancellationToken,
                         discoverReferencedFiles: true);
@@ -408,9 +408,9 @@ public sealed partial class OfficeWorkflowRunner {
                 AssemblyInputBufferSize);
             long archiveFileBytes = archiveStream.Length;
             EnforceInputLimit(archivePath, archiveFileBytes, request.Limits);
-            int remainingDiscoveryCapacity = request.Options.MaximumDiscoveredEntries - discoveredEntryCount;
+            int remainingDiscoveryCapacity = request.Options.MaxDiscoveredEntries - discoveredEntryCount;
             // Inspection requires a positive entry limit. An empty bundle still fits at zero remaining capacity.
-            int preflightLimit = Math.Max(1, Math.Min(request.Options.MaximumArchiveEntries, remainingDiscoveryCapacity));
+            int preflightLimit = Math.Max(1, Math.Min(request.Options.MaxArchiveEntries, remainingDiscoveryCapacity));
             long expandedBeforeOpen = archiveBudget.Usage.ExpandedBytes;
             using ArchiveReader archive = OpenBundle();
             ArchiveFormat format = archive.Format;
@@ -457,7 +457,7 @@ public sealed partial class OfficeWorkflowRunner {
                     throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
                 if (ignoreUnsupportedLegacy && entry.Diagnostic?.Code is RarLegacyArchive.CompressionDiagnostic or "RAR_LEGACY_STORED_VERSION")
                     continue;
-                if (entry.Length > request.Options.MaximumArchiveEntryBytes)
+                if (entry.Length > request.Options.MaxArchiveEntryBytes)
                     throw new InvalidDataException("An archive entry exceeds the configured uncompressed-size limit.");
                 if (entry.FolderCompressedBytes is long packedFolder) CheckRatio(entry.FolderExpandedBytes!.Value, packedFolder);
                 else if (!groupedRar && entry.CompressedLength is long packedMember) CheckRatio(entry.Length, packedMember);
@@ -501,7 +501,7 @@ public sealed partial class OfficeWorkflowRunner {
             HtmlDependencyDiscovery dependencyDiscovery = FindReferencedHtmlDependencies(
                 extractedFiles,
                 physicalDestinationRoot,
-                request.Limits.MaximumInputBytes,
+                request.Limits.MaxInputBytes,
                 OfficeWorkflowPathIdentity.GetComparer(destinationRoot),
                 cancellationToken);
             AddInputBytes(dependencyDiscovery.TotalBytes);
@@ -532,37 +532,37 @@ public sealed partial class OfficeWorkflowRunner {
             ArchiveReader OpenBundle() {
                 try {
                     return ArchiveReader.Open(archiveStream, new ArchiveReaderOptions {
-                        MaxInputBytes = request.Limits.MaximumInputBytes, MaxEntryCount = preflightLimit,
+                        MaxInputBytes = request.Limits.MaxInputBytes, MaxEntryCount = preflightLimit,
                         ZipLegacyCodePage = 65001, DeferZipExpansionLimitsUntilRead = true,
                         DeferSevenZipEntrySizeLimitUntilRead = true,
                         DeferTarEntrySizeLimitUntilRead = true,
                         DeferRar5EntrySizeLimitUntilRead = true,
                         DeferRarLegacyEntrySizeLimitUntilRead = discovered && request.Options.IgnoreDiscoveredUnsupportedFiles,
-                        MaxEntryBytes = request.Options.MaximumArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
+                        MaxEntryBytes = request.Options.MaxArchiveEntryBytes, MaxExpandedBytes = archiveLimit,
                         MaxTemporaryBytes = archiveLimit, OperationBudget = archiveBudget
                     }, cancellationToken);
                 } catch (OfficeLimitExceededException ex) when (ex.LimitName == nameof(ArchiveReaderOptions.MaxEntryCount)) {
-                    if (remainingDiscoveryCapacity < request.Options.MaximumArchiveEntries) throw DiscoveryLimit(ex);
+                    if (remainingDiscoveryCapacity < request.Options.MaxArchiveEntries) throw DiscoveryLimit(ex);
                     throw new InvalidDataException(
-                        $"Archive '{archiveName}' exceeds the configured {request.Options.MaximumArchiveEntries:N0}-entry limit.", ex);
+                        $"Archive '{archiveName}' exceeds the configured {request.Options.MaxArchiveEntries:N0}-entry limit.", ex);
                 } catch (OfficeLimitExceededException ex) when (ex.LimitName == "Operation." + nameof(ArchiveReaderOptions.MaxEntryCount)) {
                     throw DiscoveryLimit(ex);
                 }
             }
 
             InvalidOperationException DiscoveryLimit(Exception? inner = null) =>
-                new($"Discovered entry count exceeds the configured {request.Options.MaximumDiscoveredEntries:N0}-item limit.", inner);
+                new($"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.", inner);
 
             void CheckRatio(long expanded, long packed) {
-                if (expanded > 0 && (packed == 0 || (double)expanded / packed > request.Options.MaximumArchiveCompressionRatio))
+                if (expanded > 0 && (packed == 0 || (double)expanded / packed > request.Options.MaxArchiveCompressionRatio))
                     throw new InvalidDataException("An archive entry exceeds the configured compression-ratio limit.");
             }
         }
 
         void Add(AssemblySource source) {
-            if (sources.Count >= request.Options.MaximumSourceCount) {
+            if (sources.Count >= request.Options.MaxSourceCount) {
                 throw new InvalidOperationException(
-                    $"Expanded source count exceeds the configured {request.Options.MaximumSourceCount:N0}-item limit.");
+                    $"Expanded source count exceeds the configured {request.Options.MaxSourceCount:N0}-item limit.");
             }
             AddInputBytes(source.SizeBytes);
             sources.Add(source);
@@ -570,9 +570,9 @@ public sealed partial class OfficeWorkflowRunner {
 
         void AddInputBytes(long bytes) {
             expandedInputBytes = checked(expandedInputBytes + bytes);
-            if (expandedInputBytes > request.Limits.MaximumInputBytes) {
+            if (expandedInputBytes > request.Limits.MaxInputBytes) {
                 throw new InvalidOperationException(
-                    $"Expanded inputs total {expandedInputBytes:N0} bytes, above the configured {request.Limits.MaximumInputBytes:N0}-byte limit.");
+                    $"Expanded inputs total {expandedInputBytes:N0} bytes, above the configured {request.Limits.MaxInputBytes:N0}-byte limit.");
             }
         }
 
@@ -600,9 +600,9 @@ public sealed partial class OfficeWorkflowRunner {
         void CountDiscoveredEntry() {
             cancellationToken.ThrowIfCancellationRequested();
             discoveredEntryCount = checked(discoveredEntryCount + 1);
-            if (discoveredEntryCount > request.Options.MaximumDiscoveredEntries) {
+            if (discoveredEntryCount > request.Options.MaxDiscoveredEntries) {
                 throw new InvalidOperationException(
-                    $"Discovered entry count exceeds the configured {request.Options.MaximumDiscoveredEntries:N0}-item limit.");
+                    $"Discovered entry count exceeds the configured {request.Options.MaxDiscoveredEntries:N0}-item limit.");
             }
         }
     }
@@ -785,7 +785,7 @@ public sealed partial class OfficeWorkflowRunner {
         byte[] input = OfficeWorkflowInputReader.ReadAllBytes(
             inputStream,
             source.DisplayName,
-            request.Limits.MaximumInputBytes,
+            request.Limits.MaxInputBytes,
             cancellationToken);
         string observedContentSha256 = OfficeRuntimeCompatibility.ToHexString(OfficeRuntimeCompatibility.HashSha256(input));
         if (!string.Equals(observedContentSha256, source.ContentSha256, StringComparison.Ordinal)) {
@@ -815,9 +815,9 @@ public sealed partial class OfficeWorkflowRunner {
                     request.FileConflict,
                     request.OutputProfile,
                     new OfficeOperationLimits {
-                        MaximumInputBytes = request.Limits.MaximumInputBytes,
-                        MaximumOutputBytes = maximumNormalizedBytes,
-                        MaximumXmlCharactersInPart = request.Limits.MaximumXmlCharactersInPart
+                        MaxInputBytes = request.Limits.MaxInputBytes,
+                        MaxOutputBytes = maximumNormalizedBytes,
+                        MaxXmlCharactersInPart = request.Limits.MaxXmlCharactersInPart
                     },
                     request.PdfLoadOptions,
                     request.PdfLoadOptions,

@@ -37,8 +37,8 @@ public partial class Word {
             final.AddChild(new W.SectionType { Val = nextPage ? W.SectionMarkValues.NextPage : W.SectionMarkValues.Continuous }, true);
         });
         source.AddParagraph("BODY");
-        source.AddHyperLink("Go to target", "EmptySectionTarget");
-        source.AddHyperLink("Go to second target", "SecondEmptyTarget");
+        source.AddHyperlink("Go to target", "EmptySectionTarget");
+        source.AddHyperlink("Go to second target", "SecondEmptyTarget");
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         string xml = WordPartXml.Document(document).OuterXml;
         using PdfDocument model = document.ToPdf(new WordPdfExportOptions { PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() } }, out OfficeConversionReport report);

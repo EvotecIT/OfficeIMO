@@ -5,7 +5,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
     /// Encodes the first native XLS writer formula subset into BIFF8 parsed-expression tokens.
     /// </summary>
     internal static partial class LegacyXlsFormulaEncoder {
-        private const int MaximumFormulaCharacters = 131_072;
+        private const int MaxFormulaCharacters = 131_072;
         private const int MaximumSyntacticNestingDepth = 64;
         private const int MaximumSyntacticOperators = 512;
         private const string SupportedSubsetDescription = "Only same-sheet, workbook-internal sheet-qualified, or supported external-workbook sheet-qualified cell references and ranges, supported workbook or current-sheet defined names, numeric constants, string constants, Boolean constants, error constants, array constants in formula records, same-sheet reference range/union/intersection operators, unary +/-, +, -, *, /, ^, &, %, comparisons, explicit parentheses, simple aggregate functions SUM, AVERAGE, MIN, MAX, COUNT, CHOOSE, supported lookup/reference functions, supported variable-arity logical functions, and supported fixed functions are supported by native XLS formula saving.";
@@ -316,8 +316,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
         }
 
         private static string? FormulaLimitReason(string formulaText) {
-            if (formulaText.Length > MaximumFormulaCharacters)
-                return $"Formula text exceeds the supported limit of {MaximumFormulaCharacters} characters.";
+            if (formulaText.Length > MaxFormulaCharacters)
+                return $"Formula text exceeds the supported limit of {MaxFormulaCharacters} characters.";
             int depth = 0;
             int operators = 0;
             bool inString = false;

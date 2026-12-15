@@ -99,8 +99,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
                         || run.Children().ToList().Any(item => !item.Is(Spreadsheet, "rPr") && !item.Is(Spreadsheet, "t")))) {
                     throw new NotSupportedException($"{message}: the comment on {reference} has text structure other than plain or formatted runs.");
                 }
-                if (GetText(text).Length > Reader.MaximumTextLength) {
-                    throw new NotSupportedException($"{message}: the comment on {reference} is longer than {Reader.MaximumTextLength} characters.");
+                if (GetText(text).Length > Reader.MaxTextLength) {
+                    throw new NotSupportedException($"{message}: the comment on {reference} is longer than {Reader.MaxTextLength} characters.");
                 }
             }
         }

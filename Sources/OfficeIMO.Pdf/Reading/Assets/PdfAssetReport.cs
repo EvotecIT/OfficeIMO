@@ -136,7 +136,7 @@ internal sealed class PdfAssetReport {
     };
 
     internal sealed class Table {
-        internal const int MaximumRows = 100_000;
+        internal const int MaxRows = 100_000;
         internal Table(string key, string title, params (string Key, string Label)[] columns) {
             Key = key;
             Title = title;
@@ -149,8 +149,8 @@ internal sealed class PdfAssetReport {
         internal List<object?[]> Rows { get; } = new();
 
         internal void Add(params object?[] values) {
-            if (Rows.Count >= MaximumRows) {
-                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, MaximumRows, Rows.Count + 1);
+            if (Rows.Count >= MaxRows) {
+                throw PdfReadLimit.Exceeded(PdfReadLimitKind.UnderstandingArtifacts, MaxRows, Rows.Count + 1);
             }
             Rows.Add(values);
         }

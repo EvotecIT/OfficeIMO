@@ -4,7 +4,7 @@ internal sealed class TableBlock : IPdfBlock {
     public System.Collections.Generic.IReadOnlyList<string[]> Rows { get; }
     public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<PdfTableCell>> Cells { get; }
     public int ColumnCount { get; }
-    public OfficeAlignment Align { get; }
+    public OfficeAlignment Alignment { get; }
     public PdfTableStyle? Style { get; }
     internal int CellBlockDepth { get; }
     // Writer-owned caches of this table's cell layouts and viewport row groups. Held on the table rather than in
@@ -12,10 +12,10 @@ internal sealed class TableBlock : IPdfBlock {
     internal object? WriterCellLayouts;
     internal object? WriterViewportRowGroups;
 
-    public TableBlock(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment align, PdfTableStyle? style) {
+    public TableBlock(System.Collections.Generic.IEnumerable<string[]> rows, OfficeAlignment alignment, PdfTableStyle? style) {
         Guard.NotNull(rows, nameof(rows));
-        align = Guard.LeftCenterRightAlign(align, nameof(align), "Table");
-        Align = align; Style = style?.Clone();
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "Table");
+        Alignment = alignment; Style = style?.Clone();
         var cellSnapshot = new System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTableCell>>();
         foreach (var r in rows) {
             if (r is null) throw new System.ArgumentException("Table rows cannot contain null entries.", nameof(rows));
@@ -35,10 +35,10 @@ internal sealed class TableBlock : IPdfBlock {
         ColumnCount = GetColumnCount(Cells);
     }
 
-    public TableBlock(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment align, PdfTableStyle? style) {
+    public TableBlock(System.Collections.Generic.IEnumerable<PdfTableCell[]> rows, OfficeAlignment alignment, PdfTableStyle? style) {
         Guard.NotNull(rows, nameof(rows));
-        align = Guard.LeftCenterRightAlign(align, nameof(align), "Table");
-        Align = align; Style = style?.Clone();
+        alignment = Guard.LeftCenterRightAlign(alignment, nameof(alignment), "Table");
+        Alignment = alignment; Style = style?.Clone();
         var cellSnapshot = new System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTableCell>>();
         foreach (var r in rows) {
             if (r is null) throw new System.ArgumentException("Table rows cannot contain null entries.", nameof(rows));
@@ -62,7 +62,7 @@ internal sealed class TableBlock : IPdfBlock {
     }
 
     internal TableBlock Clone() {
-        return new TableBlock(Cells.Select(row => row.ToArray()), Align, Style);
+        return new TableBlock(Cells.Select(row => row.ToArray()), Alignment, Style);
     }
 
     private static System.Collections.ObjectModel.ReadOnlyCollection<string[]> CreateTextRows(System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<PdfTableCell>> rows) {

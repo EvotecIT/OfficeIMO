@@ -116,7 +116,7 @@ namespace OfficeIMO.Excel {
                 || _formulaEvaluationStack == null
                 || _formulaEvaluationDepthFrames is not { Count: > 0 } frames
                 || !context.Ranges.TryGetValue((sheet.FormulaSheetKey, r1, c1, r2, c2), out var range)
-                || _formulaEvaluationStack.Count + range.Depth > _excelDocument.Calculation.MaximumDependencyDepth) return false;
+                || _formulaEvaluationStack.Count + range.Depth > _excelDocument.Calculation.MaxDependencyDepth) return false;
             frames.Peek().IncludeChild(range.Depth);
             values = range.Values;
             return true;

@@ -189,8 +189,8 @@ public partial class PdfDocumentVisualQualityTests {
         var invalidCellVerticalAlignment = PdfTableStyles.Minimal();
 
         var cellVerticalAlignmentException = Assert.Throws<ArgumentException>(() =>
-            invalidCellVerticalAlignment.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-                [(-1, 0)] = PdfCellVerticalAlign.Middle
+            invalidCellVerticalAlignment.CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+                [(-1, 0)] = OfficeTextVerticalAlignment.Center
             });
 
         Assert.Contains("Table cell vertical alignment coordinates cannot be negative.", cellVerticalAlignmentException.Message, StringComparison.Ordinal);
@@ -203,7 +203,7 @@ public partial class PdfDocumentVisualQualityTests {
                 .Table(new[] {
                     new[] { "A", "B" },
                     new[] { "1", "2" }
-                }, align: (OfficeAlignment)99)
+                }, alignment: (OfficeAlignment)99)
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", invalidTableAlignException.Message, StringComparison.Ordinal);
@@ -213,7 +213,7 @@ public partial class PdfDocumentVisualQualityTests {
                 .Table(new[] {
                     new[] { "A", "B" },
                     new[] { "1", "2" }
-                }, align: OfficeAlignment.Justify)
+                }, alignment: OfficeAlignment.Justify)
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", unsupportedTableAlignException.Message, StringComparison.Ordinal);
@@ -227,7 +227,7 @@ public partial class PdfDocumentVisualQualityTests {
                                 column.Item().Table(new[] {
                                     new[] { "A", "B" },
                                     new[] { "1", "2" }
-                                }, align: (OfficeAlignment)99)))))
+                                }, alignment: (OfficeAlignment)99)))))
                 .ToBytes());
 
         Assert.Contains("Table alignment must be Left, Center, Right, Start, or End.", composeTableAlignException.Message, StringComparison.Ordinal);
@@ -236,7 +236,7 @@ public partial class PdfDocumentVisualQualityTests {
         invalidCaptionAlign.Caption = "Caption";
 
         var invalidCaptionAlignException = Assert.Throws<ArgumentException>(() =>
-            invalidCaptionAlign.CaptionAlign = (OfficeAlignment)99);
+            invalidCaptionAlign.CaptionAlignment = (OfficeAlignment)99);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", invalidCaptionAlignException.Message, StringComparison.Ordinal);
 
@@ -244,7 +244,7 @@ public partial class PdfDocumentVisualQualityTests {
         unsupportedCaptionAlign.Caption = "Caption";
 
         var unsupportedCaptionAlignException = Assert.Throws<ArgumentException>(() =>
-            unsupportedCaptionAlign.CaptionAlign = OfficeAlignment.Justify);
+            unsupportedCaptionAlign.CaptionAlignment = OfficeAlignment.Justify);
 
         Assert.Contains("Table caption alignment must be Left, Center, Right, Start, or End.", unsupportedCaptionAlignException.Message, StringComparison.Ordinal);
 
@@ -258,7 +258,7 @@ public partial class PdfDocumentVisualQualityTests {
         var invalidVerticalAlign = PdfTableStyles.Minimal();
 
         var invalidVerticalAlignException = Assert.Throws<ArgumentException>(() =>
-            invalidVerticalAlign.VerticalAlignments = new List<PdfCellVerticalAlign> { (PdfCellVerticalAlign)99 });
+            invalidVerticalAlign.VerticalAlignments = new List<OfficeTextVerticalAlignment> { (OfficeTextVerticalAlignment)99 });
 
         Assert.Contains("Table vertical alignments must be defined PDF cell vertical alignment values.", invalidVerticalAlignException.Message, StringComparison.Ordinal);
 
@@ -274,8 +274,8 @@ public partial class PdfDocumentVisualQualityTests {
         var invalidCellVerticalAlign = PdfTableStyles.Minimal();
 
         var invalidCellVerticalAlignException = Assert.Throws<ArgumentException>(() =>
-            invalidCellVerticalAlign.CellVerticalAlignments = new Dictionary<(int Row, int Column), PdfCellVerticalAlign> {
-                [(0, 0)] = (PdfCellVerticalAlign)99
+            invalidCellVerticalAlign.CellVerticalAlignments = new Dictionary<(int Row, int Column), OfficeTextVerticalAlignment> {
+                [(0, 0)] = (OfficeTextVerticalAlignment)99
             });
 
         Assert.Contains("Table vertical alignments must be defined PDF cell vertical alignment values.", invalidCellVerticalAlignException.Message, StringComparison.Ordinal);

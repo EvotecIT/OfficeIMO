@@ -151,10 +151,10 @@ namespace OfficeIMO.Word.Html {
                         if (alignment.HasValue) {
                             // Cell alignment is inherited; a paragraph's own text-align wins.
                             foreach (var p in wordCell.Paragraphs) {
-                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.ParagraphAlignment ??= alignment.Value;
+                                if (!_ownAlignmentParagraphs.Contains(p.Node())) p.Alignment ??= alignment.Value;
                             }
                         } else if (htmlCell.TagName.Equals("th", StringComparison.OrdinalIgnoreCase)) {
-                            foreach (var p in wordCell.Paragraphs) p.ParagraphAlignment ??= WordParagraphAlignment.Center;
+                            foreach (var p in wordCell.Paragraphs) p.Alignment ??= WordParagraphAlignment.Center;
                         }
 
                         if (rowSpan > 1 || colSpan > 1) {
@@ -831,19 +831,19 @@ namespace OfficeIMO.Word.Html {
             return alignment;
         }
 
-        private static bool TryMapTableCellVerticalAlignment(string? value, out WordTableVerticalAlignment alignment) {
-            alignment = WordTableVerticalAlignment.Top;
+        private static bool TryMapTableCellVerticalAlignment(string? value, out OfficeTextVerticalAlignment alignment) {
+            alignment = OfficeTextVerticalAlignment.Top;
             var normalized = value?.Trim().ToLowerInvariant();
             switch (normalized) {
                 case "top":
-                    alignment = WordTableVerticalAlignment.Top;
+                    alignment = OfficeTextVerticalAlignment.Top;
                     return true;
                 case "middle":
                 case "center":
-                    alignment = WordTableVerticalAlignment.Center;
+                    alignment = OfficeTextVerticalAlignment.Center;
                     return true;
                 case "bottom":
-                    alignment = WordTableVerticalAlignment.Bottom;
+                    alignment = OfficeTextVerticalAlignment.Bottom;
                     return true;
                 default:
                     return false;

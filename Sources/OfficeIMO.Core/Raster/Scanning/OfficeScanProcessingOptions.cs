@@ -37,15 +37,15 @@ public sealed class OfficeScanProcessingOptions {
     /// <summary>Optional bilevel threshold. Null selects a global histogram threshold; values are one through 254.</summary>
     public int? BilevelThreshold { get; set; }
     /// <summary>Optional longest-side limit. Images are downsampled proportionally and are never enlarged.</summary>
-    public int? MaximumDimension { get; set; }
+    public int? MaxDimension { get; set; }
     /// <summary>Maximum pixels in the source or any output canvas.</summary>
-    public long MaximumPixels { get; set; } = 20_000_000L;
+    public long MaxPixels { get; set; } = 20_000_000L;
     /// <summary>Maximum accounted managed bytes, including source, output, analysis, and resampling buffers.</summary>
-    public long MaximumWorkingBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxWorkingBytes { get; set; } = 256L * 1024L * 1024L;
     /// <summary>Maximum sampled foreground points used by deskew analysis.</summary>
-    public int MaximumAnalysisSamples { get; set; } = 32_000;
+    public int MaxAnalysisSamples { get; set; } = 32_000;
     /// <summary>Maximum point projections evaluated during deskew analysis.</summary>
-    public long MaximumAnalysisOperations { get; set; } = 10_000_000L;
+    public long MaxAnalysisOperations { get; set; } = 10_000_000L;
 
     /// <summary>Creates an independent snapshot.</summary>
     public OfficeScanProcessingOptions Clone() => (OfficeScanProcessingOptions)MemberwiseClone();
@@ -66,11 +66,11 @@ public sealed class OfficeScanProcessingOptions {
         if (BackgroundRadius < 1 || BackgroundRadius > 128) throw new ArgumentOutOfRangeException(nameof(BackgroundRadius));
         if (ColorMode < OfficeScanColorMode.PreserveColor || ColorMode > OfficeScanColorMode.Bilevel) throw new ArgumentOutOfRangeException(nameof(ColorMode));
         if (BilevelThreshold.HasValue && (BilevelThreshold < 1 || BilevelThreshold > 254)) throw new ArgumentOutOfRangeException(nameof(BilevelThreshold));
-        if (MaximumDimension.HasValue && MaximumDimension <= 0) throw new ArgumentOutOfRangeException(nameof(MaximumDimension));
-        if (MaximumPixels <= 0 || MaximumPixels > OfficeRasterGuards.MaximumPixels) throw new ArgumentOutOfRangeException(nameof(MaximumPixels));
-        if (MaximumWorkingBytes <= 0 || MaximumWorkingBytes > OfficeRasterGuards.MaximumDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaximumWorkingBytes));
-        if (MaximumAnalysisSamples < 1 || MaximumAnalysisSamples > 1_000_000) throw new ArgumentOutOfRangeException(nameof(MaximumAnalysisSamples));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaximumAnalysisOperations);
+        if (MaxDimension.HasValue && MaxDimension <= 0) throw new ArgumentOutOfRangeException(nameof(MaxDimension));
+        if (MaxPixels <= 0 || MaxPixels > OfficeRasterGuards.MaxPixels) throw new ArgumentOutOfRangeException(nameof(MaxPixels));
+        if (MaxWorkingBytes <= 0 || MaxWorkingBytes > OfficeRasterGuards.MaxDecodedBytes) throw new ArgumentOutOfRangeException(nameof(MaxWorkingBytes));
+        if (MaxAnalysisSamples < 1 || MaxAnalysisSamples > 1_000_000) throw new ArgumentOutOfRangeException(nameof(MaxAnalysisSamples));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAnalysisOperations);
     }
 
     private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);

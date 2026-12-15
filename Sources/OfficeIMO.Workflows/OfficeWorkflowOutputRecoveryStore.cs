@@ -15,16 +15,16 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase) { ".pdf", ".html", ".docx", ".xlsx", ".pptx", ".png", ".svg", ".jpg", ".jpeg", ".tif", ".tiff", ".webp", ".txt", ".xml", ".ipynb" };
 
     /// <summary>Creates a store under a host-selected local directory. Admission is bounded across processes.</summary>
-    public OfficeWorkflowOutputRecoveryStore(string directory, long maximumRetainedBytes = 1024L * 1024 * 1024) {
+    public OfficeWorkflowOutputRecoveryStore(string directory, long maxRetainedBytes = 1024L * 1024 * 1024) {
         DirectoryPath = OfficeStorageIdentity.GetLocalPath(directory) ?? throw new ArgumentException("Recovery requires a local directory.", nameof(directory));
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumRetainedBytes, 1);
-        MaximumRetainedBytes = maximumRetainedBytes;
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxRetainedBytes, 1);
+        MaxRetainedBytes = maxRetainedBytes;
     }
 
     /// <summary>Gets the local storage root.</summary>
     public string DirectoryPath { get; }
     /// <summary>Gets the aggregate artifact admission limit.</summary>
-    public long MaximumRetainedBytes { get; }
+    public long MaxRetainedBytes { get; }
 
     /// <summary>Lists available records, excluding active publications and malformed records. Contents are verified on demand.</summary>
     public IReadOnlyList<OfficeWorkflowOutputRecovery> GetRecoveries() {
@@ -48,7 +48,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
         OfficeWorkflowOutputRecovery current = ReadRecord(directory) ?? throw new IOException("The recovery record is no longer available.");
         if (current.Sha256 != recovery.Sha256 || current.Length != recovery.Length || current.FilePath != recovery.FilePath) throw new IOException("The recovery record changed.");
         string fingerprint = await OfficeStreamPublication.ReadFingerprintAsync(_ => Task.FromResult<Stream>(OpenArtifact(current.FilePath)),
-            MaximumRetainedBytes, token).ConfigureAwait(false);
+            MaxRetainedBytes, token).ConfigureAwait(false);
         if (!string.Equals(fingerprint, current.Sha256, StringComparison.OrdinalIgnoreCase)) throw new IOException("The recovery copy no longer matches the prepared artifact.");
     }
 
@@ -82,7 +82,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
                 retained = checked(retained + new FileInfo(file).Length);
             }
         }
-        if (bytes.LongLength > MaximumRetainedBytes - retained) throw new IOException("The workflow recovery byte limit has been reached. Recover or discard existing copies first.");
+        if (bytes.LongLength > MaxRetainedBytes - retained) throw new IOException("The workflow recovery byte limit has been reached. Recover or discard existing copies first.");
         string directory = OfficeTemporaryDirectory.Create(Prefix, DirectoryPath);
         string path = Path.Combine(directory, "output" + extension);
         FileStream? lease = null;
@@ -96,7 +96,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
             OfficeFileCommit.WriteAllBytes(path, bytes, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
             OfficeFileCommit.WriteAllBytes(Path.Combine(directory, "record.json"), metadata, OfficeFileCommit.UnixFileAccessPolicy.OwnerOnly);
             await OfficeStreamPublication.VerifyFingerprintAsync(_ => Task.FromResult<Stream>(OpenArtifact(path)),
-                hash, MaximumRetainedBytes, token).ConfigureAwait(false);
+                hash, MaxRetainedBytes, token).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
             var recovery = new OfficeWorkflowOutputRecovery(id, name, destination, path, bytes.LongLength, hash, record.CreatedUtc);
             var result = new RecoveryLease(recovery, lease);
@@ -195,7 +195,7 @@ public sealed partial class OfficeWorkflowOutputRecoveryStore {
         using FileStream input = OpenArtifact(metadataPath);
         Metadata? record = JsonSerializer.Deserialize(OfficeStreamReader.ReadAllBytes(input, MaximumMetadataBytes), RecoveryJsonContext.Default.Metadata);
         if (record is null || record.Version != 1 || record.Id != id || record.Name is null || record.Name.Length > 4096 ||
-            record.Destination is null || record.Destination.Length > 4096 || record.Length < 0 || record.Length > MaximumRetainedBytes ||
+            record.Destination is null || record.Destination.Length > 4096 || record.Length < 0 || record.Length > MaxRetainedBytes ||
             record.Sha256 is null || record.Sha256.Length != 64 || record.Sha256.Any(character => !Uri.IsHexDigit(character))) return null;
         string extension = ValidateExtension(record.Name);
         string path = Path.Combine(directory, "output" + extension);

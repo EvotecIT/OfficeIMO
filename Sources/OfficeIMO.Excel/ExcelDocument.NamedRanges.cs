@@ -8,7 +8,7 @@ namespace OfficeIMO.Excel {
         private const int DefinedNameMarkup = OfficeXmlNamespaces.SpreadsheetML;
 
         /// <summary>Maximum length supported by an Excel workbook defined name.</summary>
-        public const int MaximumDefinedNameLength = 255;
+        public const int MaxDefinedNameLength = 255;
 
         private static string EscapeSheetName(string name) {
             return (name ?? string.Empty).Replace("'", "''");
@@ -572,8 +572,8 @@ namespace OfficeIMO.Excel {
             }
 
             if (mode == ExcelDefinedNameValidationMode.Strict) {
-                if (name.Length > MaximumDefinedNameLength)
-                    throw new System.ArgumentException($"Defined name '{name}' exceeds maximum length of {MaximumDefinedNameLength} characters (actual {name.Length}).", nameof(name));
+                if (name.Length > MaxDefinedNameLength)
+                    throw new System.ArgumentException($"Defined name '{name}' exceeds maximum length of {MaxDefinedNameLength} characters (actual {name.Length}).", nameof(name));
                 if (!char.IsLetter(name[0]) && name[0] != '_' && name[0] != '\\')
                     throw new System.ArgumentException($"Defined name '{name}' must start with a letter, underscore, or backslash.", nameof(name));
                 if (name.Any(ch => !char.IsLetterOrDigit(ch) && ch != '_' && ch != '.' && ch != '\\'))
@@ -606,8 +606,8 @@ namespace OfficeIMO.Excel {
                 normalized = "_" + normalized;
             }
 
-            if (normalized.Length > MaximumDefinedNameLength) {
-                normalized = normalized.Substring(0, MaximumDefinedNameLength);
+            if (normalized.Length > MaxDefinedNameLength) {
+                normalized = normalized.Substring(0, MaxDefinedNameLength);
             }
 
             return normalized;

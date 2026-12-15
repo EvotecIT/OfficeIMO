@@ -200,11 +200,11 @@ namespace OfficeIMO.Visio {
             graphic.Badge("Status", style: new VisioShapeStyle(Color.FromRgb(255, 247, 237), Color.FromRgb(234, 88, 12), 0.01D) {
                 TextStyle = new VisioTextStyle {
                     FontFamily = "Aptos",
-                    Size = 7.5D,
+                    FontSizePoints = 7.5D,
                     Bold = true,
                     Color = Color.FromRgb(124, 45, 18),
                     HorizontalAlignment = OfficeAlignment.Center,
-                    VerticalAlignment = VisioTextVerticalAlignment.Middle
+                    VerticalAlignment = OfficeTextVerticalAlignment.Center
                 }
             });
             graphic.Bar("Slo", maximumValue: 100, label: "SLO", fillStyle: new VisioShapeStyle(Color.FromRgb(14, 165, 233), Color.FromRgb(2, 132, 199), 0.006D));

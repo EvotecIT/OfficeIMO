@@ -20,13 +20,13 @@ internal sealed partial class OfficeAv1TransformReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         if ((uint)frame.TransformMode>2) throw new FormatException("Invalid AV1 transform mode.");
         _mode=frame.TransformMode; _cancellation=options.CancellationToken;
         // Includes CDFs, a 32x32 leaf grid and both temporary/final arrays for at most 1536 residual blocks.
         const int fixedBytes=65536;
         const string limit="AV1 transform context exceeds the retained-memory limit.";
-        if (options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-fixedBytes) throw new FormatException(limit);
+        if (options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-fixedBytes) throw new FormatException(limit);
         long retained=options.RetainedManagedBytes+fixedBytes;
         _above=new byte[OfficeRasterGuards.EnsureByteArrayLength((tile.MiColEnd-tile.MiColStart)*3,ref retained,limit)];
         _left=new byte[OfficeRasterGuards.EnsureByteArrayLength((tile.MiRowEnd-tile.MiRowStart)*3,ref retained,limit)];

@@ -348,7 +348,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             if (alignment.HasValue) {
-                paragraph.ParagraphAlignment = alignment.Value;
+                paragraph.Alignment = alignment.Value;
             }
             if (applyVerticalBoxSpacing) {
                 int before = (marginTop ?? 0) + (paddingTop ?? 0);
@@ -444,7 +444,7 @@ namespace OfficeIMO.Word.Html {
                 return;
             }
             foreach (WordParagraph paragraph in paragraphs) {
-                if (!_ownAlignmentParagraphs.Contains(paragraph.Node())) paragraph.ParagraphAlignment ??= alignment;
+                if (!_ownAlignmentParagraphs.Contains(paragraph.Node())) paragraph.Alignment ??= alignment;
             }
         }
 
@@ -556,7 +556,7 @@ namespace OfficeIMO.Word.Html {
                 if (!Uri.TryCreate(match.Value, UriKind.Absolute, out var uri) || IsInvalidResolvedHref(uri, options)) {
                     AddFormattedSegment(paragraph, display, formatting, options);
                 } else {
-                    var linkRun = paragraph.AddHyperLink(display, uri).Paragraph;
+                    var linkRun = paragraph.AddHyperlink(display, uri).Paragraph;
                     ApplyFormatting(linkRun, formatting, options);
                 }
                 lastIndex = match.Index + match.Length;

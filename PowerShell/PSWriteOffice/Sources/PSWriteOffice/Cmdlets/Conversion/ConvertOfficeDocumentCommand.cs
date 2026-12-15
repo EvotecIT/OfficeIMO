@@ -200,7 +200,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateRange(1L, long.MaxValue)]
-    public long MaximumInputBytes { get; set; } = 64L * 1024 * 1024;
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
 
     /// <summary>Maximum serialized output bytes per file.</summary>
     [Parameter(ParameterSetName = "Path")]
@@ -210,7 +210,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateRange(1L, long.MaxValue)]
-    public long MaximumOutputBytes { get; set; } = 256L * 1024 * 1024;
+    public long MaxOutputBytes { get; set; } = 256L * 1024 * 1024;
 
     /// <summary>Maximum XML characters in one package part.</summary>
     [Parameter(ParameterSetName = "Path")]
@@ -220,7 +220,7 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
     [Parameter(ParameterSetName = "Text")]
     [Parameter(ParameterSetName = "Document")]
     [ValidateRange(1L, long.MaxValue)]
-    public long MaximumXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
+    public long MaxXmlCharactersInPart { get; set; } = 10L * 1024 * 1024;
 
     /// <summary>Final batch counts or single-file evidence assigned before any terminal batch error.</summary>
     [Parameter]
@@ -255,8 +255,8 @@ public sealed partial class ConvertOfficeDocumentCommand : AsyncPSCmdlet {
 
     private void AddInput(string path, bool literal) {
         foreach (string input in OfficePath.ResolveInput(SessionState, path, literal, allowDirectory: !IsSingleFile)) {
-            int limit = IsSingleFile ? 1 : MaximumFiles == 0 ? int.MaxValue : MaximumFiles;
-            if (_inputs.Count >= limit) throw new PSArgumentException("The input selection exceeds MaximumFiles or the single-file destination limit.");
+            int limit = IsSingleFile ? 1 : MaxFiles == 0 ? int.MaxValue : MaxFiles;
+            if (_inputs.Count >= limit) throw new PSArgumentException("The input selection exceeds MaxFiles or the single-file destination limit.");
             _inputs.Add(input);
         }
     }

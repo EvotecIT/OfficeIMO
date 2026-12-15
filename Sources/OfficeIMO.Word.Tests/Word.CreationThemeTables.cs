@@ -101,7 +101,7 @@ public class WordCreationThemeTables {
             WordDocument.Create(new WordCreateOptions { Theme = CustomTheme("13579B", "Tahoma") });
         var text = document.AddParagraph("Accent text");
         text.Color = OfficeColor.Accent1;
-        var link = document.AddParagraph().AddHyperLink("Accent link", new Uri("https://example.org"));
+        var link = document.AddParagraph().AddHyperlink("Accent link", new Uri("https://example.org"));
         link.Runs[0].Color = OfficeColor.Accent1;
         var native = ReadNative(document.ToBytes());
         foreach (string label in new[] { "Accent text", "Accent link" }) {
@@ -132,7 +132,7 @@ public class WordCreationThemeTables {
         WordTable table = AddRows(document, route);
         Assert.Equal(WordTableStyle.OfficeIMOModern, table.Style);
         Assert.True(table.Rows[0].RepeatHeaderRowAtTheTopOfEachPage);
-        Assert.Equal(custom ? WordParagraphAlignment.Center : WordParagraphAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].ParagraphAlignment);
+        Assert.Equal(custom ? WordParagraphAlignment.Center : WordParagraphAlignment.Right, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
         byte[] bytes = document.ToBytes();
         AssertNativeTheme(bytes, theme);
         var native = ReadNative(bytes);
@@ -203,7 +203,7 @@ public class WordCreationThemeTables {
         WordParagraph value = table.Rows[1].Cells[0].Paragraphs[0];
         Assert.Equal("Quantity", table.Rows[0].Cells[0].Paragraphs[0].Text);
         Assert.Equal("Count=12", value.Text);
-        Assert.Equal(WordParagraphAlignment.Left, value.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Left, value.Alignment);
         value.Color = OfficeColor.Parse("AF1234");
         value.Bold = false;
         value.FontSize = OfficeLength.Points(17);
@@ -214,7 +214,7 @@ public class WordCreationThemeTables {
         Assert.Equal(OfficeColor.Parse("AF1234"), reopened.Color);
         Assert.False(reopened.Bold);
         Assert.Equal(OfficeLength.Points(17), reopened.FontSize);
-        Assert.Equal(WordParagraphAlignment.Left, reopened.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Left, reopened.Alignment);
         Assert.Equal(ModernStyle(ReadNative(bytes).Styles).ToString(), ModernStyle(ReadNative(loaded.ToBytes()).Styles).ToString());
     }
 
@@ -228,12 +228,12 @@ public class WordCreationThemeTables {
         options.Alignments.Add(null);
         options.Alignments.Add(OfficeAlignment.Left);
         WordTable table = AddRows(document, route, options);
-        Assert.Equal(WordParagraphAlignment.Left, table.Rows[1].Cells[1].Paragraphs[0].ParagraphAlignment);
-        Assert.Equal(WordParagraphAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Left, table.Rows[1].Cells[1].Paragraphs[0].Alignment);
+        Assert.Equal(WordParagraphAlignment.Left, table.Rows[0].Cells[1].Paragraphs[0].Alignment);
         WordParagraph value = table.Rows[1].Cells[1].Paragraphs[0];
         value.Color = OfficeColor.Parse("AF1234");
         value.Text = "13";
-        Assert.Equal(WordParagraphAlignment.Left, value.ParagraphAlignment);
+        Assert.Equal(WordParagraphAlignment.Left, value.Alignment);
         Assert.Equal(OfficeColor.Parse("AF1234"), value.Color);
     }
 

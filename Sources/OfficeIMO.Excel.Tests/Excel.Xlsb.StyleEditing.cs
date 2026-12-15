@@ -108,8 +108,8 @@ public sealed class ExcelXlsbStyleEditingTests {
         EditStyles(document, styles => styles.Fonts!.Elements<Font>().Last().Append(
             new OpenXmlUnknownElement("vendor", "flag", "urn:officeimo:test:vendor")));
 
-        NotSupportedException error = Assert.Throws<NotSupportedException>(() => document.ToBytes(nativeOptions));
-        Assert.Contains("font", error.Message);
+        OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(nativeOptions));
+        Assert.Contains("font", Assert.Single(error.Report.Diagnostics, finding => finding.Code == "xlsb-write-style").Message);
 
         using var output = new MemoryStream(document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsx }));
         using var reopened = ExcelDocument.Load(output);

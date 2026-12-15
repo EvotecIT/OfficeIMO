@@ -59,9 +59,9 @@ public class PdfCiiInvoiceDocumentTests {
         using var valid = new NonSeekableInvoiceStream(Encoding.UTF8.GetBytes(Invoice("INV-1")));
         Assert.Equal("INV-1", PdfCiiInvoiceDocument.Load(valid).DocumentId);
         Assert.True(valid.CanRead);
-        using var oversized = new NonSeekableInvoiceStream(new byte[PdfCiiInvoiceDocument.MaximumXmlBytes + 100]);
+        using var oversized = new NonSeekableInvoiceStream(new byte[PdfCiiInvoiceDocument.MaxXmlBytes + 100]);
         Assert.Throws<InvalidDataException>(() => PdfCiiInvoiceDocument.Load(oversized));
-        Assert.Equal(PdfCiiInvoiceDocument.MaximumXmlBytes + 1, oversized.BytesRead);
+        Assert.Equal(PdfCiiInvoiceDocument.MaxXmlBytes + 1, oversized.BytesRead);
         Assert.True(oversized.CanRead);
     }
 
@@ -143,7 +143,7 @@ public class PdfCiiInvoiceDocumentTests {
     public void DtdMalformedAndExcessiveInputsAreRejected() {
         Assert.Throws<XmlException>(() => Load("<!DOCTYPE rsm:CrossIndustryInvoice [<!ENTITY x 'expanded'>]>" + Invoice("&x;")));
         Assert.Throws<XmlException>(() => Load(Invoice("INV-1") + "<other/>"));
-        Assert.Throws<InvalidDataException>(() => PdfCiiInvoiceDocument.Load(new byte[PdfCiiInvoiceDocument.MaximumXmlBytes + 1]));
+        Assert.Throws<InvalidDataException>(() => PdfCiiInvoiceDocument.Load(new byte[PdfCiiInvoiceDocument.MaxXmlBytes + 1]));
         string nested = string.Concat(Enumerable.Repeat("<x:a>", 130)) + string.Concat(Enumerable.Repeat("</x:a>", 130));
         Assert.Throws<InvalidDataException>(() => Load(Invoice("INV-1").Replace("<!--retain-->", nested)));
     }
@@ -151,7 +151,7 @@ public class PdfCiiInvoiceDocumentTests {
     [Fact]
     public void ShallowNodeFloodIsRejectedBeforeTreeMaterialization() {
         string xml = "<rsm:CrossIndustryInvoice xmlns:rsm='" + Rsm + "'>" +
-            string.Concat(Enumerable.Repeat("<a/>", PdfCiiInvoiceDocument.MaximumXmlNodes)) +
+            string.Concat(Enumerable.Repeat("<a/>", PdfCiiInvoiceDocument.MaxXmlNodes)) +
             "</rsm:CrossIndustryInvoice>";
 
         Assert.Throws<InvalidDataException>(() => Load(xml));
@@ -169,14 +169,14 @@ public class PdfCiiInvoiceDocumentTests {
         var document = Load(Invoice("INV-1"));
         Assert.Throws<ArgumentException>(() => document.WithDocumentId(" "));
         Assert.Throws<XmlException>(() => document.WithDocumentId("invalid\0identifier"));
-        Assert.Throws<ArgumentException>(() => document.WithDocumentId(new string('x', PdfCiiInvoiceDocument.MaximumXmlBytes + 1)));
+        Assert.Throws<ArgumentException>(() => document.WithDocumentId(new string('x', PdfCiiInvoiceDocument.MaxXmlBytes + 1)));
         Assert.Equal("INV-1", document.DocumentId);
     }
 
     [Fact]
     public void EscapedIdentifierOutputIsBoundedAndRetainsTheOriginalOnFailure() {
         var document = Load(Invoice("INV-1"));
-        string replacement = new string('&', PdfCiiInvoiceDocument.MaximumXmlBytes / 4);
+        string replacement = new string('&', PdfCiiInvoiceDocument.MaxXmlBytes / 4);
         Assert.Throws<InvalidDataException>(() => document.WithDocumentId(replacement));
         Assert.Equal("INV-1", document.DocumentId);
         Assert.Equal(Encoding.UTF8.GetBytes(Invoice("INV-1")), document.ToBytes());

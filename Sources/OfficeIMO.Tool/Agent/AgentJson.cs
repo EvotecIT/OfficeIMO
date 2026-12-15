@@ -31,12 +31,12 @@ internal static class AgentJson {
         return options;
     }
 
-    internal static string Limit(string? value, int maximumCharacters) {
-        if (string.IsNullOrEmpty(value) || value!.Length <= maximumCharacters) {
+    internal static string Limit(string? value, int maxCharacters) {
+        if (string.IsNullOrEmpty(value) || value!.Length <= maxCharacters) {
             return value ?? string.Empty;
         }
-        if (maximumCharacters <= 1) return value.Substring(0, maximumCharacters);
-        return value.Substring(0, maximumCharacters - 1) + "…";
+        if (maxCharacters <= 1) return value.Substring(0, maxCharacters);
+        return value.Substring(0, maxCharacters - 1) + "…";
     }
 
     private static JsonTypeInfo GetTypeInfo<T>(T value) {

@@ -15,8 +15,8 @@ public sealed partial class PdfTableCellViewportTests {
         void Configure(PdfTableStyle style) => style.CellDataBars = new Dictionary<(int, int), PdfCellDataBar> {
             [(0, 0)] = new PdfCellDataBar { Color = global::OfficeIMO.OfficeColor.FromRgb(0, 255, 0), Ratio = 0.5 }
         };
-        string first = PdfTestContentText.ReadDecoded(Render(mode, left, PdfCellVerticalAlign.Top, Configure));
-        string second = PdfTestContentText.ReadDecoded(Render(mode, right, PdfCellVerticalAlign.Top, Configure));
+        string first = PdfTestContentText.ReadDecoded(Render(mode, left, OfficeTextVerticalAlignment.Top, Configure));
+        string second = PdfTestContentText.ReadDecoded(Render(mode, right, OfficeTextVerticalAlignment.Top, Configure));
         Assert.Contains("24 132 100 24 re f", first);
         Assert.DoesNotContain("0 1 0 rg", second);
     }
@@ -33,8 +33,8 @@ public sealed partial class PdfTableCellViewportTests {
             style.CellAlignments = new Dictionary<(int, int), OfficeAlignment> { [(0, 0)] = OfficeAlignment.Right };
             style.CellIcons = new Dictionary<(int, int), PdfCellIcon> { [(0, 0)] = icon };
         }
-        byte[] first = Render(mode, left, PdfCellVerticalAlign.Top, Configure);
-        byte[] second = Render(mode, right, PdfCellVerticalAlign.Top, Configure);
+        byte[] first = Render(mode, left, OfficeTextVerticalAlignment.Top, Configure);
+        byte[] second = Render(mode, right, OfficeTextVerticalAlignment.Top, Configure);
         Assert.Contains("0 1 0 rg", PdfTestContentText.ReadDecoded(first));
         Assert.DoesNotContain("0 1 0 rg", PdfTestContentText.ReadDecoded(second));
         using PdfPigDocument firstPdf = PdfPigDocument.Open(first);
@@ -51,7 +51,7 @@ public sealed partial class PdfTableCellViewportTests {
     public void Oversized_viewport_row_rejects_implicit_splitting_that_would_repeat_its_geometry(string mode) {
         var cell = new PdfTableCell("Fragment").WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24)));
         var adjacent = new PdfTableCell(string.Join("\n", Enumerable.Repeat("Long neighbour", 40)));
-        ArgumentException error = Assert.Throws<ArgumentException>(() => Render(mode, cell, PdfCellVerticalAlign.Top, style => {
+        ArgumentException error = Assert.Throws<ArgumentException>(() => Render(mode, cell, OfficeTextVerticalAlignment.Top, style => {
             style.FixedRowHeights = null;
             style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80) };
             style.RowMinHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(24) };
@@ -66,9 +66,9 @@ public sealed partial class PdfTableCellViewportTests {
         const string text = "First\nSecond\nThird\nFourth";
         var upper = new PdfTableCell(text).WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50)));
         var lower = new PdfTableCell(text).WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(50), offsetY: global::OfficeIMO.OfficeLength.Points(50)));
-        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, upper, PdfCellVerticalAlign.Middle,
+        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, upper, OfficeTextVerticalAlignment.Center,
             style => style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50) }));
-        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, lower, PdfCellVerticalAlign.Middle,
+        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, lower, OfficeTextVerticalAlignment.Center,
             style => style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(50) }));
         Assert.Contains("First", first.GetPage(1).Text);
         Assert.Contains("Second", first.GetPage(1).Text);
@@ -88,7 +88,7 @@ public sealed partial class PdfTableCellViewportTests {
     [InlineData("canvas", true)]
     public void Diagonal_border_keeps_the_full_cell_slope_inside_a_fragment(string mode, bool rounded) {
         var cell = new PdfTableCell(string.Empty).WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24)));
-        byte[] bytes = Render(mode, cell, PdfCellVerticalAlign.Top, style => {
+        byte[] bytes = Render(mode, cell, OfficeTextVerticalAlignment.Top, style => {
             style.CornerRadius = global::OfficeIMO.OfficeLength.Points(rounded ? 4 : 0);
             style.CellBorders = new Dictionary<(int, int), PdfCellBorder> { [(0, 0)] = new PdfCellBorder {
                 Top = false, Right = false, Bottom = false, Left = false, DiagonalDown = true, Width = global::OfficeIMO.OfficeLength.Points(1), Color = global::OfficeIMO.OfficeColor.Black
@@ -118,8 +118,8 @@ public sealed partial class PdfTableCellViewportTests {
     public void Vertical_fragments_keep_bottom_alignment_in_the_unsplit_cell(string mode) {
         var top = new PdfTableCell("Bottom").WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24)));
         var bottom = new PdfTableCell("Bottom").WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(48), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetY: global::OfficeIMO.OfficeLength.Points(24)));
-        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, top, PdfCellVerticalAlign.Bottom));
-        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, bottom, PdfCellVerticalAlign.Bottom));
+        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, top, OfficeTextVerticalAlignment.Bottom));
+        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, bottom, OfficeTextVerticalAlignment.Bottom));
         Assert.DoesNotContain("Bottom", first.GetPage(1).Text);
         Assert.Contains("Bottom", second.GetPage(1).Text);
         Assert.Equal(1, first.NumberOfPages);
@@ -133,8 +133,8 @@ public sealed partial class PdfTableCellViewportTests {
     public void Horizontal_fragments_keep_left_aligned_text_at_its_original_origin(string mode) {
         var left = new PdfTableCell("Left").WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24)));
         var right = new PdfTableCell("Left").WithViewport(new PdfTableCellViewport(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(24), global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(24), offsetX: global::OfficeIMO.OfficeLength.Points(100)));
-        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, left, PdfCellVerticalAlign.Top));
-        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, right, PdfCellVerticalAlign.Top));
+        using PdfPigDocument first = PdfPigDocument.Open(Render(mode, left, OfficeTextVerticalAlignment.Top));
+        using PdfPigDocument second = PdfPigDocument.Open(Render(mode, right, OfficeTextVerticalAlignment.Top));
         Assert.Contains("Left", first.GetPage(1).Text);
         Assert.DoesNotContain("Left", second.GetPage(1).Text);
         Assert.InRange(first.GetPage(1).Letters[0].StartBaseLine.X, 23.9, 24.1);
@@ -157,7 +157,7 @@ public sealed partial class PdfTableCellViewportTests {
 
     }
 
-    private static byte[] Render(string mode, PdfTableCell cell, PdfCellVerticalAlign alignment, Action<PdfTableStyle>? configure = null, PdfTableCell? adjacentCell = null) {
+    private static byte[] Render(string mode, PdfTableCell cell, OfficeTextVerticalAlignment alignment, Action<PdfTableStyle>? configure = null, PdfTableCell? adjacentCell = null) {
         var options = new PdfCreateOptions { PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(240), global::OfficeIMO.OfficeLength.Points(180)),
             Margins = { Top = global::OfficeIMO.OfficeLength.Points(24), Bottom = global::OfficeIMO.OfficeLength.Points(24), Left = global::OfficeIMO.OfficeLength.Points(24), Right = global::OfficeIMO.OfficeLength.Points(24) }
@@ -169,7 +169,7 @@ public sealed partial class PdfTableCellViewportTests {
         style.LineHeight = 1.2;
         style.ColumnWidths = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(100) };
         style.FixedRowHeights = new List<global::OfficeIMO.OfficeLength?> { global::OfficeIMO.OfficeLength.Points(24) };
-        style.VerticalAlignments = new List<PdfCellVerticalAlign> { alignment };
+        style.VerticalAlignments = new List<OfficeTextVerticalAlignment> { alignment };
         style.CellPaddingX = global::OfficeIMO.OfficeLength.Points(0);
         style.CellPaddingY = global::OfficeIMO.OfficeLength.Points(0);
         style.CellSpacing = global::OfficeIMO.OfficeLength.Points(0);

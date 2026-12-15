@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true, "\r\n")]
         public void NativeDocHyperlinkMetadataRejectsFieldBoundariesWithoutChangingDocx(bool targetFrame, string boundary) {
             using WordDocument source = WordDocument.Create();
-            WordParagraph paragraph = source.AddParagraph().AddHyperLink("Guide", new Uri("https://example.test/guide")).Paragraph;
+            WordParagraph paragraph = source.AddParagraph().AddHyperlink("Guide", new Uri("https://example.test/guide")).Paragraph;
             if (targetFrame) {
                 paragraph.Edit(p => p.Descendants<DocumentFormat.OpenXml.Wordprocessing.Hyperlink>().Single().TargetFrame = "Window" + boundary + "Name");
             } else {
@@ -51,14 +51,14 @@ namespace OfficeIMO.Tests {
             using WordDocument source = WordDocument.Create();
             const string tooltip = "Read \"Guide\" \\l literal — zażółć";
             WordParagraph paragraph = internalLink
-                ? source.AddParagraph().AddHyperLink("Guide", "Destination", tooltip: tooltip).Paragraph
-                : source.AddParagraph().AddHyperLink("Guide", new Uri("https://example.test/guide"), tooltip: tooltip).Paragraph;
+                ? source.AddParagraph().AddHyperlink("Guide", "Destination", tooltip: tooltip).Paragraph
+                : source.AddParagraph().AddHyperlink("Guide", new Uri("https://example.test/guide"), tooltip: tooltip).Paragraph;
             paragraph.Hyperlink!.TargetFrame = frame;
             source.AddParagraph("Destination").AddBookmark("Destination");
             string sourceXml = WordPartXml.Document(source).OuterXml;
 
             using WordDocument native = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-            WordHyperLink link = Assert.Single(native.HyperLinks);
+            WordHyperlink link = Assert.Single(native.Hyperlinks);
             Assert.Equal("Guide", link.Text);
             Assert.Equal(tooltip, link.Tooltip);
             Assert.Equal(frame, link.TargetFrame);
@@ -66,8 +66,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal(internalLink ? null : "https://example.test/guide", link.Uri?.ToString());
             Assert.Equal(sourceXml, WordPartXml.Document(source).OuterXml);
             using WordDocument docx = WordDocument.Load(new MemoryStream(native.ToBytes()));
-            Assert.Equal(tooltip, Assert.Single(docx.HyperLinks).Tooltip);
-            Assert.Equal(frame, Assert.Single(docx.HyperLinks).TargetFrame);
+            Assert.Equal(tooltip, Assert.Single(docx.Hyperlinks).Tooltip);
+            Assert.Equal(frame, Assert.Single(docx.Hyperlinks).TargetFrame);
             Assert.Empty(docx.ValidateDocument());
         }
 
@@ -77,11 +77,11 @@ namespace OfficeIMO.Tests {
         [InlineData(" ")]
         public void NativeDocHyperlinkMetadataPreservesAuthoredEmptyTooltip(string? tooltip) {
             using WordDocument source = WordDocument.Create();
-            WordParagraph paragraph = source.AddParagraph().AddHyperLink("Guide", new Uri("https://example.test/guide")).Paragraph;
+            WordParagraph paragraph = source.AddParagraph().AddHyperlink("Guide", new Uri("https://example.test/guide")).Paragraph;
             paragraph.Hyperlink!.Tooltip = tooltip;
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-            Assert.Equal(tooltip, Assert.Single(loaded.HyperLinks).Tooltip);
-            Assert.Null(Assert.Single(loaded.HyperLinks).TargetFrame);
+            Assert.Equal(tooltip, Assert.Single(loaded.Hyperlinks).Tooltip);
+            Assert.Null(Assert.Single(loaded.Hyperlinks).TargetFrame);
             Assert.Empty(loaded.ValidateDocument());
         }
 
@@ -90,12 +90,12 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void NativeDocHyperlinkMetadataKeepsAdjacentDifferentLinks(bool differentFrames) {
             using WordDocument source = WordDocument.Create();
-            WordParagraph first = source.AddParagraph().AddHyperLink("First", new Uri("https://example.test/guide"), tooltip: "First tip").Paragraph;
+            WordParagraph first = source.AddParagraph().AddHyperlink("First", new Uri("https://example.test/guide"), tooltip: "First tip").Paragraph;
             first.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._self;
-            WordParagraph second = first.AddHyperLink("Second", new Uri("https://example.test/guide"), tooltip: differentFrames ? "First tip" : "Second tip").Paragraph;
+            WordParagraph second = first.AddHyperlink("Second", new Uri("https://example.test/guide"), tooltip: differentFrames ? "First tip" : "Second tip").Paragraph;
             second.Hyperlink!.TargetFrame = differentFrames ? WordHyperlinkTargetFrame._blank : WordHyperlinkTargetFrame._self;
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
-            WordHyperLink[] links = loaded.HyperLinks.ToArray();
+            WordHyperlink[] links = loaded.Hyperlinks.ToArray();
             Assert.Equal(2, links.Length);
             Assert.Equal("First", links[0].Text);
             Assert.Equal("Second", links[1].Text);
@@ -110,7 +110,7 @@ namespace OfficeIMO.Tests {
         public void NativeDocHyperlinkMetadataImportsFieldSwitches(string instruction, bool internalLink) {
             byte[] bytes = LegacyDocTestBuilder.CreateSimpleDoc(LegacyDocField.Begin + instruction + LegacyDocField.Separator + "Guide" + LegacyDocField.End);
             using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
-            WordHyperLink link = Assert.Single(loaded.HyperLinks);
+            WordHyperlink link = Assert.Single(loaded.Hyperlinks);
             Assert.Equal("Guide tip", link.Tooltip);
             Assert.Equal(internalLink ? WordHyperlinkTargetFrame._self : WordHyperlinkTargetFrame._blank, link.TargetFrame);
             Assert.Equal(internalLink ? "Destination" : null, link.Anchor);
@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
                 source.AddParagraph("Reference").AddEndNote("Endnote prefix").Paragraph.EndNote!.Paragraphs!.Single(p => p.Text == "Endnote prefix")
             };
             for (int index = 0; index < paragraphs.Length; index++) {
-                WordParagraph link = paragraphs[index].AddHyperLink("Guide " + index, new Uri("https://example.test/guide"), tooltip: "Tip " + index).Paragraph;
+                WordParagraph link = paragraphs[index].AddHyperlink("Guide " + index, new Uri("https://example.test/guide"), tooltip: "Tip " + index).Paragraph;
                 link.Hyperlink!.TargetFrame = WordHyperlinkTargetFrame._blank;
             }
             using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc })));
@@ -142,7 +142,7 @@ namespace OfficeIMO.Tests {
                 Assert.Single(loaded.EndNotes).Paragraphs!
             };
             for (int index = 0; index < stories.Length; index++) {
-                WordHyperLink link = Assert.Single(DistinctHyperlinks(stories[index].SelectMany(p => p.GetRuns()).Select(p => p.Hyperlink)));
+                WordHyperlink link = Assert.Single(DistinctHyperlinks(stories[index].SelectMany(p => p.GetRuns()).Select(p => p.Hyperlink)));
                 Assert.Equal("Guide " + index, link.Text);
                 Assert.Equal("Tip " + index, link.Tooltip);
                 Assert.Equal(WordHyperlinkTargetFrame._blank, link.TargetFrame);

@@ -146,9 +146,9 @@ internal static partial class PdfWriter {
         return copy;
     }
 
-    private static PdfCellVerticalAlign GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex) {
+    private static OfficeTextVerticalAlignment GetTableCellVerticalAlignment(PdfTableStyle style, int rowIndex, int columnIndex) {
         if (style.CellVerticalAlignments != null &&
-            style.CellVerticalAlignments.TryGetValue((rowIndex, columnIndex), out PdfCellVerticalAlign cellAlignment)) {
+            style.CellVerticalAlignments.TryGetValue((rowIndex, columnIndex), out OfficeTextVerticalAlignment cellAlignment)) {
             return cellAlignment;
         }
 
@@ -156,7 +156,7 @@ internal static partial class PdfWriter {
             return style.VerticalAlignments[columnIndex];
         }
 
-        return PdfCellVerticalAlign.Top;
+        return OfficeTextVerticalAlignment.Top;
     }
 
     private static double GetTableRowMinHeight(PdfTableStyle style, int rowIndex) {

@@ -168,6 +168,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             LegacyDocElement[] children = paragraph.Elements().ToArray();
             for (int index = 0; index < children.Length; index++) {
                 LegacyDocElement child = children[index];
+                using LegacyDocWriteTrace.Scope inProgress = LegacyDocWriteTrace.Enter(child);
                 if (child.Is(OfficeXmlNamespaces.Math, "oMath") || child.Is(OfficeXmlNamespaces.Math, "oMathPara")) {
                     AppendMathEquationNoteField(builder, runs, bookmarks, child, storyStart);
                     continue;
@@ -354,7 +355,9 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             internal void ThrowIfUnreferencedEndnotesRemain() {
                 foreach (long id in _storiesById.Keys.OrderBy(item => item)) {
                     if (!_referencedIds.Contains(id)) {
-                        throw new NotSupportedException($"Native DOC saving cannot write unreferenced endnote id '{id}'.");
+                        string noteId = id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        OmitOrRefuse($"Native DOC saving cannot write unreferenced endnote id '{id}'.",
+                            copy => LegacyDocWriteOmissions.RemoveNote(copy, noteId, "endnote", "endnoteReference", copy.Endnotes), restart: true);
                     }
                 }
             }

@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             var afterAdd = document.Sheets;
             Assert.Contains(afterAdd, sheet => string.Equals(sheet.Name, "Gamma", StringComparison.Ordinal));
 
-            document.RemoveWorksheet("Alpha");
+            document.RemoveSheet("Alpha");
             var afterRemove = document.Sheets;
             Assert.DoesNotContain(afterRemove, sheet => string.Equals(sheet.Name, "Alpha", StringComparison.Ordinal));
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             document.AddSheet("Alpha");
             document.AddSheet("Beta");
 
-            document.RemoveWorksheet("alpha");
+            document.RemoveSheet("alpha");
 
             Assert.DoesNotContain(document.Sheets, sheet => string.Equals(sheet.Name, "Alpha", StringComparison.Ordinal));
             Assert.Contains(document.Sheets, sheet => string.Equals(sheet.Name, "Beta", StringComparison.Ordinal));

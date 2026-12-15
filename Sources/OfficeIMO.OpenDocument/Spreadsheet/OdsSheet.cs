@@ -4,9 +4,9 @@ namespace OfficeIMO.OpenDocument;
 [PowerForge.Fluent.Fluent]
 public sealed partial class OdsSheet {
     /// <summary>Default maximum number of cells that one merge operation may materialize.</summary>
-    public static long DefaultMaximumMergeCells => 100_000;
+    public static long DefaultMaxMergeCells => 100_000;
     /// <summary>Maximum number of embedded chart frames projected from one sheet.</summary>
-    public static int DefaultMaximumChartFrames => 256;
+    public static int DefaultMaxChartFrames => 256;
 
     private readonly OdsDocument _document;
     private int _editExternalVersion = -1;
@@ -43,7 +43,7 @@ public sealed partial class OdsSheet {
     /// <summary>Embedded charts whose chart content can be read safely from this package.</summary>
     public IReadOnlyList<OdsChart> Charts {
         get {
-            IReadOnlyList<OdsChart> charts = GetCharts(DefaultMaximumChartFrames, out bool truncated);
+            IReadOnlyList<OdsChart> charts = GetCharts(DefaultMaxChartFrames, out bool truncated);
             if (truncated) throw new NotSupportedException("The sheet exceeds the embedded chart frame limit.");
             return charts;
         }
@@ -242,16 +242,16 @@ public sealed partial class OdsSheet {
 
     /// <summary>Merges a rectangular cell range and marks non-anchor positions as covered cells.</summary>
     public OdsCell Merge(long row, long column, long rowSpan, long columnSpan) {
-        return Merge(row, column, rowSpan, columnSpan, DefaultMaximumMergeCells);
+        return Merge(row, column, rowSpan, columnSpan, DefaultMaxMergeCells);
     }
 
     /// <summary>Merges a rectangular cell range under an explicit materialization bound.</summary>
-    public OdsCell Merge(long row, long column, long rowSpan, long columnSpan, long maximumMaterializedCells) {
+    public OdsCell Merge(long row, long column, long rowSpan, long columnSpan, long maxMaterializedCells) {
         ArgumentOutOfRangeException.ThrowIfNegative(row);
         ArgumentOutOfRangeException.ThrowIfNegative(column);
         ArgumentOutOfRangeException.ThrowIfLessThan(rowSpan, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(columnSpan, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumMaterializedCells, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxMaterializedCells, 1);
         long mergeCells;
         try {
             mergeCells = checked(rowSpan * columnSpan);
@@ -260,8 +260,8 @@ public sealed partial class OdsSheet {
         } catch (OverflowException) {
             throw new ArgumentOutOfRangeException(nameof(rowSpan), "Merge dimensions exceed the supported coordinate range.");
         }
-        if (mergeCells > maximumMaterializedCells) {
-            throw new InvalidOperationException($"Merge would materialize {mergeCells} cells, exceeding the configured limit of {maximumMaterializedCells}.");
+        if (mergeCells > maxMaterializedCells) {
+            throw new InvalidOperationException($"Merge would materialize {mergeCells} cells, exceeding the configured limit of {maxMaterializedCells}.");
         }
         OdsCell anchor = Cell(row, column);
         anchor.SetSpans(rowSpan, columnSpan);

@@ -95,7 +95,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(document.SdkWorkbookPart().ConnectionsPart!.Connections!.Elements<Connection>(),
                 connection => connection.Id?.Value == query.ConnectionId);
 
-            document.RemoveWorksheet(sheet.Name);
+            document.RemoveSheet(sheet.Name);
 
             Assert.Empty(document.GetQueryBackedTables());
             Assert.True(document.SdkWorkbookPart().ConnectionsPart == null

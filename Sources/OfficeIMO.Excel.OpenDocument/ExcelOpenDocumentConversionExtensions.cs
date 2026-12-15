@@ -268,7 +268,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
                 long rowSpan = merged.EndRow - merged.StartRow + 1L;
                 long columnSpan = merged.EndColumn - merged.StartColumn + 1L;
                 long mergeCells = checked(rowSpan * columnSpan);
-                if (mergeCells > OdsSheet.DefaultMaximumMergeCells) {
+                if (mergeCells > OdsSheet.DefaultMaxMergeCells) {
                     skippedMerges++;
                     truncated = true;
                     continue;
@@ -849,7 +849,7 @@ public static partial class ExcelOpenDocumentConversionExtensions {
         AddUnsupported(report, "blank-cell-tail-styles", unmaterializedBlankTailRows,
             "Blank cells that pad a row to the sheet edge with a style that paints no fill, border, diagonal or shadow were not materialized in Excel; their text formatting would apply only to text typed later.");
         AddUnsupported(report, "cell-format-details", unsupportedDataStyleFormats,
-            $"ODF data styles with locale-sensitive or unsupported components, or that exceed Excel's {OdsDataStyle.MaximumExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
+            $"ODF data styles with locale-sensitive or unsupported components, or that exceed Excel's {OdsDataStyle.MaxExcelNumberFormatCodeLength}-character custom number-format limit, were omitted.");
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,

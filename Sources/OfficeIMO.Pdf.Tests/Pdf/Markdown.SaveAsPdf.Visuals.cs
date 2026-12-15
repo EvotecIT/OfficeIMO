@@ -320,15 +320,15 @@ _Figure 2. Revenue chart_
 
     [Fact]
     public void MarkdownChartJson_RejectsExcessiveDepthAndValueCounts() {
-        string deeplyNested = new string('[', MarkdownPdfJsonValue.MaximumNestingDepth + 2) +
+        string deeplyNested = new string('[', MarkdownPdfJsonValue.MaxNestingDepth + 2) +
             "0" +
-            new string(']', MarkdownPdfJsonValue.MaximumNestingDepth + 2);
+            new string(']', MarkdownPdfJsonValue.MaxNestingDepth + 2);
         Assert.Throws<FormatException>(() => MarkdownPdfJsonValue.Parse(deeplyNested));
 
         string tooManyValues = "[" + string.Join(",", Enumerable.Repeat("0", MarkdownPdfJsonValue.MaximumValueNodes + 1)) + "]";
         Assert.Throws<FormatException>(() => MarkdownPdfJsonValue.Parse(tooManyValues));
 
-        string tooLarge = new string(' ', MarkdownPdfJsonValue.MaximumInputCharacters + 1);
+        string tooLarge = new string(' ', MarkdownPdfJsonValue.MaxInputCharacters + 1);
         Assert.Throws<FormatException>(() => MarkdownPdfJsonValue.Parse(tooLarge));
     }
 
@@ -2435,7 +2435,7 @@ _Figure 2. Revenue chart_
         MarkdownPdfStyle theme = MarkdownPdfStyle.Report();
         MarkdownPdfFigureStyle figureStyle = theme.FigureStyle!;
         figureStyle.DrawingStyle = new PdfCore.PdfDrawingStyle {
-            Align = global::OfficeIMO.OfficeAlignment.Center,
+            Alignment = global::OfficeIMO.OfficeAlignment.Center,
             Decorative = true,
             KeepWithNext = true,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(2),

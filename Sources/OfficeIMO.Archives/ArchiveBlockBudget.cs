@@ -30,18 +30,18 @@ internal sealed class ArchiveBlockBudget {
     /// budget, against this budget's MaxDecompressionWorkBytes.</summary>
     internal void AddCharged(long work) {
         long next = Work;
-        ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaximumBytes - _previousWork,
+        ArchiveLimits.Add(ref next, work, _limits.DecompressionWork.MaxBytes - _previousWork,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
         Work = next;
     }
 
     internal void Charge(long expanded, long work, long? selected = null) {
         long next = Work;
-        ArchiveLimits.Add(ref next, work, _shared == null ? _limits.DecompressionWork.MaximumBytes - _previousWork : long.MaxValue,
+        ArchiveLimits.Add(ref next, work, _shared == null ? _limits.DecompressionWork.MaxBytes - _previousWork : long.MaxValue,
             nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
         long nextExpanded = checked(Expanded + expanded);
         long sharedExpanded = _expansionReserved ? 0 : expanded;
-        _shared?.Claim(work, _limits.DecompressionWork.MaximumBytes);
+        _shared?.Claim(work, _limits.DecompressionWork.MaxBytes);
         try {
             if (selected is long selectedBytes)
                 _limits.Operation.ReserveRead(selectedBytes, sharedExpanded, work);

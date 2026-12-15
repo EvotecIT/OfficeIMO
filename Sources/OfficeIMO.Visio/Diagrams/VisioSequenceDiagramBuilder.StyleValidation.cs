@@ -9,10 +9,10 @@ namespace OfficeIMO.Visio.Diagrams {
             VisioTextStyle style = _theme.Container.TextStyle?.Clone() ?? new VisioTextStyle();
             style.FontFamily ??= "Aptos";
             style.Color ??= _theme.ControlConnector.TextStyle?.Color ?? OfficeColor.Black;
-            style.Size ??= 9D;
+            style.FontSizePoints ??= 9D;
             style.Bold = true;
             style.HorizontalAlignment = OfficeAlignment.Left;
-            style.VerticalAlignment = VisioTextVerticalAlignment.Middle;
+            style.VerticalAlignment = OfficeTextVerticalAlignment.Center;
             style.LeftMargin = 0.06D;
             style.RightMargin = 0.04D;
             style.TopMargin = 0.02D;
@@ -24,7 +24,7 @@ namespace OfficeIMO.Visio.Diagrams {
 
         private VisioTextStyle CreateFragmentOperandTextStyle() {
             VisioTextStyle style = CreateFragmentLabelTextStyle();
-            style.Size = Math.Min(style.Size ?? 8D, 8D);
+            style.FontSizePoints = Math.Min(style.FontSizePoints ?? 8D, 8D);
             style.Bold = false;
             return style;
         }

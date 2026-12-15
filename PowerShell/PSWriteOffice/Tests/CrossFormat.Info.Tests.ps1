@@ -82,7 +82,7 @@ Describe 'Cross-format document information' {
     It 'honors inspection hashtables and skips container probing when requested' {
         $path = Join-Path $TestDrive 'bounded.xlsx'
         New-OfficeExcel -Path $path { ExcelSheet 'Data' { } } | Out-Null
-        { Get-OfficeDocumentInfo $path -Options @{ MaximumInputBytes = 1 } -ErrorAction Stop } | Should -Throw
+        { Get-OfficeDocumentInfo $path -Options @{ MaxInputBytes = 1 } -ErrorAction Stop } | Should -Throw
         $info = Get-OfficeDocumentInfo $path -NoContainerInspection
         $info.Detection.ContainerInspected | Should -BeFalse
         $info.Detection.Evidence | Should -Not -Contain 'container:xl/workbook.xml'
@@ -101,7 +101,7 @@ Describe 'Cross-format document information' {
         $inherited = Get-OfficeDocumentInfo $path -Reader $reader
         $inherited.Detection.ContentInspected | Should -BeFalse
         $inherited.Detection.InspectedBytes | Should -Be 0
-        $overridden = Get-OfficeDocumentInfo $path -Reader $reader -DetectionMode PreferContent -MaximumProbeBytes 64
+        $overridden = Get-OfficeDocumentInfo $path -Reader $reader -DetectionMode PreferContent -MaxProbeBytes 64
         $overridden.Detection.ContentInspected | Should -BeTrue
         $overridden.Detection.InspectedBytes | Should -BeLessOrEqual 64
         $overridden.Detection.ContainerInspected | Should -BeFalse

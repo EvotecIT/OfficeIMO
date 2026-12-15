@@ -297,7 +297,7 @@ public static partial class HtmlPowerPointConverterExtensions {
         HtmlToPowerPointResult result,
         HtmlImportBudget budget) {
         var options = new PptCore.PowerPointDeckPreflightOptions {
-            MaximumShapeCount = budget.Limits.MaxShapes,
+            MaxShapeCount = budget.Limits.MaxShapes,
             DetectTextOverflow = true,
             DetectUnreadableFontReduction = false,
             DetectShapeCollisions = false,

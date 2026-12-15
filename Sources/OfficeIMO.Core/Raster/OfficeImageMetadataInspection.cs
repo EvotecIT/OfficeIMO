@@ -3,36 +3,36 @@ namespace OfficeIMO.Drawing;
 /// <summary>Finite input and retained-evidence limits for passive image metadata inspection.</summary>
 public sealed class OfficeImageMetadataInspectionOptions {
     /// <summary>Maximum encoded input bytes. Default: 16 MiB; hard ceiling: 128 MiB.</summary>
-    public int MaximumInputBytes { get; set; } = 16 * 1024 * 1024;
+    public int MaxInputBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum bytes in one extracted profile. Default: 4 MiB; hard ceiling: 16 MiB.</summary>
-    public int MaximumProfileBytes { get; set; } = 4 * 1024 * 1024;
+    public int MaxProfileBytes { get; set; } = 4 * 1024 * 1024;
     /// <summary>Maximum retained Exif field descriptors across the inspected profiles. Default: 512.</summary>
-    public int MaximumExifFields { get; set; } = 512;
+    public int MaxExifFields { get; set; } = 512;
     /// <summary>Maximum bytes decoded from one Exif value. Larger values retain their descriptor only.</summary>
-    public int MaximumExifValueBytes { get; set; } = 64 * 1024;
+    public int MaxExifValueBytes { get; set; } = 64 * 1024;
     /// <summary>Maximum aggregate encoded bytes of retained Exif values. Default: 4 MiB; hard ceiling: 64 MiB.</summary>
-    public int MaximumRetainedExifBytes { get; set; } = 4 * 1024 * 1024;
+    public int MaxRetainedExifBytes { get; set; } = 4 * 1024 * 1024;
     /// <summary>Maximum retained XMP values. Default: 512.</summary>
-    public int MaximumXmpProperties { get; set; } = 512;
+    public int MaxXmpProperties { get; set; } = 512;
     /// <summary>Maximum XML nodes examined before materialization. Default: 4096.</summary>
-    public int MaximumXmlNodes { get; set; } = 4096;
+    public int MaxXmlNodes { get; set; } = 4096;
     /// <summary>Maximum characters retained in one XMP value. Default: 4096.</summary>
-    public int MaximumValueCharacters { get; set; } = 4096;
+    public int MaxValueCharacters { get; set; } = 4096;
     /// <summary>Maximum aggregate retained XMP value and language characters. Default: one million.</summary>
-    public int MaximumRetainedXmpCharacters { get; set; } = 1_000_000;
+    public int MaxRetainedXmpCharacters { get; set; } = 1_000_000;
     /// <summary>Maximum retained ICC tag descriptors. All tag ranges are still validated.</summary>
-    public int MaximumIccTags { get; set; } = 256;
+    public int MaxIccTags { get; set; } = 256;
 
     /// <summary>Returns an independently owned validated policy snapshot.</summary>
     public OfficeImageMetadataInspectionOptions Clone() => Snapshot();
 
     internal OfficeImageMetadataInspectionOptions Snapshot() {
-        if (MaximumInputBytes < 1 || MaximumInputBytes > OfficeRasterGuards.MaximumEncodedBytes ||
-            MaximumProfileBytes < 1 || MaximumProfileBytes > OfficeExifProfileCodec.MaximumProfileBytes ||
-            MaximumExifFields < 1 || MaximumExifFields > 65535 || MaximumExifValueBytes < 1 || MaximumExifValueBytes > MaximumProfileBytes ||
-            MaximumRetainedExifBytes < 1 || MaximumRetainedExifBytes > 64 * 1024 * 1024 ||
-            MaximumXmpProperties < 1 || MaximumXmpProperties > 65535 || MaximumXmlNodes < 1 || MaximumXmlNodes > 65535 ||
-            MaximumValueCharacters < 1 || MaximumValueCharacters > 1024 * 1024 || MaximumRetainedXmpCharacters < 1 || MaximumRetainedXmpCharacters > 4 * 1024 * 1024 || MaximumIccTags < 1 || MaximumIccTags > 65535) {
+        if (MaxInputBytes < 1 || MaxInputBytes > OfficeRasterGuards.MaxEncodedBytes ||
+            MaxProfileBytes < 1 || MaxProfileBytes > OfficeExifProfileCodec.MaxProfileBytes ||
+            MaxExifFields < 1 || MaxExifFields > 65535 || MaxExifValueBytes < 1 || MaxExifValueBytes > MaxProfileBytes ||
+            MaxRetainedExifBytes < 1 || MaxRetainedExifBytes > 64 * 1024 * 1024 ||
+            MaxXmpProperties < 1 || MaxXmpProperties > 65535 || MaxXmlNodes < 1 || MaxXmlNodes > 65535 ||
+            MaxValueCharacters < 1 || MaxValueCharacters > 1024 * 1024 || MaxRetainedXmpCharacters < 1 || MaxRetainedXmpCharacters > 4 * 1024 * 1024 || MaxIccTags < 1 || MaxIccTags > 65535) {
             throw new ArgumentOutOfRangeException(nameof(OfficeImageMetadataInspectionOptions), "Metadata inspection requires finite positive limits within the documented ceilings.");
         }
         return (OfficeImageMetadataInspectionOptions)MemberwiseClone();

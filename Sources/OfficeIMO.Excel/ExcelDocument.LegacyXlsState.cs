@@ -355,11 +355,12 @@ namespace OfficeIMO.Excel {
             DisablePackageCopyBackAfterNativeLegacyXlsFileSave();
             if (workingPackageBytes != null) {
                 ReloadFromBytes(workingPackageBytes);
-            } else {
+            } else if (!_binaryWriteLeftContentOut) {
                 MarkPackageClean(null);
             }
 
-            AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            // Bytes that left content out don't match the workbook: its edits stay pending for the next save.
+            if (!_binaryWriteLeftContentOut) AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
             LastSaveDiagnostics = directWrite
                 ? ExcelSaveDiagnostics.NativeBinaryDirectPackage()
                 : ExcelSaveDiagnostics.Standard(preservedWrite ? "Native XLS edits preserved original BIFF records and compound streams." : "Native XLS save used the first-party BIFF8 writer.");
@@ -397,11 +398,12 @@ namespace OfficeIMO.Excel {
             DisablePackageCopyBackAfterNativeLegacyXlsFileSave();
             if (workingPackageBytes != null) {
                 ReloadFromBytes(workingPackageBytes);
-            } else {
+            } else if (!_binaryWriteLeftContentOut) {
                 MarkPackageClean(null);
             }
 
-            AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            // Bytes that left content out don't match the workbook: its edits stay pending for the next save.
+            if (!_binaryWriteLeftContentOut) AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
             LastSaveDiagnostics = directWrite
                 ? ExcelSaveDiagnostics.NativeBinaryDirectPackage()
                 : ExcelSaveDiagnostics.Standard(preservedWrite ? "Native XLS edits preserved original BIFF records and compound streams." : "Native XLS save used the first-party BIFF8 writer.");
@@ -433,9 +435,12 @@ namespace OfficeIMO.Excel {
             } else {
                 try { destination.Flush(); } catch (NotSupportedException) { }
             }
-            MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
-            AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            // Bytes that left content out don't match the workbook: its edits stay pending for the next save.
+            if (!_binaryWriteLeftContentOut) {
+                MarkPackageClean(null);
+                AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            }
             LastSaveDiagnostics = directWrite ? ExcelSaveDiagnostics.NativeBinaryDirectPackage()
                 : ExcelSaveDiagnostics.Standard(preservedWrite ? "Native XLS edits preserved original BIFF records and compound streams." : "Native XLS stream save used the first-party BIFF8 writer.");
             return true;
@@ -456,9 +461,12 @@ namespace OfficeIMO.Excel {
             var adoptedWorkbook = PrepareNativeLegacyXlsAdoption(xlsBytes, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             await WriteFinishedPackageAsync(destination, xlsBytes, 0, xlsBytes.Length, options, cancellationToken).ConfigureAwait(false);
-            MarkPackageClean(null);
             DisablePackageCopyBackAfterNativeLegacyXlsSave(destination);
-            AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            // Bytes that left content out don't match the workbook: its edits stay pending for the next save.
+            if (!_binaryWriteLeftContentOut) {
+                MarkPackageClean(null);
+                AdoptNativeLegacyXlsAfterWrite(adoptedWorkbook, CancellationToken.None);
+            }
             LastSaveDiagnostics = directWrite ? ExcelSaveDiagnostics.NativeBinaryDirectPackage()
                 : ExcelSaveDiagnostics.Standard(preservedWrite ? "Native XLS edits preserved original BIFF records and compound streams." : "Native XLS stream save used the first-party BIFF8 writer.");
             return true;

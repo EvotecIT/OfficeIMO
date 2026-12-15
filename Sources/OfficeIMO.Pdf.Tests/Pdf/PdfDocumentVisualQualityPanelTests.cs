@@ -94,7 +94,7 @@ public partial class PdfDocumentVisualQualityTests {
             Background = global::OfficeIMO.OfficeColor.FromRgb(240, 248, 255),
             PaddingX = global::OfficeIMO.OfficeLength.Points(16),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(120),
-            Align = OfficeAlignment.Center
+            Alignment = OfficeAlignment.Center
         };
 
         byte[] bytes = PdfDocument.Create(options)
@@ -468,7 +468,7 @@ public partial class PdfDocumentVisualQualityTests {
             PaddingX = global::OfficeIMO.OfficeLength.Points(7),
             PaddingY = global::OfficeIMO.OfficeLength.Points(8),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(140),
-            Align = OfficeAlignment.Center,
+            Alignment = OfficeAlignment.Center,
             SpacingBefore = global::OfficeIMO.OfficeLength.Points(3),
             SpacingAfter = global::OfficeIMO.OfficeLength.Points(9),
             KeepTogether = true,
@@ -483,7 +483,7 @@ public partial class PdfDocumentVisualQualityTests {
         style.PaddingX = global::OfficeIMO.OfficeLength.Points(20);
         style.PaddingY = global::OfficeIMO.OfficeLength.Points(21);
         style.MaxWidth = global::OfficeIMO.OfficeLength.Points(200);
-        style.Align = OfficeAlignment.Right;
+        style.Alignment = OfficeAlignment.Right;
         style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(20);
         style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(21);
         style.KeepTogether = false;
@@ -495,7 +495,7 @@ public partial class PdfDocumentVisualQualityTests {
         Assert.Equal(7, block.Style.PaddingX.ToPoints());
         Assert.Equal(8, block.Style.PaddingY.ToPoints());
         Assert.Equal(140, (block.Style.MaxWidth?.ToPoints()));
-        Assert.Equal(OfficeAlignment.Center, block.Style.Align);
+        Assert.Equal(OfficeAlignment.Center, block.Style.Alignment);
         Assert.Equal(3, block.Style.SpacingBefore.ToPoints());
         Assert.Equal(9, block.Style.SpacingAfter.ToPoints());
         Assert.True(block.Style.KeepTogether);
@@ -508,7 +508,7 @@ public partial class PdfDocumentVisualQualityTests {
             PaddingX = global::OfficeIMO.OfficeLength.Points(7),
             PaddingY = global::OfficeIMO.OfficeLength.Points(8),
             MaxWidth = global::OfficeIMO.OfficeLength.Points(140),
-            Align = OfficeAlignment.Center,
+            Alignment = OfficeAlignment.Center,
             KeepTogether = true,
             KeepWithNext = true
         };
@@ -527,7 +527,7 @@ public partial class PdfDocumentVisualQualityTests {
         renderStyle.PaddingX = global::OfficeIMO.OfficeLength.Points(20);
         renderStyle.PaddingY = global::OfficeIMO.OfficeLength.Points(21);
         renderStyle.MaxWidth = global::OfficeIMO.OfficeLength.Points(200);
-        renderStyle.Align = OfficeAlignment.Right;
+        renderStyle.Alignment = OfficeAlignment.Right;
         renderStyle.KeepTogether = false;
         renderStyle.KeepWithNext = false;
 

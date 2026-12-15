@@ -49,10 +49,10 @@ public sealed class PdfPageImageExportRequest {
     public double Scale { get; set; } = 1.5D;
 
     /// <summary>Optional maximum output width or height in pixels.</summary>
-    public int? MaximumDimension { get; set; }
+    public int? MaxDimension { get; set; }
 
     /// <summary>Maximum selected page count.</summary>
-    public int MaximumPages { get; set; } = 100;
+    public int MaxPages { get; set; } = 100;
 
     /// <summary>Optional source password.</summary>
     public string? PdfPassword { get; set; }
@@ -167,45 +167,45 @@ public sealed class PdfAssemblyOptions {
     public bool IgnoreDiscoveredUnsupportedFiles { get; set; } = true;
 
     /// <summary>Maximum normalized source count.</summary>
-    public int MaximumSourceCount { get; set; } = 250;
+    public int MaxSourceCount { get; set; } = 250;
 
     /// <summary>Maximum aggregate folder files and archive entries inspected before filtering.</summary>
-    public int MaximumDiscoveredEntries { get; set; } = 10_000;
+    public int MaxDiscoveredEntries { get; set; } = 10_000;
 
     /// <summary>Maximum number of entries inspected in one archive source.</summary>
-    public int MaximumArchiveEntries { get; set; } = 1_000;
+    public int MaxArchiveEntries { get; set; } = 1_000;
 
     /// <summary>Maximum uncompressed byte count for one archive entry.</summary>
-    public long MaximumArchiveEntryBytes { get; set; } = 256L * 1024L * 1024L;
+    public long MaxArchiveEntryBytes { get; set; } = 256L * 1024L * 1024L;
 
     /// <summary>Maximum aggregate uncompressed byte count across all archive sources.</summary>
-    public long MaximumArchiveBytes { get; set; } = 512L * 1024L * 1024L;
+    public long MaxArchiveBytes { get; set; } = 512L * 1024L * 1024L;
 
     /// <summary>Maximum accepted uncompressed-to-compressed ratio for a non-empty member or its shared compression group.</summary>
-    public double MaximumArchiveCompressionRatio { get; set; } = 500D;
+    public double MaxArchiveCompressionRatio { get; set; } = 500D;
 
     /// <summary>Image-to-page settings.</summary>
     public ImagePdfExportOptions ImageOptions { get; set; } = new();
 
     internal PdfAssemblyOptions CloneAndValidate() {
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumSourceCount, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumDiscoveredEntries, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumArchiveEntries, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumArchiveEntryBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaximumArchiveBytes, 1);
-        if (MaximumArchiveCompressionRatio < 1D || double.IsNaN(MaximumArchiveCompressionRatio) || double.IsInfinity(MaximumArchiveCompressionRatio)) {
-            throw new ArgumentOutOfRangeException(nameof(MaximumArchiveCompressionRatio));
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxSourceCount, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxDiscoveredEntries, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxArchiveEntries, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxArchiveEntryBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxArchiveBytes, 1);
+        if (MaxArchiveCompressionRatio < 1D || double.IsNaN(MaxArchiveCompressionRatio) || double.IsInfinity(MaxArchiveCompressionRatio)) {
+            throw new ArgumentOutOfRangeException(nameof(MaxArchiveCompressionRatio));
         }
         if (ImageOptions == null) throw new ArgumentException("Image options cannot be null.", nameof(ImageOptions));
         return new PdfAssemblyOptions {
             IncludeSubdirectories = IncludeSubdirectories,
             IgnoreDiscoveredUnsupportedFiles = IgnoreDiscoveredUnsupportedFiles,
-            MaximumSourceCount = MaximumSourceCount,
-            MaximumDiscoveredEntries = MaximumDiscoveredEntries,
-            MaximumArchiveEntries = MaximumArchiveEntries,
-            MaximumArchiveEntryBytes = MaximumArchiveEntryBytes,
-            MaximumArchiveBytes = MaximumArchiveBytes,
-            MaximumArchiveCompressionRatio = MaximumArchiveCompressionRatio,
+            MaxSourceCount = MaxSourceCount,
+            MaxDiscoveredEntries = MaxDiscoveredEntries,
+            MaxArchiveEntries = MaxArchiveEntries,
+            MaxArchiveEntryBytes = MaxArchiveEntryBytes,
+            MaxArchiveBytes = MaxArchiveBytes,
+            MaxArchiveCompressionRatio = MaxArchiveCompressionRatio,
             ImageOptions = ImageOptions.Clone()
         };
     }

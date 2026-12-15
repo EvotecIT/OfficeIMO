@@ -64,13 +64,13 @@ public static class CodeGlyphDrawingExtensions {
     }
 
     // OfficeSvgDrawingReader accepts at most one million geometry commands.
-    private const int MaximumGeometryCommands = 1_000_000;
+    private const int MaxGeometryCommands = 1_000_000;
 
     internal static int ResolveMaximumElements(long symbolElements) {
         long requested = symbolElements + 1024L;
         return (int)Math.Min(
-            OfficeSvgDrawingReaderOptions.MaximumAllowedElements,
-            Math.Max(OfficeSvgDrawingReaderOptions.DefaultMaximumElements, requested));
+            OfficeSvgDrawingReaderOptions.MaxAllowedElements,
+            Math.Max(OfficeSvgDrawingReaderOptions.DefaultMaxElements, requested));
     }
 
     internal static OfficeDrawing ReadSvg(string svg, int maximumElements, out int unsupportedFeatureCount) {
@@ -78,9 +78,9 @@ public static class CodeGlyphDrawingExtensions {
         // CodeGlyphX draws module runs and styled module contours as path commands; this trusted output may use the
         // reader's full command budget, while its input size and viewport limits still apply.
         var readerOptions = new OfficeSvgDrawingReaderOptions {
-            MaximumElements = maximumElements,
-            MaximumGeometryCommands = MaximumGeometryCommands,
-            MaximumViewportDimension = OfficeSvgDrawingReaderOptions.MaximumAllowedViewportDimension
+            MaxElements = maximumElements,
+            MaxGeometryCommands = MaxGeometryCommands,
+            MaxViewportDimension = OfficeSvgDrawingReaderOptions.MaxAllowedViewportDimension
         };
         if (!OfficeSvgDrawingReader.TryRead(bytes, readerOptions, out OfficeDrawing? drawing, out unsupportedFeatureCount) || drawing is null) {
             throw new InvalidOperationException("CodeGlyphX produced SVG that OfficeIMO.Drawing could not read.");

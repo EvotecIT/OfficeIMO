@@ -148,7 +148,7 @@ public sealed class WebpEncoderQualityTests {
     public void CompressionWorkspaceFallsBackBeforeExceedingRetainedMemoryBudget() {
         var image = new OfficeRasterImage(64, 64, OfficeColor.FromRgba(211, 73, 19, 0));
         var options = new OfficeWebpEncodeOptions {
-            RetainedManagedBytes = OfficeRasterGuards.MaximumDecodedBytes - 256 * 1024L
+            RetainedManagedBytes = OfficeRasterGuards.MaxDecodedBytes - 256 * 1024L
         };
         using var literal = new MemoryStream();
         OfficeWebpCodec.EncodeTo(image, literal, options);
@@ -200,7 +200,7 @@ public sealed class WebpEncoderQualityTests {
         using var destination = new ForwardOnlyWebpStream();
 
         Assert.Throws<OfficeLimitExceededException>(() => OfficeRasterImageEncoder.EncodeTo(image,
-            OfficeImageExportFormat.Webp, destination, new OfficeRasterEncodingOptions(), maximumEncodedBytes: 20));
+            OfficeImageExportFormat.Webp, destination, new OfficeRasterEncodingOptions(), maxEncodedBytes: 20));
 
         Assert.InRange(destination.WriteCount, 0, 1);
         Assert.True(destination.ToArray().Length <= 20);

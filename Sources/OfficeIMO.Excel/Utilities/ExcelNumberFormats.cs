@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel {
     /// </summary>
     internal static class ExcelNumberFormats {
         /// <summary>Maximum decimal places accepted by preset number formats.</summary>
-        public const int MaximumDecimalPlaces = 30;
+        public const int MaxDecimalPlaces = 30;
 
         /// <summary>
         /// Returns the names of supported number format presets.
@@ -23,8 +23,8 @@ namespace OfficeIMO.Excel {
         /// <param name="decimals">Number of decimal places where applicable.</param>
         /// <param name="culture">Culture used for currency symbol; defaults to current culture.</param>
         public static string Get(ExcelNumberPreset preset, int decimals = 2, CultureInfo? culture = null) {
-            if (decimals < 0 || decimals > MaximumDecimalPlaces) {
-                throw new ArgumentOutOfRangeException(nameof(decimals), $"Decimals must be between 0 and {MaximumDecimalPlaces}.");
+            if (decimals < 0 || decimals > MaxDecimalPlaces) {
+                throw new ArgumentOutOfRangeException(nameof(decimals), $"Decimals must be between 0 and {MaxDecimalPlaces}.");
             }
 
             culture ??= CultureInfo.CurrentCulture;

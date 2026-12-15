@@ -63,7 +63,7 @@ public sealed class ExcelSheetSelectorTests {
         using var foreign = ExcelDocument.Create();
         foreign.AddSheet("Same");
         Assert.Throws<ArgumentException>(() => OfficeSheetSelector.ResolveMany(foreign, new[] { selector }));
-        document.RemoveWorksheet("Same");
+        document.RemoveSheet("Same");
         document.AddSheet("Same");
         Assert.Throws<ArgumentException>(() => OfficeSheetSelector.ResolveMany(document, new[] { selector }));
     }

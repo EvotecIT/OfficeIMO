@@ -22,20 +22,20 @@ public sealed partial class AdaptiveOcrEngine : IOcrEngine {
     /// <param name="attempts">First attempt is the baseline. The review policy controls whether later variants always run or run only after failed checks.</param>
     /// <param name="reviewPolicy">Measurable checks; defaults are starting settings, not calibrated accuracy claims.</param>
     /// <param name="timeout">Total budget including every gate wait, result capture, and retry. Defaults to one minute.</param>
-    /// <param name="maximumSpans">Maximum retained spans per attempt.</param>
-    /// <param name="maximumTextCharacters">Maximum text characters per attempt, including span text.</param>
-    /// <param name="maximumInputBytes">Maximum encoded raster bytes; each attempt receives an isolated copy.</param>
+    /// <param name="maxSpans">Maximum retained spans per attempt.</param>
+    /// <param name="maxTextCharacters">Maximum text characters per attempt, including span text.</param>
+    /// <param name="maxInputBytes">Maximum encoded raster bytes; each attempt receives an isolated copy.</param>
     public AdaptiveOcrEngine(string id, IReadOnlyList<OcrRecognitionAttempt> attempts,
-        OcrReviewPolicy? reviewPolicy = null, TimeSpan? timeout = null, int maximumSpans = 100_000,
-        int maximumTextCharacters = 1_000_000, long maximumInputBytes = 25L * 1024 * 1024) {
+        OcrReviewPolicy? reviewPolicy = null, TimeSpan? timeout = null, int maxSpans = 100_000,
+        int maxTextCharacters = 1_000_000, long maxInputBytes = 25L * 1024 * 1024) {
         Id = OcrEngineRunner.ValidateEngineId(id, nameof(id));
         ArgumentNullException.ThrowIfNull(attempts);
         if (attempts.Count < 1 || attempts.Count > 4) throw new ArgumentOutOfRangeException(nameof(attempts));
         _timeout = timeout ?? TimeSpan.FromMinutes(1);
         if (_timeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(timeout));
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumSpans, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumTextCharacters, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(maximumInputBytes, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxSpans, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxTextCharacters, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maxInputBytes, 1);
         _engines = new OcrEngineExecution[attempts.Count]; _names = new string[attempts.Count];
         for (int index = 0; index < attempts.Count; index++) {
             OcrRecognitionAttempt item = attempts[index] ?? throw new ArgumentException("An attempt cannot be null.", nameof(attempts));
@@ -43,8 +43,8 @@ public sealed partial class AdaptiveOcrEngine : IOcrEngine {
         }
         if (_names.Distinct(StringComparer.Ordinal).Count() != _names.Length) throw new ArgumentException("Attempt names must be unique.", nameof(attempts));
         _policy = reviewPolicy ?? new OcrReviewPolicy();
-        _capture = new OcrResultCaptureLimits(maximumSpans, 128, 512);
-        _maximumTextCharacters = maximumTextCharacters; _maximumInputBytes = maximumInputBytes;
+        _capture = new OcrResultCaptureLimits(maxSpans, 128, 512);
+        _maximumTextCharacters = maxTextCharacters; _maximumInputBytes = maxInputBytes;
     }
 
     /// <inheritdoc />

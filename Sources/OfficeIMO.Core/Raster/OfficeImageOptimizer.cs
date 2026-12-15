@@ -342,7 +342,7 @@ public static class OfficeImageOptimizer {
         format == OfficeImageFormat.Webp;
 
     internal static void ValidateInputLength(int length) {
-        if (length < 0 || length > OfficeRasterGuards.MaximumEncodedBytes ||
+        if (length < 0 || length > OfficeRasterGuards.MaxEncodedBytes ||
             !IsUnchangedResultWorkingSetWithinLimit(length, retainedManagedBytes: 0L)) {
             throw new ArgumentException(
                 "Encoded image input exceeds the managed size limit.", nameof(length));
@@ -356,7 +356,7 @@ public static class OfficeImageOptimizer {
             if (encodedBytes < 0L || retainedManagedBytes < 0L) return false;
             long peakBytes = checked(
                 encodedBytes + 24L + encodedBytes + 24L + encodedBytes + 24L + retainedManagedBytes);
-            return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -369,7 +369,7 @@ public static class OfficeImageOptimizer {
             if (originalEncodedBytes < 0L || finalEncodedBytes < 0L) return false;
             long peakBytes = checked(
                 originalEncodedBytes + 24L + finalEncodedBytes + 24L + finalEncodedBytes + 24L);
-            return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -455,7 +455,7 @@ public static class OfficeImageOptimizer {
             }
         };
         return OfficeRasterImageEncoder.Encode(image, exportFormat, options,
-            OfficeRasterGuards.MaximumEncodedBytes, request.CancellationToken,
+            OfficeRasterGuards.MaxEncodedBytes, request.CancellationToken,
             exportFormat == OfficeImageExportFormat.Jpeg ? 0L : retainedManagedBytes);
     }
 

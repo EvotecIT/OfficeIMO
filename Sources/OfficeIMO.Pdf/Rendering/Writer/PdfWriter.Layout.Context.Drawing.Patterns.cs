@@ -25,7 +25,7 @@ internal static partial class PdfWriter {
         private void DrawDrawingPatternAt(OfficeDrawingTilingPattern pattern, double originX, double originTopY, DrawingTextMetricsState metrics) {
             cancellationToken.ThrowIfCancellationRequested();
             if (pattern.Opacity <= 0D) return;
-            drawingPatternAnnotations.Observe(pattern.MaximumTileCount);
+            drawingPatternAnnotations.Observe(pattern.MaxTileCount);
             bool previousWrappers = _suppressCanvasAccessibilityWrappers;
             bool previousText = _suppressCanvasActualTextChildren;
             OfficeTransform previousEffectToPage = _canvasEffectToPage;

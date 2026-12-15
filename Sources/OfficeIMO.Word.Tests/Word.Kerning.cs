@@ -102,7 +102,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Prefix ");
         paragraph.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(8D);
-        WordParagraph link = paragraph.AddHyperLink("AV", new Uri("https://example.com/kerning")).Paragraph;
+        WordParagraph link = paragraph.AddHyperlink("AV", new Uri("https://example.com/kerning")).Paragraph;
         link.KerningMinimumFontSize = global::OfficeIMO.OfficeLength.Points(1.5D);
         Assert.Equal(1.5D, link.KerningMinimumFontSize?.ToPoints());
         Assert.Equal(16U, paragraph.Xml().Elements<Run>()
@@ -110,7 +110,7 @@ public partial class Word {
 
         using WordDocument reloaded = WordDocument.Load(new MemoryStream(nativeDoc
             ? document.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc }) : document.ToBytes()));
-        WordParagraph reloadedLink = Assert.Single(reloaded.Paragraphs, item => item.IsHyperLink);
+        WordParagraph reloadedLink = Assert.Single(reloaded.Paragraphs, item => item.IsHyperlink);
         Assert.Equal(1.5D, reloadedLink.KerningMinimumFontSize?.ToPoints());
         Assert.Equal(new Uri("https://example.com/kerning"), reloadedLink.Hyperlink!.Uri);
         Assert.Equal(8D, reloaded.Paragraphs.First(item => item.Text == "Prefix ").KerningMinimumFontSize?.ToPoints());

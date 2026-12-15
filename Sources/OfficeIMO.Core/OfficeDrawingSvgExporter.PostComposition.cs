@@ -17,7 +17,7 @@ public static partial class OfficeDrawingSvgExporter {
         // Portable SVG has no destination ICC transform for a composited group.
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = rasterOptions.Scale * GetRasterDensity(rasterTransform),
-            MaximumRasterPixels = rasterOptions.MaximumRasterPixels,
+            MaxRasterPixels = rasterOptions.MaxRasterPixels,
             ImageCodec = imageCodec,
             DiagnosticSink = rasterOptions.DiagnosticSink,
             DiagnosticSource = rasterOptions.DiagnosticSource,

@@ -11,7 +11,7 @@ Creates common read, detection, package and folder policies for document readers
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeDocumentReaderOptions [-Projection <ReaderProjection>] [-DetectionMode <ReaderDetectionMode>] [-MaximumDetectionProbeBytes <Int32>] [-MaximumDetectionContainerEntries <Int32>] [-MaximumPartUncompressedBytes <Int64>] [-MaximumTotalUncompressedBytes <Int64>] [-MaximumImageAssets <Int32>] [-MaximumImageAssetBytes <Int64>] [-MaximumTotalImageAssetBytes <Int64>] [-MaximumImagePlacementsPerRelationship <Int32>] [-MaximumTraversalEntries <Int32>] [-FollowSymlink] [-NoDeterministicOrder] [-Encoding <Encoding>] [-FailOnInvalidTextBytes] [<CommonParameters>]
+New-OfficeDocumentReaderOptions [-Projection <ReaderProjection>] [-DetectionMode <ReaderDetectionMode>] [-MaxDetectionProbeBytes <Int32>] [-MaxDetectionContainerEntries <Int32>] [-MaxPartUncompressedBytes <Int64>] [-MaxTotalUncompressedBytes <Int64>] [-MaxImageAssets <Int32>] [-MaxImageAssetBytes <Int64>] [-MaxTotalImageAssetBytes <Int64>] [-MaxImagePlacementsPerRelationship <Int32>] [-MaxTraversalEntries <Int32>] [-FollowSymlink] [-NoDeterministicOrder] [-Encoding <Encoding>] [-FailOnInvalidTextBytes] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -27,7 +27,7 @@ Read-OfficeDocument ./Report.docx -As Text -Options (New-OfficeDocumentReaderOpt
 
 ### EXAMPLE 2
 ```powershell
-$options = New-OfficeDocumentReaderOptions -DetectionMode PreferContent -MaximumTraversalEntries 50000
+$options = New-OfficeDocumentReaderOptions -DetectionMode PreferContent -MaxTraversalEntries 50000
 $reader = New-OfficeDocumentReader -Options $options
 Read-OfficeDocument ./Reports -Recurse -Reader $reader
 ```
@@ -99,7 +99,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDetectionContainerEntries
+### -MaxDetectionContainerEntries
 Maximum archive entries inspected during format detection.
 
 ```yaml
@@ -115,7 +115,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumDetectionProbeBytes
+### -MaxDetectionProbeBytes
 Maximum prefix bytes inspected during content detection.
 
 ```yaml
@@ -131,7 +131,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumImageAssetBytes
+### -MaxImageAssetBytes
 Maximum bytes retained for one Office image asset.
 
 ```yaml
@@ -147,7 +147,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumImageAssets
+### -MaxImageAssets
 Maximum retained Office image assets; zero retains none.
 
 ```yaml
@@ -163,7 +163,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumImagePlacementsPerRelationship
+### -MaxImagePlacementsPerRelationship
 Maximum placements retained for one Office image relationship.
 
 ```yaml
@@ -179,7 +179,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumPartUncompressedBytes
+### -MaxPartUncompressedBytes
 Maximum uncompressed bytes in one Office package part.
 
 ```yaml
@@ -195,7 +195,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalImageAssetBytes
+### -MaxTotalImageAssetBytes
 Maximum combined retained Office image payload bytes.
 
 ```yaml
@@ -211,7 +211,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTotalUncompressedBytes
+### -MaxTotalUncompressedBytes
 Maximum combined uncompressed bytes in an Office package.
 
 ```yaml
@@ -227,7 +227,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumTraversalEntries
+### -MaxTraversalEntries
 Maximum raw file-system entries inspected before filtering.
 
 ```yaml

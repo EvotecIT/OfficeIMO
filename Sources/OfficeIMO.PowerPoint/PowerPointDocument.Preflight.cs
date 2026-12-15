@@ -62,12 +62,12 @@ namespace OfficeIMO.PowerPoint {
             int slideIndex, PowerPointLayoutBox canvas, PowerPointDeckPreflightOptions options,
             IList<PowerPointDeckPreflightFinding> findings, int? containingShapeIndex, int groupDepth,
             ref int inspectedShapeCount) {
-            if (groupDepth > options.MaximumGroupDepth) {
+            if (groupDepth > options.MaxGroupDepth) {
                 throw new InvalidOperationException("The grouped-shape nesting depth exceeds the configured limit.");
             }
             for (int shapeIndex = 0; shapeIndex < shapes.Count; shapeIndex++) {
                 PowerPointShape shape = shapes[shapeIndex];
-                if (++inspectedShapeCount > options.MaximumShapeCount) {
+                if (++inspectedShapeCount > options.MaxShapeCount) {
                     throw new InvalidOperationException("The shape count exceeds the configured inspection limit.");
                 }
                 int reportShapeIndex = containingShapeIndex ?? shapeIndex;
@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
                     InspectPicture(picture, reportShapeIndex, slideIndex, findings);
                 }
                 if (shape is PowerPointGroupShape groupShape) {
-                    int remainingShapeCount = options.MaximumShapeCount - inspectedShapeCount;
+                    int remainingShapeCount = options.MaxShapeCount - inspectedShapeCount;
                     IReadOnlyList<PowerPointShape> children = slide.GetGroupChildren(groupShape, remainingShapeCount);
                     InspectShapeTree(slide, children, slideIndex,
                         PowerPointSlide.GetGroupChildBounds(groupShape, children),

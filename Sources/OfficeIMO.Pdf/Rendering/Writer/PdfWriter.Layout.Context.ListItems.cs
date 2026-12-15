@@ -33,7 +33,7 @@ internal static partial class PdfWriter {
             OfficeAlignment markerAlign = markerPlacement.Align;
             double textX = currentOpts.MarginLeft.ToPoints() + prepared.ListLeftIndent + prepared.MarkerWidth + prepared.MarkerGap;
             double textWidth = prepared.AlignmentWidth;
-            OfficeAlignment textAlign = prepared.Block.Align;
+            OfficeAlignment textAlign = prepared.Block.Alignment;
             double size = prepared.Size;
             double leading = prepared.Leading;
             double spacingBefore = itemIndex == 0 ? prepared.SpacingBefore : 0D;

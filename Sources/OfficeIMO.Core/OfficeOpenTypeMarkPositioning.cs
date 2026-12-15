@@ -28,7 +28,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     private readonly OfficeOpenTypeGlyphFilter _filter;
     private readonly CancellationToken _cancellationToken;
     private int _operations;
-    private const int MaximumOperations = 1_000_000;
+    private const int MaxOperations = 1_000_000;
     private const int MaximumRecords = 4096;
 
     internal OfficeOpenTypeMarkPositioning(byte[] data, OfficeOpenTypeReader reader,
@@ -199,7 +199,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     }
 
     private void Charge() {
-        if (++_operations > MaximumOperations) throw new InvalidDataException("OpenType mark positioning exceeded the managed work budget.");
+        if (++_operations > MaxOperations) throw new InvalidDataException("OpenType mark positioning exceeded the managed work budget.");
         if ((_operations & 255) == 0) _cancellationToken.ThrowIfCancellationRequested();
     }
     private int Count(int table, int stride) {

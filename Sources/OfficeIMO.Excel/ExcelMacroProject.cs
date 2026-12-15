@@ -18,15 +18,15 @@ public sealed class ExcelMacroProject {
     });
 
     /// <summary>Reads the attached project's bytes subject to the specified maximum size.</summary>
-    public byte[] ToBytes(long maximumBytes = OfficeVbaProjectInfo.DefaultMaximumProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
+    public byte[] ToBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
         Document.GetAttachedMacroProject(_identity);
-        return Document.ExtractMacros(maximumBytes);
+        return Document.ExtractMacros(maxBytes);
     });
 
     /// <summary>Saves the attached project bytes to a file.</summary>
-    public void Save(string path, long maximumBytes = OfficeVbaProjectInfo.DefaultMaximumProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
+    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) => Locking.ExecuteRead(Document.EnsureLock(), () => {
         Document.GetAttachedMacroProject(_identity);
-        Document.SaveMacros(path, maximumBytes);
+        Document.SaveMacros(path, maxBytes);
     });
 
     /// <summary>Removes this project from its workbook.</summary>

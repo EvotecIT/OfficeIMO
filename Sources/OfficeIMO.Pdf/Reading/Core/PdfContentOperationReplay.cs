@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 internal sealed class PdfContentOperationReplay {
     // Retaining the operand stream can cost more than rereading a large page.
     private const int MaximumSourceBytes = 64 * 1024;
-    private const int MaximumOperations = 8192;
+    private const int MaxOperations = 8192;
     private const int MaximumOperands = 16384;
     private readonly int _sourceLength;
     private Program? _program;
@@ -81,7 +81,7 @@ internal sealed class PdfContentOperationReplay {
         internal void Add(string name, int offset, PdfContentOperands operands, int graphicsDepth) {
             if (_entries is null || _operands is null || IsTextOperator(name)) return;
             int start = _operands.Count;
-            if (_entries.Count == MaximumOperations || operands.Count > MaximumOperands - start) {
+            if (_entries.Count == MaxOperations || operands.Count > MaximumOperands - start) {
                 Reject();
                 return;
             }

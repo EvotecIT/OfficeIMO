@@ -29,8 +29,8 @@ public static partial class OfficeConverter {
         string id = SelectRoute(options).Id;
         if (Registrations.TryGetValue(id, out IOfficeConversionRoute? route) && route is IOfficeConversionDirectoryOwner directory)
             return directory.CaptureDirectoryInput(path, options, new OfficeOperationLimits {
-                MaximumInputBytes = options.MaxInputBytes, MaximumOutputBytes = options.MaxOutputBytes,
-                MaximumXmlCharactersInPart = options.MaxXmlCharactersInPart
+                MaxInputBytes = options.MaxInputBytes, MaxOutputBytes = options.MaxOutputBytes,
+                MaxXmlCharactersInPart = options.MaxXmlCharactersInPart
             });
         throw new NotSupportedException("The selected conversion route does not admit directory packages.");
     }

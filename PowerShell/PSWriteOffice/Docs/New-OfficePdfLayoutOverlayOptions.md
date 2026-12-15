@@ -11,7 +11,7 @@ Creates native PDF layout-overlay layers, colors and resource limits.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficePdfLayoutOverlayOptions [-NoWords] [-NoLines] [-NoRegions] [-NoReadingOrder] [-WordColor <OfficeColor>] [-LineColor <OfficeColor>] [-RegionColor <OfficeColor>] [-MaxElements <Int32>] [-MaximumRasterPixelCount <Int64>] [<CommonParameters>]
+New-OfficePdfLayoutOverlayOptions [-NoWords] [-NoLines] [-NoRegions] [-NoReadingOrder] [-WordColor <OfficeColor>] [-LineColor <OfficeColor>] [-RegionColor <OfficeColor>] [-MaxElements <Int32>] [-MaxRasterPixelCount <Int64>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -60,7 +60,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumRasterPixelCount
+### -MaxRasterPixelCount
 Maximum allocated pixels in a PNG overlay.
 
 ```yaml

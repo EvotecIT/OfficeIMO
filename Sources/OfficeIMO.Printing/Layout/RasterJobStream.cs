@@ -23,7 +23,7 @@ internal sealed class RasterJobStream : Stream {
     private int _lastWidth, _lastHeight;
 
     public RasterJobStream(PrintJob job, IppDeliveryPlan plan, CancellationToken token)
-        : this(job, plan, job.MaximumContentBytes, token) { }
+        : this(job, plan, job.MaxContentBytes, token) { }
 
     internal RasterJobStream(PrintJob job, IppDeliveryPlan plan, long keptPageBytes, CancellationToken token) {
         _job = job;
@@ -49,7 +49,7 @@ internal sealed class RasterJobStream : Stream {
         double renderDpi = (double)plan.RasterDpi / plan.RasterScale;
         long rendered = (long)(first.PaperSize.Width.ToPoints() / 72 * renderDpi) * (long)(first.PaperSize.Height.ToPoints() / 72 * renderDpi);
         long pageBytes = rendered * (4 + (long)plan.RasterScale * plan.RasterScale * (plan.ColorSpace == RasterColorSpace.Rgb8 ? 3 : 1));
-        _ahead = new PrintSheetPrefetcher<EncodedPage>(_pages.Length, PrintSheetPrefetcher<EncodedPage>.DepthFor(pageBytes, job.MaximumContentBytes),
+        _ahead = new PrintSheetPrefetcher<EncodedPage>(_pages.Length, PrintSheetPrefetcher<EncodedPage>.DepthFor(pageBytes, job.MaxContentBytes),
             (index, stop) => renderAhead[index] ? RenderPage(index, stop) : null, token);
         try {
             WriteNextPage();
@@ -126,7 +126,7 @@ internal sealed class RasterJobStream : Stream {
     private EncodedPage RenderPage(int index, CancellationToken token) {
         int sheet = _pages[index]!.Value;
         (bool mirrorRows, bool reverseRows) = Transform(index);
-        OfficeRasterImage raster = _job.RenderRaster(sheet + 1, (double)_plan.RasterDpi / _plan.RasterScale, _job.MaximumPixelsPerImage, token).Raster;
+        OfficeRasterImage raster = _job.RenderRaster(sheet + 1, (double)_plan.RasterDpi / _plan.RasterScale, _job.MaxPixelsPerImage, token).Raster;
         byte[] pixels = DevicePixels(raster, BytesPerPixel, mirrorRows, reverseRows, out int width, out int height, token, _plan.LandscapeFeed);
         return Encode(index, pixels, width, height, _plan.MediaNames.Count > sheet ? _plan.MediaNames[sheet] : null, token);
     }
@@ -134,7 +134,7 @@ internal sealed class RasterJobStream : Stream {
     private EncodedPage Encode(int index, byte[] pixels, int width, int height, string? mediaName, CancellationToken token) {
         (bool mirrorRows, bool reverseRows) = Transform(index);
         byte[] encoded = _writer.EncodePage(new RasterPage(width, height, _plan.RasterDpi, _plan.RasterDpi, _plan.ColorSpace, pixels,
-            _plan.RasterScale, _job.MaximumPixelsPerImage, token) {
+            _plan.RasterScale, _job.MaxPixelsPerImage, token) {
             PageSizeName = mediaName, MediaType = _plan.MediaType, Duplex = _plan.Duplex, Tumble = _plan.Tumble, PrintQuality = _plan.PrintQuality,
             CrossFeedTransform = mirrorRows ? -1 : 1, FeedTransform = reverseRows ? -1 : 1
         });

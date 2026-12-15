@@ -188,7 +188,7 @@ internal static partial class PdfWriter {
         }
 
         private int? DrawShapeAt(ShapeBlock block, PdfDrawingStyle style, double containerX, double containerWidth, double topY) {
-            double xShape = GetAlignedObjectX(containerX, containerWidth, block.Shape.Width, style.Align);
+            double xShape = GetAlignedObjectX(containerX, containerWidth, block.Shape.Width, style.Alignment);
             bool markedContent;
             int? structElementIndex = AppendDrawingMarkedContentBegin(style, out markedContent);
             DrawShapeGeometryAt(block.Shape, xShape, topY - block.Shape.Height);
@@ -198,7 +198,7 @@ internal static partial class PdfWriter {
 
         private int? DrawDrawingAt(DrawingBlock block, PdfDrawingStyle style, double containerX, double containerWidth, double topY) {
             OfficeDrawing drawing = ResolveDrawingFlowScene(block, style, containerWidth);
-            double xDrawing = GetAlignedObjectX(containerX, containerWidth, drawing.Width, style.Align);
+            double xDrawing = GetAlignedObjectX(containerX, containerWidth, drawing.Width, style.Alignment);
             bool markedContent;
             int? structElementIndex = AppendDrawingMarkedContentBegin(
                 style,
@@ -423,7 +423,7 @@ internal static partial class PdfWriter {
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             int? structElementIndex = DrawShapeAt(block, style, containerX, containerWidth, y);
             AddShapeLinkAnnotation(block, style, containerX, containerWidth, y, structElementIndex);
-            DrawDebugFlowObjectBox(GetAlignedObjectX(containerX, containerWidth, block.Shape.Width, style.Align), y - block.Shape.Height, block.Shape.Width, block.Shape.Height);
+            DrawDebugFlowObjectBox(GetAlignedObjectX(containerX, containerWidth, block.Shape.Width, style.Alignment), y - block.Shape.Height, block.Shape.Width, block.Shape.Height);
             y -= block.Shape.Height + style.SpacingAfter.ToPoints();
         }
 
@@ -437,7 +437,7 @@ internal static partial class PdfWriter {
             containerX += currentOpts.MarginLeft.ToPoints() - frameMarginLeft;
             int? structElementIndex = DrawDrawingAt(block, style, containerX, containerWidth, y);
             AddDrawingLinkAnnotation(block, style, containerX, containerWidth, y, structElementIndex);
-            DrawDebugFlowObjectBox(GetAlignedObjectX(containerX, containerWidth, box.Width, style.Align), y - box.Height, box.Width, box.Height);
+            DrawDebugFlowObjectBox(GetAlignedObjectX(containerX, containerWidth, box.Width, style.Alignment), y - box.Height, box.Width, box.Height);
             y -= box.Height + style.SpacingAfter.ToPoints();
         }
 
@@ -458,9 +458,9 @@ internal static partial class PdfWriter {
             }
         }
 
-        private static double GetAlignedObjectX(double containerX, double containerWidth, double objectWidth, OfficeAlignment align) {
-            if (align == OfficeAlignment.Center) return containerX + Math.Max(0, (containerWidth - objectWidth) / 2);
-            if (align == OfficeAlignment.Right) return containerX + Math.Max(0, containerWidth - objectWidth);
+        private static double GetAlignedObjectX(double containerX, double containerWidth, double objectWidth, OfficeAlignment alignment) {
+            if (alignment == OfficeAlignment.Center) return containerX + Math.Max(0, (containerWidth - objectWidth) / 2);
+            if (alignment == OfficeAlignment.Right) return containerX + Math.Max(0, containerWidth - objectWidth);
             return containerX;
         }
 
@@ -469,7 +469,7 @@ internal static partial class PdfWriter {
                 return;
             }
 
-            double x = GetAlignedObjectX(containerX, containerWidth, shape.Shape.Width, style.Align);
+            double x = GetAlignedObjectX(containerX, containerWidth, shape.Shape.Width, style.Alignment);
             var canvas = (shape.Shape.Transform ?? OfficeTransform.Identity)
                 .TransformRectangleBounds(0, 0, shape.Shape.Width, shape.Shape.Height);
             double x1 = x + canvas.Left;
@@ -509,7 +509,7 @@ internal static partial class PdfWriter {
             }
 
             var box = ResolveDrawingFlowBox(drawing, style, containerWidth);
-            double x = GetAlignedObjectX(containerX, containerWidth, box.Width, style.Align);
+            double x = GetAlignedObjectX(containerX, containerWidth, box.Width, style.Alignment);
             currentPage!.Annotations.Add(new LinkAnnotation { X1 = x, Y1 = topY - box.Height, X2 = x + box.Width, Y2 = topY, Uri = drawing.LinkUri!, Contents = drawing.LinkContents, StructElementIndex = structElementIndex });
         }
 

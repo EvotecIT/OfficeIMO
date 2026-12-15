@@ -106,17 +106,17 @@ public sealed class InvoiceSourceEditingTests {
         byte[] bytes = Source(InvoiceSyntax.Ubl);
         using var stream = new MemoryStream(new byte[] { 1, 2 }.Concat(bytes).ToArray()); stream.Position = 2;
         Assert.Equal(bytes, InvoiceSourceDocument.Load(stream).ToBytes()); Assert.True(stream.CanRead);
-        using var oversized = new MemoryStream(new byte[InvoiceSourceDocument.MaximumXmlBytes + 50]);
+        using var oversized = new MemoryStream(new byte[InvoiceSourceDocument.MaxXmlBytes + 50]);
         Assert.Throws<InvalidDataException>(() => InvoiceSourceDocument.Load(oversized));
-        Assert.Equal(InvoiceSourceDocument.MaximumXmlBytes + 1L, oversized.Position); Assert.True(oversized.CanRead);
-        Assert.Throws<ArgumentException>(() => new InvoiceSourceEdits(number: new string('x', InvoiceSourceEdits.MaximumTextCharacters + 1)));
+        Assert.Equal(InvoiceSourceDocument.MaxXmlBytes + 1L, oversized.Position); Assert.True(oversized.CanRead);
+        Assert.Throws<ArgumentException>(() => new InvoiceSourceEdits(number: new string('x', InvoiceSourceEdits.MaxTextCharacters + 1)));
         Assert.Throws<XmlException>(() => new InvoiceSourceEdits(number: "invalid\0number"));
     }
 
     [Fact]
     public void ShallowFloodIsRejectedByThePreservationOwnerBeforeTreeMaterialization() {
         byte[] bytes = Encoding.UTF8.GetBytes("<Invoice xmlns='urn:oasis:names:specification:ubl:schema:xsd:Invoice-2'>" +
-            string.Concat(Enumerable.Repeat("<a/>", InvoiceSourceDocument.MaximumXmlNodes)) + "</Invoice>");
+            string.Concat(Enumerable.Repeat("<a/>", InvoiceSourceDocument.MaxXmlNodes)) + "</Invoice>");
         Assert.Throws<InvalidDataException>(() => InvoiceSourceDocument.Load(bytes));
     }
 

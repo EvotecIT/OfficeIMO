@@ -35,14 +35,14 @@ public sealed class OfficeImageIOCodecTests {
 
     [Fact]
     public void InvalidInputAndInvalidBudgetsCannotProduceAnImage() {
-        var codec = new OfficeImageIOCodec(maximumEncodedBytes: 16);
+        var codec = new OfficeImageIOCodec(maxEncodedBytes: 16);
         foreach (byte[]? bytes in new byte[]?[] { null, Array.Empty<byte>(), new byte[17], new byte[] { 1, 2, 3 } }) {
             Assert.False(codec.TryDecode(bytes!, null, out var image));
             Assert.Null(image);
         }
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeImageIOCodec(0));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeImageIOCodec(50_000_001));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeImageIOCodec(maximumEncodedBytes: 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeImageIOCodec(maxEncodedBytes: 0));
     }
 
     [SkippableTheory]
@@ -93,7 +93,7 @@ public sealed class OfficeImageIOCodecTests {
     public void DimensionsAreRejectedBeforeRasterAllocation() {
         RequireMac();
         byte[] png = AppleImageIOReference.Encode(AppleImageIOReference.ColorfulRgba(), 32, 24, "public.png");
-        Assert.False(new OfficeImageIOCodec(maximumDecodedPixels: 767).TryDecode(png, null, out var image));
+        Assert.False(new OfficeImageIOCodec(maxDecodedPixels: 767).TryDecode(png, null, out var image));
         Assert.Null(image);
         // A valid PNG with a huge IHDR must be rejected by metadata policy, without decoding pixels.
         byte[] huge = (byte[])png.Clone();

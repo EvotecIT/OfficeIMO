@@ -146,7 +146,7 @@ public partial class Word {
     [Fact]
     public void HyperlinkText_ImportedWhitespaceAndAuthoredReplacementUseTheirRespectiveModes() {
         using WordDocument document = WordDocument.Create();
-        WordParagraph paragraph = document.AddParagraph().AddHyperLink(" Old ", new Uri("https://example.test/link")).Paragraph;
+        WordParagraph paragraph = document.AddParagraph().AddHyperlink(" Old ", new Uri("https://example.test/link")).Paragraph;
         paragraph.Edit(markup => markup.Descendants<W.Text>().Single().Space = null);
         string xml = paragraph.Xml().OuterXml;
         Assert.Equal("Old", paragraph.Hyperlink!.Text);

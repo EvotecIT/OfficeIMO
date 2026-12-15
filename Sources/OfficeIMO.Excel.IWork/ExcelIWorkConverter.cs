@@ -243,8 +243,8 @@ public static partial class ExcelIWorkConverter {
                                     false, defaultStyle);
                             }
                             if (cell.VerticalAlignment is { } vertical) sheet.Cell(cell.Row, cell.Column).VerticalAlignment(vertical switch {
-                                IWorkCellVerticalAlignment.Top => ExcelVerticalAlignment.Top,
-                                IWorkCellVerticalAlignment.Middle => ExcelVerticalAlignment.Center,
+                                OfficeTextVerticalAlignment.Top => ExcelVerticalAlignment.Top,
+                                OfficeTextVerticalAlignment.Center => ExcelVerticalAlignment.Center,
                                 _ => ExcelVerticalAlignment.Bottom
                             });
                             if (isDuration && cell.Value is double) targetCell.NumberFormat(ExcelNumberFormats.Get(ExcelNumberPreset.DurationHours));

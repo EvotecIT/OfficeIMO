@@ -61,7 +61,7 @@ namespace OfficeIMO.Visio {
         [PowerForge.Fluent.FluentMutator]
         internal VisioConnector SetFontSize(double size) {
             if (double.IsNaN(size) || double.IsInfinity(size) || size <= 0D) throw new ArgumentOutOfRangeException(nameof(size));
-            EnsureTextStyle().Size = size;
+            EnsureTextStyle().FontSizePoints = size;
             return this;
         }
 

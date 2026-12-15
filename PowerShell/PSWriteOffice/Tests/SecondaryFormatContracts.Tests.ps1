@@ -19,7 +19,7 @@ Describe 'Secondary format native binding and authoring' {
             $container.LineWeight | Should -Be (1 / 72)
             $container.FillColor.ToString() | Should -Be '#663399'
             $container.TextStyle.FontFamily | Should -Be Aptos
-            $container.TextStyle.Size | Should -Be 12
+            $container.TextStyle.FontSize.ToPoints() | Should -Be 12
             $container.TextStyle.Bold | Should -BeFalse
             $container.TextStyle.Italic | Should -BeTrue
             $container.TextStyle.UnderlineStyle.ToString() | Should -Be Double

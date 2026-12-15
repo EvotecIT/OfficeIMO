@@ -20,7 +20,7 @@ public sealed partial class DrawingRasterEncodingTests {
         int rows = 0;
         Assert.Throws<OperationCanceledException>(() =>
             OfficeRasterImageEncoder.EncodeTo(image, OfficeImageExportFormat.Png, destination,
-                new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Effort = OfficeImageEncodingEffort.Smallest } }, maximumEncodedBytes: long.MaxValue,
+                new OfficeRasterEncodingOptions { Png = new OfficePngEncodeOptions { Effort = OfficeImageEncodingEffort.Smallest } }, maxEncodedBytes: long.MaxValue,
                 cancellationToken: cancellation.Token, checkpointObserver: checkpoint => {
                     if (checkpoint == OfficeRasterEncodingCheckpoint.PngCompressionRow && ++rows == cancelAtRow)
                         cancellation.Cancel();

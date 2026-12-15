@@ -383,7 +383,7 @@ using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileC
 - `MarkdownWordExportOptions` derives from `OfficeOutputOptions` and is sealed: `FailOnLoss = true` → `LossPolicy = OfficeLossPolicy.Fail`, and `FileConflict` and `MaxOutputBytes` apply to saves.
 - `Template` → `document.AddMarkdown(markdown, options)`, which writes into the open document and returns the report. `TemplatePath` still fills a copy of a template file.
 - `OnWarning` is gone; `OnReport` receives the report of `ToWord(options)`, and `ToWordAsync` and `SaveAsWord` return it.
-- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaximumBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).
+- Image permissions and limits move to `ImageSources`. `Resolver` now runs only while `IncludeRemoteImages` is on, and `RemoteLoadOptions.MaxBytes` is the only size limit for a remote image: 10 MiB by default (was 5 MiB).
 - Image sizing has one place, `ImageLayout`: `FitImagesToPageContentWidth = true` → `ImageLayout.FitMode = WordMarkdownImageFitMode.PageContentWidth`.
 - `ApplyDefaultTheme = true` → `Theme = MarkdownVisualTheme.Default()`.
 
@@ -396,7 +396,7 @@ using var writer = WordDocument.CreateWriter(path, new WordWriterOptions { FileC
 | `MarkdownWordExportOptions.ImageUrlValidator` | `MarkdownWordExportOptions.ImageSources.UrlFilter` |
 | `MarkdownWordExportOptions.RemoteImageResolver` | `MarkdownWordExportOptions.ImageSources.Resolver` |
 | `MarkdownWordExportOptions.RemoteImageLoadOptions` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions` |
-| `MarkdownWordExportOptions.MaximumRemoteImageBytes` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaximumBytes` |
+| `MarkdownWordExportOptions.MaximumRemoteImageBytes` | `MarkdownWordExportOptions.ImageSources.RemoteLoadOptions.MaxBytes` |
 | `MarkdownWordExportOptions.AllowDataUriImages` | `MarkdownWordExportOptions.ImageSources.IncludeDataUris` |
 | `MarkdownWordExportOptions.MaxDataUriImageBytes` | `MarkdownWordExportOptions.ImageSources.MaxDataUriBytes` |
 | `MarkdownWordExportOptions.MaxImageWidth` | `MarkdownWordExportOptions.ImageLayout.MaxWidth` |
@@ -489,3 +489,26 @@ Add `using OfficeIMO.Word.Legacy;`. Types for the binary Word format start with 
 | `LegacyDocUnsupportedFeature` | `DocUnsupportedFeature` |
 | `LegacyDocUnsupportedFeatureKind` | `DocUnsupportedFeatureKind` |
 | `LegacyDocWriteAssessment` | `DocWriteAssessment` |
+
+## Word hyperlinks
+
+Word spells hyperlink one way. `WordHyperLink` is `WordHyperlink`, and the `AddHyperLink`, `HyperLinks`, `ParagraphsHyperLinks` and `IsHyperLink` members of documents, sections, headers, footers and paragraphs follow it, as do the fluent `Hyperlink(...)` scope methods. `WordHyperlink.RemoveHyperLink(...)` did the same as `Remove(...)` and is gone; `WordParagraph.RemoveHyperlink(...)` still removes the paragraph's hyperlink.
+
+| Before | After |
+| --- | --- |
+| `WordHyperLink` | `WordHyperlink` |
+| `AddHyperLink` | `AddHyperlink` |
+| `HyperLinks` | `Hyperlinks` |
+| `ParagraphsHyperLinks` | `ParagraphsHyperlinks` |
+| `WordParagraph.IsHyperLink` | `WordParagraph.IsHyperlink` |
+| `WordParagraph.RemoveHyperLink` | `WordParagraph.RemoveHyperlink` |
+| `WordHyperLink.RemoveHyperLink` | `WordHyperlink.Remove` |
+| `HyperLink(...) scope methods` | `Hyperlink(...)` |
+
+## `WordParagraph.ParagraphAlignment`
+
+Read and set `WordParagraph.Alignment`, like `PowerPointParagraph.Alignment` and `PdfParagraph.Alignment`. The fluent paragraph method is `Alignment(...)`. `WordStyle.ParagraphAlignment` and `WordPageNumber.ParagraphAlignment` keep their names because they say what is aligned.
+
+## `WordParagraph.GetListStyle()`
+
+Read `WordParagraph.ListStyle`; it returns the same value.

@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet original = document.AddSheet("Data");
             ExcelRowMutationPlan plan = original.PlanInsertRows(1);
-            document.RemoveWorksheet("Data");
+            document.RemoveSheet("Data");
             ExcelSheet replacement = document.AddSheet("Data");
             replacement.Cell(1, 1).Value("Replacement");
 
@@ -303,7 +303,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan exactBudget = sheet.PlanInsertRows(
                 65,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
 
             Assert.Equal(baseline.ScannedElements, exactBudget.ScannedElements);
@@ -330,7 +330,7 @@ namespace OfficeIMO.Tests {
             ExcelRowMutationPlan exactBudget = sheet.PlanInsertRows(
                 2,
                 options: new ExcelMutationPlanOptions {
-                    MaximumScannedElements = baseline.ScannedElements
+                    MaxScannedElements = baseline.ScannedElements
                 });
 
             Assert.Equal(baseline.ScannedElements, exactBudget.ScannedElements);

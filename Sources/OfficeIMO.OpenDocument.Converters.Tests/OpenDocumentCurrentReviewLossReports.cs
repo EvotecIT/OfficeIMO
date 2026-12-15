@@ -211,7 +211,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void OdtLogicalLayoutAndReferencedFontFacesProjectToWord() {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
-        paragraph.Alignment = OdtParagraphAlignment.Start;
+        paragraph.Alignment = OfficeAlignment.Start;
         paragraph.WritingMode = "rl-tb";
         paragraph.LineHeight = OdfLength.Parse("200%");
         OdtSpan span = paragraph.AddRun("Logical layout");
@@ -331,7 +331,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdpParagraph horizontal = textBox.AddParagraph("Horizontal");
         horizontal.WritingMode = "rl-tb";
         horizontal.LineHeight = OdfLength.Parse("125%");
-        horizontal.Alignment = OdpParagraphAlignment.Start;
+        horizontal.Alignment = OfficeAlignment.Start;
         OdpParagraph vertical = textBox.AddParagraph("Vertical");
         vertical.WritingMode = "tb-rl";
 
@@ -371,12 +371,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         OdpTextBox converted = Assert.IsType<OdpTextBox>(
             Assert.Single(conversion.Value.Slides.Single().Shapes));
 
-        Assert.Equal(new OdpParagraphAlignment?[] {
-            OdpParagraphAlignment.Left,
-            OdpParagraphAlignment.Center,
-            OdpParagraphAlignment.Right,
-            OdpParagraphAlignment.Justify,
-            OdpParagraphAlignment.Justify
+        Assert.Equal(new OfficeAlignment?[] {
+            OfficeAlignment.Left,
+            OfficeAlignment.Center,
+            OfficeAlignment.Right,
+            OfficeAlignment.Justify,
+            OfficeAlignment.Justify
         }, converted.Paragraphs.Select(paragraph => paragraph.Alignment));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "paragraph-alignments"
             && mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);

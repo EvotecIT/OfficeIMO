@@ -13,7 +13,7 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfType1FontConverter {
     private const int MaximumGlyphs = 4096;
     private const int MaximumSubroutines = 65535;
-    private const int MaximumOperations = 20_000;
+    private const int MaxOperations = 20_000;
     private const int MaximumCallDepth = 10;
     private const int MaximumOutputPoints = 20_000;
 
@@ -350,7 +350,7 @@ internal static partial class PdfType1FontConverter {
             if (depth > MaximumCallDepth) throw new InvalidDataException("Type 1 subroutine nesting is too deep.");
             int offset = 0;
             while (offset < program.Length) {
-                if (++_operations > MaximumOperations) throw new InvalidDataException("The Type 1 charstring exceeds its operation budget.");
+                if (++_operations > MaxOperations) throw new InvalidDataException("The Type 1 charstring exceeds its operation budget.");
                 int b0 = program[offset++];
                 if (b0 >= 32) {
                     Push(ReadNumber(program, ref offset, b0));

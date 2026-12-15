@@ -162,19 +162,19 @@
               "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -244,7 +244,7 @@
               "note": "Source extensions to select from folders (was SourceExtension/SourceExtensions)."
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -255,7 +255,7 @@
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Files converted in parallel (was MaximumConcurrency)."
+              "note": "Files converted in parallel (was MaxConcurrency)."
             },
             {
               "name": "Resume",
@@ -468,19 +468,19 @@
               "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -672,19 +672,19 @@
               "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -754,7 +754,7 @@
               "note": "Source extensions to select from folders (was SourceExtension/SourceExtensions)."
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -765,7 +765,7 @@
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
-              "note": "Files converted in parallel (was MaximumConcurrency)."
+              "note": "Files converted in parallel (was MaxConcurrency)."
             },
             {
               "name": "Resume",
@@ -981,19 +981,19 @@
               "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -1181,19 +1181,19 @@
               "note": "One-based source pages eligible for EPUB OCR. Enables OCR and retains all selected pages."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -1253,7 +1253,7 @@
               "mandatory": true,
               "position": 0,
               "pipeline": "propertyName",
-              "note": "Literal source content. For a string pipeline, select this set explicitly with -Text { $_ }. Records are separated by a newline and converted together once; the cumulative source obeys MaximumInputBytes."
+              "note": "Literal source content. For a string pipeline, select this set explicitly with -Text { $_ }. Records are separated by a newline and converted together once; the cumulative source obeys MaxInputBytes."
             },
             {
               "name": "From",
@@ -1345,19 +1345,19 @@
               "note": "Allow lossy import of legacy binary formats (.doc, .xls, .ppt, .vsd)."
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputBytes",
+              "name": "MaxOutputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -1643,33 +1643,33 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumChunkCharacters",
+              "name": "MaxChunkCharacters",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Was MaxChars."
             },
             {
-              "name": "MaximumTableRows",
+              "name": "MaxTableRows",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none",
               "note": "Was OpenXmlMaxCharactersInPart."
             },
             {
-              "name": "MaximumStoreItems",
+              "name": "MaxStoreItems",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -1725,14 +1725,14 @@
               "note": "Source extensions to select from folders."
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Ceiling on files selected from folders and wildcards (default 500; 0 = no limit; replaces MaxDocuments, NoDocumentLimit and MaxFiles). Same name on Convert- and Search-OfficeDocument."
             },
             {
-              "name": "MaximumTotalBytes",
+              "name": "MaxTotalBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -1880,33 +1880,33 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumChunkCharacters",
+              "name": "MaxChunkCharacters",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Was MaxChars."
             },
             {
-              "name": "MaximumTableRows",
+              "name": "MaxTableRows",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumXmlCharactersInPart",
+              "name": "MaxXmlCharactersInPart",
               "type": "long",
               "mandatory": false,
               "pipeline": "none",
               "note": "Was OpenXmlMaxCharactersInPart."
             },
             {
-              "name": "MaximumStoreItems",
+              "name": "MaxStoreItems",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -1962,14 +1962,14 @@
               "note": "Source extensions to select from folders."
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Ceiling on files selected from folders and wildcards (default 500; 0 = no limit; replaces MaxDocuments, NoDocumentLimit and MaxFiles). Same name on Convert- and Search-OfficeDocument."
             },
             {
-              "name": "MaximumTotalBytes",
+              "name": "MaxTotalBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -2051,7 +2051,7 @@
           ]
         }
       ],
-      "notes": "Formerly the alias of Get-OfficeDocument; now the command. Views: Document = OfficeDocumentReadResult; Text = plain text per document (new projection over blocks; replaces Get-OfficeImageText and the PDF text readers); Markdown = page-aware Markdown per document, or OfficeDocumentPageMarkdown per page with -ByPage (was Get-OfficeDocumentPageMarkdown); Json = the reader's versioned JSON (was -AsJson); Chunks (Get-OfficeDocumentChunk); Hierarchy (Get-OfficeDocumentHierarchy); Structure (Get-OfficeDocumentStructured); Tables (Get-OfficeDocumentTable); Visuals (Get-OfficeDocumentVisual); Assets (Get-OfficeDocumentAsset); Ingest = one ReaderIngestResult for the whole selection (Get-OfficeDocumentIngest); Ocr = recognition review with per-page words, confidence and reconstructed layout, which Convert-OfficeDocument -Document turns into Word, Excel, HTML or CSV (was Get-OfficeImageDocument). Writing tables, visuals or assets to disk is Export-OfficeDocumentAsset, so Read- has no file-system effect. Asset filters (Kind, MediaType, Extension) moved to Export-OfficeDocumentAsset; for listing use Where-Object. Multiple files, wildcards and folders read in parallel with -ThrottleLimit, results stream as each finishes, failures are non-terminating ReadError records (replaces Get-OfficeDocumentBatch, its -ContinueOnError and -BatchOptions). Candidate absorptions from other areas (decided by their agents): Read-OfficePdf and Get-OfficePdfText (design consolidation table), Get-OfficeWordText for plain extraction. Folder and wildcard selection stops at 500 files by default; -MaximumFiles raises the cap (0 = no limit), the same parameter Convert-OfficeDocument and Search-OfficeDocument use. -Password opens encrypted sources; per-format load options in -Options can still carry their own passwords.",
+      "notes": "Formerly the alias of Get-OfficeDocument; now the command. Views: Document = OfficeDocumentReadResult; Text = plain text per document (new projection over blocks; replaces Get-OfficeImageText and the PDF text readers); Markdown = page-aware Markdown per document, or OfficeDocumentPageMarkdown per page with -ByPage (was Get-OfficeDocumentPageMarkdown); Json = the reader's versioned JSON (was -AsJson); Chunks (Get-OfficeDocumentChunk); Hierarchy (Get-OfficeDocumentHierarchy); Structure (Get-OfficeDocumentStructured); Tables (Get-OfficeDocumentTable); Visuals (Get-OfficeDocumentVisual); Assets (Get-OfficeDocumentAsset); Ingest = one ReaderIngestResult for the whole selection (Get-OfficeDocumentIngest); Ocr = recognition review with per-page words, confidence and reconstructed layout, which Convert-OfficeDocument -Document turns into Word, Excel, HTML or CSV (was Get-OfficeImageDocument). Writing tables, visuals or assets to disk is Export-OfficeDocumentAsset, so Read- has no file-system effect. Asset filters (Kind, MediaType, Extension) moved to Export-OfficeDocumentAsset; for listing use Where-Object. Multiple files, wildcards and folders read in parallel with -ThrottleLimit, results stream as each finishes, failures are non-terminating ReadError records (replaces Get-OfficeDocumentBatch, its -ContinueOnError and -BatchOptions). Candidate absorptions from other areas (decided by their agents): Read-OfficePdf and Get-OfficePdfText (design consolidation table), Get-OfficeWordText for plain extraction. Folder and wildcard selection stops at 500 files by default; -MaxFiles raises the cap (0 = no limit), the same parameter Convert-OfficeDocument and Search-OfficeDocument use. -Password opens encrypted sources; per-format load options in -Options can still carry their own passwords.",
       "examples": [
         {
           "title": "Read a document as plain text",
@@ -2061,7 +2061,7 @@
         {
           "title": "Chunk a knowledge base for AI ingestion",
           "description": "Reads Word, PDF, PowerPoint and Excel files from a whole folder tree eight at a time and writes one JSON line per chunk for an embedding pipeline.",
-          "code": "Read-OfficeDocument -Path .\\Knowledge -Recurse -Extension .docx, .pdf, .pptx, .xlsx -MaximumFiles 0 -As Chunks -MaximumChunkCharacters 1200 -ThrottleLimit 8 |\n    ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress } |\n    Set-Content -Path .\\Index\\chunks.jsonl"
+          "code": "Read-OfficeDocument -Path .\\Knowledge -Recurse -Extension .docx, .pdf, .pptx, .xlsx -MaxFiles 0 -As Chunks -MaxChunkCharacters 1200 -ThrottleLimit 8 |\n    ForEach-Object { $_ | ConvertTo-Json -Depth 5 -Compress } |\n    Set-Content -Path .\\Index\\chunks.jsonl"
         },
         {
           "title": "Read once and project several views",
@@ -2129,7 +2129,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumResults",
+              "name": "MaxResults",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -2148,14 +2148,14 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Ceiling on files selected from folders and wildcards (default 500; 0 = no limit; replaces MaxDocuments and NoDocumentLimit). Same name on Convert- and Read-OfficeDocument."
             },
             {
-              "name": "MaximumStoreItems",
+              "name": "MaxStoreItems",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -2233,7 +2233,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumResults",
+              "name": "MaxResults",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -2252,14 +2252,14 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumFiles",
+              "name": "MaxFiles",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Ceiling on files selected from folders and wildcards (default 500; 0 = no limit; replaces MaxDocuments and NoDocumentLimit). Same name on Convert- and Read-OfficeDocument."
             },
             {
-              "name": "MaximumStoreItems",
+              "name": "MaxStoreItems",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -2333,7 +2333,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumResults",
+              "name": "MaxResults",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -2342,7 +2342,7 @@
           ]
         }
       ],
-      "notes": "Every set writes OfficeDocumentSearchMatch objects (path, format, location, line text, matched value, index, pages, limit flags), so a read result searched again gives the same shape as a path search; the InputObject set no longer returns OfficeDocumentSearchResult. Unreadable files are non-terminating errors; -ErrorAction Stop replaces -StopOnError. Does not absorb Find-OfficeWord, Find-OfficeExcel and similar commands that return live, editable objects inside one open document; those stay with their formats. -Password opens encrypted sources; -MaximumFiles caps folder and wildcard selection at 500 files by default (0 = no limit).",
+      "notes": "Every set writes OfficeDocumentSearchMatch objects (path, format, location, line text, matched value, index, pages, limit flags), so a read result searched again gives the same shape as a path search; the InputObject set no longer returns OfficeDocumentSearchResult. Unreadable files are non-terminating errors; -ErrorAction Stop replaces -StopOnError. Does not absorb Find-OfficeWord, Find-OfficeExcel and similar commands that return live, editable objects inside one open document; those stay with their formats. -Password opens encrypted sources; -MaxFiles caps folder and wildcard selection at 500 files by default (0 = no limit).",
       "examples": [
         {
           "title": "Search a folder for a word",
@@ -2736,13 +2736,13 @@
               "note": "Was Mode on Get-OfficeDocumentDetection."
             },
             {
-              "name": "MaximumProbeBytes",
+              "name": "MaxProbeBytes",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumContainerEntries",
+              "name": "MaxContainerEntries",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -2818,13 +2818,13 @@
               "note": "Was Mode on Get-OfficeDocumentDetection."
             },
             {
-              "name": "MaximumProbeBytes",
+              "name": "MaxProbeBytes",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumContainerEntries",
+              "name": "MaxContainerEntries",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -5371,7 +5371,7 @@
         {
           "title": "Make first-page thumbnails for a mixed folder",
           "description": "Renders the first page or slide of every PDF, Word and PowerPoint handout as a JPEG thumbnail, six files at a time.",
-          "code": "$thumbnail = New-OfficePdfImageOptions -MaximumOutputWidth 320 -MaximumOutputHeight 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
+          "code": "$thumbnail = New-OfficePdfImageOptions -MaxOutputWidth 320 -MaxOutputHeight 320\nGet-ChildItem -Path .\\Handouts -Filter *.pdf -Recurse |\n    Export-OfficeDocumentImage -OutputDirectory .\\Thumbnails -Page 1 -Format Jpeg -Options $thumbnail -ThrottleLimit 6"
         }
       ]
     },
@@ -6427,7 +6427,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -6556,7 +6556,7 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputBytes",
+              "name": "MaxInputBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -7420,7 +7420,7 @@
               "note": "Comparison options routed by type (hashtables accepted): New-OfficeWordComparisonOptions, New-OfficePdfVisualComparisonOptions or New-OfficeExcelCompareOptions."
             },
             {
-              "name": "MaximumDifferences",
+              "name": "MaxDifferences",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -7487,7 +7487,7 @@
               "note": "Comparison options routed by type (hashtables accepted): New-OfficeWordComparisonOptions, New-OfficePdfVisualComparisonOptions or New-OfficeExcelCompareOptions."
             },
             {
-              "name": "MaximumDifferences",
+              "name": "MaxDifferences",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -7510,7 +7510,7 @@
         {
           "title": "Compare print proofs visually",
           "description": "Compares the rendered pages of a catalog proof and the final print file, stopping after 50 differences.",
-          "code": "Compare-OfficeDocument -ReferencePath .\\Print\\Catalog-Proof.pdf -DifferencePath .\\Print\\Catalog-Final.pdf -Visual -Page '1-12' -MaximumDifferences 50"
+          "code": "Compare-OfficeDocument -ReferencePath .\\Print\\Catalog-Proof.pdf -DifferencePath .\\Print\\Catalog-Final.pdf -Visual -Page '1-12' -MaxDifferences 50"
         }
       ]
     },
@@ -8373,14 +8373,14 @@
               "note": "From New-OfficeOcrOptions; replaces OcrEngine, TesseractOptions, ProcessOcrOptions, OcrOptions, TesseractExecutablePath, OcrLanguage, TesseractLanguage, TesseractDataPath, TesseractDpi and TesseractTimeoutSeconds."
             },
             {
-              "name": "MaximumStoreItems",
+              "name": "MaxStoreItems",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "0 = all (replaces AllStoreItems)."
             },
             {
-              "name": "MaximumConcurrentReads",
+              "name": "MaxConcurrentReads",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -8398,7 +8398,7 @@
         {
           "title": "Share one configured reader across a mailbox job",
           "description": "Configures OCR and store limits once, then uses the same reader to search mail archives and build an ingest result.",
-          "code": "$ocr = New-OfficeOcrOptions -Language English, Polish -MinimumConfidence 0.8\n$reader = New-OfficeDocumentReader -OcrOptions $ocr -MaximumStoreItems 5000 -MaximumConcurrentReads 4\nSearch-OfficeDocument -Path .\\Mailboxes -Recurse -Extension .pst, .eml -Pattern 'purchase order' -Reader $reader\nRead-OfficeDocument -Path .\\Mailboxes\\Finance.pst -As Ingest -Reader $reader"
+          "code": "$ocr = New-OfficeOcrOptions -Language English, Polish -MinimumConfidence 0.8\n$reader = New-OfficeDocumentReader -OcrOptions $ocr -MaxStoreItems 5000 -MaxConcurrentReads 4\nSearch-OfficeDocument -Path .\\Mailboxes -Recurse -Extension .pst, .eml -Pattern 'purchase order' -Reader $reader\nRead-OfficeDocument -Path .\\Mailboxes\\Finance.pst -As Ingest -Reader $reader"
         }
       ]
     },
@@ -8428,57 +8428,57 @@
               "note": "ExtensionOnly, ContentWhenUnknown (default) or PreferContent."
             },
             {
-              "name": "MaximumDetectionProbeBytes",
+              "name": "MaxDetectionProbeBytes",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumDetectionContainerEntries",
+              "name": "MaxDetectionContainerEntries",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumPartUncompressedBytes",
+              "name": "MaxPartUncompressedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none",
               "note": "Per OOXML package part (was OpenXmlMaxPartUncompressedBytes)."
             },
             {
-              "name": "MaximumTotalUncompressedBytes",
+              "name": "MaxTotalUncompressedBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none",
               "note": "Per OOXML package (was OpenXmlMaxTotalUncompressedBytes)."
             },
             {
-              "name": "MaximumImageAssets",
+              "name": "MaxImageAssets",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumImageAssetBytes",
+              "name": "MaxImageAssetBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTotalImageAssetBytes",
+              "name": "MaxTotalImageAssetBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumImagePlacementsPerRelationship",
+              "name": "MaxImagePlacementsPerRelationship",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTraversalEntries",
+              "name": "MaxTraversalEntries",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -8524,10 +8524,10 @@
         {
           "title": "Configure one reader for a file-share crawl",
           "description": "Detects files by content, follows junctions and allows a large folder walk; the reader is reused for every read in the job.",
-          "code": "$readerOptions = New-OfficeDocumentReaderOptions -DetectionMode PreferContent -FollowSymlink -MaximumTraversalEntries 50000\n$reader = New-OfficeDocumentReader -Options $readerOptions -Ocr\nRead-OfficeDocument -Path .\\Shares\\Finance -Recurse -MaximumFiles 0 -As Chunks -Reader $reader"
+          "code": "$readerOptions = New-OfficeDocumentReaderOptions -DetectionMode PreferContent -FollowSymlink -MaxTraversalEntries 50000\n$reader = New-OfficeDocumentReader -Options $readerOptions -Ocr\nRead-OfficeDocument -Path .\\Shares\\Finance -Recurse -MaxFiles 0 -As Chunks -Reader $reader"
         }
       ],
-      "notes": "Cross-format options factories are named New-OfficeDocument{Purpose}Options. Carries the ReaderOptions fields that Read-OfficeDocument has no parameter for; the settings it does expose (-MaximumChunkCharacters, -MaximumTableRows, -MaximumInputBytes, -MaximumXmlCharactersInPart, -NoHashes, -Recurse, -Extension, -MaximumFiles, -MaximumTotalBytes, -Password) are not repeated, and for New-OfficeDocumentReader a hashtable in -Options (@{ MaxChars = 1200 }) sets them. OpenXml* limits drop the prefix and Max* becomes Maximum*. Skipping reparse points and sorted folder order are the defaults; -FollowSymlink and -NoDeterministicOrder change them."
+      "notes": "Cross-format options factories are named New-OfficeDocument{Purpose}Options. Carries the ReaderOptions fields that Read-OfficeDocument has no parameter for; the settings it does expose (-MaxChunkCharacters, -MaxTableRows, -MaxInputBytes, -MaxXmlCharactersInPart, -NoHashes, -Recurse, -Extension, -MaxFiles, -MaxTotalBytes, -Password) are not repeated, and for New-OfficeDocumentReader a hashtable in -Options (@{ MaxChars = 1200 }) sets them. OpenXml* limits drop the prefix and Max* becomes Maximum*. Skipping reparse points and sorted folder order are the defaults; -FollowSymlink and -NoDeterministicOrder change them."
     },
     {
       "name": "New-OfficeDocumentHierarchyOptions",
@@ -8542,7 +8542,7 @@
           "default": true,
           "parameters": [
             {
-              "name": "MaximumTokens",
+              "name": "MaxTokens",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -8554,25 +8554,25 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumInputChunks",
+              "name": "MaxInputChunks",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumOutputChunks",
+              "name": "MaxOutputChunks",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumHierarchyDepth",
+              "name": "MaxHierarchyDepth",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumContextCharacters",
+              "name": "MaxContextCharacters",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
@@ -8597,12 +8597,12 @@
         {
           "title": "Create chunking options",
           "description": "Creates hierarchy options that keep each chunk under 800 tokens.",
-          "code": "New-OfficeDocumentHierarchyOptions -MaximumTokens 800"
+          "code": "New-OfficeDocumentHierarchyOptions -MaxTokens 800"
         },
         {
           "title": "Chunk policies by heading for retrieval",
           "description": "Splits every policy into heading-aware chunks with overlap and the heading path included in each chunk's text.",
-          "code": "$hierarchy = New-OfficeDocumentHierarchyOptions -MaximumTokens 800 -OverlapTokens 80 -IncludeContextInText\nRead-OfficeDocument -Path .\\Policies\\*.docx -As Hierarchy -HierarchyOptions $hierarchy"
+          "code": "$hierarchy = New-OfficeDocumentHierarchyOptions -MaxTokens 800 -OverlapTokens 80 -IncludeContextInText\nRead-OfficeDocument -Path .\\Policies\\*.docx -As Hierarchy -HierarchyOptions $hierarchy"
         }
       ]
     },
@@ -8896,50 +8896,50 @@
               "note": "Do not inspect images and media embedded in containers (on by default)."
             },
             {
-              "name": "MaximumAssetBytes",
+              "name": "MaxAssetBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumManifestBytes",
+              "name": "MaxManifestBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumCarriers",
+              "name": "MaxCarriers",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumContainerEntries",
+              "name": "MaxContainerEntries",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumExpandedContainerBytes",
+              "name": "MaxExpandedContainerBytes",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumEmbeddedAssets",
+              "name": "MaxEmbeddedAssets",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumTextCharacters",
+              "name": "MaxTextCharacters",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
               "note": "Characters scanned by the text-integrity check."
             },
             {
-              "name": "MaximumFindings",
+              "name": "MaxFindings",
               "type": "int",
               "mandatory": false,
               "pipeline": "none",
@@ -10262,19 +10262,19 @@
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgElements",
+              "name": "MaxSvgElements",
               "type": "int",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportDimension",
+              "name": "MaxSvgViewportDimension",
               "type": "double",
               "mandatory": false,
               "pipeline": "none"
             },
             {
-              "name": "MaximumSvgViewportPixelCount",
+              "name": "MaxSvgViewportPixelCount",
               "type": "long",
               "mandatory": false,
               "pipeline": "none"
@@ -11847,11 +11847,11 @@
         "SourceExtension": "Extension",
         "NoRecurse": "Recurse",
         "OutputProfile": "OutputProfile",
-        "MaximumFiles": "MaximumFiles",
+        "MaxFiles": "MaxFiles",
         "ConversionRouteId": "Route",
         "ConflictPolicy": "NoClobber",
         "ConversionOptions": "Options",
-        "MaximumConcurrency": "ThrottleLimit",
+        "MaxConcurrency": "ThrottleLimit",
         "CheckpointDirectory": "CheckpointPath",
         "ItemResults": null
       },
@@ -11867,7 +11867,7 @@
       "parameters": {
         "Width": "Width",
         "Height": "Height",
-        "MaximumSvgViewportPixels": "MaximumSvgViewportPixelCount"
+        "MaximumSvgViewportPixels": "MaxSvgViewportPixelCount"
       }
     },
     {
@@ -11890,7 +11890,7 @@
         "PdfPasswordEnvironmentVariable": "PdfPasswordVariable",
         "SourceExtension": "Extension",
         "NoRecurse": "Recurse",
-        "MaximumConcurrency": "ThrottleLimit",
+        "MaxConcurrency": "ThrottleLimit",
         "Force": "NoClobber"
       },
       "hint": "Convert-OfficeDocument -Path .\\Source -To Pdf -OutputDirectory .\\Pdf -SaveJob .\\delivery.officejob.json",
@@ -11923,7 +11923,7 @@
         "PassThru": null,
         "ConversionRouteId": "Route",
         "ConflictPolicy": "NoClobber",
-        "MaximumConcurrency": "ThrottleLimit",
+        "MaxConcurrency": "ThrottleLimit",
         "CheckpointDirectory": "CheckpointPath",
         "ItemResults": null
       },
@@ -11960,10 +11960,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -11971,8 +11971,8 @@
         "ExcelSheetName": "Sheet",
         "ExcelA1Range": "Range",
         "NoMarkdownHeadingChunks": "NoHeadingChunks",
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
         "AsJson": "As",
         "Indented": "Indented"
       },
@@ -11986,10 +11986,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -12014,10 +12014,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
-        "MaxDocuments": "MaximumFiles",
-        "NoDocumentLimit": "MaximumFiles",
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
+        "MaxDocuments": "MaxFiles",
+        "NoDocumentLimit": "MaxFiles",
         "MaxDegreeOfParallelism": "ThrottleLimit",
         "ContinueOnError": null,
         "ReaderOptions": "Options",
@@ -12044,10 +12044,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -12055,15 +12055,15 @@
         "ExcelSheetName": "Sheet",
         "ExcelA1Range": "Range",
         "NoMarkdownHeadingChunks": "NoHeadingChunks",
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
         "FolderPath": "Path",
         "NoRecurse": "Recurse",
-        "MaxFiles": "MaximumFiles",
-        "MaxTotalBytes": "MaximumTotalBytes",
+        "MaxFiles": "MaxFiles",
+        "MaxTotalBytes": "MaxTotalBytes",
         "Extension": "Extension"
       },
-      "hint": "Read-OfficeDocument -Path .\\Report.docx -As Chunks -MaximumChunkCharacters 1200",
+      "hint": "Read-OfficeDocument -Path .\\Report.docx -As Chunks -MaxChunkCharacters 1200",
       "reason": "Chunks are a view of the same read; the Folder set is covered by -Path accepting folders."
     },
     {
@@ -12074,8 +12074,8 @@
       "parameterSet": "Path",
       "parameters": {
         "Mode": "DetectionMode",
-        "MaxProbeBytes": "MaximumProbeBytes",
-        "MaxContainerEntries": "MaximumContainerEntries"
+        "MaxProbeBytes": "MaxProbeBytes",
+        "MaxContainerEntries": "MaxContainerEntries"
       },
       "hint": "Get-OfficeDocumentInfo -Path .\\unknown.bin",
       "reason": "Format detection is part of a document's info; one command answers what a file is and what it contains."
@@ -12100,10 +12100,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -12111,12 +12111,12 @@
         "ExcelSheetName": "Sheet",
         "ExcelA1Range": "Range",
         "NoMarkdownHeadingChunks": "NoHeadingChunks",
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
         "FolderPath": "Path",
         "NoRecurse": "Recurse",
-        "MaxFiles": "MaximumFiles",
-        "MaxTotalBytes": "MaximumTotalBytes"
+        "MaxFiles": "MaxFiles",
+        "MaxTotalBytes": "MaxTotalBytes"
       },
       "hint": "Read-OfficeDocument -Path .\\Knowledge -Recurse -As Ingest",
       "reason": "Folder ingestion is the Ingest view over a folder selection."
@@ -12154,10 +12154,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -12182,10 +12182,10 @@
       "new": "Read-OfficeDocument",
       "parameterSet": "Path",
       "parameters": {
-        "MaxInputBytes": "MaximumInputBytes",
-        "OpenXmlMaxCharactersInPart": "MaximumXmlCharactersInPart",
-        "MaxChars": "MaximumChunkCharacters",
-        "MaxTableRows": "MaximumTableRows",
+        "MaxInputBytes": "MaxInputBytes",
+        "OpenXmlMaxCharactersInPart": "MaxXmlCharactersInPart",
+        "MaxChars": "MaxChunkCharacters",
+        "MaxTableRows": "MaxTableRows",
         "ExcludeWordFootnotes": "NoFootnotes",
         "ExcludePowerPointNotes": "NoNotes",
         "NoExcelHeaders": "NoHeaderRow",
@@ -12349,9 +12349,9 @@
         "TesseractDataPath": "OcrOptions",
         "TesseractDpi": "OcrOptions",
         "TesseractTimeoutSeconds": "OcrOptions",
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
-        "MaxConcurrentReads": "MaximumConcurrentReads"
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
+        "MaxConcurrentReads": "MaxConcurrentReads"
       }
     },
     {
@@ -12361,13 +12361,13 @@
       "new": "New-OfficeDocumentHierarchyOptions",
       "parameterSet": "Default",
       "parameters": {
-        "MaxTokens": "MaximumTokens",
-        "MaxInputChunks": "MaximumInputChunks",
-        "MaxOutputChunks": "MaximumOutputChunks",
-        "MaxHierarchyDepth": "MaximumHierarchyDepth",
-        "MaxContextCharacters": "MaximumContextCharacters"
+        "MaxTokens": "MaxTokens",
+        "MaxInputChunks": "MaxInputChunks",
+        "MaxOutputChunks": "MaxOutputChunks",
+        "MaxHierarchyDepth": "MaxHierarchyDepth",
+        "MaxContextCharacters": "MaxContextCharacters"
       },
-      "hint": "New-OfficeDocumentHierarchyOptions -MaximumTokens 800",
+      "hint": "New-OfficeDocumentHierarchyOptions -MaxTokens 800",
       "reason": "Cross-format options factories are named New-OfficeDocument{Purpose}Options, matching the Read-OfficeDocument -HierarchyOptions parameter."
     },
     {
@@ -12379,11 +12379,11 @@
       "parameters": {
         "Query": "Pattern",
         "MatchCase": "CaseSensitive",
-        "AllResults": "MaximumResults",
-        "MaxDocuments": "MaximumFiles",
-        "NoDocumentLimit": "MaximumFiles",
-        "MaxStoreItems": "MaximumStoreItems",
-        "AllStoreItems": "MaximumStoreItems",
+        "AllResults": "MaxResults",
+        "MaxDocuments": "MaxFiles",
+        "NoDocumentLimit": "MaxFiles",
+        "MaxStoreItems": "MaxStoreItems",
+        "AllStoreItems": "MaxStoreItems",
         "MaxDegreeOfParallelism": "ThrottleLimit",
         "StopOnError": null
       }

@@ -24,7 +24,7 @@ internal sealed partial class VisioDrawingProjection {
         string location = $"page:{ordinal}:{page.Name}";
         _report.Add("VISIO_DRAWING_PAGE", "Physical page dimensions and cached drawing scale are projected in points.", OfficeConversionLossKind.None, location);
         var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
-        foreach (VisioPage contentPage in VisioBackgroundComposition.Resolve(page, _token, imageDiagnostics, location, _options.MaximumPages)) {
+        foreach (VisioPage contentPage in VisioBackgroundComposition.Resolve(page, _token, imageDiagnostics, location, _options.MaxPages)) {
             bool background = !ReferenceEquals(contentPage, page);
             string contentLocation = background ? location + ":background:" + contentPage.Id + ":" + contentPage.Name : location;
             if (background) _report.Add("VISIO_DRAWING_BACKGROUND", "Cached background content is composed at its own physical scale behind the page.", OfficeConversionLossKind.None, contentLocation);
@@ -60,26 +60,26 @@ internal sealed partial class VisioDrawingProjection {
 
     private void ChargeShape() {
         _token.ThrowIfCancellationRequested();
-        if (_shapes >= _options.MaximumShapes) throw new InvalidDataException("Visio shape and connector count exceeds MaximumShapes.");
+        if (_shapes >= _options.MaxShapes) throw new InvalidDataException("Visio shape and connector count exceeds MaxShapes.");
         _shapes++;
     }
 
     private void ChargePoints(int count) {
         _token.ThrowIfCancellationRequested();
-        if (count > _options.MaximumGeometryPoints - _points) throw new InvalidDataException("Visio projected geometry exceeds MaximumGeometryPoints.");
+        if (count > _options.MaxGeometryPoints - _points) throw new InvalidDataException("Visio projected geometry exceeds MaxGeometryPoints.");
         _points += count;
     }
 
     private void ChargeImagePixels(OfficeRasterImage image) {
         _token.ThrowIfCancellationRequested();
         long count = (long)image.Width * image.Height;
-        if (count > _options.MaximumTotalImagePixels - _imagePixels) throw new InvalidDataException("Visio decoded image instances exceed MaximumTotalImagePixels.");
+        if (count > _options.MaxTotalImagePixels - _imagePixels) throw new InvalidDataException("Visio decoded image instances exceed MaxTotalImagePixels.");
         _imagePixels += count;
     }
 
     private void ChargeImageBytes(byte[] bytes) {
         _token.ThrowIfCancellationRequested();
-        if (bytes.LongLength > _options.MaximumTotalImageBytes - _imageBytes) throw new InvalidDataException("Visio projected image payloads exceed MaximumTotalImageBytes.");
+        if (bytes.LongLength > _options.MaxTotalImageBytes - _imageBytes) throw new InvalidDataException("Visio projected image payloads exceed MaxTotalImageBytes.");
         _imageBytes += bytes.LongLength;
     }
 }

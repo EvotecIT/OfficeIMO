@@ -9,15 +9,15 @@ public sealed class ScanCleanupTests {
     public void ScanDiagnosticBudgetsAreSnapshottedAndMustBePositive() {
         var options = new OfficeScanCleanupOptions {
             AcknowledgeRasterOutput = true,
-            MaximumDiagnostics = 20_000,
-            MaximumDiagnosticCharacters = 16L * 1024L * 1024L
+            MaxDiagnostics = 20_000,
+            MaxDiagnosticCharacters = 16L * 1024L * 1024L
         };
         OfficeScanCleanupOptions snapshot = options.Snapshot();
-        options.MaximumDiagnostics = 1;
-        options.MaximumDiagnosticCharacters = 1;
-        Assert.Equal(20_000, snapshot.MaximumDiagnostics);
-        Assert.Equal(16L * 1024L * 1024L, snapshot.MaximumDiagnosticCharacters);
-        options.MaximumDiagnostics = 0;
+        options.MaxDiagnostics = 1;
+        options.MaxDiagnosticCharacters = 1;
+        Assert.Equal(20_000, snapshot.MaxDiagnostics);
+        Assert.Equal(16L * 1024L * 1024L, snapshot.MaxDiagnosticCharacters);
+        options.MaxDiagnostics = 0;
         Assert.Throws<ArgumentOutOfRangeException>(() => options.Snapshot());
     }
 

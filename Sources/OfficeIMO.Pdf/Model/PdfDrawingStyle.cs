@@ -11,10 +11,10 @@ public sealed class PdfDrawingStyle {
     private string? _alternativeText;
 
     /// <summary>Object alignment within the current content frame.</summary>
-    public OfficeAlignment Align {
+    public OfficeAlignment Alignment {
         get => _align;
         set {
-            value = Guard.LeftCenterRightAlign(value, nameof(Align), "Drawing");
+            value = Guard.LeftCenterRightAlign(value, nameof(Alignment), "Drawing");
             _align = value;
         }
     }
@@ -64,7 +64,7 @@ public sealed class PdfDrawingStyle {
     /// <summary>Creates a copy of this drawing placement style.</summary>
     public PdfDrawingStyle Clone() {
         return new PdfDrawingStyle {
-            Align = Align,
+            Alignment = Alignment,
             SpacingBefore = SpacingBefore,
             SpacingAfter = SpacingAfter,
             KeepWithNext = KeepWithNext,

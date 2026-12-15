@@ -14,7 +14,7 @@ internal sealed partial class RtfWriteContext {
 
     internal int? DefaultLanguageId { get; }
     internal CancellationToken CancellationToken { get; init; }
-    internal int MaximumCharacters { get; init; } = int.MaxValue;
+    internal int MaxCharacters { get; init; } = int.MaxValue;
     internal int UnicodeSkipCount { get; }
     internal int? DefaultParagraphStyleId { get; }
     internal bool PreserveStyleInheritance { get; }
@@ -24,12 +24,12 @@ internal sealed partial class RtfWriteContext {
 
     internal void CheckOutput(StringBuilder builder) {
         CancellationToken.ThrowIfCancellationRequested();
-        if (builder.Length > MaximumCharacters) throw RtfLimit.WriteExceeded(MaximumCharacters);
+        if (builder.Length > MaxCharacters) throw RtfLimit.WriteExceeded(MaxCharacters);
     }
 
     internal RtfWriteContext ForParagraph(RtfParagraph paragraph) => FormattingDocument == null ? this :
         new RtfWriteContext(DefaultLanguageId, UnicodeSkipCount, DefaultParagraphStyleId, PreserveStyleInheritance, FormattingDocument, paragraph) {
-            Counts = Counts, CancellationToken = CancellationToken, MaximumCharacters = MaximumCharacters
+            Counts = Counts, CancellationToken = CancellationToken, MaxCharacters = MaxCharacters
         };
 
     internal RtfParagraph ResolveParagraph(RtfParagraph paragraph) {
@@ -50,6 +50,6 @@ internal sealed partial class RtfWriteContext {
         PreserveStyleInheritance || !preserveStyleInheritance ? this :
         new RtfWriteContext(DefaultLanguageId, UnicodeSkipCount, DefaultParagraphStyleId, preserveStyleInheritance: true,
             formattingDocument: FormattingDocument, formattingParagraph: FormattingParagraph) {
-                Counts = Counts, CancellationToken = CancellationToken, MaximumCharacters = MaximumCharacters
+                Counts = Counts, CancellationToken = CancellationToken, MaxCharacters = MaxCharacters
             };
 }

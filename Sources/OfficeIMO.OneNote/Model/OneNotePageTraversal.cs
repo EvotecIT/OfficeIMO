@@ -40,7 +40,7 @@ internal static class OneNotePageTraversal {
         int maxSectionGroupDepth = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth) {
         ArgumentNullException.ThrowIfNull(notebook);
         ArgumentOutOfRangeException.ThrowIfNegative(maxSectionGroupDepth);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxSectionGroupDepth, OneNoteSaveOptions.MaximumTraversalDepth);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxSectionGroupDepth, OneNoteSaveOptions.MaxTraversalDepth);
 
         var results = new List<OneNotePageReference>();
         var seenGroups = new HashSet<OneNoteSectionGroup>(ReferenceComparer<OneNoteSectionGroup>.Instance);

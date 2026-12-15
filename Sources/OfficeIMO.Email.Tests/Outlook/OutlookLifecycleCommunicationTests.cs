@@ -185,7 +185,7 @@ public sealed class OutlookLifecycleCommunicationTests {
         Assert.Contains(comparison.Differences,
             difference => difference.Path.Contains("attachments/00000000/embedded", StringComparison.Ordinal));
         Assert.Equal(1, comparison.Source.AttachmentCount);
-        Assert.True(conversion.HasPotentialDataLoss);
+        Assert.True(conversion.HasLoss);
         Assert.Contains(conversion.Diagnostics,
             diagnostic => diagnostic.Code == "EMAIL_ICALENDAR_TASK_COMMUNICATION_UNSUPPORTED");
     }

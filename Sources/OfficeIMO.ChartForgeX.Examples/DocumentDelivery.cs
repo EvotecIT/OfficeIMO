@@ -4,6 +4,11 @@ using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.Word;
+using OfficeIMO.Excel.ChartForgeX;
+using OfficeIMO.Pdf.ChartForgeX;
+using OfficeIMO.PowerPoint.ChartForgeX;
+using OfficeIMO.Visio.ChartForgeX;
+using OfficeIMO.Word.ChartForgeX;
 
 namespace OfficeIMO.ChartForgeX.Examples;
 
@@ -21,7 +26,7 @@ internal static class DocumentDelivery {
         WriteVisio(output, specimens);
         DeliveryEvidence.SaveJson(Path.Combine(output, "visual-conversions.json"), specimens.Select(item => {
             var conversion = item.Convert(450D);
-            return new { item.Name, item.ModeName, conversion.Id, conversion.WidthPoints, conversion.HeightPoints,
+            return new { item.Name, item.ModeName, conversion.Id, conversion.Width, conversion.Height,
                 conversion.AlternativeText, conversion.PlacementMediaType, conversion.Report };
         }));
     }
@@ -34,10 +39,10 @@ internal static class DocumentDelivery {
             if (index > 0) document.AddPageBreak();
             var specimen = specimens[index];
             var heading = document.AddParagraph().AddText(Heading(specimen));
-            heading.FontFamily = Style.FontFamily; heading.FontSize = global::OfficeIMO.OfficeLength.Points(Style.HeadingSizePoints);
+            heading.FontFamily = Style.FontFamily; heading.FontSize = Style.HeadingSize;
             document.AddParagraph().AddVisualArtifact(specimen.Artifact);
             var caption = document.AddParagraph().AddText(specimen.Caption);
-            caption.FontFamily = Style.FontFamily; caption.FontSize = global::OfficeIMO.OfficeLength.Points(Style.CaptionSizePoints);
+            caption.FontFamily = Style.FontFamily; caption.FontSize = Style.CaptionSize;
         }
         document.Save();
     }
@@ -50,14 +55,14 @@ internal static class DocumentDelivery {
             for (int row = 1; row <= 26; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
             sheet.Range("B1:I2").Merge();
             sheet.Cell(1, 2).Value(Heading(specimen));
-            sheet.Cell(1, 2).FontFamily(Style.FontFamily); sheet.Cell(1, 2).FontSize(global::OfficeIMO.OfficeLength.Points(Style.HeadingSizePoints));
+            sheet.Cell(1, 2).FontFamily(Style.FontFamily); sheet.Cell(1, 2).FontSize(Style.HeadingSize);
             // The picture remains within the authored Letter print width after the half-inch margins.
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.PageSetup.Margins(ExcelMarginPreset.Narrow);
             sheet.AddVisualArtifact("B4:I18", specimen.Artifact);
             sheet.Range("B21:I23").Merge();
             sheet.Cell(21, 2).Value(specimen.Caption);
-            sheet.Cell(21, 2).FontFamily(Style.FontFamily); sheet.Cell(21, 2).FontSize(global::OfficeIMO.OfficeLength.Points(Style.CaptionSizePoints));
+            sheet.Cell(21, 2).FontFamily(Style.FontFamily); sheet.Cell(21, 2).FontSize(Style.CaptionSize);
             sheet.Cell(21, 2).WrapText();
         }
         document.Save();
@@ -71,17 +76,17 @@ internal static class DocumentDelivery {
             var slide = presentation.AddSlide();
             var colors = VisualTheme.Graphite().Resolve(specimen.Mode);
             slide.BackgroundColor = OfficeIMO.OfficeColor.Parse(colors.Background.ToHex());
-            Text(slide, Heading(specimen), 36D, 16D, slideWidth - 72D, 30D, Style.HeadingSizePoints, colors.Foreground.ToHex());
+            Text(slide, Heading(specimen), 36D, 16D, slideWidth - 72D, 30D, Style.HeadingSize.ToPoints(), colors.Foreground.ToHex());
             slide.AddVisualArtifact(specimen.Artifact,
                 new OfficeIMO.PowerPoint.PowerPointLayoutBox(OfficeIMO.OfficeLength.Points(36D),OfficeIMO.OfficeLength.Points(60D),OfficeIMO.OfficeLength.Points(slideWidth - 72D),OfficeIMO.OfficeLength.Points(slideHeight - 130D)));
             Text(slide, specimen.Caption, 36D, slideHeight - 52D,
-                slideWidth - 72D, 36D, Style.CaptionSizePoints, colors.Foreground.ToHex());
+                slideWidth - 72D, 36D, Style.CaptionSize.ToPoints(), colors.Foreground.ToHex());
         }
         presentation.Save();
     }
 
     private static void WritePdf(string path, IReadOnlyList<VisualSpecimen> specimens) {
-        var options = new PdfCreateOptions { PageSetup = { Size = PdfPageSizes.A4 }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(Style.CaptionSizePoints) };
+        var options = new PdfCreateOptions { PageSetup = { Size = PdfPageSizes.A4 }, DefaultFontSize = Style.CaptionSize };
         options.EnableTaggedPdfCatalogMarkers();
         PdfDocument.Create(document => document.Content(content => {
             for (int index = 0; index < specimens.Count; index++) {

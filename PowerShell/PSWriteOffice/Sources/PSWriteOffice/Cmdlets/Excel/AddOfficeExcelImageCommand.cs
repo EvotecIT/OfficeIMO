@@ -156,8 +156,8 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
             options.ContentType = visual.PlacementMediaType;
             if (!range) {
                 options.ScalePercent = null;
-                options.Width ??= OfficeLength.Points(visual.WidthPoints * (Scale ?? 100) / 100);
-                options.Height ??= OfficeLength.Points(visual.HeightPoints * (Scale ?? 100) / 100);
+                options.Width ??= visual.Width * ((Scale ?? 100) / 100D);
+                options.Height ??= visual.Height * ((Scale ?? 100) / 100D);
             }
             image = sheet.AddImage(Address, visual.GetPlacementBytes(), options);
         } else if (url != null) {

@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.Xlsb.Write {
     /// Reuses the established formula parser and converts its common BIFF8 token subset to BIFF12.
     /// </summary>
     internal static partial class XlsbFormulaEncoder {
-        private const int MaximumFormulaCharacters = 8_192;
+        private const int MaxFormulaCharacters = 8_192;
         private const int MaximumControlFunctionDepth = 64;
         private const int MaximumFormulaOperators = 256;
         private const int MaximumTokenBytes = 16_384;
@@ -24,8 +24,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             if (!XlsbStructuredReferences.TrySubstitute(formulaText, tables, names, sheetIndex, mapExternal, out formulaText,
                     out IReadOnlyList<byte[]> lists, out reason)) return false;
             var placeholders = lists.Count == 0 ? null : new XlsbStructuredReferences.Placeholders(lists);
-            if (formulaText.Length > MaximumFormulaCharacters) {
-                reason = $"Formula text exceeds the supported limit of {MaximumFormulaCharacters} characters.";
+            if (formulaText.Length > MaxFormulaCharacters) {
+                reason = $"Formula text exceeds the supported limit of {MaxFormulaCharacters} characters.";
                 return false;
             }
             if (ExceedsSyntacticNestingLimit(formulaText)) {

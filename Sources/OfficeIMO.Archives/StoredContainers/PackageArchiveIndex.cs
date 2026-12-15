@@ -61,7 +61,7 @@ internal sealed class PackageArchiveIndex {
         ArchiveLimits.Add(ref _metadataBytes, bytes, _limits.Metadata, nameof(ArchiveReaderOptions.MaxMetadataBytes));
 
     internal void ChargeWork(long bytes) {
-        ArchiveLimits.Check(bytes, _limits.DecompressionWork.MaximumBytes - Work, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
+        ArchiveLimits.Check(bytes, _limits.DecompressionWork.MaxBytes - Work, nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.Decode(0, bytes);
         Work += bytes;
     }
@@ -102,7 +102,7 @@ internal sealed class PackageArchiveIndex {
     internal void ReservePayload(int ordinal, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         long bytes = Entries[ordinal].Length;
-        ArchiveLimits.Check(WorkFor(ordinal), _limits.DecompressionWork.MaximumBytes - Work,
+        ArchiveLimits.Check(WorkFor(ordinal), _limits.DecompressionWork.MaxBytes - Work,
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.ReserveRead(bytes, bytes, WorkFor(ordinal));
         Work += WorkFor(ordinal);

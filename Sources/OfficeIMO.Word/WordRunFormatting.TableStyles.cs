@@ -8,18 +8,17 @@ internal static partial class WordRunFormatting {
     /// Resolves one side of a cell's margin in twentieths of a point, in Word's order: the cell's own margin, its
     /// row's exception (<c>tblPrEx</c>), the table style's conditional cell margin for the regions its row is in,
     /// the table's default cell margin, its table style's, else Word's default of 108 at the sides and none above
-    /// and below. A margin that is not in twips (such as <c>nil</c>) is skipped. <paramref name="side"/> is top,
-    /// bottom, left or right; left and right also read start and end, which are the right and left sides of a
-    /// right-to-left table.
+    /// and below. A margin that is not in twips (such as <c>nil</c>) is skipped. <paramref name="side"/> is the
+    /// physical top, bottom, left or right. The left and right sides read the leading and trailing edges: start
+    /// and end, else the transitional left and right, which ECMA-376 also defines as the leading and trailing
+    /// edges, so in a right-to-left (<c>bidiVisual</c>) table <c>start</c> and <c>left</c> are the right side.
     /// </summary>
     internal static int ResolveTableCellMarginTwips(WordTableCell cell, WordTable table, string side) {
         OfficeXmlNode tableProperties = table.Node().WChild("tblPr");
         bool rightToLeft = WordTableAlignmentResolver.IsRightToLeft(tableProperties);
-        string? logical = side switch {
-            "left" => rightToLeft ? "end" : "start",
-            "right" => rightToLeft ? "start" : "end",
-            _ => null
-        };
+        bool leading = side == (rightToLeft ? "right" : "left");
+        string? logical = side is "left" or "right" ? (leading ? "start" : "end") : null;
+        string legacy = side is "left" or "right" ? (leading ? "left" : "right") : side;
         OfficeXmlNode cellNode = cell.Node();
         OfficeXmlNode rowNode = cellNode.Ancestor(WordXml.W, "tr");
         if (Read(cellNode.WChild("tcPr").WChild("tcMar")) is int own) return own;
@@ -48,8 +47,9 @@ internal static partial class WordRunFormatting {
         return side is "left" or "right" ? 108 : 0;
 
         int? Read(OfficeXmlNode margins) {
-            OfficeXmlNode margin = margins.WChild(side);
-            if (margin.IsNone && logical != null) margin = margins.WChild(logical);
+            // A margin element with both names takes start or end.
+            OfficeXmlNode margin = logical != null ? margins.WChild(logical) : default;
+            if (margin.IsNone) margin = margins.WChild(legacy);
             if (margin.IsNone) return null;
             if (margin.WAttr("type") is not (null or "dxa")) return null;
             return Math.Max(0, margin.WInt32("w") ?? 0);

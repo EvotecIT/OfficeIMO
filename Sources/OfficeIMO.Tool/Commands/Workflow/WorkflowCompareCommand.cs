@@ -43,7 +43,7 @@ internal static class WorkflowCompareCommand {
                 InputPath = inputPath, ComparisonPath = comparisonPath, OutputPath = Path.GetFullPath(destination),
                 ComparisonExpectedPages = expected.Selector(), ComparisonActualPages = actual.Selector(),
                 PdfPassword = expected.Password(), ComparisonPdfPassword = actual.Password(),
-                Limits = new OfficeOperationLimits { MaximumInputBytes = expected.MaximumInputBytes, MaximumOutputBytes = 96L * 1024 * 1024 },
+                Limits = new OfficeOperationLimits { MaxInputBytes = expected.MaxInputBytes, MaxOutputBytes = 96L * 1024 * 1024 },
                 FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail
             }, cancellationToken: token).ConfigureAwait(false);
         } catch (AgentUsageException exception) { throw new WorkflowUsageException(exception.Message); }

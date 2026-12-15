@@ -26,9 +26,9 @@ internal sealed class OfficeAv1TileReader {
         ArgumentNullException.ThrowIfNull(options);
         options.Validate(); options.CancellationToken.ThrowIfCancellationRequested();
         _geometry=new OfficeAv1TileGeometry(frame,tile,sequence.Use128Superblock?128:64);
-        _geometry.EnsurePixelBudget(options.MaximumDecodedPixels);
+        _geometry.EnsurePixelBudget(options.MaxDecodedPixels);
         _cancellation=options.CancellationToken; _disableCdfUpdate=frame.DisableCdfUpdate;
-        _maximumEncodedBytes=options.MaximumEncodedBytes;
+        _maximumEncodedBytes=options.MaxEncodedBytes;
         long axis=(long)(tile.MiColEnd-tile.MiColStart)+(tile.MiRowEnd-tile.MiRowStart);
         long area=(long)(tile.MiColEnd-tile.MiColStart)*(tile.MiRowEnd-tile.MiRowStart);
         // Reserve all simultaneously live contexts, including one-leaf temporaries, before allocating any.
@@ -38,7 +38,7 @@ internal sealed class OfficeAv1TileReader {
         long coefficientBytes=196608+4*axis, motionBytes=frame.AllowIntraBlockCopy?4096+8*area:0;
         const long restorationBytes=2048;
         long all=ContextBytes(frame,tile);
-        if(options.RetainedManagedBytes>OfficeRasterGuards.MaximumDecodedBytes-all)
+        if(options.RetainedManagedBytes>OfficeRasterGuards.MaxDecodedBytes-all)
             throw new FormatException("AV1 tile contexts exceed the retained-memory limit.");
         _retainedContextBytes=options.RetainedManagedBytes+all;
         _partitions=new OfficeAv1PartitionContext(frame,tile,_geometry.SuperblockPixels,_cancellation);
@@ -67,7 +67,7 @@ internal sealed class OfficeAv1TileReader {
         _started=true; _cancellation.ThrowIfCancellationRequested();
         if(bytes.Length>_maximumEncodedBytes) throw new FormatException("AV1 tile input exceeds the encoded-byte limit.");
         // The entropy reader retains the backing array, including bytes outside this tile's slice.
-        if(bytes.LongLength>OfficeRasterGuards.MaximumDecodedBytes-_retainedContextBytes)
+        if(bytes.LongLength>OfficeRasterGuards.MaxDecodedBytes-_retainedContextBytes)
             throw new FormatException("AV1 tile input and contexts exceed the retained-memory limit.");
         var tile=_geometry.Tile;
         // One coefficient can require up to 20 Golomb prefix bits plus 19 suffix bits and sign/base syntax.

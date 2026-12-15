@@ -10,13 +10,13 @@ namespace OfficeIMO.Word {
         public static string ToOmml(OfficeMathExpression expression, bool display = false) => WordMath.ToOmml(expression, display);
 
         /// <summary>Parses an inline or display OMML fragment into the reusable math expression tree.</summary>
-        public static OfficeMathExpression FromOmml(string omml) => FromOmml(omml, OfficeMathMarkup.DefaultMaximumParseDepth);
+        public static OfficeMathExpression FromOmml(string omml) => FromOmml(omml, OfficeMathMarkup.DefaultMaxParseDepth);
 
         /// <summary>Parses OMML with a hard nesting-depth limit.</summary>
-        public static OfficeMathExpression FromOmml(string omml, int maximumDepth) {
+        public static OfficeMathExpression FromOmml(string omml, int maxDepth) {
             ArgumentException.ThrowIfNullOrWhiteSpace(omml);
-            ArgumentOutOfRangeException.ThrowIfLessThan(maximumDepth, 1);
-            OfficeMathMarkup.ValidateXmlDepth(omml, maximumDepth);
+            ArgumentOutOfRangeException.ThrowIfLessThan(maxDepth, 1);
+            OfficeMathMarkup.ValidateXmlDepth(omml, maxDepth);
             OfficeXmlNode root = ParseFragment(omml);
             if (root.Is(OfficeXmlNamespaces.Math, "oMath") || root.Is(OfficeXmlNamespaces.Math, "oMathPara"))
                 return WordMath.ToExpression(root);
@@ -26,7 +26,7 @@ namespace OfficeIMO.Word {
         /// <summary>Reads an equation fragment before it is attached to a document.</summary>
         internal static OfficeXmlNode ParseAuthoredEquation(string omml) {
             try {
-                OfficeMathMarkup.ValidateXmlDepth(omml, OfficeMathMarkup.DefaultMaximumParseDepth);
+                OfficeMathMarkup.ValidateXmlDepth(omml, OfficeMathMarkup.DefaultMaxParseDepth);
             } catch (FormatException exception) when (exception.InnerException is System.Xml.XmlException) {
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception.InnerException!).Throw();
             }

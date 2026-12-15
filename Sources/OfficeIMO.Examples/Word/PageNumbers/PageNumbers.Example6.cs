@@ -10,7 +10,7 @@ namespace OfficeIMO.Examples.Word {
                 document.Sections[0].AddPageNumbering(1, WordNumberFormat.UpperRoman);
 
                 var para = document.PageSetup.Footer.AddParagraph();
-                para.ParagraphAlignment = WordParagraphAlignment.Right;
+                para.Alignment = WordParagraphAlignment.Right;
                 para.AddText("Page ");
                 para.AddPageNumber(includeTotalPages: true, format: WordFieldFormat.UpperRoman, separator: " of ");
 

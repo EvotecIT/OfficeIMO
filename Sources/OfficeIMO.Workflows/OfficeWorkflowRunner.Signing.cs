@@ -9,13 +9,13 @@ public sealed partial class OfficeWorkflowRunner {
         var before = CreateHealthSnapshot(input, request.PdfLoadOptions, token);
         var previous = source.Security.ValidateSignatures();
         var options = request.OutputSignatureOptions!;
-        options.MaxInputBytes = Math.Min(options.MaxInputBytes, request.Limits.MaximumInputBytes);
+        options.MaxInputBytes = Math.Min(options.MaxInputBytes, request.Limits.MaxInputBytes);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, options.CancellationToken);
         options.CancellationToken = cancellation.Token;
         cancellation.Token.ThrowIfCancellationRequested();
         byte[] output = source.Security.SignExternal(request.OutputSigner!, options).Pdf;
         cancellation.Token.ThrowIfCancellationRequested();
-        if (output.LongLength > request.Limits.MaximumOutputBytes)
+        if (output.LongLength > request.Limits.MaxOutputBytes)
             throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The signed PDF exceeds the configured output limit.");
         var document = PdfDocument.Load(output, request.OutputPdfLoadOptions);
         var signatures = document.Security.ValidateSignatures(request.OutputSignatureValidator!);

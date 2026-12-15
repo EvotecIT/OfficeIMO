@@ -22,7 +22,7 @@ public sealed partial class PdfCreateOptions {
 
     internal void RecordCleanDiagnosedText(string text, object fontProgram, OfficeTextFeatureSettings? features,
         OfficeTextDirection direction, bool preservesPaintedGlyphs, bool measuring) {
-        if (text.Length > CleanDiagnosedTextSet.MaximumTextLength) return;
+        if (text.Length > CleanDiagnosedTextSet.MaxTextLength) return;
         LazyInitializer.EnsureInitialized(ref _cleanDiagnosedTexts)!
             .Add(new CleanDiagnosedText(text, fontProgram, features, direction, preservesPaintedGlyphs, measuring));
     }
@@ -34,12 +34,12 @@ public sealed partial class PdfCreateOptions {
     /// made for every measured word, take no lock. Once a bound is reached the oldest half is dropped.
     /// </summary>
     private sealed class CleanDiagnosedTextSet {
-        internal const int MaximumTextLength = 1024;
+        internal const int MaxTextLength = 1024;
         // Two generations of at most this many texts and characters each. A generation is sized up front so its
         // bucket array never regrows onto the large object heap, and when it fills it becomes the previous one
         // instead of being dropped, so the words a document keeps repeating stay remembered.
         private const int MaximumTexts = 2048;
-        private const int MaximumCharacters = 131072;
+        private const int MaxCharacters = 131072;
         private readonly object _resetLock = new();
         private Generation _current = new();
         private Generation _previous = new();
@@ -55,10 +55,10 @@ public sealed partial class PdfCreateOptions {
 
         internal void Add(CleanDiagnosedText text) {
             Generation current = Volatile.Read(ref _current);
-            if (current.Count >= MaximumTexts || current.Characters + text.Length > MaximumCharacters) {
+            if (current.Count >= MaximumTexts || current.Characters + text.Length > MaxCharacters) {
                 lock (_resetLock) {
                     current = _current;
-                    if (current.Count >= MaximumTexts || current.Characters + text.Length > MaximumCharacters) {
+                    if (current.Count >= MaximumTexts || current.Characters + text.Length > MaxCharacters) {
                         Volatile.Write(ref _previous, current);
                         current = new Generation();
                         Volatile.Write(ref _current, current);

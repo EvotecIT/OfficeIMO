@@ -24,6 +24,22 @@ Describe 'RTF cmdlets' {
         (Get-Content -LiteralPath $htmlPath -Raw) | Should -Match 'Ready for HTML bridge'
     }
 
+    It 'converts RTF to HTML with the RTF HTML options' {
+        $rtfPath = Join-Path $TestDrive 'Options.rtf'
+        Set-Content -LiteralPath $rtfPath -Value '{\rtf1\ansi{\info{\title Draft}{\author Ada Lovelace}}Ready for review.\par}'
+        $options = New-OfficeRtfHtmlOptions -Title 'Review' -DefaultStyles Link -StylesheetHref 'site.css' -NoMetadata
+        $options | Should -BeOfType OfficeIMO.Html.RtfHtmlExportOptions
+
+        $html = Convert-OfficeDocument -Path $rtfPath -To Html -AsString -Options $options
+
+        $html | Should -Match 'Ready for review'
+        $html | Should -Match '<title>Review</title>'
+        $html | Should -Match '<link[^>]+href="site.css"'
+        $html | Should -Not -Match 'Ada Lovelace'
+        $default = Convert-OfficeDocument -Path $rtfPath -To Html -AsString
+        $default | Should -Match 'Ada Lovelace'
+    }
+
     It 'converts Word to RTF and RTF back to Word' {
         $docPath = Join-Path $TestDrive 'WordSource.docx'
         $rtfPath = Join-Path $TestDrive 'WordSource.rtf'

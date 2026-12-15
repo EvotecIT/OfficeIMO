@@ -9,8 +9,10 @@ public sealed class PdfDocumentAttachments {
     public IReadOnlyList<PdfExtractedAttachment> Extract(PdfLoadOptions? readOptions = null) =>
         _document.Reader.Attachments(readOptions);
     /// <summary>Extracts one selected attachment without decoding unrelated payloads.</summary>
-    public PdfExtractedAttachment Extract(PdfAttachmentInfo attachment, long maximumDecodedBytes,
+#pragma warning disable RS0026 // Renamed limit parameters keep the existing overload set.
+    public PdfExtractedAttachment Extract(PdfAttachmentInfo attachment, long maxDecodedBytes,
         System.Threading.CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
         Guard.NotNull(attachment, nameof(attachment));
         PdfReadDocument document = _document.GetReadDocument(_document.ReadOptions, cancellationToken);
         IReadOnlyList<PdfExtractedAttachment> selected = PdfAttachmentExtractor.ExtractAttachments(
@@ -20,8 +22,8 @@ public sealed class PdfDocumentAttachments {
                          string.Equals(candidate.Name, attachment.Name, StringComparison.Ordinal) &&
                          string.Equals(candidate.FileName, attachment.FileName, StringComparison.Ordinal) &&
                          string.Equals(candidate.Source, attachment.Source, StringComparison.Ordinal),
-            maximumDecodedBytes,
-            maxDecodedBytesPerAttachment: maximumDecodedBytes,
+            maxDecodedBytes,
+            maxDecodedBytesPerAttachment: maxDecodedBytes,
             maxSelectedAttachments: 1,
             requireSuccessfulDecoding: true,
             cancellationToken: cancellationToken);

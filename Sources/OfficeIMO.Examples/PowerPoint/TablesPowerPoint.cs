@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 header.Bold = true;
                 header.FontSize = global::OfficeIMO.OfficeLength.Points(12);
                 header.HorizontalAlignment = PowerPointTextAlignment.Center;
-                header.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                header.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                 header.PaddingLeft = global::OfficeIMO.OfficeLength.Points(4);
                 header.PaddingRight = global::OfficeIMO.OfficeLength.Points(4);
                 header.PaddingTop = global::OfficeIMO.OfficeLength.Points(3);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 for (int c = 0; c < table.ColumnCount; c++) {
                     PowerPointTableCell cell = table.GetCell(r, c);
                     cell.FontSize = global::OfficeIMO.OfficeLength.Points(11);
-                    cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                    cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     if (c > 0) {
                         cell.HorizontalAlignment = PowerPointTextAlignment.Center;
                     }
@@ -111,7 +111,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 for (int c = 0; c < mergeTable.ColumnCount; c++) {
                     PowerPointTableCell cell = mergeTable.GetCell(r, c);
                     cell.FontSize = global::OfficeIMO.OfficeLength.Points(r == 0 ? 12 : 11);
-                    cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                    cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     if (r <= 1 || c > 0) {
                         cell.HorizontalAlignment = PowerPointTextAlignment.Center;
                     }
@@ -179,7 +179,7 @@ namespace OfficeIMO.Examples.PowerPoint {
                 for (int c = 0; c < compactTable.ColumnCount; c++) {
                     PowerPointTableCell cell = compactTable.GetCell(r, c);
                     cell.FontSize = global::OfficeIMO.OfficeLength.Points(r == 0 ? 10 : 9);
-                    cell.VerticalAlignment = PowerPointTextVerticalAlignment.Center;
+                    cell.VerticalAlignment = OfficeTextVerticalAlignment.Center;
                     if (c > 0) {
                         cell.HorizontalAlignment = PowerPointTextAlignment.Center;
                     }

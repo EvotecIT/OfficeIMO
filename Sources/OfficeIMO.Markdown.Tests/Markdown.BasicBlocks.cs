@@ -298,7 +298,7 @@ code
             Assert.Contains("Inside", text, StringComparison.Ordinal);
             Assert.DoesNotContain("[Inside](#inside)", text, StringComparison.Ordinal);
             Assert.DoesNotContain("[Outside](#outside)", text, StringComparison.Ordinal);
-            Assert.Contains(document.HyperLinks, link => string.Equals(link.Anchor, "inside", StringComparison.Ordinal));
+            Assert.Contains(document.Hyperlinks, link => string.Equals(link.Anchor, "inside", StringComparison.Ordinal));
         }
 
         [Fact]

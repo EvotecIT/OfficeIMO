@@ -40,7 +40,7 @@ public sealed class VisioGeneratedChildPrimitivesTests {
         var document = VisioDocument.Create();
         var blueprint = new VisioShape("root", OfficeLength.Inches(1), OfficeLength.Inches(.5), OfficeLength.Inches(2), OfficeLength.Inches(1), "") {
             NameU = "Triangle", FillColor = OfficeColor.Blue, LinePattern = 0,
-            TextStyle = new VisioTextStyle { Size = 12 }
+            TextStyle = new VisioTextStyle { FontSize = OfficeLength.Points(12) }
         };
         var master = document.RegisterMaster("Ellipse", blueprint);
         VisioPage page = document.AddPage("Page", OfficeLength.Inches(4), OfficeLength.Inches(4));

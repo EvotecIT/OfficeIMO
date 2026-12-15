@@ -168,7 +168,7 @@ internal sealed partial class ReportExcelTextLayout {
 
     private TextFit Measure(PlacedReportText text, double size, string location, ref long remainingWork, bool useStandardWidths,
         OfficeTrueTypeFont? installedFace = null, bool useWorksheetLineHeight = false) {
-        if (text.Value.Length > ExcelCell.MaximumTextLength) {
+        if (text.Value.Length > ExcelCell.MaxTextLength) {
             throw ReportExcelExtensions.LayoutError(location, "The textbox exceeds the text limit of an Excel cell.");
         }
         var fontStyle = FontStyle(text);

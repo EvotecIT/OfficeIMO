@@ -289,8 +289,8 @@ public sealed partial class ProvenanceCommandTests {
             "input.html",
             "output.html");
 
-        Assert.Equal(inputLimit, request.Limits.MaximumInputBytes);
-        Assert.Equal(outputLimit, request.Limits.MaximumOutputBytes);
+        Assert.Equal(inputLimit, request.Limits.MaxInputBytes);
+        Assert.Equal(outputLimit, request.Limits.MaxOutputBytes);
         Assert.Equal(inputLimit, request.Inspection.MaxAssetBytes);
         Assert.Equal(inputLimit, request.Assessment.Structural.MaxAssetBytes);
         Assert.Equal(inputLimit, request.Assessment.TextIntegrity.MaxEncodedBytes);
@@ -311,8 +311,8 @@ public sealed partial class ProvenanceCommandTests {
             "input.html",
             "output.html");
 
-        Assert.Equal(configured, request.Limits.MaximumInputBytes);
-        Assert.Equal(configured, request.Limits.MaximumOutputBytes);
+        Assert.Equal(configured, request.Limits.MaxInputBytes);
+        Assert.Equal(configured, request.Limits.MaxOutputBytes);
         Assert.Equal(int.MaxValue, request.Inspection.MaxAssetBytes);
         Assert.Equal(int.MaxValue, request.Assessment.Structural.MaxAssetBytes);
         Assert.Equal(int.MaxValue, request.Assessment.TextIntegrity.MaxEncodedBytes);

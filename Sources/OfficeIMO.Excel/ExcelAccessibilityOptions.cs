@@ -44,10 +44,10 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Maximum number of cells read per worksheet by the contrast, content and blank-layout checks. Defaults to 1,000,000.</summary>
-        public int MaximumCellCount {
+        public int MaxCellCount {
             get => _maximumCellCount;
             set {
-                if (value <= 0) throw new ArgumentOutOfRangeException(nameof(MaximumCellCount), "Value must be positive.");
+                if (value <= 0) throw new ArgumentOutOfRangeException(nameof(MaxCellCount), "Value must be positive.");
                 _maximumCellCount = value;
             }
         }

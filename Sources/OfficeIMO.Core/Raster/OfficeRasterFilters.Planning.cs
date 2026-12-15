@@ -62,10 +62,10 @@ namespace OfficeIMO.Drawing {
         }
 
         private static void ValidateFilterLimits(long pixels, long additionalWorkingBytes, long operationsPerPixel) {
-            if (additionalWorkingBytes < 0L || additionalWorkingBytes > OfficeRasterGuards.MaximumDecodedBytes - pixels * 8L) {
+            if (additionalWorkingBytes < 0L || additionalWorkingBytes > OfficeRasterGuards.MaxDecodedBytes - pixels * 8L) {
                 throw new ArgumentException("Raster filtering working set exceeds the managed image limit.");
             }
-            if (operationsPerPixel <= 0L || pixels > MaximumOperations / operationsPerPixel) {
+            if (operationsPerPixel <= 0L || pixels > MaxOperations / operationsPerPixel) {
                 throw new ArgumentException("Raster filtering exceeds the bounded operation count.");
             }
         }

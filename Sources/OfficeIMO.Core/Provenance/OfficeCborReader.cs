@@ -33,7 +33,7 @@ internal sealed class OfficeCborMapComparisonBudget {
 /// long/ulong, double, bool, null, and <see cref="OfficeCborTag"/>. Returns false instead of throwing on malformed input.
 /// </summary>
 internal sealed class OfficeCborReader {
-    private const int MaximumDepth = 32;
+    private const int MaxDepth = 32;
     private readonly byte[] _data;
     private readonly int _end;
     private int _position;
@@ -91,7 +91,7 @@ internal sealed class OfficeCborReader {
     }
 
     private object? ReadItem(int depth) {
-        if (depth > MaximumDepth) throw new FormatException("CBOR nesting is too deep.");
+        if (depth > MaxDepth) throw new FormatException("CBOR nesting is too deep.");
         if (--_budget < 0) throw new FormatException("CBOR item budget exceeded.");
         byte initial = ReadByte();
         int major = initial >> 5;

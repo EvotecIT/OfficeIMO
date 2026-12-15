@@ -13,7 +13,7 @@ public class CustomAndBuiltinPropertiesTests {
     public async Task ValidateDocument() {
         using var document = WordDocument.Create();
         var paragraph = document.AddParagraph("Basic paragraph - Page 4");
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = WordParagraphAlignment.Center;
 
         document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = DateTime.Today });
         document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));
@@ -30,7 +30,7 @@ public class CustomAndBuiltinPropertiesTests {
         document.Properties.Keywords = "word, docx, test";
 
         var paragraph = document.AddParagraph("Basic paragraph");
-        paragraph.ParagraphAlignment = WordParagraphAlignment.Center;
+        paragraph.Alignment = WordParagraphAlignment.Center;
         paragraph.Color = Color.Red;
 
         await Verifier.Verify(document);

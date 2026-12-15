@@ -85,7 +85,7 @@ public static partial class OfficeRasterImageDecoder {
         long originalPosition = stream.CanSeek ? stream.Position : 0L;
         try {
             if (!OfficeBoundedStreamReader.TryRead(
-                    stream, effective.MaximumEncodedBytes, effective.CancellationToken,
+                    stream, effective.MaxEncodedBytes, effective.CancellationToken,
                     out byte[] bytes, out long retainedManagedBytes)) {
                 image = null;
                 info = new OfficeRasterDecodeInfo(OfficeImageFormat.Unknown, 0, effective.FrameIndex, false,
@@ -109,7 +109,7 @@ public static partial class OfficeRasterImageDecoder {
         out OfficeRasterImage? image) {
         if (maximumRasterPixels <= 0L) throw new System.ArgumentOutOfRangeException(nameof(maximumRasterPixels));
         var options = new OfficeRasterDecodeOptions {
-            MaximumDecodedPixels = Math.Min(maximumRasterPixels, OfficeRasterGuards.MaximumPixels),
+            MaxDecodedPixels = Math.Min(maximumRasterPixels, OfficeRasterGuards.MaxPixels),
             CancellationToken = cancellationToken
         };
         return TryDecode(bytes, options, out image, out _);
@@ -130,10 +130,10 @@ public static partial class OfficeRasterImageDecoder {
         var effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
         effective.CancellationToken.ThrowIfCancellationRequested();
-        if (bytes == null || bytes.Length == 0 || bytes.Length > effective.MaximumEncodedBytes) {
+        if (bytes == null || bytes.Length == 0 || bytes.Length > effective.MaxEncodedBytes) {
             info = new OfficeRasterDecodeInfo(OfficeImageFormat.Unknown, 0, effective.FrameIndex, succeeded: false,
                 diagnostic: "Raster image bytes are empty or exceed the configured encoded-size limit.") {
-                Failure = bytes != null && bytes.Length > effective.MaximumEncodedBytes ? OfficeRasterDecodeFailure.EncodedLimit : OfficeRasterDecodeFailure.InvalidOrUnsupported
+                Failure = bytes != null && bytes.Length > effective.MaxEncodedBytes ? OfficeRasterDecodeFailure.EncodedLimit : OfficeRasterDecodeFailure.InvalidOrUnsupported
             };
             return false;
         }
@@ -170,7 +170,7 @@ public static partial class OfficeRasterImageDecoder {
             string? diagnostic = decoded && container.IsAnimated
                 ? "The selected GIF frame was decoded; GIF playback semantics were not retained in the static raster result."
                 : decoded ? null : "The requested GIF frame could not be decoded.";
-            bool withinLimit = decoded && decodedFrameCount == frameCount && IsDecodedImageWithinLimit(image, effective.MaximumDecodedPixels);
+            bool withinLimit = decoded && decodedFrameCount == frameCount && IsDecodedImageWithinLimit(image, effective.MaxDecodedPixels);
             if (!withinLimit) image = null;
             info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, withinLimit,
                 withinLimit ? diagnostic : "The requested GIF frame could not be decoded within the configured limits.", container);
@@ -180,7 +180,7 @@ public static partial class OfficeRasterImageDecoder {
         if (format == OfficeImageFormat.Png) {
             if (container.IsAnimated) {
                 bool decoded = OfficeApngDecoder.TryDecodeFrame(bytes, container, effective.FrameIndex,
-                    effective.MaximumDecodedPixels, effective.CancellationToken,
+                    effective.MaxDecodedPixels, effective.CancellationToken,
                     effective.RetainedManagedBytes, out image);
                 if (!decoded) image = null;
                 info = new OfficeRasterDecodeInfo(format, frameCount, effective.FrameIndex, decoded,
@@ -250,7 +250,7 @@ public static partial class OfficeRasterImageDecoder {
                 _ => false
             };
         }
-        success = success && IsDecodedImageWithinLimit(image, effective.MaximumDecodedPixels);
+        success = success && IsDecodedImageWithinLimit(image, effective.MaxDecodedPixels);
         // Static WebP belongs to the managed decoder. A failed VP8/ALPH stream
         // must not become valid merely because a caller codec was supplied.
         // Animated WebP has its explicit inspected caller-codec path above.

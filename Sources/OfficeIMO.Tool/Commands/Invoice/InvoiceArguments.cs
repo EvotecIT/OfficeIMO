@@ -89,10 +89,10 @@ internal sealed class InvoiceArguments {
             result.Pdf = new PdfCreateOptions().EmbedStandardFont(PdfStandardFont.Helvetica, font, "Invoice font")
                 .EmbedStandardFont(PdfStandardFont.HelveticaBold, font, "Invoice font");
         }
-        if (result.Options.TryGetValue("--max-items", out string? items)) result.Limits.MaximumRequests = PositiveInt(items, 10000);
-        if (result.Options.TryGetValue("--max-input-bytes", out string? bytes)) result.Limits.MaximumInputBytes = PositiveLong(bytes);
-        if (result.Options.TryGetValue("--max-output-bytes", out bytes)) result.Limits.MaximumOutputBytes = PositiveLong(bytes);
-        if (result.Inputs.Count > result.Limits.MaximumRequests) throw new ArgumentException("Invoice inputs exceed --max-items.");
+        if (result.Options.TryGetValue("--max-items", out string? items)) result.Limits.MaxRequests = PositiveInt(items, 10000);
+        if (result.Options.TryGetValue("--max-input-bytes", out string? bytes)) result.Limits.MaxInputBytes = PositiveLong(bytes);
+        if (result.Options.TryGetValue("--max-output-bytes", out bytes)) result.Limits.MaxOutputBytes = PositiveLong(bytes);
+        if (result.Inputs.Count > result.Limits.MaxRequests) throw new ArgumentException("Invoice inputs exceed --max-items.");
         if (result.Batch && result.Options.ContainsKey("--output") || !result.Batch && result.Options.ContainsKey("--output-directory"))
             throw new ArgumentException("Use --output for one input or --output-directory for a batch.");
         // Validate request contracts before loading standards artifacts or executing any input.

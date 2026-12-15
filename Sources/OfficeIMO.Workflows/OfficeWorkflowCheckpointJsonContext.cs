@@ -4,7 +4,7 @@ namespace OfficeIMO.Workflows;
 
 // Source-generated native option metadata keeps checkpoint identity usable in trimmed and NativeAOT hosts.
 internal sealed record OfficeConversionRenderingConfiguration(string Route, OfficeConversionProfile OutputProfile,
-    OfficeWorkflowRenderingOptions Options, string Host, long MaximumXmlCharactersInPart);
+    OfficeWorkflowRenderingOptions Options, string Host, long MaxXmlCharactersInPart);
 
 [JsonSourceGenerationOptions(IncludeFields = true, GenerationMode = JsonSourceGenerationMode.Metadata, Converters = new[] { typeof(OfficeWorkflowCheckpointSettings.PdfConfigurationConverter), typeof(OfficeWorkflowCheckpointSettings.VisioConfigurationConverter), typeof(OfficeLengthFingerprintConverter), typeof(OfficeColorFingerprintConverter) })]
 [JsonSerializable(typeof(OfficeConversionRenderingConfiguration))]

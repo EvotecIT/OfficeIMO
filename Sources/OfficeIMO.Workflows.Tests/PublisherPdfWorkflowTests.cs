@@ -104,8 +104,8 @@ public sealed class PublisherPdfWorkflowTests {
             }));
             request.FileConflict = OfficeFileConflictPolicy.Replace;
             request.Limits = new() {
-                MaximumInputBytes = limit == "input" ? 32 : 1024 * 1024,
-                MaximumOutputBytes = limit == "output" ? 64 : 1024 * 1024
+                MaxInputBytes = limit == "input" ? 32 : 1024 * 1024,
+                MaxOutputBytes = limit == "output" ? 64 : 1024 * 1024
             };
             var result = await new OfficeWorkflowRunner().RunAsync(request);
             Assert.False(result.Succeeded); Assert.Equal(sentinel, File.ReadAllBytes(output));

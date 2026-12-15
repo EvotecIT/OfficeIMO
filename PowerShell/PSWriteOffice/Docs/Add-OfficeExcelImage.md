@@ -21,7 +21,7 @@ Add-OfficeExcelImage -Url <uri> [-Document <ExcelDocument>] [-Sheet <OfficeSheet
 
 ### Visual
 ```powershell
-Add-OfficeExcelImage -InputObject <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelImagePlacement>] [-Rotation <double>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaximumSvgElements <Int32>] [-MaximumSvgViewportDimension <Double>] [-MaximumSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
+Add-OfficeExcelImage -InputObject <Object> [-Document <ExcelDocument>] [-Sheet <OfficeSheetSelector>] [-Address <string>] [-Scale <Double>] [-OffsetX <OfficeLength>] [-OffsetY <OfficeLength>] [-EndOffsetX <OfficeLength>] [-EndOffsetY <OfficeLength>] [-Name <string>] [-AltText <string>] [-Decorative] [-NoLockAspectRatio] [-Placement <ExcelImagePlacement>] [-Rotation <double>] [-PassThru] [-SvgPolicy <OfficeVisualSvgPolicy>] [-Width <OfficeLength>] [-Height <OfficeLength>] [-PointsPerPixel <double>] [-MaxSvgElements <Int32>] [-MaxSvgViewportDimension <Double>] [-MaxSvgViewportPixelCount <Int64>] [-Id <string>] [-Title <string>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -226,7 +226,7 @@ Accept pipeline input: True (ByValue)
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgElements
+### -MaxSvgElements
 Optional OfficeIMO SVG import element limit.
 
 ```yaml
@@ -242,7 +242,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgViewportDimension
+### -MaxSvgViewportDimension
 Optional maximum SVG viewport width or height. Increase the safe default only for trusted input.
 
 ```yaml
@@ -258,7 +258,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSvgViewportPixelCount
+### -MaxSvgViewportPixelCount
 Optional maximum SVG viewport area in pixels. Increase the safe default only for trusted input.
 
 ```yaml

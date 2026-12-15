@@ -72,9 +72,9 @@ internal static partial class PdfWriter {
     private static double GetCanvasTextBoxVerticalOffset(PdfCanvasTextBoxStyle style, double boxHeight, double contentHeight,
         double topInset) {
         double unusedHeight = Math.Max(0D, boxHeight - contentHeight - topInset);
-        return style.VerticalAlign switch {
-            PdfVerticalAlign.Middle => topInset + unusedHeight / 2D,
-            PdfVerticalAlign.Bottom => topInset + unusedHeight,
+        return style.VerticalAlignment switch {
+            OfficeTextVerticalAlignment.Center => topInset + unusedHeight / 2D,
+            OfficeTextVerticalAlignment.Bottom => topInset + unusedHeight,
             _ => topInset
         };
     }

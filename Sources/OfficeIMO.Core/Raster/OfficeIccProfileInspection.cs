@@ -57,7 +57,7 @@ internal static class OfficeIccProfileInspector {
         OfficeImageMetadataInspectionOptions policy = (options ?? new OfficeImageMetadataInspectionOptions()).Snapshot();
         cancellationToken.ThrowIfCancellationRequested();
         var tags = new List<OfficeIccTagEvidence>(); var issues = new List<string>();
-        bool bounded = profile.Length <= policy.MaximumProfileBytes;
+        bool bounded = profile.Length <= policy.MaxProfileBytes;
         bool valid = bounded && OfficeIccProfileValidator.TryValidate(profile, 0, profile.Length, cancellationToken);
         bool? supported = valid ? OfficeIccColorProfile.TryCreate(profile, out _) : null;
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,7 +67,7 @@ internal static class OfficeIccProfileInspector {
         uint count = profile.Length >= 132 ? Read(profile, 128) : 0;
         if (valid) for (int i = 0; i < count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (tags.Count >= policy.MaximumIccTags) { issues.Add("icc:tag-retention-limit"); break; }
+            if (tags.Count >= policy.MaxIccTags) { issues.Add("icc:tag-retention-limit"); break; }
             int at = 132 + i * 12; uint offset = Read(profile, at + 4), length = Read(profile, at + 8);
             tags.Add(new OfficeIccTagEvidence(Signature(profile, at), offset, length, Signature(profile, (int)offset)));
         }

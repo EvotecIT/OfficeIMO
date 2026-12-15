@@ -5,7 +5,7 @@ using OfficeIMO.PowerPoint.LegacyPpt.Internal;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         /// <summary>Default maximum VBA project size accepted by the public mutation API.</summary>
-        public const long DefaultMaximumVbaProjectBytes = 64L * 1024L * 1024L;
+        public const long DefaultMaxVbaProjectBytes = 64L * 1024L * 1024L;
 
         /// <summary>Gets whether the presentation contains a VBA project.</summary>
         public bool HasVbaProject {
@@ -20,11 +20,11 @@ namespace OfficeIMO.PowerPoint {
         ///     Reads the exact embedded VBA compound storage without changing the caller-visible package.
         /// </summary>
         public byte[]? GetVbaProjectBytes(
-            long maximumBytes = DefaultMaximumVbaProjectBytes) {
+            long maxBytes = DefaultMaxVbaProjectBytes) {
             ThrowIfDisposed();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
-            if (TryReadPackageVbaProject(maximumBytes, inspectSignature: false, out _, out byte[]? bytes)) return bytes;
-            ReadPackageVbaSnapshot(maximumBytes, inspectSignature: false, out bytes);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            if (TryReadPackageVbaProject(maxBytes, inspectSignature: false, out _, out byte[]? bytes)) return bytes;
+            ReadPackageVbaSnapshot(maxBytes, inspectSignature: false, out bytes);
             return bytes;
         }
 
@@ -38,11 +38,11 @@ namespace OfficeIMO.PowerPoint {
         /// </remarks>
         [PowerForge.Fluent.FluentMutator]
         internal void SetVbaProject(Stream project,
-            long maximumBytes = DefaultMaximumVbaProjectBytes) {
+            long maxBytes = DefaultMaxVbaProjectBytes) {
             ThrowIfDisposed();
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
-            byte[] bytes = OfficeStreamReader.ReadAllBytes(project, maximumBytes);
-            SetVbaProject(bytes, maximumBytes);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            byte[] bytes = OfficeStreamReader.ReadAllBytes(project, maxBytes);
+            SetVbaProject(bytes, maxBytes);
         }
 
         /// <summary>
@@ -50,13 +50,13 @@ namespace OfficeIMO.PowerPoint {
         /// </summary>
         [PowerForge.Fluent.FluentMutator]
         internal void SetVbaProject(byte[] project,
-            long maximumBytes = DefaultMaximumVbaProjectBytes) {
+            long maxBytes = DefaultMaxVbaProjectBytes) {
             ThrowIfDisposed();
             ArgumentNullException.ThrowIfNull(project);
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
-            if (project.LongLength > maximumBytes) {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxBytes);
+            if (project.LongLength > maxBytes) {
                 throw new InvalidDataException(
-                    $"VBA project exceeds the configured maximum size ({maximumBytes} bytes).");
+                    $"VBA project exceeds the configured maximum size ({maxBytes} bytes).");
             }
             if (!LegacyPptVbaProjectCodec.IsValidProject(project,
                     out string? reason)) {

@@ -9,14 +9,14 @@ namespace OfficeIMO.Workflows;
 public static partial class BookManuscriptImporter {
     /// <summary>Creates a bounded resolver for assets inside a local manuscript's physical parent directory.</summary>
     /// <remarks>The host must have permission to read these local files. Other locations and network requests are rejected.</remarks>
-    public static HtmlRenderResourceResolver CreateLocalResourceResolver(string manuscriptPath, long maximumResourceBytes = 10L * 1024 * 1024) =>
-        OfficeHtmlResourceResolver.CreateResolver(manuscriptPath, maximumResourceBytes);
+    public static HtmlRenderResourceResolver CreateLocalResourceResolver(string manuscriptPath, long maxResourceBytes = 10L * 1024 * 1024) =>
+        OfficeHtmlResourceResolver.CreateResolver(manuscriptPath, maxResourceBytes);
 
     /// <summary>Imports a local DOCX, Markdown, HTML, TXT, RTF or ODT file, resolving local assets only within its physical parent directory.</summary>
     public static async Task<EpubManuscriptResult> ImportFileAsync(string path, EpubManuscriptOptions? options = null,
-        long maximumInputBytes = 64L * 1024 * 1024, CancellationToken cancellationToken = default) {
+        long maxInputBytes = 64L * 1024 * 1024, CancellationToken cancellationToken = default) {
         if ((path == null || string.IsNullOrWhiteSpace(path))) throw new ArgumentException("A manuscript path is required.", nameof(path));
-        if (maximumInputBytes <= 0 || maximumInputBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maximumInputBytes));
+        if (maxInputBytes <= 0 || maxInputBytes > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maxInputBytes));
         string fullPath = Path.GetFullPath(path);
         string extension = Path.GetExtension(fullPath).ToLowerInvariant();
         if (extension is not ".docx" and not ".md" and not ".markdown" and not ".html" and not ".htm"
@@ -27,7 +27,7 @@ public static partial class BookManuscriptImporter {
         var htmlOptions = new HtmlConversionDocumentOptions {
             BaseUri = new Uri(fullPath), ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
         };
-        byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, maximumInputBytes, cancellationToken);
+        byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, maxInputBytes, cancellationToken);
         return await ImportBytesCoreAsync(bytes, extension, operation, htmlOptions,
             Path.GetFileNameWithoutExtension(fullPath), cancellationToken).ConfigureAwait(false);
     }

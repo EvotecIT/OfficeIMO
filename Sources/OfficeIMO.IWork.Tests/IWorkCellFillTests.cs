@@ -66,8 +66,8 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal((short)(padding.RightPoints * 20), checked((short?)(target.MarginRight?.ToTwips())));
                 Assert.Equal((short)(padding.BottomPoints * 20), checked((short?)(target.MarginBottom?.ToTwips())));
                 Assert.Equal("middle", cell.GetProperty("verticalAlignment").GetString());
-                Assert.Equal(IWorkCellVerticalAlignment.Middle, source.VerticalAlignment);
-                Assert.Equal(OfficeIMO.Word.WordTableVerticalAlignment.Center, target.VerticalAlignment);
+                Assert.Equal(OfficeTextVerticalAlignment.Center, source.VerticalAlignment);
+                Assert.Equal(global::OfficeIMO.OfficeTextVerticalAlignment.Center, target.VerticalAlignment);
                 JsonElement expected = cell.GetProperty("fill");
                 if (expected.GetProperty("kind").GetString() == "none") {
                     Assert.True(fill.IsNone);

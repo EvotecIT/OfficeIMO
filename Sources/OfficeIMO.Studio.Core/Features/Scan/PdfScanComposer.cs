@@ -20,12 +20,12 @@ internal sealed record PdfScanResult(int Pages, int SearchablePages, int Words);
 /// Apple's Vision framework on device, through <see cref="HostTextRecognizer"/>.
 /// </summary>
 internal static class PdfScanComposer {
-    internal const int MaximumPages = 500;
+    internal const int MaxPages = 500;
 
     internal static async Task<PdfScanResult> ComposeAsync(IReadOnlyList<PdfScanPage> pages, string outputPath, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(pages);
         if (pages.Count == 0) throw new ArgumentException("Scan at least one page.", nameof(pages));
-        if (pages.Count > MaximumPages) throw new ArgumentOutOfRangeException(nameof(pages), $"A scan has at most {MaximumPages} pages.");
+        if (pages.Count > MaxPages) throw new ArgumentOutOfRangeException(nameof(pages), $"A scan has at most {MaxPages} pages.");
         if (string.IsNullOrWhiteSpace(outputPath) || !Path.IsPathFullyQualified(outputPath))
             throw new ArgumentException("Give the scan an absolute destination.", nameof(outputPath));
         var documents = new List<PdfDocument>(pages.Count);

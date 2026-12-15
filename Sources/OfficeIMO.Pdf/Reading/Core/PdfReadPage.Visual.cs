@@ -2082,7 +2082,7 @@ public sealed partial class PdfReadPage {
         PageContentBudget pageContentBudget,
         List<OfficeGradientStop> source,
         out List<OfficeGradientStop> refined) {
-        const int MaximumDepth = 12;
+        const int MaxDepth = 12;
         const int MaximumChannelError = 1;
         const int MaximumStops = 16384;
         var target = new List<OfficeGradientStop>(Math.Min(MaximumStops, source.Count * 2));
@@ -2124,7 +2124,7 @@ public sealed partial class PdfReadPage {
                 target.Add(new OfficeGradientStop(endOffset, endColor));
                 return true;
             }
-            if (depth >= MaximumDepth) return false;
+            if (depth >= MaxDepth) return false;
             return AppendAdaptive(startOffset, startColor, midpointOffset, midpointColor, depth + 1) &&
                 AppendAdaptive(midpointOffset, midpointColor, endOffset, endColor, depth + 1);
         }
@@ -3498,7 +3498,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static void AddImagePlacement(OfficeDrawing drawing, double pageHeight, PdfImagePlacement placement, PdfExtractedImage image, CancellationToken cancellationToken = default) {
-        if (placement.Width <= 0D || placement.Height <= 0D || placement.ImageOpacity <= 0D) {
+        if (placement.Width <= 0D || placement.Height <= 0D || placement.AuthoredOpacity <= 0D) {
             return;
         }
 
@@ -3528,7 +3528,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        drawing.AddImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, opacity: placement.ImageOpacity ?? 1D);
+        drawing.AddImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
     }
 
     // An image projection expresses rotation and flips only. A sheared image matrix is painted as a
@@ -3538,7 +3538,7 @@ public sealed partial class PdfReadPage {
         if (!image.IsImageFile || image.Width <= 0 || image.Height <= 0 ||
             !RequiresFullMatrixImageGroup(placement, pageHeight, drawing.Width, drawing.Height, placement.RequireExactProjection)) return false;
         return TryAddFullMatrixImage(drawing, image, image.GetDrawingBytes(cancellationToken),
-            CreateImageUnitSquareTransform(placement, pageHeight), placement.ImageOpacity ?? 1D, placement.ClipPath);
+            CreateImageUnitSquareTransform(placement, pageHeight), placement.AuthoredOpacity ?? 1D, placement.ClipPath);
     }
 
     // The image unit square in drawing space: row 0 at the top, with the page's y axis flipped.
@@ -3633,7 +3633,7 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.ImageOpacity ?? 1D);
+        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.MimeType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
         return true;
     }
 

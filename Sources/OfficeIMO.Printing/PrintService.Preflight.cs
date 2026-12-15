@@ -45,7 +45,7 @@ public sealed partial class PrintService {
     internal static async Task<PrintPreflight> ValidateIppAsync(string destination, IppPrintClient client, IppPrinterCapabilities printer,
         PrintJob job, PrintDeliveryOptions options, CancellationToken token) {
         IppPdfPrinter.RefuseOutputFile(options);
-        IppDeliveryPlan plan = IppPdfPrinter.Plan(job.Plan, job.ContentKind, job.MaximumPixelsPerImage, options, printer, destination);
+        IppDeliveryPlan plan = IppPdfPrinter.Plan(job.Plan, job.ContentKind, job.MaxPixelsPerImage, options, printer, destination);
         PrintValidation validation = PrintValidation.IppValidateJob;
         bool refused = false;
         try {

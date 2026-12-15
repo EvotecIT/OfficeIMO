@@ -7,14 +7,14 @@ internal sealed class OfficeImageExportEncodingBudget {
 
     internal OfficeImageExportEncodingBudget(long maximumBytes) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumBytes, 1L);
-        MaximumBytes = maximumBytes;
+        MaxBytes = maximumBytes;
     }
 
-    internal long MaximumBytes { get; }
+    internal long MaxBytes { get; }
 
     /// <summary>Snapshots the remaining ceiling for early rejection of known-length output.</summary>
     /// <remarks>Concurrent encoders still reserve each write atomically through <see cref="Reserve"/>.</remarks>
-    internal long RemainingBytes => MaximumBytes - Volatile.Read(ref _usedBytes);
+    internal long RemainingBytes => MaxBytes - Volatile.Read(ref _usedBytes);
 
     internal byte[] EncodeWithinRemainingBudget(
         Func<long, byte[]> encoder,
@@ -25,12 +25,12 @@ internal sealed class OfficeImageExportEncodingBudget {
         try {
             cancellationToken.ThrowIfCancellationRequested();
             long used = Volatile.Read(ref _usedBytes);
-            long remaining = MaximumBytes - used;
+            long remaining = MaxBytes - used;
             if (remaining < 1L) {
                 throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     used == long.MaxValue ? long.MaxValue : used + 1L,
-                    MaximumBytes);
+                    MaxBytes);
             }
             byte[] bytes;
             try {
@@ -41,7 +41,7 @@ internal sealed class OfficeImageExportEncodingBudget {
                 throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
-                    MaximumBytes);
+                    MaxBytes);
             }
             cancellationToken.ThrowIfCancellationRequested();
             Reserve(bytes.Length);
@@ -60,11 +60,11 @@ internal sealed class OfficeImageExportEncodingBudget {
             long actual = current > long.MaxValue - byteCount
                 ? long.MaxValue
                 : current + byteCount;
-            if (actual > MaximumBytes) {
+            if (actual > MaxBytes) {
                 throw OfficeImageBatchLimit.Exceeded(
                     nameof(OfficeImageExportOptions.MaxOutputBytes),
                     actual,
-                    MaximumBytes);
+                    MaxBytes);
             }
             if (Interlocked.CompareExchange(ref _usedBytes, actual, current) == current) return;
         }

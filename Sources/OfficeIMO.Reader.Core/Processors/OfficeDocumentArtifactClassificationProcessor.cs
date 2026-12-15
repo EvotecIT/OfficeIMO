@@ -11,12 +11,12 @@ public sealed class OfficeDocumentArtifactClassificationOptions {
     public int BoundaryBlockCount { get; set; } = 2;
 
     /// <summary>Maximum normalized text length eligible for artifact classification.</summary>
-    public int MaximumTextLength { get; set; } = 200;
+    public int MaxTextLength { get; set; } = 200;
 
     internal OfficeDocumentArtifactClassificationOptions Clone() => new OfficeDocumentArtifactClassificationOptions {
         MinimumPageOccurrences = MinimumPageOccurrences,
         BoundaryBlockCount = BoundaryBlockCount,
-        MaximumTextLength = MaximumTextLength
+        MaxTextLength = MaxTextLength
     };
 }
 
@@ -32,7 +32,7 @@ public sealed class OfficeDocumentArtifactClassificationProcessor : OfficeDocume
         _options = (options ?? new OfficeDocumentArtifactClassificationOptions()).Clone();
         if (_options.MinimumPageOccurrences < 2) throw new ArgumentOutOfRangeException(nameof(options), "Minimum page occurrences must be at least 2.");
         if (_options.BoundaryBlockCount < 1) throw new ArgumentOutOfRangeException(nameof(options), "Boundary block count must be positive.");
-        if (_options.MaximumTextLength < 1) throw new ArgumentOutOfRangeException(nameof(options), "Maximum text length must be positive.");
+        if (_options.MaxTextLength < 1) throw new ArgumentOutOfRangeException(nameof(options), "Maximum text length must be positive.");
     }
 
     /// <inheritdoc />
@@ -96,7 +96,7 @@ public sealed class OfficeDocumentArtifactClassificationProcessor : OfficeDocume
             int blockIndex = fromStart ? offset : blocks.Count - 1 - offset;
             OfficeDocumentBlock? block = blocks[blockIndex];
             string text = NormalizeText(block?.Text);
-            if (text.Length == 0 || text.Length > _options.MaximumTextLength) continue;
+            if (text.Length == 0 || text.Length > _options.MaxTextLength) continue;
             accepted++;
             if (block != null && repeated.Contains(text)) MergeClassification(classifications, block, kind);
         }
@@ -123,7 +123,7 @@ public sealed class OfficeDocumentArtifactClassificationProcessor : OfficeDocume
             for (int offset = 0; offset < blocks.Count && accepted < _options.BoundaryBlockCount; offset++) {
                 int blockIndex = fromStart ? offset : blocks.Count - 1 - offset;
                 string text = NormalizeText(blocks[blockIndex]?.Text);
-                if (text.Length == 0 || text.Length > _options.MaximumTextLength) continue;
+                if (text.Length == 0 || text.Length > _options.MaxTextLength) continue;
                 accepted++;
                 onPage.Add(text);
             }

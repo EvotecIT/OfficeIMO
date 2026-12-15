@@ -4,7 +4,7 @@ namespace OfficeIMO.Project;
 
 /// <summary>Declarations from a native VBA directory. No module source, compiled code or referenced libraries are loaded by the inspector.</summary>
 public sealed class ProjectNativeMacroInfo {
-    internal const int MaximumBytes = 512 * 1024;
+    internal const int MaxBytes = 512 * 1024;
     private const int MaximumDirectories = 8;
 
     private ProjectNativeMacroInfo(string path, OfficeVbaInspection inspection) {
@@ -34,17 +34,17 @@ public sealed class ProjectNativeMacroInfo {
                 || entry.Path.EndsWith("/VBA/dir", StringComparison.OrdinalIgnoreCase))) continue;
             token.ThrowIfCancellationRequested();
             OfficeVbaInspection inspection;
-            if (results.Count >= MaximumDirectories || entry.Size > MaximumBytes) {
+            if (results.Count >= MaximumDirectories || entry.Size > MaxBytes) {
                 inspection = new OfficeVbaInspection("The directory exceeds the VBA inspection size or count limit.");
             } else {
                 byte[] bytes;
                 if (session == null) bytes = file.Streams[entry.Path];
                 else {
                     using var stream = session.OpenStream(entry.Path);
-                    bytes = OfficeStreamReader.ReadAllBytes(stream, token, MaximumBytes);
+                    bytes = OfficeStreamReader.ReadAllBytes(stream, token, MaxBytes);
                 }
                 inspection = OfficeVbaProjectInspector.Inspect(new Dictionary<string, byte[]> { ["VBA/dir"] = bytes },
-                    MaximumBytes, token);
+                    MaxBytes, token);
             }
             results.Add(new ProjectNativeMacroInfo(entry.Path, inspection));
         }

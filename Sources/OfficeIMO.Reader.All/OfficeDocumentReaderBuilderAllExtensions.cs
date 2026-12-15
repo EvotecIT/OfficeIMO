@@ -65,16 +65,16 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddAsciiDocHandler(configured.AsciiDoc)
             .AddCsvHandler(configured.Csv)
             .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cbr", new[] { ".cbr" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                ReaderInputKind.Comic, ComicReader.MaxInputBytes, ComicReader.Import, ComicReader.Probe,
                 classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cb7", new[] { ".cb7" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                ReaderInputKind.Comic, ComicReader.MaxInputBytes, ComicReader.Import, ComicReader.Probe,
                 classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreatePasswordAwareImportHandler("cbz", new[] { ".cbz" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe,
+                ReaderInputKind.Comic, ComicReader.MaxInputBytes, ComicReader.Import, ComicReader.Probe,
                 classifyReadError: ClassifyComicReadError))
             .AddHandler(EpubReaderAdapter.CreateImportHandler("cbt", new[] { ".cbt" },
-                ReaderInputKind.Comic, ComicReader.MaximumInputBytes, ComicReader.Import, ComicReader.Probe))
+                ReaderInputKind.Comic, ComicReader.MaxInputBytes, ComicReader.Import, ComicReader.Probe))
             .AddAccessHandler(configured.Access)
             .AddChmHandler(configured.Chm)
             .AddDbfHandler(configured.Dbf)
@@ -83,7 +83,7 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddEmailHandlers(configured.Email)
             .AddEpubHandler(configured.Epub)
             .AddHandler(EpubReaderAdapter.CreateImportHandler("fb2", new[] { ".fb2", ".fb2.zip" },
-                ReaderInputKind.Fb2, Fb2Reader.MaximumInputBytes, Fb2Reader.Import, Fb2Reader.Probe))
+                ReaderInputKind.Fb2, Fb2Reader.MaxInputBytes, Fb2Reader.Import, Fb2Reader.Probe))
             .AddExcelHandler(configured.Excel);
         if (configured.IncludeProject) builder.AddProjectHandler();
         if (configured.IncludeLegacySpreadsheet) {
@@ -97,11 +97,11 @@ public static class OfficeDocumentReaderBuilderAllExtensions {
             .AddLatexHandler(configured.Latex)
             .AddMarkdownHandler(configured.Markdown)
             .AddHandler(EpubReaderAdapter.CreateImportHandler("mobi", new[] { ".mobi", ".azw", ".azw3" },
-                ReaderInputKind.Mobi, MobiReader.MaximumInputBytes, MobiReader.Import, MobiReader.Probe, useDetectedKindFallback: true))
+                ReaderInputKind.Mobi, MobiReader.MaxInputBytes, MobiReader.Import, MobiReader.Probe, useDetectedKindFallback: true))
             .AddFallbackHandler(EpubReaderAdapter.CreateImportHandler("mobi-prc", new[] { ".prc" },
-                ReaderInputKind.Mobi, MobiReader.MaximumInputBytes, MobiReader.Import, MobiReader.Probe))
+                ReaderInputKind.Mobi, MobiReader.MaxInputBytes, MobiReader.Import, MobiReader.Probe))
             .AddFallbackHandler(EpubReaderAdapter.CreateImportHandler("palmdoc", new[] { ".pdb" },
-                ReaderInputKind.Mobi, MobiReader.MaximumInputBytes, MobiReader.Import, MobiReader.Probe))
+                ReaderInputKind.Mobi, MobiReader.MaxInputBytes, MobiReader.Import, MobiReader.Probe))
             .AddJupyterHandler(configured.Jupyter)
             .AddOneNoteHandler(oneNoteOptions)
             .AddOpmlHandler(configured.Opml)

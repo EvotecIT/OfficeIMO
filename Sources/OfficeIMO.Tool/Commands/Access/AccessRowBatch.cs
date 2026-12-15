@@ -19,10 +19,10 @@ internal sealed partial class AccessEditJsonContext : JsonSerializerContext;
 
 // CLI and MCP share one scalar wire contract. The document owns schema checks, constraints and rollback.
 internal static class AccessRowBatch {
-    private const int MaximumBytes = 1_048_576;
+    private const int MaxBytes = 1_048_576;
     internal static string ReadFile(string path, CancellationToken token) {
         using var input = AccessDocument.OpenRegularInput(path, token);
-        if (input.Length > MaximumBytes) throw new InvalidDataException("Access edits exceed 1 MiB.");
+        if (input.Length > MaxBytes) throw new InvalidDataException("Access edits exceed 1 MiB.");
         byte[] bytes = new byte[checked((int)input.Length)];
         token.ThrowIfCancellationRequested();
         input.ReadExactly(bytes);
@@ -36,7 +36,7 @@ internal static class AccessRowBatch {
             throw new ArgumentException("Use the original database format for the edited copy.");
         if (File.Exists(destination) || Directory.Exists(destination))
             throw new AccessDestinationExistsException();
-        if (string.IsNullOrWhiteSpace(json) || Encoding.UTF8.GetByteCount(json) > MaximumBytes)
+        if (string.IsNullOrWhiteSpace(json) || Encoding.UTF8.GetByteCount(json) > MaxBytes)
             throw new InvalidDataException("Supply an Access edit array of at most 1 MiB.");
         int inserts = 0, updates = 0, deletes = 0;
         try {

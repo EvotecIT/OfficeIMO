@@ -850,7 +850,6 @@ OfficeIMO.Excel.ExcelShape.TextAlignment.get -> OfficeIMO.Drawing.OfficeTextAlig
 OfficeIMO.Excel.ExcelShape.TextAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.TextRuns.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>!
 OfficeIMO.Excel.ExcelShape.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.set -> void
 OfficeIMO.Excel.ExcelShape.Title.get -> string!
 OfficeIMO.Excel.ExcelShape.Title.set -> void
@@ -897,7 +896,6 @@ OfficeIMO.Excel.ExcelShapeOptions.TextBox.get -> bool
 OfficeIMO.Excel.ExcelShapeOptions.TextBox.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.get -> System.Collections.Generic.IList<OfficeIMO.Excel.ExcelRichTextRun!>?
 OfficeIMO.Excel.ExcelShapeOptions.TextRuns.set -> void
-OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
 OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.set -> void
 OfficeIMO.Excel.ExcelShapeOptions.Title.get -> string?
 OfficeIMO.Excel.ExcelShapeOptions.Title.set -> void
@@ -1404,7 +1402,6 @@ static OfficeIMO.Excel.ExcelShapeFluent.RotationDegrees(this OfficeIMO.Excel.Exc
 static OfficeIMO.Excel.ExcelShapeFluent.Text(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.TextRuns(this OfficeIMO.Excel.ExcelShape! excelShape, System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelRichTextRun!>! value) -> OfficeIMO.Excel.ExcelShape!
-static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeFluent.Title(this OfficeIMO.Excel.ExcelShape! excelShape, string! value) -> OfficeIMO.Excel.ExcelShape!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Description(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.EndOffsetX(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength value) -> OfficeIMO.Excel.ExcelShapeOptions!
@@ -1425,7 +1422,6 @@ static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextAlignment(this OfficeIMO.Exce
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextBox(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, bool value = true) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRun(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Excel.ExcelRichTextRun! item) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextRuns(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Excel.ExcelRichTextRun!>! items) -> OfficeIMO.Excel.ExcelShapeOptions!
-static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.Drawing.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Title(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, string? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelShapeOptionsFluent.Width(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelShapeOptions!
 static OfficeIMO.Excel.ExcelStyleDefinitionFluent.BottomBorder(this OfficeIMO.Excel.ExcelStyleDefinition! excelStyleDefinition, OfficeIMO.Excel.ExcelBorderLine? value) -> OfficeIMO.Excel.ExcelStyleDefinition!
@@ -1464,3 +1460,115 @@ static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Detect(string! path, OfficeIMO
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(System.IO.Stream! stream, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(byte[]! data, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
 static OfficeIMO.Excel.Legacy.SpreadsheetImporter.Import(string! path, OfficeIMO.Excel.Legacy.SpreadsheetImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.Legacy.SpreadsheetImportResult!
+*REMOVED*OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.Drawing.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShape.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+OfficeIMO.Excel.ExcelShapeOptions.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+static OfficeIMO.Excel.ExcelShapeFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShape! excelShape, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShape!
+static OfficeIMO.Excel.ExcelShapeOptionsFluent.TextVerticalAlignment(this OfficeIMO.Excel.ExcelShapeOptions! excelShapeOptions, OfficeIMO.OfficeTextVerticalAlignment value) -> OfficeIMO.Excel.ExcelShapeOptions!
+OfficeIMO.Excel.ExcelVisualDrawingObject.TextVerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName = "") -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.AddSheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.RemoveWorksheet(string! sheetName) -> void
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+*REMOVED*OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! worksheetName, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name = "", System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocumentScope.Sheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Action<OfficeIMO.Excel.ExcelSheetScope!>? configure = null) -> OfficeIMO.Excel.ExcelDocumentScope!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name = "") -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode) -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.AddSheet(string! name, OfficeIMO.Excel.ExcelSheetNameValidationMode validationMode, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Excel.ExcelSheet!
+OfficeIMO.Excel.ExcelDocument.RemoveSheet(string! name) -> void
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.get -> int
+OfficeIMO.Excel.ExcelAccessibilityOptions.MaxCellCount.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.set -> void
+OfficeIMO.Excel.ExcelAccessibilityOptions.MaxCellCount.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelCalculationOptions.MaximumDependencyDepth.get -> int
+OfficeIMO.Excel.ExcelCalculationOptions.MaxDependencyDepth.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelCalculationOptions.MaximumDependencyDepth.set -> void
+OfficeIMO.Excel.ExcelCalculationOptions.MaxDependencyDepth.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelFormulaDependencyGraph.MaximumDependencyDepth.get -> int
+OfficeIMO.Excel.ExcelFormulaDependencyGraph.MaxDependencyDepth.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelFormulaSearchOptions.MaximumResults.get -> int
+OfficeIMO.Excel.ExcelFormulaSearchOptions.MaxResults.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelFormulaSearchOptions.MaximumResults.set -> void
+OfficeIMO.Excel.ExcelFormulaSearchOptions.MaxResults.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumAffectedCells.get -> int
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumAffectedCells.set -> void
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxAffectedCells.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumDiagnostics.get -> int
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxDiagnostics.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumDiagnostics.set -> void
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxDiagnostics.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumScannedCharacters.get -> long
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxScannedCharacters.get -> long
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumScannedCharacters.set -> void
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxScannedCharacters.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumScannedElements.get -> int
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxScannedElements.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumScannedElements.set -> void
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxScannedElements.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumSnapshotCharacters.get -> long
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxSnapshotCharacters.get -> long
+*REMOVED*OfficeIMO.Excel.ExcelMutationPlanOptions.MaximumSnapshotCharacters.set -> void
+OfficeIMO.Excel.ExcelMutationPlanOptions.MaxSnapshotCharacters.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumCells.get -> long
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxCells.get -> long
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumCells.set -> void
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxCells.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumCharacters.get -> long
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxCharacters.get -> long
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumCharacters.set -> void
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxCharacters.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumColumns.get -> int
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxColumns.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumColumns.set -> void
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxColumns.set -> void
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumRows.get -> int
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxRows.get -> int
+*REMOVED*OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaximumRows.set -> void
+OfficeIMO.Excel.ExcelQueryExecutionPolicy.MaxRows.set -> void
+*REMOVED*const OfficeIMO.Excel.ExcelCell.MaximumTextLength = 32767 -> int
+const OfficeIMO.Excel.ExcelCell.MaxTextLength = 32767 -> int
+*REMOVED*const OfficeIMO.Excel.ExcelDocument.MaximumDefinedNameLength = 255 -> int
+const OfficeIMO.Excel.ExcelDocument.MaxDefinedNameLength = 255 -> int
+*REMOVED*const OfficeIMO.Excel.ExcelSheet.MaximumDataValidationFormulaLength = 255 -> int
+const OfficeIMO.Excel.ExcelSheet.MaxDataValidationFormulaLength = 255 -> int
+*REMOVED*static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.MaximumCellCount(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, int value) -> OfficeIMO.Excel.ExcelAccessibilityOptions!
+static OfficeIMO.Excel.ExcelAccessibilityOptionsFluent.MaxCellCount(this OfficeIMO.Excel.ExcelAccessibilityOptions! excelAccessibilityOptions, int value) -> OfficeIMO.Excel.ExcelAccessibilityOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelCalculationOptionsFluent.MaximumDependencyDepth(this OfficeIMO.Excel.ExcelCalculationOptions! excelCalculationOptions, int value) -> OfficeIMO.Excel.ExcelCalculationOptions!
+static OfficeIMO.Excel.ExcelCalculationOptionsFluent.MaxDependencyDepth(this OfficeIMO.Excel.ExcelCalculationOptions! excelCalculationOptions, int value) -> OfficeIMO.Excel.ExcelCalculationOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelFormulaSearchOptionsFluent.MaximumResults(this OfficeIMO.Excel.ExcelFormulaSearchOptions! excelFormulaSearchOptions, int value) -> OfficeIMO.Excel.ExcelFormulaSearchOptions!
+static OfficeIMO.Excel.ExcelFormulaSearchOptionsFluent.MaxResults(this OfficeIMO.Excel.ExcelFormulaSearchOptions! excelFormulaSearchOptions, int value) -> OfficeIMO.Excel.ExcelFormulaSearchOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumAffectedCells(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxAffectedCells(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumDiagnostics(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxDiagnostics(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumScannedCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxScannedCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumScannedElements(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxScannedElements(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, int value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaximumSnapshotCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+static OfficeIMO.Excel.ExcelMutationPlanOptionsFluent.MaxSnapshotCharacters(this OfficeIMO.Excel.ExcelMutationPlanOptions! excelMutationPlanOptions, long value) -> OfficeIMO.Excel.ExcelMutationPlanOptions!
+*REMOVED*static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaximumCells(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, long value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaxCells(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, long value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+*REMOVED*static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaximumCharacters(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, long value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaxCharacters(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, long value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+*REMOVED*static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaximumColumns(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, int value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaxColumns(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, int value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+*REMOVED*static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaximumRows(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, int value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+static OfficeIMO.Excel.ExcelQueryExecutionPolicyFluent.MaxRows(this OfficeIMO.Excel.ExcelQueryExecutionPolicy! excelQueryExecutionPolicy, int value) -> OfficeIMO.Excel.ExcelQueryExecutionPolicy!
+*REMOVED*OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.Save(string! path, long maximumBytes = 67108864) -> void
+*REMOVED*OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maximumBytes = 67108864) -> byte[]!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.ApplyNamedStyle(string! name, string! range, int maximumCells = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maximumTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maximumRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelMergedRangeInfo!>!
+*REMOVED*OfficeIMO.Excel.ExcelSheet.SetInCellImage(int row, int column, byte[]! imageBytes, string! contentType = "image/png", string? altText = null, long maximumImageBytes = 32000000) -> OfficeIMO.Excel.ExcelInCellImage!
+OfficeIMO.Excel.ExcelDocument.OpenEmbeddedPayload(string! id, long maxBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
+OfficeIMO.Excel.ExcelMacroProject.Save(string! path, long maxBytes = 67108864) -> void
+OfficeIMO.Excel.ExcelMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
+OfficeIMO.Excel.ExcelSheet.ApplyNamedStyle(string! name, string! range, int maxCells = 1000000, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Excel.ExcelSheet.GetInCellImages(long maxTotalImageBytes = 64000000) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelInCellImage!>!
+OfficeIMO.Excel.ExcelSheet.GetMergedRanges(int maxRanges) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Excel.ExcelMergedRangeInfo!>!
+OfficeIMO.Excel.ExcelSheet.SetInCellImage(int row, int column, byte[]! imageBytes, string! contentType = "image/png", string? altText = null, long maxImageBytes = 32000000) -> OfficeIMO.Excel.ExcelInCellImage!

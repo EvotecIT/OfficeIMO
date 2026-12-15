@@ -1,0 +1,14 @@
+{
+  "$schema": "../changes.schema.json",
+  "kind": "changed",
+  "pr": 4527,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word spells hyperlink one way (`WordHyperlink`, `AddHyperlink`, `Hyperlinks`), the paragraph alignment property is `WordParagraph.Alignment`, and the duplicate `WordHyperlink.RemoveHyperLink()` and `WordParagraph.GetListStyle()` are removed.",
+  "breaking": [
+    "word/word-hyperlink-spelling",
+    "word/word-paragraph-alignment",
+    "word/word-paragraph-getliststyle"
+  ]
+}

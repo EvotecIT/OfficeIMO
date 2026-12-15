@@ -17,7 +17,7 @@ using OfficeIMO.Pdf;
 PdfDocument.Create(pdf => pdf.Content(content => content
         .H1("Invoice 2026-0042")
         .Paragraph("Pay online:")
-        .AddQrCode("https://pay.example.com/inv/2026-0042", align: OfficeAlignment.Right)))
+        .AddQrCode("https://pay.example.com/inv/2026-0042", alignment: OfficeAlignment.Right)))
     .Save("Invoice.pdf");
 ```
 

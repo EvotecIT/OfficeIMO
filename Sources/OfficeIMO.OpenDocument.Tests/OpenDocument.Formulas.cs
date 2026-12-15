@@ -56,7 +56,7 @@ public sealed class OpenDocumentFormulaTests {
         OdsFormulaEvaluationResult cycle = OdsFormulaEvaluator.EvaluateCell(document, "Data", 0, 0);
         OdsFormulaEvaluationResult unsupported = OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=WEBSERVICE(\"https://example.com\")");
         OdsFormulaEvaluationResult bounded = OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=SUM([.A1:.A10])",
-            new OdsFormulaEvaluationOptions { MaximumRangeCells = 2 });
+            new OdsFormulaEvaluationOptions { MaxRangeCells = 2 });
 
         Assert.False(cycle.Success);
         Assert.Contains("Cyclic", cycle.Error, StringComparison.OrdinalIgnoreCase);
@@ -106,17 +106,17 @@ public sealed class OpenDocumentFormulaTests {
         OdsSheet sheet = document.AddSheet("Data");
         sheet.Cell(0, 0).Text("abcdefgh");
         for (int row = 1; row < 16; row++) sheet.Cell(row, 0).Formula = $"of:=[.A{row}]&[.A{row}]";
-        var options = new OdsFormulaEvaluationOptions { MaximumResultCharacters = 1000 };
+        var options = new OdsFormulaEvaluationOptions { MaxResultCharacters = 1000 };
         OdsFormulaEvaluationResult result = OdsFormulaEvaluator.EvaluateCell(document, "Data", 15, 0, options);
         Assert.False(result.Success);
         Assert.Contains("text-result character limit", result.Error);
         Assert.True(OdsFormulaEvaluator.EvaluateCell(document, "Data", 3, 0, options).Success);
         OdsFormulaEvaluationResult total = OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=\"abc\"&\"def\"&\"ghi\"",
-            new OdsFormulaEvaluationOptions { MaximumTotalResultCharacters = 20 });
+            new OdsFormulaEvaluationOptions { MaxTotalResultCharacters = 20 });
         Assert.False(total.Success);
         Assert.Contains("total text-result", total.Error);
         OdsFormulaEvaluationResult count = OdsFormulaEvaluator.EvaluateExpression(document, "Data", "of:=COUNT([.A1])",
-            new OdsFormulaEvaluationOptions { MaximumResultCharacters = 4 });
+            new OdsFormulaEvaluationOptions { MaxResultCharacters = 4 });
         Assert.False(count.Success);
         Assert.Contains("text-result character limit", count.Error);
     }

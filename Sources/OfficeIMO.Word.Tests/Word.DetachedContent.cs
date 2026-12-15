@@ -29,7 +29,7 @@ public partial class Word {
         var created = withoutDocument ? new WordParagraph() : new WordParagraph(document);
         WordParagraph added = created.AddText("Added");
         WordParagraph more = created.AddText(" more");
-        created.ParagraphAlignment = WordParagraphAlignment.Center;
+        created.Alignment = WordParagraphAlignment.Center;
 
         WordParagraph attached = route switch {
             "body" => document.AddParagraph(created),

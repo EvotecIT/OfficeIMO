@@ -87,7 +87,7 @@ internal static partial class WindowsPdfPrinter {
     /// </summary>
     private sealed class PrintTicketProvider : IDisposable {
         private const int JobScope = 2, UserDefaultDevMode = 0, ChangedMode = unchecked((int)0x80010106);
-        private const int MaximumBytes = 16 * 1024 * 1024;
+        private const int MaxBytes = 16 * 1024 * 1024;
         private IntPtr _handle;
         private readonly bool _uninitialize;
 
@@ -119,7 +119,7 @@ internal static partial class WindowsPdfPrinter {
             IntPtr output = Ticket.CreateStream(null);
             try {
                 Check(Ticket.PTGetPrintCapabilities(_handle, IntPtr.Zero, output, out IntPtr message), message, "read the printer's capabilities");
-                return Ticket.ReadStream(output, MaximumBytes);
+                return Ticket.ReadStream(output, MaxBytes);
             } finally { Marshal.Release(output); }
         }
 
@@ -130,7 +130,7 @@ internal static partial class WindowsPdfPrinter {
                 Marshal.Copy(mode, 0, buffer, mode.Length);
                 int result = Ticket.PTConvertDevModeToPrintTicket(_handle, (uint)mode.Length, buffer, JobScope, output);
                 if (result < 0) throw new COMException("The printer driver could not describe its settings as a print ticket.", result);
-                return Ticket.ReadStream(output, MaximumBytes);
+                return Ticket.ReadStream(output, MaxBytes);
             } finally {
                 Marshal.FreeHGlobal(buffer);
                 Marshal.Release(output);
@@ -141,7 +141,7 @@ internal static partial class WindowsPdfPrinter {
             IntPtr first = Ticket.CreateStream(baseTicket), second = Ticket.CreateStream(delta), output = Ticket.CreateStream(null);
             try {
                 Check(Ticket.PTMergeAndValidatePrintTicket(_handle, first, second, JobScope, output, out IntPtr message), message, "merge the print ticket");
-                return Ticket.ReadStream(output, MaximumBytes);
+                return Ticket.ReadStream(output, MaxBytes);
             } finally {
                 Marshal.Release(first);
                 Marshal.Release(second);

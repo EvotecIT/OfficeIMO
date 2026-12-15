@@ -340,7 +340,7 @@ internal static partial class PdfWriter {
                             AddHeadingLinkAnnotations(hb2, lines, headingFont, size, leading, xCol, wCol, firstBaseline, linkStructElementIndex, heights);
                             RecordFlowPlacement(yCol);
                             pageDirty = true;
-                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Align, ch.Color), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
+                            WriteRichParagraph(sb, new RichParagraphBlock(ch.Runs, hb2.Alignment, ch.Color), lines, heights, currentOpts, firstBaseline, size, leading, currentPage!.Annotations, xCol, wCol, structureType: markedStructureType, markedContentId: markedContentId, structurePage: currentPage, baselineFont: headingFont, paragraphSpacingAfter: ch.SpacingAfter,
                                 paragraphSpacingBefore: spacingBefore, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(ch.Runs);
                             if (ch.Bold) {
@@ -435,7 +435,7 @@ internal static partial class PdfWriter {
                                 int? labelMarkedContentId = RegisterTextStructureElement("Lbl", listItemElementIndex);
                                 if (!WriteListMarkerFallback(listItem.MarkerFallback, xCol + listItem.MarkerXOffset,
                                         listItem.MarkerWidth, AdjustRichLineBaseline(baselineY, sliceLines[0], currentOpts, listItem.Size),
-                                        listItem.MarkerSize, leading, listItem.MarkerAlign, listItem.MarkerColor ?? listItem.Color,
+                                        listItem.MarkerSize, leading, listItem.MarkerAlignment, listItem.MarkerColor ?? listItem.Color,
                                         labelMarkedContentId)) {
                                     if (listItem.MarkerNamedFont.HasValue) {
                                         currentPage!.UsedNamedFonts.Add(listItem.MarkerNamedFont.Value);
@@ -451,7 +451,7 @@ internal static partial class PdfWriter {
                                         listItem.MarkerWidth,
                                         AdjustRichLineBaseline(baselineY, sliceLines[0], currentOpts, listItem.Size),
                                         markerLines,
-                                        listItem.MarkerAlign,
+                                        listItem.MarkerAlignment,
                                         listItem.MarkerColor ?? listItem.Color,
                                         applyBaselineTweak: true,
                                         structureType: "Lbl",
@@ -464,7 +464,7 @@ internal static partial class PdfWriter {
                             int? bodyMarkedContentId = line == 0 || listItem.StructureElement == null
                                 ? RegisterTextStructureElement("LBody", listItemElementIndex)
                                 : RegisterTextStructureElement("LBody", listItem.StructureElement);
-                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlign, listItem.Color, listItem.TextStyle), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
+                            WriteRichParagraph(sb, new RichParagraphBlock(listItem.Runs, listItem.TextAlignment, listItem.Color, listItem.TextStyle), sliceLines, sliceHeights, currentOpts, baselineY, listItem.Size, leading, currentPage!.Annotations, xCol + listItem.TextXOffset, listItem.TextWidth, structureType: "LBody", markedContentId: bodyMarkedContentId, structurePage: currentPage,
                                 hasFollowingParagraphLines: line + take < lines.Count, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                             MarkRichFonts(listItem.Runs);
                             yCol -= hsum;
@@ -552,8 +552,8 @@ internal static partial class PdfWriter {
                             if (needed > remainingForFinalItem && consumed == 0) { remain = 0; break; }
                             if (spacingBefore > 0) yCol -= spacingBefore;
                             double xImg = xCol;
-                            if (imageStyle.Align == OfficeAlignment.Center) xImg = xCol + Math.Max(0, (wCol - ciimg.Width) / 2);
-                            else if (imageStyle.Align == OfficeAlignment.Right) xImg = xCol + Math.Max(0, wCol - ciimg.Width);
+                            if (imageStyle.Alignment == OfficeAlignment.Center) xImg = xCol + Math.Max(0, (wCol - ciimg.Width) / 2);
+                            else if (imageStyle.Alignment == OfficeAlignment.Right) xImg = xCol + Math.Max(0, wCol - ciimg.Width);
                             PageImage pageImage = CreatePageImage(ib2, imageStyle, xImg, yCol - ciimg.Height, ciimg.Width, ciimg.Height);
                             RecordFlowPlacement(yCol);
                             ReserveImageNavigationTarget(pageImage);
@@ -654,7 +654,7 @@ internal static partial class PdfWriter {
                             if (annotation.Block is TextAnnotationBlock textAnnotation) {
                                 AddTextAnnotation(xAnnotation, bottomY, annotationWidth, annotationHeight, textAnnotation.Contents, textAnnotation.Icon, textAnnotation.Color, textAnnotation.Open);
                             } else if (annotation.Block is FreeTextAnnotationBlock freeTextAnnotation) {
-                                AddFreeTextAnnotation(xAnnotation, bottomY, annotationWidth, annotationHeight, freeTextAnnotation.Contents, freeTextAnnotation.FontSize, freeTextAnnotation.TextColor, freeTextAnnotation.BorderColor, freeTextAnnotation.BorderWidth, freeTextAnnotation.FillColor, freeTextAnnotation.TextAlign, freeTextAnnotation.Padding, freeTextAnnotation.LineHeight);
+                                AddFreeTextAnnotation(xAnnotation, bottomY, annotationWidth, annotationHeight, freeTextAnnotation.Contents, freeTextAnnotation.FontSize, freeTextAnnotation.TextColor, freeTextAnnotation.BorderColor, freeTextAnnotation.BorderWidth, freeTextAnnotation.FillColor, freeTextAnnotation.TextAlignment, freeTextAnnotation.Padding, freeTextAnnotation.LineHeight);
                             } else if (annotation.Block is HighlightAnnotationBlock highlightAnnotation) {
                                 AddHighlightAnnotation(xAnnotation, bottomY, annotationWidth, annotationHeight, highlightAnnotation.Contents, highlightAnnotation.Color);
                             }

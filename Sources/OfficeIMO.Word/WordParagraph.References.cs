@@ -42,10 +42,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets the hyperlink contained in this paragraph, if present.
         /// </summary>
-        public WordHyperLink? Hyperlink {
+        public WordHyperlink? Hyperlink {
             get {
                 OfficeXmlNode link = InlineHyperlinkNode;
-                return link.IsNone ? null : new WordHyperLink(_document, ParagraphNode, link, InlineRunNode);
+                return link.IsNone ? null : new WordHyperlink(_document, ParagraphNode, link, InlineRunNode);
             }
         }
 
@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Gets a value indicating whether the paragraph contains a hyperlink.
         /// </summary>
-        public bool IsHyperLink => Hyperlink is not null;
+        public bool IsHyperlink => Hyperlink is not null;
 
         /// <summary>
         /// Gets a value indicating whether the paragraph hosts a field code.

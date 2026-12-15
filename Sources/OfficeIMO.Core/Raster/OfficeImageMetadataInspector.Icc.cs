@@ -10,7 +10,7 @@ internal static partial class OfficeImageMetadataInspector {
         if (maximumBytes < 1 || maximumBytes > 4 * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maximumBytes));
         token.ThrowIfCancellationRequested();
         hasProfile = false;
-        if (data.Length > OfficeRasterGuards.MaximumEncodedBytes) return null;
+        if (data.Length > OfficeRasterGuards.MaxEncodedBytes) return null;
         if (format == OfficeImageFormat.JpegXr) return ReadJpegXrIcc(data, maximumBytes, token, out hasProfile);
         if (format == OfficeImageFormat.Jpeg) {
             var snapshot = new OfficeImageMetadataSnapshot();

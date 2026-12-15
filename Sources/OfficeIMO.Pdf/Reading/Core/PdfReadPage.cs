@@ -2301,7 +2301,7 @@ public sealed partial class PdfReadPage {
         effectiveTextColor = PdfDefaultAppearanceParser.TryReadTextColor(defaultAppearance, out global::OfficeIMO.OfficeColor defaultAppearanceTextColor, cancellationToken)
             ? defaultAppearanceTextColor
             : parsedDefaultStyle.TextColor;
-        effectiveTextAlign = TryReadFreeTextAlignment(annotation, parsedDefaultStyle.TextAlign);
+        effectiveTextAlign = TryReadFreeTextAlignment(annotation, parsedDefaultStyle.TextAlignment);
     }
 
     private OfficeAlignment? TryReadFreeTextAlignment(PdfDictionary annotation, OfficeAlignment? defaultAlignment) {

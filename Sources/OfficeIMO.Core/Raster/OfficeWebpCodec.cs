@@ -247,7 +247,7 @@ internal static partial class OfficeWebpCodec {
         cancellationToken.ThrowIfCancellationRequested();
         if (!IsWebp(encodedBytes) || encodedBytes == null ||
             encodedBytes.Length < 22 ||
-            encodedBytes.Length > OfficeRasterGuards.MaximumEncodedBytes) {
+            encodedBytes.Length > OfficeRasterGuards.MaxEncodedBytes) {
             return false;
         }
 
@@ -325,7 +325,7 @@ internal static partial class OfficeWebpCodec {
             long peakBytes = checked(
                 encodedBytes + 24L + pixels * 4L + 24L + retainedManagedBytes);
             return encodedBytes > 0L && pixels > 0L && retainedManagedBytes >= 0L &&
-                   peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+                   peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }
@@ -339,12 +339,12 @@ internal static partial class OfficeWebpCodec {
         long additionalRetainedManagedBytes = 0L) {
         try {
             if (rgbaBytes < 1L || outputBytes < 1L || compressedCandidateBytes < 0L || metadataBytes < 0L ||
-                additionalRetainedManagedBytes < 0L || outputBytes > OfficeRasterGuards.MaximumEncodedBytes) return false;
+                additionalRetainedManagedBytes < 0L || outputBytes > OfficeRasterGuards.MaxEncodedBytes) return false;
             long peakBytes = checked(
                 additionalRetainedManagedBytes + rgbaBytes + 24L + outputBytes + 24L +
                 (compressedCandidateBytes == 0L ? 0L : compressedCandidateBytes + 24L) +
                 (metadataBytes == 0L ? 0L : metadataBytes + 24L));
-            return peakBytes <= OfficeRasterGuards.MaximumDecodedBytes;
+            return peakBytes <= OfficeRasterGuards.MaxDecodedBytes;
         } catch (OverflowException) {
             return false;
         }

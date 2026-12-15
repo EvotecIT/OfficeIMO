@@ -9,7 +9,7 @@ namespace OfficeIMO.Excel {
         /// Source formulas use their saved typed caches.
         /// </summary>
         /// <param name="pivotTableName">Pivot definition on this worksheet.</param>
-        /// <param name="options">Source, measure-input, output and rollback limits. Each cell/work budget uses MaximumAffectedCells, capped at one million.</param>
+        /// <param name="options">Source, measure-input, output and rollback limits. Each cell/work budget uses MaxAffectedCells, capped at one million.</param>
         /// <param name="cancellationToken">Cancels preparation or rolls back an interrupted write.</param>
         /// <param name="referenceDate">Local calendar date used for relative date filters. Defaults to today's date, captured once for all shared-cache views.</param>
         /// <exception cref="NotSupportedException">A cache view uses an unqualified grouping, filter, calculated field, measure layout, or incompatible cache representation.</exception>
@@ -38,9 +38,9 @@ namespace OfficeIMO.Excel {
                 if (views.Length > 1 && ExcelA1.TryParseRange(source?.Reference ?? "",
                         out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)
                     && (long)views.Length * (lastRow - firstRow) * (lastColumn - firstColumn + 1)
-                        > Math.Min(1_000_000, effective.MaximumAffectedCells))
+                        > Math.Min(1_000_000, effective.MaxAffectedCells))
                     throw new InvalidOperationException("The combined pivot source work exceeds the materialization budget.");
-                int remainingInputVisits = Math.Min(1_000_000, effective.MaximumAffectedCells);
+                int remainingInputVisits = Math.Min(1_000_000, effective.MaxAffectedCells);
                 int remainingOutputCells = remainingInputVisits;
                 int[] dateFilterFields = views.SelectMany(view =>
                         view.Part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.PivotFilters?.Elements<PivotXml.PivotFilter>()
@@ -114,7 +114,7 @@ namespace OfficeIMO.Excel {
             (ExcelSheet Sheet, PivotMaterializationPlan Plan)[] plans, ExcelMutationPlanOptions options) {
             if (plans.Length == 0) throw new InvalidOperationException("The pivot cache has no views.");
             PivotMaterializationPlan first = plans[0].Plan;
-            int limit = Math.Min(1_000_000, options.MaximumAffectedCells);
+            int limit = Math.Min(1_000_000, options.MaxAffectedCells);
             long totalCells = 0, sourceCellVisits = 0, measureInputVisits = 0;
             foreach (var item in plans) {
                 PivotMaterializationPlan current = item.Plan;
@@ -197,7 +197,7 @@ namespace OfficeIMO.Excel {
             sourceSheet.MaterializePendingDirectCellValues();
             sourceSheet._pivotStylesCache = null;
             int fieldCount = c2 - c1 + 1;
-            int limit = Math.Min(1_000_000, options.MaximumAffectedCells);
+            int limit = Math.Min(1_000_000, options.MaxAffectedCells);
             if (r2 <= r1 || fieldCount > 256 || (long)(r2 - r1) * fieldCount > limit)
                 throw new InvalidOperationException("The pivot source exceeds the materialization budget or has no data records.");
             var fields = cache.CacheFields?.Elements<PivotXml.CacheField>().Take(257).ToArray() ?? Array.Empty<PivotXml.CacheField>();

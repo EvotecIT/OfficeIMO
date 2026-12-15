@@ -18,7 +18,7 @@ namespace OfficeIMO.Tests {
             start.LineColor = OfficeColor.FromRgb(37, 99, 235);
             start.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 12,
+                FontSize = OfficeLength.Points(12),
                 Bold = true,
                 Color = OfficeColor.FromRgb(17, 24, 39)
             };
@@ -440,18 +440,18 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Labels").Size(OfficeLength.Inches(5), OfficeLength.Inches(3));
             VisioShape source = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.55, page.DefaultUnit)), "Customer onboarding approval");
             source.TextStyle = new VisioTextStyle {
-                Size = 12,
+                FontSize = OfficeLength.Points(12),
                 TextWidth = 0.85,
                 TextHeight = 0.42,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
             VisioShape target = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(3.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.55, page.DefaultUnit)), "Done");
             VisioConnector connector = page.AddConnector(source, target, ConnectorKind.RightAngle, VisioSide.Right, VisioSide.Left);
             connector.Label = "manual review required";
             connector.LabelPlacement = VisioConnectorLabelPlacement.Along(0.5, 0, 0.18);
             connector.TextStyle = new VisioTextStyle {
-                Size = 9,
+                FontSize = OfficeLength.Points(9),
                 TextWidth = 0.72,
                 TextHeight = 0.32
             };
@@ -486,12 +486,12 @@ namespace OfficeIMO.Tests {
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.4, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.1, page.DefaultUnit)), text);
             shape.TextStyle = new VisioTextStyle {
                 FontFamily = "Aptos",
-                Size = 12,
+                FontSize = OfficeLength.Points(12),
                 Bold = true,
                 TextWidth = 0.76,
                 TextHeight = 0.96,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions {
@@ -537,11 +537,11 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Shared Text Layout").Size(OfficeLength.Inches(4), OfficeLength.Inches(3));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(2, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.2, page.DefaultUnit)), "Alpha\nBeta\nGamma");
             shape.TextStyle = new VisioTextStyle {
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 TextWidth = 1.4,
                 TextHeight = 0.8,
                 HorizontalAlignment = OfficeAlignment.Center,
-                VerticalAlignment = VisioTextVerticalAlignment.Middle
+                VerticalAlignment = OfficeTextVerticalAlignment.Center
             };
 
             string svg = page.ToSvgText(new VisioImageExportOptions {
@@ -569,7 +569,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Background").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Escalation window");
             shape.TextStyle = new VisioTextStyle {
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 TextWidth = 1.2,
                 TextHeight = 0.42,
                 BackgroundColor = OfficeColor.FromRgb(255, 236, 179),
@@ -596,7 +596,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Opacity").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.6, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.7, page.DefaultUnit)), "Escalation");
             shape.TextStyle = new VisioTextStyle {
-                Size = 11,
+                FontSize = OfficeLength.Points(11),
                 TextWidth = 1.2,
                 TextHeight = 0.42,
                 Color = OfficeColor.FromRgba(220, 38, 38, 128)
@@ -620,7 +620,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Underline").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 TextWidth = 1.6,
                 TextHeight = 0.5,
                 Underline = true,
@@ -644,7 +644,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Italic").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 TextWidth = 1.6,
                 TextHeight = 0.5,
                 Italic = true,
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Rotation").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 TextWidth = 1.6,
                 TextHeight = 0.5,
                 TextAngle = Math.PI / 4D,
@@ -692,7 +692,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text LocPin").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), "Left pinned");
             shape.TextStyle = new VisioTextStyle {
-                Size = 8,
+                FontSize = OfficeLength.Points(8),
                 TextPinX = 0.2,
                 TextPinY = 0.2,
                 TextWidth = 0.8,
@@ -718,7 +718,7 @@ namespace OfficeIMO.Tests {
             VisioPage page = document.AddPage("Text Background Rotation").Size(OfficeLength.Inches(3), OfficeLength.Inches(2));
             VisioShape shape = page.AddRectangle(OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.5, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(1.8, page.DefaultUnit)), OfficeLength.Inches(VisioMeasurementUnitExtensions.ToInches(0.8, page.DefaultUnit)), "OfficeIMO");
             shape.TextStyle = new VisioTextStyle {
-                Size = 18,
+                FontSize = OfficeLength.Points(18),
                 TextWidth = 1.6,
                 TextHeight = 0.5,
                 TextAngle = Math.PI / 4D,

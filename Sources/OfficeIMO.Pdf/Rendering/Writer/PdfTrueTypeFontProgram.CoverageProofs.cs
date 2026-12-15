@@ -8,29 +8,29 @@ internal sealed partial class PdfTrueTypeFontProgram {
     internal void RememberVerifiedScalarCoverage(string text) => _scalarCoverageProofs.Add(text);
 
     private sealed class ScalarCoverageProofs {
-        private const int MaximumEntries = 256;
-        private const int MaximumTextLength = 256;
-        private const int MaximumCharacters = 16_384;
+        private const int MaxEntries = 256;
+        private const int MaxTextLength = 256;
+        private const int MaxCharacters = 16_384;
         private readonly object _lock = new();
-        // Checked for every measured string but changed at most MaximumEntries times, so readers use the
+        // Checked for every measured string but changed at most MaxEntries times, so readers use the
         // published set without locking and writers replace it with a copy.
         private volatile HashSet<string> _texts = new(StringComparer.Ordinal);
         private int _characters;
 
         internal bool Contains(string text) {
-            if (text.Length == 0 || text.Length > MaximumTextLength) return false;
+            if (text.Length == 0 || text.Length > MaxTextLength) return false;
             return _texts.Contains(text);
         }
 
         internal void Add(string text) {
-            if (text.Length == 0 || text.Length > MaximumTextLength) return;
+            if (text.Length == 0 || text.Length > MaxTextLength) return;
             // Once the set is full or already holds the text, nothing can change; skip the lock.
             HashSet<string> published = _texts;
-            if (published.Count >= MaximumEntries || published.Contains(text)) return;
+            if (published.Count >= MaxEntries || published.Contains(text)) return;
             foreach (char character in text) if (character < 32 || character > 126) return;
             lock (_lock) {
                 HashSet<string> current = _texts;
-                if (current.Count >= MaximumEntries || text.Length > MaximumCharacters - _characters || current.Contains(text)) return;
+                if (current.Count >= MaxEntries || text.Length > MaxCharacters - _characters || current.Contains(text)) return;
                 var next = new HashSet<string>(current, StringComparer.Ordinal) { text };
                 _characters += text.Length;
                 _texts = next;

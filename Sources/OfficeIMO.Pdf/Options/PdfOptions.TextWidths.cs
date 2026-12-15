@@ -109,7 +109,7 @@ public sealed partial class PdfCreateOptions {
     }
 
     internal void RememberTextWidth(string text, PdfStandardFont font, double fontSize, OfficeTextFeatureSettings? features, double width) {
-        if (text.Length > TextWidthMemo.MaximumTextLength || _textShapingProvider != null) return;
+        if (text.Length > TextWidthMemo.MaxTextLength || _textShapingProvider != null) return;
         TextWidthMemo? memo = Volatile.Read(ref _textWidths);
         if (memo == null || !memo.Matches(this) || memo.IsFull) {
             // A full memo stays as the previous generation, so the words a document keeps repeating are not measured again.
@@ -149,10 +149,10 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>Remembered widths with the option values that decide every measurement they hold.</summary>
     private sealed class TextWidthMemo {
-        internal const int MaximumTextLength = 256;
+        internal const int MaxTextLength = 256;
         // Each generation is sized up front for this count, so its bucket array never regrows onto the large object
         // heap, which would cost full collections in every document that measures this many distinct words.
-        private const int MaximumEntries = 4096;
+        private const int MaxEntries = 4096;
 
         private readonly long _fontConfigurationVersion;
         private readonly long _embeddedFontsStamp;
@@ -176,13 +176,13 @@ public sealed partial class PdfCreateOptions {
             _report = options.DiagnosticsReport;
         }
 
-        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double> Widths { get; } = new(Environment.ProcessorCount, MaximumEntries);
+        internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double> Widths { get; } = new(Environment.ProcessorCount, MaxEntries);
 
         /// <summary>The full generation this memo replaced, read until the next turnover.</summary>
         internal System.Collections.Concurrent.ConcurrentDictionary<TextWidthKey, double>? Previous { get; }
 
         // ConcurrentDictionary.Count takes every lock, so the memo counts its own additions.
-        internal bool IsFull => Volatile.Read(ref _count) >= MaximumEntries;
+        internal bool IsFull => Volatile.Read(ref _count) >= MaxEntries;
 
         internal void Add(TextWidthKey key, double width) {
             if (Widths.TryAdd(key, width)) Interlocked.Increment(ref _count);

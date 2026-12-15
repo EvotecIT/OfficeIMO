@@ -120,12 +120,12 @@ internal static partial class PowerPointSlideImageRenderer {
         return richRuns;
     }
 
-    private static OfficeTextVerticalAlignment MapTextVerticalAlignment(PowerPointTextVerticalAlignment? alignment) {
-        if (alignment == PowerPointTextVerticalAlignment.Center) {
+    private static OfficeTextVerticalAlignment MapTextVerticalAlignment(OfficeTextVerticalAlignment? alignment) {
+        if (alignment == OfficeTextVerticalAlignment.Center) {
             return OfficeTextVerticalAlignment.Center;
         }
 
-        if (alignment == PowerPointTextVerticalAlignment.Bottom) {
+        if (alignment == OfficeTextVerticalAlignment.Bottom) {
             return OfficeTextVerticalAlignment.Bottom;
         }
 

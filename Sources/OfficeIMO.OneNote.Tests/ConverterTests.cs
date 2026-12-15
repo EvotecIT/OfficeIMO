@@ -688,7 +688,7 @@ public sealed class ConverterTests {
 
     [Fact]
     public void ProjectionDepthOptionsEnforceTheHardTraversalCeiling() {
-        int invalid = OneNoteSaveOptions.MaximumTraversalDepth + 1;
+        int invalid = OneNoteSaveOptions.MaxTraversalDepth + 1;
         var section = OneNoteSection.Create();
 
         Assert.Throws<ArgumentOutOfRangeException>(() => section.ToMarkdown(new OneNoteMarkdownExportOptions { MaxSectionGroupDepth = invalid }));

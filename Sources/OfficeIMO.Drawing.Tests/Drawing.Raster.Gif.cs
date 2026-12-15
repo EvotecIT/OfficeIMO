@@ -11,14 +11,14 @@ namespace OfficeIMO.Tests {
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions {
-                    MaximumRasterPixels = 1,
+                    MaxRasterPixels = 1,
                     ImageCodec = new UnexpectedGifCodec()
                 });
 
             Assert.Equal(OfficeColor.Transparent, rendered.GetPixel(0, 0));
             Assert.Throws<NotSupportedException>(() => OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions {
-                    MaximumRasterPixels = 1,
+                    MaxRasterPixels = 1,
                     ThrowOnImageDecodeFailure = true,
                     ImageCodec = new UnexpectedGifCodec()
                 }));
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Throws<NotSupportedException>(() => OfficeDrawingRasterRenderer.Render(drawing,
                 new OfficeDrawingRasterRenderOptions {
-                    MaximumRasterPixels = 1,
+                    MaxRasterPixels = 1,
                     ThrowOnImageDecodeFailure = true,
                     ImageCodec = new UnexpectedGifCodec()
                 }));

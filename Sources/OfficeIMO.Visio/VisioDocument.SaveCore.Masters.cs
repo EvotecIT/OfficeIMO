@@ -367,7 +367,7 @@ namespace OfficeIMO.Visio {
 
         private static void WriteMasterCharacterSection(XmlWriter writer, string ns, VisioTextStyle? textStyle) {
             VisioTextStyle effectiveStyle = textStyle?.Clone() ?? new VisioTextStyle();
-            effectiveStyle.Size ??= 10;
+            effectiveStyle.FontSizePoints ??= 10;
             WriteCharSection(writer, ns, effectiveStyle);
         }
 

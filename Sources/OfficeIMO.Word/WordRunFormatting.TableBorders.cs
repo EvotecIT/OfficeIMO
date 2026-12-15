@@ -53,17 +53,19 @@ internal static partial class WordRunFormatting {
             ? ReadCellBorder(borders, side.Value, rightToLeft) : borders.WChild(descending == true ? "tl2br" : "tr2bl");
     }
 
+    // The physical left and right sides read the leading and trailing edges: start and end, else the transitional
+    // left and right, which ECMA-376 also defines as the leading and trailing edges, so in a right-to-left
+    // (bidiVisual) table start and left are the right side. A borders element with both names takes start or end.
     private static OfficeXmlNode ReadCellBorder(OfficeXmlNode borders, WordTableBorderSide side, bool rightToLeft) {
-        string? name = side switch {
-            WordTableBorderSide.Top => "top",
-            WordTableBorderSide.Bottom => "bottom",
-            WordTableBorderSide.Left => "left",
-            WordTableBorderSide.Right => "right",
-            _ => null
-        };
-        if (name == null) return default;
-        OfficeXmlNode border = borders.WChild(name);
-        if (!border.IsNone || side is WordTableBorderSide.Top or WordTableBorderSide.Bottom) return border;
-        return borders.WChild((side == WordTableBorderSide.Left) != rightToLeft ? "start" : "end");
+        switch (side) {
+            case WordTableBorderSide.Top: return borders.WChild("top");
+            case WordTableBorderSide.Bottom: return borders.WChild("bottom");
+            case WordTableBorderSide.Left:
+            case WordTableBorderSide.Right:
+                bool leading = (side == WordTableBorderSide.Left) != rightToLeft;
+                OfficeXmlNode border = borders.WChild(leading ? "start" : "end");
+                return border.IsNone ? borders.WChild(leading ? "left" : "right") : border;
+            default: return default;
+        }
     }
 }

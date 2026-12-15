@@ -55,7 +55,7 @@ internal sealed class StudioSignatureShape {
 /// </summary>
 internal sealed class StudioSignatureStore {
     internal const int MaximumPerKind = 6;
-    private const int MaximumBytes = 4 * 1024 * 1024;
+    private const int MaxBytes = 4 * 1024 * 1024;
     private readonly string _root;
 
     internal StudioSignatureStore(string root) => _root = root ?? throw new ArgumentNullException(nameof(root));
@@ -71,7 +71,7 @@ internal sealed class StudioSignatureStore {
         foreach (string path in paths) {
             try {
                 var file = new FileInfo(path);
-                if (file.Length is > 0 and <= MaximumBytes) candidates.Add((file, file.LastWriteTimeUtc));
+                if (file.Length is > 0 and <= MaxBytes) candidates.Add((file, file.LastWriteTimeUtc));
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         foreach ((FileInfo file, _) in candidates.OrderByDescending(candidate => candidate.Written)) {
@@ -93,7 +93,7 @@ internal sealed class StudioSignatureStore {
 
     internal StudioSavedSignature Save(StudioSignatureKind kind, byte[] png, string? text = null, IReadOnlyList<IReadOnlyList<Avalonia.Point>>? strokes = null) {
         ArgumentNullException.ThrowIfNull(png);
-        if (png.Length is 0 or > MaximumBytes) throw new ArgumentException("The signature image is empty or too large.", nameof(png));
+        if (png.Length is 0 or > MaxBytes) throw new ArgumentException("The signature image is empty or too large.", nameof(png));
         if (!StudioSignatureImage.IsWithinPixelBudget(png)) throw new ArgumentException("The signature image exceeds the pixel limit or is invalid.", nameof(png));
         Directory.CreateDirectory(_root);
         string path = System.IO.Path.Combine(_root, Prefix(kind) + DateTime.UtcNow.ToString("yyyyMMddHHmmssfff", System.Globalization.CultureInfo.InvariantCulture) + ".png");
@@ -160,7 +160,7 @@ internal sealed class StudioSignatureStore {
 
     private static StudioSignatureShape? ReadShape(string pngPath) {
         string sidecar = System.IO.Path.ChangeExtension(pngPath, ".json");
-        if (!File.Exists(sidecar) || new FileInfo(sidecar).Length > MaximumBytes) return null;
+        if (!File.Exists(sidecar) || new FileInfo(sidecar).Length > MaxBytes) return null;
         try { return System.Text.Json.JsonSerializer.Deserialize<StudioSignatureShape>(File.ReadAllText(sidecar)); }
         catch (System.Text.Json.JsonException) { return null; }
     }

@@ -27,8 +27,8 @@ internal static partial class OfficeDocumentModelPdfExtensions {
         PdfDocument document = PdfDocument.CreateForImportedLayout(pdfOptions)
             .Meta(source.Source.Title, source.Source.Author, source.Source.Subject, source.Source.Keywords);
         OfficeRasterDecodeOptions rasterDecodeOptions = options.SnapshotRasterDecodeOptions();
-        rasterDecodeOptions.MaximumDecodedPixels = Math.Min(
-            rasterDecodeOptions.MaximumDecodedPixels, OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels);
+        rasterDecodeOptions.MaxDecodedPixels = Math.Min(
+            rasterDecodeOptions.MaxDecodedPixels, OfficeImagePdfCompatibility.DefaultMaxTranscodePixels);
         using var rasterCancellation = rasterDecodeOptions.CancellationToken.CanBeCanceled
             ? System.Threading.CancellationTokenSource.CreateLinkedTokenSource(rasterDecodeOptions.CancellationToken, cancellationToken)
             : null;

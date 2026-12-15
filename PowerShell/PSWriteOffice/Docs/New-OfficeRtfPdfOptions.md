@@ -11,7 +11,7 @@ Creates discoverable RTF-to-PDF conversion options for Convert-OfficeDocument -T
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeRtfPdfOptions [-PdfOptions <PdfCreateOptions>] [-Content <RtfPdfContent>] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-MaximumSystemFontFamilies <Int32>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
+New-OfficeRtfPdfOptions [-PdfOptions <PdfCreateOptions>] [-Content <RtfPdfContent>] [-DefaultImageWidth <OfficeLength>] [-DefaultImageHeight <OfficeLength>] [-MaxSystemFontFamilies <Int32>] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -21,7 +21,7 @@ Pass the result to Convert-OfficeDocument -Options when converting RTF files to 
 
 ### EXAMPLE 1
 ```powershell
-PS> $options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaximumSystemFontFamilies 32
+PS> $options = New-OfficeRtfPdfOptions -Content Notes, Metadata -MaxSystemFontFamilies 32
 Convert-OfficeDocument -To Pdf -Path .\Report.rtf -OutputPath .\Report.pdf -Options $options
 ```
 
@@ -109,7 +109,7 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -MaximumSystemFontFamilies
+### -MaxSystemFontFamilies
 Maximum number of system font families to discover.
 
 ```yaml

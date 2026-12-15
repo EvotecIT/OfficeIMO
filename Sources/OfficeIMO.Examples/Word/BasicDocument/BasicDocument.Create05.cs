@@ -38,7 +38,7 @@ namespace OfficeIMO.Examples.Word {
                 var firstFooterParagraph = Guard.GetRequiredItem(defaultFooter.Paragraphs, 0, "Default footer should expose the first paragraph after adding one.");
                 firstFooterParagraph.FontFamily("Arial");
                 firstFooterParagraph.FontSize(global::OfficeIMO.OfficeLength.Points(7)).Bold = false;
-                firstFooterParagraph.ParagraphAlignment = WordParagraphAlignment.Right;
+                firstFooterParagraph.Alignment = WordParagraphAlignment.Right;
                 firstFooterParagraph.Text = "SMA.5.doc 04/10/19";
                 firstFooterParagraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 firstFooterParagraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
@@ -48,19 +48,19 @@ namespace OfficeIMO.Examples.Word {
                 var secondFooterParagraph = Guard.GetRequiredItem(defaultFooter.Paragraphs, 1, "Default footer should expose the second paragraph after adding two paragraphs.");
                 secondFooterParagraph.FontFamily("Arial");
                 secondFooterParagraph.FontSize(global::OfficeIMO.OfficeLength.Points(7)).Bold = false;
-                secondFooterParagraph.ParagraphAlignment = WordParagraphAlignment.Center;
+                secondFooterParagraph.Alignment = WordParagraphAlignment.Center;
                 secondFooterParagraph.Text = "My address";
                 secondFooterParagraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 secondFooterParagraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par00 = document.AddParagraph("My text");
-                par00.ParagraphAlignment = WordParagraphAlignment.Left;
+                par00.Alignment = WordParagraphAlignment.Left;
                 par00.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(10)).Bold = true;
                 par00.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 par00.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
 
                 var par01 = document.AddParagraph("My declaration");
-                par01.ParagraphAlignment = WordParagraphAlignment.Left;
+                par01.Alignment = WordParagraphAlignment.Left;
                 par01.FontFamily("Arial").FontSize(global::OfficeIMO.OfficeLength.Points(10)).Bold = true;
                 par01.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 par01.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;

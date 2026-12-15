@@ -62,7 +62,7 @@ internal static partial class FixtureCorpus {
         for (int number = 1; number <= 2; number++) {
             var page = visio.AddPage("Review " + number).Size(OfficeLength.Inches(5), OfficeLength.Inches(320D / 96));
             var shape = page.AddRectangle(OfficeLength.Inches(2.5), OfficeLength.Inches(2), OfficeLength.Inches(4), OfficeLength.Inches(1), "SERVICE REVIEW " + number);
-            shape.TextStyle = new VisioTextStyle { FontFamily = family, Size = 12 };
+            shape.TextStyle = new VisioTextStyle { FontFamily = family, FontSize = OfficeLength.Points(12) };
         }
         visio.Save();
         foreach (string format in new[] { "html", "pdf", "eml", "epub", "vsdx" }) {

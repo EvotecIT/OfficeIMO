@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests
                 });
                 ExcelSheet data = document.Sheets.Single(sheet => sheet.Name == "Sales");
                 ExcelSheet dashboard = document.AddSheet("Dashboard");
-                document.RemoveWorksheet("Dummy");
+                document.RemoveSheet("Dummy");
                 ExcelPivotInteractionInfo slicer = document.AddSlicer("SalesPivot", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter", Row = 2, Column = 2 });
                 ExcelPivotInteractionInfo secondSlicer = document.AddSlicer("SalesPivot2", "Region", dashboard.Name, new ExcelSlicerViewOptions { Name = "RegionFilter2", CacheName = slicer.CacheName, Row = 2, Column = 5 });
                 ExcelPivotInteractionInfo timeline = document.AddPivotTimeline("SalesPivot", "OrderDate", dashboard.Name, new ExcelTimelineViewOptions { Name = "OrderTimeline", Row = 16, Column = 2 });
@@ -117,7 +117,7 @@ namespace OfficeIMO.Tests
                 ExcelPivotInteractionInfo timeline = Assert.Single(document.GetPivotInteractions());
                 Assert.Equal(ExcelPivotInteractionCacheKind.Timeline, timeline.Kind);
                 Assert.Equal("OrderTimeline", timeline.Name);
-                document.RemoveWorksheet("Sales");
+                document.RemoveSheet("Sales");
                 Assert.Empty(document.GetPivotInteractions());
                 Assert.Empty(document.SdkSnapshot().WorkbookPart!.TimeLineCacheParts);
                 Assert.Null(document["Dashboard"].SdkWorksheetPart().DrawingsPart);
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests
             var errors = document.ValidateDocument().ToArray();
             Assert.True(errors.Length == 0, string.Join(Environment.NewLine, errors.Select(error => $"{error.Description} at {error.Path ?? error.PartUri}")));
             document.AddSheet("Keep");
-            document.RemoveWorksheet("Sales");
+            document.RemoveSheet("Sales");
             Assert.Empty(document.GetPivotInteractions());
             Assert.Empty(document.SdkSnapshot().WorkbookPart!.SlicerCacheParts);
             Assert.Empty(document.ValidateDocument());

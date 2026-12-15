@@ -100,7 +100,7 @@ public sealed partial class AgentIWorkConversionTests {
         using var denied = new Files(true);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.ConvertAsync(denied.Input, files.Output("docx"), "docx"));
         string output = files.Output("docx"); File.WriteAllText(output, "preserve");
-        var rejected = await service.ConvertAsync(files.Input, output, "docx", overwrite: true, maximumInputBytes: 32);
+        var rejected = await service.ConvertAsync(files.Input, output, "docx", overwrite: true, maxInputBytes: 32);
         Assert.False(rejected.Workflow!.Succeeded);
         Assert.Equal("preserve", File.ReadAllText(output));
         Assert.Empty(rejected.SourceId); // Capture failed before a document identity was available.

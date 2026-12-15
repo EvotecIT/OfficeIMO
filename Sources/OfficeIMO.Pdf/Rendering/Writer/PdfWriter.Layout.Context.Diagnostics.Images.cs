@@ -93,7 +93,7 @@ internal static partial class PdfWriter {
             if (_diagnosticSvgAlpha.TryGetValue(drawing, out PdfImageStream? cached)) return cached;
             byte[] png = OfficeDrawingRasterRenderer.ToPng(drawing, new OfficeDrawingRasterRenderOptions {
                 Background = OfficeColor.Transparent,
-                MaximumRasterPixels = OfficeImagePdfCompatibility.DefaultMaximumTranscodePixels,
+                MaxRasterPixels = OfficeImagePdfCompatibility.DefaultMaxTranscodePixels,
                 ThrowOnImageDecodeFailure = true,
                 LimitRasterPaintWork = true,
                 CancellationToken = cancellationToken

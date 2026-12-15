@@ -40,7 +40,7 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (shape is OdpTable table) {
                     int maximumRows = options.MaxTableRows > 0 ? options.MaxTableRows : 200;
                     foreach (OdpTableRow row in table.Rows.Take(maximumRows))
-                        foreach (OdpTableCell cell in row.Cells.Take(MaximumTableColumns))
+                        foreach (OdpTableCell cell in row.Cells.Take(MaxTableColumns))
                             foreach (OdpParagraph paragraph in cell.Paragraphs) ProjectParagraph(paragraph, location, region);
                     if (master != null) {
                         ReaderTable value = BuildPresentationTable(table, path, 0, result.Tables.Count, options,
