@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
+using AngleSharp.Dom;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 
@@ -13,10 +15,10 @@ namespace OfficeIMO.Word.Html {
         /// color in Word), and shadow, emboss and imprint as text shadows. Effects Word draws in 3D, glow and reflection
         /// are reported, not drawn.
         /// </summary>
-        private static List<string> GetTextEffectStyles(WordParagraph run, WordHtmlExportOptions options) {
+        private static List<string> GetTextEffectStyles(IDocument htmlDoc, WordParagraph run, WordHtmlExportOptions options) {
             var styles = new List<string>();
             // Most documents set no effects in their styles; their runs only need their own properties read.
-            List<OfficeXmlNode> sources = StylesHaveTextEffects(run._document)
+            List<OfficeXmlNode> sources = StylesHaveTextEffects(htmlDoc, run._document)
                 ? WordRunFormatting.EnumerateEffectiveRunPropertySources(run).ToList()
                 : new List<OfficeXmlNode> { WordRunFormatting.GetDirectRunProperties(run) };
             OfficeXmlNode Property(Func<OfficeXmlNode, OfficeXmlNode> select) {
@@ -31,14 +33,16 @@ namespace OfficeIMO.Word.Html {
             OfficeXmlNode textFill = Property(_ => _.Child(WordXml.W14, "textFill"));
             if (textFill.Exists) {
                 if (textFill.Child(WordXml.W14, "noFill").Exists) styles.Add("-webkit-text-fill-color:transparent");
-                else if (GetTextEffectColor(TextEffectFill(textFill), run._document) is string fill) styles.Add("color:" + fill);
+                else if (options.IncludeRunColorStyles && GetTextEffectColor(TextEffectFill(textFill), run._document) is OfficeColor fill) {
+                    styles.Add("color:" + fill.ToCssColor());
+                }
             }
 
             OfficeXmlNode textOutline = Property(_ => _.Child(WordXml.W14, "textOutline"));
             if (textOutline.Exists && !textOutline.Child(WordXml.W14, "noFill").Exists &&
-                GetTextEffectColor(TextEffectFill(textOutline), run._document) is string stroke) {
+                GetTextEffectColor(TextEffectFill(textOutline), run._document) is OfficeColor stroke) {
                 double width = GetW14Int64(textOutline, "w") is long emus && emus > 0 ? emus / TextEffectEmusPerPoint : 0.75D;
-                styles.Add("-webkit-text-stroke:" + FormatTextEffectNumber(width) + "pt " + stroke);
+                styles.Add("-webkit-text-stroke:" + FormatTextEffectNumber(width) + "pt " + stroke.ToCssColor());
             } else if (IsOn("outline")) {
                 // Word's outline font: hollow letters drawn in the text color.
                 styles.Add("-webkit-text-stroke:0.04em currentColor");
@@ -48,7 +52,7 @@ namespace OfficeIMO.Word.Html {
             var shadows = new List<string>();
             OfficeXmlNode shadow = Property(_ => _.Child(WordXml.W14, "shadow"));
             if (shadow.Exists) {
-                shadows.Add(GetW14Shadow(shadow));
+                shadows.Add(GetW14Shadow(shadow, run._document));
             } else if (IsOn("shadow")) {
                 shadows.Add("0.05em 0.05em 0 rgba(0,0,0,0.4)");
             }
@@ -57,20 +61,24 @@ namespace OfficeIMO.Word.Html {
             else if (IsOn("imprint")) shadows.Add("-0.04em -0.04em 0 rgba(0,0,0,0.35),0.04em 0.04em 0 rgba(255,255,255,0.8)");
             if (shadows.Count > 0) styles.Add("text-shadow:" + string.Join(",", shadows));
 
-            if (UndrawnTextEffects.Any(name => Property(_ => _.Child(WordXml.W14, name)).Exists)) {
+            // Reported once per export, not once per run.
+            if (UndrawnTextEffects.Any(name => Property(_ => _.Child(WordXml.W14, name)).Exists) &&
+                !options.ConversionReport.Diagnostics.Any(diagnostic => diagnostic.Code == "word-text-effect-omitted")) {
                 AddExportDiagnostic(options, "word-text-effect-omitted",
                     "A Word text glow, reflection or 3D effect is not drawn in HTML.", OfficeConversionLossKind.Omission);
             }
             return styles;
         }
 
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WordDocument, object> StyleTextEffects =
-            new System.Runtime.CompilerServices.ConditionalWeakTable<WordDocument, object>();
+        private static readonly ConditionalWeakTable<IDocument, object> StyleTextEffects = new ConditionalWeakTable<IDocument, object>();
 
-        /// <summary>Whether any style or the document defaults set a text effect, checked once per document.</summary>
-        private static bool StylesHaveTextEffects(WordDocument document) =>
-            (bool)StyleTextEffects.GetValue(document, _ => {
-                foreach (OfficeXmlNode element in WordRunFormatting.GetStylesRoot(_).DescendantElements()) {
+        /// <summary>
+        /// Whether any style or the document defaults set a text effect, checked once per export: the document can be
+        /// edited between exports.
+        /// </summary>
+        private static bool StylesHaveTextEffects(IDocument htmlDoc, WordDocument document) =>
+            (bool)StyleTextEffects.GetValue(htmlDoc, _ => {
+                foreach (OfficeXmlNode element in WordRunFormatting.GetStylesRoot(document).DescendantElements()) {
                     if (element.NamespaceId == WordXml.W ? element.LocalName is "outline" or "shadow" or "emboss" or "imprint"
                         : element.NamespaceUri == WordXml.W14 && (element.LocalName is "textFill" or "textOutline" or "shadow" ||
                             UndrawnTextEffects.Contains(element.LocalName))) return true;
@@ -84,31 +92,45 @@ namespace OfficeIMO.Word.Html {
             return fill.Exists ? fill : paint.Child(WordXml.W14, "gradFill").Child(WordXml.W14, "gsLst").Child(WordXml.W14, "gs");
         }
 
-        private static string? GetTextEffectColor(OfficeXmlNode fill, WordDocument document) {
-            if (fill.IsNone) return null;
-            if (GetW14Attribute(fill.Child(WordXml.W14, "srgbClr"), "val") is { Length: 6 } rgb) return "#" + rgb.ToLowerInvariant();
-            if (GetW14Attribute(fill.Child(WordXml.W14, "schemeClr"), "val") is { Length: > 0 } scheme &&
-                WordRunFormatting.ResolveThemeColorHex(scheme, null, null, document) is { Length: 6 } themed) {
-                return "#" + themed.ToLowerInvariant();
+        /// <summary>
+        /// A Word 2010 effect color: an RGB or theme color with its DrawingML transforms (the lumMod and lumOff Word's
+        /// theme presets write). Its <c>alpha</c> is the effect's transparency, the reverse of DrawingML's opacity.
+        /// </summary>
+        private static OfficeColor? GetTextEffectColor(OfficeXmlNode parent, WordDocument document) {
+            if (parent.IsNone) return null;
+            OfficeXmlNode element = parent.Child(WordXml.W14, "srgbClr");
+            OfficeColor? color = element.Exists ? OfficeDrawingColorTransforms.ParseRgb(GetW14Attribute(element, "val")) : null;
+            if (!element.Exists) {
+                element = parent.Child(WordXml.W14, "schemeClr");
+                if (GetW14Attribute(element, "val") is { Length: > 0 } scheme) {
+                    color = OfficeDrawingColorTransforms.ParseRgb(WordRunFormatting.ResolveThemeColorHex(scheme, null, null, document));
+                }
             }
-            return null;
+            if (color is not OfficeColor resolved) return null;
+            var transforms = new OfficeDrawingColorTransforms(resolved);
+            double opacity = 1D;
+            foreach (OfficeXmlNode transform in element.Children()) {
+                string name = transform.LocalName;
+                string? value = GetW14Attribute(transform, "val");
+                if (name == "alpha") {
+                    if (OfficeDrawingColorTransforms.TryReadValue(value, out double transparency)) opacity = 1D - OfficeDrawingColorTransforms.ClampUnit(transparency);
+                } else if (OfficeDrawingColorTransforms.IsKnown(name) && name is not ("alphaMod" or "alphaOff")) {
+                    transforms.Apply(name, value);
+                }
+            }
+            OfficeColor result = transforms.Result;
+            return OfficeColor.FromRgba(result.R, result.G, result.B, OfficeDrawingColorTransforms.ToChannel(255D * opacity));
         }
 
         /// <summary>A Word 2010 outer shadow as a CSS text shadow: its offset from distance and direction, blur and color.</summary>
-        private static string GetW14Shadow(OfficeXmlNode shadow) {
+        private static string GetW14Shadow(OfficeXmlNode shadow, WordDocument document) {
             double distance = (GetW14Int64(shadow, "dist") ?? 0L) / TextEffectEmusPerPoint;
             double blur = (GetW14Int64(shadow, "blurRad") ?? 0L) / TextEffectEmusPerPoint;
             double direction = (GetW14Int64(shadow, "dir") ?? 0L) / 60000D * Math.PI / 180D;
-            OfficeXmlNode color = shadow.Child(WordXml.W14, "srgbClr");
-            string rgb = GetW14Attribute(color, "val") is { Length: 6 } value ? value : "000000";
-            double alpha = (GetW14Int64(color.Child(WordXml.W14, "alpha"), "val") ?? 0L) is long transparency && transparency > 0
-                ? 1D - transparency / 100000D : 1D;
-            int red = int.Parse(rgb.Substring(0, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            int green = int.Parse(rgb.Substring(2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            int blue = int.Parse(rgb.Substring(4, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            OfficeColor color = GetTextEffectColor(shadow, document) ?? OfficeColor.FromRgba(0, 0, 0, 255);
             return FormatTextEffectNumber(distance * Math.Cos(direction)) + "pt " + FormatTextEffectNumber(distance * Math.Sin(direction)) + "pt " +
-                FormatTextEffectNumber(blur) + "pt rgba(" + red.ToString(CultureInfo.InvariantCulture) + "," + green.ToString(CultureInfo.InvariantCulture) + "," +
-                blue.ToString(CultureInfo.InvariantCulture) + "," + FormatTextEffectNumber(Math.Max(alpha, 0D)) + ")";
+                FormatTextEffectNumber(blur) + "pt rgba(" + color.R.ToString(CultureInfo.InvariantCulture) + "," + color.G.ToString(CultureInfo.InvariantCulture) + "," +
+                color.B.ToString(CultureInfo.InvariantCulture) + "," + FormatTextEffectNumber(color.A / 255D) + ")";
         }
 
         /// <summary>A w14 attribute, which has no namespace id of its own, read by its namespace URI.</summary>

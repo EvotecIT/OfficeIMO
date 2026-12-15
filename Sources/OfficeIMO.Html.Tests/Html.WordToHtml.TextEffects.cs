@@ -69,18 +69,50 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_WordToHtml_ThemeTextFillAppliesItsLuminanceTransforms() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph run = document.AddParagraph("Themed");
+            var properties = run.EditRunProperties();
+            var textFill = properties.Append(properties.CreateElement(WordXml.W14, "textFill", "w14"));
+            var solidFill = textFill.Append(textFill.CreateElement(WordXml.W14, "solidFill", "w14"));
+            var scheme = solidFill.Append(solidFill.CreateElement(WordXml.W14, "schemeClr", "w14"));
+            WordXmlNodes.SetAttribute(scheme, "w14", WordXml.W14, "val", "accent1");
+            WordXmlNodes.SetAttribute(scheme.Append(scheme.CreateElement(WordXml.W14, "lumMod", "w14")), "w14", WordXml.W14, "val", "50000");
+
+            // The default theme's accent 1 (#3f64d7) at half its luminance, Word's "darker 50%".
+            Assert.Contains(ParseBody(document.ToHtml()).QuerySelectorAll("span[style]"), span => span.GetAttribute("style") == "color:#182e73");
+        }
+
+        [Fact]
+        public void Test_WordToHtml_DefaultTextEffectAppliesToPlainRunsAndFollowsEdits() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Later");
+            Assert.Null(TextEffectSpan(document));
+
+            var styles = WordRunFormatting.GetStylesRoot(document);
+            Assert.True(styles.Exists);
+            var defaults = styles.GetOrPrependChild(WordXml.W, "docDefaults").GetOrPrependChild(WordXml.W, "rPrDefault")
+                .GetOrPrependChild(WordXml.W, "rPr");
+            defaults.Append(defaults.CreateElement(WordXml.W, "shadow"));
+
+            Assert.Equal("text-shadow:0.05em 0.05em 0 rgba(0,0,0,0.4)", TextEffectSpan(document)?.GetAttribute("style"));
+        }
+
+        [Fact]
         public void Test_WordToHtml_UndrawnTextEffectIsReported() {
             using WordDocument document = WordDocument.Create();
-            WordParagraph run = document.AddParagraph("Glowing");
-            var glowProperties = run.EditRunProperties();
-            glowProperties.Append(glowProperties.CreateElement(WordXml.W14, "glow", "w14"));
+            foreach (string text in new[] { "Glowing", "Still glowing" }) {
+                var glowProperties = document.AddParagraph(text).EditRunProperties();
+                glowProperties.Append(glowProperties.CreateElement(WordXml.W14, "glow", "w14"));
+            }
             var diagnostics = new List<string>();
 
             document.ToHtml(new WordHtmlExportOptions {
                 OnReport = _ => diagnostics.AddRange(_.Diagnostics.Select(diagnostic => diagnostic.Code))
             });
 
-            Assert.Contains("word-text-effect-omitted", diagnostics);
+            // Once per export, not once per run.
+            Assert.Single(diagnostics, code => code == "word-text-effect-omitted");
         }
 
         private static IElement? TextEffectSpan(WordDocument document) =>
