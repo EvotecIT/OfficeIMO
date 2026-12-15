@@ -8,7 +8,7 @@ using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.OpenDocument.Odp.Pdf;
 
-public static partial class OdpPdfConversionExtensions {
+public static partial class OdpPdfConverterExtensions {
     private const string Source = "Odp";
 
     internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdpPresentation source, OdpPdfExportOptions? options,

@@ -219,10 +219,8 @@ public abstract partial class OdfDocument {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
     }
 
-    /// <summary>
-    /// Serializes without accepting the current dirty state and returns the bytes with entry-level diagnostics.
-    /// </summary>
-    public OdfSaveResult Serialize(OdfSaveOptions? options = null) {
+    // Serializes without accepting the current dirty state and returns the bytes with entry-level diagnostics.
+    internal OdfSaveResult Serialize(OdfSaveOptions? options = null) {
         byte[] bytes = Render(options, out OdfSaveReport report);
         return new OdfSaveResult(bytes, report);
     }

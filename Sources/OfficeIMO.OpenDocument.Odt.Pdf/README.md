@@ -34,7 +34,7 @@ using OfficeIMO.Word;
 using OfficeIMO.OpenDocument.Odt.Pdf;
 
 using var source = OdtDocument.Load("input.odt");
-var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
+var options = new OdtImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```

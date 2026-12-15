@@ -7,7 +7,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Ods.Pdf;
 
 /// <summary>Direct, loss-aware ODS to PDF conversion through the Excel semantic and PDF engines.</summary>
-public static partial class OdsPdfConversionExtensions {
+public static partial class OdsPdfConverterExtensions {
     /// <summary>Converts an ODS workbook to PDF and preserves diagnostics from both conversion stages.</summary>
     private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(this OdsDocument source, OdsExcelExportOptions? conversionOptions = null, ExcelPdf.ExcelPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

@@ -1,7 +1,7 @@
 namespace OfficeIMO.OpenDocument;
 
 /// <summary>Serialized OpenDocument bytes and the entry-level report from one save operation.</summary>
-public sealed class OdfSaveResult {
+internal sealed class OdfSaveResult {
     private readonly byte[] _value;
 
     internal OdfSaveResult(byte[] bytes, OdfSaveReport report) {
