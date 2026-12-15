@@ -189,7 +189,9 @@ public sealed class PdfTextSearchOptions : global::OfficeIMO.OfficeTextSearchOpt
         }
     }
 
-    internal PdfTextSearchOptions Snapshot() => new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageNumbers = PageNumbers };
+    internal PdfTextSearchOptions Snapshot() => global::OfficeIMO.OfficeTextSearch.IsRegularExpression(this)
+        ? throw new NotSupportedException("PDF text search matches literal text only; OfficeTextMatchMode.RegularExpression is not supported here.")
+        : new PdfTextSearchOptions { MatchCase = MatchCase, WholeWords = WholeWords, IncludeTextRenderingMode3 = IncludeTextRenderingMode3, PageNumbers = PageNumbers };
 }
 
 /// <summary>One located text occurrence in PDF user space.</summary>

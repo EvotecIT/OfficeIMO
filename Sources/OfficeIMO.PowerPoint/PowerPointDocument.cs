@@ -133,6 +133,7 @@ namespace OfficeIMO.PowerPoint {
         public int ReplaceAll(string text, string replacement, PowerPointTextSearchOptions? options = null) {
             ThrowIfDisposed();
             OfficeTextSearch.ValidateSearchText(text, nameof(text));
+            OfficeTextSearch.RequireLiteral(options, "PowerPoint ReplaceAll");
 
             if (TryReplaceAllInPackage(text, replacement, options, out int count)) return count;
             foreach (PowerPointSlide slide in Slides) {

@@ -40,6 +40,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ReplaceAllRejectsRegularExpressionModeInsteadOfMatchingLiterally() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            PowerPointTextBox box = presentation.AddSlide().AddTextBox("Order 12 items");
+            var options = new PowerPointTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression };
+
+            Assert.Throws<NotSupportedException>(() => presentation.ReplaceAll(@"\d+ items", "x", options));
+            Assert.Throws<NotSupportedException>(() => box.ReplaceAll(@"\d+ items", "x", options));
+            Assert.Equal("Order 12 items", box.Text);
+        }
+
+        [Fact]
         public void ReplaceAllIgnoresCaseByDefaultAndHonoursMatchCaseAcrossTextboxesAndTables() {
             using PowerPointDocument presentation = PowerPointDocument.Create();
             PowerPointSlide slide = presentation.AddSlide();

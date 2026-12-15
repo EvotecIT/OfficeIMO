@@ -6,6 +6,22 @@ using Xunit;
 namespace OfficeIMO.Tests {
     public partial class Word {
         [Fact]
+        public void Test_FindAndReplaceAllHonourRegularExpressionMode() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("Order 12 items").AddText(" and 7 ITEMS");
+            document.AddParagraph("3items stay");
+            var options = new OfficeTextSearchOptions { MatchMode = OfficeTextMatchMode.RegularExpression, WholeWords = true };
+
+            Assert.Equal(2, document.Find(@"\d+ items", options).MatchCount);
+            Assert.Equal(2, document.ReplaceAll(@"(\d+) items", "$1 pieces", options));
+            Assert.Equal(1, document.Find("12 pieces and 7 pieces").MatchCount);
+            Assert.Equal(1, document.Find("3items stay").MatchCount);
+
+            options.MatchCase = true;
+            Assert.Equal(0, document.Find("PIECES", options).MatchCount);
+        }
+
+        [Fact]
         public void Test_DocumentFindAndReplace() {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentSearchFunctionality.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
