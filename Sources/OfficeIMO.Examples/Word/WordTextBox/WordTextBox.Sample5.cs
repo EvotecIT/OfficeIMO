@@ -10,15 +10,15 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Adding paragraph with some text");
 
-                var textBox = document.AddTextBox("My textbox right - inline", WordImageTextWrapping.InLineWithText);
+                var textBox = document.AddTextBox("My textbox right - inline", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
 
                 Console.WriteLine("[i] TextBox2 (inline): " + textBox.WrapText);
 
-                textBox.WrapText = WordImageTextWrapping.Square;
+                textBox.WrapText = WordTextWrapping.Square;
 
                 Console.WriteLine("[i] TextBox2 (square): " + textBox.WrapText);
 
-                textBox.WrapText = WordImageTextWrapping.InLineWithText;
+                textBox.WrapText = WordTextWrapping.InLineWithText;
 
                 Console.WriteLine("[i] TextBox2 (square): " + textBox.WrapText);
 

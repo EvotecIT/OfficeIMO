@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // Each AddImage overload takes a different required image source, so calls stay unambiguous.
 using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word;
@@ -16,21 +17,50 @@ public partial class WordParagraph {
         return AttachImage(new WordImage(_document, this, path, width?.ToPixels(), height?.ToPixels(), resolved.Wrapping, resolved.AltText), resolved);
     }
 
-    /// <summary>Embeds an image stream without disposing the caller's stream.</summary>
+    /// <summary>Embeds an image stream without disposing the caller's stream. The format is read from the content unless <see cref="WordImageOptions.FileName"/> names it.</summary>
     [PowerForge.Fluent.FluentScope]
-    public WordImage AddImage(Stream stream, string fileName, OfficeLength? width = null, OfficeLength? height = null,
+    public WordImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null,
         WordImageOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);
         var resolved = options ?? new WordImageOptions();
+        string fileName = ResolveImageFileName(stream, resolved.FileName);
         if (resolved.Vml) return resolved.Apply(InsertImageVml(stream, fileName, width?.ToPoints(), height?.ToPoints(), resolved.AltText));
         return AttachImage(new WordImage(_document, this, stream, fileName, width?.ToPixels(), height?.ToPixels(), resolved.Wrapping, resolved.AltText), resolved);
     }
 
-    /// <summary>Adds a linked external image. The image remains an external relationship.</summary>
-    public WordImage AddImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options = null) {
+    /// <summary>Embeds image bytes. The format is read from the content unless <see cref="WordImageOptions.FileName"/> names it.</summary>
+    [PowerForge.Fluent.FluentScope]
+    public WordImage AddImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null,
+        WordImageOptions? options = null) {
+        ArgumentNullException.ThrowIfNull(imageBytes);
+        using var stream = new MemoryStream(imageBytes, writable: false);
+        return AddImage(stream, width, height, options);
+    }
+
+    /// <summary>Adds an image that stays a link to an external address instead of being embedded.</summary>
+    /// <param name="uri">Image address.</param>
+    /// <param name="width">Displayed width.</param>
+    /// <param name="height">Displayed height.</param>
+    /// <param name="options">Placement and metadata options. VML is not supported for linked images.</param>
+    public WordImage AddLinkedImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options = null) {
+        ArgumentNullException.ThrowIfNull(uri);
         var resolved = options ?? new WordImageOptions();
-        if (resolved.Vml) throw new ArgumentException("VML images must be embedded from a file or stream.", nameof(options));
+        if (resolved.Vml) throw new ArgumentException("VML images must be embedded from a file, stream or bytes.", nameof(options));
         return AttachImage(new WordImage(_document, this, uri, width.ToPixels(), height.ToPixels(), resolved.Wrapping, resolved.AltText), resolved);
+    }
+
+    internal static string ResolveImageFileName(Stream stream, string? fileName) {
+        if (!string.IsNullOrWhiteSpace(fileName)) return fileName!;
+        if (stream.CanSeek) {
+            long position = stream.Position;
+            try {
+                if (OfficeImageReader.TryIdentifyByContent(stream, null, out OfficeImageInfo info))
+                    return "image" + OfficeImageInfo.GetDefaultExtension(info.Format);
+            } finally {
+                stream.Position = position;
+            }
+        }
+        return "image.png";
     }
 
     private WordImage AttachImage(WordImage image, WordImageOptions options) {
@@ -46,7 +76,7 @@ public partial class WordParagraph {
     }
 
     internal WordParagraph AddTrustedExternalImage(Uri uri, double width, double height,
-        WordImageTextWrapping wrapping = WordImageTextWrapping.InLineWithText, string description = "") {
+        WordTextWrapping wrapping = WordTextWrapping.InLineWithText, string description = "") {
         ArgumentNullException.ThrowIfNull(uri);
         if (!uri.IsFile) throw new ArgumentException("Trusted local external images must use the file scheme.", nameof(uri));
         var image = new WordImage(_document, this, uri, width, height, wrapping, description, shape: null, compressionQuality: null, allowFileUri: true);

@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 sa.RemoveNodeAt(sa.NodeCount - 1);
                 Assert.Equal(3, sa.NodeCount);
 
-                sa.ReplaceTexts("A", "AB", "C");
+                sa.ReplaceTexts(new[] { "A", "AB", "C" });
                 document.Save();
             }
 
@@ -71,7 +71,7 @@ namespace OfficeIMO.Tests {
                 var sa = document.AddSmartArt(WordSmartArtType.BasicProcess);
                 // Ensure two nodes
                 sa.AddNode("Second");
-                sa.ReplaceTexts(bold: true, italic: true, underline: true, color: OfficeColor.Parse("#FF0000"), fontSize: OfficeIMO.OfficeLength.Points(12), texts: new [] {"First", "Second"});
+                sa.ReplaceTexts(new [] {"First", "Second"}, new WordSmartArtTextOptions { Bold = true, Italic = true, Underline = true, Color = OfficeColor.Parse("#FF0000"), FontSize = OfficeIMO.OfficeLength.Points(12) });
                 document.Save();
             }
 

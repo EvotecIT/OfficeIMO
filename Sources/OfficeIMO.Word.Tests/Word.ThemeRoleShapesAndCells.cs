@@ -6,6 +6,7 @@ using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using V = DocumentFormat.OpenXml.Vml;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -14,10 +15,10 @@ public class WordThemeRoleShapesAndCells {
     public void RetainedShapeKeepsItsIdentityWhenAnotherHandleRenamesIt() {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        WordShape first = paragraph.AddShape(OfficeLength.Points(20), OfficeLength.Points(10));
+        WordShape first = paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10), new WordShapeOptions { Vml = true });
         string originalId = first.Id;
         Assert.Single(document.Shapes).Id = "RenamedRectangle";
-        WordShape second = paragraph.AddShape(OfficeLength.Points(30), OfficeLength.Points(10));
+        WordShape second = paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(30), OfficeLength.Points(10), new WordShapeOptions { Vml = true });
         second.Id = originalId;
 
         _ = document.Tables;
@@ -43,26 +44,26 @@ public class WordThemeRoleShapesAndCells {
         var paragraph = document.AddParagraph();
         if (route == "group") {
             paragraph.AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero,
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero,
                     OfficeLength.Points(20), OfficeLength.Points(10)) {
                     FillColor = OfficeColor.Accent1, StrokeColor = OfficeColor.Accent2
                 },
-                new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Zero,
+                new WordShapeGroupItem(OfficePresetShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Zero,
                     OfficeLength.Points(20), OfficeLength.Points(10)) { FillColor = OfficeColor.Success }
             });
         } else if (route == "line") {
             var line = paragraph.AddLine(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20),
                 OfficeLength.Points(10), OfficeColor.Accent2);
-            line.Color = OfficeColor.Accent1;
+            line.StrokeColor = OfficeColor.Accent1;
         } else {
             var width = OfficeLength.Points(20);
             var height = OfficeLength.Points(10);
             var shape = route switch {
-                "drawing" => paragraph.AddShapeDrawing(WordShapeType.Rectangle, width, height),
-                "rectangle" => paragraph.AddShape(WordShapeType.Rectangle, width, height, OfficeColor.Accent1, OfficeColor.Accent2),
-                "ellipse" => WordShape.AddEllipse(paragraph, width, height, OfficeColor.Accent1),
-                "rounded" => WordShape.AddRoundedRectangle(paragraph, width, height, OfficeColor.Accent1),
-                _ => WordShape.AddPolygon(paragraph, "0,0 20,0 20,10", OfficeColor.Accent1, OfficeColor.Accent2)
+                "drawing" => paragraph.AddShape(OfficePresetShapeType.Rectangle, width, height),
+                "rectangle" => paragraph.AddShape(OfficePresetShapeType.Rectangle, width, height, new WordShapeOptions { FillColor = OfficeColor.Accent1, StrokeColor = OfficeColor.Accent2, Vml = true }),
+                "ellipse" => paragraph.AddShape(OfficePresetShapeType.Ellipse, width, height, new WordShapeOptions { FillColor = OfficeColor.Accent1, Vml = true }),
+                "rounded" => paragraph.AddShape(OfficePresetShapeType.RoundRectangle, width, height, new WordShapeOptions { FillColor = OfficeColor.Accent1, Vml = true }),
+                _ => paragraph.AddPolygon("0,0 20,0 20,10", OfficeColor.Accent1, OfficeColor.Accent2)
             };
             shape.FillColor = OfficeColor.Accent1;
             shape.StrokeColor = OfficeColor.Accent2;
@@ -96,8 +97,8 @@ public class WordThemeRoleShapesAndCells {
             accent1: OfficeColor.Parse("123456")));
         byte[] original;
         using (var document = WordDocument.Create(new WordCreateOptions { Theme = theme })) {
-            document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
-            document.AddParagraph().AddShape(OfficeLength.Points(20), OfficeLength.Points(10));
+            document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
+            document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10), new WordShapeOptions { Vml = true });
             document.AddTable(1, 2);
             original = document.ToBytes();
         }

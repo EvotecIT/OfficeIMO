@@ -21,9 +21,9 @@ namespace OfficeIMO.Examples.Word {
                 var firstHeader = GetRequiredHeader(section0, OfficeHeaderFooterKind.First);
                 var evenHeader = GetRequiredHeader(section0, OfficeHeaderFooterKind.Even);
 
-                defaultHeader.AddWatermark(WordWatermarkStyle.Text, "Default");
-                firstHeader.AddWatermark(WordWatermarkStyle.Text, "First");
-                evenHeader.AddWatermark(WordWatermarkStyle.Text, "Even");
+                defaultHeader.AddWatermark(new WordWatermarkOptions { Text = "Default" });
+                firstHeader.AddWatermark(new WordWatermarkOptions { Text = "First" });
+                evenHeader.AddWatermark(new WordWatermarkOptions { Text = "Even" });
 
                 Console.WriteLine("Watermarks before: " + document.Watermarks.Count);
                 foreach (var watermark in document.Watermarks.ToList()) {

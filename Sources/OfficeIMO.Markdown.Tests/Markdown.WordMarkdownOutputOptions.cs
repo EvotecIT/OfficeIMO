@@ -177,7 +177,7 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
 
         static void AddPicture(WordParagraph paragraph) {
             using var source = new MemoryStream(Png);
-            paragraph.AddImage(source, "chart.png", width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32));
+            paragraph.AddImage(source, width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "chart.png" });
         }
     }
 
@@ -241,7 +241,7 @@ public sealed class WordMarkdownOutputOptionsTests : IDisposable {
     private static WordDocument DocumentWithImage(byte[]? image = null) {
         WordDocument word = WordDocument.Create();
         using var source = new MemoryStream(image ?? Png);
-        word.AddParagraph().AddImage(source, "chart.png", width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32));
+        word.AddParagraph().AddImage(source, width: OfficeLength.Pixels(32), height: OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "chart.png" });
         return word;
     }
 }

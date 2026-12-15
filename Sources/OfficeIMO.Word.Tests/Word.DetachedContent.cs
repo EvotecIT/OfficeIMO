@@ -67,9 +67,9 @@ public partial class Word {
         WordParagraph anchor = document.AddParagraph("Anchor");
         WordTable table = document.CreateTable(2, 2);
         WordParagraph cellText = table.Rows[0].Cells[0].AddParagraph("Cell text", removeExistingParagraphs: true);
-        table.Rows[0].Cells[1].Paragraphs[0].AddImage(new MemoryStream(DetachedPng), "cell.png");
+        table.Rows[0].Cells[1].Paragraphs[0].AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "cell.png" });
         table.Rows[1].Cells[0].AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Nested";
-        document.AddParagraph().AddImage(new MemoryStream(DetachedPng), "body.png");
+        document.AddParagraph().AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "body.png" });
 
         Assert.Same(table, document.InsertTableAfter(anchor, table));
         cellText.Bold = true;

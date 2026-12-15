@@ -48,7 +48,7 @@ namespace OfficeIMO.Examples.Word
                     table4.Width = WordTableWidth.Percent(100);
                     var image9 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "Kulek.jpg"));
                     image9.Width = OfficeIMO.OfficeLength.Pixels(100);
-                    image9.Title = "Chart";
+                    image9.AltTextTitle = "Chart";
                     image9.AltText = "Quarterly chart";
                     document.Save();
                 }

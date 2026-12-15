@@ -34,11 +34,11 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordImageTextWrapping.InLineWithText, false)]
-    [InlineData(WordImageTextWrapping.InLineWithText, true)]
-    [InlineData(WordImageTextWrapping.Square, false)]
-    [InlineData(WordImageTextWrapping.Square, true)]
-    public void WordToPdf_RetainsImageOnlyCellHyperlink(WordImageTextWrapping wrapping, bool drawingClick) {
+    [InlineData(WordTextWrapping.InLineWithText, false)]
+    [InlineData(WordTextWrapping.InLineWithText, true)]
+    [InlineData(WordTextWrapping.Square, false)]
+    [InlineData(WordTextWrapping.Square, true)]
+    public void WordToPdf_RetainsImageOnlyCellHyperlink(WordTextWrapping wrapping, bool drawingClick) {
         const string target = "https://example.test/status-picture";
         const string altText = "Red status picture";
         using var source = new MemoryStream();
@@ -46,9 +46,7 @@ public partial class Word {
             WordTable table = document.AddTable(2, 1);
             table.Rows[0].Cells[0].Paragraphs[0].Text = "Status";
             using var image = new MemoryStream(OfficePngWriter.Encode(new OfficeRasterImage(16, 12, OfficeColor.Red)));
-            WordImage picture = table.Rows[1].Cells[0].Paragraphs[0].AddImage(
-                image, "status.png", OfficeLength.Points(32), OfficeLength.Points(24),
-                new WordImageOptions {
+            WordImage picture = table.Rows[1].Cells[0].Paragraphs[0].AddImage(image, OfficeLength.Points(32), OfficeLength.Points(24), new WordImageOptions { FileName = "status.png", 
                     Wrapping = wrapping,
                     AltText = altText,
                     Hyperlink = drawingClick ? null : new Uri(target)
@@ -253,7 +251,7 @@ public partial class Word {
         string imagePath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph cellParagraph = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
-            WordTextBox textBox = cellParagraph.AddTextBox("Image box", WordImageTextWrapping.Square);
+            WordTextBox textBox = cellParagraph.AddTextBox("Image box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             Assert.Single(textBox.Paragraphs).AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24));
             document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false });
         }

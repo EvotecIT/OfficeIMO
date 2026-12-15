@@ -82,7 +82,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             using WordDocument document = WordDocument.Create();
             for (int i = 0; i < 100; i++) {
                 using var stream = new MemoryStream(image);
-                document.AddParagraph().AddImage(stream, i + ".png", OfficeLength.Points(20), OfficeLength.Points(20));
+                document.AddParagraph().AddImage(stream, OfficeLength.Points(20), OfficeLength.Points(20), new WordImageOptions { FileName = i + ".png" });
             }
             document.SaveCopy(path);
             long written = new FileInfo(path).Length;

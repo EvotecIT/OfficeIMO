@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class SmartArt {
@@ -8,13 +9,13 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "SmartArtCustom1_Edit.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            var sa = document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+            var sa = document.AddSmartArt(OfficeDiagramKind.Process);
             // Replace all node texts in order
-            sa.ReplaceTexts("Plan", "Build", "Test", "Deploy", "Monitor");
+            sa.ReplaceTexts(new[] { "Plan", "Build", "Test", "Deploy", "Monitor" });
             // Emphasize a node with newline + formatting (use a safe index)
             if (sa.NodeCount > 0) {
                 var idx = Math.Min(0, sa.NodeCount - 1);
-                sa.SetNodeText(idx, "Test\nQA", bold: true, italic: false, underline: true, color: OfficeColor.Parse("#FF0000"), fontSize: OfficeIMO.OfficeLength.Points(12));
+                sa.SetNodeText(idx, "Test\nQA", new WordSmartArtTextOptions { Bold = true, Underline = true, Color = OfficeColor.Parse("#FF0000"), FontSize = OfficeIMO.OfficeLength.Points(12) });
             }
 
             document.Save();
@@ -27,11 +28,11 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "SmartArtCustom2_Edit.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            var sa = document.AddSmartArt(WordSmartArtType.CustomSmartArt2);
-            sa.ReplaceTexts("Discover", "Design", "Develop", "Deliver", "Delight");
+            var sa = document.AddSmartArt(OfficeDiagramKind.Cycle);
+            sa.ReplaceTexts(new[] { "Discover", "Design", "Develop", "Deliver", "Delight" });
             if (sa.NodeCount > 0) {
                 var last = sa.NodeCount - 1;
-                sa.SetNodeText(last, "Delight\nFeedback", bold: false, italic: true, underline: false, color: OfficeColor.Parse("#0066CC"), fontSize: OfficeIMO.OfficeLength.Points(11));
+                sa.SetNodeText(last, "Delight\nFeedback", new WordSmartArtTextOptions { Italic = true, Color = OfficeColor.Parse("#0066CC"), FontSize = OfficeIMO.OfficeLength.Points(11) });
             }
 
             document.Save();
@@ -44,7 +45,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "SmartArtBasic_Flexible.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            var sa = document.AddSmartArt(WordSmartArtType.BasicProcess);
+            var sa = document.AddSmartArt(OfficeDiagramKind.Process);
             // Start with extra nodes
             sa.AddNode("Step 2");
             sa.AddNode("Step 3");
@@ -54,9 +55,9 @@ namespace OfficeIMO.Examples.Word {
             // Remove the last one
             sa.RemoveNodeAt(sa.NodeCount - 1);
             // Set final texts
-            sa.ReplaceTexts("Plan", "Design", "Review", "Build");
+            sa.ReplaceTexts(new[] { "Plan", "Design", "Review", "Build" });
             // Emphasize first
-            sa.SetNodeText(0, "Plan", bold: true, italic: false);
+            sa.SetNodeText(0, "Plan", new WordSmartArtTextOptions { Bold = true });
 
             document.Save();
             if (openWord) document.OpenInApplication();
@@ -68,7 +69,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "SmartArtCycle_Flexible.docx");
             using WordDocument document = WordDocument.Create(filePath);
 
-            var sa = document.AddSmartArt(WordSmartArtType.Cycle);
+            var sa = document.AddSmartArt(OfficeDiagramKind.Cycle);
             // Add a few nodes to make a cycle
             sa.AddNode("A");
             sa.AddNode("B");
@@ -79,9 +80,9 @@ namespace OfficeIMO.Examples.Word {
             // Remove a later one
             if (sa.NodeCount > 3) sa.RemoveNodeAt(3);
             // Replace remaining texts in cycle order
-            sa.ReplaceTexts("Start", "AB", "C", "D");
+            sa.ReplaceTexts(new[] { "Start", "AB", "C", "D" });
             // Add style on one node
-            sa.SetNodeText(1, "AB", bold: false, italic: true, underline: false, color: OfficeColor.Parse("#008000"), fontSize: OfficeIMO.OfficeLength.Points(12));
+            sa.SetNodeText(1, "AB", new WordSmartArtTextOptions { Italic = true, Color = OfficeColor.Parse("#008000"), FontSize = OfficeIMO.OfficeLength.Points(12) });
 
             document.Save();
             if (openWord) document.OpenInApplication();

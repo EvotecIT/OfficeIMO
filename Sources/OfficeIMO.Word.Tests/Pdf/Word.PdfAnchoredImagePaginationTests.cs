@@ -28,7 +28,7 @@ public sealed class PdfAnchoredImagePaginationTests {
             var anchor = word.AddParagraph();
             var control = anchor.AddPictureControl(path, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
             var image = control.Image!;
-            image.WrapText = WordImageTextWrapping.InFrontOfText;
+            image.WrapText = WordTextWrapping.InFrontOfText;
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(10 * 12700); image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(10 * 12700);
@@ -93,14 +93,14 @@ public sealed class PdfAnchoredImagePaginationTests {
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(20, 20, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
         using var stream = new MemoryStream(bytes);
-        var image = anchor.AddImage(stream, "anchored.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = anchor.AddImage(stream, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), new OfficeIMO.Word.WordImageOptions { FileName = "anchored.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(10 * 12700);
         image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(10 * 12700);
         if (kind == "multiple") {
             using var secondStream = new MemoryStream(bytes);
-            var second = anchor.AddText(string.Empty).AddImage(secondStream, "second.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            var second = anchor.AddText(string.Empty).AddImage(secondStream, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(24), new OfficeIMO.Word.WordImageOptions { FileName = "second.png", Wrapping = WordTextWrapping.InFrontOfText });
             second.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             second.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             second.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(40 * 12700);
@@ -136,8 +136,8 @@ public sealed class PdfAnchoredImagePaginationTests {
         byte[] bytes = OfficeIMO.Drawing.OfficeRasterImageEncoder.Encode(
             new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black),
             OfficeIMO.OfficeImageExportFormat.Png);
-        using (var first = new MemoryStream(bytes)) paragraph.AddImage(first, "first.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
-        using (var second = new MemoryStream(bytes)) paragraph.AddText(string.Empty).AddImage(second, "second.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+        using (var first = new MemoryStream(bytes)) paragraph.AddImage(first, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "first.png" });
+        using (var second = new MemoryStream(bytes)) paragraph.AddText(string.Empty).AddImage(second, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
 
         Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));

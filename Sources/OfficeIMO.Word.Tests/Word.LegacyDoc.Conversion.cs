@@ -499,7 +499,7 @@ namespace OfficeIMO.Tests {
                 chart.AddPie("Remaining", 28);
                 WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
                 while (smartArt.NodeCount < 3) smartArt.AddNode("Step " + smartArt.NodeCount);
-                smartArt.ReplaceTexts("Plan", "Build", "Ship");
+                smartArt.ReplaceTexts(new[] { "Plan", "Build", "Ship" });
                 document.Save();
             }
 

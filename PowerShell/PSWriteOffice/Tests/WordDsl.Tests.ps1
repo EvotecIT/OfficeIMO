@@ -1757,7 +1757,7 @@ Describe 'Word DSL surface' {
                 $shape | Set-OfficeWordShape -X $null -Y $null -StrokeWidth $null
                 $shape.Left | Should -BeNullOrEmpty
                 $shape.Top | Should -BeNullOrEmpty
-                $shape.StrokeWeight | Should -BeNullOrEmpty
+                $shape.StrokeWidth | Should -BeNullOrEmpty
                 $shape.StrokeColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('1f4e79'))
             }
         } | Out-Null

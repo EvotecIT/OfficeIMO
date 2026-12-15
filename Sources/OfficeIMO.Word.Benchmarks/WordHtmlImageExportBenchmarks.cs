@@ -23,7 +23,7 @@ public class WordHtmlImageExportBenchmarks {
         for (int index = 0; index < ImageCount; index++) {
             WordParagraph paragraph = _document.AddParagraph("Picture " + index.ToString(CultureInfo.InvariantCulture));
             using var image = new MemoryStream(WordBenchmarkImages.Image(index), writable: false);
-            paragraph.AddImage(image, "picture" + index.ToString(CultureInfo.InvariantCulture) + ".png");
+            paragraph.AddImage(image, null, null, new OfficeIMO.Word.WordImageOptions { FileName = "picture" + index.ToString(CultureInfo.InvariantCulture) + ".png" });
         }
         WordBenchmarkCorpus.Check("OfficeIMO", string.Empty,
             $"ImageCount={ImageCount}; every picture exports as an image with a base64 data URI",

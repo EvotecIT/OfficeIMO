@@ -19,9 +19,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Before native shapes");
-                document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeColor.Parse("#ccb399"), OfficeIMO.OfficeColor.Parse("#1a334d"), OfficeIMO.OfficeLength.Points(2.5));
-                document.AddShape(WordShapeType.Ellipse, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeColor.Parse("#d0e6ff"), OfficeIMO.OfficeColor.Parse("#224466"), OfficeIMO.OfficeLength.Points(1.25));
-                document.AddShape(WordShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeColor.Parse("#ffffff"), OfficeIMO.OfficeColor.Parse("#008000"), OfficeIMO.OfficeLength.Points(2));
+                document.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(100), OfficeIMO.OfficeLength.Points(36), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#ccb399"), StrokeColor = OfficeIMO.OfficeColor.Parse("#1a334d"), StrokeWidth = OfficeIMO.OfficeLength.Points(2.5), Vml = true });
+                document.AddShape(OfficePresetShapeType.Ellipse, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#d0e6ff"), StrokeColor = OfficeIMO.OfficeColor.Parse("#224466"), StrokeWidth = OfficeIMO.OfficeLength.Points(1.25), Vml = true });
+                document.AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(0), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#ffffff"), StrokeColor = OfficeIMO.OfficeColor.Parse("#008000"), StrokeWidth = OfficeIMO.OfficeLength.Points(2), Vml = true });
                 document.AddParagraph("After native shapes");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
         public void SaveAsPdf_OfficeIMOEngine_Preserves_DrawingML_Line_Preset_As_Horizontal() {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeDrawingLinePresetGeometry.docx");
             using WordDocument document = WordDocument.Create(docPath);
-            WordShape line = document.AddParagraph().AddShapeDrawing(WordShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(24));
+            WordShape line = document.AddParagraph().AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(24));
 
             MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("CreateNativeShape", BindingFlags.NonPublic | BindingFlags.Static)!;
             OfficeShape shape = Assert.IsType<OfficeShape>(method.Invoke(null, new object[] { line }));
@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Before no-fill line");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Line, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(1));
+                document.AddParagraph().AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(1));
                 document.AddParagraph("After no-fill line");
                 document.Save();
             }
@@ -103,16 +103,16 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Before native DrawingML shapes");
-                WordShape triangle = document.AddParagraph().AddShapeDrawing(WordShapeType.Triangle, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(48));
+                WordShape triangle = document.AddParagraph().AddShape(OfficePresetShapeType.Triangle, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(48));
                 triangle.FillColor = OfficeColor.Parse("#99ccff");
                 triangle.StrokeColor = OfficeColor.Parse("#003366");
-                triangle.StrokeWeight = OfficeIMO.OfficeLength.Points(1.5);
-                Assert.Equal(1.5, triangle.StrokeWeight!.Value.ToPoints());
-                WordShape diamond = document.AddParagraph().AddShapeDrawing(WordShapeType.Diamond, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(48));
+                triangle.StrokeWidth = OfficeIMO.OfficeLength.Points(1.5);
+                Assert.Equal(1.5, triangle.StrokeWidth!.Value.ToPoints());
+                WordShape diamond = document.AddParagraph().AddShape(OfficePresetShapeType.Diamond, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(48));
                 diamond.FillColor = OfficeColor.Parse("#ffe699");
-                WordShape arrow = document.AddParagraph().AddShapeDrawing(WordShapeType.RightArrow, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(36));
+                WordShape arrow = document.AddParagraph().AddShape(OfficePresetShapeType.RightArrow, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(36));
                 arrow.FillColor = OfficeColor.Parse("#b7e1cd");
-                WordShape star = document.AddParagraph().AddShapeDrawing(WordShapeType.Star5, OfficeIMO.OfficeLength.Points(56), OfficeIMO.OfficeLength.Points(56));
+                WordShape star = document.AddParagraph().AddShape(OfficePresetShapeType.Star5, OfficeIMO.OfficeLength.Points(56), OfficeIMO.OfficeLength.Points(56));
                 star.FillColor = OfficeColor.Parse("#f4b183");
                 document.AddParagraph("After native DrawingML shapes");
                 document.Save();
@@ -144,11 +144,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Before remaining native DrawingML shapes");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Heart, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(56)).FillColor = OfficeColor.Parse("#ff0000");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Cloud, OfficeIMO.OfficeLength.Points(88), OfficeIMO.OfficeLength.Points(52)).FillColor = OfficeColor.Parse("#00ff00");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Donut, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(64)).FillColor = OfficeColor.Parse("#0000ff");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Can, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(64)).FillColor = OfficeColor.Parse("#ffff00");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Cube, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(60)).FillColor = OfficeColor.Parse("#00ffff");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Heart, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(56)).FillColor = OfficeColor.Parse("#ff0000");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Cloud, OfficeIMO.OfficeLength.Points(88), OfficeIMO.OfficeLength.Points(52)).FillColor = OfficeColor.Parse("#00ff00");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Donut, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(64)).FillColor = OfficeColor.Parse("#0000ff");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Can, OfficeIMO.OfficeLength.Points(64), OfficeIMO.OfficeLength.Points(64)).FillColor = OfficeColor.Parse("#ffff00");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Cube, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(60)).FillColor = OfficeColor.Parse("#00ffff");
                 document.AddParagraph("After remaining native DrawingML shapes");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -179,11 +179,11 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath)) {
                 document.AddParagraph("Before additional native DrawingML shapes");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Parallelogram, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#ff00ff");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Trapezoid, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#ff9900");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Chevron, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(44)).FillColor = OfficeColor.Parse("#808080");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Plus, OfficeIMO.OfficeLength.Points(56), OfficeIMO.OfficeLength.Points(56)).FillColor = OfficeColor.Parse("#008080");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.LeftRightArrow, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#800000");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Parallelogram, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#ff00ff");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Trapezoid, OfficeIMO.OfficeLength.Points(72), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#ff9900");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Chevron, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(44)).FillColor = OfficeColor.Parse("#808080");
+                document.AddParagraph().AddShape(OfficePresetShapeType.Plus, OfficeIMO.OfficeLength.Points(56), OfficeIMO.OfficeLength.Points(56)).FillColor = OfficeColor.Parse("#008080");
+                document.AddParagraph().AddShape(OfficePresetShapeType.LeftRightArrow, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(40)).FillColor = OfficeColor.Parse("#800000");
                 document.AddParagraph("After additional native DrawingML shapes");
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {
@@ -213,7 +213,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath, new WordCreateOptions { Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.FromRgb(68, 114, 196), accent2: OfficeColor.FromRgb(237, 125, 49))) })) {
                 document.AddParagraph("Before scheme shape");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(44));
+                document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(96), OfficeIMO.OfficeLength.Points(44));
                 document.AddParagraph("After scheme shape");
                 document.Save();
             }
@@ -261,7 +261,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(docPath, new WordCreateOptions { Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.FromRgb(68, 114, 196), accent2: OfficeColor.FromRgb(237, 125, 49))) })) {
                 document.AddParagraph("Before gradient shape");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112), OfficeIMO.OfficeLength.Points(48));
+                document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112), OfficeIMO.OfficeLength.Points(48));
                 document.AddParagraph("After gradient shape");
                 document.Save();
             }
@@ -342,7 +342,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeDrawingSolidAlphaShape.pdf");
             using (WordDocument document = WordDocument.Create(docPath, new WordCreateOptions { Theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(accent1: OfficeColor.FromRgb(68, 114, 196), accent2: OfficeColor.FromRgb(237, 125, 49))) })) {
                 document.AddParagraph("Before solid alpha shape");
-                document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112), OfficeIMO.OfficeLength.Points(48));
+                document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(112), OfficeIMO.OfficeLength.Points(48));
                 document.AddParagraph("After solid alpha shape");
                 document.Save();
             }

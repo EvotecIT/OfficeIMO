@@ -166,7 +166,7 @@ public static partial class WordProcessorImporter {
             if (sourceRun.NoteIndex.HasValue) ProjectNote(model, sourceRun.NoteIndex.Value, paragraph, document, styleIds, usedStyleIds, recoveredStyles, cancellationToken);
             else if (sourceRun.Image != null) {
                 using var stream = new MemoryStream(sourceRun.Image.PngBytes, writable: false);
-                paragraph.AddText(string.Empty).AddImage(stream, "recovered.png", OfficeLength.Points(sourceRun.Image.WidthPoints), OfficeLength.Points(sourceRun.Image.HeightPoints));
+                paragraph.AddText(string.Empty).AddImage(stream, OfficeLength.Points(sourceRun.Image.WidthPoints), OfficeLength.Points(sourceRun.Image.HeightPoints), new WordImageOptions { FileName = "recovered.png" });
             }
             else ProjectRun(sourceRun, paragraph, recoveredStyle, document, cancellationToken);
         }

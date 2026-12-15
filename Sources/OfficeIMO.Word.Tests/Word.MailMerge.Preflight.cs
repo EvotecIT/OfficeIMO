@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
         public void Test_MailMerge_PreflightKeepsOuterFieldSeparateFromNestedTextBoxParagraph() {
             using WordDocument document = WordDocument.Create();
             WordParagraph outerParagraph = document.AddParagraph();
-            WordTextBox textBox = outerParagraph.AddTextBoxVml("nested placeholder");
+            WordTextBox textBox = outerParagraph.AddTextBox("nested placeholder", new WordTextBoxOptions { Vml = true });
             WordNodeXml.Edit<TextBoxContent>(document, textBox.BoxContentNode, content => {
                 Paragraph nestedParagraph = content.Descendants<Paragraph>().Single();
                 nestedParagraph.RemoveAllChildren();

@@ -26,7 +26,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_FloatingCroppedPictureFloatsItsCropFrame() {
             using WordDocument document = WordDocument.Create();
-            WordImage image = AddFloatingPicture(document, WordImageTextWrapping.Square);
+            WordImage image = AddFloatingPicture(document, WordTextWrapping.Square);
             AlignPicture(image, "right");
             image.CropRightRatio = 0.5D;
 
@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
             byte[] svg = System.Text.Encoding.UTF8.GetBytes(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 4 4\" style=\"fill:red;width:4px;max-height:4px;min-width:2px;min-height:2px\"><rect width=\"4\" height=\"4\"/></svg>");
             using (var stream = new MemoryStream(svg)) {
-                document.AddParagraph().AddImage(stream, "picture.svg", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36));
+                document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), new OfficeIMO.Word.WordImageOptions { FileName = "picture.svg" });
             }
             document.Images.Last().CropLeftRatio = 0.25D;
 
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             byte[] pixels = Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
             using var stream = new MemoryStream(pixels);
-            document.AddParagraph().AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36));
+            document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(36), new OfficeIMO.Word.WordImageOptions { FileName = "picture.png" });
             return Assert.IsType<WordImage>(document.Images.Last());
         }
     }

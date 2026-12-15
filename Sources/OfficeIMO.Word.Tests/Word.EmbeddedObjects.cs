@@ -15,7 +15,7 @@ public partial class Word {
 
         using (var document = WordDocument.Create(filePath)) {
             document.AddParagraph("Add excel object");
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
 
             Assert.Single(document.EmbeddedObjects);
             Assert.Single(document.Sections[0].EmbeddedObjects);
@@ -65,8 +65,7 @@ public partial class Word {
                 var options = WordEmbeddedObjectOptions.Icon(iconPath,
                     width: global::OfficeIMO.OfficeLength.Centimeters(2.54), height: global::OfficeIMO.OfficeLength.Pixels(48));
                 document.AddEmbeddedObject(excelFilePath, options);
-                document.AddParagraph().AddEmbeddedObject(excelFilePath, iconPath,
-                    width: global::OfficeIMO.OfficeLength.Millimeters(12.7));
+                document.AddParagraph().AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = iconPath, Width = global::OfficeIMO.OfficeLength.Millimeters(12.7) });
                 document.Save();
             }
 
@@ -99,7 +98,7 @@ public partial class Word {
 
         using (var document = WordDocument.Create(filePath)) {
             document.AddParagraph("Add excel object");
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
             document.Save();
         }
 
@@ -124,7 +123,7 @@ public partial class Word {
         byte[] original = File.ReadAllBytes(excelFilePath);
         File.Delete(filePath);
         using (WordDocument document = WordDocument.Create(filePath)) {
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
             document.Save();
         }
 
@@ -176,7 +175,7 @@ public partial class Word {
 
         string payloadId;
         using (WordDocument document = WordDocument.Create(filePath)) {
-            document.AddEmbeddedObject(excelFilePath, imageFilePath);
+            document.AddEmbeddedObject(excelFilePath, new WordEmbeddedObjectOptions { IconPath = imageFilePath });
             OfficeEmbeddedPayloadInfo info = Assert.Single(document.GetEmbeddedPayloads(new OfficeEmbeddedPayloadInspectionOptions { IncludeSha256 = true }));
             payloadId = info.Id;
             Assert.Equal(OfficeEmbeddedPayloadKind.EmbeddedPackage, info.Kind);

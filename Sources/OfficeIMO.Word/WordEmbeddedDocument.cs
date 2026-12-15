@@ -56,31 +56,6 @@ namespace OfficeIMO.Word {
 
 
         /// <summary>
-        /// Saves the embedded document to the specified file.
-        /// </summary>
-        /// <param name="path">Target file path.</param>
-        public void Save(string path) {
-            OfficeFileCommit.WriteAllBytes(path, ToBytes());
-        }
-
-        /// <summary>Saves the embedded document to a caller-owned stream.</summary>
-        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
-
-        /// <summary>Saves the embedded document to the specified file asynchronously.</summary>
-        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
-            using Stream source = OpenRead();
-            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
-            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>Saves the embedded document to a caller-owned stream asynchronously.</summary>
-        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
-            using Stream source = OpenRead();
-            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
-            await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
-        }
-
-        /// <summary>
         /// Removes the embedded document from the parent <see cref="WordDocument"/>.
         /// </summary>
         public void Remove() => _document.RemoveContentWithOwnedParts(_document.ReadRetainedNode(_altChunk), keepLeadingMarkup: true);
@@ -113,7 +88,7 @@ namespace OfficeIMO.Word {
         /// <param name="fileNameOrContent">File path or HTML content to embed.</param>
         /// <param name="alternativeFormatImportPartType">Explicit part type or <c>null</c> to infer from the file extension.</param>
         /// <param name="htmlFragment">When <c>true</c>, <paramref name="fileNameOrContent"/> is treated as HTML markup rather than a file path.</param>
-        public WordEmbeddedDocument(WordDocument wordDocument, string fileNameOrContent, WordAlternativeFormatImportPartType? alternativeFormatImportPartType, bool htmlFragment) {
+        internal WordEmbeddedDocument(WordDocument wordDocument, string fileNameOrContent, WordAlternativeFormatImportPartType? alternativeFormatImportPartType, bool htmlFragment) {
             ArgumentNullException.ThrowIfNull(wordDocument);
             ArgumentException.ThrowIfNullOrWhiteSpace(fileNameOrContent);
 

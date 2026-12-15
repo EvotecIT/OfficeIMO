@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Create(filePath)) {
                 var imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                var list = document.AddPictureBulletList(stream, "Kulek.jpg");
+                var list = document.AddPictureBulletList(stream);
                 list.AddItem("Item1");
                 document.Save();
             }
@@ -48,7 +48,7 @@ namespace OfficeIMO.Tests {
             using (var document = WordDocument.Create(filePath)) {
                 var imagePath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 using var stream = new NonSeekableReadStream(File.ReadAllBytes(imagePath));
-                var list = document.AddPictureBulletList(stream, "Kulek.jpg");
+                var list = document.AddPictureBulletList(stream);
                 list.AddItem("Item1");
                 document.Save();
             }

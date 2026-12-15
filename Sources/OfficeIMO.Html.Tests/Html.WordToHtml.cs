@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
             byte[] svgBytes = System.Text.Encoding.UTF8.GetBytes(svg);
             doc.AddParagraph(new string('x', 32));
             using (var stream = new MemoryStream(svgBytes)) {
-                doc.AddParagraph().AddImage(stream, "budget.svg", OfficeLength.Pixels(20), OfficeLength.Pixels(20));
+                doc.AddParagraph().AddImage(stream, OfficeLength.Pixels(20), OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "budget.svg" });
             }
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },

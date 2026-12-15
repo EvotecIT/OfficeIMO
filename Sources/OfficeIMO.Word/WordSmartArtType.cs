@@ -1,9 +1,9 @@
 namespace OfficeIMO.Word;
 
 /// <summary>
-/// SmartArt layout types supported by <see cref="WordDocument.AddSmartArt(WordSmartArtType)"/>.
+/// Built-in SmartArt templates; the public surface selects them through <see cref="OfficeDiagramKind"/>.
 /// </summary>
-public enum WordSmartArtType {
+internal enum WordSmartArtType {
     /// <summary>Basic process diagram.</summary>
     BasicProcess,
     /// <summary>Hierarchy layout diagram.</summary>

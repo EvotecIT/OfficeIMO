@@ -87,11 +87,11 @@ public sealed class SetOfficeWordShapeCommand : PSCmdlet
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Rotation))) Shape.Rotation = Rotation;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(FillColor))) Shape.FillColor = FillColor!.Value;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeColor))) Shape.StrokeColor = StrokeColor!.Value;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeWidth))) Shape.StrokeWeight = StrokeWidth;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(StrokeWidth))) Shape.StrokeWidth = StrokeWidth;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Stroked))) Shape.Stroked = Stroked.IsPresent;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(ZIndex))) Shape.ZIndex = ZIndex;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Shape.Title = Title;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Description))) Shape.Description = Description;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(ZIndex))) Shape.ZOrder = ZIndex;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Shape.AltTextTitle = Title;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Description))) Shape.AltText = Description;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) Shape.Hidden = Hidden.IsPresent;
 
         if (PassThru.IsPresent)

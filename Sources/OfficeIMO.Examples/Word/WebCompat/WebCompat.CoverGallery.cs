@@ -41,7 +41,7 @@ namespace OfficeIMO.Examples.Word {
             doc.AddCoverPage(WordCoverPageTemplate.IonDark);
 
             // Optional: add text watermark so we can observe how Online renders it
-            try { doc.Sections[0].AddWatermark(WordWatermarkStyle.Text, "CONFIDENTIAL", scale: 1.2); } catch { }
+            try { doc.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "CONFIDENTIAL", Scale = 1.2 }); } catch { }
 
             doc.AddPageBreak();
             doc.AddParagraph("1. Overview");

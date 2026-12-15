@@ -164,7 +164,7 @@ internal sealed class OfficeMarkupWordExporter {
                 width = info.Width * scale;
                 height = info.Height * scale;
             }
-            context.AddParagraph().AddImage(stream, "diagram" + OfficeImageInfo.GetDefaultExtension(info.Format), (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { AltText = image.Alt ?? image.Title ?? string.Empty });
+            context.AddParagraph().AddImage(stream, (width is { } imageLength1 ? OfficeIMO.OfficeLength.Pixels(imageLength1) : (OfficeIMO.OfficeLength? )null), (height is { } imageLength2 ? OfficeIMO.OfficeLength.Pixels(imageLength2) : (OfficeIMO.OfficeLength? )null), new OfficeIMO.Word.WordImageOptions { FileName = "diagram" + OfficeImageInfo.GetDefaultExtension(info.Format), AltText = image.Alt ?? image.Title ?? string.Empty });
         } else if (TryResolveImagePath(context.Options, image.Source, out var path) && File.Exists(path)) {
             context.AddParagraph().AddImage(path, (image.Width is { } imageLength3 ? OfficeIMO.OfficeLength.Pixels(imageLength3) : (OfficeIMO.OfficeLength? )null), (image.Height is { } imageLength4 ? OfficeIMO.OfficeLength.Pixels(imageLength4) : (OfficeIMO.OfficeLength? )null), options: new OfficeIMO.Word.WordImageOptions { AltText = image.Alt ?? image.Title ?? string.Empty });
         } else {

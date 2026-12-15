@@ -37,8 +37,8 @@ public sealed class WordPageBreakConversionTests {
         if (header) _ = source.PageSetup.Header;
         var paragraph = header ? source.Sections[0].PageSetup.Header.AddParagraph() : source.AddParagraph();
         byte[] bytes = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Red));
-        using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, "first.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
-        using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, "second.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
+        using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "first.png" });
+        using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
         paragraph.GetPositionedImages().Last().Image.AltText = "Second image description";
         var result = source.ConvertToOdtWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "image-layout" && mapping.Count == 1);
@@ -55,7 +55,7 @@ public sealed class WordPageBreakConversionTests {
         var paragraph = source.AddParagraph();
         var raster = new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Red);
         using var image = new System.IO.MemoryStream(OfficeIMO.Drawing.OfficePngWriter.Encode(raster));
-        paragraph.AddImage(image, "marker.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "marker.png" });
         paragraph.EditRun(run => {
             var drawing = run.GetFirstChild<DocumentFormat.OpenXml.Wordprocessing.Drawing>()!;
             drawing.InsertBeforeSelf(new DocumentFormat.OpenXml.Wordprocessing.Text("BEFORE"));
@@ -79,12 +79,12 @@ public sealed class WordPageBreakConversionTests {
         using var source = WordDocument.Create();
         var paragraph = source.AddParagraph("A");
         byte[] bytes = OfficeIMO.Drawing.OfficePngWriter.Encode(new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Red));
-        using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, "first.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
+        using (var first = new System.IO.MemoryStream(bytes)) paragraph.AddImage(first, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "first.png" });
         paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("B")));
-        using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, "second.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
+        using (var second = new System.IO.MemoryStream(bytes)) paragraph.AddImage(second, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
         paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("C")));
         paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Break { Type = DocumentFormat.OpenXml.Wordprocessing.BreakValues.Page }));
-        using (var third = new System.IO.MemoryStream(bytes)) paragraph.AddImage(third, "third.png", OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12));
+        using (var third = new System.IO.MemoryStream(bytes)) paragraph.AddImage(third, OfficeIMO.OfficeLength.Pixels(12), OfficeIMO.OfficeLength.Pixels(12), new OfficeIMO.Word.WordImageOptions { FileName = "third.png" });
         paragraph.EditRun(xml => xml.AppendChild(new DocumentFormat.OpenXml.Wordprocessing.Text("D")));
         var paragraphs = source.ConvertToOdtWithEvidence().Value.Paragraphs;
         Assert.Equal(2, paragraphs.Count);

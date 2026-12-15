@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Word
             {
                 try
                 {
-                    image.Save(fileToSave);
+                    File.WriteAllBytes(fileToSave, image.ToBytes());
                 }
                 catch (IOException)
                 {
@@ -26,7 +26,7 @@ namespace OfficeIMO.Examples.Word
                 }
             }
 
-            image.Save(fileToSave);
+            File.WriteAllBytes(fileToSave, image.ToBytes());
             document.Save();
             if (openWord)
                 document.OpenInApplication();

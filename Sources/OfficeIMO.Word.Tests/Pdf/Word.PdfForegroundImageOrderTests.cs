@@ -22,7 +22,7 @@ public sealed class PdfForegroundImageOrderTests {
             var paragraph = word.AddParagraph("Anchor text");
             if (!controlFirst) AddImage(paragraph.AddText("red"), OfficeColor.Red, 10, 10);
             var image = paragraph.AddPictureControl(path, OfficeLength.Pixels(72), OfficeLength.Pixels(72)).Image!;
-            image.WrapText = WordImageTextWrapping.InFrontOfText;
+            image.WrapText = WordTextWrapping.InFrontOfText;
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(28 * 12700); image.VerticalPositionOffset = OfficeIMO.OfficeLength.Emus(28 * 12700);
@@ -79,7 +79,7 @@ public sealed class PdfForegroundImageOrderTests {
 
     private static void AddImage(WordParagraph paragraph, OfficeColor color, uint order, int position) {
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, color), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(stream, "layer.png", OfficeIMO.OfficeLength.Pixels(72), OfficeIMO.OfficeLength.Pixels(72), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(72), OfficeIMO.OfficeLength.Pixels(72), new OfficeIMO.Word.WordImageOptions { FileName = "layer.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(position * 12700);

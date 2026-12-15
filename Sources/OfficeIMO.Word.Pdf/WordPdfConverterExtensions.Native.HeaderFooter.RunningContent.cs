@@ -279,7 +279,7 @@ public static partial class WordPdfConverterExtensions {
                 IsNativePictureControl(ancestor))) return false;
         if (inline.Exists) return anchor.IsNone;
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) return false;
-        if (layout.Wrap == WordDrawingWrapKind.None)
+        if (layout.WrapKind == WordDrawingWrapKind.None)
             return TryResolveNativeAnchoredImagePlacement(section._document, drawing, layout, section, GetNativePageSize(section, options), margins,
                 layout.WidthPoints, layout.HeightPoints, out _);
         return TryResolveNativeAnchoredImageSource(section._document, drawing, section, GetNativePageSize(section, options), margins,

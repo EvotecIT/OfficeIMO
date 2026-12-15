@@ -13,10 +13,10 @@ namespace OfficeIMO.Tests {
                 image.Width = OfficeLength.Pixels(120);
                 image.Height = OfficeLength.Pixels(60);
                 image.AltText = "Company logo";
-                image.WrapText = WordImageTextWrapping.Square;
+                image.WrapText = WordTextWrapping.Square;
                 image.CropTopRatio = 0.1;
 
-                image.ReplaceImage(new MemoryStream(replacement, writable: false), "Kulek.jpg");
+                image.ReplaceImage(new MemoryStream(replacement, writable: false));
 
                 Assert.Equal(replacement, image.ToBytes());
                 saved = document.ToBytes();
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(120, image.Width!.Value.ToPixels(), 3);
                 Assert.Equal(60, image.Height!.Value.ToPixels(), 3);
                 Assert.Equal("Company logo", image.AltText);
-                Assert.Equal(WordImageTextWrapping.Square, image.WrapText);
+                Assert.Equal(WordTextWrapping.Square, image.WrapText);
                 Assert.Equal(0.1, image.CropTopRatio!.Value, 3);
             }
 

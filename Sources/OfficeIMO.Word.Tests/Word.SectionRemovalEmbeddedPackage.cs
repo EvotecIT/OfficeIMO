@@ -10,8 +10,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("First section");
             document.AddSection();
-            document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "BasicDocument.docx"),
-                Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+            document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "BasicDocument.docx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
             document.AddSection();
             document.AddParagraph("Third section");
             bytes = document.ToBytes();

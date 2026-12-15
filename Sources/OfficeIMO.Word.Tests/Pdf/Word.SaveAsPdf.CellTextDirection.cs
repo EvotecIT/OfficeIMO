@@ -100,7 +100,7 @@ public partial class Word {
         WordParagraph paragraph = cell.Paragraphs[0];
         paragraph.Text = "Before";
         using var image = new MemoryStream(Convert.FromBase64String(CellDirectionImagePng));
-        paragraph.AddImage(image, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), new OfficeIMO.Word.WordImageOptions { FileName = "direction.png", AltText = "Red left half and blue right half" });
         paragraph.AddText("After");
         byte[] bytes = document.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
@@ -155,7 +155,7 @@ public partial class Word {
         paragraph.Text = string.Empty;
         paragraph.Alignment = alignment;
         using var imageStream = new MemoryStream(Convert.FromBase64String(CellDirectionImagePng));
-        paragraph.AddImage(imageStream, "direction.png", OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), options: new OfficeIMO.Word.WordImageOptions { AltText = "Red left half and blue right half" });
+        paragraph.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(40D * 4D / 3D), OfficeIMO.OfficeLength.Pixels(20D * 4D / 3D), new OfficeIMO.Word.WordImageOptions { FileName = "direction.png", AltText = "Red left half and blue right half" });
         using WordDocument imported = WordDocument.Load(new MemoryStream(document.ToBytes()));
         string xml = WordPartXml.Document(imported).OuterXml;
         using PdfPigDocument pdf = PdfPigDocument.Open(imported.ToPdf(BorderFramePdfOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));

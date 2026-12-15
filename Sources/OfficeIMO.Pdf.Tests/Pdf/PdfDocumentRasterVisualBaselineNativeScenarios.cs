@@ -146,7 +146,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 rich.AddText(", ");
                 rich.AddText("blue emphasis").FontSize(global::OfficeIMO.OfficeLength.Points(11)).Color = OfficeColor.Parse("1f4e79");
                 rich.AddText(", and ");
-                rich.AddHyperlink("external link", new Uri("https://evotec.xyz/native-daily-layout"), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native daily layout link" });
+                rich.AddHyperlink("external link", new Uri("https://evotec.xyz/native-daily-layout"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native daily layout link" });
                 rich.AddText(".");
 
                 WordParagraph shaded = document.AddParagraph("Shaded paragraph and side borders protect report-style callouts.");
@@ -188,7 +188,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 table.Rows[2].Cells[1].Paragraphs[0].Text = "Yes";
                 table.Rows[2].Cells[2].Paragraphs[0].Text = "separator";
                 table.Rows[3].Cells[0].Paragraphs[0].Text = "Links";
-                table.Rows[3].Cells[1].Paragraphs[0].AddHyperlink("Yes", new Uri("https://officeimo.net/"), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native table link" });
+                table.Rows[3].Cells[1].Paragraphs[0].AddHyperlink("Yes", new Uri("https://officeimo.net/"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "Native table link" });
                 table.Rows[3].Cells[2].Paragraphs[0].Text = "annotation";
 
                 WordParagraph closing = document.AddParagraph("Footer, header image, TOC link, section separator, and table borders should all survive the native PDF path.");

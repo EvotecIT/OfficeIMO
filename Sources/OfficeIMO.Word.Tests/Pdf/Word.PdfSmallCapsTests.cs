@@ -102,8 +102,8 @@ public sealed class WordPdfSmallCapsTests {
             "cell" => table!.Rows[0].Cells[0].Paragraphs[0],
             "header" => document.PageSetup.Header.AddParagraph(),
             "footer" => document.PageSetup.Footer.AddParagraph(),
-            "body-textbox" => document.AddParagraph().AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single(),
-            "header-textbox" => document.PageSetup.Header.AddParagraph().AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single(),
+            "body-textbox" => document.AddParagraph().AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single(),
+            "header-textbox" => document.PageSetup.Header.AddParagraph().AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single(),
             _ => document.AddParagraph()
         };
         WordParagraph run = paragraph.AddText("Aa");

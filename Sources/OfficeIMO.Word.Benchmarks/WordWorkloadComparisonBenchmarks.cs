@@ -53,9 +53,7 @@ public class WordCreateImageComparisonBenchmarks {
         for (int index = 0; index < ImageCount; index++) {
             document.AddParagraph(WordWorkloadCorpus.ImageCaption(index));
             using var image = new MemoryStream(WordBenchmarkImages.Image(index), writable: false);
-            document.AddParagraph().AddImage(image, "image" + index + ".png",
-                global::OfficeIMO.OfficeLength.Pixels(WordBenchmarkImages.WidthPixels),
-                global::OfficeIMO.OfficeLength.Pixels(WordBenchmarkImages.HeightPixels));
+            document.AddParagraph().AddImage(image, global::OfficeIMO.OfficeLength.Pixels(WordBenchmarkImages.WidthPixels), global::OfficeIMO.OfficeLength.Pixels(WordBenchmarkImages.HeightPixels), new OfficeIMO.Word.WordImageOptions { FileName = "image" + index + ".png" });
         }
         return document.ToBytes();
     }

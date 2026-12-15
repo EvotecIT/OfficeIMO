@@ -30,7 +30,7 @@ namespace OfficeIMO.Word {
         /// <param name="description">Description for the embedded object.</param>
         /// <param name="width">Physical icon width; defaults to 64.8 points.</param>
         /// <param name="height">Physical icon height; defaults to 64.8 points.</param>
-        public WordEmbeddedObject(WordParagraph wordParagraph, WordDocument wordDocument, string fileName, string fileImage, string description, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
+        internal WordEmbeddedObject(WordParagraph wordParagraph, WordDocument wordDocument, string fileName, string fileImage, string description, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
             _document = wordDocument;
             _authoringParagraph = wordParagraph;
             width ??= global::OfficeIMO.OfficeLength.Points(64.8);

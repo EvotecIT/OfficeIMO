@@ -63,7 +63,7 @@ public class HtmlWordToHtmlMetafiles {
 
     private static void AddPicture(WordDocument document, byte[] bytes, string fileName) {
         using var stream = new MemoryStream(bytes);
-        document.AddParagraph().AddImage(stream, fileName, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40));
+        document.AddParagraph().AddImage(stream, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
     }
 
     private static string SingleImageSource(string html) =>

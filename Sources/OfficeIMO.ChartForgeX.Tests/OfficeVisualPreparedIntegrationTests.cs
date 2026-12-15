@@ -57,7 +57,7 @@ namespace OfficeIMO.ChartForgeX.Tests
                     Assert.Equal(160D / 0.75D, image.Width!.Value.ToPixels(), 6);
                     Assert.Equal(100D / 0.75D, image.Height!.Value.ToPixels(), 6);
                     Assert.Equal(description, image.AltText);
-                    Assert.Equal("Service load", image.Title);
+                    Assert.Equal("Service load", image.AltTextTitle);
                 }
                 using (var document = ExcelDocument.Load(excelPath)) {
                     var image = Assert.Single(document.Sheets[0].Images);

@@ -111,15 +111,18 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Sets the text of the node at the specified 0-based index while preserving the paragraph end run properties.
+        /// Sets the text of the node at the specified 0-based index.
         /// </summary>
-        /// <param name="index">The 0-based position of the SmartArt node whose content should be replaced.</param>
-        /// <param name="text">The replacement text to apply to the node.</param>
-        public void SetNodeText(int index, string text) {
+        /// <param name="index">The 0-based position of the node.</param>
+        /// <param name="text">The replacement text.</param>
+        /// <param name="options">Optional formatting for the new text. Without options the node keeps its text formatting.</param>
+        public void SetNodeText(int index, string text, WordSmartArtTextOptions? options = null) {
+            int? nativeFontSize = options == null ? null : GetSmartArtFontSize(options.FontSize);
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
             ArgumentOutOfRangeException.ThrowIfNegative(index);
             ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, paras.Count);
-            ReplaceParagraphText(paras[index], ns.a, text);
+            if (options == null) ReplaceParagraphText(paras[index], ns.a, text);
+            else ReplaceParagraphText(paras[index], ns.a, text, options.Bold, options.Italic, options.Underline, options.Color?.ToRgbHex(), nativeFontSize);
             SaveDiagramData(dataPart, xdoc);
         }
 
@@ -128,7 +131,17 @@ namespace OfficeIMO.Word {
         /// If more texts are provided than nodes, extras are ignored. If fewer texts are provided, remaining nodes are left unchanged.
         /// </summary>
         /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-        public void ReplaceTexts(IEnumerable<string> texts) => ReplaceTextsCore(texts, ReplaceParagraphText);
+        /// <param name="options">Optional formatting applied to every replacement. Without options the nodes keep their text formatting.</param>
+        public void ReplaceTexts(IEnumerable<string> texts, WordSmartArtTextOptions? options = null) {
+            if (options == null) {
+                ReplaceTextsCore(texts, ReplaceParagraphText);
+                return;
+            }
+            int? nativeFontSize = GetSmartArtFontSize(options.FontSize);
+            string? rgb = options.Color?.ToRgbHex();
+            ReplaceTextsCore(texts, (paragraph, drawingNamespace, text) =>
+                ReplaceParagraphText(paragraph, drawingNamespace, text, options.Bold, options.Italic, options.Underline, rgb, nativeFontSize));
+        }
 
         private void ReplaceTextsCore(IEnumerable<string> texts, Action<XElement, XNamespace, string> replace) {
             // The enumerable can read or mutate the document before yielding its text.
@@ -136,79 +149,6 @@ namespace OfficeIMO.Word {
             var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
             for (int i = 0; i < Math.Min(pending.Length, paras.Count); i++)
                 replace(paras[i], ns.a, pending[i]);
-            SaveDiagramData(dataPart, xdoc);
-        }
-
-        /// <summary>
-        /// Convenience overload for replacing node texts sequentially using a parameter array.
-        /// </summary>
-        /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-        public void ReplaceTexts(params string[] texts) => ReplaceTexts((IEnumerable<string>)texts);
-
-        /// <summary>
-        /// Replaces node texts sequentially while applying the same formatting to every replacement value.
-        /// If more texts are provided than nodes, extras are ignored. If fewer are provided, remaining nodes are unchanged.
-        /// </summary>
-        /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-        /// <param name="bold">True to render each replacement in bold; otherwise false.</param>
-        /// <param name="italic">True to render each replacement in italics; otherwise false.</param>
-        /// <param name="underline">True to underline each replacement; otherwise false.</param>
-        /// <param name="color">An optional RGB color applied to each replacement, or <c>null</c> to keep the existing color.</param>
-        /// <param name="fontSize">An optional physical font size applied to each replacement, or <c>null</c> to inherit the diagram font size.</param>
-#pragma warning disable RS0026 // Existing overload shape; only the colour parameter type changed.
-        public void ReplaceTexts(IEnumerable<string> texts, bool bold, bool italic, bool underline, OfficeColor? color = null, OfficeLength? fontSize = null) {
-#pragma warning restore RS0026
-            int? nativeFontSize = GetSmartArtFontSize(fontSize);
-            string? rgb = color?.ToRgbHex();
-            ReplaceTextsCore(texts, (paragraph, drawingNamespace, text) =>
-                ReplaceParagraphText(paragraph, drawingNamespace, text, bold, italic, underline, rgb, nativeFontSize));
-        }
-
-        /// <summary>
-        /// Convenience overload that applies the specified formatting to each provided replacement string.
-        /// </summary>
-        /// <param name="bold">True to render each replacement in bold; otherwise false.</param>
-        /// <param name="italic">True to render each replacement in italics; otherwise false.</param>
-        /// <param name="underline">True to underline each replacement; otherwise false.</param>
-        /// <param name="color">An optional RGB color applied to each replacement, or <c>null</c> to keep the existing color.</param>
-        /// <param name="fontSize">An optional physical font size applied to each replacement, or <c>null</c> to inherit the diagram font size.</param>
-        /// <param name="texts">The ordered replacement strings to apply to each node in turn.</param>
-#pragma warning disable RS0026 // Existing overload shape; only the colour parameter type changed.
-        public void ReplaceTexts(bool bold, bool italic, bool underline, OfficeColor? color = null, OfficeLength? fontSize = null, params string[] texts)
-#pragma warning restore RS0026
-            => ReplaceTexts((IEnumerable<string>)texts, bold, italic, underline, color, fontSize);
-
-        /// <summary>
-        /// Sets the text of the node at the specified 0-based index while applying basic formatting options.
-        /// </summary>
-        /// <param name="index">The 0-based position of the SmartArt node whose content should be replaced.</param>
-        /// <param name="text">The replacement text to apply to the node.</param>
-        /// <param name="bold">True to render the new text in bold; otherwise false.</param>
-        /// <param name="italic">True to render the new text in italics; otherwise false.</param>
-        public void SetNodeText(int index, string text, bool bold, bool italic) {
-            var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, paras.Count);
-            ReplaceParagraphText(paras[index], ns.a, text, bold, italic);
-            SaveDiagramData(dataPart, xdoc);
-        }
-
-        /// <summary>
-        /// Sets the text of the node at the specified 0-based index while applying extended formatting options.
-        /// </summary>
-        /// <param name="index">The 0-based position of the SmartArt node whose content should be replaced.</param>
-        /// <param name="text">The replacement text to apply to the node.</param>
-        /// <param name="bold">True to render the new text in bold; otherwise false.</param>
-        /// <param name="italic">True to render the new text in italics; otherwise false.</param>
-        /// <param name="underline">True to underline the new text; otherwise false.</param>
-        /// <param name="color">An optional RGB color applied to the new text, or <c>null</c> to keep the existing color.</param>
-        /// <param name="fontSize">An optional physical font size applied to the new text, or <c>null</c> to inherit the diagram font size.</param>
-        public void SetNodeText(int index, string text, bool bold, bool italic, bool underline, OfficeColor? color, OfficeLength? fontSize) {
-            int? nativeFontSize = GetSmartArtFontSize(fontSize);
-            var (xdoc, ns, paras, dataPart) = LoadNodeParagraphsWithPart();
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, paras.Count);
-            ReplaceParagraphText(paras[index], ns.a, text, bold, italic, underline, color?.ToRgbHex(), nativeFontSize);
             SaveDiagramData(dataPart, xdoc);
         }
 
@@ -435,6 +375,15 @@ namespace OfficeIMO.Word {
         public bool CanModifyNodes => _type == WordSmartArtType.BasicProcess || _type == WordSmartArtType.Cycle;
 
         internal WordSmartArtType? LayoutType => _type;
+
+        internal static WordSmartArtType LayoutFor(OfficeDiagramKind kind) => kind switch {
+            OfficeDiagramKind.Process => WordSmartArtType.BasicProcess,
+            OfficeDiagramKind.Hierarchy => WordSmartArtType.Hierarchy,
+            OfficeDiagramKind.Cycle => WordSmartArtType.Cycle,
+            OfficeDiagramKind.PictureOrgChart => WordSmartArtType.PictureOrgChart,
+            OfficeDiagramKind.ContinuousBlockProcess => WordSmartArtType.ContinuousBlockProcess,
+            _ => throw new NotSupportedException($"Word has no SmartArt template for the {kind} layout.")
+        };
 
         private (XDocument xdoc, (XNamespace dgm, XNamespace a) ns, List<XElement> paras) LoadNodeParagraphs() {
             var dataPart = GetDiagramDataPart();

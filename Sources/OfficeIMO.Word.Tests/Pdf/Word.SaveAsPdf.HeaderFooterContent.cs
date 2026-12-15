@@ -7,6 +7,7 @@ using System.Text;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 using PdfCore = OfficeIMO.Pdf;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -133,10 +134,10 @@ public partial class Word {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
             header.AddParagraph("Native warning header text");
-            header.AddParagraph().AddTextBox(string.Empty, WordImageTextWrapping.Square);
+            header.AddParagraph().AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
 
             WordTable footerTable = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddTable(1, 1, WordTableStyle.TableNormal);
-            footerTable.Rows[0].Cells[0].Paragraphs[0].AddTextBox(string.Empty, WordImageTextWrapping.Square);
+            footerTable.Rows[0].Cells[0].Paragraphs[0].AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
 
             document.AddParagraph("Native warning body text");
             document.Save();
@@ -294,7 +295,7 @@ public partial class Word {
             headerTextBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Center;
 
             WordParagraph footerParagraph = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph();
-            WordTextBox footerTextBox = footerParagraph.AddTextBox("Native footer text box", WordImageTextWrapping.Square);
+            WordTextBox footerTextBox = footerParagraph.AddTextBox("Native footer text box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             footerTextBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
 
             document.AddParagraph("Native text box body");
@@ -347,12 +348,12 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-            header.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(16), OfficeIMO.OfficeColor.Parse("#99ccff"), OfficeIMO.OfficeColor.Parse("#003366"), OfficeIMO.OfficeLength.Points(1.5));
+            header.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(16), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#99ccff"), StrokeColor = OfficeIMO.OfficeColor.Parse("#003366"), StrokeWidth = OfficeIMO.OfficeLength.Points(1.5), Vml = true });
 
             WordFooter footer = RequireSectionFooter(document, 0, HeaderFooterValues.Default);
             WordParagraph footerParagraph = footer.AddParagraph();
             footerParagraph.Alignment = OfficeAlignment.Right;
-            footerParagraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(34), OfficeIMO.OfficeLength.Points(14), OfficeIMO.OfficeColor.Parse("#ffe699"), OfficeIMO.OfficeColor.Parse("#663300"), OfficeIMO.OfficeLength.Points(1.25));
+            footerParagraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(34), OfficeIMO.OfficeLength.Points(14), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#ffe699"), StrokeColor = OfficeIMO.OfficeColor.Parse("#663300"), StrokeWidth = OfficeIMO.OfficeLength.Points(1.25), Vml = true });
 
             document.AddParagraph("Native header footer shape body");
             document.Save();

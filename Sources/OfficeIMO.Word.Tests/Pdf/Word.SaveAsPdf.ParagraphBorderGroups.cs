@@ -24,7 +24,7 @@ public partial class Word {
             special = list.AddItem("Special");
         } else {
             special = document.AddParagraph("Special");
-            special.AddTextBox("Box", WordImageTextWrapping.Square);
+            special.AddTextBox("Box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         }
         WordParagraph ordinary = document.AddParagraph("Ordinary");
         if (!specialFirst) {

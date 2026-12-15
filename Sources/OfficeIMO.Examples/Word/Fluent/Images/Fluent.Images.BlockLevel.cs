@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word
                     var image2 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "EvotecLogo.png"));
                     image2.Width = OfficeIMO.OfficeLength.Pixels(120);
                     image2.Height = OfficeIMO.OfficeLength.Pixels(120);
-                    image2.WrapText = WordImageTextWrapping.Square;
+                    image2.WrapText = WordTextWrapping.Square;
                     image2.Paragraph.Alignment(OfficeAlignment.Center);
                 }
 

@@ -45,7 +45,7 @@ public partial class Word {
         RichNoteParagraph(source, endnote, note, paragraphs[3], paragraphs[3].Elements<W.Run>().First()).AddBookmark("NoteTableAnchor");
         WordParagraph imageParagraph = RichNoteParagraph(source, endnote, note, cellImageParagraph);
         using (var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80)))
-            imageParagraph.AddText(string.Empty).AddImage(pixels, "note-table.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+            imageParagraph.AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "note-table.png" });
         RichNoteParagraph(source, endnote, note, linkParagraph).AddHyperlink("CELLLINK", new Uri("https://example.test/note-table"));
         WordPartXml.EditStyles(source, styles => styles.Append(new W.Style(
             new W.StyleName { Val = "Note cell typography" },

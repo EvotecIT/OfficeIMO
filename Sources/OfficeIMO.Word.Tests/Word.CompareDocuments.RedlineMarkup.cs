@@ -283,7 +283,7 @@ namespace OfficeIMO.Tests {
                 thesis.Bold = true;
                 thesis.Alignment = OfficeAlignment.Center;
                 thesis.AddBreak().AddText("Word provides collaboration.");
-                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", WordImageTextWrapping.Square);
+                removed.Rows[0].Cells[0].AddParagraph("Boxed").AddTextBox("Boxed note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("Between");
                 WordTable kept = document.AddTable(2, 1);
                 kept.Rows[0].Cells[0].Paragraphs[0].Text = "Kept row";
@@ -434,7 +434,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Removed opening");
-                document.AddParagraph("Boxed").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Boxed").AddTextBox("Shared note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("Removed before table");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
@@ -444,7 +444,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_replaced_block_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Figure").AddTextBox("Shared note", WordImageTextWrapping.Square);
+                document.AddParagraph("Figure").AddTextBox("Shared note", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("New summary");
                 WordTable table = document.AddTable(2, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Metric";
@@ -637,7 +637,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument document = WordDocument.Create(source)) {
                 document.AddParagraph("Intro");
-                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
                 document.Save();
             }
             using (var original = WordprocessingDocument.Open(source, true)) {
@@ -668,7 +668,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_object_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Intro");
-                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), Path.Combine(_directoryDocuments, "SampleExcelIcon.png"));
+                document.AddEmbeddedObject(Path.Combine(_directoryDocuments, "SampleFileExcel.xlsx"), new WordEmbeddedObjectOptions { IconPath = Path.Combine(_directoryDocuments, "SampleExcelIcon.png") });
                 document.AddParagraph("Closing");
                 document.Save();
             }
@@ -1646,7 +1646,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_textbox_table_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddTextBox("Datum plane", WordImageTextWrapping.InFrontOfText);
+                document.AddTextBox("Datum plane", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 document.Save();
             }
 

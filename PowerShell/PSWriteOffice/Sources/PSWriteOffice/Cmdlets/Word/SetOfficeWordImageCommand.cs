@@ -31,7 +31,7 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
     [Parameter, OfficeLengthTransformation] public OfficeLength? Height { get; set; }
 
     /// <summary>Text wrapping mode.</summary>
-    [Parameter] public WordImageTextWrapping? Wrap { get; set; }
+    [Parameter] public WordTextWrapping? Wrap { get; set; }
 
     /// <summary>Top crop value.</summary>
     [Parameter] public int? CropTop { get; set; }
@@ -91,7 +91,7 @@ public sealed class SetOfficeWordImageCommand : PSCmdlet
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Opacity))) Image.FixedOpacity = Opacity.HasValue ? (int)Math.Round(Opacity.Value * 100D, MidpointRounding.AwayFromZero) : null;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(HorizontalFlip))) Image.HorizontalFlip = HorizontalFlip.IsPresent;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(VerticalFlip))) Image.VerticalFlip = VerticalFlip.IsPresent;
-        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Image.Title = Title;
+        if (MyInvocation.BoundParameters.ContainsKey(nameof(Title))) Image.AltTextTitle = Title;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Description))) Image.AltText = Description;
         if (MyInvocation.BoundParameters.ContainsKey(nameof(Hidden))) Image.Hidden = Hidden.IsPresent;
 

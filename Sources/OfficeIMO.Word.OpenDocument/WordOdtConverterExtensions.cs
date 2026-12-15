@@ -31,7 +31,7 @@ public static partial class WordOdtConverterExtensions {
         int tableFormatting = snapshot.Sections.SelectMany(section => section.Elements).OfType<WordTableInfo>().Count(HasUnsupportedTableFormatting);
         int imageLayout = convertedParagraphs.SelectMany(paragraph => paragraph.Runs)
             .SelectMany(run => run.PositionedImages).Count(positioned =>
-                !string.IsNullOrWhiteSpace(positioned.Image.AltText) || !string.IsNullOrWhiteSpace(positioned.Image.Title) ||
+                !string.IsNullOrWhiteSpace(positioned.Image.AltText) || !string.IsNullOrWhiteSpace(positioned.Image.AltTextTitle) ||
                 (!positioned.Image.IsInline && !string.IsNullOrWhiteSpace(positioned.Image.WrapText)));
         if (snapshot.Sections.Count > 0) ApplyWordPageLayout(snapshot.Sections[0], target.PageLayout);
         for (int sectionIndex = 0; sectionIndex < snapshot.Sections.Count; sectionIndex++) {
@@ -412,7 +412,7 @@ public static partial class WordOdtConverterExtensions {
                         if (!notes.Images.TryReserve(bytes.Length)) break;
                         reservedImageBytes = bytes.Length;
                         using var stream = new MemoryStream(bytes, writable: false);
-                        target.AddImage(stream, fileName, OfficeIMO.OfficeLength.Points(image.Width.ToPoints()), OfficeIMO.OfficeLength.Points(image.Height.ToPoints()));
+                        target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.Width.ToPoints()), OfficeIMO.OfficeLength.Points(image.Height.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
                         images++;
                     } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {

@@ -32,29 +32,32 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the stroke color using <see cref="OfficeIMO.OfficeColor"/>.</summary>
-        public Color Color {
+        public Color StrokeColor {
             get => Color.TryParse(LineNode.Attribute("strokecolor"), out Color parsed) ? parsed : Color.Black;
             set => SetAttribute("strokecolor", EnsurePrefix(WordRunColor.Resolve(value, _paragraph._document).ToRgbHex()));
         }
 
-        internal double StrokeWeightPoints {
+        internal double StrokeWidthPoints {
             get => OfficeRoundTripText.TryParse(LineNode.Attribute("strokeweight")?.Replace("pt", ""), NumberStyles.Float,
                 CultureInfo.InvariantCulture, out double value) ? value : 0;
             set => SetAttribute("strokeweight", OfficeRoundTripText.FormatPositional(value) + "pt");
         }
 
         /// <summary>Gets or sets the physical stroke thickness.</summary>
-        public OfficeLength StrokeWeight {
+        public OfficeLength StrokeWidth {
             get => OfficeLength.TryParse(LineNode.Attribute("strokeweight"), out OfficeLength value) ? value : OfficeLength.Zero;
             set => SetAttribute("strokeweight", WordShape.FormatVmlLength(value));
         }
 
         /// <summary>Removes the line from the paragraph.</summary>
         public void Remove() {
-            OfficeXmlNode run = LineNode.Ancestor(WordXml.W, "r");
-            if (run.IsNone) return;
-            _paragraph.MarkInlineEdit(run);
-            run.Remove();
+            OfficeXmlNode line = LineNode;
+            if (line.IsNone) return;
+            _paragraph.MarkInlineEdit(line);
+            // Several VML pictures can share one run, so remove only this line's picture.
+            OfficeXmlNode parent = line.Parent;
+            if (parent.Is(WordXml.W, "pict") && parent.FirstChild == parent.LastChild) parent.Remove();
+            else line.Remove();
         }
 
         private void SetAttribute(string name, string value) {

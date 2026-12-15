@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Word
                     image2.Width = OfficeIMO.OfficeLength.Pixels(200);
                     image2.Paragraph.Alignment(OfficeAlignment.Left);
                     var image3 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "Kulek.jpg"));
-                    image3.MaximumWidth(OfficeLength.Pixels(300));
+                    image3.MaxWidth(OfficeLength.Pixels(300));
                     image3.Paragraph.Alignment(OfficeAlignment.Right);
                 }
 

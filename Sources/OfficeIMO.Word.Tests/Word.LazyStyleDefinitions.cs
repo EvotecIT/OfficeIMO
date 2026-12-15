@@ -268,7 +268,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument();
         using WordDocument document = WordDocument.Load(input);
 
-        document.PageSetup.Header.AddWatermark(WordWatermarkStyle.Text, "Draft");
+        document.PageSetup.Header.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

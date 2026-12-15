@@ -45,7 +45,7 @@ public sealed class ReaderNativeLeanProjectionTests {
     public void WordNativeSnapshotRetainsImageDescriptorsWithoutCopyingBytes() {
         using WordDocument document = WordDocument.Create();
         using var image = new MemoryStream(Pixel, writable: false);
-        document.AddParagraph("Body evidence").AddImage(image, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), options: new OfficeIMO.Word.WordImageOptions { AltText = "Source alt text" });
+        document.AddParagraph("Body evidence").AddImage(image, OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png", AltText = "Source alt text" });
         WordDocumentInfo lean = document.Inspect(includeImageBytes: false);
         WordRunInfo descriptor = lean.Sections.SelectMany(section => section.Elements).OfType<WordParagraphInfo>()
             .SelectMany(paragraph => paragraph.Runs).Single(run => run.InlineImage != null);
@@ -248,7 +248,7 @@ public sealed class ReaderNativeLeanProjectionTests {
         if (format == "word") {
             using WordDocument document = WordDocument.Create();
             using var image = new MemoryStream(Pixel, writable: false);
-            document.AddParagraph("Body evidence").AddImage(image, "pixel.png", OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1));
+            document.AddParagraph("Body evidence").AddImage(image, OfficeIMO.OfficeLength.Pixels(1), OfficeIMO.OfficeLength.Pixels(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.png" });
             return document.ToBytes();
         }
         if (format == "excel") {

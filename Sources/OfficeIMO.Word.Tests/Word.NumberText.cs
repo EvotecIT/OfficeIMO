@@ -4,6 +4,7 @@ using OfficeIMO;
 using OfficeIMO.Word;
 using Xunit;
 using C = DocumentFormat.OpenXml.Drawing.Charts;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -16,7 +17,7 @@ public sealed class WordNumberTextTests {
         var chart = document.AddEmptyChart("Thirds");
         chart.AddCategories(new[] { "A" });
         chart.AddBar("Third", new[] { 1D / 3D }, OfficeColor.Blue);
-        document.AddParagraph().AddShape(OfficeLength.Points(20D), OfficeLength.Points(10D), OfficeColor.Parse("#00A060")).Rotation = 100D / 3D;
+        document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20D), OfficeLength.Points(10D), new WordShapeOptions { FillColor = OfficeColor.Parse("#00A060"), Vml = true }).Rotation = 100D / 3D;
         document.CustomProperties.Set("Ratio", new OfficeCustomProperty(1D / 3D));
 
         using var package = WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);

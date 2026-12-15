@@ -46,17 +46,17 @@ namespace OfficeIMO.Word.Html {
             }
             var decl = ParseInlineDeclaration(img.GetAttribute("style"));
             var floatVal = decl.GetPropertyValue("float")?.Trim().ToLowerInvariant();
-            var wrap = WordImageTextWrapping.InLineWithText;
+            var wrap = WordTextWrapping.InLineWithText;
             string? horizontalAlignment = null;
             if (floatVal == "left") {
-                wrap = WordImageTextWrapping.Square;
+                wrap = WordTextWrapping.Square;
                 horizontalAlignment = "left";
             } else if (floatVal == "right") {
-                wrap = WordImageTextWrapping.Square;
+                wrap = WordTextWrapping.Square;
                 horizontalAlignment = "right";
             } else if (string.Equals(decl.GetPropertyValue("display")?.Trim(), "block", StringComparison.OrdinalIgnoreCase)) {
                 // A picture on a line of its own is Word's top-and-bottom wrapping; auto margins place it.
-                wrap = WordImageTextWrapping.TopAndBottom;
+                wrap = WordTextWrapping.TopAndBottom;
                 bool autoLeft = IsAutoMargin(decl.GetPropertyValue("margin-left"));
                 bool autoRight = IsAutoMargin(decl.GetPropertyValue("margin-right"));
                 horizontalAlignment = autoLeft && autoRight ? "center" : autoLeft ? "right" : "left";
@@ -173,7 +173,7 @@ namespace OfficeIMO.Word.Html {
                     using var ms = new MemoryStream(data);
                     string fileName = GetFileNameFromUri(src);
                     paragraph ??= headerFooter != null ? headerFooter.AddParagraph() : doc.AddParagraph();
-                    paragraph.AddImage(ms, fileName, null, null, options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrap, AltText = alt });
+                    paragraph.AddImage(ms, null, null, new OfficeIMO.Word.WordImageOptions { FileName = fileName, Wrapping = wrap, AltText = alt });
                     reservedBytes = 0;
                     image = paragraph.Image!;
                 } catch (HtmlResourceLimitException ex) {
@@ -445,7 +445,7 @@ namespace OfficeIMO.Word.Html {
 
         private static void ApplyImageMetadata(WordImage image, string alt, string? title) {
             image.AltText = alt;
-            image.Title = string.IsNullOrEmpty(title) ? null : title;
+            image.AltTextTitle = string.IsNullOrEmpty(title) ? null : title;
         }
 
         private long EnsureFileWithinImageLimits(string path, HtmlWordExportOptions options) {
@@ -461,7 +461,7 @@ namespace OfficeIMO.Word.Html {
             return length;
         }
 
-        private bool TryHandleExternalImage(string src, WordDocument doc, ref WordParagraph? paragraph, WordHeaderFooter? headerFooter, double? width, double? height, WordImageTextWrapping wrap, string alt, out WordImage image) {
+        private bool TryHandleExternalImage(string src, WordDocument doc, ref WordParagraph? paragraph, WordHeaderFooter? headerFooter, double? width, double? height, WordTextWrapping wrap, string alt, out WordImage image) {
             image = null!;
             if (!width.HasValue || !height.HasValue) {
                 return false;
@@ -472,7 +472,7 @@ namespace OfficeIMO.Word.Html {
                 if (uri.IsFile) {
                     paragraph.AddTrustedExternalImage(uri, width.Value, height.Value, wrap, description: alt);
                 } else {
-                    paragraph.AddImage(uri, OfficeIMO.OfficeLength.Pixels(width.Value), OfficeIMO.OfficeLength.Pixels(height.Value), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrap, AltText = alt });
+                    paragraph.AddLinkedImage(uri, OfficeIMO.OfficeLength.Pixels(width.Value), OfficeIMO.OfficeLength.Pixels(height.Value), options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrap, AltText = alt });
                 }
                 image = paragraph.Image!;
                 return true;
@@ -489,7 +489,7 @@ namespace OfficeIMO.Word.Html {
             return false;
         }
 
-        private bool TryHandleDataImage(string src, WordDocument doc, HtmlWordExportOptions options, ref WordParagraph? paragraph, WordHeaderFooter? headerFooter, WordImageTextWrapping wrap, string alt, out WordImage image) {
+        private bool TryHandleDataImage(string src, WordDocument doc, HtmlWordExportOptions options, ref WordParagraph? paragraph, WordHeaderFooter? headerFooter, WordTextWrapping wrap, string alt, out WordImage image) {
             image = null!;
             if (!HtmlImageDataUri.TryParse(src, out var dataUri)) {
                 AddDiagnostic(options, "image-data-uri-invalid", "Image data URI could not be parsed and was skipped.", src);
@@ -524,7 +524,7 @@ namespace OfficeIMO.Word.Html {
                     reservedBytes = bytes.LongLength;
                     paragraph ??= headerFooter != null ? headerFooter.AddParagraph() : doc.AddParagraph();
                     using var imageStream = new MemoryStream(bytes);
-                    paragraph.AddImage(imageStream, "image." + ext, null, null, options: new OfficeIMO.Word.WordImageOptions { Wrapping = wrap, AltText = alt });
+                    paragraph.AddImage(imageStream, null, null, new OfficeIMO.Word.WordImageOptions { FileName = "image." + ext, Wrapping = wrap, AltText = alt });
                 } else {
                     if (!dataUri.MediaType.Equals("image/svg+xml", StringComparison.OrdinalIgnoreCase)) {
                         AddDiagnostic(options, "image-data-uri-unsupported", "Non-base64 data URI image was skipped because only SVG text data URIs are supported.", src);

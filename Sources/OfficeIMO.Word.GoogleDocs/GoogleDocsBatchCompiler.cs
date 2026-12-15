@@ -477,7 +477,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         ContentType = run.InlineImage.ContentType,
                         Bytes = run.InlineImage.Bytes,
                         Description = run.InlineImage.AltText,
-                        Title = run.InlineImage.Title,
+                        Title = run.InlineImage.AltTextTitle,
                         Width = run.InlineImage.Width?.ToPixels(),
                         Height = run.InlineImage.Height?.ToPixels(),
                         IsInline = run.InlineImage.IsInline,

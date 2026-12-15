@@ -29,7 +29,7 @@ public static partial class ProjectReportExtensions {
             double scale = Math.Min((view.PageWidth.ToPoints() - 2 * view.PageMargin.ToPoints()) / image.Width,
                 (view.PageHeight.ToPoints() - 2 * view.PageMargin.ToPoints() - 20) / image.Height);
             using var stream = new MemoryStream(image.Bytes);
-            paragraph.AddImage(stream, "project-chart-" + index + ".png", OfficeIMO.OfficeLength.Pixels(image.Width * scale * 96 / 72), OfficeIMO.OfficeLength.Pixels(image.Height * scale * 96 / 72), options: new OfficeIMO.Word.WordImageOptions { AltText = view.Title + " · " + ProjectView.KindTitle(view.Kind) + " · page " + index });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(image.Width * scale * 96 / 72), OfficeIMO.OfficeLength.Pixels(image.Height * scale * 96 / 72), new OfficeIMO.Word.WordImageOptions { FileName = "project-chart-" + index + ".png", AltText = view.Title + " · " + ProjectView.KindTitle(view.Kind) + " · page " + index });
         }, ChartImageOptions(options), token);
         if (options.IncludeDataTables) document.AddPageBreak();
     }

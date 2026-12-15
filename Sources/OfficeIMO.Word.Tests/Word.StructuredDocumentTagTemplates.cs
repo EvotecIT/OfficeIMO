@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
 
             document.AddParagraph("Section");
             _ = document.PageSetup.Header;
-            document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+            document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
             var watermarkBlocks = FindDocPartBlocks(document, "Watermarks");
             Assert.NotEmpty(watermarkBlocks);

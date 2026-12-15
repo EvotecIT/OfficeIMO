@@ -20,7 +20,7 @@ public partial class Word {
         byte[] source;
         using (WordDocument document = WordDocument.Create()) {
             WordParagraph paragraph = document.AddParagraph("BODYTEXT");
-            WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXLINE", WordImageTextWrapping.InFrontOfText);
+            WordTextBox box = paragraph.AddText(string.Empty).AddTextBox("BOXLINE", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
             box.RelativeWidthPercentage = 0;
             box.RelativeHeightPercentage = 0;
             box.Width = OfficeIMO.OfficeLength.Points(100D);

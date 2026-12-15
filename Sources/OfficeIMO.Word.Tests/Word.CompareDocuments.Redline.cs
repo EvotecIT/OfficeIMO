@@ -1760,7 +1760,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Create(target)) {
-                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph("Before").AddTextBox("Caption", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph(editedText);
                 document.AddParagraph("TailTarget");
                 document.Save();
@@ -1795,7 +1795,7 @@ namespace OfficeIMO.Tests {
                 document.Save();
             }
             using (WordDocument document = WordDocument.Create(target)) {
-                document.AddParagraph("Before").AddTextBox("Caption", WordImageTextWrapping.Square);
+                document.AddParagraph("Before").AddTextBox("Caption", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 document.AddParagraph("After");
                 document.Save();
             }

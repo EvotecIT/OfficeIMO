@@ -75,7 +75,7 @@ namespace OfficeIMO.Tests {
             WordSmartArt diagram = document.AddSmartArt(WordSmartArtType.BasicProcess);
             diagram.SetNodeText(0, "Original");
 
-            if (formatted) diagram.ReplaceTexts(Texts(), bold: true, italic: false, underline: false);
+            if (formatted) diagram.ReplaceTexts(Texts(), new WordSmartArtTextOptions { Bold = true });
             else diagram.ReplaceTexts(Texts());
 
             Assert.Equal("Replacement", diagram.GetNodeText(0));

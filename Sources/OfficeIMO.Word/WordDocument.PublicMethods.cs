@@ -221,11 +221,11 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Creates a bullet list where the bullet symbol is provided as an image.
         /// </summary>
-        /// <param name="imageStream">Stream containing the image data.</param>
-        /// <param name="fileName">File name used to determine the image type.</param>
+        /// <param name="imageStream">Stream containing the image data; the format is read from the content.</param>
         /// <returns>The created <see cref="WordList"/>.</returns>
-        public WordList AddPictureBulletList(Stream imageStream, string fileName) {
-            return WordList.AddPictureBulletList(this, imageStream, fileName);
+        public WordList AddPictureBulletList(Stream imageStream) {
+            ArgumentNullException.ThrowIfNull(imageStream);
+            return WordList.AddPictureBulletList(this, imageStream, WordParagraph.ResolveImageFileName(imageStream, null));
         }
 
         /// <summary>
@@ -411,74 +411,42 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Inserts a text box into the document.
+        /// Adds a text box in a new paragraph.
         /// </summary>
-        /// <param name="text">Initial text for the text box.</param>
-        /// <param name="wrapTextImage">Text wrapping option.</param>
+        /// <param name="text">Initial text inside the text box.</param>
+        /// <param name="options">Wrapping and VML settings. A DrawingML text box with square wrapping is added by default.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
-            WordTextBox wordTextBox = new WordTextBox(this, text, wrapTextImage);
-            return wordTextBox;
+        public WordTextBox AddTextBox(string text, WordTextBoxOptions? options = null) {
+            return AddParagraph().AddTextBox(text, options);
         }
 
         /// <summary>
-        /// Inserts a VML text box into the document.
+        /// Adds a preset shape in a new paragraph.
         /// </summary>
-        public WordTextBox AddTextBoxVml(string text) {
-            var paragraph = this.AddParagraph();
-            return paragraph.AddTextBoxVml(text);
-        }
-
-        /// <summary>
-        /// Adds a basic shape to the document in a new paragraph.
-        /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width or line end X.</param>
-        /// <param name="height">Height or line end Y.</param>
-        /// <param name="fillColor">Fill color; white when omitted.</param>
-        /// <param name="strokeColor">Stroke color; black when omitted.</param>
-        /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
-        /// <param name="arcSize">Corner roundness fraction for rounded rectangles.</param>
+        /// <param name="type">Preset geometry of the shape.</param>
+        /// <param name="width">Shape width.</param>
+        /// <param name="height">Shape height.</param>
+        /// <param name="options">Fill, outline, position and VML settings. DrawingML is written by default.</param>
         /// <returns>The created <see cref="WordShape"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
-            OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShape(shapeType, width, height, fillColor, strokeColor, strokeWeight, arcSize);
+        public WordShape AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options = null) {
+            return AddParagraph().AddShape(type, width, height, options);
         }
 
         /// <summary>
-        /// Adds a DrawingML shape to the document in a new paragraph.
+        /// Inserts a SmartArt diagram in a new paragraph.
         /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width.</param>
-        /// <param name="height">Height.</param>
-        public WordShape AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShapeDrawing(shapeType, width, height);
-        }
-
-        /// <summary>
-        /// Adds a DrawingML shape anchored at an absolute position on the page in a new paragraph.
-        /// </summary>
-        public WordShape AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height, OfficeLength left, OfficeLength top) {
-            var paragraph = AddParagraph();
-            return paragraph.AddShapeDrawing(shapeType, width, height, left, top);
-        }
-
-        /// <summary>
-        /// Inserts a SmartArt diagram into the document.
-        /// </summary>
-        /// <param name="type">Layout type of the SmartArt.</param>
-        /// <returns>The created <see cref="WordSmartArt"/> instance.</returns>
+        /// <param name="kind">Diagram layout. Word supports <see cref="OfficeDiagramKind.Process"/>, <see cref="OfficeDiagramKind.Hierarchy"/>,
+        /// <see cref="OfficeDiagramKind.Cycle"/>, <see cref="OfficeDiagramKind.PictureOrgChart"/> and <see cref="OfficeDiagramKind.ContinuousBlockProcess"/>.</param>
+        /// <returns>The created <see cref="WordSmartArt"/>.</returns>
+        /// <exception cref="NotSupportedException">The layout has no Word SmartArt template.</exception>
         [PowerForge.Fluent.FluentScope]
-        public WordSmartArt AddSmartArt(WordSmartArtType type) {
-            var paragraph = AddParagraph();
-            var smartArt = new WordSmartArt(this, paragraph, type);
-            return smartArt;
-        }
+        public WordSmartArt AddSmartArt(OfficeDiagramKind kind) => AddSmartArt(WordSmartArt.LayoutFor(kind));
 
+        internal WordSmartArt AddSmartArt(WordSmartArtType type) {
+            return new WordSmartArt(this, AddParagraph(), type);
+        }
 
         /// <summary>
         /// Inserts a horizontal line into the document.
@@ -595,24 +563,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Embeds an object with a preview image.
-        /// </summary>
-        /// <param name="filePath">Path to the object file.</param>
-        /// <param name="imageFilePath">Preview image path.</param>
-        /// <param name="width">Optional physical width; defaults to 64.8 points.</param>
-        /// <param name="height">Optional physical height; defaults to 64.8 points.</param>
-        /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, string imageFilePath, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
-            return this.AddParagraph().AddEmbeddedObject(filePath, imageFilePath, width, height);
-        }
-
-        /// <summary>
         /// Embeds an object with custom options.
         /// </summary>
         /// <param name="filePath">Path to the object file.</param>
         /// <param name="options">Embedding options.</param>
         /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions options) {
+        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options = null) {
             return this.AddParagraph().AddEmbeddedObject(filePath, options);
         }
 

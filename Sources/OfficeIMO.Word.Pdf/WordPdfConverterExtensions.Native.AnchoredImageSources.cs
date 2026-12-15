@@ -194,7 +194,7 @@ public static partial class WordPdfConverterExtensions {
     /// does not wrap text goes behind the text.
     /// </summary>
     private static bool IsNativeBehindText(WordDrawingLayoutInfo layout) =>
-        layout.BehindDocument && layout.Wrap == WordDrawingWrapKind.None;
+        layout.BehindDocument && layout.WrapKind == WordDrawingWrapKind.None;
 
     /// <summary>Reads optional source markup without turning an absent attribute into an exception.</summary>
 

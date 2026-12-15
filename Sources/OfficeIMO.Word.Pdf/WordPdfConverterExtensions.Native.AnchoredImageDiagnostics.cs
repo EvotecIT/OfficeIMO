@@ -73,7 +73,7 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool HasNativeImageTextWrap(OfficeXmlNode drawing) =>
         WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
-        layout.Placement == WordDrawingPlacementKind.Anchored && layout.Wrap != WordDrawingWrapKind.None;
+        layout.Placement == WordDrawingPlacementKind.Anchored && layout.WrapKind != WordDrawingWrapKind.None;
 
     /// <summary>Retains one approximation per visible source drawing, across deferred materializations.</summary>
 

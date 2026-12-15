@@ -65,8 +65,7 @@ public class ManuscriptToEpubBenchmarks {
                 for (int image = 0; image < imagesPerChapter; image++) {
                     int index = (chapter - 1) * imagesPerChapter + image;
                     using var bytes = new MemoryStream(BookCorpus.CreateImage(index), writable: false);
-                    word.AddParagraph().AddImage(bytes, $"figure-{index}.png", OfficeLength.Pixels(140), OfficeLength.Pixels(105),
-                        new WordImageOptions { AltText = "Field illustration" });
+                    word.AddParagraph().AddImage(bytes, OfficeLength.Pixels(140), OfficeLength.Pixels(105), new WordImageOptions { FileName = $"figure-{index}.png", AltText = "Field illustration" });
                 }
             }
             _source = word.ToBytes();

@@ -123,7 +123,7 @@ public partial class Word {
     public void ImageInStandaloneParagraphResolvesAfterAttaching() {
         using var document = WordDocument.Create();
         var paragraph = new WordParagraph();
-        paragraph.AddImage(new MemoryStream(DetachedPng), "standalone.png");
+        paragraph.AddImage(new MemoryStream(DetachedPng), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "standalone.png" });
         document.AddParagraph(paragraph);
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);

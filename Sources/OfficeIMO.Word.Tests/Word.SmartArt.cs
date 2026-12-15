@@ -98,7 +98,8 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [MemberData(nameof(SmartArtTypesWithLayouts))]
-        public void Test_SmartArt_Relationships_For_Each_Type(WordSmartArtType type, string expectedLayoutUid) {
+        public void Test_SmartArt_Relationships_For_Each_Type(object typeValue, string expectedLayoutUid) {
+            var type = (WordSmartArtType)typeValue;
             string filePath = Path.Combine(_directoryWithFiles, $"SmartArt_{type}.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {

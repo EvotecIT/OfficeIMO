@@ -341,8 +341,8 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.ColumnClustered,Data());
         byte[] first = Convert.FromBase64String("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");
         byte[] second = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABFSURBVEhLY1BNfv2flpgBXYDaeBhaILCzkSKMbt6oBRgY3bxRCzAwunmjFmBgdPNGLcDA6OaNWoCB0c3DsIDaeNQCghgAFxBXzP1LTe4AAAAASUVORK5CYII=");
-        var firstImage = document.AddParagraph().AddImage(new MemoryStream(first), "first.gif", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
-        var secondImage = document.AddParagraph().AddImage(new MemoryStream(second), "second.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        var firstImage = document.AddParagraph().AddImage(new MemoryStream(first), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "first.gif" });
+        var secondImage = document.AddParagraph().AddImage(new MemoryStream(second), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "second.png" });
         var images = new[] { (firstImage.RelationshipId!, "First"), (secondImage.RelationshipId!, "Second") };
         using var edited = EditPackage(document, package => {
             var paragraphs = BodyParagraphs(package);
@@ -469,7 +469,7 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.ColumnClustered, Data(), new OfficeIMO.Word.WordChartOptions { Title = "First chart" });
         document.AddChart(OfficeChartType.Doughnut, Data(), new OfficeIMO.Word.WordChartOptions { Title = "Second chart" });
         using var pixels = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAABgAAAAYCAYAAADgdz34AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABFSURBVEhLY1BNfv2flpgBXYDaeBhaILCzkSKMbt6oBRgY3bxRCzAwunmjFmBgdPNGLcDA6OaNWoCB0c3DsIDaeNQCghgAFxBXzP1LTe4AAAAASUVORK5CYII="));
-        document.AddParagraph().AddImage(pixels, "marker.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), options: new OfficeIMO.Word.WordImageOptions { AltText = "Picture marker" });
+        document.AddParagraph().AddImage(pixels, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "marker.png", AltText = "Picture marker" });
         using var edited = EditPackage(document, package => {
             var runs = BodyParagraphs(package).SelectMany(paragraph => paragraph.Elements<W.Run>()).ToArray();
             var secondDrawing = runs[1].GetFirstChild<W.Drawing>()!;

@@ -253,7 +253,7 @@ namespace OfficeIMO.Word.Pdf {
             x = y = 0D;
             horizontalMarginOrigin = null;
             paragraphRelative = layout.VerticalRelativeFrom == "paragraph";
-            if (layout.Wrap != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
+            if (layout.WrapKind != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
             global::OfficeIMO.OfficeInsets margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D));
             WordSection? bodySection = paragraph.Parent as WordSection;
             WordSection? section = bodySection ?? anchorSection;

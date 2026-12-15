@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
     }
 
     /// <summary>Identifies the persisted wrapping primitive on an anchored drawing.</summary>
-    public enum WordDrawingWrapKind {
+    internal enum WordDrawingWrapKind {
         /// <summary>Inline content has no floating wrap primitive.</summary>
         Inline,
         /// <summary>No text wrapping.</summary>
@@ -64,7 +64,7 @@ namespace OfficeIMO.Word {
             HorizontalAlignment = horizontalAlignment;
             VerticalAlignment = verticalAlignment;
             UsesSimplePosition = usesSimplePosition;
-            Wrap = wrap;
+            WrapKind = wrap;
             BehindDocument = behindDocument;
             LayoutInCell = layoutInCell;
             AllowOverlap = allowOverlap;
@@ -100,8 +100,21 @@ namespace OfficeIMO.Word {
         public string? VerticalAlignment { get; }
         /// <summary>Gets whether an anchored producer selected page-relative simple positioning.</summary>
         public bool UsesSimplePosition { get; }
-        /// <summary>Gets the persisted wrap primitive.</summary>
-        public WordDrawingWrapKind Wrap { get; }
+        internal WordDrawingWrapKind WrapKind { get; }
+
+        /// <summary>
+        /// Gets the persisted text wrapping, or <c>null</c> when the producer emitted a wrapping element OfficeIMO does not map.
+        /// A drawing without wrapping reads as <see cref="WordTextWrapping.BehindText"/> or <see cref="WordTextWrapping.InFrontOfText"/>.
+        /// </summary>
+        public WordTextWrapping? Wrap => WrapKind switch {
+            WordDrawingWrapKind.Inline => WordTextWrapping.InLineWithText,
+            WordDrawingWrapKind.None => BehindDocument ? WordTextWrapping.BehindText : WordTextWrapping.InFrontOfText,
+            WordDrawingWrapKind.Square => WordTextWrapping.Square,
+            WordDrawingWrapKind.Tight => WordTextWrapping.Tight,
+            WordDrawingWrapKind.Through => WordTextWrapping.Through,
+            WordDrawingWrapKind.TopAndBottom => WordTextWrapping.TopAndBottom,
+            _ => null
+        };
         /// <summary>Gets whether the anchor is behind document text.</summary>
         public bool BehindDocument { get; }
         /// <summary>Gets whether the anchor participates in table-cell layout.</summary>

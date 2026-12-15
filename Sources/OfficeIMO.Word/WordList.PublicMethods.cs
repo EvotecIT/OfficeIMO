@@ -338,7 +338,7 @@ namespace OfficeIMO.Word {
         /// <param name="imageStream">Stream containing the image data.</param>
         /// <param name="fileName">File name used to determine the image type.</param>
         /// <returns>The created <see cref="WordList"/>.</returns>
-        public static WordList AddPictureBulletList(WordDocument document, Stream imageStream, string fileName) {
+        internal static WordList AddPictureBulletList(WordDocument document, Stream imageStream, string fileName) {
             ArgumentNullException.ThrowIfNull(document);
             ArgumentNullException.ThrowIfNull(imageStream);
 
@@ -382,7 +382,7 @@ namespace OfficeIMO.Word {
         /// <param name="document">Parent document where the list will be added.</param>
         /// <param name="imagePath">Path to the image file.</param>
         /// <returns>The created <see cref="WordList"/>.</returns>
-        public static WordList AddPictureBulletList(WordDocument document, string imagePath) {
+        internal static WordList AddPictureBulletList(WordDocument document, string imagePath) {
             using var stream = new FileStream(imagePath, FileMode.Open, FileAccess.Read, FileShare.Read);
             return AddPictureBulletList(document, stream, System.IO.Path.GetFileName(imagePath));
         }

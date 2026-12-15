@@ -6,6 +6,7 @@ using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -20,7 +21,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(sourcePath);
         WordParagraph paragraph = document.AddParagraph(leadingText ? "BeforeDrawable" : string.Empty);
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         OfficeXmlNode drawableRun;
         if (kind == "chart") {
             WordChart chart = document.AddEmptyChart("MixedRunChart",false,OfficeIMO.OfficeLength.Pixels(240),OfficeIMO.OfficeLength.Pixels(160));
@@ -29,7 +30,7 @@ public partial class Word {
             drawableRun = document.Paragraphs.Last().ParagraphNode.Child(WordXml.W, "r");
             Assert.True(drawableRun.Child(WordXml.W, "drawing").Exists);
         } else {
-            WordShape shape = document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18), OfficeIMO.OfficeColor.Parse("#CCB399"), OfficeIMO.OfficeColor.Parse("#1A334D"), OfficeIMO.OfficeLength.Points(2.5));
+            WordShape shape = document.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(36), OfficeIMO.OfficeLength.Points(18), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#CCB399"), StrokeColor = OfficeIMO.OfficeColor.Parse("#1A334D"), StrokeWidth = OfficeIMO.OfficeLength.Points(2.5), Vml = true });
             drawableRun = shape.ShapeRunNode;
         }
         // The drawable's paragraph is the last body paragraph; its run content moves into the picture's run.

@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
                     if (!edited && kind == "endnote") paragraph.AddEndNote("Source note");
                     if (extent == "keptCellHeading") {
                         var heading = document.AddParagraph("Heading");
-                        if (edited) heading.AddTextBox("", WordImageTextWrapping.Square);
-                    } else if (edited) document.AddParagraph().AddTextBox("", WordImageTextWrapping.Square);
+                        if (edited) heading.AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+                    } else if (edited) document.AddParagraph().AddTextBox("", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                     document.AddParagraph("Tail");
                     document.Save();
                 }

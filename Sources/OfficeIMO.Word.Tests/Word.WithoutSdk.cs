@@ -5,6 +5,7 @@ using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 #if NET
@@ -33,7 +34,7 @@ public sealed class WordWithoutSdkTests {
             """));
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
         Assert.Single(document.Shapes);
-        document.Paragraphs[0].AddShape(OfficeLength.Points(50), OfficeLength.Points(30));
+        document.Paragraphs[0].AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(50), OfficeLength.Points(30), new WordShapeOptions { Vml = true });
         Assert.Equal(2, document.Shapes.Count);
         byte[] saved = document.ToBytes();
 

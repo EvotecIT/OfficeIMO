@@ -104,7 +104,7 @@ namespace OfficeIMO.Tests {
                          string.Concat(Enumerable.Repeat("<g/>", 512)) +
                          "</svg>";
             using (var stream = new MemoryStream(Encoding.UTF8.GetBytes(svg))) {
-                document.AddParagraph().AddImage(stream,"compact.svg",width:null,height:null);
+                document.AddParagraph().AddImage(stream, width:null, height:null, new OfficeIMO.Word.WordImageOptions { FileName = "compact.svg" });
             }
             string expected = document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {
                 IncludeDrawingReviewMetadata = false,

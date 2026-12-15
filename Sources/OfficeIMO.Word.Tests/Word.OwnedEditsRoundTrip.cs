@@ -9,6 +9,7 @@ using OfficeIMO.Word.OpenXml;
 using Xunit;
 using A = DocumentFormat.OpenXml.Drawing;
 using SVG = DocumentFormat.OpenXml.Office2019.Drawing.SVG;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -73,9 +74,9 @@ public partial class Word {
     public void OwnedEdits_DetachedShapeKeepsItsDrawingIdReservedAfterValidation() {
         using var document = WordDocument.Create();
         var detached = new WordParagraph(document);
-        detached.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
+        detached.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
         document.ValidateDocument();
-        document.AddParagraph().AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
+        document.AddParagraph().AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
         document.AddParagraph(detached);
 
         using var zip = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
@@ -125,7 +126,7 @@ public partial class Word {
         const string markup = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\"><rect width=\"24\" height=\"24\" fill=\"red\"/></svg>";
         byte[] expected = System.Text.Encoding.UTF8.GetBytes(markup);
         using var fixture = WordDocument.Create();
-        fixture.AddParagraph().AddImage(new MemoryStream(expected), "square.svg", OfficeLength.Pixels(24), OfficeLength.Pixels(24));
+        fixture.AddParagraph().AddImage(new MemoryStream(expected), OfficeLength.Pixels(24), OfficeLength.Pixels(24), new OfficeIMO.Word.WordImageOptions { FileName = "square.svg" });
         WordPartXml.EditDocument(fixture, root => {
             SVG.SVGBlip svg = Assert.Single(root.Descendants<SVG.SVGBlip>());
             OpenXmlCompositeElement extension = (OpenXmlCompositeElement)svg.Parent!;
@@ -149,7 +150,7 @@ public partial class Word {
     public void OwnedEdits_HeaderWatermarkRemainsReadableAfterDisposal() {
         using var fixture = WordDocument.Create();
         WordSection section = fixture.Sections[0];
-        _ = new WordWatermark(fixture, section, section.PageSetup.Header, WordWatermarkStyle.Text, "Draft");
+        _ = new WordWatermark(fixture, section, section.PageSetup.Header, new WordWatermarkOptions { Text = "Draft" });
         WordWatermark watermark;
         using (var reopened = WordDocument.Load(new MemoryStream(fixture.ToBytes()))) {
             watermark = Assert.Single(reopened.Sections[0].PageSetup.Header.Watermarks);

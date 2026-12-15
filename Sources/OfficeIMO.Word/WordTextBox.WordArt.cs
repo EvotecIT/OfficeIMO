@@ -44,8 +44,8 @@ public sealed class WordArtOptions {
     public bool Shadow { get; set; }
     /// <summary>Gets or sets the shape the text follows.</summary>
     public WordTextWarp Warp { get; set; }
-    /// <summary>Gets or sets the font size in points.</summary>
-    public int FontSize { get; set; } = 36;
+    /// <summary>Gets or sets the font size.</summary>
+    public OfficeLength FontSize { get; set; } = OfficeLength.Points(36);
     /// <summary>Gets or sets the font family. Null keeps the document font.</summary>
     public string? FontFamily { get; set; }
     /// <summary>Gets or sets whether the text is bold.</summary>
@@ -118,7 +118,7 @@ public sealed partial class WordTextBox {
             foreach (string slot in new[] { "ascii", "hAnsi", "cs" }) fonts.SetAttribute(WordXml.W, slot, family);
         }
         if (options.Bold) properties.Append(properties.CreateElement(WordXml.W, "b"));
-        string size = checked(options.FontSize * 2).ToString(CultureInfo.InvariantCulture);
+        string size = checked((int)Math.Round(options.FontSize.ToPoints() * 2D, MidpointRounding.AwayFromZero)).ToString(CultureInfo.InvariantCulture);
         properties.Append(properties.CreateElement(WordXml.W, "sz")).SetAttribute(WordXml.W, "val", size);
         properties.Append(properties.CreateElement(WordXml.W, "szCs")).SetAttribute(WordXml.W, "val", size);
 

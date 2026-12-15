@@ -4,6 +4,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using Color = OfficeIMO.OfficeColor;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -14,11 +15,11 @@ public partial class Word {
         WordLine line = document.AddParagraph("line").AddLine(OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Zero);
 
         line.LineNode.SetAttribute("strokecolor", "auto");
-        Assert.Equal(Color.Black, line.Color);
+        Assert.Equal(Color.Black, line.StrokeColor);
         line.LineNode.SetAttribute("strokecolor", "not-a-color");
-        Assert.Equal(Color.Black, line.Color);
+        Assert.Equal(Color.Black, line.StrokeColor);
         line.LineNode.SetAttribute("strokecolor", null);
-        Assert.Equal(Color.Black, line.Color);
+        Assert.Equal(Color.Black, line.StrokeColor);
     }
 
     [Fact]
@@ -163,7 +164,7 @@ public partial class Word {
     public void RemovingShapePreservesTextInItsParagraph() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("keep this text");
-        WordShape shape = paragraph.AddShape(OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10));
+        WordShape shape = paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10), new WordShapeOptions { Vml = true });
 
         shape.Remove();
 

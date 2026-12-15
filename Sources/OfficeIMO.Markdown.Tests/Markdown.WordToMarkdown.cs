@@ -694,7 +694,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             WordParagraph paragraph = doc.AddParagraph("Mixed:");
             paragraph.AddEquation(omml);
-            paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
@@ -858,7 +858,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_UnsupportedContentMode_Can_Emit_Placeholders() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Before");
-            doc.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            doc.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
             doc.AddParagraph("After");
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
@@ -875,7 +875,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_ReportsUnsupportedContentOmission() {
             using var document = WordDocument.Create();
-            document.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            document.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
             var options = new WordMarkdownExportOptions { UnsupportedContent = OfficeUnsupportedContentMode.Keep };
             using var markdown = document.ToMarkdown(options, out OfficeConversionReport report);
             Assert.True(report.HasLoss);
@@ -890,7 +890,7 @@ namespace OfficeIMO.Tests {
         public void WordToMarkdown_UnsupportedContent_Emits_Placeholders_For_Mixed_Paragraph_Content() {
             using var doc = WordDocument.Create();
             var paragraph = doc.AddParagraph("Before");
-            paragraph.AddShape(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30));
+            paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(60), OfficeIMO.OfficeLength.Points(30), new WordShapeOptions { Vml = true });
 
             string markdown = ((doc.ToMarkdown(new WordMarkdownExportOptions {
                 UnsupportedContent = OfficeUnsupportedContentMode.Keep
@@ -1055,7 +1055,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_Emits_ExternalImages_As_Links_Instead_Of_Failing() {
             using var doc = WordDocument.Create();
-            doc.AddParagraph().AddImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
+            doc.AddParagraph().AddLinkedImage(new Uri("cid:86dec9c7-5eda-46b3-b8fb-2e2b7b0d6fb8"), OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { AltText = "Linked image" });
 
             string markdown = doc.ToMarkdown(new WordMarkdownExportOptions {
                 ImageExportMode = OfficeImageExportMode.Files
@@ -1071,7 +1071,7 @@ namespace OfficeIMO.Tests {
             using var doc = WordDocument.Create();
             string imagePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png"));
             using (var stream = File.OpenRead(imagePath)) {
-                doc.AddParagraph().AddImage(stream, "Picture 1", width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { AltText = "Logo" });
+                doc.AddParagraph().AddImage(stream, width: OfficeIMO.OfficeLength.Pixels(32), height: OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "Picture 1", AltText = "Logo" });
             }
 
             string tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());

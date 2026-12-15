@@ -49,7 +49,7 @@ namespace OfficeIMO.Examples.Word {
                 nested.Rows[0].Cells[0].Paragraphs[0].Text = "N1";
 
                 document.AddParagraph().AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50));
-                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
+                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 document.Save();
                 document.SaveAsPdf(pdfPath, new WordPdfExportOptions {

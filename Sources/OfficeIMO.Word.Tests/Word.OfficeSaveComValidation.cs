@@ -351,7 +351,7 @@ namespace OfficeIMO.Tests {
                 .AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(80), OfficeLength.Pixels(40));
             WordParagraph floating = document.AddParagraph("Floating image anchored to this paragraph with square wrapping.");
             floating.AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"), OfficeLength.Pixels(100), OfficeLength.Pixels(100),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                options: new WordImageOptions { Wrapping = WordTextWrapping.Square });
             WordImage image = floating.Image!;
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeLength.Emus(914400);
@@ -359,7 +359,7 @@ namespace OfficeIMO.Tests {
             image.VerticalPositionOffset = OfficeLength.Emus(228600);
             document.AddParagraph("Image behind text: ")
                 .AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeLength.Pixels(60), OfficeLength.Pixels(30),
-                    options: new WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+                    options: new WordImageOptions { Wrapping = WordTextWrapping.BehindText });
         }
 
         private static void WriteFields(WordDocument document) {

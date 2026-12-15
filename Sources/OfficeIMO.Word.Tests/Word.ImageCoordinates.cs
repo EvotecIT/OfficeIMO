@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
 
             var paragraph = document.AddParagraph();
             var imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Images", "Kulek.jpg");
-            paragraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+            paragraph.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(50), OfficeIMO.OfficeLength.Pixels(50), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.Square });
             var paraImage = paragraph.Image;
             Assert.NotNull(paraImage);
             int offset = 914400;

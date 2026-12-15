@@ -108,6 +108,6 @@ public partial class Word {
         byte[] png = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(8, 8, OfficeColor.Black), OfficeImageExportFormat.Png);
         using var image = new MemoryStream(png);
         paragraph.SpacingBefore = paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
-        paragraph.AddImage(image, "running-picture.png", OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height), new OfficeIMO.Word.WordImageOptions { FileName = "running-picture.png" });
     }
 }

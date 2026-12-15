@@ -34,7 +34,7 @@ public sealed class AddOfficeWordImageCommand : OfficeVisualCommandBase {
 
     /// <summary>Text wrapping around the embedded image.</summary>
     [Parameter]
-    public WordImageTextWrapping Wrap { get; set; } = WordImageTextWrapping.InLineWithText;
+    public WordTextWrapping Wrap { get; set; } = WordTextWrapping.InLineWithText;
 
     /// <summary>Accessible image description; omitted visual descriptions are retained.</summary>
     [Parameter]
@@ -62,10 +62,10 @@ public sealed class AddOfficeWordImageCommand : OfficeVisualCommandBase {
         }
         WordParagraph paragraph = Paragraph ?? ResolveParagraph();
         WordImage image = visual == null
-            ? paragraph.AddImage(path!, Width, Height, new WordImageOptions { Wrapping = Wrap, AltText = Description ?? string.Empty, Title = Title })
+            ? paragraph.AddImage(path!, Width, Height, new WordImageOptions { Wrapping = Wrap, AltText = Description ?? string.Empty, AltTextTitle = Title })
             : paragraph.AddVisualArtifact(visual, Wrap);
         if (Description != null) image.AltText = Description;
-        if (Title != null) image.Title = Title;
+        if (Title != null) image.AltTextTitle = Title;
         if (PassThru) WriteObject(image);
     }
 

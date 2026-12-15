@@ -249,7 +249,7 @@ public partial class Word {
         using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Tab, grid, false, table);
         WordParagraph paragraph = table ? source.Tables[0].Rows[0].Cells[0].Paragraphs[0] : source.Paragraphs[0];
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddText(string.Empty).AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+        paragraph.AddText(string.Empty).AddImage(image, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         WordPartXml.EditDocument(source, root => {
             Paragraph first = root.Descendants<Paragraph>().First();
             (first.ParagraphProperties!.ParagraphMarkRunProperties ??= new ParagraphMarkRunProperties()).Append(new FontSize { Val = "80" });

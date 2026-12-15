@@ -20,14 +20,14 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph host = story == "header" ? document.PageSetup.Header.AddParagraph("Host")
             : story == "footer" ? document.PageSetup.Footer.AddParagraph("Host") : document.AddParagraph("Host");
-        WordTextBox first = kind == "vml" ? host.AddTextBoxVml("First") : host.AddTextBox("First", WordImageTextWrapping.Square);
-        WordTextBox second = kind == "drawing" ? host.AddTextBox("Second", WordImageTextWrapping.Square) : host.AddTextBoxVml("Second");
+        WordTextBox first = kind == "vml" ? host.AddTextBox("First", new WordTextBoxOptions { Vml = true }) : host.AddTextBox("First", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+        WordTextBox second = kind == "drawing" ? host.AddTextBox("Second", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }) : host.AddTextBox("Second", new WordTextBoxOptions { Vml = true });
         Assert.Equal("First", first.Paragraphs.Single().Text.TrimEnd('\n'));
         Assert.Equal("Second", second.Paragraphs.Single().Text.TrimEnd('\n'));
         first.Paragraphs.Single().Text = "First edited";
         second.Paragraphs.Single().Text = "Second edited";
-        first.Description = "First description";
-        second.Description = "Second description";
+        first.AltText = "First description";
+        second.AltText = "Second description";
         Assert.Equal("First edited", first.Paragraphs.Single().Text.TrimEnd('\n'));
         Assert.Equal("Second edited", second.Paragraphs.Single().Text.TrimEnd('\n'));
         var parent = Assert.IsType<WordTextBox>(second.Paragraphs.Single().Parent);
@@ -36,7 +36,7 @@ public partial class Word {
         var boxes = story == "header" ? reopened.PageSetup.Header.TextBoxes
             : story == "footer" ? reopened.PageSetup.Footer.TextBoxes : reopened.TextBoxes;
         Assert.Equal(new[] { "First edited", "Second edited" }, boxes.Select(box => box.Paragraphs.Single().Text.TrimEnd('\n')).ToArray());
-        Assert.Equal(new[] { "First description", "Second description" }, boxes.Select(box => box.Description).ToArray());
+        Assert.Equal(new[] { "First description", "Second description" }, boxes.Select(box => box.AltText).ToArray());
         Assert.Empty(reopened.ValidateDocument());
         // Header and footer text is a pagination artifact.
         string pdfText = PdfReadDocument.Open(reopened.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }),

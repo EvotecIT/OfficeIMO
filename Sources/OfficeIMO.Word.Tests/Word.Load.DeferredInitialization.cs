@@ -190,7 +190,7 @@ public sealed partial class WordLoadDeferredInitializationTests {
 
         Assert.Null(WordPartXml.Settings(document));
 
-        document.Background.Image(imageStream, "background.png", OfficeLength.Pixels(1), OfficeLength.Pixels(1));
+        document.Background.Image(imageStream, OfficeLength.Pixels(1), OfficeLength.Pixels(1));
 
         Assert.NotNull(WordPartXml.Settings(document)?.DisplayBackgroundShape);
         Assert.NotNull(WordPartXml.Document(document).DocumentBackground);

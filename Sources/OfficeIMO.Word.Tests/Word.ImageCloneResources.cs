@@ -18,13 +18,13 @@ public sealed class WordImageCloneResourcesTests {
     public void Clone_RemapsImageLayerExtensionAcrossStories() {
         using var source = WordDocument.Create();
         using var destination = WordDocument.Create();
-        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), "source.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "source.gif" })!;
         string layerId = AddGifPart(source);
         var layer = new OpenXmlUnknownElement("a14", "imgLayer", "http://schemas.microsoft.com/office/drawing/2010/main");
         layer.SetAttribute(new OpenXmlAttribute("r", "embed", RelationshipsNamespace, layerId));
         WordNodeXml.Edit<W.Drawing>(source, image.ImageDrawingNode, drawing => drawing.Descendants<A.Blip>().Single().Append(new A.BlipExtensionList(
             new A.BlipExtension(layer) { Uri = "{C183D7F6-7BD8-4E7A-B99F-10C4A6E58B54}" })));
-        destination.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        destination.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "existing.gif" });
         var target = destination.Sections[0].PageSetup.Header.AddParagraph();
         image.Clone(target);
         var copied = target.Xml().Descendants().Single(item => item.LocalName == "imgLayer");
@@ -67,7 +67,7 @@ public sealed class WordImageCloneResourcesTests {
             new V.ImageData { RelationshipId = imagePartId }) {
                 Id = "textured", Style = "width:15pt;height:15pt" })));
         var header = destination.Sections[0].PageSetup.Header;
-        header.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        header.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "existing.gif" });
         var target = header.AddParagraph();
         paragraph.Image!.Clone(target);
         var shape = Assert.Single(target.Xml().Descendants<V.Shape>());
@@ -87,13 +87,13 @@ public sealed class WordImageCloneResourcesTests {
     public void Clone_RemapsDrawingClickAndHoverLinksAcrossStories() {
         using var source = WordDocument.Create();
         using var destination = WordDocument.Create();
-        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), "source.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "source.gif" })!;
         string clickId = WordPartXml.MainPart(source).AddHyperlinkRelationship("https://example.test/click", true);
         string hoverId = WordPartXml.MainPart(source).AddHyperlinkRelationship("https://example.test/hover", true);
         WordNodeXml.Edit<W.Drawing>(source, image.ImageDrawingNode, drawing => drawing.Descendants<PIC.NonVisualDrawingProperties>().Single().Append(
             new A.HyperlinkOnClick { Id = clickId }, new A.HyperlinkOnHover { Id = hoverId }));
 
-        destination.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        destination.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "existing.gif" });
         var target = destination.Sections[0].PageSetup.Header.AddParagraph();
         image.Clone(target);
         var copiedClick = Assert.Single(target.Xml().Descendants<A.HyperlinkOnClick>());
@@ -115,9 +115,9 @@ public sealed class WordImageCloneResourcesTests {
     public void Clone_AllocatesDrawingIdentifiersAcrossStoriesAndPackages(bool otherDocument) {
         using var source = WordDocument.Create();
         using var destination = WordDocument.Create();
-        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), "source.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "source.gif" })!;
         var targetDocument = otherDocument ? destination : source;
-        targetDocument.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        targetDocument.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "existing.gif" });
         var target = targetDocument.Sections[0].PageSetup.Header.AddParagraph();
         image.Clone(target);
         var roots = new OpenXmlElement[] { WordPartXml.Document(targetDocument),
@@ -158,7 +158,7 @@ public sealed class WordImageCloneResourcesTests {
     public void Clone_RemapsSvgExtensionToDestinationImagePart(string svgNamespace) {
         using var source = WordDocument.Create();
         using var destination = WordDocument.Create();
-        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), "source.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20))!;
+        var image = source.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "source.gif" })!;
         var svgBytes = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20'/></svg>");
         string svgPartId;
         using (var svgStream = new MemoryStream(svgBytes)) svgPartId = WordPartXml.MainPart(source).AddImagePart("image/svg+xml", svgStream);
@@ -168,7 +168,7 @@ public sealed class WordImageCloneResourcesTests {
         WordNodeXml.Edit<W.Drawing>(source, image.ImageDrawingNode, drawing => drawing.Descendants<DocumentFormat.OpenXml.Drawing.Blip>().Single().Append(
             new DocumentFormat.OpenXml.Drawing.BlipExtensionList(new DocumentFormat.OpenXml.Drawing.BlipExtension(extension) { Uri = "{96DAC541-7B7A-43D3-8B79-8F7C33B92B69}" })));
         var header = destination.Sections[0].PageSetup.Header;
-        header.AddParagraph().AddImage(new MemoryStream(Gif), "existing.gif", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20));
+        header.AddParagraph().AddImage(new MemoryStream(Gif), OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "existing.gif" });
         var target = header.AddParagraph();
         image.Clone(target);
         var copied = target.Xml().Descendants().Single(item => item.LocalName == "svgBlip");

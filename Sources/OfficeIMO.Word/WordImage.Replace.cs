@@ -7,10 +7,26 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Replaces the picture's image with the one in <paramref name="imageStream"/>, keeping the picture's size,
         /// position, wrapping, crop, effects and alt text. An externally linked picture becomes an embedded one.
+        /// The format is read from the content. The caller's stream is not disposed.
         /// </summary>
         /// <param name="imageStream">The new image.</param>
-        /// <param name="fileName">The new image's file name; its extension identifies SVG images.</param>
-        public void ReplaceImage(Stream imageStream, string fileName) {
+        /// <returns>This image.</returns>
+        public WordImage ReplaceImage(Stream imageStream) {
+            ArgumentNullException.ThrowIfNull(imageStream);
+            ReplaceImageCore(imageStream, WordParagraph.ResolveImageFileName(imageStream, null));
+            return this;
+        }
+
+        /// <summary>Replaces the picture's image with <paramref name="imageBytes"/>; see <see cref="ReplaceImage(Stream)"/>.</summary>
+        /// <param name="imageBytes">The new image.</param>
+        /// <returns>This image.</returns>
+        public WordImage ReplaceImage(byte[] imageBytes) {
+            ArgumentNullException.ThrowIfNull(imageBytes);
+            using var stream = new MemoryStream(imageBytes, writable: false);
+            return ReplaceImage(stream);
+        }
+
+        private void ReplaceImageCore(Stream imageStream, string fileName) {
             ArgumentNullException.ThrowIfNull(imageStream);
             ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
             OfficeXmlNode occurrence = OccurrenceNode;
@@ -72,11 +88,14 @@ namespace OfficeIMO.Word {
             }
         }
 
-        /// <summary>Replaces the picture's image with the image file at <paramref name="filePath"/>; see <see cref="ReplaceImage(Stream, string)"/>.</summary>
-        public void ReplaceImage(string filePath) {
+        /// <summary>Replaces the picture's image with the image file at <paramref name="filePath"/>; see <see cref="ReplaceImage(Stream)"/>.</summary>
+        /// <param name="filePath">Path of the new image; its extension identifies SVG images.</param>
+        /// <returns>This image.</returns>
+        public WordImage ReplaceImage(string filePath) {
             ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
             using FileStream stream = File.OpenRead(filePath);
-            ReplaceImage(stream, Path.GetFileName(filePath));
+            ReplaceImageCore(stream, Path.GetFileName(filePath));
+            return this;
         }
     }
 }

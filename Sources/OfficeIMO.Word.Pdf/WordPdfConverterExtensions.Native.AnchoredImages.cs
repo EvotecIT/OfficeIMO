@@ -12,7 +12,7 @@ public static partial class WordPdfConverterExtensions {
         WordDrawingLayoutInfo layout, WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins,
         double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
-        if (layout.Wrap != WordDrawingWrapKind.None) return false;
+        if (layout.WrapKind != WordDrawingWrapKind.None) return false;
         return TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
             out placement);
     }
@@ -33,7 +33,7 @@ public static partial class WordPdfConverterExtensions {
         // A wrapping picture moves text by its position, so it needs the exact line. A picture without wrapping
         // moves nothing: measured from the paragraph top it is off by the lines before the anchor, while flowing
         // it would push the following text down by its whole height.
-        if (layout.VerticalRelativeFrom == "line" && layout.Wrap != WordDrawingWrapKind.None &&
+        if (layout.VerticalRelativeFrom == "line" && layout.WrapKind != WordDrawingWrapKind.None &&
             HasNativeLineContentBefore(document, drawing)) return false;
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY) && section == null) return false;
@@ -83,9 +83,9 @@ public static partial class WordPdfConverterExtensions {
 
         WordSection? section = paragraph?.GetBodySection() ?? anchorSection;
         global::OfficeIMO.OfficeInsets margins = section == null ? global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D))
-            : layout.Wrap == WordDrawingWrapKind.None ? GetNativeMargins(section, options)
+            : layout.WrapKind == WordDrawingWrapKind.None ? GetNativeMargins(section, options)
             : GetNativeMargins(section, options, (0D, 0D));
-        if (layout.Wrap != WordDrawingWrapKind.None) {
+        if (layout.WrapKind != WordDrawingWrapKind.None) {
             // Visible run views retain their original source children, so the
             // drawing identity is stable across deferred story materializations.
             if (!TryPrepareNativeAnchoredImageItem(drawing, image, bytes, width, height, section,

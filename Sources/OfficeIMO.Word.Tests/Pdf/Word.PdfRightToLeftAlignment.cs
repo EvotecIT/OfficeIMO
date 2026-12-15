@@ -5,6 +5,7 @@ using Letter = UglyToad.PdfPig.Content.Letter;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -133,9 +134,9 @@ public sealed class WordPdfRightToLeftAlignmentTests {
             paragraphXml.ParagraphProperties.Justification = new W.Justification { Val = W.JustificationValues.Both };
         });
         paragraph.AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0),
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(0), OfficeIMO.OfficeLength.Points(0),
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10)) { FillColor = OfficeIMO.OfficeColor.Parse("FF0000") },
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(0),
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(0),
                 OfficeIMO.OfficeLength.Points(20), OfficeIMO.OfficeLength.Points(10)) { FillColor = OfficeIMO.OfficeColor.Parse("0000FF") }
         });
 
@@ -159,7 +160,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
         document.AddParagraph("RIGHTREF").Alignment = OfficeAlignment.Right;
         WordParagraph paragraph = document.AddParagraph("JBOX " + Filler + " JBOXEND");
         paragraph.Alignment = OfficeAlignment.Justify;
-        paragraph.AddTextBox("INNER", WordImageTextWrapping.InFrontOfText);
+        paragraph.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
 
         var letters = ConvertDocument(document);
         double left = Word(letters, "LEFTREF").First().StartBaseLine.X;
@@ -243,7 +244,7 @@ public sealed class WordPdfRightToLeftAlignmentTests {
                 header.Edit(document, headerXml => InsertAfter(headerXml.Elements<W.Paragraph>().Last(paragraph => paragraph.InnerText == "HEADER"), paragraphs));
                 break;
             case "textbox":
-                WordTextBox box = document.AddTextBox("BOX", WordImageTextWrapping.InFrontOfText);
+                WordTextBox box = document.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
                 box.Width = OfficeIMO.OfficeLength.Points(300);
                 box.Height = OfficeIMO.OfficeLength.Points(400);
                 // The box's own size applies only without a relative size.

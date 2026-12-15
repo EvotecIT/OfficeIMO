@@ -42,14 +42,15 @@ namespace OfficeIMO.Word {
         internal WordShape(WordDocument document, WordParagraph paragraph, OfficeLength width, OfficeLength height, string fillColor = "#FFFFFF")
             : this(paragraph, AddVmlGeometry(paragraph, "rect", "Rectangle", width, height, EnsureHashPrefix(fillColor))) { }
 
-        /// <summary>Adds a VML ellipse.</summary>
-        public static WordShape AddEllipse(WordParagraph paragraph, OfficeLength width, OfficeLength height, OfficeColor? fillColor = null) {
+        internal static WordShape AddVmlRectangle(WordParagraph paragraph, OfficeLength width, OfficeLength height, OfficeColor fillColor) =>
+            new WordShape(paragraph._document, paragraph, width, height, WordRunColor.Resolve(fillColor, paragraph._document).ToRgbHex());
+
+        internal static WordShape AddVmlEllipse(WordParagraph paragraph, OfficeLength width, OfficeLength height, OfficeColor? fillColor = null) {
             string? color = EnsureHashPrefix(WordRunColor.Resolve(fillColor ?? OfficeColor.White, paragraph._document).ToRgbHex());
             return new WordShape(paragraph, AddVmlGeometry(paragraph, "oval", "Ellipse", width, height, color));
         }
 
-        /// <summary>Adds a VML rounded rectangle.</summary>
-        public static WordShape AddRoundedRectangle(WordParagraph paragraph, OfficeLength width, OfficeLength height,
+        internal static WordShape AddVmlRoundedRectangle(WordParagraph paragraph, OfficeLength width, OfficeLength height,
             OfficeColor? fillColor = null, double arcSize = 0.25) {
             string? color = EnsureHashPrefix(WordRunColor.Resolve(fillColor ?? OfficeColor.White, paragraph._document).ToRgbHex());
             OfficeXmlNode shape = AddVmlGeometry(paragraph, "roundrect", "RoundedRect", width, height, color);
@@ -57,8 +58,7 @@ namespace OfficeIMO.Word {
             return new WordShape(paragraph, shape);
         }
 
-        /// <summary>Adds a VML line with the given endpoints.</summary>
-        public static WordShape AddLine(WordParagraph paragraph, OfficeLength startX, OfficeLength startY, OfficeLength endX,
+        internal static WordShape AddVmlLine(WordParagraph paragraph, OfficeLength startX, OfficeLength startY, OfficeLength endX,
             OfficeLength endY, OfficeColor? color = null, OfficeLength? strokeWeight = null) {
             OfficeXmlNode line = NewVmlElement(paragraph, "line", "Line");
             line.SetAttribute("style", "mso-wrap-style:square");
@@ -69,20 +69,15 @@ namespace OfficeIMO.Word {
             return new WordShape(paragraph, AttachVml(paragraph, line));
         }
 
-        /// <summary>Adds a VML polygon using the supplied points and colors.</summary>
-        public static WordShape AddPolygon(WordParagraph paragraph, string points, string fillColor = "#FFFFFF", string strokeColor = "#000000") {
+        internal static WordShape AddVmlPolygon(WordParagraph paragraph, string points, OfficeColor fill, OfficeColor stroke) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(points);
             OfficeXmlNode polygon = NewVmlElement(paragraph, "polyline", "Polygon");
             polygon.SetAttribute("style", "mso-wrap-style:square");
             polygon.SetAttribute("points", points);
-            polygon.SetAttribute("fillcolor", EnsureHashPrefix(fillColor));
-            polygon.SetAttribute("strokecolor", EnsureHashPrefix(strokeColor));
+            polygon.SetAttribute("fillcolor", EnsureHashPrefix(WordRunColor.Resolve(fill, paragraph._document).ToRgbHex()));
+            polygon.SetAttribute("strokecolor", EnsureHashPrefix(WordRunColor.Resolve(stroke, paragraph._document).ToRgbHex()));
             return new WordShape(paragraph, AttachVml(paragraph, polygon));
         }
-
-        /// <summary>Adds a VML polygon using the supplied Office colors.</summary>
-        public static WordShape AddPolygon(WordParagraph paragraph, string points, OfficeColor fillColor, OfficeColor strokeColor) =>
-            AddPolygon(paragraph, points, WordRunColor.Resolve(fillColor, paragraph._document).ToRgbHex(),
-                WordRunColor.Resolve(strokeColor, paragraph._document).ToRgbHex());
 
         private static OfficeXmlNode AddVmlGeometry(WordParagraph paragraph, string name, string id, OfficeLength width, OfficeLength height, string? fill) {
             OfficeXmlNode shape = NewVmlElement(paragraph, name, id);
@@ -104,16 +99,8 @@ namespace OfficeIMO.Word {
             return paragraph.AppendInlineDrawing(picture).Child(WordXml.V, shape.LocalName);
         }
 
-        /// <summary>Adds an inline DrawingML shape.</summary>
-        public static WordShape AddDrawingShape(WordParagraph paragraph, WordShapeType shapeType, OfficeLength width, OfficeLength height) =>
-            AddDrawingShape(paragraph, shapeType, width, height, null, null);
-
-        /// <summary>Adds a DrawingML shape anchored to a position on the page.</summary>
-        public static WordShape AddDrawingShapeAnchored(WordParagraph paragraph, WordShapeType shapeType, OfficeLength width,
-            OfficeLength height, OfficeLength left, OfficeLength top) => AddDrawingShape(paragraph, shapeType, width, height, left, top);
-
-        private static WordShape AddDrawingShape(WordParagraph paragraph, WordShapeType shapeType, OfficeLength width,
-            OfficeLength height, OfficeLength? left, OfficeLength? top) {
+        internal static WordShape AddDrawingShape(WordParagraph paragraph, OfficePresetShapeType shapeType, OfficeLength width,
+            OfficeLength height, OfficeLength? left = null, OfficeLength? top = null) {
             if (width <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(width), "Width must be positive.");
             if (height <= OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(height), "Height must be positive.");
             if (left < OfficeLength.Zero) throw new ArgumentOutOfRangeException(nameof(left), "Left offset cannot be negative.");
@@ -131,7 +118,7 @@ namespace OfficeIMO.Word {
             return new WordShape(paragraph, paragraph.AppendInlineDrawing(drawing));
         }
 
-        internal static OfficeXmlNode BuildWpsShape(OfficeXmlNode owner, long cx, long cy, WordShapeType shapeType) {
+        internal static OfficeXmlNode BuildWpsShape(OfficeXmlNode owner, long cx, long cy, OfficePresetShapeType shapeType) {
             OfficeXmlNode shape = owner.CreateElement(WordXml.Wps, "wsp", "wps");
             OfficeXmlNode nonVisual = AddWps(shape, "cNvSpPr");
             AddShapeChild(nonVisual, WordXml.A, "spLocks").SetAttribute("noChangeArrowheads", "1");
@@ -142,9 +129,9 @@ namespace OfficeIMO.Word {
             offset.SetAttribute("y", "0");
             WriteShapeExtent(AddShapeChild(transform, WordXml.A, "ext"), cx, cy);
             OfficeXmlNode preset = AddShapeChild(properties, WordXml.A, "prstGeom");
-            preset.SetAttribute("prst", PresetToken(shapeType));
+            preset.SetAttribute("prst", shapeType.ToOpenXmlToken());
             OfficeXmlNode adjustments = AddShapeChild(preset, WordXml.A, "avLst");
-            if (shapeType == WordShapeType.RoundedRectangle) {
+            if (shapeType == OfficePresetShapeType.RoundRectangle) {
                 OfficeXmlNode guide = AddShapeChild(adjustments, WordXml.A, "gd");
                 guide.SetAttribute("name", "adj");
                 guide.SetAttribute("fmla", "val 16667");
@@ -162,17 +149,6 @@ namespace OfficeIMO.Word {
             ("anchor", "ctr"), ("anchorCtr", "0"), ("forceAA", "0"), ("compatLnSpc", "1")
         };
 
-        private static string PresetToken(WordShapeType type) => type switch {
-            WordShapeType.Line => "line", WordShapeType.Ellipse => "ellipse", WordShapeType.Rectangle => "rect",
-            WordShapeType.RoundedRectangle => "roundRect", WordShapeType.Triangle => "triangle", WordShapeType.Diamond => "diamond",
-            WordShapeType.Pentagon => "pentagon", WordShapeType.Hexagon => "hexagon", WordShapeType.Parallelogram => "parallelogram",
-            WordShapeType.Trapezoid => "trapezoid", WordShapeType.Chevron => "chevron", WordShapeType.Plus => "plus",
-            WordShapeType.RightArrow => "rightArrow", WordShapeType.LeftArrow => "leftArrow", WordShapeType.UpArrow => "upArrow",
-            WordShapeType.DownArrow => "downArrow", WordShapeType.LeftRightArrow => "leftRightArrow", WordShapeType.Star5 => "star5",
-            WordShapeType.Heart => "heart", WordShapeType.Cloud => "cloud", WordShapeType.Donut => "donut", WordShapeType.Can => "can",
-            WordShapeType.Cube => "cube", _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
-        };
-
         internal static OfficeXmlNode BuildShapeFrame(OfficeXmlNode drawing, long cx, long cy, long? x, long? y, OfficeXmlNode graphic, uint id) {
             bool anchored = x.HasValue;
             OfficeXmlNode frame = drawing.CreateElement(WordXml.Wp, anchored ? "anchor" : "inline");
@@ -188,7 +164,7 @@ namespace OfficeIMO.Word {
             WriteShapeExtent(AddShapeChild(frame, WordXml.Wp, "extent"), cx, cy);
             OfficeXmlNode effect = AddShapeChild(frame, WordXml.Wp, "effectExtent");
             foreach (string name in new[] { "l", "t", "r", "b" }) effect.SetAttribute(name, "0");
-            if (anchored) WordWrapTextImage.AppendWrap(frame, WordImageTextWrapping.Square);
+            if (anchored) WordWrapTextImage.AppendWrap(frame, WordTextWrapping.Square);
             OfficeXmlNode props = AddShapeChild(frame, WordXml.Wp, "docPr");
             props.SetUInt32Attribute("id", id);
             props.SetAttribute("name", "Shape");
@@ -249,11 +225,39 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets the VML shape identifier.</summary>
         public string Id { get => VmlShapeNode.Attribute("id") ?? string.Empty; set => SetVml("id", value); }
 
-        /// <summary>Gets or sets the optional VML shape title.</summary>
-        public string? Title { get => VmlShapeNode.Attribute("title"); set => SetVml("title", value); }
+        /// <summary>Gets or sets the shape's accessible title.</summary>
+        public string? AltTextTitle {
+            get => VmlShapeNode.IsNone ? DrawingDocProperties.Attribute("title") : VmlShapeNode.Attribute("title");
+            set => SetAccessibility("title", "title", value);
+        }
 
-        /// <summary>Gets or sets the VML shape's alternative text.</summary>
-        public string? Description { get => VmlShapeNode.Attribute("alt"); set => SetVml("alt", value); }
+        /// <summary>Gets or sets the shape's alternative text.</summary>
+        public string? AltText {
+            get => VmlShapeNode.IsNone ? DrawingDocProperties.Attribute("descr") : VmlShapeNode.Attribute("alt");
+            set => SetAccessibility("descr", "alt", value);
+        }
+
+        private OfficeXmlNode DrawingDocProperties {
+            get {
+                OfficeXmlNode drawing = ShapeDrawingNode;
+                if (drawing.IsNone) return default;
+                OfficeXmlNode frame = WordAlternateContentResolver.EffectiveChild(drawing, WordXml.Wp, "inline");
+                if (frame.IsNone) frame = WordAlternateContentResolver.EffectiveChild(drawing, WordXml.Wp, "anchor");
+                return frame.IsNone ? default : frame.Child(WordXml.Wp, "docPr");
+            }
+        }
+
+        private void SetAccessibility(string drawingAttribute, string vmlAttribute, string? value) {
+            string? token = string.IsNullOrEmpty(value) ? null : value;
+            if (!VmlShapeNode.IsNone) {
+                SetVml(vmlAttribute, token);
+                return;
+            }
+            OfficeXmlNode properties = DrawingDocProperties;
+            if (properties.IsNone) return;
+            properties.SetAttribute(drawingAttribute, token);
+            MarkShapeChanged();
+        }
 
         /// <summary>Gets or sets the VML shape's visibility.</summary>
         public bool? Hidden {
@@ -264,7 +268,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        internal double? StrokeWeightPoints => StrokeWeight?.ToPoints();
+        internal double? StrokeWidthPoints => StrokeWidth?.ToPoints();
 
         /// <summary>Gets or sets the corner roundness of a VML rounded rectangle.</summary>
         public double? ArcSize {
@@ -307,9 +311,9 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the z-index for VML shapes (style "z-index"). DrawingML is not affected.
+        /// Gets or sets the stacking order of a VML shape (style "z-index"). DrawingML shapes keep their anchor order.
         /// </summary>
-        public int? ZIndex {
+        public int? ZOrder {
             get {
                 var v = GetStyleValue("z-index");
                 if (string.IsNullOrEmpty(v)) return null;

@@ -36,9 +36,9 @@ public sealed class WordPhysicalCollectionGeometryTests {
         using var document = WordDocument.Create();
         WordSmartArt diagram = document.AddSmartArt(WordSmartArtType.BasicProcess);
         void Format(string text, OfficeLength? size) {
-            if (route == "node") diagram.SetNodeText(0, text, false, false, false, null, size);
-            else if (route == "sequence") diagram.ReplaceTexts(new[] { text }, false, false, false, fontSize: size);
-            else diagram.ReplaceTexts(false, false, false, fontSize: size, texts: new[] { text });
+            if (route == "node") diagram.SetNodeText(0, text, new WordSmartArtTextOptions { FontSize = size });
+            else if (route == "sequence") diagram.ReplaceTexts(new[] { text }, new WordSmartArtTextOptions { FontSize = size });
+            else diagram.ReplaceTexts(new[] { text }, new WordSmartArtTextOptions { FontSize = size });
         }
         Format("Physical type", OfficeLength.Points(13.25));
         Assert.Equal("Physical type", diagram.GetNodeText(0));

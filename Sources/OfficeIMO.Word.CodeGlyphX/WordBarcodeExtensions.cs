@@ -23,8 +23,7 @@ public static class WordBarcodeExtensions {
         if (paragraph == null) throw new ArgumentNullException(nameof(paragraph));
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
         using var stream = new MemoryStream(rendering.Svg, writable: false);
-        return paragraph.AddImage(stream, rendering.FileName, rendering.Width, rendering.Height,
-            new WordImageOptions { AltText = rendering.AlternativeText });
+        return paragraph.AddImage(stream, rendering.Width, rendering.Height, new WordImageOptions { FileName = rendering.FileName, AltText = rendering.AlternativeText });
     }
 
     /// <summary>Adds a QR code in a new paragraph and returns the picture.</summary>
@@ -46,7 +45,6 @@ public static class WordBarcodeExtensions {
         // Render before adding the paragraph so an invalid payload leaves the document unchanged.
         OfficeBarcodeRendering rendering = OfficeBarcodeRenderer.Render(format, payload, configure);
         using var stream = new MemoryStream(rendering.Svg, writable: false);
-        return document.AddParagraph().AddImage(stream, rendering.FileName, rendering.Width, rendering.Height,
-            new WordImageOptions { AltText = rendering.AlternativeText });
+        return document.AddParagraph().AddImage(stream, rendering.Width, rendering.Height, new WordImageOptions { FileName = rendering.FileName, AltText = rendering.AlternativeText });
     }
 }

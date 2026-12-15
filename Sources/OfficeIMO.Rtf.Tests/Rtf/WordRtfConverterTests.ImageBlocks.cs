@@ -12,11 +12,11 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "first.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "First run image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "first.png", AltText = "First run image" });
         }
         var secondRun = paragraph.AddText(string.Empty);
         using (var stream = new MemoryStream(png, writable: false)) {
-            secondRun.AddImage(stream, "second.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Second run image" });
+            secondRun.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "second.png", AltText = "Second run image" });
         }
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
@@ -37,7 +37,7 @@ public partial class WordRtfConverterTests {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph();
         using (var stream = new MemoryStream(png, writable: false)) {
-            paragraph.AddImage(stream, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { AltText = "Inline image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png", AltText = "Inline image" });
         }
         paragraph.AddText(string.Empty).AddText("After image");
 

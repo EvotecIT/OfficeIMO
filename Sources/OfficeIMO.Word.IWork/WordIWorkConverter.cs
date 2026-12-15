@@ -208,7 +208,7 @@ public static partial class WordIWorkConverter {
                 WordSection section = document.Sections[0];
                 (double contentWidth, double contentHeight) = ContentBox(section);
                 (double width, double height) = PreviewSize(preview, contentWidth, contentHeight);
-                document.AddParagraph().AddImage(image, PreviewFileName(preview), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), options: new OfficeIMO.Word.WordImageOptions { AltText = "Visual fallback from the source Pages package" });
+                document.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), new OfficeIMO.Word.WordImageOptions { FileName = PreviewFileName(preview), AltText = "Visual fallback from the source Pages package" });
             }
 
             IWorkProjectionKind kind = editable
@@ -263,7 +263,7 @@ public static partial class WordIWorkConverter {
         if (source.Geometry == null) {
             (width, height) = FitInside(width, height, contentWidth, contentHeight);
         }
-        WordImage target = (pageHost ?? document.AddParagraph()).AddImage(image, source.FileName, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square, AltText = source.AccessibilityDescription ?? "Image imported from Pages" });
+        WordImage target = (pageHost ?? document.AddParagraph()).AddImage(image, OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(width)), OfficeIMO.OfficeLength.Pixels(Helpers.ConvertPointsToPixels(height)), new OfficeIMO.Word.WordImageOptions { FileName = source.FileName, Wrapping = WordTextWrapping.Square, AltText = source.AccessibilityDescription ?? "Image imported from Pages" });
         if (source.Geometry is { } geometry) {
             target.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             target.HorizontalPositionOffset = OfficeLength.Emus(ToEmusInt32(geometry.LeftPoints));
@@ -277,7 +277,7 @@ public static partial class WordIWorkConverter {
         IWorkNativeListCatalog nativeLists, WordParagraph? pageHost, CancellationToken cancellationToken) {
         WordTextBox textBox = pageHost == null
             ? document.AddTextBox(string.Empty)
-            : pageHost.AddTextBox(string.Empty, WordImageTextWrapping.Square);
+            : pageHost.AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         if (source.Geometry is { } geometry) {
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -286,7 +286,7 @@ public static partial class WordIWorkConverter {
             textBox.Width = OfficeLength.Emus(ToEmusInt64(geometry.WidthPoints));
             textBox.Height = OfficeLength.Emus(ToEmusInt64(geometry.HeightPoints));
         }
-        textBox.Description = source.AccessibilityDescription;
+        textBox.AltText = source.AccessibilityDescription;
 
         var content = textBox.BoxContentNode;
         if (content.IsNone) return textBox;

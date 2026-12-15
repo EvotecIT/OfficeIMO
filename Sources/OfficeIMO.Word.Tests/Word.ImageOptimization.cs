@@ -114,7 +114,7 @@ public class WordImageOptimizationTests {
         using WordDocument word = WordDocument.Create();
         byte[] bytes = format == "gif" ? Convert.FromBase64String("R0lGODlhAQABAJAAAAAAAP///ywAAAAAAQABAAACAkwBADs=") : CreateBmp();
         using var stream = new MemoryStream(bytes);
-        var image = word.AddParagraph("Converted media").AddImage(stream, "source." + format, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        var image = word.AddParagraph("Converted media").AddImage(stream, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48), new OfficeIMO.Word.WordImageOptions { FileName = "source." + format });
         string id = image.RelationshipId!;
         _ = word.PageSetup.Header;
         WordPartView headerPart = WordPackageXml.Parts(word, WordPackageView.HeaderRelationshipType).Single();
@@ -154,7 +154,7 @@ public class WordImageOptimizationTests {
         WordImage originalFixtureImage = word.Images[0];
         var pending = word.AddParagraph("Pending image on a Word-authored fixture");
         using var bmp = new MemoryStream(CreateBmp());
-        var retained = pending.AddImage(bmp, "pending.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        var retained = pending.AddImage(bmp, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48), new OfficeIMO.Word.WordImageOptions { FileName = "pending.bmp" });
         string id = retained.RelationshipId!;
 
         OfficeXmlNode run = retained.ImageDrawingNode.Ancestor(WordXml.W, "r");
@@ -217,7 +217,7 @@ public class WordImageOptimizationTests {
     public void MimeConversionKeepsRelationshipCatalogAndMediaCompanions(bool hasCompanion) {
         using WordDocument word = WordDocument.Create();
         using var source = new MemoryStream(CreateBmp());
-        WordImage image = word.AddParagraph().AddImage(source, "source.bmp", OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48));
+        WordImage image = word.AddParagraph().AddImage(source, OfficeIMO.OfficeLength.Pixels(96), OfficeIMO.OfficeLength.Pixels(48), new OfficeIMO.Word.WordImageOptions { FileName = "source.bmp" });
         WordPackageView view = WordPackageView.For(word);
         OfficeOpcEditablePackage package = view.OwnedPackage;
         WordPartView original = view.Main!.GetPartById(image.RelationshipId!)!;
@@ -422,7 +422,7 @@ public class WordImageOptimizationTests {
             Metadata = new OfficeJpegMetadata(xmp: withMetadata ? System.Text.Encoding.UTF8.GetBytes("private image metadata") : null)
         });
         using var stream = new MemoryStream(bytes);
-        return paragraph.AddImage(stream, "picture.jpg", OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height));
+        return paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(width), OfficeIMO.OfficeLength.Pixels(height), new OfficeIMO.Word.WordImageOptions { FileName = "picture.jpg" });
     }
 
     private static byte[] CreateBmp() {

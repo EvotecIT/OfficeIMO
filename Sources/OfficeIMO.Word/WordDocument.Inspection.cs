@@ -412,10 +412,10 @@ namespace OfficeIMO.Word {
             ContentType = ResolveImageContentType(image),
             Bytes = !includeImageBytes || image.IsExternal ? null : image.ToBytes(),
             AltText = image.AltText,
-            Title = image.Title,
+            AltTextTitle = image.AltTextTitle,
             Width = image.Width,
             Height = image.Height,
-            IsInline = image.WrapText == WordImageTextWrapping.InLineWithText,
+            IsInline = image.WrapText == WordTextWrapping.InLineWithText,
             WrapText = image.WrapText?.ToString(),
         };
 

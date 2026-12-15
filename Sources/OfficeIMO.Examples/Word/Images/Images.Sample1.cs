@@ -17,7 +17,7 @@ namespace OfficeIMO.Examples.Word {
             var paragraph1 = document.AddParagraph("This paragraph starts with some text");
             paragraph1.Text = "0th This paragraph started with some other text and was overwritten and made bold.";
             // lets add image to paragraph
-            var paragraphImage = paragraph1.AddImage(System.IO.Path.Combine(imagePaths, "PrzemyslawKlysAndKulkozaurr.jpg"), OfficeIMO.OfficeLength.Pixels(22), OfficeIMO.OfficeLength.Pixels(22), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+            var paragraphImage = paragraph1.AddImage(System.IO.Path.Combine(imagePaths, "PrzemyslawKlysAndKulkozaurr.jpg"), OfficeIMO.OfficeLength.Pixels(22), OfficeIMO.OfficeLength.Pixels(22), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordTextWrapping.BehindText });
 
             var paragraph1Image = Guard.NotNull(paragraph1.Image, "Paragraph should contain the inserted image.");
 
@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Word {
             var paragraph3Image = Guard.NotNull(paragraph3.Image, "Paragraph should contain the large image.");
             //paragraph3Image.BlackWhiteMode = WordImageBlackWhiteMode.GrayWhite;
             paragraph3Image.Rotation = 180;
-            paragraph3Image.Shape = OfficePresetShapeType.ActionButtonMovie;
+            paragraph3Image.ShapeType = OfficePresetShapeType.ActionButtonMovie;
 
             document.AddParagraph("This adds another picture with 100x100");
             var paragraph4 = document.AddParagraph();
@@ -45,7 +45,7 @@ namespace OfficeIMO.Examples.Word {
             document.AddParagraph("This adds another picture via Stream with 100x100");
             var paragraph5 = document.AddParagraph();
             using (var imageStream = System.IO.File.OpenRead(filePathImage)) {
-                paragraph5.AddImage(imageStream, fileNameImage, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100));
+                paragraph5.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(100), OfficeIMO.OfficeLength.Pixels(100), new OfficeIMO.Word.WordImageOptions { FileName = fileNameImage });
             }
 
             // we add paragraph with an image
@@ -66,7 +66,7 @@ namespace OfficeIMO.Examples.Word {
             firstImage.Width = OfficeIMO.OfficeLength.Pixels(200);
 
             var fileToSave = System.IO.Path.Combine(imagePaths, "OutputPrzemyslawKlysAndKulkozaurr.jpg");
-            firstImage.Save(fileToSave);
+            System.IO.File.WriteAllBytes(fileToSave, firstImage.ToBytes());
 
             document.Save();
             if (openWord) document.OpenInApplication();

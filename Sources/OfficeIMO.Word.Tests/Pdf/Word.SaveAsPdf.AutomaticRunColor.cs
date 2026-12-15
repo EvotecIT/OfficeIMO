@@ -188,7 +188,7 @@ public partial class Word {
         WordParagraph paragraph = source.AddParagraph("PREFIX");
         paragraph.ParagraphFillColor = OfficeColor.Parse("010203");
         paragraph.RunColorValue = "auto";
-        paragraph.AddTextBox("BOXTEXT", WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         byte[] bytes = loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         string commands = PdfOperatorSearchText.From(bytes);

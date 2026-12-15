@@ -20,7 +20,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var paragraph = word.AddParagraph(text);
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -50,7 +50,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         if (hiddenTextBefore) paragraph.AddText("Hidden text before the picture. ").Hidden = true;
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -72,7 +72,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var paragraph = word.AddParagraph();
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = paragraph.AddImage(source, "line-anchor.png", OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = paragraph.AddImage(source, OfficeIMO.OfficeLength.Pixels(32), OfficeIMO.OfficeLength.Pixels(32), new OfficeIMO.Word.WordImageOptions { FileName = "line-anchor.png", Wrapping = WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(30 * 12700);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Line;
@@ -99,7 +99,7 @@ public sealed class PdfParagraphImageAnchorsTests {
         var anchor = word.AddParagraph("Anchor text");
         using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-        var image = anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), options: new OfficeIMO.Word.WordImageOptions { Wrapping = behind ? WordImageTextWrapping.BehindText : WordImageTextWrapping.InFrontOfText });
+        var image = anchor.AddImage(source, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(40), new OfficeIMO.Word.WordImageOptions { FileName = "anchor.png", Wrapping = behind ? WordTextWrapping.BehindText : WordTextWrapping.InFrontOfText });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Margin;
         image.HorizontalPositionOffset = null;
         var position = image.HorizontalPositionNode();
@@ -132,8 +132,7 @@ public sealed class PdfParagraphImageAnchorsTests {
             var anchor = word.AddParagraph();
             using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(
                 new OfficeRasterImage(16, 16, OfficeColor.Red), OfficeImageExportFormat.Png));
-            anchor.AddImage(source, "anchor.png", OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20),
-                options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.BehindText });
+            anchor.AddImage(source, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "anchor.png", Wrapping = WordTextWrapping.BehindText });
             if (imageRunFontSize.HasValue) {
                 foreach (WordParagraph run in anchor.GetRuns()) run.FontSize = OfficeIMO.OfficeLength.Points(imageRunFontSize.Value);
             }

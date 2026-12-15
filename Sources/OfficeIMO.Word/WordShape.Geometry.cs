@@ -107,7 +107,7 @@ namespace OfficeIMO.Word {
         }
 
         private static OfficeXmlNode ConvertShapeFrame(OfficeXmlNode inline) {
-            OfficeXmlNode anchor = WordWrapTextImage.ConvertToAnchor(inline, WordImageTextWrapping.Square);
+            OfficeXmlNode anchor = WordWrapTextImage.ConvertToAnchor(inline, WordTextWrapping.Square);
             foreach (string name in new[] { "anchorId", "editId" }) {
                 if (inline.Attr(WordXml.Wp14, name) is string value) WordXmlNodes.SetAttribute(anchor, "wp14", WordXml.Wp14, name, value);
                 else WordXmlNodes.RemoveAttribute(anchor, WordXml.Wp14, name);
@@ -163,7 +163,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets or sets the outline thickness while preserving other outline formatting.</summary>
-        public OfficeLength? StrokeWeight {
+        public OfficeLength? StrokeWidth {
             get {
                 string? text = VmlShapeNode.Attribute("strokeweight");
                 if (!string.IsNullOrEmpty(text)) return OfficeLength.Parse(text!);

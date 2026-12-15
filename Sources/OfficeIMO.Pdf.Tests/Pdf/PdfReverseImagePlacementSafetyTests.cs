@@ -672,7 +672,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         });
         using (word.Value) {
             OfficeIMO.Word.WordImage image = Assert.Single(word.Value.Images);
-            Assert.Equal(OfficeIMO.Word.WordImageTextWrapping.InFrontOfText, image.WrapText);
+            Assert.Equal(OfficeIMO.Word.WordTextWrapping.InFrontOfText, image.WrapText);
             Assert.Equal(8D, (image.Width?.ToPixels()));
             Assert.Equal(4D, (image.Height?.ToPixels()));
             OfficeIMO.Word.WordParagraph anchor = Assert.Single(word.Value.Paragraphs);
@@ -709,7 +709,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             using var serialized = new MemoryStream(word.Value.ToBytes());
             using OfficeIMO.Word.WordDocument reopened = OfficeIMO.Word.WordDocument.Load(serialized);
             OfficeIMO.Word.WordImage image = Assert.Single(reopened.Images);
-            Assert.Equal(OfficeIMO.Word.WordImageTextWrapping.InLineWithText, image.WrapText);
+            Assert.Equal(OfficeIMO.Word.WordTextWrapping.InLineWithText, image.WrapText);
             Assert.Contains(word.Report.Warnings, static warning =>
                 warning.Code == "pdf-source-page-size-not-applied");
         }
@@ -744,7 +744,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             using var serialized = new MemoryStream(word.Value.ToBytes());
             using OfficeIMO.Word.WordDocument reopened = OfficeIMO.Word.WordDocument.Load(serialized);
             Assert.Equal(
-                OfficeIMO.Word.WordImageTextWrapping.InLineWithText,
+                OfficeIMO.Word.WordTextWrapping.InLineWithText,
                 Assert.Single(reopened.Images).WrapText);
         }
     }
@@ -1026,7 +1026,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
             Assert.Equal(
-                OfficeIMO.Word.WordImageTextWrapping.BehindText,
+                OfficeIMO.Word.WordTextWrapping.BehindText,
                 Assert.Single(word.Value.Images).WrapText);
         }
     }
@@ -1050,7 +1050,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence(new PdfWordExportOptions { ImagePlacement = PdfWordImagePlacement.Positioned });
         using (word.Value) {
             Assert.Equal(
-                OfficeIMO.Word.WordImageTextWrapping.InFrontOfText,
+                OfficeIMO.Word.WordTextWrapping.InFrontOfText,
                 Assert.Single(word.Value.Images).WrapText);
         }
     }
@@ -1073,7 +1073,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
             Assert.Equal(
-                OfficeIMO.Word.WordImageTextWrapping.BehindText,
+                OfficeIMO.Word.WordTextWrapping.BehindText,
                 Assert.Single(word.Value.Images).WrapText);
             Assert.Contains(word.Report.Warnings, static warning =>
                 warning.Code == "pdf-image-text-paint-order-approximated" &&
@@ -1253,7 +1253,7 @@ public sealed class PdfReverseImagePlacementSafetyTests {
             using var serialized = new MemoryStream(word.Value.ToBytes());
             using OfficeIMO.Word.WordDocument reopened = OfficeIMO.Word.WordDocument.Load(serialized);
             Assert.Single(reopened.Images);
-            Assert.Equal(jpx, Assert.Single(reopened.GetImageBytes()));
+            Assert.Equal(jpx, Assert.Single(reopened.Images).ToBytes());
             Assert.Empty(reopened.ValidateDocument());
             Assert.DoesNotContain(word.Report.Warnings, static warning => warning.Code == "pdf-image-decode-not-safely-editable");
         }

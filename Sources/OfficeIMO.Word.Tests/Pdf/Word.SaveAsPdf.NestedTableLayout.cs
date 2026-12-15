@@ -195,7 +195,7 @@ public partial class Word {
         WordParagraph anchorParagraph = document.AddParagraph();
         ConfigureNestedLayoutParagraph(anchorParagraph, "PICTUREANCHOR");
         using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
-        WordImage image = anchorParagraph.AddText(string.Empty).AddImage(pixels, "nested-wrap.png", OfficeIMO.OfficeLength.Pixels(80D), OfficeIMO.OfficeLength.Pixels(200D), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+        WordImage image = anchorParagraph.AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(80D), OfficeIMO.OfficeLength.Pixels(200D), new OfficeIMO.Word.WordImageOptions { FileName = "nested-wrap.png", Wrapping = WordTextWrapping.Square });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
         image.HorizontalPositionOffset = OfficeIMO.OfficeLength.Emus(120L * 12700L);
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;

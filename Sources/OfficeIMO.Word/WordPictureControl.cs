@@ -65,7 +65,7 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrWhiteSpace(fileName)) throw new ArgumentNullException(nameof(fileName));
             OfficeXmlNode paragraph = _paragraph.ParagraphNode;
             OfficeXmlNode replacementRun = paragraph.CreateElement(WordXml.W, "r");
-            WordParagraph.Wrap(_paragraph._document, paragraph, replacementRun).AddImage(imageStream, fileName, width, height);
+            WordParagraph.Wrap(_paragraph._document, paragraph, replacementRun).AddImage(imageStream, width, height, new WordImageOptions { FileName = fileName });
             OfficeXmlNode content = Content;
             if (content.IsNone) content = WordParagraph.InsertBeforeTerminalExtension(Node, Node.CreateElement(WordXml.W, "sdtContent"));
             OfficeXmlNode[] previous = content.Elements().Where(child => child.LocalName != "extLst").ToArray();

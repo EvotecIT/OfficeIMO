@@ -63,14 +63,14 @@ namespace OfficeIMO.Examples.Word {
                 elements = document.Elements;
                 Console.WriteLine("Elements count after list: " + elements.Count);
 
-                var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "URL with tooltip" }).Paragraph;
+                var paragraphWithHyperlink = document.AddHyperlink("Go to Evotec Blogs", new Uri("https://evotec.xyz"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true, Tooltip = "URL with tooltip" }).Paragraph;
                 // you can also change the hyperlink text, uri later on using properties
                 var hyperlink = Guard.NotNull(paragraphWithHyperlink.Hyperlink, "Hyperlink should be created when calling AddHyperlink.");
                 hyperlink.Uri = new Uri("https://evotec.xyz/hub");
                 paragraphWithHyperlink.Alignment = OfficeAlignment.Center;
 
                 list.AddItem("3rd element of list, but added after hyperlink", 0);
-                list.AddItem("4th element with hyperlink ").AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), new WordHyperlinkOptions { ApplyStyle = true });
+                list.AddItem("4th element with hyperlink ").AddHyperlink("included.", new Uri("https://evotec.xyz/hub"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true });
 
                 document.AddParagraph();
 
@@ -103,7 +103,7 @@ namespace OfficeIMO.Examples.Word {
                 document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
                 // add watermark
-                document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
                 elements = document.Elements;
                 Console.WriteLine("Elements count in the end: " + elements.Count);

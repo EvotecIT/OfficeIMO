@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
 
             var image = Assert.Single(doc.Images);
             Assert.Equal("Company logo", image.AltText);
-            Assert.Equal("Quarterly report logo", image.Title);
+            Assert.Equal("Quarterly report logo", image.AltTextTitle);
 
             using MemoryStream stream = new System.IO.MemoryStream(doc.ToBytes());
             using var loaded = WordDocument.Load(stream);
@@ -961,9 +961,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2, doc.Images.Count);
             Assert.Equal(doc.Images[0].RelationshipId, doc.Images[1].RelationshipId);
             Assert.Equal("First logo", doc.Images[0].AltText);
-            Assert.Equal("First title", doc.Images[0].Title);
+            Assert.Equal("First title", doc.Images[0].AltTextTitle);
             Assert.Equal("Second logo", doc.Images[1].AltText);
-            Assert.Equal("Second title", doc.Images[1].Title);
+            Assert.Equal("Second title", doc.Images[1].AltTextTitle);
 
             using MemoryStream stream = new System.IO.MemoryStream(doc.ToBytes());
             using var loaded = WordDocument.Load(stream);
@@ -997,7 +997,7 @@ namespace OfficeIMO.Tests {
             string html = $"<img src=\"data:image/png;base64,{base64}\" style=\"float:left\"/>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var img = Assert.Single(doc.Images);
-            Assert.Equal(WordImageTextWrapping.Square, img.WrapText);
+            Assert.Equal(WordTextWrapping.Square, img.WrapText);
             var alignment = img.PositionNode(horizontal: true, required: true)
                 .Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "align");
             Assert.Equal("left", alignment.InnerText);
@@ -1010,7 +1010,7 @@ namespace OfficeIMO.Tests {
             string html = $"<img src=\"data:image/png;base64,{base64}\" style=\"float:right\"/>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var img = Assert.Single(doc.Images);
-            Assert.Equal(WordImageTextWrapping.Square, img.WrapText);
+            Assert.Equal(WordTextWrapping.Square, img.WrapText);
             var alignment = img.PositionNode(horizontal: true, required: true)
                 .Child(OfficeIMO.Word.OpenXml.WordXml.Wp, "align");
             Assert.Equal("right", alignment.InnerText);

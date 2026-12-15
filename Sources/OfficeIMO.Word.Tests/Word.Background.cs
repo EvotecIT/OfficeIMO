@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("7620000", originalExtent.Attribute("cy"));
 
                 using var imageStream = File.OpenRead(imagePath);
-                document.Background.Image(imageStream, "BackgroundImage.png", OfficeLength.Inches(6.25), OfficeLength.Points(600));
+                document.Background.Image(imageStream, OfficeLength.Inches(6.25), OfficeLength.Points(600));
                 Assert.True(imageStream.CanRead);
 
                 document.Save();

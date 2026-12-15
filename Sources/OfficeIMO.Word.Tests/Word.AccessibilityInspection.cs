@@ -11,10 +11,10 @@ namespace OfficeIMO.Tests {
                 document.AddHeading("Details", 3);
                 WordImage inline = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 inline.AltText = null;
-                inline.Title = null;
+                inline.AltTextTitle = null;
                 WordImage floating = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "Kulek.jpg"));
                 floating.AltText = "A cat sleeping on a sofa.";
-                floating.WrapText = WordImageTextWrapping.Square;
+                floating.WrapText = WordTextWrapping.Square;
                 WordTable data = document.AddTable(3, 2);
                 data.Rows[0].Cells[0].Paragraphs[0].Text = "Name";
                 document.AddTable(1, 3);

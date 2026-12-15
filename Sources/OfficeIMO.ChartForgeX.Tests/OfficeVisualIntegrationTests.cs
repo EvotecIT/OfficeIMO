@@ -356,7 +356,7 @@ public sealed partial class OfficeVisualIntegrationTests {
 
             using var document = WordDocument.Create(wordPath);
             WordImage image = document.AddParagraph().AddVisualArtifact(visual);
-            Assert.Null(image.Title);
+            Assert.Null(image.AltTextTitle);
             Assert.True(string.IsNullOrEmpty(image.AltText));
         } finally {
             if (File.Exists(path)) File.Delete(path);

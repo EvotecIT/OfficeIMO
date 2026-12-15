@@ -24,7 +24,7 @@ namespace OfficeIMO.Word.Html {
 
             bool vml = !shape.VmlShapeNode.IsNone;
             OfficeXmlNode drawingNode = shape.ShapeDrawingNode;
-            SetOutputAttribute(image, "alt", (vml ? shape.Description : GetDrawingDescription(drawingNode)) ?? string.Empty, "WordShape:alt");
+            SetOutputAttribute(image, "alt", (vml ? shape.AltText : GetDrawingDescription(drawingNode)) ?? string.Empty, "WordShape:alt");
             SetOutputAttribute(image, "width", FormatPixels(drawing.Width), "WordShape:width");
             SetOutputAttribute(image, "height", FormatPixels(drawing.Height), "WordShape:height");
 

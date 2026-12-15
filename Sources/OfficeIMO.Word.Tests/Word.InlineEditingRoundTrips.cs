@@ -16,7 +16,7 @@ public partial class Word {
     public void RoundTripClearingOnePictureColorKeepsItsPeer(bool clearSource) {
         using var original = WordDocument.Create();
         using var png = new MemoryStream(Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8APRAwQCgAhVgQ5cqX/DQAAAABJRU5ErkJggg=="));
-        WordImage image = original.AddParagraph().AddImage(png, "picture.png");
+        WordImage image = original.AddParagraph().AddImage(png, null, null, new OfficeIMO.Word.WordImageOptions { FileName = "picture.png" });
         image.ColorChangeFrom = OfficeColor.Red;
         image.ColorChangeTo = OfficeColor.Lime;
         using var edited = WordDocument.Load(new MemoryStream(original.ToBytes()));

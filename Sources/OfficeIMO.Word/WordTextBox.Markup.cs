@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 public partial class WordTextBox {
-    private static OfficeXmlNode CreateTextBox(WordParagraph paragraph, string text, WordImageTextWrapping wrapping) {
+    private static OfficeXmlNode CreateTextBox(WordParagraph paragraph, string text, WordTextWrapping wrapping) {
         OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
         OfficeXmlNode root = paragraphNode.Tree == null ? OfficeXmlNode.None : paragraphNode;
         OfficeXmlNode alternate = root.CreateElement(WordXml.Mc, "AlternateContent");
@@ -26,7 +26,7 @@ public partial class WordTextBox {
         OfficeXmlNode locks = AppendBoxChild(frame, WordXml.A, "graphicFrameLocks");
         locks.DeclareNamespace("a", locks.NamespaceUri);
         WriteBoxGraphic(inline, text);
-        drawing.Append(wrapping == WordImageTextWrapping.InLineWithText ? inline : WordWrapTextImage.ConvertToAnchor(inline, wrapping));
+        drawing.Append(wrapping == WordTextWrapping.InLineWithText ? inline : WordWrapTextImage.ConvertToAnchor(inline, wrapping));
         return paragraph.AppendInlineDrawing(alternate);
     }
 

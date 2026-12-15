@@ -6,6 +6,7 @@ using C = DocumentFormat.OpenXml.Drawing.Charts;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using WP14 = DocumentFormat.OpenXml.Office2010.Word.Drawing;
 using OfficeIMO.TestSupport.OpenXml;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -97,7 +98,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("page", layout.VerticalRelativeFrom);
                 Assert.Equal(36D, layout.HorizontalOffsetPoints!.Value, 6);
                 Assert.Equal(72D, layout.VerticalOffsetPoints!.Value, 6);
-                Assert.Equal(WordDrawingWrapKind.Square, layout.Wrap);
+                Assert.Equal(WordTextWrapping.Square, layout.Wrap);
                 chart.Size(OfficeIMO.OfficeLength.Pixels(400),OfficeIMO.OfficeLength.Pixels(200));
                 DW.Anchor resized = ReadChartDrawing(chart).Anchor!;
                 Assert.Null(resized.GetFirstChild<WP14.RelativeWidth>());
@@ -119,20 +120,14 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void ShapeAndSmartArt_UseTheSharedPersistedLayoutEvidence() {
             using WordDocument document = WordDocument.Create();
-            WordShape shape = WordShape.AddDrawingShapeAnchored(
-                document.AddParagraph("shape"),
-                WordShapeType.Rectangle,
-                OfficeIMO.OfficeLength.Points(80),
-                OfficeIMO.OfficeLength.Points(40),
-                OfficeIMO.OfficeLength.Points(18),
-                OfficeIMO.OfficeLength.Points(27));
+            WordShape shape = WordShape.AddDrawingShape(document.AddParagraph("shape"), OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(40), OfficeIMO.OfficeLength.Points(18), OfficeIMO.OfficeLength.Points(27));
             WordSmartArt smartArt = document.AddSmartArt(WordSmartArtType.BasicProcess);
 
             Assert.True(shape.TryGetLayoutSnapshot(out WordDrawingLayoutInfo shapeLayout));
             Assert.Equal(WordDrawingPlacementKind.Anchored, shapeLayout.Placement);
             Assert.Equal(18D, shapeLayout.HorizontalOffsetPoints!.Value, 6);
             Assert.Equal(27D, shapeLayout.VerticalOffsetPoints!.Value, 6);
-            Assert.Equal(WordDrawingWrapKind.Square, shapeLayout.Wrap);
+            Assert.Equal(WordTextWrapping.Square, shapeLayout.Wrap);
 
             Assert.True(smartArt.TryGetLayoutSnapshot(out WordDrawingLayoutInfo smartArtLayout));
             Assert.Equal(WordDrawingPlacementKind.Inline, smartArtLayout.Placement);

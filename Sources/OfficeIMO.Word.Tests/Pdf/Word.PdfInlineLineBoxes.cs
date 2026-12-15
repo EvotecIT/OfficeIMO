@@ -135,7 +135,7 @@ public partial class Word {
             new OfficeIMO.Drawing.OfficeRasterImage(2, 2, OfficeIMO.OfficeColor.Black), OfficeIMO.OfficeImageExportFormat.Png);
         WordImage picture;
         using (var stream = new MemoryStream(png))
-            picture = paragraph.AddText(string.Empty).AddImage(stream, "picture.png", OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(40));
+            picture = paragraph.AddText(string.Empty).AddImage(stream, OfficeIMO.OfficeLength.Points(30), OfficeIMO.OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "picture.png" });
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, picture.ImageDrawingNode,
             drawing => drawing.Inline!.EffectExtent!.BottomEdge = bottomExtent);
         paragraph.AddText(" gamma");

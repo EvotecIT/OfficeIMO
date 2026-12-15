@@ -10,7 +10,7 @@
     "OfficeIMO.Word.OpenDocument",
     "PSWriteOffice"
   ],
-  "description": "Word APIs use the shared 4.0 shapes: links to bookmarks use `AddBookmarkLink` and `AddHyperlink` takes a `Uri`, text and paragraph formatting use the shared Office types and names, line spacing is `OfficeLineSpacing`, and replace has one entry point.",
+  "description": "Word APIs use the shared 4.0 shapes. Links to bookmarks use `AddBookmarkLink` and `AddHyperlink` takes a `Uri`; text and paragraph formatting, line spacing, shapes, images, watermarks, comments, tables of contents, protection and revisions use the shared Office types and one entry point each.",
   "breaking": [
     "word/word-bookmark-links",
     "word/word-replace-all-one-entry",
@@ -37,6 +37,17 @@
     "word/word-image-async-results",
     "word/word-revisions-filter",
     "word/word-style-collection-list",
-    "word/word-add-page-number-options"
+    "word/word-add-page-number-options",
+    "word/word-shapes",
+    "word/word-text-boxes",
+    "word/word-text-wrapping",
+    "word/word-drawing-names",
+    "word/word-smartart",
+    "word/word-add-image",
+    "word/word-image-payload",
+    "word/word-image-crop",
+    "word/word-image-appearance",
+    "word/word-watermarks",
+    "word/word-embedded-objects"
   ]
 }

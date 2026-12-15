@@ -48,7 +48,7 @@ public partial class Word {
         if (profile == "image") {
             W.Paragraph anchor = rows[0].Elements<W.TableCell>().First().Elements<W.Paragraph>().Single();
             using var pixels = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng((byte)0, (byte)180, (byte)80));
-            RichNoteParagraph(source, endnote, note, anchor).AddText(string.Empty).AddImage(pixels, "merged-note.png", OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
+            RichNoteParagraph(source, endnote, note, anchor).AddText(string.Empty).AddImage(pixels, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "merged-note.png" });
         }
         Assert.Empty(source.ValidateDocument());
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

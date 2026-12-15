@@ -1,4 +1,5 @@
 using OfficeIMO.Word;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Examples.Word {
     internal static partial class SmartArt {
@@ -6,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Creating document with Custom SmartArt 1");
             string filePath = System.IO.Path.Combine(folderPath, "SmartArtCustom1.docx");
             using WordDocument document = WordDocument.Create(filePath);
-            document.AddSmartArt(WordSmartArtType.CustomSmartArt1);
+            document.AddSmartArt(OfficeDiagramKind.Process);
             document.Save();
             if (openWord) document.OpenInApplication();
         }
@@ -15,7 +16,7 @@ namespace OfficeIMO.Examples.Word {
             Console.WriteLine("[*] Creating document with Custom SmartArt 2");
             string filePath = System.IO.Path.Combine(folderPath, "SmartArtCustom2.docx");
             using WordDocument document = WordDocument.Create(filePath);
-            document.AddSmartArt(WordSmartArtType.CustomSmartArt2);
+            document.AddSmartArt(OfficeDiagramKind.Cycle);
             document.Save();
             if (openWord) document.OpenInApplication();
         }

@@ -17,11 +17,11 @@ public sealed class WordPdfSvgPictureTests {
     public void SvgPicturesInBodyAndHeaderAreWrittenOnceAsVectors() {
         using WordDocument document = WordDocument.Create();
         document.Sections[0].PageSetup.Header.AddParagraph()
-            .AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(40), OfficeLength.Points(20));
+            .AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(40), OfficeLength.Points(20), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
         for (int index = 0; index < 3; index++) {
             if (index > 0) document.AddPageBreak();
             document.AddParagraph("Page " + (index + 1));
-            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(160), OfficeLength.Points(80));
+            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(160), OfficeLength.Points(80), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
         }
 
         byte[] pdf = document.ToPdf().ToBytes();
@@ -49,7 +49,7 @@ public sealed class WordPdfSvgPictureTests {
     public void LinkedCroppedSvgPictureStaysVectorInsideItsLinkArea() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(80), OfficeLength.Points(40));
+        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
         // The crop keeps only the blue half of the logo.
         paragraph.Image!.CropLeftRatio = .5D;
         paragraph.Image.Hyperlink = new Uri("https://example.com/logo");
@@ -85,9 +85,9 @@ public sealed class WordPdfSvgPictureTests {
     public void LinkedSvgPictureFlowedFromAnUnsupportedWrapKeepsItsLink() {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
-        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(80), OfficeLength.Points(40));
+        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
         // Wrapping without its left text distance is outside the fixed-placement profile, so the picture is placed in document flow.
-        paragraph.Image!.WrapText = WordImageTextWrapping.Square;
+        paragraph.Image!.WrapText = WordTextWrapping.Square;
         WordNodeXml.Edit<DocumentFormat.OpenXml.Wordprocessing.Drawing>(document, paragraph.Image.ImageDrawingNode,
             drawing => drawing.Anchor!.DistanceFromLeft = null);
         paragraph.Image.Hyperlink = new Uri("https://example.com/flowed");
@@ -102,13 +102,13 @@ public sealed class WordPdfSvgPictureTests {
     }
 
     [Theory]
-    [InlineData(WordImageTextWrapping.InFrontOfText)]
-    [InlineData(WordImageTextWrapping.BehindText)]
-    [InlineData(WordImageTextWrapping.Square)]
-    public void FloatingSvgPictureKeepsItsLinkOverItsPlacedFrame(WordImageTextWrapping wrapping) {
+    [InlineData(WordTextWrapping.InFrontOfText)]
+    [InlineData(WordTextWrapping.BehindText)]
+    [InlineData(WordTextWrapping.Square)]
+    public void FloatingSvgPictureKeepsItsLinkOverItsPlacedFrame(WordTextWrapping wrapping) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Floating picture");
-        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(80), OfficeLength.Points(40));
+        paragraph.AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
         WordImage image = paragraph.Image!;
         image.WrapText = wrapping;
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -137,7 +137,7 @@ public sealed class WordPdfSvgPictureTests {
     public void SvgPictureWhoseSecondSvgPartDrawsStaysVectorWithoutAFallbackWarning() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(80), OfficeLength.Points(40));
+            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
             document.Save();
         }
         OfficeSvgPartDamage.Truncate(stream);
@@ -169,7 +169,7 @@ public sealed class WordPdfSvgPictureTests {
     public void SvgPictureThatCannotBeDrawnExportsItsRasterFallbackAndReportsIt() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), "logo.svg", OfficeLength.Points(80), OfficeLength.Points(40));
+            document.AddParagraph().AddImage(new MemoryStream(Encoding.UTF8.GetBytes(Logo)), OfficeLength.Points(80), OfficeLength.Points(40), new OfficeIMO.Word.WordImageOptions { FileName = "logo.svg" });
             document.Save();
         }
         OfficeSvgPartDamage.Truncate(stream);

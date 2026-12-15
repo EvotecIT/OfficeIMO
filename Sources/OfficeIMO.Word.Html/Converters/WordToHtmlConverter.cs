@@ -578,8 +578,8 @@ namespace OfficeIMO.Word.Html {
                                 if (!string.IsNullOrEmpty(imgObj.AltText)) {
                                     SetOutputAttribute(imgSvg, "alt", imgObj.AltText!, "Image:alt");
                                 }
-                                if (!string.IsNullOrEmpty(imgObj.Title)) {
-                                    SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
+                                if (!string.IsNullOrEmpty(imgObj.AltTextTitle)) {
+                                    SetOutputAttribute(imgSvg, "title", imgObj.AltTextTitle!, "Image:title");
                                 }
                                 IElement imgSvgFrame = ApplyImageEffects(htmlDoc, imgSvg, imgObj, options, ref imageFilterCount, target);
                                 ApplyFloatingImageLayout(htmlDoc, imgSvgFrame, imgObj, run._document);
@@ -622,8 +622,8 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(imgObj.AltText)) {
                                 SetOutputAttribute(img, "alt", imgObj.AltText!, "Image:alt");
                             }
-                            if (!string.IsNullOrEmpty(imgObj.Title)) {
-                                SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
+                            if (!string.IsNullOrEmpty(imgObj.AltTextTitle)) {
+                                SetOutputAttribute(img, "title", imgObj.AltTextTitle!, "Image:title");
                             }
                             IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
                             ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);

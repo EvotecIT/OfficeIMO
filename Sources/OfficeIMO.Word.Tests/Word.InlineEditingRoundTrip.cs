@@ -182,12 +182,12 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(WordImageTextWrapping.InLineWithText, WordImageTextWrapping.Square)]
-    [InlineData(WordImageTextWrapping.Square, WordImageTextWrapping.InLineWithText)]
+    [InlineData(WordTextWrapping.InLineWithText, WordTextWrapping.Square)]
+    [InlineData(WordTextWrapping.Square, WordTextWrapping.InLineWithText)]
     public void InlineEditingRoundTrip_TextBoxParagraphStaysAttachedWhenWrappingChanges(
-        WordImageTextWrapping before, WordImageTextWrapping after) {
+        WordTextWrapping before, WordTextWrapping after) {
         using var document = WordDocument.Create();
-        WordTextBox box = document.AddTextBox("Original", before);
+        WordTextBox box = document.AddTextBox("Original", new WordTextBoxOptions { Wrapping = before });
         WordParagraph retained = Assert.Single(box.Paragraphs);
 
         box.WrapText = after;
@@ -303,7 +303,7 @@ public partial class Word {
         fixture.AddSection();
         fixture.AddParagraph("Second section");
         WordParagraph host = fixture.AddParagraph();
-        host.AddTextBox("Remove", WordImageTextWrapping.Square);
+        host.AddTextBox("Remove", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         WordPartXml.EditBody(fixture, body => {
             Paragraph closing = Assert.Single(body.Elements<Paragraph>(), p => p.ParagraphProperties?.SectionProperties != null);
             // The text box host is the last paragraph added to the body.
@@ -390,7 +390,7 @@ public partial class Word {
         string textBoxImage = Path.Combine(_directoryWithImages, "BackgroundImage.png");
         using var fixture = WordDocument.Create();
         WordParagraph textBoxHost = fixture.AddParagraph();
-        WordTextBox box = textBoxHost.AddTextBox("Keep this box", WordImageTextWrapping.Square);
+        WordTextBox box = textBoxHost.AddTextBox("Keep this box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         box.Paragraphs[0].AddImage(textBoxImage, OfficeLength.Pixels(24), OfficeLength.Pixels(24));
         fixture.AddParagraph().AddPictureControl(originalPath, OfficeLength.Pixels(24), OfficeLength.Pixels(24), tag: "logo");
         WordPartXml.EditBody(fixture, body => {

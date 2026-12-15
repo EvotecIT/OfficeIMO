@@ -65,23 +65,22 @@ public sealed class AddOfficeWordWatermarkCommand : PSCmdlet
         var section = context.RequireSection();
         var header = context.CurrentHeader;
 
-        OfficeLength? horizontalOffset = X;
-        OfficeLength? verticalOffset = Y;
-
-        WordWatermark watermark;
+        var options = new WordWatermarkOptions
+        {
+            HorizontalOffset = X,
+            VerticalOffset = Y,
+            Scale = Scale
+        };
         if (ParameterSetName == ParameterSetImage)
         {
-            string imagePath = OfficePath.ResolveInput(SessionState, ImagePath, literal: true)[0];
-            watermark = header != null
-                ? header.AddWatermark(WordWatermarkStyle.Image, imagePath, horizontalOffset, verticalOffset, Scale)
-                : section.AddWatermark(WordWatermarkStyle.Image, imagePath, horizontalOffset, verticalOffset, Scale);
+            options.ImagePath = OfficePath.ResolveInput(SessionState, ImagePath, literal: true)[0];
         }
         else
         {
-            watermark = header != null
-                ? header.AddWatermark(WordWatermarkStyle.Text, Text, horizontalOffset, verticalOffset, Scale)
-                : section.AddWatermark(WordWatermarkStyle.Text, Text, horizontalOffset, verticalOffset, Scale);
+            options.Text = Text;
         }
+
+        WordWatermark watermark = header != null ? header.AddWatermark(options) : section.AddWatermark(options);
 
         if (PassThru.IsPresent)
         {

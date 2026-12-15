@@ -1704,6 +1704,340 @@
         "before": "footer.AddPageNumber(WordPageNumberStyle.PlainNumber);\nfooter.AddPageNumber(includeTotalPages: true);",
         "after": "footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });\nfooter.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });"
       }
+    },
+    {
+      "id": "word-shapes",
+      "title": "Word shapes use `OfficePresetShapeType` and `WordShapeOptions`",
+      "action": "merge",
+      "old": [
+        "AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height, OfficeColor? fillColor, OfficeColor? strokeColor, OfficeLength? strokeWeight, double arcSize)",
+        "AddShape(OfficeLength width, OfficeLength height, OfficeColor? fillColor)",
+        "AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height[, OfficeLength left, OfficeLength top])",
+        "WordShape.AddRectangle / AddEllipse / AddRoundedRectangle / AddLine / AddPolygon / AddDrawingShape / AddShape",
+        "WordShapeType",
+        "WordShapeGroupItem.ShapeType : WordShapeType",
+        "AddLine(..., OfficeLength? strokeWeight)",
+        "WordShape.AddPolygon(paragraph, points, string fillColor, string strokeColor)"
+      ],
+      "new": [
+        "AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options)",
+        "WordShapeOptions",
+        "AddPolygon(string points, OfficeColor? fillColor, OfficeColor? strokeColor)",
+        "AddLine(..., OfficeLength? strokeWidth)",
+        "WordShapeGroupItem.ShapeType : OfficePresetShapeType"
+      ],
+      "replacement": "Documents, sections, headers and paragraphs have one `AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options = null)`. It writes DrawingML by default; set `WordShapeOptions.Vml` for legacy VML (rectangle, ellipse, rounded rectangle and line only). Fill, outline, outline width, corner radius and position moved to `WordShapeOptions` (`FillColor`, `StrokeColor`, `StrokeWidth`, `ArcSize`, `Left`, `Top`). `AddShapeDrawing`, the type-less `AddShape`, the `WordShapeType` enum and the static `WordShape.Add*` factories are gone. `AddPolygon` takes `OfficeColor` values, and `AddLine` names its width argument `strokeWidth`.",
+      "renames": [
+        {
+          "old": "paragraph.AddShape(WordShapeType.Ellipse, OfficeLength.Points(100), OfficeLength.Points(50), fillColor, strokeColor)",
+          "new": "paragraph.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(100), OfficeLength.Points(50), new WordShapeOptions { FillColor = fillColor, StrokeColor = strokeColor, Vml = true })"
+        },
+        {
+          "old": "document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(50))",
+          "new": "document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(50))"
+        }
+      ]
+    },
+    {
+      "id": "word-text-boxes",
+      "title": "Word text boxes use `WordTextBoxOptions`",
+      "action": "merge",
+      "old": [
+        "AddTextBox(string text, WordTextWrapping wrapTextImage)",
+        "AddTextBoxVml(string text)",
+        "WordTextBox constructors",
+        "WordTextBox.Description",
+        "WordTextBox.HorizontalPositionRelativeFrom : WordHorizontalRelativePosition?"
+      ],
+      "new": [
+        "AddTextBox(string text, WordTextBoxOptions? options)",
+        "WordTextBoxOptions.Vml",
+        "WordTextBox.AltText",
+        "WordTextBox.HorizontalPositionRelativeFrom : WordHorizontalRelativePosition"
+      ],
+      "replacement": "`AddTextBox(text, options)` on documents, sections, headers and paragraphs takes `WordTextBoxOptions` with `Wrapping` (default square) and `Vml`; `AddTextBoxVml` is `AddTextBox(text, new WordTextBoxOptions { Vml = true })`. Text boxes are created only through `AddTextBox`, so the constructors are internal. `Description` is `AltText`, and the horizontal reference point reads `Page` when the document doesn't store one, as the vertical one already did.",
+      "renames": [
+        {
+          "old": "document.AddTextBox(\"Note\", WordTextWrapping.Square)",
+          "new": "document.AddTextBox(\"Note\")"
+        },
+        {
+          "old": "paragraph.AddTextBoxVml(\"Note\")",
+          "new": "paragraph.AddTextBox(\"Note\", new WordTextBoxOptions { Vml = true })"
+        }
+      ]
+    },
+    {
+      "id": "word-text-wrapping",
+      "title": "`WordImageTextWrapping` is `WordTextWrapping`",
+      "action": "rename",
+      "old": [
+        "WordImageTextWrapping",
+        "WordDrawingWrapKind",
+        "WordDrawingLayoutSnapshot.Wrap : WordDrawingWrapKind"
+      ],
+      "new": [
+        "WordTextWrapping",
+        "WordDrawingLayoutSnapshot.Wrap : WordTextWrapping?"
+      ],
+      "replacement": "Images, text boxes and shapes share one wrapping enum, `WordTextWrapping`. Layout snapshots report the same enum (null for a wrap Word can't express in it), so `WordDrawingWrapKind` is gone.",
+      "renames": [
+        {
+          "old": "WordImageTextWrapping.Square",
+          "new": "WordTextWrapping.Square"
+        }
+      ]
+    },
+    {
+      "id": "word-drawing-names",
+      "title": "Word drawing properties use the shared stroke, order and alt-text names",
+      "action": "rename",
+      "old": [
+        "WordShape.StrokeWeight",
+        "WordLine.StrokeWeight",
+        "WordLine.Color",
+        "WordShape.ZIndex",
+        "WordShape.Title",
+        "WordShape.Description",
+        "WordImage.Title",
+        "WordImageOptions.Title",
+        "WordInlineImageInfo.Title",
+        "WordImage.Shape"
+      ],
+      "new": [
+        "StrokeWidth",
+        "StrokeWidth",
+        "StrokeColor",
+        "ZOrder",
+        "AltTextTitle",
+        "AltText",
+        "WordImage.AltTextTitle",
+        "WordImageOptions.AltTextTitle",
+        "WordInlineImageInfo.AltTextTitle",
+        "WordImage.ShapeType"
+      ],
+      "replacement": "Outline width is `StrokeWidth` and outline colour `StrokeColor`, stacking order is `ZOrder`, the accessible title is `AltTextTitle` and the description `AltText`, matching the other formats. A picture's preset geometry is `ShapeType`.",
+      "renames": [
+        {
+          "old": "shape.StrokeWeight = OfficeLength.Points(2)",
+          "new": "shape.StrokeWidth = OfficeLength.Points(2)"
+        },
+        {
+          "old": "image.Title = \"Logo\"",
+          "new": "image.AltTextTitle = \"Logo\""
+        }
+      ]
+    },
+    {
+      "id": "word-smartart",
+      "title": "Word SmartArt takes `OfficeDiagramKind`",
+      "action": "change",
+      "old": [
+        "AddSmartArt(WordSmartArtType type)",
+        "WordSmartArtType",
+        "WordSmartArt.ReplaceTexts(params string[] texts)",
+        "WordSmartArt.ReplaceTexts(IEnumerable<string> texts, bool bold, bool italic, bool underline, OfficeColor? color, OfficeLength? fontSize)",
+        "WordSmartArt.ReplaceTexts(bool bold, bool italic, bool underline, OfficeColor? color, OfficeLength? fontSize, params string[] texts)",
+        "WordSmartArt.SetNodeText(int index, string text, bool bold, bool italic[, bool underline, OfficeColor? color, OfficeLength? fontSize])"
+      ],
+      "new": [
+        "AddSmartArt(OfficeDiagramKind kind)",
+        "WordSmartArt.ReplaceTexts(IEnumerable<string> texts, WordSmartArtTextOptions? options)",
+        "WordSmartArt.SetNodeText(int index, string text, WordSmartArtTextOptions? options)",
+        "WordSmartArtTextOptions"
+      ],
+      "replacement": "`AddSmartArt` takes the shared `OfficeDiagramKind` (`Process`, `Hierarchy`, `Cycle`, `PictureOrgChart`, `ContinuousBlockProcess`); other kinds throw `NotSupportedException`. `ReplaceTexts` takes one `IEnumerable<string>`, and node text formatting for it and `SetNodeText` moved to `WordSmartArtTextOptions`.",
+      "renames": [
+        {
+          "old": "document.AddSmartArt(WordSmartArtType.BasicProcess)",
+          "new": "document.AddSmartArt(OfficeDiagramKind.Process)"
+        },
+        {
+          "old": "smartArt.ReplaceTexts(\"A\", \"B\")",
+          "new": "smartArt.ReplaceTexts(new[] { \"A\", \"B\" })"
+        }
+      ]
+    },
+    {
+      "id": "word-add-image",
+      "title": "Word `AddImage` takes a path, stream or bytes with the file name on options",
+      "action": "change",
+      "old": [
+        "WordParagraph.AddImage(Stream stream, string fileName, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "WordParagraph.AddImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options)",
+        "WordDocument.AddImageAsync(Uri uri, OfficeLength? width, OfficeLength? height, WordImageOptions? options, OfficeRemoteLoadOptions? remoteImageOptions, CancellationToken)",
+        "WordImageOptions.FileName = \"image.png\"",
+        "WordImageOptions.MaximumWidth"
+      ],
+      "new": [
+        "AddImage(Stream stream, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "AddImage(byte[] imageBytes, OfficeLength? width, OfficeLength? height, WordImageOptions? options)",
+        "WordParagraph.AddLinkedImage(Uri uri, OfficeLength width, OfficeLength height, WordImageOptions? options)",
+        "WordDocument.AddImageAsync(Uri uri, OfficeLength? width, OfficeLength? height, WordImageOptions? options, CancellationToken)",
+        "WordImageOptions.RemoteImageOptions",
+        "WordImageOptions.FileName : string?",
+        "WordImageOptions.MaxWidth",
+        "WordImageOptions.Decorative",
+        "WordImage.Decorative"
+      ],
+      "replacement": "Documents, sections, headers and paragraphs all have `AddImage(path | Stream | byte[], width, height, options)`. The image format is read from the content; set `WordImageOptions.FileName` only to choose the stored name or to force a format by extension. A picture that stays a link to an address is `AddLinkedImage(uri, width, height, options)`. The remote download limits for `AddImageAsync` moved to `WordImageOptions.RemoteImageOptions`, `MaximumWidth` is `MaxWidth`, and pictures gain `Decorative` alongside `AltText` and `AltTextTitle`.",
+      "renames": [
+        {
+          "old": "paragraph.AddImage(stream, \"logo.png\", OfficeLength.Points(100), OfficeLength.Points(50))",
+          "new": "paragraph.AddImage(stream, OfficeLength.Points(100), OfficeLength.Points(50))"
+        },
+        {
+          "old": "paragraph.AddImage(new Uri(\"https://example.com/a.png\"), width, height)",
+          "new": "paragraph.AddLinkedImage(new Uri(\"https://example.com/a.png\"), width, height)"
+        },
+        {
+          "old": "document.AddImageAsync(uri, width, height, options, remoteOptions)",
+          "new": "document.AddImageAsync(uri, width, height, new WordImageOptions { RemoteImageOptions = remoteOptions })"
+        }
+      ]
+    },
+    {
+      "id": "word-image-payload",
+      "title": "Word picture bytes come from each image's `ToBytes` and `OpenRead`",
+      "action": "remove",
+      "old": [
+        "WordDocument.GetImageBytes()",
+        "WordDocument.OpenImageStreams()",
+        "WordImage.Save(string path)",
+        "WordImage.Save(Stream stream)",
+        "WordImage.SaveAsync(...)",
+        "WordEmbeddedDocument.Save(...)",
+        "WordEmbeddedDocument.SaveAsync(...)",
+        "WordImage.ReplaceImage(Stream imageStream, string fileName) returning void",
+        "WordImage.ReplaceImage(string filePath) returning void"
+      ],
+      "new": [
+        "WordImage.ToBytes()",
+        "WordImage.OpenRead()",
+        "WordEmbeddedDocument.ToBytes()",
+        "WordEmbeddedDocument.OpenRead()",
+        "WordImage.ReplaceImage(string filePath | Stream | byte[]) returning WordImage"
+      ],
+      "replacement": "Extracted pictures and embedded documents expose their content through `ToBytes()` and `OpenRead()`; write those with the usual file or stream APIs. The document-wide `GetImageBytes()` and `OpenImageStreams()` are gone: loop over `document.Images` and skip linked ones (`IsExternal`). `ReplaceImage` takes a path, stream or bytes, reads the format from the content, and returns the picture.",
+      "renames": [
+        {
+          "old": "image.Save(path)",
+          "new": "File.WriteAllBytes(path, image.ToBytes())"
+        },
+        {
+          "old": "image.ReplaceImage(stream, \"new.png\")",
+          "new": "image.ReplaceImage(stream)"
+        },
+        {
+          "old": "document.GetImageBytes()",
+          "new": "document.Images.Where(image => !image.IsExternal).Select(image => image.ToBytes()).ToList()"
+        }
+      ]
+    },
+    {
+      "id": "word-image-crop",
+      "title": "Word picture crop is one `Crop` value",
+      "action": "merge",
+      "old": [
+        "WordImage.CropTop / CropBottom / CropLeft / CropRight (OfficeLength?)",
+        "WordImage.CropTopRatio / CropBottomRatio / CropLeftRatio / CropRightRatio (double?)",
+        "WordImage.Crop(OfficeLength? left, OfficeLength? top, OfficeLength? right, OfficeLength? bottom) fluent mutator"
+      ],
+      "new": [
+        "WordImage.Crop : OfficeImageSourceCrop"
+      ],
+      "replacement": "A picture's crop is the shared `OfficeImageSourceCrop`, the fractions of the original image cut from each edge, as in Excel and PowerPoint. The displayed frame keeps its size. Length-based crops that also resized the frame are gone; convert a length to a fraction of the picture's original size. `OfficeImageSourceCrop.None` removes the crop.",
+      "renames": [
+        {
+          "old": "image.CropLeftRatio = 0.1; image.CropRightRatio = 0.2;",
+          "new": "image.Crop = new OfficeImageSourceCrop(0.1, 0, 0.2, 0);"
+        }
+      ]
+    },
+    {
+      "id": "word-image-appearance",
+      "title": "Word picture opacity and rotation use the shared value types",
+      "action": "change",
+      "old": [
+        "WordImage.Transparency : int?",
+        "WordImage.FixedOpacity : int?",
+        "WordImage.Rotation : int?",
+        "WordWatermark.Rotation : int?",
+        "WordArtOptions.FontSize : int",
+        "WordImageShapeStyle"
+      ],
+      "new": [
+        "WordImage.Opacity : double?",
+        "WordImage.Rotation : double?",
+        "WordWatermark.Rotation : double?",
+        "WordArtOptions.FontSize : OfficeLength"
+      ],
+      "replacement": "Picture opacity is one `Opacity` from 0 (transparent) to 1 (opaque), like watermarks and the other formats; it replaces the 0-100 `Transparency` and `FixedOpacity` percentages. Rotations are `double` degrees, and the WordArt font size is an `OfficeLength`. The unused `WordImageShapeStyle` is gone.",
+      "renames": [
+        {
+          "old": "image.Transparency = 30",
+          "new": "image.Opacity = 0.7"
+        },
+        {
+          "old": "new WordArtOptions { FontSize = 36 }",
+          "new": "new WordArtOptions { FontSize = OfficeLength.Points(36) }"
+        }
+      ]
+    },
+    {
+      "id": "word-watermarks",
+      "title": "Word watermarks take `WordWatermarkOptions`",
+      "action": "change",
+      "old": [
+        "AddWatermark(WordWatermarkStyle watermarkStyle, string textOrFilePath, OfficeLength? horizontalOffset, OfficeLength? verticalOffset, double scale)",
+        "WordWatermarkStyle",
+        "WordWatermark constructors"
+      ],
+      "new": [
+        "AddWatermark(WordWatermarkOptions options)",
+        "WordWatermarkOptions"
+      ],
+      "replacement": "Sections and headers have `AddWatermark(WordWatermarkOptions options)`. Set exactly one source (`Text`, `ImagePath` or `ImageBytes`) and optionally `Width`, `Height`, `Scale`, `HorizontalOffset`, `VerticalOffset`, `Rotation`, `Opacity`, `Color`, `FontFamily` and `FontSize`. Watermarks are created only through `AddWatermark`, so the constructors are internal and `WordWatermarkStyle` is gone.",
+      "renames": [
+        {
+          "old": "section.AddWatermark(WordWatermarkStyle.Text, \"Draft\")",
+          "new": "section.AddWatermark(new WordWatermarkOptions { Text = \"Draft\" })"
+        },
+        {
+          "old": "header.AddWatermark(WordWatermarkStyle.Image, path)",
+          "new": "header.AddWatermark(new WordWatermarkOptions { ImagePath = path })"
+        }
+      ]
+    },
+    {
+      "id": "word-embedded-objects",
+      "title": "Word embedded objects, backgrounds and picture bullets have one entry point each",
+      "action": "internalize",
+      "old": [
+        "AddEmbeddedObject(string filePath, string imageFilePath, OfficeLength? width, OfficeLength? height)",
+        "WordEmbeddedObject constructors",
+        "WordEmbeddedDocument constructor",
+        "WordBackground constructors",
+        "WordList.AddPictureBulletList(document, ...)",
+        "WordDocument.AddPictureBulletList(Stream imageStream, string fileName)",
+        "WordBackground image fluent mutator (Stream, fileName)"
+      ],
+      "new": [
+        "AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options)",
+        "WordDocument.AddPictureBulletList(Stream imageStream)",
+        "WordBackground image fluent mutator (path | Stream | byte[])"
+      ],
+      "replacement": "`AddEmbeddedObject(filePath, options)` is the one way to embed an object; the preview image and size moved to `WordEmbeddedObjectOptions` (`IconPath`, `Width`, `Height`). Embedded objects, embedded documents and backgrounds are created through their `Add*` methods and `document.Background`, so their constructors are internal, and the static `WordList.AddPictureBulletList` is internal behind `WordDocument.AddPictureBulletList`. Picture bullets and background images read the image format from the content, so they no longer take a file name.",
+      "renames": [
+        {
+          "old": "paragraph.AddEmbeddedObject(file, icon, width, height)",
+          "new": "paragraph.AddEmbeddedObject(file, new WordEmbeddedObjectOptions { IconPath = icon, Width = width, Height = height })"
+        },
+        {
+          "old": "document.AddPictureBulletList(stream, \"bullet.png\")",
+          "new": "document.AddPictureBulletList(stream)"
+        }
+      ]
     }
   ]
 }

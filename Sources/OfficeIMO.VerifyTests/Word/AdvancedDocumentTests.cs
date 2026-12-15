@@ -100,7 +100,7 @@ public class AdvancedDocumentTests {
         document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         // add watermark
-        document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+        document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
 
         await Verifier.Verify(document);
     }

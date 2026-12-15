@@ -96,7 +96,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("000000"));
         WordParagraph host = document.PageSetup.Header.AddParagraph("Before ");
-        WordTextBox box = host.AddTextBox("Header box marker", WordImageTextWrapping.Square);
+        WordTextBox box = host.AddTextBox("Header box marker", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         host.AddText(" After");
         AttachToList(box.Paragraphs[0], list.NumberId);
         document.AddParagraph("Body");
@@ -116,7 +116,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordParagraph before = document.AddParagraph("Before box");
         AttachToList(before, list.NumberId);
-        WordTextBox box = document.AddParagraph("Box host").AddTextBox("Inside box", WordImageTextWrapping.Square);
+        WordTextBox box = document.AddParagraph("Box host").AddTextBox("Inside box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         WordParagraph inside = box.Paragraphs[0];
         AttachToList(inside, list.NumberId);
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -144,7 +144,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         WordList list = document.AddCustomList();
         list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
         WordTable table = document.AddTable(1, 1, WordTableStyle.TableGrid);
-        WordTextBox box = table.Rows[0].Cells[0].Paragraphs[0].AddTextBox("Inside cell box", WordImageTextWrapping.Square);
+        WordTextBox box = table.Rows[0].Cells[0].Paragraphs[0].AddTextBox("Inside cell box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         WordParagraph inside = box.Paragraphs[0];
         AttachToList(inside, list.NumberId);
         WordParagraph after = document.AddParagraph("After cell box");
@@ -169,7 +169,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         AttachToList(body, list.NumberId);
         WordParagraph before = document.PageSetup.Header.AddParagraph("Before");
         AttachToList(before, list.NumberId);
-        WordTextBox box = document.PageSetup.Header.AddParagraph("Host").AddTextBox("Inside", WordImageTextWrapping.Square);
+        WordTextBox box = document.PageSetup.Header.AddParagraph("Host").AddTextBox("Inside", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         WordParagraph inside = box.Paragraphs[0];
         AttachToList(inside, list.NumberId);
         WordParagraph after = document.PageSetup.Header.AddParagraph("After");
@@ -270,7 +270,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         using WordDocument document = WordDocument.Create();
         WordList list = document.AddCustomBulletList('◆', "Arial", OfficeColor.Parse("FF0000"));
         WordTextBox outer = document.AddTextBox("Outer box");
-        WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested item", WordImageTextWrapping.Square);
+        WordTextBox nested = outer.Paragraphs[0].AddTextBox("Nested item", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AttachToList(nested.Paragraphs[0], list.NumberId);
 
         var snapshot = document.CreateVisualSnapshot();
@@ -729,7 +729,7 @@ public sealed partial class WordListMarkerSemanticsTests {
     public void PictureBulletRetainsItsIdentityWithDeterministicTextFallback() {
         using WordDocument document = WordDocument.Create();
         using var image = File.OpenRead(Path.Combine(AppContext.BaseDirectory, "Images", "Kulek.jpg"));
-        WordList list = document.AddPictureBulletList(image, "Kulek.jpg");
+        WordList list = document.AddPictureBulletList(image);
         WordParagraph item = list.AddItem("Picture bullet");
 
         WordDocumentTraversal.ListInfo info = WordDocumentTraversal.GetListInfo(item)!.Value;

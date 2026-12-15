@@ -13,7 +13,7 @@ public partial class Word {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Red));
         using WordDocument source = WordDocument.Create();
         using var imageStream = new MemoryStream(png);
-        source.AddParagraph("Inline picture").AddImage(imageStream, "picture.png", OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(20));
+        source.AddParagraph("Inline picture").AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(40), OfficeIMO.OfficeLength.Pixels(20), new OfficeIMO.Word.WordImageOptions { FileName = "picture.png" });
         source.Images[0].CropLeftRatio = ((double?)(25000)) / 100000D;
         byte[] original = source.ToBytes(new WordSaveOptions { Format = WordFileFormat.Doc });
         using WordDocument control = WordDocument.Load(new MemoryStream(original));

@@ -3,6 +3,7 @@ using PSWriteOffice.Foundation;
 using System.Management.Automation;
 using OfficeIMO.Word;
 using PSWriteOffice.Services.Word;
+using OfficeIMO.Drawing;
 
 namespace PSWriteOffice.Cmdlets.Word;
 
@@ -32,7 +33,7 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
 {
     /// <summary>Shape type to add.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public WordShapeType Type { get; set; } = WordShapeType.Rectangle;
+    public OfficePresetShapeType Type { get; set; } = OfficePresetShapeType.Rectangle;
 
     /// <summary>Width in points.</summary>
     [Parameter]
@@ -93,9 +94,7 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
         var paragraph = Paragraph ?? PSWriteOffice.Foundation.OfficeDocumentContext.Find<WordParagraph>();
         if (paragraph == null) { var context = WordDslContext.Require(this); paragraph = context.CurrentParagraph ?? context.RequireParagraphHost().AddParagraph(); }
 
-        var shape = X.HasValue || Y.HasValue
-            ? WordShape.AddDrawingShapeAnchored(paragraph, Type, Width, Height, X ?? OfficeLength.Zero, Y ?? OfficeLength.Zero)
-            : WordShape.AddDrawingShape(paragraph, Type, Width, Height);
+        var shape = paragraph.AddShape(Type, Width, Height, new WordShapeOptions { Left = X, Top = Y });
 
         ApplyShape(shape);
 
@@ -119,17 +118,17 @@ public sealed class AddOfficeWordShapeCommand : PSCmdlet
 
         if (StrokeWidth.HasValue)
         {
-            shape.StrokeWeight = StrokeWidth.Value;
+            shape.StrokeWidth = StrokeWidth.Value;
         }
 
         if (Title != null)
         {
-            shape.Title = Title;
+            shape.AltTextTitle = Title;
         }
 
         if (Description != null)
         {
-            shape.Description = Description;
+            shape.AltText = Description;
         }
     }
 }

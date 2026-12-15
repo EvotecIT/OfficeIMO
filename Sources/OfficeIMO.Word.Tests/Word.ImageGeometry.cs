@@ -15,8 +15,7 @@ public sealed class WordImageLengthTests {
     public void LengthsKeepExactFrameEmusAndSignedFloatingOffsets() {
         using var document = WordDocument.Create();
         using var source = new MemoryStream(Gif);
-        var image = document.AddParagraph().AddImage(source, "pixel.gif", OfficeLength.Emus(7), OfficeLength.Emus(11),
-            options: new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+        var image = document.AddParagraph().AddImage(source, OfficeLength.Emus(7), OfficeLength.Emus(11), new WordImageOptions { FileName = "pixel.gif", Wrapping = WordTextWrapping.InFrontOfText });
         Assert.Equal(OfficeLength.Emus(7), image.Width);
         Assert.Equal(OfficeLength.Emus(11), image.Height);
         image.Width = OfficeLength.Emus(12345);
@@ -54,7 +53,7 @@ public sealed class WordImageLengthTests {
     public void SourceCropRatiosRetainTheDisplayedFrameAndNativePercentagePrecision() {
         using var document = WordDocument.Create();
         using var source = new MemoryStream(Gif);
-        var image = document.AddParagraph().AddImage(source, "pixel.gif", OfficeLength.Centimeters(2), OfficeLength.Centimeters(1));
+        var image = document.AddParagraph().AddImage(source, OfficeLength.Centimeters(2), OfficeLength.Centimeters(1), new OfficeIMO.Word.WordImageOptions { FileName = "pixel.gif" });
         image.CropLeftRatio = -.05;
         image.CropRightRatio = .2;
         image.CropTopRatio = .1;

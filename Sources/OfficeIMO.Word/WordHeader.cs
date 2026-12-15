@@ -1,3 +1,4 @@
+#pragma warning disable RS0026 // Each AddImage overload takes a different required image source, so calls stay unambiguous.
 
 namespace OfficeIMO.Word {
     /// <summary>
@@ -36,35 +37,22 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Adds a watermark to the header.
         /// </summary>
-        /// <param name="watermarkStyle">Watermark style.</param>
-        /// <param name="textOrFilePath">Text or image path for the watermark.</param>
-        /// <param name="horizontalOffset">Optional signed horizontal offset.</param>
-        /// <param name="verticalOffset">Optional signed vertical offset.</param>
-        /// <param name="scale">Scale factor for width and height.</param>
+        /// <param name="options">Text or image source, size, position, rotation, opacity, colour and font.</param>
         /// <returns>The created <see cref="WordWatermark"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordWatermark AddWatermark(WordWatermarkStyle watermarkStyle, string textOrFilePath, global::OfficeIMO.OfficeLength? horizontalOffset = null, global::OfficeIMO.OfficeLength? verticalOffset = null, double scale = 1.0) {
-            return new WordWatermark(this._document, this._section, this, watermarkStyle, textOrFilePath, horizontalOffset, verticalOffset, scale);
+        public WordWatermark AddWatermark(WordWatermarkOptions options) {
+            return new WordWatermark(this._document, this._section, this, options);
         }
 
         /// <summary>
-        /// Adds a text box to the header.
+        /// Adds a text box in a new paragraph of the header.
         /// </summary>
-        /// <param name="text">Text contained in the text box.</param>
-        /// <param name="wrapTextImage">Wrapping style.</param>
+        /// <param name="text">Initial text inside the text box.</param>
+        /// <param name="options">Wrapping and VML settings. A DrawingML text box with square wrapping is added by default.</param>
         /// <returns>The created <see cref="WordTextBox"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage = WordImageTextWrapping.Square) {
-            WordTextBox wordTextBox = new WordTextBox(this._document, this, text, wrapTextImage);
-            return wordTextBox;
-        }
-
-        /// <summary>
-        /// Adds a VML text box to the header.
-        /// </summary>
-        public WordTextBox AddTextBoxVml(string text) {
-            var paragraph = AddParagraph(newRun: true);
-            return paragraph.AddTextBoxVml(text);
+        public WordTextBox AddTextBox(string text, WordTextBoxOptions? options = null) {
+            return AddParagraph(newRun: true).AddTextBox(text, options);
         }
 
         /// <summary>
@@ -76,29 +64,33 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Adds a VML shape to the header.
+        /// Adds an image stream to the header without disposing the caller's stream.
         /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width or line end X.</param>
-        /// <param name="height">Height or line end Y.</param>
-        /// <param name="fillColor">Fill color; white when omitted.</param>
-        /// <param name="strokeColor">Stroke color; black when omitted.</param>
-        /// <param name="strokeWeight">Stroke thickness; one point when omitted.</param>
-        /// <param name="arcSize">Corner roundness fraction for rounded rectangles.</param>
         [PowerForge.Fluent.FluentScope]
-        public WordShape AddShape(WordShapeType shapeType, OfficeLength width, OfficeLength height,
-            OfficeColor? fillColor = null, OfficeColor? strokeColor = null, OfficeLength? strokeWeight = null, double arcSize = 0.25) {
-            return AddParagraph(newRun: true).AddShape(shapeType, width, height, fillColor, strokeColor, strokeWeight, arcSize);
+        public WordImage AddImage(Stream stream, OfficeLength? width = null, OfficeLength? height = null, WordImageOptions? options = null) {
+            return AddParagraph(newRun: true).AddImage(stream, width, height, options);
         }
 
         /// <summary>
-        /// Adds a DrawingML shape to the header.
+        /// Adds image bytes to the header.
         /// </summary>
-        /// <param name="shapeType">Type of shape to create.</param>
-        /// <param name="width">Width.</param>
-        /// <param name="height">Height.</param>
-        public WordShape AddShapeDrawing(WordShapeType shapeType, OfficeLength width, OfficeLength height) {
-            return AddParagraph(newRun: true).AddShapeDrawing(shapeType, width, height);
+        [PowerForge.Fluent.FluentScope]
+        public WordImage AddImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null, WordImageOptions? options = null) {
+            return AddParagraph(newRun: true).AddImage(imageBytes, width, height, options);
         }
+
+        /// <summary>
+        /// Adds a preset shape in a new paragraph of the header.
+        /// </summary>
+        /// <param name="type">Preset geometry of the shape.</param>
+        /// <param name="width">Shape width.</param>
+        /// <param name="height">Shape height.</param>
+        /// <param name="options">Fill, outline, position and VML settings. DrawingML is written by default.</param>
+        /// <returns>The created <see cref="WordShape"/>.</returns>
+        [PowerForge.Fluent.FluentScope]
+        public WordShape AddShape(OfficePresetShapeType type, OfficeLength width, OfficeLength height, WordShapeOptions? options = null) {
+            return AddParagraph(newRun: true).AddShape(type, width, height, options);
+        }
+
     }
 }

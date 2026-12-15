@@ -9,7 +9,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "FormattedHyperlinks.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Search using ");
-                var google = paragraph.AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
+                var google = paragraph.AddHyperlink("Google", new Uri("https://google.com"), new OfficeIMO.Word.WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 google.Bold = true;
                 var reference = Guard.NotNull(google.Hyperlink, "Expected the Google hyperlink to be created.");
 

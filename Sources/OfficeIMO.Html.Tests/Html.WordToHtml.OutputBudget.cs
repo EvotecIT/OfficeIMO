@@ -445,7 +445,7 @@ namespace OfficeIMO.Tests {
         [InlineData("svg")]
         public void Test_WordToHtml_OutputBudgetReservesExternalImageSource(string extension) {
             using WordDocument document = WordDocument.Create();
-            document.AddParagraph().AddImage(new Uri("https://example.test/" + new string ('a', 8192) + "/image." + extension), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            document.AddParagraph().AddLinkedImage(new Uri("https://example.test/" + new string ('a', 8192) + "/image." + extension), OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
                 document.ConvertToHtmlWithEvidence(new WordHtmlExportOptions {

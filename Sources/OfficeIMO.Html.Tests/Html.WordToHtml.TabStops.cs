@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
             paragraph.AddTabStop(OfficeLength.Points(288));
             using (var picture = new MemoryStream(Convert.FromBase64String(
                 "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="))) {
-                paragraph.AddImage(picture, "wide.png", OfficeLength.Points(216), OfficeLength.Points(12));
+                paragraph.AddImage(picture, OfficeLength.Points(216), OfficeLength.Points(12), new OfficeIMO.Word.WordImageOptions { FileName = "wide.png" });
             }
             paragraph.AddTab();
             paragraph.AddText("After");

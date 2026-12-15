@@ -29,18 +29,6 @@ namespace OfficeIMO.Word {
             WordTable wordTable = new WordTable(this._document, this, rows, columns, tableStyle, after: false);
             return wordTable;
         }
-        /// <summary>
-        /// Embeds an object with a preview image.
-        /// </summary>
-        /// <param name="filePath">Path to the object file.</param>
-        /// <param name="imageFilePath">Preview image path.</param>
-        /// <param name="width">Optional physical width; defaults to 64.8 points.</param>
-        /// <param name="height">Optional physical height; defaults to 64.8 points.</param>
-        /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, string imageFilePath, global::OfficeIMO.OfficeLength? width = null, global::OfficeIMO.OfficeLength? height = null) {
-            var wordEmbeddedObject = new WordEmbeddedObject(this, this._document, filePath, imageFilePath, "", width, height);
-            return wordEmbeddedObject;
-        }
 
         /// <summary>
         /// Embeds an object with custom options.
@@ -48,8 +36,8 @@ namespace OfficeIMO.Word {
         /// <param name="filePath">Path to the object file.</param>
         /// <param name="options">Embedding options.</param>
         /// <returns>The created embedded object.</returns>
-        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions options) {
-            var wordEmbeddedObject = new WordEmbeddedObject(this, this._document, filePath, options);
+        public WordEmbeddedObject AddEmbeddedObject(string filePath, WordEmbeddedObjectOptions? options = null) {
+            var wordEmbeddedObject = new WordEmbeddedObject(this, this._document, filePath, options ?? new WordEmbeddedObjectOptions());
             return wordEmbeddedObject;
         }
 
@@ -94,14 +82,17 @@ namespace OfficeIMO.Word {
             new WordChart(this._document, AddParagraph(), title, roundedCorners, width, height);
 
         /// <summary>
-        /// Inserts a SmartArt diagram at the current position.
+        /// Inserts a SmartArt diagram in a new paragraph.
         /// </summary>
-        /// <param name="type">Layout of SmartArt to create.</param>
+        /// <param name="kind">Diagram layout. Word supports <see cref="OfficeDiagramKind.Process"/>, <see cref="OfficeDiagramKind.Hierarchy"/>,
+        /// <see cref="OfficeDiagramKind.Cycle"/>, <see cref="OfficeDiagramKind.PictureOrgChart"/> and <see cref="OfficeDiagramKind.ContinuousBlockProcess"/>.</param>
         /// <returns>The created <see cref="WordSmartArt"/>.</returns>
+        /// <exception cref="NotSupportedException">The layout has no Word SmartArt template.</exception>
         [PowerForge.Fluent.FluentScope]
-        public WordSmartArt AddSmartArt(WordSmartArtType type) {
-            var paragraph = this.AddParagraph();
-            return new WordSmartArt(this._document, paragraph, type);
+        public WordSmartArt AddSmartArt(OfficeDiagramKind kind) => AddSmartArt(WordSmartArt.LayoutFor(kind));
+
+        internal WordSmartArt AddSmartArt(WordSmartArtType type) {
+            return new WordSmartArt(this._document, this.AddParagraph(), type);
         }
 
         /// <summary>
@@ -136,14 +127,16 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Add a text box to the document.
+        /// Adds a text box to the paragraph.
         /// </summary>
-        /// <param name="text">The text inside the text box.</param>
-        /// <param name="wrapTextImage">The text image wrapping settings.</param>
+        /// <param name="text">Initial text inside the text box.</param>
+        /// <param name="options">Wrapping and VML settings. A DrawingML text box with square wrapping is added by default.</param>
+        /// <returns>The created <see cref="WordTextBox"/>.</returns>
         [PowerForge.Fluent.FluentScope]
-        public WordTextBox AddTextBox(string text, WordImageTextWrapping wrapTextImage) {
-            WordTextBox wordTextBox = new WordTextBox(this._document, this, text, wrapTextImage);
-            return wordTextBox;
+        public WordTextBox AddTextBox(string text, WordTextBoxOptions? options = null) {
+            ArgumentNullException.ThrowIfNull(text);
+            if (options?.Vml == true) return AddVmlTextBox(text);
+            return new WordTextBox(this._document, this, text, options?.Wrapping ?? WordTextWrapping.Square);
         }
 
         /// <summary>
@@ -153,15 +146,12 @@ namespace OfficeIMO.Word {
         /// <param name="options">Fill, outline, shadow, warp and font settings. Null uses the defaults.</param>
         public WordTextBox AddWordArt(string text, WordArtOptions? options = null) {
             if (text == null) throw new ArgumentNullException(nameof(text));
-            WordTextBox box = new WordTextBox(this._document, this, text, WordImageTextWrapping.InLineWithText);
+            WordTextBox box = new WordTextBox(this._document, this, text, WordTextWrapping.InLineWithText);
             box.ApplyWordArt(options ?? new WordArtOptions());
             return box;
         }
 
-        /// <summary>
-        /// Adds a legacy VML text box to the paragraph.
-        /// </summary>
-        public WordTextBox AddTextBoxVml(string text) {
+        private WordTextBox AddVmlTextBox(string text) {
             OfficeXmlNode host = ParagraphNode;
             OfficeXmlNode picture = host.CreateElement(W, "pict");
             OfficeXmlNode shape = picture.Append(picture.CreateElement(WordXml.V, "shape"));

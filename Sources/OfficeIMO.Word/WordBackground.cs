@@ -25,7 +25,7 @@ namespace OfficeIMO.Word {
         /// Creates a background manager for the specified document.
         /// </summary>
         /// <param name="document">Parent document.</param>
-        public WordBackground(WordDocument document) {
+        internal WordBackground(WordDocument document) {
             _document = document;
 
             _document.Background = this;
@@ -36,7 +36,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         /// <param name="document">Parent document.</param>
         /// <param name="color">Initial color.</param>
-        public WordBackground(WordDocument document, OfficeIMO.OfficeColor color) {
+        internal WordBackground(WordDocument document, OfficeIMO.OfficeColor color) {
             _document = document;
 
             OfficeXmlNode body = document.SettingsDocumentRoot.WChild("body");
@@ -66,19 +66,37 @@ namespace OfficeIMO.Word {
         [PowerForge.Fluent.FluentMutator]
         internal WordBackground SetImage(string filePath, OfficeLength? width = null, OfficeLength? height = null) {
             using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return SetImage(stream, System.IO.Path.GetFileName(filePath), width, height);
+            return SetImageCore(stream, System.IO.Path.GetFileName(filePath), width, height);
         }
 
         /// <summary>
-        /// Sets the background image for the document.
+        /// Sets the background image for the document from image bytes; the format is read from the content.
         /// </summary>
-        /// <param name="imageStream">Stream containing image data.</param>
-        /// <param name="fileName">Name of the image file.</param>
+        /// <param name="imageBytes">Image data.</param>
         /// <param name="width">Optional physical width of the image.</param>
         /// <param name="height">Optional physical height of the image.</param>
         /// <returns>The current instance.</returns>
         [PowerForge.Fluent.FluentMutator]
-        internal WordBackground SetImage(Stream imageStream, string fileName, OfficeLength? width = null, OfficeLength? height = null) {
+        internal WordBackground SetImage(byte[] imageBytes, OfficeLength? width = null, OfficeLength? height = null) {
+            ArgumentNullException.ThrowIfNull(imageBytes);
+            using var stream = new MemoryStream(imageBytes, writable: false);
+            return SetImage(stream, width, height);
+        }
+
+        /// <summary>
+        /// Sets the background image for the document from a stream without disposing it; the format is read from the content.
+        /// </summary>
+        /// <param name="imageStream">Stream containing image data.</param>
+        /// <param name="width">Optional physical width of the image.</param>
+        /// <param name="height">Optional physical height of the image.</param>
+        /// <returns>The current instance.</returns>
+        [PowerForge.Fluent.FluentMutator]
+        internal WordBackground SetImage(Stream imageStream, OfficeLength? width = null, OfficeLength? height = null) {
+            ArgumentNullException.ThrowIfNull(imageStream);
+            return SetImageCore(imageStream, WordParagraph.ResolveImageFileName(imageStream, null), width, height);
+        }
+
+        private WordBackground SetImageCore(Stream imageStream, string fileName, OfficeLength? width, OfficeLength? height) {
             ArgumentNullException.ThrowIfNull(imageStream);
             if (string.IsNullOrEmpty(fileName)) throw new ArgumentNullException(nameof(fileName));
 
@@ -93,7 +111,7 @@ namespace OfficeIMO.Word {
             // A detached paragraph belongs to the main part without ever appearing in the body.
             WordParagraph paragraph = WordParagraph.Wrap(_document, body.CreateElement(WordXml.W, "p"));
             var image = new WordImage(_document, paragraph, imageStream, fileName, width?.ToPixels(), height?.ToPixels(),
-                WordImageTextWrapping.BehindText);
+                WordTextWrapping.BehindText);
 
             WordSettingsXml.SetChild(settings, settings.CreateElement(WordXml.W, "displayBackgroundShape"), WordSettingsXml.SettingsOrder);
             OfficeXmlNode background = WordSettingsXml.EnsureChild(document, "background", WDocumentView.Order);

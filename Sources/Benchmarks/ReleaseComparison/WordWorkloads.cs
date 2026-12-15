@@ -30,7 +30,7 @@ internal static class WordWorkloads {
             }
             if (index % 40 == 20) {
                 using var image = new MemoryStream(Content.Image, writable: false);
-                document.AddParagraph().AddImage(image, "logo.png", OfficeLength.Pixels(120), OfficeLength.Pixels(60));
+                document.AddParagraph().AddImage(image, OfficeLength.Pixels(120), OfficeLength.Pixels(60), new OfficeIMO.Word.WordImageOptions { FileName = "logo.png" });
             }
         }
     }
@@ -91,8 +91,7 @@ internal static class WordWorkloads {
         for (int index = 0; index < Content.ImagesLaneImages; index++) {
             document.AddParagraph("Figure " + index.ToString(CultureInfo.InvariantCulture));
             using var image = new MemoryStream(Content.Image, writable: false);
-            document.AddParagraph().AddImage(image, "logo" + index.ToString(CultureInfo.InvariantCulture) + ".png",
-                OfficeLength.Pixels(120), OfficeLength.Pixels(60));
+            document.AddParagraph().AddImage(image, OfficeLength.Pixels(120), OfficeLength.Pixels(60), new OfficeIMO.Word.WordImageOptions { FileName = "logo" + index.ToString(CultureInfo.InvariantCulture) + ".png" });
         }
         return document.ToBytes();
     }

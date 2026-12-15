@@ -118,9 +118,9 @@ public partial class Word {
             document.PageSetup.DifferentOddAndEvenPages = true;
 
             RequireSectionHeader(document, 0, HeaderFooterValues.First)
-                .AddWatermark(WordWatermarkStyle.Text, "STALE FIRST WATERMARK");
+                .AddWatermark(new WordWatermarkOptions { Text = "STALE FIRST WATERMARK" });
             RequireSectionHeader(document, 0, HeaderFooterValues.Even)
-                .AddWatermark(WordWatermarkStyle.Text, "STALE EVEN WATERMARK");
+                .AddWatermark(new WordWatermarkOptions { Text = "STALE EVEN WATERMARK" });
 
             for (int i = 0; i < 160; i++) {
                 document.AddParagraph($"Native stale watermark paragraph {i}");

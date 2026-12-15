@@ -24,7 +24,7 @@ public partial class Word {
         W.ParagraphProperties templateProperties = template.Xml().ParagraphProperties!;
         normal.AddParagraph("PLAIN-LIST").Edit(p => p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true));
         WordParagraph outer = mixed.AddParagraph("PREFIX");
-        WordParagraph box = outer.AddTextBox("BOX", WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph box = outer.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         box.Edit(p => {
             p.ParagraphProperties = (W.ParagraphProperties)templateProperties.CloneNode(true);
             p.Descendants<W.Break>().ToList().ForEach(item => item.Remove());

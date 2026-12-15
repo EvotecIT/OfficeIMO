@@ -133,12 +133,10 @@ public static partial class WordRtfConverterExtensions {
         OfficeLength? height = layout.VisibleHeightTwips is { } heightTwips
             ? OfficeLength.Points(heightTwips / 20D) : null;
         if (UsesOrdinaryRunningVmlImage(paragraph, image, layout)) {
-            paragraph.AddImage(stream, fileName, width, height,
-                new WordImageOptions { Vml = true, AltText = image.Description ?? string.Empty });
+            paragraph.AddImage(stream, width, height, new WordImageOptions { FileName = fileName, Vml = true, AltText = image.Description ?? string.Empty });
             return;
         }
-        WordImage output = paragraph.AddImage(stream, fileName, width, height,
-            new WordImageOptions { AltText = image.Description ?? string.Empty });
+        WordImage output = paragraph.AddImage(stream, width, height, new WordImageOptions { FileName = fileName, AltText = image.Description ?? string.Empty });
         output.CropLeftRatio = ((double?)(ToWordCrop(image.CropLeftTwips, layout.WidthTwips))) / 100000D;
         output.CropRightRatio = ((double?)(ToWordCrop(image.CropRightTwips, layout.WidthTwips))) / 100000D;
         output.CropTopRatio = ((double?)(ToWordCrop(image.CropTopTwips, layout.HeightTwips))) / 100000D;

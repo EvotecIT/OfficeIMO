@@ -5,7 +5,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Specifies the available options for how text should wrap around an image.
     /// </summary>
-    public enum WordImageTextWrapping {
+    public enum WordTextWrapping {
         /// <summary>No wrapping is applied and the image is placed inline with the surrounding text.</summary>
         InLineWithText,
         /// <summary>Wrap text around the image using a square boundary.</summary>
@@ -27,21 +27,21 @@ namespace OfficeIMO.Word {
         private const int Wp = WordXml.Wp;
         private static readonly string[] wrapElements = { "wrapSquare", "wrapTight", "wrapThrough", "wrapTopAndBottom", "wrapNone" };
 
-        internal static WordImageTextWrapping? Read(OfficeXmlNode drawing) {
+        internal static WordTextWrapping? Read(OfficeXmlNode drawing) {
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
-            if (anchor.IsNone) return drawing.Child(Wp, "inline").IsNone ? null : WordImageTextWrapping.InLineWithText;
+            if (anchor.IsNone) return drawing.Child(Wp, "inline").IsNone ? null : WordTextWrapping.InLineWithText;
             for (int kind = 0; kind < wrapElements.Length - 1; kind++) {
-                if (!anchor.Child(Wp, wrapElements[kind]).IsNone) return (WordImageTextWrapping)(kind + 1);
+                if (!anchor.Child(Wp, wrapElements[kind]).IsNone) return (WordTextWrapping)(kind + 1);
             }
             if (anchor.Child(Wp, "wrapNone").IsNone) return null;
             return WordXml.ParseBoolean(anchor.Attribute("behindDoc")) switch {
-                true => WordImageTextWrapping.BehindText,
-                false => WordImageTextWrapping.InFrontOfText,
+                true => WordTextWrapping.BehindText,
+                false => WordTextWrapping.InFrontOfText,
                 _ => null
             };
         }
 
-        internal static void Write(OfficeXmlNode drawing, WordImageTextWrapping? mode, bool nullAllowedOnInline) {
+        internal static void Write(OfficeXmlNode drawing, WordTextWrapping? mode, bool nullAllowedOnInline) {
             if (drawing.IsNone) return;
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
             OfficeXmlNode inline = drawing.Child(Wp, "inline");
@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
             if (!mode.HasValue) throw new ArgumentNullException(nameof(mode));
             if (mode == Read(drawing)) return;
 
-            if (mode == WordImageTextWrapping.InLineWithText && !anchor.IsNone) {
+            if (mode == WordTextWrapping.InLineWithText && !anchor.IsNone) {
                 ReplaceFrame(drawing, anchor, ConvertToInline(anchor));
             } else if (anchor.IsNone && !inline.IsNone) {
                 ReplaceFrame(drawing, inline, ConvertToAnchor(inline, mode.Value));
@@ -60,28 +60,28 @@ namespace OfficeIMO.Word {
                 if (extent.IsNone) throw new InvalidOperationException("Extent is missing. Weird. Shouldn't happen.");
                 foreach (string name in wrapElements) anchor.RemoveChildren(Wp, name);
                 anchor.InsertBefore(replacement, extent.NextSibling);
-                anchor.SetAttribute("behindDoc", mode == WordImageTextWrapping.BehindText ? "1" : "0");
+                anchor.SetAttribute("behindDoc", mode == WordTextWrapping.BehindText ? "1" : "0");
             }
         }
 
-        internal static void AppendWrap(OfficeXmlNode anchor, WordImageTextWrapping mode) {
+        internal static void AppendWrap(OfficeXmlNode anchor, WordTextWrapping mode) {
             WordParagraph.InsertBeforeTerminalExtension(anchor, CreateWrap(anchor, mode));
-            anchor.SetAttribute("behindDoc", mode == WordImageTextWrapping.BehindText ? "1" : "0");
+            anchor.SetAttribute("behindDoc", mode == WordTextWrapping.BehindText ? "1" : "0");
         }
 
-        private static OfficeXmlNode CreateWrap(OfficeXmlNode owner, WordImageTextWrapping mode) {
+        private static OfficeXmlNode CreateWrap(OfficeXmlNode owner, WordTextWrapping mode) {
             string name = mode switch {
-                WordImageTextWrapping.Square => "wrapSquare",
-                WordImageTextWrapping.Tight => "wrapTight",
-                WordImageTextWrapping.Through => "wrapThrough",
-                WordImageTextWrapping.TopAndBottom => "wrapTopAndBottom",
-                WordImageTextWrapping.BehindText or WordImageTextWrapping.InFrontOfText => "wrapNone",
+                WordTextWrapping.Square => "wrapSquare",
+                WordTextWrapping.Tight => "wrapTight",
+                WordTextWrapping.Through => "wrapThrough",
+                WordTextWrapping.TopAndBottom => "wrapTopAndBottom",
+                WordTextWrapping.BehindText or WordTextWrapping.InFrontOfText => "wrapNone",
                 _ => throw new InvalidOperationException("WrapTextImage: " + mode + " not supported yet.")
             };
             OfficeXmlNode wrap = owner.CreateElement(Wp, name);
-            if (mode is WordImageTextWrapping.Square or WordImageTextWrapping.Through or WordImageTextWrapping.Tight)
+            if (mode is WordTextWrapping.Square or WordTextWrapping.Through or WordTextWrapping.Tight)
                 wrap.SetAttribute("wrapText", "bothSides");
-            if (mode is WordImageTextWrapping.Through or WordImageTextWrapping.Tight) {
+            if (mode is WordTextWrapping.Through or WordTextWrapping.Tight) {
                 OfficeXmlNode polygon = Add(wrap, Wp, "wrapPolygon");
                 polygon.SetAttribute("edited", "0");
                 Point(polygon, "start", "0", "0");
@@ -93,7 +93,7 @@ namespace OfficeIMO.Word {
             return wrap;
         }
 
-        internal static OfficeXmlNode ConvertToAnchor(OfficeXmlNode inline, WordImageTextWrapping wrap) {
+        internal static OfficeXmlNode ConvertToAnchor(OfficeXmlNode inline, WordTextWrapping wrap) {
             OfficeXmlNode anchor = inline.Parent.CreateElement(Wp, "anchor");
             anchor.DeclareNamespace("wp14", WordXml.Wp14);
             anchor.DeclareNamespace("wp", inline.NamespaceUri);

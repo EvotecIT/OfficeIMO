@@ -49,7 +49,7 @@ public sealed class WordImageWorkflowTests {
             var placed = Assert.Single(reopened.Images);
             Assert.Equal(OfficeLength.Points(48), placed.Width);
             Assert.Equal(OfficeLength.Centimeters(1), placed.Height);
-            Assert.Equal("Edited", placed.Title);
+            Assert.Equal("Edited", placed.AltTextTitle);
             Assert.Equal("Service availability", placed.AltText);
             Assert.Equal("Original", visual.Title);
             Assert.Equal("Original description", visual.AlternativeText);

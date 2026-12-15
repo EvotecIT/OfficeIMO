@@ -67,8 +67,8 @@ public partial class WordImage {
         MarkImageChanged();
     }
 
-    /// <summary>Gets or sets the transparency percentage from 0 to 100.</summary>
-    public int? Transparency {
+    /// <summary>Gets or sets the modulated alpha (<c>a:alphaModFix</c>) as a transparency percentage from 0 to 100.</summary>
+    internal int? Transparency {
         get => ImageBlipNode.Child(WordXml.A, "alphaModFix").Int32Attribute("amt") is int amount ? (100000 - amount) / 1000 : null;
         set {
             if (value is < 0 or > 100)
@@ -85,7 +85,7 @@ public partial class WordImage {
     }
 
     /// <summary>Gets or sets the image's text wrapping.</summary>
-    public WordImageTextWrapping? WrapText {
+    public WordTextWrapping? WrapText {
         get => WordWrapTextImage.Read(ImageDrawingNode);
         set {
             WordWrapTextImage.Write(ImageDrawingNode, value, nullAllowedOnInline: true);

@@ -22,7 +22,7 @@ namespace OfficeIMO.Examples.Word {
                 Console.WriteLine(checked((uint)(document.Sections[0].PageSetup.Margins.Left.GetValueOrDefault().ToTwips())));
                 Console.WriteLine(checked((uint)(document.Sections[0].PageSetup.Margins.Right.GetValueOrDefault().ToTwips())));
 
-                document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Confidential");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Confidential" });
 
                 document.AddSection();
 

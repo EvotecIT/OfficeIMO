@@ -159,10 +159,9 @@ public partial class WordDocument {
             using var image = new MemoryStream(page.Bytes, writable: false);
             fallback.AddParagraph().AddImage(
                 image,
-                $"compatibility-page-{index + 1:D4}.png",
                 OfficeLength.Points(page.Width),
                 OfficeLength.Points(page.Height),
-                new WordImageOptions { AltText = $"Static visual compatibility fallback page {index + 1}" });
+                new WordImageOptions { FileName = $"compatibility-page-{index + 1:D4}.png", AltText = $"Static visual compatibility fallback page {index + 1}" });
             if (index + 1 < plan.Pages.Count) fallback.AddPageBreak();
         }
 

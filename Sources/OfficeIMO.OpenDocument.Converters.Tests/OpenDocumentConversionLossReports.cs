@@ -292,7 +292,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         byte[] tiffBytes = OfficeTiffCodec.Encode(new OfficeRasterImage(
             1, 1, OfficeColor.FromRgb(12, 34, 56)));
         using var tiff = new MemoryStream(tiffBytes, writable: false);
-        source.AddParagraph().AddImage(tiff, "unsupported.tiff", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+        source.AddParagraph().AddImage(tiff, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "unsupported.tiff" });
 
         OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtDocument target = conversion.Value;
@@ -316,7 +316,7 @@ public sealed class OpenDocumentConversionLossReportTests {
 
         using WordDocument created = WordDocument.Create();
         using (var image = new MemoryStream(png, writable: false)) {
-            created.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            created.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "imported.png" });
         }
         using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
             using var image = new MemoryStream(webp, writable: false);
@@ -351,7 +351,7 @@ public sealed class OpenDocumentConversionLossReportTests {
 
         using WordDocument created = WordDocument.Create();
         using (var image = new MemoryStream(png, writable: false)) {
-            created.AddParagraph().AddImage(image, "imported.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+            created.AddParagraph().AddImage(image, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "imported.png" });
         }
         using WordDocument word = WordPackageXml.EditSavedAndLoad(created, package => {
             using var image = new MemoryStream(webp, writable: false);

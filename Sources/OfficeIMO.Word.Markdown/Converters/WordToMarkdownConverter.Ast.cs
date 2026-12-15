@@ -1664,7 +1664,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             string alt = image.AltText ?? string.Empty;
-            string title = image.Title ?? string.Empty;
+            string title = image.AltTextTitle ?? string.Empty;
             string source = BuildImageSource(image, options);
             return new ImageInline(alt, source, string.IsNullOrEmpty(title) ? null : title);
         }

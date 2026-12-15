@@ -68,7 +68,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                 document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
                 WordImage image = document.AddParagraph("Logo:").AddImage(imagePath);
                 image.AltText = "Company logo alt text";
-                image.Title = "Company logo title";
+                image.AltTextTitle = "Company logo title";
                 document.Save();
             }
 

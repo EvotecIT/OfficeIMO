@@ -25,7 +25,7 @@ public sealed class AddOfficeWordTextBoxCommand : PSCmdlet
 
     /// <summary>Word text wrapping mode.</summary>
     [Parameter]
-    public WordImageTextWrapping Wrap { get; set; } = WordImageTextWrapping.Square;
+    public WordTextWrapping Wrap { get; set; } = WordTextWrapping.Square;
 
     /// <summary>Width; numbers mean points and unit suffixes are accepted.</summary>
     [Parameter]

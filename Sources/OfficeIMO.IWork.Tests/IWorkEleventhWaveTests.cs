@@ -102,12 +102,12 @@ public sealed partial class IWorkBoundaryTests {
             includePreview: false, textBoxDrawable: Message(StringField(8, "Source description")));
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Pages).ConvertToWord();
-        Assert.Equal("Source description", Assert.Single(result.Value.TextBoxes).Description);
+        Assert.Equal("Source description", Assert.Single(result.Value.TextBoxes).AltText);
         using var saved = new MemoryStream();
         result.Value.Save(saved);
         saved.Position = 0;
         using WordDocument reopened = WordDocument.Load(saved);
-        Assert.Equal("Source description", Assert.Single(reopened.TextBoxes).Description);
+        Assert.Equal("Source description", Assert.Single(reopened.TextBoxes).AltText);
     }
 
     private static int FindJpegMarker(byte[] bytes, byte marker) {

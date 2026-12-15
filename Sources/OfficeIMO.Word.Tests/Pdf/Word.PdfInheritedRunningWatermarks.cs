@@ -22,8 +22,9 @@ public partial class Word {
         });
         WordHeader story = document.Sections[0].PageSetup.Header;
         ClearRunningStory(story);
-        story.AddWatermark(image ? WordWatermarkStyle.Image : WordWatermarkStyle.Text,
-            image ? Path.Combine(_directoryWithImages, "Kulek.jpg") : "DEFAULTMARK");
+        story.AddWatermark(image
+            ? new WordWatermarkOptions { ImagePath = Path.Combine(_directoryWithImages, "Kulek.jpg") }
+            : new WordWatermarkOptions { Text = "DEFAULTMARK" });
         if (start > 0) WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
         Assert.Null(document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
         Assert.Null(document.Sections[1].PageSetup.GetHeader(OfficeHeaderFooterKind.Even));
@@ -47,8 +48,9 @@ public partial class Word {
         using WordDocument document = CreateInheritedRunningStoryControl(false, "even", "next");
         WordHeader story = document.Sections[0].PageSetup.EvenPageHeader;
         ClearRunningStory(story);
-        story.AddWatermark(image ? WordWatermarkStyle.Image : WordWatermarkStyle.Text,
-            image ? Path.Combine(_directoryWithImages, "Kulek.jpg") : "EVENMARK");
+        story.AddWatermark(image
+            ? new WordWatermarkOptions { ImagePath = Path.Combine(_directoryWithImages, "Kulek.jpg") }
+            : new WordWatermarkOptions { Text = "EVENMARK" });
         if (start > 0) WordPartXml.EditSectionProperties(document.Sections[1], properties => properties.AddChild(new W.PageNumberType { Start = start }, true));
         using var pdf = PdfPigDocument.Open(document.ToPdf(EmptyRunningOptions()).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Equal(start == 5 ? 4 : 3, pdf.NumberOfPages);

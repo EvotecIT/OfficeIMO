@@ -44,7 +44,7 @@ namespace OfficeIMO.Tests {
             actual.AddRange(Render("Watermark/Text", document => {
                 document.AddParagraph("Section");
                 _ = document.PageSetup.Header;
-                document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+                document.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
             }));
 
             string? capture = Environment.GetEnvironmentVariable("OFFICEIMO_CAPTURE_BUILDING_BLOCK_BASELINE");

@@ -1027,7 +1027,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-            WordWatermark watermark = header.AddWatermark(WordWatermarkStyle.Text, "CONFIDENTIAL");
+            WordWatermark watermark = header.AddWatermark(new WordWatermarkOptions { Text = "CONFIDENTIAL" });
             watermark.FontFamily = "Arial";
             watermark.Color = OfficeColor.Parse("silver");
             watermark.Opacity = 0.35;
@@ -1061,7 +1061,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             _ = document.PageSetup.Header;
             WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
-            WordWatermark watermark = header.AddWatermark(WordWatermarkStyle.Image, imagePath);
+            WordWatermark watermark = header.AddWatermark(new WordWatermarkOptions { ImagePath = imagePath });
             watermark.Opacity = 0.35;
             document.AddParagraph("Native image watermark body text");
 

@@ -23,13 +23,13 @@ public partial class Word {
         WordHeaderFooter? story = scope == "body" ? null : scope == "header"
             ? document.PageSetup.Header : document.PageSetup.Footer;
         WordParagraph paragraph = story == null ? document.AddParagraph("PREFIX") : story.AddParagraph("PREFIX");
-        WordParagraph first = paragraph.AddTextBox("FIRSTBOX", WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph first = paragraph.AddTextBox("FIRSTBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         if (nested) {
-            first.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+            first.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             first.AddText("AFTERINNER");
         }
         WordParagraph suffix = paragraph.AddText("SUFFIX");
-        suffix.AddTextBox("SECONDBOX", WordImageTextWrapping.Square);
+        suffix.AddTextBox("SECONDBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("ENDTEXT");
         if (story != null) {
             // SECTIONPAGES deliberately selects full running-story flow even
@@ -72,9 +72,9 @@ public partial class Word {
         WordHeaderFooter? story = scope == "body" ? null : scope == "header"
             ? document.PageSetup.Header : document.PageSetup.Footer;
         WordParagraph paragraph = story == null ? document.AddParagraph("PREFIX") : story.AddParagraph("PREFIX");
-        paragraph.AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(2, 1));
-        paragraph.AddImage(image, "inline.png", OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D));
+        paragraph.AddImage(image, OfficeIMO.OfficeLength.Pixels(16D), OfficeIMO.OfficeLength.Pixels(32D), new OfficeIMO.Word.WordImageOptions { FileName = "inline.png" });
         paragraph.AddText("SUFFIX");
         if (story != null) {
             story.AddParagraph().AddField(WordFieldType.SectionPages);
@@ -156,7 +156,7 @@ public partial class Word {
         cell.Text = "PREFIX";
         cell.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         if (includeBox) {
-            WordTextBox box = cell.AddTextBox("BOX", WordImageTextWrapping.Square);
+            WordTextBox box = cell.AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             box.Paragraphs.Single().FontFamily = ManagedTextShapingTestAssets.FamilyName;
             cell.Edit(p => {
                 AlternateContent alternate = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>().Single()

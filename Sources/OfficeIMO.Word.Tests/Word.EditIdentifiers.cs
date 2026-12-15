@@ -7,6 +7,7 @@ using Xunit;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using OfficeIMO.TestSupport.OpenXml;
 using OfficeIMO.Word.OpenXml;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -117,9 +118,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph paragraph = document.AddParagraph("Range text and more");
                 paragraph.GetRange(0, 10).AddBookmark("RangeMark");
                 paragraph.GetRange(11, 8).AddComment("Range comment", "Author", "AU");
-                document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
-                document.Sections[0].PageSetup.Header.AddShapeDrawing(WordShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Points(20));
-                document.AddParagraph().AddTextBox("Box", WordImageTextWrapping.Square);
+                document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
+                document.Sections[0].PageSetup.Header.AddShape(OfficePresetShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Points(20));
+                document.AddParagraph().AddTextBox("Box", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 AddIdentifiedItems(document, "Second", 2);
                 document.Save();
             }

@@ -198,11 +198,11 @@ public partial class Word {
         WordParagraph first = story.TextBoxes.Single().Paragraphs.Single();
         first.Text = "FIRSTBOX";
         if (nested) {
-            first.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+            first.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             first.AddText("AFTERINNER");
         } else {
             WordParagraph suffix = story.Paragraphs.Last();
-            WordTextBox unsupportedPeer = suffix.AddTextBox("PEERBOX", WordImageTextWrapping.Square);
+            WordTextBox unsupportedPeer = suffix.AddTextBox("PEERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             unsupportedPeer.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;
             suffix.AddText("ENDTEXT");
         }
@@ -259,7 +259,7 @@ public partial class Word {
         ClearRunningStory(story);
         WordParagraph paragraph = story.AddParagraph("PREFIX");
         if (includeTextBox) {
-            paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
+            paragraph.AddText(string.Empty).AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
             paragraph.Edit(p => {
                 DW.Anchor anchor = p.Descendants<DW.Anchor>().Single();
                 anchor.HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Page;

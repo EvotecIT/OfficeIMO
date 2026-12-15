@@ -7,6 +7,7 @@ using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -176,7 +177,7 @@ public sealed class WordPdfBarTabTests {
         document.AddParagraph("BODY");
         WordParagraph paragraph = header ? document.PageSetup.Header.AddParagraph() : document.AddParagraph();
         ConfigureParagraph(paragraph, string.Empty);
-        paragraph.AddShape(OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeColor.Parse("#00A060"));
+        paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#00A060"), Vml = true });
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
         string sourceXml = paragraph.Xml().OuterXml;
 
@@ -202,7 +203,7 @@ public sealed class WordPdfBarTabTests {
         WordTable table = header ? document.PageSetup.Header.AddTable(1, 1) : document.AddTable(1, 1);
         WordParagraph paragraph = table.Rows[0].Cells[0].Paragraphs[0];
         ConfigureParagraph(paragraph, string.Empty);
-        paragraph.AddShape(OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), OfficeIMO.OfficeColor.Parse("#00A060"));
+        paragraph.AddShape(OfficePresetShapeType.Rectangle, OfficeIMO.OfficeLength.Points(48D), OfficeIMO.OfficeLength.Points(36D), new WordShapeOptions { FillColor = OfficeIMO.OfficeColor.Parse("#00A060"), Vml = true });
         SetTabs(paragraph, Tab(W.TabStopValues.Bar));
         string sourceXml = paragraph.Xml().OuterXml;
 
@@ -277,9 +278,9 @@ public sealed class WordPdfBarTabTests {
     public void SaveAsPdf_NestedTextBoxOwnersReportPaintedOrOmittedBars(bool surroundingText) {
         using WordDocument document = CreateDocument();
         WordParagraph outer = document.AddParagraph("PREFIX");
-        WordParagraph middle = outer.AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph middle = outer.AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         ConfigureParagraph(middle, surroundingText ? "FIRST" : string.Empty);
-        middle.AddTextBox("INNER", WordImageTextWrapping.Square);
+        middle.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         if (surroundingText) middle.AddText("SECOND");
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         string sourceXml = outer.Xml().OuterXml;
@@ -313,9 +314,9 @@ public sealed class WordPdfBarTabTests {
         using WordDocument document = CreateDocument();
         WordHeaderFooter story = footer ? document.PageSetup.Footer : document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph("PREFIX");
-        WordParagraph middle = outer.AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph middle = outer.AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         ConfigureParagraph(middle, string.Empty);
-        middle.AddTextBox("INNER", WordImageTextWrapping.Square);
+        middle.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         story.AddParagraph().AddField(WordFieldType.SectionPages);
         document.AddParagraph("BODY");
@@ -345,9 +346,9 @@ public sealed class WordPdfBarTabTests {
     public void SaveAsPdf_NestedBoxOwnStructuralContentRetainsItsBar(string kind) {
         using WordDocument document = CreateDocument();
         WordParagraph outer = document.AddParagraph("PREFIX");
-        WordParagraph middle = outer.AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph middle = outer.AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         ConfigureParagraph(middle, string.Empty);
-        middle.AddTextBox("INNER", WordImageTextWrapping.Square);
+        middle.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         if (kind == "marker") {
             WordList list = document.AddCustomList();
             list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.DecimalDot));
@@ -386,12 +387,12 @@ public sealed class WordPdfBarTabTests {
         using WordDocument document = CreateDocument();
         WordHeader story = document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph("PREFIX");
-        WordParagraph middle = outer.AddTextBox(string.Empty, WordImageTextWrapping.Square).Paragraphs.Single();
+        WordParagraph middle = outer.AddTextBox(string.Empty, new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         ConfigureParagraph(middle, string.Empty);
-        middle.AddTextBox("INNER", WordImageTextWrapping.Square);
+        middle.AddTextBox("INNER", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         middle.AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") },
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(16D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") }
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(16D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(180D), OfficeLength.Points(30D));
         if (anchored) {
             middle.Edit(p => {

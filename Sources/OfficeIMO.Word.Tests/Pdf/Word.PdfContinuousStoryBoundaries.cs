@@ -125,7 +125,7 @@ public partial class Word {
             : even ? later.PageSetup.EvenPageHeader : later.PageSetup.FirstPageHeader;
         ClearRunningStory(mixed);
         WordParagraph paragraph = mixed.AddParagraph("PREFIX");
-        paragraph.AddText(string.Empty).AddTextBox("BOX", WordImageTextWrapping.Square);
+        paragraph.AddText(string.Empty).AddTextBox("BOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         paragraph.AddText("SUFFIX");
         WordPartXml.EditSectionProperties(later, properties => {
             foreach (var reference in properties.ChildElements

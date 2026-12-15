@@ -19,16 +19,16 @@ public partial class Word {
         using var document = WordDocument.Create();
         WordParagraph paragraph = header ? document.Sections[0].PageSetup.Header.AddParagraph("Header") : document.AddParagraph("Body");
         WordHyperlink link = paragraph.AddHyperlink("Before", new Uri("https://example.test/retained"));
-        WordTextBox box = paragraph.AddTextBox("Caption", WordImageTextWrapping.Square);
+        WordTextBox box = paragraph.AddTextBox("Caption", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         document.ValidateDocument();
 
         link.Text = "After";
-        box.Description = "Updated description";
+        box.AltText = "Updated description";
 
         using var saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
         var paragraphs = header ? saved.Sections[0].PageSetup.Header.Paragraphs : saved.Paragraphs;
         Assert.Equal("After", paragraphs.Select(p => p.Hyperlink).First(item => item != null)!.Text);
-        Assert.Equal("Updated description", paragraphs.Select(p => p.TextBox).First(item => item != null)!.Description);
+        Assert.Equal("Updated description", paragraphs.Select(p => p.TextBox).First(item => item != null)!.AltText);
     }
 
     [Theory]
@@ -39,11 +39,11 @@ public partial class Word {
         WordCheckBox checkBox = document.AddParagraph().AddCheckBox(tag: "approval");
         WordSection section = document.Sections[0];
         WordWatermark watermark = header
-            ? new WordWatermark(document, section, section.PageSetup.Header, WordWatermarkStyle.Text, "Draft")
-            : section.AddWatermark(WordWatermarkStyle.Text, "Draft");
+            ? new WordWatermark(document, section, section.PageSetup.Header, new WordWatermarkOptions { Text = "Draft" })
+            : section.AddWatermark(new WordWatermarkOptions { Text = "Draft" });
         WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(10)),
-            new WordShapeGroupItem(WordShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(10))
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Zero, OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(10)),
+            new WordShapeGroupItem(OfficePresetShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Zero, OfficeLength.Points(20), OfficeLength.Points(10))
         });
         _ = document.Properties.Title;
         checkBox.IsChecked = true;
@@ -289,7 +289,7 @@ public partial class Word {
     [Fact]
     public void InlineEditing_BareSchemeColorStillResolvesWithoutThemePart() {
         using var fixture = WordDocument.Create();
-        fixture.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(24))
+        fixture.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(24), OfficeLength.Points(24))
             .FillColor = OfficeColor.Accent1;
         if (WordPackageXml.Parts(fixture, WordPackageView.ThemeRelationshipType).FirstOrDefault() is { } theme)
             WordPackageXml.DeletePart(fixture, theme);
@@ -304,7 +304,7 @@ public partial class Word {
     public void InlineEditing_SvgInsideVendorExtensionWrapperIsReadAfterSave() {
         using var fixture = WordDocument.Create();
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGP4z8APRAwQCgAhVgQ5cqX/DQAAAABJRU5ErkJggg==");
-        fixture.AddParagraph().AddImage(new MemoryStream(png), "fallback.png");
+        fixture.AddParagraph().AddImage(new MemoryStream(png), null, null, new OfficeIMO.Word.WordImageOptions { FileName = "fallback.png" });
         byte[] vector = System.Text.Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/>");
         string svgId = WordPartXml.MainPart(fixture).AddImagePart("image/svg+xml", new MemoryStream(vector));
         WordPartXml.EditDocument(fixture, root => {
@@ -332,7 +332,7 @@ public partial class Word {
     [Fact]
     public void InlineEditing_WatermarkGeometryKeepsColonsInOtherStyleValues() {
         using var fixture = WordDocument.Create();
-        fixture.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");
+        fixture.Sections[0].AddWatermark(new WordWatermarkOptions { Text = "Draft" });
         WordPartXml.EditDocument(fixture, root => {
             var vml = root.Descendants<DocumentFormat.OpenXml.Vml.Shape>().Single();
             vml.Style = vml.Style?.Value + ";vendor-setting:urn:officeimo:watermark";

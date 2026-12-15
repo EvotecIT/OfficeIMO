@@ -12,7 +12,7 @@ namespace OfficeIMO.Tests {
 
             var paragraph = document.AddParagraph();
             using var resource = Assembly.GetExecutingAssembly().GetManifestResourceStream("OfficeIMO.Tests.Images.Kulek.jpg")!;
-            paragraph.AddImage(resource, "Kulek.jpg", OfficeLength.Pixels(50), OfficeLength.Pixels(50));
+            paragraph.AddImage(resource, OfficeLength.Pixels(50), OfficeLength.Pixels(50), new OfficeIMO.Word.WordImageOptions { FileName = "Kulek.jpg" });
 
             Assert.Single(document.Images);
             document.Save();

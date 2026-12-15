@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
                     OutlineWidth = OfficeLength.Points(1),
                     Shadow = true,
                     Warp = WordTextWarp.ArchUp,
-                    FontSize = 40,
+                    FontSize = OfficeLength.Points(40),
                     FontFamily = "Arial Black"
                 });
                 Assert.Equal(WordTextWarp.ArchUp, art.TextWarp);

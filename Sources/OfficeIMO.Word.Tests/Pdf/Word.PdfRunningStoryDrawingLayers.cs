@@ -37,16 +37,15 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         double top = header ? 30D : 700D;
         if (kind == "picture") {
             using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, OfficeColor.Red), OfficeImageExportFormat.Png));
-            WordImage image = anchor.AddImage(stream, "red.png", OfficeLength.Points(200), OfficeLength.Points(70),
-                options: new WordImageOptions { Wrapping = WordImageTextWrapping.InFrontOfText });
+            WordImage image = anchor.AddImage(stream, OfficeLength.Points(200), OfficeLength.Points(70), new WordImageOptions { FileName = "red.png", Wrapping = WordTextWrapping.InFrontOfText });
             image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
             image.HorizontalPositionOffset = OfficeLength.Points(60);
             image.VerticalPositionOffset = OfficeLength.Points(top);
         } else {
             anchor.AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(top));
         }
         anchor.Edit(xml => {
@@ -56,7 +55,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
             if (drawingAnchor.GetFirstChild<DW.WrapNone>() == null) drawingAnchor.AddChild(new DW.WrapNone(), true);
         });
         if (kind == "groupbox") {
-            WordTextBox box = anchor.AddTextBox("BOXTEXT", WordImageTextWrapping.InFrontOfText);
+            WordTextBox box = anchor.AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
             box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
             box.HorizontalPositionOffset = OfficeLength.Points(400);
             box.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
@@ -113,8 +112,8 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
         if (kind == "mixed") {
             anchor.AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(30));
             anchor.Edit(xml => {
                 DW.Anchor drawingAnchor = xml.Descendants<DW.Anchor>().Single();
@@ -141,8 +140,8 @@ public sealed class PdfRunningStoryDrawingLayersTests {
             }
         } else {
             anchor.AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(30));
             anchor.Edit(xml => xml.Descendants<DW.Anchor>().Single().HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Margin);
         }
@@ -169,8 +168,8 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         _ = document.PageSetup.Header;
         WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
         anchor.AddShapeGroup(new[] {
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
-            new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
         }, OfficeLength.Points(60), OfficeLength.Points(30));
         anchor.Edit(xml => {
             DW.Anchor drawingAnchor = xml.Descendants<DW.Anchor>().Single();
@@ -200,8 +199,8 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         document.AddParagraph("BODYTEXT");
         _ = document.PageSetup.Header;
         WordParagraph anchor = document.PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.AddParagraph("ANCHORLINE");
-        AddPagePicture(anchor, OfficeColor.Red, WordImageTextWrapping.InFrontOfText, 60D, 30D, wrappedOnTop ? 1U : 2U);
-        AddPagePicture(anchor, OfficeColor.Parse("00FF00"), WordImageTextWrapping.Square, 110D, 40D, wrappedOnTop ? 2U : 1U);
+        AddPagePicture(anchor, OfficeColor.Red, WordTextWrapping.InFrontOfText, 60D, 30D, wrappedOnTop ? 1U : 2U);
+        AddPagePicture(anchor, OfficeColor.Parse("00FF00"), WordTextWrapping.Square, 110D, 40D, wrappedOnTop ? 2U : 1U);
 
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new PdfCore.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var pdf = PdfCore.PdfDocument.Load(new MemoryStream(bytes));
@@ -236,11 +235,10 @@ public sealed class PdfRunningStoryDrawingLayersTests {
         });
     }
 
-    private static void AddPagePicture(WordParagraph paragraph, OfficeColor color, WordImageTextWrapping wrapping,
+    private static void AddPagePicture(WordParagraph paragraph, OfficeColor color, WordTextWrapping wrapping,
         double left, double top, uint zOrder) {
         using var stream = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(20, 20, color), OfficeImageExportFormat.Png));
-        WordImage image = paragraph.AddImage(stream, "fill.png", OfficeLength.Points(100), OfficeLength.Points(60),
-            options: new WordImageOptions { Wrapping = wrapping });
+        WordImage image = paragraph.AddImage(stream, OfficeLength.Points(100), OfficeLength.Points(60), new WordImageOptions { FileName = "fill.png", Wrapping = wrapping });
         image.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
         image.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Page;
         image.HorizontalPositionOffset = OfficeLength.Points(left);

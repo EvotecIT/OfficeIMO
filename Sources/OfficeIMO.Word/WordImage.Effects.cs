@@ -4,8 +4,24 @@ using OfficeIMO.Word.OpenXml;
 namespace OfficeIMO.Word;
 
 public partial class WordImage {
-    /// <summary>Gets or sets the fixed image opacity as a percentage.</summary>
-    public int? FixedOpacity {
+    /// <summary>
+    /// Gets or sets the picture opacity from 0 (transparent) to 1 (opaque), or <c>null</c> when the picture keeps its own alpha.
+    /// A replaced alpha (<c>a:alphaRepl</c>) wins over a modulated one (<c>a:alphaModFix</c>) when reading; setting writes a modulated alpha.
+    /// </summary>
+    public double? Opacity {
+        get {
+            if (!Effect("alphaRepl").IsNone && FixedOpacity is int fixedPercent) return fixedPercent / 100D;
+            return Transparency is int transparency ? (100 - transparency) / 100D : null;
+        }
+        set {
+            if (value is < 0D or > 1D) throw new ArgumentOutOfRangeException(nameof(value), "Opacity must be between 0 and 1.");
+            if (FixedOpacity.HasValue) FixedOpacity = null;
+            Transparency = value.HasValue ? (int)Math.Round((1D - value.Value) * 100D, MidpointRounding.AwayFromZero) : null;
+        }
+    }
+
+    /// <summary>Gets or sets the replaced alpha (<c>a:alphaRepl</c>) as a percentage.</summary>
+    internal int? FixedOpacity {
         get => _fixedOpacity = Effect("alphaRepl").Int32Attribute("a") / 1000;
         set {
             if (value is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(value), "Opacity must be between 0 and 100.");

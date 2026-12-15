@@ -281,7 +281,7 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode drawing = picture.DrawingNode();
         if (drawing.Child(WordXml.Wp, "anchor").IsNone ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
-            layout.Wrap != WordDrawingWrapKind.None) return false;
+            layout.WrapKind != WordDrawingWrapKind.None) return false;
         return TryResolveNativeAnchoredImagePlacement(picture.Document, drawing, layout, section, pageSize,
             GetNativeMargins(section, options), picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D, out _);
     }

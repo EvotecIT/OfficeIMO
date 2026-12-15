@@ -88,7 +88,7 @@ public partial class WordRtfConverterTests {
         using WordDocument source = WordDocument.Create();
         WordParagraph target = source.AddParagraph();
         using (var image = new MemoryStream(png, writable: false)) {
-            target.AddImage(image, "mixed-run.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), options: new OfficeIMO.Word.WordImageOptions { Wrapping = WordImageTextWrapping.InLineWithText, AltText = "Mixed image" });
+            target.AddImage(image, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new OfficeIMO.Word.WordImageOptions { FileName = "mixed-run.png", Wrapping = WordTextWrapping.InLineWithText, AltText = "Mixed image" });
         }
         // The drawing's run is replaced below, so a detached copy carries the drawing into the new run.
         var drawing = (WordDrawing)Assert.Single(target.Xml().Descendants<WordDrawing>()).CloneNode(true);

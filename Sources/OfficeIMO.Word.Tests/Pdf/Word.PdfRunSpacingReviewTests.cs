@@ -137,8 +137,8 @@ public sealed class WordPdfRunSpacingReviewTests {
         if (route == "cell") paragraph = document.AddTable(1, 1, WordTableStyle.TableGrid).Rows[0].Cells[0].Paragraphs[0];
         else if (route == "header") paragraph = document.PageSetup.Header.AddParagraph();
         else if (route == "footer") paragraph = document.PageSetup.Footer.AddParagraph();
-        else if (route == "header-box") paragraph = document.PageSetup.Header.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
-        else if (route == "footer-box") paragraph = document.PageSetup.Footer.AddParagraph().AddTextBox("Placeholder", WordImageTextWrapping.Square).Paragraphs.Single();
+        else if (route == "header-box") paragraph = document.PageSetup.Header.AddParagraph().AddTextBox("Placeholder", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
+        else if (route == "footer-box") paragraph = document.PageSetup.Footer.AddParagraph().AddTextBox("Placeholder", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square }).Paragraphs.Single();
         if (!ReferenceEquals(item, paragraph)) {
             Paragraph itemMarkup = item.Xml();
             paragraph.Edit(p => {

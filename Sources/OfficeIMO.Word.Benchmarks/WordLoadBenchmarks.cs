@@ -25,9 +25,7 @@ public class WordLoadBenchmarks {
             for (int index = 0; index < ImageCount; index++) {
                 document.AddParagraph(WordWorkloadCorpus.ImageCaption(index));
                 using var image = new MemoryStream(WordBenchmarkImages.Image(index), writable: false);
-                document.AddParagraph().AddImage(image, "image" + index + ".png",
-                    OfficeLength.Pixels(WordBenchmarkImages.WidthPixels),
-                    OfficeLength.Pixels(WordBenchmarkImages.HeightPixels));
+                document.AddParagraph().AddImage(image, OfficeLength.Pixels(WordBenchmarkImages.WidthPixels), OfficeLength.Pixels(WordBenchmarkImages.HeightPixels), new OfficeIMO.Word.WordImageOptions { FileName = "image" + index + ".png" });
             }
             _document = document.ToBytes();
         }

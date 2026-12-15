@@ -51,7 +51,7 @@ public partial class Word {
         WordParagraph cell = word.AddTable(1, 1, WordTableStyle.TableNormal).Rows[0].Cells[0].Paragraphs[0];
         byte[] bytes = OfficeRasterImageEncoder.Encode(
             new OfficeRasterImage(2, 2, OfficeColor.Red), OfficeImageExportFormat.Png);
-        using (var imageStream = new MemoryStream(bytes)) cell.AddImage(imageStream, "nested.png", OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10));
+        using (var imageStream = new MemoryStream(bytes)) cell.AddImage(imageStream, OfficeIMO.OfficeLength.Pixels(10), OfficeIMO.OfficeLength.Pixels(10), new OfficeIMO.Word.WordImageOptions { FileName = "nested.png" });
         W.Run imageRun = (W.Run)cell.RunXml()!.CloneNode(true);
         W.Paragraph nested = new(imageRun);
         for (int i = 0; i < 4; i++) {

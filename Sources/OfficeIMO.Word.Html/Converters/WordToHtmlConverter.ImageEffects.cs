@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Html {
 
             var styles = new List<string>();
             var transforms = new List<string>();
-            if (source.Rotation is int rotation && rotation % 360 != 0) transforms.Add("rotate(" + rotation.ToString(CultureInfo.InvariantCulture) + "deg)");
+            if (source.Rotation is double rotation && rotation % 360D != 0D) transforms.Add("rotate(" + rotation.ToString(CultureInfo.InvariantCulture) + "deg)");
             if (source.HorizontalFlip == true) transforms.Add("scaleX(-1)");
             if (source.VerticalFlip == true) transforms.Add("scaleY(-1)");
             if (transforms.Count > 0) styles.Add("transform:" + string.Join(" ", transforms));

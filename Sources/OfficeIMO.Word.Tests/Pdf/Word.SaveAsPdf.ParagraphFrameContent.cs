@@ -123,7 +123,7 @@ public partial class Word {
         // framed paragraph resolves its list marker from.
         using WordDocument document = CreateFrameDocument();
         WordParagraph boxed = document.AddParagraph("BOXHOST");
-        boxed.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+        boxed.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
         AddFrameParagraph(boxed, "around", "text", "margin", x: 1, width: 2880);
         WordList list = document.AddList(WordListStyle.LowerLetterWithDot);
         WordParagraph item = list.AddItem("FRAMEDITEM");
@@ -189,11 +189,11 @@ public partial class Word {
                     new DocumentFormat.OpenXml.Math.Text("x")))));
                 break;
             case "textbox":
-                framed.AddTextBox("INNERBOX", WordImageTextWrapping.Square);
+                framed.AddTextBox("INNERBOX", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
                 break;
             case "floating-picture":
                 framed.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32),
-                    OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+                    OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
                 break;
             case "footnote":
                 framed.AddFootNote("NOTE");

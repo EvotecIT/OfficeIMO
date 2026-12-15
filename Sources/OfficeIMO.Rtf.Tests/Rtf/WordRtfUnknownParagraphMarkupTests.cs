@@ -43,8 +43,7 @@ public sealed class WordRtfUnknownParagraphMarkupTests {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         using (var stream = new MemoryStream(OnePixelPng(), writable: false)) {
-            paragraph.AddImage(stream, "inline.png", OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16),
-                options: new WordImageOptions { AltText = "Inline image" });
+            paragraph.AddImage(stream, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16), new WordImageOptions { FileName = "inline.png", AltText = "Inline image" });
         }
         Assert.IsType<RtfImage>(Assert.Single(document.ToRtf().Blocks));
 

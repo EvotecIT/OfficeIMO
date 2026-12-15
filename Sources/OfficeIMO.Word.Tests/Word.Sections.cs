@@ -2,6 +2,7 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
 using Xunit;
 using Color = OfficeIMO.OfficeColor;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests {
     public partial class Word {
@@ -30,7 +31,7 @@ namespace OfficeIMO.Tests {
         public void Test_SectionStillExposesShapesAfterReadOnlyDocumentIsDisposed() {
             string path = Path.Combine(_directoryWithFiles, "SectionShapeAfterDispose.docx");
             using (WordDocument source = WordDocument.Create(path)) {
-                source.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
+                source.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(10));
                 source.Save();
             }
 

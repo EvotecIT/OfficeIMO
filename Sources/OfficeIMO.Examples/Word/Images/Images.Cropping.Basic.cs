@@ -13,10 +13,7 @@ namespace OfficeIMO.Examples.Word {
             paragraph.AddImage(System.IO.Path.Combine(imagePaths, "Kulek.jpg"), OfficeIMO.OfficeLength.Pixels(200), OfficeIMO.OfficeLength.Pixels(200));
             var image = Guard.NotNull(paragraph.Image, "Paragraph should contain an image for cropping.");
 
-            image.CropTop = OfficeIMO.OfficeLength.Centimeters(1);
-            image.CropBottom = OfficeIMO.OfficeLength.Centimeters(1);
-            image.CropLeft = OfficeIMO.OfficeLength.Centimeters(1);
-            image.CropRight = OfficeIMO.OfficeLength.Centimeters(1);
+            image.Crop = new OfficeImageSourceCrop(left: 0.1, top: 0.1, right: 0.1, bottom: 0.1);
 
             document.Save();
             if (openWord) document.OpenInApplication();

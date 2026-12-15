@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word
                     paragraph1 = paragraph1.AddText(" logo");
                     var image3 = document.AddParagraph().AddImage(Path.Combine(imagesPath, "Kulek.jpg"));
                     image3.Width = OfficeIMO.OfficeLength.Pixels(500);
-                    image3.WrapText = WordImageTextWrapping.Square;
+                    image3.WrapText = WordTextWrapping.Square;
                     image3.Paragraph.Alignment(OfficeAlignment.Center);
                 }
 

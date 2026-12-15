@@ -339,8 +339,8 @@ namespace OfficeIMO.Word {
         public byte[]? Bytes { get; internal set; }
         /// <summary>Gets image alternative text.</summary>
         public string? AltText { get; internal set; }
-        /// <summary>Gets the image title.</summary>
-        public string? Title { get; internal set; }
+        /// <summary>Gets the image's accessible title.</summary>
+        public string? AltTextTitle { get; internal set; }
         /// <summary>Gets the rendered image width.</summary>
         public OfficeLength? Width { get; internal set; }
         /// <summary>Gets the rendered image height.</summary>

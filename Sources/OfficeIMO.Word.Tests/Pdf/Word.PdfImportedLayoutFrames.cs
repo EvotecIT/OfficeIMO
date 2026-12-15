@@ -4,6 +4,7 @@ using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Tests;
 
@@ -78,7 +79,7 @@ public partial class Word {
     public void SaveAsPdf_DrawingTallerThanThePageIsScaledToThePage() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Before");
-        document.AddShape(WordShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(2000), OfficeColor.Black);
+        document.AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(2000), new WordShapeOptions { FillColor = OfficeColor.Black, Vml = true });
         document.AddParagraph("After");
 
         string text = ConvertImportedFramesText(document);
@@ -91,8 +92,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("Beside");
         using var image = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(1, 4));
-        paragraph.AddImage(image, "tall.png", OfficeLength.Points(500), OfficeLength.Points(900),
-            new WordImageOptions { Wrapping = WordImageTextWrapping.Square });
+        paragraph.AddImage(image, OfficeLength.Points(500), OfficeLength.Points(900), new WordImageOptions { FileName = "tall.png", Wrapping = WordTextWrapping.Square });
         document.AddParagraph("After");
 
         string text = ConvertImportedFramesText(document);
