@@ -24,8 +24,8 @@ public sealed class ConverterTests {
         OneNoteNotebook notebook = CreateNotebook();
         OneNoteSection section = notebook.SectionGroups[0].Sections[0];
         Func<OneNoteMarkdownExportOptions?, string>[] forms = {
-            options => OneNoteMarkdownProjection.ToMarkdown(section, options),
-            options => OneNoteMarkdownProjection.ToMarkdown(notebook, options)
+            options => MarkdownText(section, options),
+            options => MarkdownText(notebook, options)
         };
 
         foreach (Func<OneNoteMarkdownExportOptions?, string> write in forms) {
