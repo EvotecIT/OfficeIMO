@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Word.Html"
   ],
+  "pr": 4538,
   "description": "Word to HTML exports ordinary paragraphs about a fifth faster with a quarter less allocation: it reads the document font and language once per export instead of for every paragraph and run, and no longer repeats the plain-paragraph and code-block checks when it writes a paragraph it has just checked."
 }
