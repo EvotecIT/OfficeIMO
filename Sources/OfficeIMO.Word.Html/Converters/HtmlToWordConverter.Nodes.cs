@@ -488,7 +488,9 @@ namespace OfficeIMO.Word.Html {
                         }
                     case "br": {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
-                            currentParagraph.AddBreak();
+                            if (!IsBlankBlockPlaceholder(element)) {
+                                currentParagraph.AddBreak();
+                            }
                             break;
                         }
                     case "hr": {

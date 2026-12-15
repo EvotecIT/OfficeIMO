@@ -1314,6 +1314,7 @@ namespace OfficeIMO.Word.Html {
                 if (text != null) {
                     element.TextContent = text.ToString();
                 }
+                KeepBlankParagraphLine(htmlDoc, element, para);
                 parent.AppendChild(element);
                 return true;
             }
@@ -1492,6 +1493,7 @@ namespace OfficeIMO.Word.Html {
                 List<(IElement Box, bool Anchored)>? paragraphTextBoxes = pendingParagraphTextBoxes;
                 pendingParagraphTextBoxes = null;
                 if (paragraphTextBoxes == null) {
+                    KeepBlankParagraphLine(htmlDoc, element, para);
                     parent.AppendChild(element);
                     return;
                 }
