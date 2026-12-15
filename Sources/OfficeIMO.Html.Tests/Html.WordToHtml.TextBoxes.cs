@@ -192,7 +192,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RunBesideATextBoxKeepsItsPositionalTabsAndHyphens() {
             using WordDocument document = WordDocument.Create();
-            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             var run = textBox.DrawingNode.AncestorOrSelf(WordXml.W, "r");
             run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Left");
             var tab = run.Append(run.CreateElement(WordXml.W, "ptab"));
@@ -200,7 +200,7 @@ namespace OfficeIMO.Tests {
             tab.SetAttribute(WordXml.W, "alignment", "right");
             tab.SetAttribute(WordXml.W, "leader", "none");
             run.Append(run.CreateElement(WordXml.W, "t")).SetInnerText("Right");
-            WordTextBox hyphenBox = document.AddParagraph().AddTextBox("Other", WordImageTextWrapping.InLineWithText);
+            WordTextBox hyphenBox = document.AddParagraph().AddTextBox("Other", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             var hyphenRun = hyphenBox.DrawingNode.AncestorOrSelf(WordXml.W, "r");
             hyphenRun.Append(hyphenRun.CreateElement(WordXml.W, "noBreakHyphen"));
 
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
         [InlineData("noBreakHyphen")]
         public void Test_WordToHtml_VmlTextBoxBesideRunTextKeepsItsFrame(string control) {
             using WordDocument document = WordDocument.Create();
-            WordTextBox textBox = document.AddParagraph().AddTextBoxVml("Boxed");
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", new WordTextBoxOptions { Vml = true });
             var run = textBox.VmlTextBoxNode.AncestorOrSelf(WordXml.W, "r");
             var beside = run.Append(run.CreateElement(WordXml.W, control));
             if (control == "t") beside.SetInnerText("Beside");
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_RotatedTextBoxTurns() {
             using WordDocument document = WordDocument.Create();
-            WordTextBox textBox = document.AddParagraph().AddTextBox("Turned", WordImageTextWrapping.InLineWithText);
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Turned", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             var properties = textBox.ShapePropertiesNode;
             var transform = properties.Child(WordXml.A, "xfrm");
             if (transform.IsNone) transform = properties.InsertBefore(properties.CreateElement(WordXml.A, "xfrm"), properties.FirstChild);
@@ -250,7 +250,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TextBoxTableKeepsItsFixedWidth() {
             using WordDocument document = WordDocument.Create();
-            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Boxed", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             WordTable table = document.AddTable(1, 1);
             table.Width = WordTableWidth.Length(OfficeIMO.OfficeLength.Points(144));
             var tableNode = table.TableNode;
@@ -269,9 +269,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TextBoxesNestedPastTheLimitAreRejected() {
             using WordDocument document = WordDocument.Create();
-            WordTextBox textBox = document.AddParagraph().AddTextBox("Level 0", WordImageTextWrapping.InLineWithText);
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Level 0", new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             for (int level = 1; level < 6; level++) {
-                textBox = textBox.Paragraphs[0].AddTextBox("Level " + level, WordImageTextWrapping.InLineWithText);
+                textBox = textBox.Paragraphs[0].AddTextBox("Level " + level, new WordTextBoxOptions { Wrapping = WordTextWrapping.InLineWithText });
             }
 
             Assert.Contains("Level 5", document.ToHtml(), StringComparison.Ordinal);

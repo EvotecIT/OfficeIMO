@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Sections[0].ColumnCount = 2;
             document.Sections[0].ColumnsSpace = OfficeLength.Points(8);
-            WordShape shape = document.AddParagraph("Wrapped text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
+            WordShape shape = document.AddParagraph("Wrapped text.").AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
             shape.FillColor = OfficeColor.Parse("#336699");
             PlaceAt(shape, "column", OfficeLength.Points(180));
 
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
             document.Sections[0].ColumnCount = 2;
             document.Sections[0].ColumnsSpace = OfficeLength.Points(8);
             document.AddParagraph("Body.");
-            WordShape shape = document.Sections[0].PageSetup.Header.AddParagraph("Header text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
+            WordShape shape = document.Sections[0].PageSetup.Header.AddParagraph("Header text.").AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(40));
             shape.FillColor = OfficeColor.Parse("#336699");
             PlaceAt(shape, "column", OfficeLength.Points(180));
 
@@ -248,10 +248,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_OutlinedShapeFloatsByItsOwnWidth() {
             using WordDocument document = WordDocument.Create();
-            WordShape shape = document.AddParagraph("Wrapped text.").AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(80), OfficeLength.Points(40));
+            WordShape shape = document.AddParagraph("Wrapped text.").AddShape(OfficePresetShapeType.Rectangle, OfficeLength.Points(80), OfficeLength.Points(40));
             shape.FillColor = OfficeColor.Parse("#336699");
             shape.StrokeColor = OfficeColor.Parse("#000000");
-            shape.StrokeWeight = OfficeLength.Points(2);
+            shape.StrokeWidth = OfficeLength.Points(2);
             PlaceAt(shape, "margin", OfficeLength.Points(193.9));
 
             IElement image = Assert.Single(ParseBody(document.ToHtml()).QuerySelectorAll("img"));
@@ -264,10 +264,10 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ShapeGroupLineWithMeetingEndsIsLeftOut() {
             using WordDocument document = WordDocument.Create();
             WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)) {
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(60), OfficeLength.Points(30)) {
                     FillColor = OfficeColor.Parse("#0000FF")
                 },
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(70), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)),
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(70), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)),
             });
             var properties = group.DrawingNode.DescendantElements(WordXml.Wps, "wsp").Last().Elements(WordXml.Wps, "spPr").First();
             properties.Child(WordXml.A, "prstGeom").SetAttribute("prst", "line");
@@ -289,8 +289,8 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ShapeGroupTextBoxWithACustomFrameReportsTheFrame() {
             using WordDocument document = WordDocument.Create();
             WordShapeGroup group = document.AddParagraph().AddShapeGroup(new[] {
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(40)),
-                new WordShapeGroupItem(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(80), OfficeLength.Points(30)),
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(40)),
+                new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(80), OfficeLength.Points(30)),
             });
             var labelledShape = group.DrawingNode.DescendantElements(WordXml.Wps, "wsp").Last();
             var properties = labelledShape.Elements(WordXml.Wps, "spPr").First();
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void PlaceAt(WordShape shape, string relativeFrom, OfficeLength offset) {
-            WordWrapTextImage.Write(shape.ShapeDrawingNode, WordImageTextWrapping.Square, nullAllowedOnInline: false);
+            WordWrapTextImage.Write(shape.ShapeDrawingNode, WordTextWrapping.Square, nullAllowedOnInline: false);
             var position = shape.ShapeDrawingNode.Child(WordXml.Wp, "anchor").Child(WordXml.Wp, "positionH");
             position.SetAttribute("relativeFrom", relativeFrom);
             position.Child(WordXml.Wp, "align").Remove();

@@ -346,7 +346,7 @@ namespace OfficeIMO.Tests {
             const string omml = "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x=1</m:t></m:r></m:oMath>";
             using var doc = WordDocument.Create();
             WordParagraph paragraph = doc.AddParagraph("Before ");
-            WordTextBox textBox = paragraph.AddTextBoxVml("Boxed");
+            WordTextBox textBox = paragraph.AddTextBox("Boxed", new WordTextBoxOptions { Vml = true });
             paragraph.AddEquation(omml);
             var picture = textBox.VmlTextBoxNode.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "pict");
             var paragraphNode = picture.AncestorOrSelf(OfficeIMO.Word.OpenXml.WordXml.W, "p");
