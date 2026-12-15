@@ -35,43 +35,43 @@ public static class OfficeMarkupWordConverterExtensions {
 
     /// <summary>Writes converted Word output and returns its report.</summary>
     public static OfficeConversionReport SaveAsWord(
-        this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         WordDocument.RequireDestination(path);
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(path, saveOptions));
+        OfficeConversionFailures.Run(report, () => value.Save(path, options?.Save));
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
     /// <summary>Writes converted Word output and returns its report.</summary>
     public static OfficeConversionReport SaveAsWord(
-        this OfficeMarkupDocument document, Stream stream, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, Stream stream, MarkupWordExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        OfficeConversionFailures.Run(report, () => value.Save(stream, saveOptions));
+        OfficeConversionFailures.Run(report, () => value.Save(stream, options?.Save));
         return report;
     }
 
     /// <summary>Asynchronously writes converted Word output and returns its report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(
-        this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, string path, MarkupWordExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         WordDocument.RequireDestination(path);
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, saveOptions, cancellationToken)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(path, options?.Save, cancellationToken)).ConfigureAwait(false);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
     /// <summary>Asynchronously writes converted Word output and returns its report.</summary>
     public static async Task<OfficeConversionReport> SaveAsWordAsync(
-        this OfficeMarkupDocument document, Stream stream, MarkupWordExportOptions? options = null, WordSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, Stream stream, MarkupWordExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         using WordDocument value = document.ToWord(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
-        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, saveOptions, cancellationToken)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(report, () => value.SaveAsync(stream, options?.Save, cancellationToken)).ConfigureAwait(false);
         return report;
     }
 
