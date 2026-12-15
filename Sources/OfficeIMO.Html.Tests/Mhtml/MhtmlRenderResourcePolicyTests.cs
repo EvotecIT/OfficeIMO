@@ -11,9 +11,7 @@ namespace OfficeIMO.Html.Tests;
 public sealed class MhtmlRenderResourcePolicyTests {
     [Fact]
     public async Task DirectArchiveImageBridgeKeepsEmbeddedStylesAndReportsSavedPages() {
-        var document = new MhtmlDocument("<link rel='stylesheet' href='cid:style'><div>Archive</div>",
-            new[] { new MhtmlResource(Encoding.UTF8.GetBytes("body{margin:0}div{width:40px;height:24px;background:#336699}"), "text/css", contentId: "style") },
-            "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<link rel='stylesheet' href='cid:style'><div>Archive</div>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(Encoding.UTF8.GetBytes("body{margin:0}div{width:40px;height:24px;background:#336699}"), "text/css", contentId: "style") }, ContentLocation = "https://example.test/page.html" });
         HtmlPdfExportOptions conversion = CreateOptions();
         var image = new MhtmlImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = conversion };
         OfficeImageExportResult result = Assert.Single((await document.ToImagesAsync(image)).Value);
@@ -34,14 +32,12 @@ public sealed class MhtmlRenderResourcePolicyTests {
     [InlineData(HtmlRenderIntentProfile.ScreenMediaPaged)]
     [InlineData(HtmlRenderIntentProfile.ScreenSnapshotPaged)]
     public async Task PdfCapableImageRequestsRetainArchiveStylesAndMatchDirectPdf(HtmlRenderIntentProfile profile) {
-        var document = new MhtmlDocument(
-            "<link rel='stylesheet' href='cid:style'><p>Body</p><img src='cid:logo' width='8' height='8'>",
-            new[] {
+        var document = MhtmlDocument.Create("<link rel='stylesheet' href='cid:style'><p>Body</p><img src='cid:logo' width='8' height='8'>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(Encoding.UTF8.GetBytes(
                     "body{margin:0;background:#d0ebf8}p{margin:0;color:#336699}p::before{content:'Archived CSS '}"),
                     "text/css", contentId: "style"),
                 new MhtmlResource(PdfPngTestImages.CreateRgbPng(2, 2), "image/png", contentId: "logo")
-            }, "https://example.test/page.html");
+            }, ContentLocation = "https://example.test/page.html" });
         var options = CreateOptions();
         HtmlRenderRequest pdfRequest = HtmlRenderRequest.Create(profile, HtmlRenderEncoder.Pdf, options);
         PdfCore.PdfDocumentConversionResult pdf = (await document.RenderPdfAsync(pdfRequest)).Output;
@@ -83,13 +79,10 @@ public sealed class MhtmlRenderResourcePolicyTests {
     public async Task ReconfiguredPdfImageRequestsKeepEmbeddedAndHostPermissionsIndependent(
         bool allowEmbedded, bool allowRemote) {
         byte[] image = PdfPngTestImages.CreateRgbPng(2, 2);
-        var document = new MhtmlDocument(
-            "<img src='cid:logo' width='8' height='8'>"
+        var document = MhtmlDocument.Create("<img src='cid:logo' width='8' height='8'>"
             + "<img src='https://example.test/allowed.png' width='8' height='8'>"
             + "<img src='https://example.test/blocked.png' width='8' height='8'>"
-            + "<img src='file:///outside/missing.png' width='8' height='8'>",
-            new[] { new MhtmlResource(image, "image/png", contentId: "logo") },
-            "https://example.test/page.html");
+            + "<img src='file:///outside/missing.png' width='8' height='8'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(image, "image/png", contentId: "logo") }, ContentLocation = "https://example.test/page.html" });
         var options = CreateOptions();
         options.ResourcePolicy.AllowRemoteResourceResolution = allowRemote;
         options.ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile();

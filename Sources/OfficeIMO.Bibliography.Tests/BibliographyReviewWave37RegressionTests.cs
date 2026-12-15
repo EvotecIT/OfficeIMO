@@ -45,7 +45,7 @@ public sealed class BibliographyReviewWave37RegressionTests {
     public void Undefined_writer_enums_are_rejected_before_preserve_or_normalization(bool invalidFormat, bool sourceBacked) {
         BibliographyDocument document = sourceBacked
             ? BibliographyDocument.Parse("@book{x,title={Exact}}", new BibliographyLoadOptions { Format = BibliographyFormat.BibLatex })
-            : new BibliographyDocument(BibliographyFormat.BibLatex);
+            : BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var options = invalidFormat
             ? new BibliographySaveOptions { Format = (BibliographyFormat)99 }
             : new BibliographySaveOptions { Mode = (BibliographyWriterMode)99 };

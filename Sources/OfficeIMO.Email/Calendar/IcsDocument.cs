@@ -8,10 +8,13 @@ public sealed partial class IcsDocument {
     private readonly List<ContentLineComponent> _calendars = new List<ContentLineComponent>();
 
     /// <summary>Creates a document with one RFC 5545 VCALENDAR object.</summary>
-    public IcsDocument(string productId = DefaultProductId) {
-        ContentLineComponent calendar = AddCalendar();
-        calendar.AddProperty("PRODID", productId ?? throw new ArgumentNullException(nameof(productId)));
+    public static IcsDocument Create(IcsCreateOptions? options = null) {
+        string productId = options?.ProductId ?? DefaultProductId;
+        var document = new IcsDocument(createDefault: false);
+        ContentLineComponent calendar = document.AddCalendar();
+        calendar.AddProperty("PRODID", productId);
         calendar.AddProperty("VERSION", "2.0");
+        return document;
     }
 
     private IcsDocument(bool createDefault) {
@@ -211,4 +214,10 @@ public sealed partial class IcsDocument {
         if (count == 0) throw new InvalidDataException(
             "The iCalendar document does not contain a calendar.");
     }
+}
+
+/// <summary>The product identifier for <see cref="IcsDocument.Create(IcsCreateOptions?)"/>.</summary>
+public sealed class IcsCreateOptions {
+    /// <summary>The calendar's <c>PRODID</c>. Defaults to the OfficeIMO product identifier.</summary>
+    public string ProductId { get; set; } = "-//OfficeIMO//OfficeIMO.Email//EN";
 }

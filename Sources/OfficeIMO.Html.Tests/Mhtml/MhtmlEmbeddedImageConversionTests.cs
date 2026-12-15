@@ -44,7 +44,7 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     public async Task ArchivedShadowSnapshotIsProjectedForEditableContent() {
         const string html = "<sample-card><template shadowmode='open'><p>Shadow article</p>"
             + "</template><p>Unused light content</p></sample-card>";
-        var archive = new MhtmlDocument(html);
+        var archive = MhtmlDocument.Create(html);
         var options = new HtmlRenderOptions();
         archive.ConfigureRenderOptions(options);
 
@@ -95,10 +95,8 @@ public sealed class MhtmlEmbeddedImageConversionTests {
             + "<div class='transparent'>Closed menu</div></body></html>";
         const string css = ".print-hidden{display:block}@media print{.print-hidden{display:none}}"
             + ".transparent{opacity:0}";
-        var archive = new MhtmlDocument(html,
-            new[] { new MhtmlResource(Encoding.UTF8.GetBytes(css), "text/css",
-                contentLocation: "https://example.test/page/styles.css") },
-            contentLocation: "https://example.test/page/index.html");
+        var archive = MhtmlDocument.Create(html, new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(Encoding.UTF8.GetBytes(css), "text/css",
+                contentLocation: "https://example.test/page/styles.css") }, ContentLocation = "https://example.test/page/index.html" });
         MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
         var printOptions = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged };
         archive.ConfigureRenderOptions(printOptions);
@@ -134,15 +132,12 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public async Task ArchivedImageMaximumWidthIsCarriedIntoEditableWord() {
         byte[] png = PdfPngTestImages.CreateRgbPng(800, 300);
-        var archive = new MhtmlDocument(
-            "<link rel='stylesheet' href='styles.css'><img class='logo' src='images/logo.png' alt='Site logo'>",
-            new[] {
+        var archive = MhtmlDocument.Create("<link rel='stylesheet' href='styles.css'><img class='logo' src='images/logo.png' alt='Site logo'>", new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(Encoding.UTF8.GetBytes(".logo{max-width:210px}"), "text/css",
                     contentLocation: "https://example.test/page/styles.css"),
                 new MhtmlResource(png, "image/png",
                     contentLocation: "https://example.test/page/images/logo.png")
-            },
-            contentLocation: "https://example.test/page/index.html");
+            }, ContentLocation = "https://example.test/page/index.html" });
         var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Paged };
         archive.ConfigureRenderOptions(options);
 
@@ -163,13 +158,10 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void ArchivedImageBecomesAnEditableWordImageWithoutChangingTheArchive() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var original = new MhtmlDocument(
-            "<h1>Gallery</h1><a href='https://example.test/gallery'>"
+        var original = MhtmlDocument.Create("<h1>Gallery</h1><a href='https://example.test/gallery'>"
                 + "<div><img alt='Gallery photo' src='images/gallery.png'></div>"
-                + "<div>Gallery photo</div></a>",
-            new[] { new MhtmlResource(png, "image/png",
-                contentLocation: "https://example.test/page/images/gallery.png") },
-            contentLocation: "https://example.test/page/index.html");
+                + "<div>Gallery photo</div></a>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png",
+                contentLocation: "https://example.test/page/images/gallery.png") }, ContentLocation = "https://example.test/page/index.html" });
         using var archiveBytes = new MemoryStream();
         original.Save(archiveBytes);
         archiveBytes.Position = 0;
@@ -197,11 +189,8 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void MissingAndOversizeImagesStayExternalAndProduceResourceLosses() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var archive = new MhtmlDocument(
-            "<img src='present.png'><img src='missing.png'>",
-            new[] { new MhtmlResource(png, "image/png",
-                contentLocation: "https://example.test/page/present.png") },
-            contentLocation: "https://example.test/page/index.html");
+        var archive = MhtmlDocument.Create("<img src='present.png'><img src='missing.png'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png",
+                contentLocation: "https://example.test/page/present.png") }, ContentLocation = "https://example.test/page/index.html" });
 
         MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult(
             new HtmlRenderOptions { MaxResourceBytes = 1 });
@@ -221,10 +210,7 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void ChromiumContentLocationCidWithoutContentIdStillEmbedsTheImage() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var archive = new MhtmlDocument(
-            "<img src='cid:gallery@archive'>",
-            new[] { new MhtmlResource(png, "image/png", contentLocation: "cid:gallery@archive") },
-            contentLocation: "https://example.test/index.html");
+        var archive = MhtmlDocument.Create("<img src='cid:gallery@archive'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png", contentLocation: "cid:gallery@archive") }, ContentLocation = "https://example.test/index.html" });
 
         MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
 
@@ -236,12 +222,9 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void PictureFallbackImageIsEmbeddedEvenWhenAResponsiveSourceIsSelected() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var archive = new MhtmlDocument(
-            "<picture><source srcset='selected.webp' type='image/webp'>"
-                + "<img src='fallback.png' alt='Fallback'></picture>",
-            new[] { new MhtmlResource(png, "image/png",
-                contentLocation: "https://example.test/page/fallback.png") },
-            contentLocation: "https://example.test/page/index.html");
+        var archive = MhtmlDocument.Create("<picture><source srcset='selected.webp' type='image/webp'>"
+                + "<img src='fallback.png' alt='Fallback'></picture>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png",
+                contentLocation: "https://example.test/page/fallback.png") }, ContentLocation = "https://example.test/page/index.html" });
 
         MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
 
@@ -255,12 +238,8 @@ public sealed class MhtmlEmbeddedImageConversionTests {
         var options = new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = 1200 }
         };
-        var archive = new MhtmlDocument(
-            string.Concat(Enumerable.Repeat("<img src='repeat.png'>", 20)),
-            new[] { new MhtmlResource(png, "image/png",
-                contentLocation: "https://example.test/page/repeat.png") },
-            contentLocation: "https://example.test/page/index.html",
-            htmlOptions: options);
+        var archive = MhtmlDocument.Create(string.Concat(Enumerable.Repeat("<img src='repeat.png'>", 20)), new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png",
+                contentLocation: "https://example.test/page/repeat.png") }, ContentLocation = "https://example.test/page/index.html", HtmlOptions = options });
 
         MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
 
@@ -273,11 +252,8 @@ public sealed class MhtmlEmbeddedImageConversionTests {
     [Fact]
     public void SourceRejectedImagesDoNotConsumeAdmissionForALaterSmallImage() {
         byte[] png = PdfPngTestImages.CreateRgbPng(2, 2);
-        var archive = new MhtmlDocument("<img src='large.png'><img src='small.png'><img src='small.png'>",
-            new[] { new MhtmlResource(new byte[4096], "image/png", contentLocation:"https://example.test/large.png"),
-                new MhtmlResource(png, "image/png", contentLocation:"https://example.test/small.png") },
-            contentLocation:"https://example.test/index.html",
-            htmlOptions:new HtmlLoadOptions {Limits=new HtmlConversionLimits {MaxInputCharacters=1200}});
+        var archive = MhtmlDocument.Create("<img src='large.png'><img src='small.png'><img src='small.png'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(new byte[4096], "image/png", contentLocation:"https://example.test/large.png"),
+                new MhtmlResource(png, "image/png", contentLocation:"https://example.test/small.png") }, ContentLocation = "https://example.test/index.html", HtmlOptions = new HtmlLoadOptions {Limits=new HtmlConversionLimits {MaxInputCharacters=1200}} });
         var result = archive.CreateEmbeddedImageDocumentResult(new HtmlRenderOptions {
             MaxResourceCount=1, MaxTotalResourceBytes=4096 });
         Assert.Equal(1, result.EmbeddedResourceCount);
@@ -294,12 +270,9 @@ public sealed class MhtmlEmbeddedImageConversionTests {
         string absolute = "https://example.test/" + new string('x', Convert.ToBase64String(png).Length + 100) + "/a.png";
         string html = "<img src='a.png'><img src='" + absolute + "'>";
         int limit = HtmlConversionDocument.Parse(html).Document.OuterHtml.Length + 512;
-        var archive = new MhtmlDocument(html,
-            new[] { new MhtmlResource(png, "image/png", contentLocation: absolute) },
-            contentLocation: absolute.Replace("a.png", "index.html"),
-            htmlOptions: new HtmlLoadOptions {
+        var archive = MhtmlDocument.Create(html, new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(png, "image/png", contentLocation: absolute) }, ContentLocation = absolute.Replace("a.png", "index.html"), HtmlOptions = new HtmlLoadOptions {
                 Limits = new HtmlConversionLimits { MaxInputCharacters = limit }
-            });
+            } });
 
         MhtmlImageEmbeddingResult result = archive.CreateEmbeddedImageDocumentResult();
 

@@ -7,7 +7,7 @@ public static class EmailPortableContentCollection {
     /// <summary>Exports selected calendar items into one ICS stream with separate VCALENDAR roots; TZID and METHOD scopes are not merged.</summary>
     public static EmailPortableContentExportResult<IcsDocument> ToCalendars(IEnumerable<EmailDocument> documents,
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
-        var combined = new IcsDocument(); combined.Calendars.Clear();
+        var combined = IcsDocument.Create(); combined.Calendars.Clear();
         var policy = EmailPortableContentExportOptions.Snapshot(options);
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();
@@ -24,7 +24,7 @@ public static class EmailPortableContentCollection {
     /// <summary>Exports selected contacts into one ordered VCF stream without deduplicating or replacing any source.</summary>
     public static EmailPortableContentExportResult<VCardDocument> ToVCards(IEnumerable<EmailDocument> documents,
         EmailPortableContentExportOptions? options = null, int maxItems = 1000, CancellationToken cancellationToken = default) {
-        var combined = new VCardDocument(); combined.Cards.Clear();
+        var combined = VCardDocument.Create(); combined.Cards.Clear();
         var policy = EmailPortableContentExportOptions.Snapshot(options);
         var timer = Stopwatch.StartNew();
         var diagnostics = new List<EmailDiagnostic>();

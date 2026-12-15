@@ -45,9 +45,7 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
     [InlineData(true)]
     [InlineData(false)]
     public async Task MhtmlPdfRejectsUnwrappedLegacyRemoteResolver(bool allowEmbeddedResources) {
-        var document = new MhtmlDocument(
-            "<img src='https://example.test/legacy.png' width='20' height='20'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/legacy.png' width='20' height='20'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int resolverCalls = 0;
         PdfCore.PdfResourcePolicy resourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         resourcePolicy.AllowEmbeddedPackageResources = allowEmbeddedResources;
@@ -74,9 +72,7 @@ public sealed class HtmlEditableLayoutReviewWave21Tests {
 
     [Fact]
     public async Task MhtmlPdfRetainsPolicyOwnedRemoteResolverWhenEmbeddedResourcesAreDisabled() {
-        var document = new MhtmlDocument(
-            "<img src='https://example.test/remote.png' width='20' height='20'>",
-            contentLocation: "https://example.test/page.html");
+        var document = MhtmlDocument.Create("<img src='https://example.test/remote.png' width='20' height='20'>", new MhtmlCreateOptions { ContentLocation = "https://example.test/page.html" });
         int fetcherCalls = 0;
         PdfCore.PdfResourcePolicy resourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         resourcePolicy.AllowEmbeddedPackageResources = false;

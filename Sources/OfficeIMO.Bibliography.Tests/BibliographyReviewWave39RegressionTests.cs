@@ -29,7 +29,7 @@ public sealed class BibliographyReviewWave39RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Syntactically_valid_non_calendar_dates_round_trip_strictly(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "123", Type = BibliographyItemType.Book, Title = "Dates" };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 2023, Month = 2, Day = 31 });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "123"));

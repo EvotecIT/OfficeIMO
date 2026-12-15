@@ -48,11 +48,7 @@ var stylesheet = new MhtmlResource(
     contentType: "text/css",
     contentLocation: "https://example.com/site.css");
 
-var archive = new MhtmlDocument(
-    "<html><head><link rel=\"stylesheet\" href=\"site.css\"></head><body><h1>Saved page</h1></body></html>",
-    new[] { stylesheet },
-    contentLocation: "https://example.com/index.html",
-    subject: "Saved page");
+var archive = MhtmlDocument.Create("<html><head><link rel=\"stylesheet\" href=\"site.css\"></head><body><h1>Saved page</h1></body></html>", new MhtmlCreateOptions { Resources = new[] { stylesheet }, ContentLocation = "https://example.com/index.html", Subject = "Saved page" });
 
 archive.Save("saved-page.mhtml");
 ```

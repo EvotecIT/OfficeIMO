@@ -12,13 +12,21 @@ public enum VCardVersion {
     V4_0 = 40
 }
 
+/// <summary>The card version for <see cref="VCardDocument.Create(VCardCreateOptions?)"/>.</summary>
+public sealed class VCardCreateOptions {
+    /// <summary>The version of the first card. Defaults to <see cref="VCardVersion.V4_0"/>.</summary>
+    public VCardVersion Version { get; set; } = VCardVersion.V4_0;
+}
+
 /// <summary>A standalone vCard stream containing one or more ordered VCARD objects.</summary>
 public sealed partial class VCardDocument {
     private readonly List<ContentLineComponent> _cards = new List<ContentLineComponent>();
 
-    /// <summary>Creates a document with one vCard 4.0 card.</summary>
-    public VCardDocument() {
-        AddCard(VCardVersion.V4_0);
+    /// <summary>Creates a document with one card of the version on the options, vCard 4.0 by default.</summary>
+    public static VCardDocument Create(VCardCreateOptions? options = null) {
+        var document = new VCardDocument(createDefault: false);
+        document.AddCard(options?.Version ?? VCardVersion.V4_0);
+        return document;
     }
 
     private VCardDocument(bool createDefault) {

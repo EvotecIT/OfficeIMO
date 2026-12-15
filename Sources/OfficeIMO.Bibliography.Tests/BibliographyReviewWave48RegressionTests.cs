@@ -134,7 +134,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     [InlineData("")]
     [InlineData(" ")]
     public void Unpreservable_CSL_native_types_block_strict_output(string nativeType) {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = nativeType });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -145,7 +145,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
 
     [Fact]
     public void Canonical_CSL_native_type_values_remain_exact_for_created_items() {
-        var document = new BibliographyDocument(BibliographyFormat.BibTex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, NativeType = "book" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -154,7 +154,7 @@ public sealed class BibliographyReviewWave48RegressionTests {
     }
 
     private static BibliographyDocument CreateCslDocumentWithNative(string owner, string raw) {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "After" };
         var field = new BibliographyNativeField(BibliographyFormat.CslJson, "custom", raw, raw);
         if (owner == "item") item.NativeFields.Add(field);

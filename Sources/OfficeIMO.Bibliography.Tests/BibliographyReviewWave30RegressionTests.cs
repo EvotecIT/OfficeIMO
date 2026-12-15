@@ -23,7 +23,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
 
     [Fact]
     public void CSL_numeric_parts_without_a_year_remain_lossy() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Month = 2 });
         document.Items.Add(item);
@@ -46,7 +46,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [Fact]
     public void Generated_output_encoding_inspection_observes_cancellation_between_chunks() {
         using var cancellation = new CancellationTokenSource();
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = new string('x', 16 * 1024) });
 
         Assert.Throws<OperationCanceledException>(() => document.Write(new BibliographySaveOptions {
@@ -58,7 +58,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Bib_identifier_scheme_casing_reopens_exactly(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("DOI", "10.1000/example"));
         item.Identifiers.Add(new BibliographyIdentifier("IsBn", "978-1-4028-9462-6"));
@@ -100,7 +100,7 @@ public sealed class BibliographyReviewWave30RegressionTests {
     [InlineData(BibliographyFormat.EndNoteXml, "family")]
     [InlineData(BibliographyFormat.EndNoteXml, "suffix")]
     public void Tagged_and_EndNote_structured_name_whitespace_is_diagnosed(BibliographyFormat format, string component) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         var name = new BibliographyName { Given = "John", Family = "Smith", Suffix = "Jr." };
         if (component == "given") name.Given = " John ";

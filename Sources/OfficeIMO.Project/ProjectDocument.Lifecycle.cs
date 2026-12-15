@@ -48,14 +48,14 @@ public sealed partial class ProjectDocument {
         ArgumentNullException.ThrowIfNull(xml);
         options ??= new ProjectLoadOptions(); options.ValidateLimits();
         if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose) throw new ArgumentException("Text input has no associated destination for SaveOnDispose.", nameof(options));
-        if (xml.Length > options.MaxCharacters)
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxCharacters), options.MaxCharacters, xml.Length, "Project text exceeds the input limits.");
+        if (xml.Length > options.MaxXmlCharacters)
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters, xml.Length, "Project text exceeds the input limits.");
         if (Encoding.UTF8.GetByteCount(xml) > options.MaxInputBytes)
             throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxInputBytes), options.MaxInputBytes, message: "Project text exceeds the input limits.");
         // A .NET string has already been decoded. Remove any encoding declaration by reading
         // through TextReader rather than treating a UTF-16 declaration as UTF-8 byte input.
         using var text = new StringReader(xml);
-        var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxCharacters };
+        var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = options.MaxXmlCharacters };
         using var raw = System.Xml.XmlReader.Create(text, settings);
         using var reader = new OfficeXmlLimitingReader(raw, "MSPDI", options.MaxDepth, options.MaxElements, options.MaxAttributes, cancellationToken);
         var parsed = System.Xml.Linq.XDocument.Load(reader, System.Xml.Linq.LoadOptions.PreserveWhitespace);

@@ -9,7 +9,7 @@ public sealed partial class ChmDocument {
     /// <remarks>Archive images can be embedded. Other resources retain private CHM URIs and require this document's resolver.
     /// Original entry bytes remain available through <see cref="Entries"/>. This projection does not recreate the Windows help viewer.
     /// <see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="ChmConversionReport"/>.</remarks>
-    public HtmlConversionDocument ToHtmlDocument(ChmConversionOptions? options = null, CancellationToken cancellationToken = default) =>
+    public HtmlConversionDocument ToHtmlConversionDocument(ChmConversionOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
             ChmConversionResult<HtmlConversionDocument> projected = ProjectHtmlDocument(options, cancellationToken);
             report = projected.Report;

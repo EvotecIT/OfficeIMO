@@ -87,7 +87,7 @@ public static class EmailPortableContentExport {
         cancellationToken.ThrowIfCancellationRequested();
         IcsDocument calendar;
         if (retained) {
-            calendar = new IcsDocument(); calendar.Calendars.Clear();
+            calendar = IcsDocument.Create(); calendar.Calendars.Clear();
             foreach (var semantic in ReadSemanticSources(document, true, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);
@@ -126,7 +126,7 @@ public static class EmailPortableContentExport {
         cancellationToken.ThrowIfCancellationRequested();
         VCardDocument cards;
         if (retained) {
-            cards = new VCardDocument(); cards.Cards.Clear();
+            cards = VCardDocument.Create(); cards.Cards.Clear();
             foreach (var semantic in ReadSemanticSources(document, false, policy, cancellationToken)) {
                 EmailAttachmentTextResult text = semantic.Text;
                 diagnostics.AddRange(text.Diagnostics);

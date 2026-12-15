@@ -11,7 +11,7 @@ dotnet add package OfficeIMO.Opml
 ```csharp
 using OfficeIMO.Opml;
 
-OpmlDocument document = OpmlDocument.Create(OpmlVersion.Opml20);
+OpmlDocument document = OpmlDocument.Create(new OpmlCreateOptions { Version = OpmlVersion.Opml20 });
 document.Head.Title = "Subscriptions";
 
 OpmlOutline folder = document.AddOutline("Technology");

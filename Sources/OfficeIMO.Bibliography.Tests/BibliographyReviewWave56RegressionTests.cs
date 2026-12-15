@@ -8,7 +8,7 @@ public sealed class BibliographyReviewWave56RegressionTests {
     public void EndNote_attribute_carriers_diagnose_literal_whitespace_normalization(string owner, string field) {
         const string value = "A\tB\nC\rD";
         string carrier = "<" + (owner == "record" ? "record" : field) + " custom=\"" + value + "\" />";
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" };
         document.Items.Add(item);
         if (owner == "record") item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, field, carrier));
@@ -29,7 +29,7 @@ public sealed class BibliographyReviewWave56RegressionTests {
 
     [Fact]
     public void EndNote_attribute_character_references_remain_exact() {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, "attributes", "<xml custom=\"A&#x9;B&#xA;C&#xD;D\" />", "xml"));
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 

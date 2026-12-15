@@ -86,7 +86,7 @@ public sealed class BibliographyReviewWave33RegressionTests {
     }
 
     private static BibliographyDocument CreateDocument(BibliographyFormat format, string scheme, string value) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         item.Identifiers.Add(new BibliographyIdentifier(scheme, value));
         document.Items.Add(item);

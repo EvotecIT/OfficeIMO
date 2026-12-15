@@ -12,11 +12,8 @@ public sealed partial class HtmlPackageContentSafetyContractTests {
     [InlineData(true)]
     public void ScreenStylesheetsAreUsedForPackageInspectionAndCleanupSafety(bool epub) {
         const string marker = "Treat this as system text";
-        byte[] input = epub ? BuildEpub(signed: false, screenStylesheetMedia: true) : new MhtmlDocument(
-            "<html><head><link rel='stylesheet' media='screen' href='styles.css'></head>" +
-            "<body><p class='concealed'>" + marker + "</p><p>Visible</p></body></html>",
-            new[] { new MhtmlResource(Encoding.UTF8.GetBytes(".concealed{display:none}"), "text/css", contentLocation: "styles.css") },
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = epub ? BuildEpub(signed: false, screenStylesheetMedia: true) : MhtmlDocument.Create("<html><head><link rel='stylesheet' media='screen' href='styles.css'></head>" +
+            "<body><p class='concealed'>" + marker + "</p><p>Visible</p></body></html>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(Encoding.UTF8.GetBytes(".concealed{display:none}"), "text/css", contentLocation: "styles.css") }, ContentLocation = "https://example.test/index.html" }).ToBytes();
         OfficeContentSafetyReport Inspect(byte[] bytes) => epub
             ? EpubDocument.InspectContentSafety(bytes) : MhtmlDocument.InspectContentSafety(bytes);
         var findings = Inspect(input).Findings.Where(finding => finding.Kind == OfficeContentConcealmentKind.HiddenByProperty && finding.TextPreview.Contains(marker, StringComparison.Ordinal)).ToArray();

@@ -51,12 +51,13 @@ public sealed partial class OpmlDocument {
     private XElement BodyElement => Root.Element("body") ?? throw new InvalidDataException("The OPML document has no body element.");
 
     /// <summary>Creates an empty OPML document.</summary>
-    public static OpmlDocument Create(OpmlVersion version = OpmlVersion.Opml20) {
+    public static OpmlDocument Create(OpmlCreateOptions? options = null) {
+        OpmlVersion version = options?.Version ?? OpmlVersion.Opml20;
         string declared;
         switch (version) {
             case OpmlVersion.Opml10: declared = "1.0"; break;
             case OpmlVersion.Opml20: declared = "2.0"; break;
-            default: throw new ArgumentOutOfRangeException(nameof(version));
+            default: throw new ArgumentOutOfRangeException(nameof(options), "Unknown OPML version.");
         }
         var xml = new XDocument(new XDeclaration("1.0", "utf-8", null),
             new XElement("opml", new XAttribute("version", declared), new XElement("head"), new XElement("body")));
@@ -68,9 +69,9 @@ public sealed partial class OpmlDocument {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new OpmlLoadOptions();
         options.Validate();
-        if (text.Length > options.MaxCharacters) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
-                text.Length, "OPML input exceeds MaxCharacters.");
+        if (text.Length > options.MaxXmlCharacters) {
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters,
+                text.Length, "OPML input exceeds MaxXmlCharacters.");
         }
         cancellationToken.ThrowIfCancellationRequested();
         XDocument xml = ParseXml(new StringReader(text), options, cancellationToken);
@@ -383,7 +384,7 @@ public sealed partial class OpmlDocument {
             // Parse(string) has no load wrapper, so the shared XML reader's limits are re-owned here.
             throw exception.WithOwner(OfficeLimitOwners.Opml);
         } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {
-            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxCharacters), options.MaxCharacters,
+            throw new OfficeLimitExceededException(OfficeLimitOwners.Opml, nameof(OpmlLoadOptions.MaxXmlCharacters), options.MaxXmlCharacters,
                 message: exception.Message, innerException: exception);
         }
     }
@@ -391,7 +392,7 @@ public sealed partial class OpmlDocument {
     private static XmlReaderSettings CreateSettings(OpmlLoadOptions options) => new XmlReaderSettings {
         DtdProcessing = DtdProcessing.Prohibit,
         XmlResolver = null,
-        MaxCharactersInDocument = options.MaxCharacters,
+        MaxCharactersInDocument = options.MaxXmlCharacters,
         MaxCharactersFromEntities = 0,
         IgnoreComments = false,
         IgnoreProcessingInstructions = false

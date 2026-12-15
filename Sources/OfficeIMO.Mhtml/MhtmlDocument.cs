@@ -16,10 +16,13 @@ public sealed partial class MhtmlDocument {
     private readonly HtmlUrlPolicy _imageResourceUrlPolicy;
     private readonly int? _editableSourceCharacterLimit;
 
-    /// <summary>Creates an MHTML document from HTML and optional related resources.</summary>
-    public MhtmlDocument(string html, IEnumerable<MhtmlResource>? resources = null,
-        string? contentLocation = null, string? rootContentId = null, string? subject = null,
-        HtmlLoadOptions? htmlOptions = null) {
+    /// <summary>Creates an MHTML document from HTML and the related resources, root location and subject on the options.</summary>
+    public static MhtmlDocument Create(string html, MhtmlCreateOptions? options = null) =>
+        new MhtmlDocument(html, options?.Resources, options?.ContentLocation, options?.RootContentId, options?.Subject, options?.HtmlOptions);
+
+    private MhtmlDocument(string html, IEnumerable<MhtmlResource>? resources,
+        string? contentLocation, string? rootContentId, string? subject,
+        HtmlLoadOptions? htmlOptions) {
         ArgumentNullException.ThrowIfNull(html);
         _resources = (resources ?? Enumerable.Empty<MhtmlResource>()).ToArray();
         ContentLocation = NormalizeOptional(contentLocation);

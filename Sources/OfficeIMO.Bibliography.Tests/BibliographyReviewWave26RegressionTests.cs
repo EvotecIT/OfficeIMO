@@ -31,7 +31,7 @@ public sealed class BibliographyReviewWave26RegressionTests {
     [InlineData(BibliographyFormat.Nbib, "keywords")]
     [InlineData(BibliographyFormat.Nbib, "notes")]
     public void Tagged_collection_serialization_observes_cancellation(BibliographyFormat format, string collection) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
         string value = new string('x', 64 * 1024 * 1024);
         if (collection == "contributors") item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = value }));
@@ -52,7 +52,7 @@ public sealed class BibliographyReviewWave26RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Null_valued_empty_dates_are_diagnosed_before_strict_output(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));

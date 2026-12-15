@@ -215,9 +215,7 @@ public class PdfAdapterSecurityComplianceTests {
             .ToPdf(new LatexPdfExportOptions {
                 MarkdownOptions = CreateMarkdownOptions(pdfOptions)
             }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
-        "mhtml" => new MhtmlDocument(
-                "<h1>" + Marker(route) + "</h1><p>Adapter proof</p>",
-                contentLocation: "https://proof.officeimo.test/report.html")
+        "mhtml" => MhtmlDocument.Create("<h1>" + Marker(route) + "</h1><p>Adapter proof</p>", new MhtmlCreateOptions { ContentLocation = "https://proof.officeimo.test/report.html" })
             .ToPdf(CreateHtmlOptions(pdfOptions)).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }),
         "onenote" => CreateOneNote(route).ToPdf(new OneNotePdfExportOptions {
             MarkdownOptions = CreateMarkdownOptions(pdfOptions)

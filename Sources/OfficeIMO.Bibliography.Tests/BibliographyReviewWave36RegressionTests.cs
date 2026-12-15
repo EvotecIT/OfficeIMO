@@ -5,7 +5,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Normalized_Bib_keys_remain_unique_and_are_reported(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         document.Items.Add(new BibliographyItem { Key = "a b", Type = BibliographyItemType.Book, Title = "First" });
         document.Items.Add(new BibliographyItem { Key = "a_b", Type = BibliographyItemType.Book, Title = "Second" });
 
@@ -35,7 +35,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
             case nameof(BibliographyName.NonDroppingParticle): name.NonDroppingParticle = value; break;
             case nameof(BibliographyName.DroppingParticle): name.DroppingParticle = value; break;
         }
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "name", Type = BibliographyItemType.Book };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, name));
         document.Items.Add(item);
@@ -87,7 +87,7 @@ public sealed class BibliographyReviewWave36RegressionTests {
 
     [Fact]
     public void CSL_conversion_reopens_unknown_native_types_without_loss() {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         document.Items.Add(new BibliographyItem { Key = "custom", Type = BibliographyItemType.Unknown, NativeType = "custom-article", Title = "Title" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Format = BibliographyFormat.CslJson, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });

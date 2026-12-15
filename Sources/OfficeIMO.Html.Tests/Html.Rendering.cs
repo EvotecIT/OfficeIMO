@@ -790,9 +790,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedCidImageThroughDirectLifecycle() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<h1>MhtmlPdfMarker</h1><img src='cid:logo@example.test' width='40' height='25' alt='embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo@example.test", fileName: "logo.png") });
+        var archive = MhtmlDocument.Create("<h1>MhtmlPdfMarker</h1><img src='cid:logo@example.test' width='40' height='25' alt='embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo@example.test", fileName: "logo.png") } });
 
         var result = await archive.ToPdfAsync();
         byte[] pdf = result.Value.ToBytes();
@@ -810,8 +808,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(OfficeImageExportFormat.Tiff)]
     [InlineData(OfficeImageExportFormat.Webp)]
     public void StyledMhtmlReachesPdfAndEverySharedImageFormat(OfficeImageExportFormat format) {
-        var archive = new MhtmlDocument(
-            "<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
+        var archive = MhtmlDocument.Create("<p><span style='font-family:Aptos;font-size:18px;color:#336699;font-weight:700;font-style:italic;text-decoration-line:underline line-through;text-decoration-style:wavy;vertical-align:super'>Styled MHTML</span></p>");
 
         PdfCore.PdfDocument pdf = archive.ToPdf(null, out OfficeConversionReport pdfReport);
         OfficeImageExportResult image = Assert.Single(PdfCore.PdfImageExportExtensions.ToImages(pdf, new PdfCore.PdfImageExportOptions { Format = format }));
@@ -825,18 +822,15 @@ public sealed partial class HtmlRenderingTests {
     public void MhtmlPdf_SynchronousLifecycleResolvesEmbeddedCidAndContentLocationImages() {
         byte[] cidImage = PdfPngTestImages.CreateRgbPng(8, 5);
         byte[] locationImage = PdfPngTestImages.CreateRgbPng(5, 8);
-        var archive = new MhtmlDocument(
-            """
+        var archive = MhtmlDocument.Create("""
             <h1>Synchronous MHTML</h1>
             <a href='cid:logo@example.test'>blocked package link</a>
             <img src='cid:logo@example.test' width='40' height='25' alt='CID logo'>
             <img src='images/chart.png' width='25' height='40' alt='location chart'>
-            """,
-            new[] {
+            """, new MhtmlCreateOptions { Resources = new[] {
                 new MhtmlResource(cidImage, "image/png", contentId: "logo@example.test", fileName: "logo.png"),
                 new MhtmlResource(locationImage, "image/png", contentLocation: "images/chart.png", fileName: "chart.png")
-            },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+            }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
 
         var options = new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
@@ -853,10 +847,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedContentLocationIndependentlyOfUriScheme() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<h1>MhtmlLocationMarker</h1><img src='images/logo.png' width='40' height='25' alt='embedded location logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<h1>MhtmlLocationMarker</h1><img src='images/logo.png' width='40' height='25' alt='embedded location logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
 
         var result = await archive.ToPdfAsync();
         byte[] pdf = result.Value.ToBytes();
@@ -868,9 +859,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_DefaultPolicyResolvesEmbeddedContentLocationFromFileBackedArchive() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var source = new MhtmlDocument(
-            "<a href='local-review.pdf'>blocked local link</a><img src='images/logo.png' width='40' height='25' alt='file-backed embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") });
+        var source = MhtmlDocument.Create("<a href='local-review.pdf'>blocked local link</a><img src='images/logo.png' width='40' height='25' alt='file-backed embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "images/logo.png", fileName: "logo.png") } });
         string path = Path.Combine(Path.GetTempPath(), "officeimo-mhtml-pdf-" + Guid.NewGuid().ToString("N") + ".mht");
         try {
             source.Save(path);
@@ -891,10 +880,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public async Task MhtmlPdf_EmbeddedPolicyCannotBeBypassedByTrustedHostUriSchemes() {
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<img src='https://snapshot.example.test/assets/logo.png' width='40' height='25' alt='blocked embedded logo'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "https://snapshot.example.test/assets/logo.png", fileName: "logo.png") },
-            contentLocation: "https://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<img src='https://snapshot.example.test/assets/logo.png' width='40' height='25' alt='blocked embedded logo'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentLocation: "https://snapshot.example.test/assets/logo.png", fileName: "logo.png") }, ContentLocation = "https://snapshot.example.test/archive/page.html" });
         PdfCore.PdfResourcePolicy policy = PdfCore.PdfResourcePolicy.CreateTrustedHost();
         policy.AllowEmbeddedPackageResources = false;
 
@@ -911,10 +897,7 @@ public sealed partial class HtmlRenderingTests {
     public async Task MhtmlPdf_PackageSchemeExpansionDoesNotReachTrustedHostResolver() {
         int hostResolverCalls = 0;
         byte[] imageBytes = PdfPngTestImages.CreateRgbPng(8, 5);
-        var archive = new MhtmlDocument(
-            "<img src='cid:logo' width='40' height='25' alt='embedded logo'><img src='ftp://snapshot.example.test/missing.png' alt='missing'>",
-            new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo", fileName: "logo.png") },
-            contentLocation: "ftp://snapshot.example.test/archive/page.html");
+        var archive = MhtmlDocument.Create("<img src='cid:logo' width='40' height='25' alt='embedded logo'><img src='ftp://snapshot.example.test/missing.png' alt='missing'>", new MhtmlCreateOptions { Resources = new[] { new MhtmlResource(imageBytes, "image/png", contentId: "logo", fileName: "logo.png") }, ContentLocation = "ftp://snapshot.example.test/archive/page.html" });
 
         var result = await archive.ToPdfAsync(new HtmlPdfExportOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),

@@ -65,7 +65,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Odd_terminal_Bib_backslashes_never_consume_following_fields_or_records(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         document.Items.Add(new BibliographyItem { Key = "first", Type = BibliographyItemType.Book, Title = "Danger\\", Publisher = "Publisher" });
         document.Items.Add(new BibliographyItem { Key = "second", Type = BibliographyItemType.Book, Title = "Second" });
 
@@ -86,7 +86,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Even_terminal_Bib_backslashes_reopen_exactly(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Exact\\\\", Publisher = "Publisher" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -101,7 +101,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Odd_terminal_native_Bib_backslashes_are_diagnosed_and_safely_bounded(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "first", Type = BibliographyItemType.Book, Title = "First" };
         item.NativeFields.Add(new BibliographyNativeField(format, "custom", "Native\\"));
         document.Items.Add(item);
@@ -122,7 +122,7 @@ public sealed class BibliographyReviewWave29RegressionTests {
     [InlineData(BibliographyFormat.BibTex)]
     [InlineData(BibliographyFormat.BibLatex)]
     public void Nested_Bib_values_with_terminal_backslashes_are_omitted_instead_of_malformed(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "first", Type = BibliographyItemType.Book, Title = "First", Publisher = "Publisher" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Organization\\" }));
         document.Items.Add(item);

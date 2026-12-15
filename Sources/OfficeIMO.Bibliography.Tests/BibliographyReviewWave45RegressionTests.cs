@@ -38,7 +38,7 @@ public sealed class BibliographyReviewWave45RegressionTests {
     [InlineData("type")]
     public void Invalid_UTF16_is_diagnosed_and_safely_replaced_in_CSL_output(string owner) {
         const string invalid = "before\uD800after";
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "item", Type = BibliographyItemType.Book, Title = "Valid" };
         document.Items.Add(item);
         switch (owner) {

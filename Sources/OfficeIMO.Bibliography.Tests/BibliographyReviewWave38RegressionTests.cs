@@ -6,7 +6,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
     [InlineData(BibliographyFormat.Ris)]
     [InlineData(BibliographyFormat.Nbib)]
     public void Tagged_native_extension_names_preserve_their_casing(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "123", Type = BibliographyItemType.Book, Title = "Native tags" };
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "123"));
         item.NativeFields.Add(new BibliographyNativeField(format, "zZ", "value"));
@@ -23,7 +23,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
     [InlineData("name")]
     [InlineData("date")]
     public void Inconsistent_programmatic_CSL_raw_values_are_diagnosed_for_every_native_owner(string owner) {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Raw values" };
         var field = new BibliographyNativeField(BibliographyFormat.CslJson, "x-native", "expected", "123");
         if (owner == "item") item.NativeFields.Add(field);
@@ -48,7 +48,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
     [InlineData("<custom>123</custom>")]
     [InlineData("<other>expected</other>")]
     public void Inconsistent_programmatic_EndNote_raw_values_or_names_are_diagnosed(string rawValue) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Raw values" };
         item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "expected", rawValue));
         document.Items.Add(item);
@@ -61,7 +61,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
 
     [Fact]
     public void Qualified_RIS_identifiers_preserve_leading_value_whitespace_without_a_false_loss() {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("arXiv", " 123"));
         document.Items.Add(item);
@@ -76,7 +76,7 @@ public sealed class BibliographyReviewWave38RegressionTests {
 
     [Fact]
     public void Unqualified_RIS_identifier_tags_still_diagnose_leading_whitespace() {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("DOI", " 123"));
         document.Items.Add(item);

@@ -61,7 +61,7 @@ internal static class ChmProjection {
         ChmConversionOptions reporting = options?.Clone() ?? new ChmConversionOptions();
         ChmConversionReport? report = null;
         reporting.OnReport = finished => report = (ChmConversionReport)finished;
-        HtmlConversionDocument value = book.ToHtmlDocument(reporting);
+        HtmlConversionDocument value = book.ToHtmlConversionDocument(reporting);
         return new OfficeConversionResult<HtmlConversionDocument, ChmConversionReport>(value, report!);
     }
 }

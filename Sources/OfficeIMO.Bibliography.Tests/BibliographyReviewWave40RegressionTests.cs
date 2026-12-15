@@ -3,7 +3,7 @@ namespace OfficeIMO.Bibliography.Tests;
 public sealed class BibliographyReviewWave40RegressionTests {
     [Fact]
     public void Recognized_CSL_native_type_cannot_retype_an_unknown_item_during_strict_reopen() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Unknown, NativeType = "article-journal" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>

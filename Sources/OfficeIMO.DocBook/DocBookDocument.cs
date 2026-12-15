@@ -60,12 +60,11 @@ public sealed partial class DocBookDocument {
         }
     }
 
-    /// <summary>Creates an article using the exact selected writer profile.</summary>
-    public static DocBookDocument CreateArticle(DocBookProfile profile = DocBookProfile.DocBook52) => Create(DocBookDocumentKind.Article, profile);
-    /// <summary>Creates a book using the exact selected writer profile.</summary>
-    public static DocBookDocument CreateBook(DocBookProfile profile = DocBookProfile.DocBook52) => Create(DocBookDocumentKind.Book, profile);
-
-    private static DocBookDocument Create(DocBookDocumentKind kind, DocBookProfile profile) {
+    /// <summary>Creates an empty article or book using the exact selected writer profile.</summary>
+    public static DocBookDocument Create(DocBookCreateOptions? options = null) {
+        DocBookDocumentKind kind = options?.Kind ?? DocBookDocumentKind.Article;
+        DocBookProfile profile = options?.Profile ?? DocBookProfile.DocBook52;
+        if (kind != DocBookDocumentKind.Article && kind != DocBookDocumentKind.Book) throw new ArgumentOutOfRangeException(nameof(options), "Unknown DocBook document kind.");
         DocBookSchemaProfile schema = DocBookSchemaProfiles.Get(profile);
         string rootName = kind == DocBookDocumentKind.Article ? "article" : "book";
         XNamespace ns = schema.NamespaceUri;
@@ -83,7 +82,7 @@ public sealed partial class DocBookDocument {
     public static DocBookDocument Parse(string text, DocBookLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(text);
         options ??= new DocBookLoadOptions(); options.Validate();
-        if (text.Length > options.MaxCharacters) throw new InvalidDataException("DocBook input exceeds MaxCharacters.");
+        if (text.Length > options.MaxXmlCharacters) throw new InvalidDataException("DocBook input exceeds MaxXmlCharacters.");
         cancellationToken.ThrowIfCancellationRequested();
         using var source = new StringReader(text);
         using var reader = CreateLimitingReader(XmlReader.Create(source, CreateSettings(options)), options, cancellationToken);
@@ -746,7 +745,7 @@ public sealed partial class DocBookDocument {
     private static XmlReaderSettings CreateSettings(DocBookLoadOptions options) => new XmlReaderSettings {
         DtdProcessing = DtdProcessing.Parse,
         XmlResolver = null,
-        MaxCharactersInDocument = options.MaxCharacters,
+        MaxCharactersInDocument = options.MaxXmlCharacters,
         MaxCharactersFromEntities = options.MaxCharactersFromEntities,
         IgnoreComments = false,
         IgnoreProcessingInstructions = false

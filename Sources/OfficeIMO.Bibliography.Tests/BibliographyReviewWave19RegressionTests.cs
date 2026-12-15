@@ -56,7 +56,7 @@ public sealed class BibliographyReviewWave19RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Generated_citation_keys_do_not_collide_with_existing_keys(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         document.Items.Add(new BibliographyItem { Type = BibliographyItemType.Book, Title = "Generated" });
         document.Items.Add(new BibliographyItem { Key = "item-1", Type = BibliographyItemType.Book, Title = "Existing" });
 

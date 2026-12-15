@@ -99,10 +99,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
         for (int index = 1; index <= PdfFormatConversionRecordManifest.RecordCount; index++) {
             html.Append("<p>").Append(PdfFormatConversionRecordManifest.RecordLine(index)).Append("</p>");
         }
-        var document = new MhtmlDocument(
-            html.Append("</body></html>").ToString(),
-            contentLocation: "https://benchmark.officeimo.test/report.html",
-            subject: Heading);
+        var document = MhtmlDocument.Create(html.Append("</body></html>").ToString(), new MhtmlCreateOptions { ContentLocation = "https://benchmark.officeimo.test/report.html", Subject = Heading });
         return document.ToBytes();
     }
 

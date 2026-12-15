@@ -36,7 +36,7 @@ if (OpmlDocument.Parse(opml.ToOpml()).Outlines.Single().Children.Single().Text !
     throw new InvalidOperationException("The OPML create/write/reopen path did not survive NativeAOT.");
 }
 
-DocBookDocument docBook = DocBookDocument.CreateArticle();
+DocBookDocument docBook = DocBookDocument.Create();
 docBook.Title = "AOT guide";
 docBook.AddSection("Start").AddParagraph("Body");
 if (!DocBookDocument.Parse(docBook.ToDocBook()).Validate().IsValid) {

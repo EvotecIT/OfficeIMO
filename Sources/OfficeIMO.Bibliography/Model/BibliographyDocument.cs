@@ -9,8 +9,11 @@ public sealed partial class BibliographyDocument {
     private readonly byte[]? _originalBytes;
     private readonly string _baselineFingerprint;
 
-    /// <summary>Creates an empty bibliography for a destination format.</summary>
-    public BibliographyDocument(BibliographyFormat format) {
+    /// <summary>Creates an empty bibliography for the destination format on the options, BibTeX by default.</summary>
+    public static BibliographyDocument Create(BibliographyCreateOptions? options = null) =>
+        new BibliographyDocument(options?.Format ?? BibliographyFormat.BibTex);
+
+    private BibliographyDocument(BibliographyFormat format) {
         ValidateFormat(format);
         SourceFormat = format;
         _baselineFingerprint = BibliographyFingerprint.Create(this);

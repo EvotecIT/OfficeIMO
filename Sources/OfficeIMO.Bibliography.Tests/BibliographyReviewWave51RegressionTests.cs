@@ -35,7 +35,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
     [InlineData(BibliographyFormat.Nbib, true)]
     public void Tagged_writers_observe_cancellation_inside_large_typed_and_native_values(BibliographyFormat format, bool native) {
         string value = new string('x', 64 * 1024 * 1024);
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = native ? "Title" : value };
         if (native) item.NativeFields.Add(new BibliographyNativeField(format, "ZZ", value));
         document.Items.Add(item);
@@ -65,7 +65,7 @@ public sealed class BibliographyReviewWave51RegressionTests {
     [InlineData("DA")]
     [InlineData("Y2")]
     public void Blank_RIS_native_name_and_date_tags_block_strict_output(string tag) {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" };
         item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.Ris, tag, string.Empty));
         document.Items.Add(item);

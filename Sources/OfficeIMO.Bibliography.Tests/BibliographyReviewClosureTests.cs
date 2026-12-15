@@ -13,7 +13,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Nbib_strict_write_rejects_a_citation_key_distinct_from_PMID() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Key contract" };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "12345"));
         document.Items.Add(item);
@@ -25,7 +25,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Nbib_strict_write_rejects_using_a_key_as_a_missing_PMID() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "smith2025", Type = BibliographyItemType.ArticleJournal, Title = "Identifier contract" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() => document.Write(new BibliographySaveOptions { Format = BibliographyFormat.Nbib, Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail }));
@@ -35,7 +35,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Csl_strict_write_rejects_unsupported_identifier_schemes() {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("arXiv", "2401.00001"));
         document.Items.Add(item);
@@ -56,7 +56,7 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData("", null)]
     [InlineData(" ", null)]
     public void Bib_keyword_delimiters_survive_strict_canonical_round_trip(string keyword, string? secondKeyword) {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Keyword contract" };
         item.Keywords.Add(keyword);
         if (secondKeyword is not null) item.Keywords.Add(secondKeyword);
@@ -99,7 +99,7 @@ public sealed class BibliographyReviewClosureTests {
     [InlineData(BibliographyItemType.Patent)]
     [InlineData(BibliographyItemType.PersonalCommunication)]
     public void Exactly_supported_RIS_types_reopen_as_the_same_type(BibliographyItemType type) {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         document.Items.Add(new BibliographyItem { Key = "x", Type = type, Title = "Type contract" });
 
         BibliographyWriteResult written = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical, LossPolicy = OfficeLossPolicy.Fail });
@@ -213,7 +213,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Standard_Bib_name_particles_and_family_only_names_reopen_structurally() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Names" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Ludwig", Family = "Beethoven", NonDroppingParticle = "van", DroppingParticle = "de" }));
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "Plato" }));
@@ -234,7 +234,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void RIS_accession_with_a_colon_reopens_as_an_accession() {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Accession" };
         item.Identifiers.Add(new BibliographyIdentifier("accession", "archive:123"));
         document.Items.Add(item);
@@ -248,7 +248,7 @@ public sealed class BibliographyReviewClosureTests {
 
     [Fact]
     public void Multiple_PMIDs_block_strict_NBIB_output() {
-        var document = new BibliographyDocument(BibliographyFormat.Nbib);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "PMIDs" };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "2"));

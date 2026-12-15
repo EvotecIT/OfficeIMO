@@ -6,7 +6,7 @@ public sealed class BibliographyReviewWave34RegressionTests {
         byte[] original = Encoding.UTF8.GetBytes("existing destination");
         using var cancellation = new CancellationTokenSource();
         using var stream = new CancelOnCanSeekStream(original, cancellation);
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Replacement" });
         stream.ArmCancellation();
 

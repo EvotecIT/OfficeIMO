@@ -14,7 +14,7 @@ public sealed class ReaderDocBookIntegrityContractsTests {
     [InlineData("<b>literal HTML</b>")]
     [InlineData("a | b _c_ `d`")]
     public void OrdinaryDocBookTextStaysLiteralAfterMarkdownParsing(string text) {
-        var document = DocBookDocument.CreateArticle();
+        var document = DocBookDocument.Create();
         document.AddParagraph(text);
         var chunk = Assert.Single(DocBookReaderAdapter.Read(document));
         Assert.Equal(text, chunk.Text);
@@ -25,7 +25,7 @@ public sealed class ReaderDocBookIntegrityContractsTests {
     [Fact]
     public void EscapedLiteralTextCanBeReassembledAcrossTinyChunkBudgets() {
         const string text = "*[x](y)* 🙂 1. text";
-        var document = DocBookDocument.CreateArticle();
+        var document = DocBookDocument.Create();
         document.AddParagraph(text);
         var chunks = DocBookReaderAdapter.Read(document, readerOptions: new ReaderOptions { MaxChars = 1 }).ToArray();
         Assert.All(chunks, chunk => Assert.True(chunk.Markdown!.Length <= 2)); // A surrogate pair stays intact.

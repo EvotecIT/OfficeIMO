@@ -40,7 +40,7 @@ NativeAdf("invalid-empty-table", "[{\"type\":\"table\",\"content\":[]}]", false)
 NativeAdf("invalid-empty-cell", "[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[{\"type\":\"tableCell\",\"content\":[]}]}]}]", false);
 NativeAdf("invalid-panel-type", "[{\"type\":\"panel\",\"content\":[{\"type\":\"paragraph\"}]}]", false);
 
-var article = DocBookDocument.CreateArticle();
+var article = DocBookDocument.Create();
 article.Title = "Guide";
 article.AddSection("Section").AddParagraph("Body");
 article.AddParagraph("Introduction");

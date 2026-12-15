@@ -20,7 +20,7 @@ public sealed class BibliographyReviewWave55RegressionTests {
     [InlineData("date")]
     public void EndNote_typed_element_writes_observe_cancellation_inside_large_values(string owner) {
         string value = new string('x', 64 * 1024 * 1024);
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book };
         if (owner == "title") item.Title = value;
         else if (owner == "pages") item.Pages = value;
@@ -39,7 +39,7 @@ public sealed class BibliographyReviewWave55RegressionTests {
     public void EndNote_native_extension_chunks_keep_surrogate_pairs_together(string kind, bool comment) {
         string value = new string('x', 4095) + "😀";
         string xml = comment ? "<metadata><!--" + value + "--></metadata>" : "<metadata>" + value + "</metadata>";
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.EndNoteXml, kind, xml, "metadata"));
         document.Items.Add(new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title" });
 

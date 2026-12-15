@@ -6,7 +6,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Literal_contributors_reopen_as_literal_names(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem {
             Key = format == BibliographyFormat.Nbib ? "12345" : "x",
             Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book,
@@ -68,7 +68,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
 
     [Fact]
     public void Unsupported_Bib_identifier_scheme_is_omitted_and_blocks_strict_output() {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("arXiv", "2401.00001"));
         document.Items.Add(item);
@@ -95,7 +95,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("ISBN")]
     [InlineData("ISSN")]
     public void Ambiguous_EndNote_serial_identifier_reopens_with_its_declared_scheme(string scheme) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Serial" };
         item.Identifiers.Add(new BibliographyIdentifier(scheme, "catalogue-value (print)"));
         document.Items.Add(item);
@@ -161,7 +161,7 @@ public sealed class BibliographyRoundTripIntegrityTests {
     [InlineData("comment", null, "unsafe}")]
     [InlineData("line-comment", null, "first\n@book{injected,title={x}}")]
     public void Unsafe_Bib_document_directives_are_omitted_and_block_strict_output(string kind, string? name, string value) {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         document.NativeEntries.Add(new BibliographyNativeEntry(BibliographyFormat.BibLatex, kind, value, name));
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });

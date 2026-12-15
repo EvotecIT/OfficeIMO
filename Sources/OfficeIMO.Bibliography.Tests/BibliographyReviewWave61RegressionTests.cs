@@ -5,7 +5,7 @@ public sealed class BibliographyReviewWave61RegressionTests {
     [InlineData(null)]
     [InlineData("https://primary.example")]
     public void EndNote_interleaved_additional_URLs_keep_native_field_order(string? primaryUrl) {
-        var document = new BibliographyDocument(BibliographyFormat.EndNoteXml);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.EndNoteXml });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Title", Url = primaryUrl };
         item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "url", "https://one.example"));
         item.NativeFields.Add(new BibliographyNativeField(BibliographyFormat.EndNoteXml, "custom", "middle"));

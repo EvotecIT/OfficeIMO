@@ -33,7 +33,7 @@ public sealed class VCardDocumentTests {
     [InlineData(VCardVersion.V3_0, "3.0")]
     [InlineData(VCardVersion.V4_0, "4.0")]
     public void AddCard_WritesRequestedVersion(VCardVersion version, string expected) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         document.Cards.Clear();
         ContentLineComponent card = document.AddCard(version);
         card.AddProperty("FN", "Versioned contact");
@@ -53,7 +53,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void ValidationAppliesVersionSpecificContractsWithoutRejectingExtensions() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Ada Lovelace");
         card.AddProperty("ANNIVERSARY", "18350708");
@@ -70,13 +70,13 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void ValidationFlagsV3AnniversaryAndV4LegacyEncoding() {
-        var v3 = new VCardDocument();
+        var v3 = VCardDocument.Create();
         VCardDocument.SetVersion(v3.Cards.Single(), VCardVersion.V3_0);
         v3.Cards.Single().AddProperty("FN", "Version three");
         v3.Cards.Single().AddProperty("N", "Three;Version;;;");
         v3.Cards.Single().AddProperty("ANNIVERSARY", "20260717");
 
-        var v4 = new VCardDocument();
+        var v4 = VCardDocument.Create();
         v4.Cards.Single().AddProperty("FN", "Version four");
         v4.Cards.Single().AddProperty("N", "Four;Version;;;");
         v4.Cards.Single().AddProperty("NOTE", "legacy=20text")
@@ -89,7 +89,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void ValidationChecksEveryV4EncodingAndPreferenceParameterValue() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Version four");
         card.AddProperty("N", "Four;Version;;;");
@@ -119,7 +119,7 @@ public sealed class VCardDocumentTests {
     [InlineData("b")]
     [InlineData("BASE64")]
     public void ValidationRejectsEveryV4EncodingParameter(string encoding) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Version four");
         card.AddProperty("N", "Four;Version;;;");
@@ -135,7 +135,7 @@ public sealed class VCardDocumentTests {
     [InlineData("group!")]
     [InlineData("grüp")]
     public void ValidationRejectsInvalidV4KindTokens(string kind) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Version four");
         card.AddProperty("N", "Four;Version;;;");
@@ -153,7 +153,7 @@ public sealed class VCardDocumentTests {
     [InlineData("X-CUSTOM")]
     [InlineData("vendor-kind")]
     public void ValidationAcceptsRegisteredAndExtensionV4KindTokens(string kind) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Version four");
         card.AddProperty("N", "Four;Version;;;");
@@ -165,7 +165,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void ValidationRejectsNestedCardComponentsWithoutRemovingThem() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.AddProperty("FN", "Nested card");
         card.AddProperty("N", "Card;Nested;;;");
@@ -199,7 +199,7 @@ public sealed class VCardDocumentTests {
     [InlineData(VCardVersion.V4_0, "ANNIVERSARY", "not-a-date", null)]
     public void ValidationRejectsInvalidVersionSpecificDateValues(VCardVersion version,
         string propertyName, string value, string? valueType) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         VCardDocument.SetVersion(card, version);
         card.AddProperty("FN", "Versioned contact");
@@ -235,7 +235,7 @@ public sealed class VCardDocumentTests {
     [InlineData(VCardVersion.V4_0, "ANNIVERSARY", "19960415", null)]
     public void ValidationAcceptsVersionSpecificDateValues(VCardVersion version,
         string propertyName, string value, string? valueType) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         VCardDocument.SetVersion(card, version);
         card.AddProperty("FN", "Versioned contact");
@@ -261,7 +261,7 @@ public sealed class VCardDocumentTests {
     [InlineData(VCardVersion.V4_0, "20260718T090000Z", "date-time")]
     public void ValidationRejectsInvalidVersionSpecificRevisionValues(VCardVersion version,
         string value, string? valueType) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         VCardDocument.SetVersion(card, version);
         card.AddProperty("FN", "Versioned contact");
@@ -288,7 +288,7 @@ public sealed class VCardDocumentTests {
     [InlineData(VCardVersion.V4_0, "20260718T090000-0500", null)]
     public void ValidationAcceptsVersionSpecificRevisionValues(VCardVersion version,
         string value, string? valueType) {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         VCardDocument.SetVersion(card, version);
         card.AddProperty("FN", "Versioned contact");
@@ -302,7 +302,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void GroupAndTextHelpersCreateInteroperableV4Card() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent group = document.AddGroup("Engineering, Europe",
             new[] { "urn:uuid:alice", "urn:uuid:bob" });
         group.AddVCardText("NOTE", "Line one\nLine two; retained");
@@ -319,7 +319,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void SetVersionKeepsVersionAsTheFirstCardProperty() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         card.Properties.Insert(0, new ContentLineProperty("FN", "Reordered"));
 
@@ -332,10 +332,10 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void V4AllowsMultipleFormattedNamesButV3DoesNot() {
-        var v4 = new VCardDocument();
+        var v4 = VCardDocument.Create();
         v4.Cards.Single().AddProperty("FN", "Primary name");
         v4.Cards.Single().AddProperty("FN", "Nom français").SetParameter("LANGUAGE", "fr");
-        var v3 = new VCardDocument();
+        var v3 = VCardDocument.Create();
         VCardDocument.SetVersion(v3.Cards.Single(), VCardVersion.V3_0);
         v3.Cards.Single().AddProperty("FN", "Primary name");
         v3.Cards.Single().AddProperty("FN", "Second name");
@@ -382,7 +382,7 @@ public sealed class VCardDocumentTests {
         const string header = "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:";
         int prefixLength = 75 - Encoding.UTF8.GetByteCount(header) - 1;
         string expected = new string('A', prefixLength) + "=C3=A9";
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         ContentLineComponent card = document.Cards.Single();
         VCardDocument.SetVersion(card, VCardVersion.V2_1);
         card.AddProperty("FN", expected)
@@ -435,10 +435,10 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void LegacyParameterWriterEscapesQuotesAndRejectsLineBreaks() {
-        var quoted = new VCardDocument();
+        var quoted = VCardDocument.Create();
         VCardDocument.SetVersion(quoted.Cards.Single(), VCardVersion.V3_0);
         quoted.Cards.Single().AddProperty("FN", "Legacy").SetParameter("X-NAME", "a\"b");
-        var multiline = new VCardDocument();
+        var multiline = VCardDocument.Create();
         VCardDocument.SetVersion(multiline.Cards.Single(), VCardVersion.V2_1);
         multiline.Cards.Single().AddProperty("FN", "Legacy").SetParameter("X-NAME", "a\nb");
 
@@ -454,7 +454,7 @@ public sealed class VCardDocumentTests {
         string[] values = { "a\"b", "a\\\"b", "a\\\\\"b", "a\\\\\\\"b" };
 
         foreach (string value in values) {
-            var document = new VCardDocument();
+            var document = VCardDocument.Create();
             VCardDocument.SetVersion(document.Cards.Single(), VCardVersion.V3_0);
             document.Cards.Single().AddProperty("FN", "Legacy").SetParameter("X-NAME", value);
 
@@ -468,7 +468,7 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void SerializationRejectsLiteralLineBreaksInRawPropertyValues() {
-        var document = new VCardDocument();
+        var document = VCardDocument.Create();
         document.Cards.Single().AddProperty("FN", "safe\nEND:VCARD\nBEGIN:VCARD");
 
         Assert.Throws<InvalidDataException>(() => document.ToVCard());
@@ -503,9 +503,9 @@ public sealed class VCardDocumentTests {
 
     [Fact]
     public void ValidationAndSerializationRejectMissingOrMutatedCardRoots() {
-        var empty = new VCardDocument();
+        var empty = VCardDocument.Create();
         empty.Cards.Clear();
-        var mutated = new VCardDocument();
+        var mutated = VCardDocument.Create();
         mutated.Cards.Single().Name = "VCALENDAR";
 
         Assert.Contains(empty.Validate(), issue => issue.Code == "VCARD_ROOT_REQUIRED");

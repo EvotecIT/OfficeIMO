@@ -61,7 +61,7 @@ public sealed class PdfConversionOutputContracts {
             cancellation.Cancel();
             return value;
         };
-        var mhtml = new MhtmlDocument("<a href='https://example.test/next'>Linked text</a>");
+        var mhtml = MhtmlDocument.Create("<a href='https://example.test/next'>Linked text</a>");
         Assert.Throws<OperationCanceledException>(() => mhtml.ToPdf(options, out _, cancellation.Token));
         Assert.True(evaluatedPolicy);
     }

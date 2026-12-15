@@ -11,13 +11,19 @@ public enum OpmlVersion {
     Opml20
 }
 
+/// <summary>The OPML version for <see cref="OpmlDocument.Create(OpmlCreateOptions?)"/>.</summary>
+public sealed class OpmlCreateOptions {
+    /// <summary>The declared OPML version. Defaults to <see cref="OpmlVersion.Opml20"/>.</summary>
+    public OpmlVersion Version { get; set; } = OpmlVersion.Opml20;
+}
+
 /// <summary>Controls parsing resource limits.</summary>
 [PowerForge.Fluent.Fluent]
 public sealed class OpmlLoadOptions {
     /// <summary>Maximum encoded input size. Defaults to 16 MiB.</summary>
     public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
     /// <summary>Maximum XML character count. Defaults to 16 million.</summary>
-    public long MaxCharacters { get; set; } = 16_000_000L;
+    public long MaxXmlCharacters { get; set; } = 16_000_000L;
     /// <summary>Maximum XML element depth.</summary>
     public int MaxDepth { get; set; } = 128;
     /// <summary>Maximum total number of XML elements, including extension elements.</summary>
@@ -29,7 +35,7 @@ public sealed class OpmlLoadOptions {
 
     internal void Validate() {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxInputBytes, 1);
-        ArgumentOutOfRangeException.ThrowIfLessThan(MaxCharacters, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxXmlCharacters, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxDepth, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxElements, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxOutlines, 1);

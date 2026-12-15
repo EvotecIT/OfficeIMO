@@ -27,7 +27,7 @@ public sealed class BibliographyReviewWave43RegressionTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Positive_source_years_above_9999_round_trip(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.Book, Title = "Long year" };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Issued, Year = 10000 });
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));

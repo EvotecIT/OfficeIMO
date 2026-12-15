@@ -13,9 +13,7 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
     [InlineData("<portal src='nested.html'></portal>")]
     [InlineData("<fencedframe src='nested.html'></fencedframe>")]
     public void Mhtml_RejectsAdditionalNestedRenderingContexts(string embeddedDocument) {
-        byte[] input = new MhtmlDocument(
-            "<html><body>" + embeddedDocument + "</body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body>" + embeddedDocument + "</body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         Assert.Throws<InvalidDataException>(() => MhtmlDocument.InspectContentSafety(input));
     }
@@ -28,11 +26,9 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
     [InlineData("discard")]
     [InlineData("set")]
     public void Mhtml_SvgDeclarativeAnimationMakesComputedConcealmentReportOnly(string animationElement) {
-        byte[] input = new MhtmlDocument(
-            "<html><body><svg xmlns='http://www.w3.org/2000/svg'>" +
+        byte[] input = MhtmlDocument.Create("<html><body><svg xmlns='http://www.w3.org/2000/svg'>" +
             "<text style='opacity:0'>Declaratively revealed." +
-            "<" + animationElement + " attributeName='opacity' to='1' dur='1s' /></text></svg></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+            "<" + animationElement + " attributeName='opacity' to='1' dur='1s' /></text></svg></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.TextPreview.Contains("Declaratively revealed", StringComparison.Ordinal));
@@ -44,9 +40,7 @@ public sealed class HtmlPackageContentSafetyReviewWave38ContractTests {
     [InlineData("until-found")]
     [InlineData("UNTIL-FOUND")]
     public void Mhtml_HiddenUntilFoundContentIsReportOnly(string hiddenValue) {
-        byte[] input = new MhtmlDocument(
-            "<html><body><section hidden='" + hiddenValue + "'>Search-revealable content.</section></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body><section hidden='" + hiddenValue + "'>Search-revealable content.</section></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.TextPreview.Contains("Search-revealable content", StringComparison.Ordinal));

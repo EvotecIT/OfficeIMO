@@ -5,7 +5,7 @@ namespace OfficeIMO.DocBook.Tests;
 public sealed class NativeSaveLifecycleTests {
     [Fact]
     public void SaveBindsOnlySuccessfulPathsAndLeavesStreamsOpen() {
-        var document = DocBookDocument.CreateArticle();
+        var document = DocBookDocument.Create();
         Assert.Throws<InvalidOperationException>(() => document.Save());
         string directory = Path.Combine(Path.GetTempPath(), "OfficeIMO-DocBook-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);

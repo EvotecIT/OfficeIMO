@@ -23,7 +23,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Generic_CSL_article_blocks_strict_narrower_type_conversion(BibliographyFormat format) {
-        var document = new BibliographyDocument(BibliographyFormat.CslJson);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.CslJson });
         document.Items.Add(new BibliographyItem { Key = "x", Type = BibliographyItemType.Article, Title = "Generic article" });
 
         BibliographyConversionLossException exception = Assert.Throws<BibliographyConversionLossException>(() =>
@@ -34,7 +34,7 @@ public sealed class BibliographyFormatBoundaryTests {
 
     [Fact]
     public void RIS_colon_bearing_identifier_scheme_blocks_strict_output() {
-        var document = new BibliographyDocument(BibliographyFormat.Ris);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Identifiers" };
         item.Identifiers.Add(new BibliographyIdentifier("info:doi", "10.1/x"));
         document.Items.Add(item);
@@ -64,7 +64,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData(BibliographyFormat.Nbib)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Structured_name_particles_block_strict_flattening_formats(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = format == BibliographyFormat.Nbib ? "1" : "x", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book, Title = "Names" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Given = "Ludwig", Family = "Beethoven", NonDroppingParticle = "van" }));
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
@@ -78,7 +78,7 @@ public sealed class BibliographyFormatBoundaryTests {
 
     [Fact]
     public void Classic_BibTeX_omits_and_diagnoses_accessed_dates() {
-        var document = new BibliographyDocument(BibliographyFormat.BibTex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibTex });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Dates" };
         item.Dates.Add(new BibliographyDate { Role = BibliographyDateRole.Accessed, Year = 2026, Month = 8, Day = 29 });
         document.Items.Add(item);
@@ -174,7 +174,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData(BibliographyFormat.CslJson)]
     [InlineData(BibliographyFormat.EndNoteXml)]
     public void Role_grouping_formats_diagnose_cross_role_contributor_reordering(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "x", Type = BibliographyItemType.Book, Title = "Names" };
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Family = "First" }));
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Editor, new BibliographyName { Family = "Editor" }));
@@ -189,7 +189,7 @@ public sealed class BibliographyFormatBoundaryTests {
 
     [Fact]
     public void NBIB_diagnoses_personal_and_collective_author_reordering() {
-        var document = new BibliographyDocument(BibliographyFormat.Nbib);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "1", Type = BibliographyItemType.ArticleJournal, Title = "Names" };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.Contributors.Add(new BibliographyContributor(BibliographyContributorRole.Author, new BibliographyName { Literal = "Example Group" }));
@@ -206,7 +206,7 @@ public sealed class BibliographyFormatBoundaryTests {
     [InlineData(BibliographyFormat.Ris)]
     [InlineData(BibliographyFormat.Nbib)]
     public void Tagged_native_line_normalization_blocks_strict_output(BibliographyFormat format) {
-        var document = new BibliographyDocument(format);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = format });
         var item = new BibliographyItem { Key = "1", Type = format == BibliographyFormat.Nbib ? BibliographyItemType.ArticleJournal : BibliographyItemType.Book, Title = "Native" };
         if (format == BibliographyFormat.Nbib) item.Identifiers.Add(new BibliographyIdentifier("PMID", "1"));
         item.NativeFields.Add(new BibliographyNativeField(format, "ZZ", "first\nsecond"));

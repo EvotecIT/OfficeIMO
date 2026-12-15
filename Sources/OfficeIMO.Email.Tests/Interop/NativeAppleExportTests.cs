@@ -84,7 +84,7 @@ public sealed partial class NativeAppleExportTests {
     private const string ContactPhotoHash = "81a3243cc7e9270f8d3c197fe7573ac999ac4de9a24e87ce32f7ec2f13b020f6";
 
     private static string SerializeZone(ContentLineComponent zone) {
-        var document = new IcsDocument();
+        var document = IcsDocument.Create();
         document.Calendars[0].Components.Add(zone);
         return document.ToIcs();
     }

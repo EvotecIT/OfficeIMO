@@ -65,7 +65,7 @@ public static class EmailContactConsolidation {
         var fieldKeys = new HashSet<string>(group.Fields.Select(field => field.Key), StringComparer.Ordinal);
         if (choices != null && choices.Keys.Any(key => !fieldKeys.Contains(key)))
             throw new ArgumentException("A selection key does not belong to the chosen group.", nameof(choices));
-        var document = new VCardDocument(); ContentLineComponent card = document.Cards[0]; card.Properties.Clear();
+        var document = VCardDocument.Create(); ContentLineComponent card = document.Cards[0]; card.Properties.Clear();
         foreach (EmailContactReviewField field in group.Fields) {
             cancellationToken.ThrowIfCancellationRequested();
             bool selected = choices != null && choices.TryGetValue(field.Key, out _);

@@ -7,11 +7,9 @@ namespace OfficeIMO.Shared.Tests;
 public sealed class HtmlPackageContentSafetyReviewWave39ContractTests {
     [Fact]
     public void Mhtml_OffCanvasAncestorWithCounterPositionedDescendantIsReportOnly() {
-        byte[] input = new MhtmlDocument(
-            "<html><body><div style='position:absolute;left:-2000pt'>Off-canvas parent." +
+        byte[] input = MhtmlDocument.Create("<html><body><div style='position:absolute;left:-2000pt'>Off-canvas parent." +
             "<span style='position:absolute;left:2000pt'>Counter-positioned visible text.</span>" +
-            "</div></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+            "</div></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.Kind == OfficeContentConcealmentKind.OffCanvas
@@ -27,10 +25,8 @@ public sealed class HtmlPackageContentSafetyReviewWave39ContractTests {
     [InlineData("text-shadow:0 0 0 black")]
     [InlineData("te\\78 t-shadow:0 0 0 black")]
     public void Mhtml_VisibleTextShadowMakesTransparentTextReportOnly(string shadowDeclaration) {
-        byte[] input = new MhtmlDocument(
-            "<html><body><p style='color:transparent;" + shadowDeclaration +
-            "'>Shadow-painted visible text.</p></body></html>",
-            contentLocation: "https://example.test/index.html").ToBytes();
+        byte[] input = MhtmlDocument.Create("<html><body><p style='color:transparent;" + shadowDeclaration +
+            "'>Shadow-painted visible text.</p></body></html>", new MhtmlCreateOptions { ContentLocation = "https://example.test/index.html" }).ToBytes();
 
         OfficeContentSafetyFinding finding = Assert.Single(MhtmlDocument.InspectContentSafety(input).Findings, item =>
             item.Kind == OfficeContentConcealmentKind.TransparentText

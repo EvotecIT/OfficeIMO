@@ -7,7 +7,7 @@ public sealed class BibliographyReviewWave41RegressionTests {
     [InlineData(BibliographyItemType.Book)]
     [InlineData(BibliographyItemType.ArticleJournal)]
     public void Canonical_NBIB_output_reopens_through_automatic_detection(BibliographyItemType type) {
-        var document = new BibliographyDocument(BibliographyFormat.Nbib);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Nbib });
         var item = new BibliographyItem { Key = "123", Type = type, Title = "Detected" };
         item.Identifiers.Add(new BibliographyIdentifier("PMID", "123"));
         document.Items.Add(item);

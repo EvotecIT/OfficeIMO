@@ -83,7 +83,7 @@ public sealed class BibliographySourceFidelityTests {
     [InlineData("unsafe(key")]
     [InlineData("unsafe\\key")]
     public void Unsafe_Bib_citation_key_characters_are_normalized_and_reported(string key) {
-        var document = new BibliographyDocument(BibliographyFormat.BibLatex);
+        var document = BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.BibLatex });
         document.Items.Add(new BibliographyItem { Key = key, Type = BibliographyItemType.Book, Title = "Safe output" });
 
         BibliographyWriteResult canonical = document.Write(new BibliographySaveOptions { Mode = BibliographyWriterMode.Canonical });
