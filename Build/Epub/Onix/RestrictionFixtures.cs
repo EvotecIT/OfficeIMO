@@ -23,8 +23,8 @@ internal static class RestrictionFixtures {
                 SalesRights = options.Commercial.SalesRights.Select(right => right with { Restrictions = [restriction] }).ToArray(),
                 Supplies = options.Commercial.Supplies.Select((supply, index) => supply with { MarketReference = "restricted-" + index, Restrictions = [restriction] }).ToArray()
             } }, schemas, new EpubSaveOptions { ModifiedAt = timestamp });
-            publication ??= result.Publication.Bytes;
-            if (!publication.SequenceEqual(result.Publication.Bytes)) throw new InvalidDataException("Restriction metadata altered EPUB bytes.");
+            publication ??= result.PublicationBytes;
+            if (!publication.SequenceEqual(result.PublicationBytes)) throw new InvalidDataException("Restriction metadata altered EPUB bytes.");
             string name = "restriction-" + ((int)kind).ToString("D2") + ".onix";
             File.WriteAllBytes(Path.Combine(output, name), result.Bytes);
             if (!BookOnixMessage.Create([result], schemas).Bytes.SequenceEqual(result.Bytes)) throw new InvalidDataException("Restriction composition altered the full record.");
@@ -44,7 +44,7 @@ internal static class RestrictionFixtures {
                 MarketReference = "formatted-" + index, Restrictions = [formatted]
             }).ToArray()
         } }, schemas, new EpubSaveOptions { ModifiedAt = timestamp });
-        if (!publication!.SequenceEqual(formattedResult.Publication.Bytes)) throw new InvalidDataException("Formatted restrictions altered EPUB bytes.");
+        if (!publication!.SequenceEqual(formattedResult.PublicationBytes)) throw new InvalidDataException("Formatted restrictions altered EPUB bytes.");
         if (!BookOnixMessage.Create([formattedResult], schemas).Bytes.SequenceEqual(formattedResult.Bytes))
             throw new InvalidDataException("Formatted restriction composition changed the record.");
         bool invalidNestingRejected = false;

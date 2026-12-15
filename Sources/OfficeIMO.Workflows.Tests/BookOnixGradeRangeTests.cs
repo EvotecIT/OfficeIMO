@@ -48,7 +48,7 @@ public sealed class BookOnixGradeRangeTests {
         } }, BookOnixTests.TestSchema());
         Assert.Equal(new[] { "17", "11", "26", "29" }, XDocument.Load(new MemoryStream(result.Bytes)).Descendants(Ns + "AudienceRangeQualifier").Select(e => e.Value));
         Assert.Equal(before, project.ToProjectBytes());
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Single(XDocument.Load(new MemoryStream(Export(new(BookOnixGradeSystem.China, BookOnixGrade.Kindergarten)).Bytes)).Descendants(Ns + "AudienceRange"));
     }
 

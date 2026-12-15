@@ -36,7 +36,7 @@ internal static class BibliographyFixture {
         book.LinkBibliographyEntry("source", "citation-one", "references", "source-one", "Return to the first citation");
         book.LinkBibliographyEntry("source", "citation-two", "references", "source-one", "Return to the second citation");
         book.LinkBibliographyEntry("source", "citation-three", "references", "source-two", "Return to the third citation");
-        var reopened = EpubPublication.Load(new MemoryStream(book.Write().Bytes));
+        var reopened = EpubPublication.Load(new MemoryStream(book.ToBytes()));
         XNamespace html = "http://www.w3.org/1999/xhtml";
         var entries = reopened.GetContentXml("references").Descendants(html + "li").ToArray();
         if (entries.Length != 2 || entries[0].Attribute("id")?.Value != "source-two" ||

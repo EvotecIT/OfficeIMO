@@ -47,11 +47,7 @@ internal sealed class OfficeLiveDocumentSource {
             VisioDocument visio => new(".vsdx", visio.FilePath, _ => visio.ToBytes()),
             RtfDocument rtf => new(".rtf", null, _ => rtf.ToBytes()),
             OdfDocument odf => new(OdfExtension(odf.Kind), odf.FilePath, _ => odf.ToBytes()),
-            EpubPublication epub => new(".epub", null, token => {
-                var result = epub.Write(cancellationToken: token);
-                result.Report.ThrowIfLoss();
-                return result.Bytes;
-            }),
+            EpubPublication epub => new(".epub", null, token => epub.ToBytes(new EpubSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Fail }, token)),
             _ => throw new PSArgumentException("Document requires a live Word, Excel, PowerPoint, PDF, Markdown, HTML, Visio, RTF, OpenDocument or EPUB document.", nameof(value))
         };
     }

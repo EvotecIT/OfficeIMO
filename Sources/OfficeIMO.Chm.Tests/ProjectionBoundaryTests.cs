@@ -57,7 +57,7 @@ public sealed class ProjectionBoundaryTests {
         }));
         var imported = book.ConvertToEpubWithEvidence();
         Assert.True(imported.Succeeded);
-        using var stream = new MemoryStream(imported.Publication.Write().Value);
+        using var stream = new MemoryStream(imported.Publication.ToBytes());
         Assert.Equal("chm-topic-1", Assert.Single(OfficeIMO.Epub.EpubDocument.Load(stream).TableOfContents).Fragment);
     }
 
@@ -99,7 +99,7 @@ public sealed class ProjectionBoundaryTests {
         using var cancelled = new CancellationTokenSource();
         var parser = new CancellingParser(cancelled);
         var reader = new OfficeDocumentReaderBuilder().AddHtmlHandler(new ReaderHtmlOptions {
-            ConversionOptions = new HtmlConversionDocumentOptions { ParserProvider = parser }
+            ConversionOptions = new HtmlLoadOptions { ParserProvider = parser }
         }).Build();
         using var stream = new MemoryStream(ChmFixture.Html("<p>Text</p>"));
         Assert.ThrowsAny<OperationCanceledException>(() => {

@@ -549,9 +549,8 @@ XDocument chapter = publication.GetContentXml(chapterId);
 XNamespace xhtml = "http://www.w3.org/1999/xhtml";
 chapter.Root!.Element(xhtml + "body")!.Add(new XElement(xhtml + "p", "An added paragraph."));
 publication.SetContentXml(chapterId, chapter);
-EpubWriteResult result = publication.Write();
-Console.WriteLine($"{result.Report.PreservedEntries.Count} unchanged entry payloads");
-publication.Save("revised.epub");
+EpubSaveReport report = publication.Save("revised.epub");
+Console.WriteLine($"{report.PreservedEntries.Count} unchanged entry payloads");
 ```
 
 Loaded publications retain all bounded file entries, including unmanifested extension

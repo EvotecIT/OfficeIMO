@@ -27,7 +27,7 @@ public sealed class BookOnixAudienceCodeTests {
         Assert.Equal(codes.Select(code => code.Value), audiences.Skip(1).Select(e => e.Element(Ns + "AudienceCodeValue")!.Value));
         Assert.Equal("House & recipient scheme", Assert.Single(xml.Descendants(Ns + "AudienceCodeTypeName")).Value);
         Assert.Single(xml.Descendants(Ns + "AudienceRange"));
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

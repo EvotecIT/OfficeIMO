@@ -36,7 +36,7 @@ public sealed class BookOnixMarketSegmentTests {
         var update = BookOnixMessage.CreateBlockUpdates([new(result) { ReplaceMarketReferences = ["us-offer"] }], BookOnixTests.TestSchema());
         var updateXml = XDocument.Load(new MemoryStream(update.Bytes));
         Assert.True(XNode.DeepEquals(supply, updateXml.Descendants(Ns + "ProductSupply").Single()));
-        Assert.Equal(Export(Supply() with { MarketSegments = [] }, project).Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(Export(Supply() with { MarketSegments = [] }, project).PublicationBytes, result.PublicationBytes);
     }
 
     [Fact]

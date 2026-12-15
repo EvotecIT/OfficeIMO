@@ -174,11 +174,11 @@ foreach (var profile in new[] { (Name: "early", Language: "en", Onix: "eng", Not
             catalogProject.Publication.Identifier = "urn:officeimo:fixture:onix:catalog-priced";
             catalogProject.Publication.AddIdentifier("catalog-isbn", new EpubIdentifierMetadata { Value = "9781861972712", Kind = EpubIdentifierKind.Isbn13 });
             catalogResult = catalogProject.ExportOnix(options with { IdentifierId = "catalog-isbn" }, schemas, new EpubSaveOptions { ModifiedAt = timestamp });
-            File.WriteAllBytes(Path.Combine(outputDirectory, "catalog-priced.epub"), catalogResult.Publication.Bytes);
+            File.WriteAllBytes(Path.Combine(outputDirectory, "catalog-priced.epub"), catalogResult.PublicationBytes);
         }
         messageProducts.Add(catalogResult);
     }
-    File.WriteAllBytes(Path.Combine(outputDirectory, profile.Name + ".epub"), result.Publication.Bytes);
+    File.WriteAllBytes(Path.Combine(outputDirectory, profile.Name + ".epub"), result.PublicationBytes);
     bool invalidCodeRejected = false;
     try { project.ExportOnix(options with { LanguageCode = "zzz" }, schemas); }
     catch (InvalidDataException error) when (error.Message.StartsWith("ONIX schema validation failed:", StringComparison.Ordinal)) { invalidCodeRejected = true; }

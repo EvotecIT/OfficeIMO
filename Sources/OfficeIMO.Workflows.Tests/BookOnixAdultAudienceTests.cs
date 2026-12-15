@@ -48,7 +48,7 @@ public sealed class BookOnixAdultAudienceTests {
         Assert.Equal(new[] { "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13" }, ratings.Select(e => e.Element(Ns + "AudienceCodeValue")!.Value));
         Assert.Equal(new[] { "eng", "pol" }, ratings[0].Elements(Ns + "AudienceHeadingText").Select(e => (string?)e.Attribute("language")));
         Assert.Equal(2, xml.Descendants(Ns + "MainAudience").Count());
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }

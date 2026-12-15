@@ -113,7 +113,7 @@ public sealed class BookOnixChangeTests {
         Assert.Throws<InvalidDataException>(() => Compose(BookOnixTests.TestSchema(true)));
         Assert.Throws<ArgumentException>(() => Compose(BookOnixTests.TestSchema(), duplicate: true));
         Assert.Throws<OperationCanceledException>(() => Compose(BookOnixTests.TestSchema(), new CancellationToken(true)));
-        source.Publication.Bytes[0] ^= 1;
+        source.PublicationBytes[0] ^= 1;
         Assert.Throws<InvalidDataException>(() => Compose(BookOnixTests.TestSchema()));
     }
 }

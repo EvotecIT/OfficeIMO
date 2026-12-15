@@ -5,8 +5,8 @@ using System.Globalization;
 namespace OfficeIMO.Epub;
 
 public sealed partial class EpubPublication {
-    /// <summary>Produces a complete bounded ZIP before publication. Unedited imports return their exact original bytes.</summary>
-    public EpubWriteResult Write(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    // Produces a complete bounded ZIP before publication. Unedited imports return their exact original bytes.
+    internal EpubWriteResult Write(EpubSaveOptions? options = null, CancellationToken cancellationToken = default) {
         var result = WriteCore(null, options, cancellationToken);
         return new EpubWriteResult(result.Bytes!, result.Report);
     }

@@ -9,7 +9,7 @@ internal static class MarketFixtures {
         var source = project.ExportOnix(options with { Commercial = options.Commercial with { Supplies = supplies } }, schemas,
             new EpubSaveOptions { ModifiedAt = timestamp });
         File.WriteAllBytes(Path.Combine(output, "named-markets.onix"), source.Bytes);
-        File.WriteAllBytes(Path.Combine(output, "named-markets.epub"), source.Publication.Bytes);
+        File.WriteAllBytes(Path.Combine(output, "named-markets.epub"), source.PublicationBytes);
         var update = BookOnixMessage.CreateBlockUpdates([new(source) { ReplaceMarketReferences = ["market-1"], RemoveMarketReferences = ["market-0"] }], schemas);
         XNamespace ns = BookProject.OnixNamespace;
         var blocks = XDocument.Load(new MemoryStream(update.Bytes)).Descendants(ns + "ProductSupply").ToArray();

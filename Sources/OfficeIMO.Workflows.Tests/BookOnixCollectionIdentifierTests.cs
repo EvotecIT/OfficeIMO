@@ -26,7 +26,7 @@ public sealed class BookOnixCollectionIdentifierTests {
         Assert.Equal("02", identifier.Element(ns + "CollectionElementLevel")!.Value);
         Assert.Null(identifier.Element(ns + "IDTypeName"));
         Assert.Equal(before, project.ToProjectBytes());
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }
 

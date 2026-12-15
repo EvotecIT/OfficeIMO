@@ -26,7 +26,7 @@ public sealed class BookOnixBrandUniverseTests {
         Assert.Equal("Star Garden", collection.Descendants(Ns + "TitleWithoutPrefix").Single().Value);
         Assert.Equal("eng", (string?)collection.Descendants(Ns + "Subtitle").Single().Attribute("language"));
         Assert.Equal("star-garden", collection.Descendants(Ns + "IDValue").Single().Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }
