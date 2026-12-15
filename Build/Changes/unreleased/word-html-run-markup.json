@@ -1,0 +1,8 @@
+{
+  "kind": "changed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4535,
+  "description": "Word to HTML writes leaner run markup: a run's font, size, capitalisation, colours, character style and language share one span instead of one nested span each, neighbouring runs with the same formatting (split only by editing history) become one element, and a font that most runs repeat directly goes on body once, so runs name a font only where it differs."
+}

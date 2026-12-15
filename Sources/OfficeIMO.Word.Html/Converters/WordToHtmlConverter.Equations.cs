@@ -101,6 +101,7 @@ namespace OfficeIMO.Word.Html {
             WordHtmlExportOptions options,
             string? documentLanguage,
             ISet<string> runStyles,
+            string? font,
             bool includeHyperlink = true) {
             bool isHtmlDeletedText = string.Equals(run.CharacterStyleId, HtmlSemanticStyleIds.DeletedText, StringComparison.Ordinal);
             bool isHtmlInsertedText = string.Equals(run.CharacterStyleId, HtmlSemanticStyleIds.InsertedText, StringComparison.Ordinal);
@@ -147,19 +148,17 @@ namespace OfficeIMO.Word.Html {
                 node,
                 options.IncludeRunHighlightStyles,
                 out bool handledHtmlStyle);
-            if (options.IncludeFontStyles) {
-                string? font = run.FontFamily ?? options.FontFamily;
-                if (!string.IsNullOrEmpty(font)) {
-                    var span = CreateOutputElement(htmlDocument, "span");
-                    SetOutputAttribute(
-                        htmlDocument,
-                        span,
-                        "style",
-                        $"font-family:{FontFamilyCss(font!)}",
-                        "EquationRunFontStyle");
-                    span.AppendChild(node);
-                    node = span;
-                }
+            // The caller resolves the font as for any other run, so a font body carries is not repeated.
+            if (!string.IsNullOrEmpty(font)) {
+                var span = CreateOutputElement(htmlDocument, "span");
+                SetOutputAttribute(
+                    htmlDocument,
+                    span,
+                    "style",
+                    $"font-family:{FontFamilyCss(font!)}",
+                    "EquationRunFontStyle");
+                span.AppendChild(node);
+                node = span;
             }
             if (run.FontSize != null) {
                 var span = CreateOutputElement(htmlDocument, "span");
