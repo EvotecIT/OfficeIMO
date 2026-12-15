@@ -175,6 +175,32 @@ public class ExcelBinaryWriteLossTests {
         return value!.DateTimeValue;
     }
 
+    [Fact]
+    public void Formulas_naming_a_left_out_table_keep_their_cached_value() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Amount");
+        sheet.Cell(2, 1).Value(3d);
+        sheet.Cell(3, 1).Value(4d);
+        sheet.AddTable("A1:A3", name: "Sales");
+        OfficeIMO.Excel.OpenXml.ExcelPartRef.Worksheet(sheet).PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.Table).Single().Root
+            .Child(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.SpreadsheetML, "tableStyleInfo").SetAttribute("name", "CustomSalesStyle");
+        sheet.Cell(1, 3).Formula("SUM(Sales[Amount])");
+        document.Calculate();
+        Assert.True(sheet.TryGetCachedFormulaValue(1, 3, out string? cached));
+        Assert.Equal("7", cached);
+        var reports = new List<OfficeConversionReport>();
+
+        byte[] written = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add });
+
+        var findings = Assert.Single(reports).Diagnostics;
+        Assert.Contains(findings, finding => finding.Code == "xlsb-write-table");
+        Assert.Contains(findings, finding => finding.Code == "xlsb-write-formula" && finding.Message.Contains("Sales[Amount]"));
+        using ExcelDocument reopened = ExcelDocument.Load(new MemoryStream(written));
+        Assert.Equal(7d, reopened["Data"].Cell(1, 3).GetValue<double>());
+        Assert.Null(reopened["Data"].GetFormulaText(1, 3));
+    }
+
     private static ExcelDocument LoadWithWorkbookProperties(string attributes) {
         byte[] xlsx;
         using (ExcelDocument created = ExcelDocument.Create()) {

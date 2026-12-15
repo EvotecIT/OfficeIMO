@@ -18,11 +18,18 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
     private LegacyXlsExternSheetTable? _links;
     private LegacyXlsFormulaNameIndex? _names;
     private XlsbTableReferenceIndex? _tables;
+    private readonly IReadOnlyCollection<string>? _leftOutTableSheets;
 
-    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedNames) {
+    /// <param name="document">The workbook being written.</param>
+    /// <param name="sheets">Its worksheets, in output order.</param>
+    /// <param name="definedNames">Its definedNames element.</param>
+    /// <param name="leftOutTableSheets">Names of worksheets whose tables the save leaves out; formulas can't name those tables.</param>
+    internal XlsbNewWorkbookFormulaContext(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedNames,
+        IReadOnlyCollection<string>? leftOutTableSheets = null) {
         _document = document;
         _sheets = sheets;
         _definedNames = definedNames;
+        _leftOutTableSheets = leftOutTableSheets;
     }
 
     /// <summary>Multi-sheet ranges referenced by encoded formulas, appended after the per-sheet entries.</summary>
@@ -47,7 +54,8 @@ internal sealed class XlsbNewWorkbookFormulaContext : IXlsbFormulaEncodingContex
         for (int index = 0; index < _sheets.Count; index++) {
             if (string.Equals(_sheets[index].Name, sheetName, StringComparison.Ordinal)) { sheetIndex = index; break; }
         }
-        _tables ??= XlsbTableReferenceIndex.Create(_sheets);
+        _tables ??= XlsbTableReferenceIndex.Create(_leftOutTableSheets is { Count: > 0 } leftOut
+            ? _sheets.Where(sheet => !leftOut.Contains(sheet.Name)) : _sheets);
         return XlsbFormulaEncoder.TryEncode(text, _names, sheetIndex, MapReference, out payload, out reason, arrayFormula, resultClass,
             ResolveFutureFunction, _tables);
     }

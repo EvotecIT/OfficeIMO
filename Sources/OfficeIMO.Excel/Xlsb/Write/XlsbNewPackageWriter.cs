@@ -41,7 +41,8 @@ namespace OfficeIMO.Excel.Xlsb.Write {
             var partNames = new XlsbPartNameAllocator(Enumerable.Range(0, sheets.Length).Select(WorksheetPartName)
                 .Concat(new[] { "xl/workbook.bin", "xl/styles.bin", "xl/sharedStrings.bin", "xl/theme/theme1.xml" }));
             XlsbSharedStringTable? sharedStrings = useSharedStrings ? new XlsbSharedStringTable() : null;
-            var formulas = new XlsbNewWorkbookFormulaContext(document, sheets, markup.DefinedNames);
+            var formulas = new XlsbNewWorkbookFormulaContext(document, sheets, markup.DefinedNames,
+                LeftOutTableSheets(document, sheets, markup.DefinedNames));
             for (int index = 0; index < sheets.Length; index++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 IReadOnlyList<XlsbWriteCell> cells = XlsbWorksheetCellExtractor.ExtractNew(document, sheets[index], formulas, richText);
@@ -409,6 +410,32 @@ namespace OfficeIMO.Excel.Xlsb.Write {
 
         // The generated BrtWbProp carries date1904. Other attributes are accepted only at the
         // values its zeroed flags already mean, which is how XLS imports state them.
+        /// <summary>
+        /// Worksheets whose tables a collecting save will leave out. Formulas are encoded before the table writer runs, so
+        /// a formula that names one of those tables must not resolve it: it's left out with its cached value instead.
+        /// </summary>
+        private static HashSet<string> LeftOutTableSheets(ExcelDocument document, IReadOnlyList<ExcelSheet> sheets, OfficeXmlNode definedNames) {
+            var leftOut = new HashSet<string>(StringComparer.Ordinal);
+            if (!XlsbWriteLoss.Collecting) return leftOut;
+            // A calculated column can name a table on another worksheet, so repeat until no more tables drop out.
+            bool changed = true;
+            while (changed) {
+                changed = false;
+                var probe = new XlsbNewWorkbookFormulaContext(document, sheets, definedNames, leftOut);
+                for (int index = 0; index < sheets.Count; index++) {
+                    ExcelSheet sheet = sheets[index];
+                    if (leftOut.Contains(sheet.Name)) continue;
+                    var parts = new XlsbWorksheetPackageParts(WorksheetPartName(index), new XlsbPartNameAllocator(), Array.Empty<string>());
+                    try {
+                        XlsbWorksheetTableWriter.Create(new XlsbWorksheetFeatureContext(document, sheet, probe, parts));
+                    } catch (NotSupportedException) {
+                        changed |= leftOut.Add(sheet.Name);
+                    }
+                }
+            }
+            return leftOut;
+        }
+
         private static bool IsDefaultWorkbookProperty(OfficeXmlAttribute attribute) {
             if (!string.IsNullOrEmpty(attribute.NamespaceUri)) return false;
             switch (attribute.LocalName) {
