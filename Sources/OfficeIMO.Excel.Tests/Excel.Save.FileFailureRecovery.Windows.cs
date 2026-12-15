@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
                 }
 
                 retainedSheet.Cell(1, 1).SetValue("Live after failure");
-                retainedProperty.Value = "Property after failure";
                 Assert.Same(retainedProperty, document.CustomProperties["Review"]);
+                document.CustomProperties.Set("Review", new OfficeCustomProperty("Property after failure"));
                 document.Save(targetPath);
 
                 using var reopened = ExcelDocument.Load(targetPath);

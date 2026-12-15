@@ -48,6 +48,9 @@ public sealed partial class OfficeDrawing {
     public OfficeImageExportResult ToImage(OfficeImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Image(options, "Drawing", () => ExportImage(options, cancellationToken));
 
+    private static int SvgPixelDimension(double pixels, bool pointRoot) =>
+        (int)Math.Max(1D, pointRoot ? Math.Min(int.MaxValue, Math.Round(pixels)) : OfficeRasterScaleLimiter.CeilingPixels(pixels));
+
     internal OfficeImageExportResult ExportImage(OfficeImageExportOptions? options, CancellationToken cancellationToken) {
         var effective = (options ?? new OfficeImageExportOptions()).CreateEffectiveImageExportOptions<OfficeImageExportOptions>();
         OfficeImageExportFormat format = effective.Format;
@@ -72,8 +75,11 @@ public sealed partial class OfficeDrawing {
                 byte[] svg = OfficeDrawingSvgExporter.ToSvgBytes(drawing, rootScale, effective.SvgSizeUnit, codec,
                     resourceIdPrefix: effective.SvgResourceIdPrefix, maximumUtf8Bytes: effective.MaxOutputBytes, cancellationToken: token,
                     maximumRasterPixels: effective.MaxRasterPixels, diagnosticSink: diagnostics, diagnosticSource: source);
-                return effective.EnsureAccepted(new OfficeImageExportResult(format, (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Width * scale)),
-                    (int)Math.Max(1D, OfficeRasterScaleLimiter.CeilingPixels(Height * scale)), svg, source: source, diagnostics: diagnostics));
+                // Report the size an SVG reader sees: pixel roots are whole pixels, point roots keep their exact
+                // physical size, which a reader converts to the nearest CSS pixel.
+                bool pointRoot = effective.SvgSizeUnit == OfficeSvgSizeUnit.Point;
+                return effective.EnsureAccepted(new OfficeImageExportResult(format, SvgPixelDimension(Width * scale, pointRoot),
+                    SvgPixelDimension(Height * scale, pointRoot), svg, source: source, diagnostics: diagnostics));
             }
             if (!format.IsRaster()) throw new ArgumentOutOfRangeException(nameof(options), "The selected image format is not supported.");
             var plan = OfficeRasterExportPlanner.Resolve(Width, Height, format, effective, source);

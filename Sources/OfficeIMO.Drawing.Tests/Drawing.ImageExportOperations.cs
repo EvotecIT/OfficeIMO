@@ -607,6 +607,20 @@ public partial class DrawingTests {
         Assert.True(svgInfo.Height <= 240);
     }
 
+    [Theory]
+    [InlineData(OfficeSvgSizeUnit.Point)]
+    [InlineData(OfficeSvgSizeUnit.Pixel)]
+    public void SvgExportOfFractionalPageSizeReportsTheSizeItsReaderSees(OfficeSvgSizeUnit unit) {
+        // A4 in points is 595.28 x 841.89; the reported size must match the encoded SVG root.
+        var drawing = new OfficeDrawing(OfficePageSizes.A4.Width.ToPoints(), OfficePageSizes.A4.Height.ToPoints());
+
+        OfficeImageExportResult result = drawing.ToImage(new OfficeImageExportOptions { Format = OfficeImageExportFormat.Svg, SvgSizeUnit = unit });
+        OfficeImageInfo info = OfficeImageReader.Identify(result.Bytes, ".svg");
+
+        Assert.Equal(info.Width, result.Width);
+        Assert.Equal(info.Height, result.Height);
+    }
+
     [Fact]
     public void DirectStreamingBatchProcessorRejectsKnownCountBeforeProducingOutput() {
         var options = new TestImageExportOptions { MaxOutputs = 1 };
