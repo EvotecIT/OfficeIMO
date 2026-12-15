@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             using var target = ExcelDocument.Create();
             target.AddSheet("Summary").Cell(1, 1).Value("summary");
             foreach (string name in new[] { "Lookup", "Report", "Secret" }) {
-                target.CopyWorksheetFrom(source, name, name, ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = copyMode });
+                target.CopyWorksheetFrom(source, name, name, ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = copyMode });
             }
 
             Assert.True(target["Lookup"].Hidden);
@@ -107,10 +107,10 @@ namespace OfficeIMO.Tests {
             using ExcelDocument source = LoadVisibilitySource();
 
             using (var target = ExcelDocument.Create()) {
-                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 Assert.False(target["Lookup"].Hidden);
 
-                target.CopyWorksheetFrom(source, "Secret", "Secret", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.CopyWorksheetFrom(source, "Secret", "Secret", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
                 AssertSavedVisibility(
                     SaveToBytes(target),
@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using (ExcelDocument target = ExcelDocument.Load(stream)) {
-                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                target.CopyWorksheetFrom(source, "Lookup", "Lookup", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 Assert.True(target["Lookup"].Hidden);
 
                 using var saved = new MemoryStream(SaveToBytes(target));

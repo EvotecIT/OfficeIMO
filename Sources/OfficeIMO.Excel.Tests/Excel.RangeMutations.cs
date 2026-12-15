@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                 Description = "Accessible logo",
                 Title = "Brand",
                 LockAspectRatio = false,
-                Placement = ExcelImagePlacement.MoveOnly,
+                Placement = ExcelDrawingPlacement.MoveOnly,
                 RotationDegrees = 12.5
             });
             source.CropRatio(0.1, 0.2, 0.05, 0.15).Flip(true, false);

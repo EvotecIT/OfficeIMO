@@ -35,7 +35,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         }
 
         var underline = GetAttribute(attributes, "underline", "underline-style", "underlineStyle");
-        if (TryParseUnderline(underline, out ExcelUnderlineStyle underlineStyle)) {
+        if (TryParseUnderline(underline, out OfficeTextDecorationStyle underlineStyle)) {
             sheet.Cell(row, column).Underline(underlineStyle);
         }
 
@@ -45,7 +45,7 @@ internal sealed partial class OfficeMarkupExcelExporter {
         }
 
         var baseline = GetAttribute(attributes, "baseline", "script");
-        if (TryParseTextBaseline(baseline, out ExcelVerticalTextAlignment textBaseline)) {
+        if (TryParseTextBaseline(baseline, out OfficeTextBaseline textBaseline)) {
             sheet.Cell(row, column).VerticalTextAlignment(textBaseline);
         }
 
@@ -68,28 +68,28 @@ internal sealed partial class OfficeMarkupExcelExporter {
         }
     }
 
-    private static bool TryParseUnderline(string? value, out ExcelUnderlineStyle style) {
+    private static bool TryParseUnderline(string? value, out OfficeTextDecorationStyle style) {
         if (TryParseBoolean(value, out bool enabled)) {
-            style = enabled ? ExcelUnderlineStyle.Single : ExcelUnderlineStyle.None;
+            style = enabled ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
             return true;
         }
 
         switch (Normalize(value ?? string.Empty)) {
-            case "single": case "solid": style = ExcelUnderlineStyle.Single; return true;
-            case "double": style = ExcelUnderlineStyle.Double; return true;
-            case "singleaccounting": case "accounting": style = ExcelUnderlineStyle.SingleAccounting; return true;
-            case "doubleaccounting": style = ExcelUnderlineStyle.DoubleAccounting; return true;
-            case "none": style = ExcelUnderlineStyle.None; return true;
-            default: style = ExcelUnderlineStyle.None; return false;
+            case "single": case "solid": style = OfficeTextDecorationStyle.Single; return true;
+            case "double": style = OfficeTextDecorationStyle.Double; return true;
+            case "singleaccounting": case "accounting": style = OfficeTextDecorationStyle.SingleAccounting; return true;
+            case "doubleaccounting": style = OfficeTextDecorationStyle.DoubleAccounting; return true;
+            case "none": style = OfficeTextDecorationStyle.None; return true;
+            default: style = OfficeTextDecorationStyle.None; return false;
         }
     }
 
-    private static bool TryParseTextBaseline(string? value, out ExcelVerticalTextAlignment alignment) {
+    private static bool TryParseTextBaseline(string? value, out OfficeTextBaseline alignment) {
         switch (Normalize(value ?? string.Empty)) {
-            case "normal": case "baseline": case "none": alignment = ExcelVerticalTextAlignment.Baseline; return true;
-            case "sup": case "super": case "superscript": alignment = ExcelVerticalTextAlignment.Superscript; return true;
-            case "sub": case "subscript": alignment = ExcelVerticalTextAlignment.Subscript; return true;
-            default: alignment = ExcelVerticalTextAlignment.Baseline; return false;
+            case "normal": case "baseline": case "none": alignment = OfficeTextBaseline.Normal; return true;
+            case "sup": case "super": case "superscript": alignment = OfficeTextBaseline.Superscript; return true;
+            case "sub": case "subscript": alignment = OfficeTextBaseline.Subscript; return true;
+            default: alignment = OfficeTextBaseline.Normal; return false;
         }
     }
 

@@ -70,7 +70,7 @@ public sealed class AddOfficeExcelTableCommand : PSCmdlet
 
     /// <summary>Built-in table style to apply.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Writes plain cells without creating a native Excel table.</summary>
     [Parameter(ParameterSetName = "Default")]

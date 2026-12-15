@@ -35,7 +35,7 @@ public class ExcelWorksheetCopyBenchmarks {
                 "Data",
                 "DataCopy",
                 ExcelSheetNameValidationMode.Sanitize,
-                new ExcelWorksheetCopyOptions { CopyMode = copyMode });
+                new ExcelSheetImportOptions { CopyMode = copyMode });
             targetDocument.Save(targetStream);
         }
 

@@ -17,10 +17,10 @@ public sealed class ExcelFormattingAuthoringTests {
         sheet.Cell(1, 1).Value("Status");
         sheet.Cell(2, 1).Value("Ready");
         sheet.Cell(3, 1).Value("Pending");
-        sheet.ColumnStyleByHeader("Status").Bold().Italic().Underline(ExcelUnderlineStyle.DoubleAccounting)
+        sheet.ColumnStyleByHeader("Status").Bold().Italic().Underline(OfficeTextDecorationStyle.DoubleAccounting)
             .Strikethrough().WrapText().FontFamily("Aptos").FontSize(OfficeLength.Points(14))
             .Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2).NumberFormat("@").HorizontalAlignment(ExcelHorizontalAlignment.Right)
-            .VerticalAlignment(ExcelVerticalAlignment.Center).VerticalTextAlignment(ExcelVerticalTextAlignment.Superscript)
+            .VerticalAlignment(ExcelVerticalAlignment.Center).VerticalTextAlignment(OfficeTextBaseline.Superscript)
             .Bold(false).Italic(false).Underline(false).Strikethrough(false).WrapText(false);
         sheet.ColumnStyleByHeader("Status").BoldWhenTextEquals("ready")
             .BoldByTextSet(new HashSet<string> { "READY" }, bold: false)

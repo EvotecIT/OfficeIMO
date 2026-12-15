@@ -49,7 +49,7 @@ public sealed class AddOfficeExcelReportTableCommand : PSCmdlet {
 
     /// <summary>Built-in table style to apply.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Properties to include, in the requested column order.</summary>
     [Parameter(ParameterSetName = "Default")]

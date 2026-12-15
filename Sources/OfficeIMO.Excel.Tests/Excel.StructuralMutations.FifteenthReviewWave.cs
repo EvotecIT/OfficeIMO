@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
                     "Images",
                     "Copied",
                     ExcelSheetNameValidationMode.Sanitize,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
                 ExcelInCellImage image = Assert.Single(copied.GetInCellImages());
                 Assert.Equal("B2", image.CellReference);

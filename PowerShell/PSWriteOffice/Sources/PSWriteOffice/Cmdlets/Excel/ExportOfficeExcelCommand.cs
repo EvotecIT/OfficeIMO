@@ -84,7 +84,7 @@ public sealed partial class ExportOfficeExcelCommand : PSCmdlet, IDisposable
 
     /// <summary>Built-in Excel table style name.</summary>
     [Parameter()]
-    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium9;
+    public ExcelTableStyle TableStyle { get; set; } = ExcelTableStyle.TableStyleMedium2;
 
     /// <summary>Writes plain cells without creating a native Excel table.</summary>
     [Parameter()]

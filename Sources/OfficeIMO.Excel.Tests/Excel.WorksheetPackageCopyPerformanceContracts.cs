@@ -41,7 +41,7 @@ namespace OfficeIMO.Tests {
                     "Source",
                     "Imported",
                     ExcelSheetNameValidationMode.Sanitize,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 targetDocument.Save();
                 targetDocument.AddSheet("AfterCopy").Cell(1, 1).Value("New shared string");
                 targetDocument.Save();
@@ -134,7 +134,7 @@ namespace OfficeIMO.Tests {
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
                 targetDocument.CopyWorksheetFrom(sourceDocument, "Source", "Imported", ExcelSheetNameValidationMode.Sanitize,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 targetDocument.Save(targetStream);
             }
 

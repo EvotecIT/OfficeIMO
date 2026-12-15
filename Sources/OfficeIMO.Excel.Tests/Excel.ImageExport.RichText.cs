@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
             sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
             sheet.Cell(1, 1)
                 .Value("Styled plain cell")
-                .Underline(ExcelUnderlineStyle.Double)
+                .Underline(OfficeTextDecorationStyle.Double)
                 .Strikethrough()
                 .Superscript();
 
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text-decoration=\"line-through\"", svg, StringComparison.Ordinal);
             Assert.Contains("text-decoration=\"underline\"", svg, StringComparison.Ordinal);
             Assert.Contains("text-decoration-style=\"double\"", svg, StringComparison.Ordinal);
-            Assert.Equal(ExcelVerticalTextAlignment.Superscript,
+            Assert.Equal(OfficeTextBaseline.Superscript,
                 range.CreateVisualSnapshot().Cells.Single().Style.VerticalTextAlignment);
             Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
@@ -106,7 +106,7 @@ namespace OfficeIMO.Tests {
                         new ExcelRichTextRun("Direct off") {
                             Bold = false,
                             Italic = false,
-                            UnderlineStyle = ExcelUnderlineStyle.None,
+                            UnderlineStyle = OfficeTextDecorationStyle.None,
                             Strikethrough = false
                         },
                         new ExcelRichTextRun(" inherited"));

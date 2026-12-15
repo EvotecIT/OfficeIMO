@@ -136,27 +136,27 @@ namespace OfficeIMO.Tests {
 
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxInCellImages = 1
                 },
                 "in-cell image limit");
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxTotalInCellImageBytes = TinyPng.LongLength
                 },
                 "aggregate in-cell image limit");
             AssertPackageImageCopyRejected(
                 sourceDocument,
-                new ExcelWorksheetCopyOptions {
+                new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxInCellImageBytes = TinyPng.LongLength - 1L
                 },
                 "In-cell image payloads");
 
-            var sameWorkbookOptions = new ExcelWorksheetCopyOptions {
+            var sameWorkbookOptions = new ExcelSheetImportOptions {
                 CopyMode = ExcelWorksheetCopyMode.Package,
                 MaxInCellImages = 1
             };
@@ -244,7 +244,7 @@ namespace OfficeIMO.Tests {
 
         private static void AssertPackageImageCopyRejected(
             ExcelDocument sourceDocument,
-            ExcelWorksheetCopyOptions options,
+            ExcelSheetImportOptions options,
             string expectedMessage) {
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");

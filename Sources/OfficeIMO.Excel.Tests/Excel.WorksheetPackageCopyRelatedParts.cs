@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
                     existing.AddThreadedComment("B1", "Existing thread", "Target Author");
                 }
 
-                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
                 targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy1", ExcelSheetNameValidationMode.Strict, options);
                 targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy2", ExcelSheetNameValidationMode.Strict, options);
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests {
                         SheetNames = new[] { "Report", "Second" }, SheetNamePrefix = "Imported ", CopyMode = ExcelWorksheetCopyMode.Package
                     });
                 } else {
-                    var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                    var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
                     target.CopyWorksheetFrom(source, "Report", "Imported Report", ExcelSheetNameValidationMode.Strict, options);
                     target.CopyWorksheetFrom(source, "Second", "Imported Second", ExcelSheetNameValidationMode.Strict, options);
                 }
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests {
                     package.WorkbookPart.WorksheetParts.Single().WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>().Single().PersonId = missingId;
                 });
                 target.CopyWorksheetFrom(source, "Report", "Imported", ExcelSheetNameValidationMode.Strict,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save(targetStream);
             }
             targetStream.Position = 0;
@@ -248,7 +248,7 @@ namespace OfficeIMO.Tests {
             using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").SetComment("A1", "Existing note", "Target Author");
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 targetDocument.Save();
@@ -301,7 +301,7 @@ namespace OfficeIMO.Tests {
                 existing.Cell(2, 1).Value(1);
                 existing.AddTable("A1:A2", true, "SalesTable", ExcelTableStyle.TableStyleMedium2);
                 target.CopyWorksheetFrom(source, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save();
             }
             targetStream.Position = 0;
@@ -344,7 +344,7 @@ namespace OfficeIMO.Tests {
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
                 target.CopyWorksheetFrom(source, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
-                    new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package, CopyExternalWorkbookReferences = true });
+                    new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package, CopyExternalWorkbookReferences = true });
                 target.Save();
             }
             using (SpreadsheetDocument result = SpreadsheetDocument.Open(targetPath, false)) {
@@ -374,7 +374,7 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Load(stream)) {
                 if (useCopyFrom) {
                     document.CopyWorksheetFrom(document, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
-                        new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                        new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 } else {
                     document.CopyWorksheet("Report", "Copy");
                 }

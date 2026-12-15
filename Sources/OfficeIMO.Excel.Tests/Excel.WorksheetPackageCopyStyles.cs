@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 targetDocument.Save();
@@ -92,7 +92,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 targetDocument.Save();
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
                 targetDocument.Save();
             }
 
-            var copyOptions = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+            var copyOptions = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
                 targetDocument.CopyWorksheetFrom(sourceDocument, "First", "First", ExcelSheetNameValidationMode.Strict, copyOptions);
@@ -210,7 +210,7 @@ namespace OfficeIMO.Tests {
             }
             AddCopyColorBinding(sourcePath, "Data", kind, themeLinked: false);
             AddCopyColorBinding(targetPath, "Existing", kind, themeLinked: true);
-            var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+            var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
                 target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
             }
 
             string beforeCopy = ReadStyleCounts(targetPath);
-            var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+            var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
                 target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
@@ -357,7 +357,7 @@ namespace OfficeIMO.Tests {
             string beforeCopy = ReadStyleCounts(targetPath);
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
-                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 target.Save();
@@ -413,7 +413,7 @@ namespace OfficeIMO.Tests {
             string beforeCopy = ReadStyleCounts(targetPath);
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
-                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 target.Save();
@@ -481,7 +481,7 @@ namespace OfficeIMO.Tests {
             }))
             using (var target = ExcelDocument.Load(targetPath, new ExcelLoadOptions { PackageOptions = compatibility })) {
                 Assert.Equal("FF17B86A", source["Data"].Cell(1, 1).GetStyle().FontColorArgb);
-                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
                 target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
                 target.Save();
             }
@@ -512,7 +512,7 @@ namespace OfficeIMO.Tests {
             string counts = ReadStyleCounts(targetPath);
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = global::OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
-                var options = new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package };
+                var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
                 target.CopyWorksheetFrom(source, "Data", "Imported", ExcelSheetNameValidationMode.Strict, options);
                 target.Save();
             }

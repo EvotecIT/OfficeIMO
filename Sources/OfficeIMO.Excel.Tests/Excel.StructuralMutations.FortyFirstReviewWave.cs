@@ -178,7 +178,7 @@ namespace OfficeIMO.Tests
                 source.Name,
                 "Copied",
                 ExcelSheetNameValidationMode.Sanitize,
-                new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package });
+                new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
 
             Assert.Equal(2, copied.GetInCellImages().Count);
             OfficeIMO.Excel.OpenXml.ExcelPartRef relationshipPart = targetDocument.WorkbookPartRoot.Parts

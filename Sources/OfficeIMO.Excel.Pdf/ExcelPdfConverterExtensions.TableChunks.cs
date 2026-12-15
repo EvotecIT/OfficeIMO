@@ -13,8 +13,8 @@ namespace OfficeIMO.Excel.Pdf {
                 int count = 0;
                 for (int row = 0; row < styles.GetLength(0); row++) {
                     for (int column = 0; column < styles.GetLength(1); column++) {
-                        if (styles[row, column]?.UnderlineStyle is ExcelUnderlineStyle.SingleAccounting
-                            or ExcelUnderlineStyle.DoubleAccounting) count++;
+                        if (styles[row, column]?.UnderlineStyle is OfficeTextDecorationStyle.SingleAccounting
+                            or OfficeTextDecorationStyle.DoubleAccounting) count++;
                     }
                 }
                 if (count == 0) continue;
@@ -378,15 +378,15 @@ namespace OfficeIMO.Excel.Pdf {
             return preserveWorksheetNoWrap ? cell.WithNoWrap(style?.WrapText != true) : cell;
         }
 
-        private static OfficeTextDecorationStyle MapExcelPdfUnderline(ExcelUnderlineStyle? style) => style switch {
-            ExcelUnderlineStyle.Double or ExcelUnderlineStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
-            ExcelUnderlineStyle.Single or ExcelUnderlineStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
+        private static OfficeTextDecorationStyle MapExcelPdfUnderline(OfficeTextDecorationStyle? style) => style switch {
+            OfficeTextDecorationStyle.Double or OfficeTextDecorationStyle.DoubleAccounting => OfficeTextDecorationStyle.Double,
+            OfficeTextDecorationStyle.Single or OfficeTextDecorationStyle.SingleAccounting => OfficeTextDecorationStyle.Single,
             _ => OfficeTextDecorationStyle.None
         };
 
-        private static global::OfficeIMO.OfficeTextBaseline MapExcelPdfBaseline(ExcelVerticalTextAlignment? alignment) => alignment switch {
-            ExcelVerticalTextAlignment.Superscript => global::OfficeIMO.OfficeTextBaseline.Superscript,
-            ExcelVerticalTextAlignment.Subscript => global::OfficeIMO.OfficeTextBaseline.Subscript,
+        private static global::OfficeIMO.OfficeTextBaseline MapExcelPdfBaseline(OfficeTextBaseline? alignment) => alignment switch {
+            OfficeTextBaseline.Superscript => global::OfficeIMO.OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => global::OfficeIMO.OfficeTextBaseline.Subscript,
             _ => global::OfficeIMO.OfficeTextBaseline.Normal
         };
 

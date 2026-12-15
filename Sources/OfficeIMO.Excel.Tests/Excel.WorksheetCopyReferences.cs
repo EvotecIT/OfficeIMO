@@ -30,7 +30,7 @@ public partial class Excel {
 
         ExcelSheet copied = copyFrom
             ? document.CopyWorksheetFrom(document, "Original", "Copy:O'Brien", ExcelSheetNameValidationMode.Sanitize,
-                new ExcelWorksheetCopyOptions { CopyMode = ExcelWorksheetCopyMode.Package })
+                new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package })
             : document.CopyWorksheet(source, "Copy:O'Brien");
         Assert.Equal("Copy_O'Brien", copied.Name);
         copied.Cell(1, 1).Value(7);

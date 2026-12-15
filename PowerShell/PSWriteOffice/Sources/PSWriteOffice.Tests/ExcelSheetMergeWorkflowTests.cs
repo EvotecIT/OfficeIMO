@@ -27,7 +27,7 @@ public sealed class ExcelSheetMergeWorkflowTests {
         runspace.SessionStateProxy.SetVariable("incoming", incoming);
 
         var output = Invoke(runspace, "$book | Merge-OfficeExcelSheet -Sheet 2 -Source $source -SourceSheet $incoming -Address B5 -HeaderRow 4 -MatchColumnsByHeader -Confirm:$false");
-        ExcelWorksheetMergeResult result = Assert.IsType<ExcelWorksheetMergeResult>(Assert.Single(output).BaseObject);
+        ExcelSheetMergeResult result = Assert.IsType<ExcelSheetMergeResult>(Assert.Single(output).BaseObject);
         Assert.Equal("Combined", result.TargetSheetName);
         Assert.Equal("Incoming", result.SourceSheetName);
         Assert.Equal(1, result.RowsCopied);
@@ -77,7 +77,7 @@ public sealed class ExcelSheetMergeWorkflowTests {
             Assert.Equal(targetBefore, File.ReadAllBytes(targetPath));
             Assert.Equal(sourceBefore, File.ReadAllBytes(sourcePath));
 
-            ExcelWorksheetMergeResult result = Assert.IsType<ExcelWorksheetMergeResult>(
+            ExcelSheetMergeResult result = Assert.IsType<ExcelSheetMergeResult>(
                 Assert.Single(Invoke(runspace, command + arguments + " -Confirm:$false")).BaseObject);
             Assert.Equal(1, result.RowsCopied);
             using var merged = ExcelDocument.Load(targetPath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly });

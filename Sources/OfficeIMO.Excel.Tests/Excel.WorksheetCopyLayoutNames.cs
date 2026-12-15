@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
                         CopyExternalWorkbookReferences = copyExternalWorkbookReferences
                     })
                     : () => targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict,
-                        new ExcelWorksheetCopyOptions { CopyExternalWorkbookReferences = copyExternalWorkbookReferences });
+                        new ExcelSheetImportOptions { CopyExternalWorkbookReferences = copyExternalWorkbookReferences });
                 if (!copyExternalWorkbookReferences) {
                     Assert.Throws<InvalidOperationException>(copy);
                     Assert.Equal(new[] { "Existing" }, targetDocument.Sheets.Select(sheet => sheet.Name));
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                         MaxDefinedNameCharacters = maximumCharacters
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions {
+                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                         CopyMode = mode,
                         MaxDefinedNames = maximumNames,
                         MaxDefinedNameCharacters = maximumCharacters
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = mode });
+                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 targetDocument.Save();
             }
 

@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests {
                         new[] {
                             new ExcelRichTextRun("Raised comment") {
                                 FontFamily = "Arial",
-                                VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript
+                                VerticalTextAlignment = OfficeTextBaseline.Subscript
                             }
                         },
                         "Reviewer");
@@ -218,7 +218,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelCommentInfo projectedComment = Assert.Single(result.Document.Sheets[0].GetComments());
                 ExcelRichTextRun projectedRun = Assert.Single(projectedComment.RichTextRuns);
-                Assert.Equal(ExcelVerticalTextAlignment.Subscript, projectedRun.VerticalTextAlignment);
+                Assert.Equal(OfficeTextBaseline.Subscript, projectedRun.VerticalTextAlignment);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -292,7 +292,7 @@ namespace OfficeIMO.Tests {
                         new[] {
                             new ExcelRichTextRun("Double accounting") {
                                 FontFamily = "Arial",
-                                UnderlineStyle = ExcelUnderlineStyle.DoubleAccounting
+                                UnderlineStyle = OfficeTextDecorationStyle.DoubleAccounting
                             }
                         },
                         "Reviewer");
@@ -313,7 +313,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelCommentInfo projectedComment = Assert.Single(result.Document.Sheets[0].GetComments());
                 ExcelRichTextRun projectedRun = Assert.Single(projectedComment.RichTextRuns);
-                Assert.Equal(ExcelUnderlineStyle.DoubleAccounting, projectedRun.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, projectedRun.UnderlineStyle);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);

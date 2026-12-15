@@ -269,15 +269,15 @@ public static partial class ExcelHtmlConverterExtensions {
                         body.Append("</span>");
                     }
                 } else {
-                    bool scriptedCell = cellStyle.VerticalTextAlignment is ExcelVerticalTextAlignment.Superscript
-                        or ExcelVerticalTextAlignment.Subscript;
+                    bool scriptedCell = cellStyle.VerticalTextAlignment is OfficeTextBaseline.Superscript
+                        or OfficeTextBaseline.Subscript;
                     if (scriptedCell) {
-                        body.Append(cellStyle.VerticalTextAlignment == ExcelVerticalTextAlignment.Superscript ? "<sup>" : "<sub>");
+                        body.Append(cellStyle.VerticalTextAlignment == OfficeTextBaseline.Superscript ? "<sup>" : "<sub>");
                     }
                     if (splitCellDecorations) AppendIndependentExcelStrike(body, cellText);
                     else body.Append(OfficeHtmlText.Escape(cellText));
                     if (scriptedCell) {
-                        body.Append(cellStyle.VerticalTextAlignment == ExcelVerticalTextAlignment.Superscript ? "</sup>" : "</sub>");
+                        body.Append(cellStyle.VerticalTextAlignment == OfficeTextBaseline.Superscript ? "</sup>" : "</sub>");
                     }
                 }
                 body.Append("</").Append(tag).Append('>');

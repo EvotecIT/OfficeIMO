@@ -25,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Excel;
 /// <para>Adds the Krakow branch rows to the combined sheet, matching columns by header even when the branch orders them differently, and reports how many rows were copied.</para>
 /// </example>
 [Cmdlet("Merge", "OfficeExcelSheet", DefaultParameterSetName = "Document", SupportsShouldProcess = true)]
-[OutputType(typeof(ExcelWorksheetMergeResult))]
+[OutputType(typeof(ExcelSheetMergeResult))]
 public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
     /// <summary>Gets or sets target workbook paths with filesystem wildcard expansion.</summary>
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ParameterSetName = "Path")]
@@ -74,7 +74,7 @@ public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
 
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        ExcelWorksheetMergeOptions options;
+        ExcelSheetMergeOptions options;
         try { options = BuildOptions(); }
         catch (ArgumentException error) { InvalidArgument(error, Address); return; }
 
@@ -106,7 +106,7 @@ public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
                 try {
                     using var target = new ExcelWorkbookCommandScope(
                         ExcelDocumentService.LoadDocument(path, readOnly: false, autoSave: false), ownsDocument: true);
-                    ExcelWorksheetMergeResult result = CopyRows(ExcelSheetResolver.ResolveTarget(this, target.Document, Sheet), options);
+                    ExcelSheetMergeResult result = CopyRows(ExcelSheetResolver.ResolveTarget(this, target.Document, Sheet), options);
                     target.SaveIfOwned();
                     WriteObject(result);
                 } catch (Exception error) when (error is not (PipelineStoppedException or ActionPreferenceStopException)) {
@@ -116,14 +116,14 @@ public sealed class MergeOfficeExcelSheetCommand : OfficeCmdlet {
         }
     }
 
-    private ExcelWorksheetMergeResult CopyRows(ExcelSheet target, ExcelWorksheetMergeOptions options) {
+    private ExcelSheetMergeResult CopyRows(ExcelSheet target, ExcelSheetMergeOptions options) {
         using var source = ExcelWorkbookCommandService.ResolveSourceWorkbook(this, target.Document, Source);
         ExcelSheet selected = SourceSheet.Resolve(source.Document.Sheets, sheet => sheet.Name);
         return target.Document.MergeWorksheets(target, selected, options);
     }
 
-    private ExcelWorksheetMergeOptions BuildOptions() {
-        var options = new ExcelWorksheetMergeOptions {
+    private ExcelSheetMergeOptions BuildOptions() {
+        var options = new ExcelSheetMergeOptions {
             SourceRange = SourceRange,
             SourceHasHeader = !NoSourceHeader.IsPresent,
             IncludeSourceHeader = IncludeSourceHeader.IsPresent,

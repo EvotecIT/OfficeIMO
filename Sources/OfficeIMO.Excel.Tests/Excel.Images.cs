@@ -61,7 +61,7 @@ namespace OfficeIMO.Tests {
                     Name = "RangeLogo",
                     Description = "Logo pinned to report header",
                     Title = "Pinned logo",
-                    Placement = ExcelImagePlacement.MoveAndSize
+                    Placement = ExcelDrawingPlacement.MoveAndSize
                 });
                 Assert.True(image.Width.ToPixels() > 0);
                 Assert.True(image.Height.ToPixels() > 0);
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
 
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Images");
-            ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyRange", Placement = ExcelImagePlacement.MoveOnly });
+            ExcelImage image = sheet.AddImage("A1:B2", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyRange", Placement = ExcelDrawingPlacement.MoveOnly });
             double originalWidth = image.Width.ToPixels();
             double originalHeight = image.Height.ToPixels();
 
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(3, 1).Value("{{Name}}");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyTemplateRange", Placement = ExcelImagePlacement.MoveOnly });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveOnlyTemplateRange", Placement = ExcelDrawingPlacement.MoveOnly });
 
                 sheet.ApplyTemplateRows(3, new[] {
                     new Dictionary<string, object?> { ["Name"] = "First" },
@@ -251,7 +251,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(2, 1).Value("Remove");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizePartialDelete", Placement = ExcelImagePlacement.MoveAndSize });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizePartialDelete", Placement = ExcelDrawingPlacement.MoveAndSize });
 
                 sheet.RemoveTemplateOptionalRows(2, 1);
                 document.Save();
@@ -274,7 +274,7 @@ namespace OfficeIMO.Tests {
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Images");
                 sheet.Cell(5, 1).Value("{{Name}}");
-                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizeInsertBelow", Placement = ExcelImagePlacement.MoveAndSize });
+                sheet.AddImage("A2:B5", imagePath, new OfficeIMO.Excel.ExcelImageOptions { Name = "MoveAndSizeInsertBelow", Placement = ExcelDrawingPlacement.MoveAndSize });
 
                 sheet.ApplyTemplateRows(5, new[] {
                     new Dictionary<string, object?> { ["Name"] = "First" },

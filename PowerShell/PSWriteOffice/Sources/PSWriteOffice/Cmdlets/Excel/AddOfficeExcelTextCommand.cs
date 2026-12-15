@@ -58,7 +58,7 @@ public sealed class AddOfficeExcelTextCommand : PSCmdlet {
 
     /// <summary>Apply or clear underline styling across the target row span.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelUnderlineStyle? Underline { get; set; }
+    public OfficeTextDecorationStyle? Underline { get; set; }
 
     /// <summary>Text or rule colour expressed as a literal OfficeColor or theme role.</summary>
     [Parameter(ParameterSetName = "Default")]
@@ -77,7 +77,7 @@ public sealed class AddOfficeExcelTextCommand : PSCmdlet {
 
     /// <summary>Normal, superscript or subscript positioning for the text run.</summary>
     [Parameter(ParameterSetName = "Default")]
-    public ExcelVerticalTextAlignment? VerticalAlignment { get; set; }
+    public OfficeTextBaseline? VerticalAlignment { get; set; }
 
     /// <inheritdoc />
     protected override void ProcessRecord() {

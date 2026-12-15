@@ -66,8 +66,8 @@ public partial class Excel {
     public void SaveAsPdf_ExcelWorkbook_ReportsAccountingUnderlineApproximationOncePerSheet() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Accounting");
-        sheet.Cell(1, 1).Value("Single").Underline(ExcelUnderlineStyle.SingleAccounting);
-        sheet.Cell(2, 1).Value("Double").Underline(ExcelUnderlineStyle.DoubleAccounting);
+        sheet.Cell(1, 1).Value("Single").Underline(OfficeTextDecorationStyle.SingleAccounting);
+        sheet.Cell(2, 1).Value("Double").Underline(OfficeTextDecorationStyle.DoubleAccounting);
 
         PdfCore.PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,

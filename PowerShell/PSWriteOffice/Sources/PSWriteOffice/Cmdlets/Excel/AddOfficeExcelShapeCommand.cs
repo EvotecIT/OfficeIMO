@@ -91,7 +91,7 @@ public sealed class AddOfficeExcelShapeCommand : OfficeCmdlet {
 
     /// <summary>Movement and resizing behavior of a range anchor.</summary>
     [Parameter()]
-    public ExcelImagePlacement Placement { get; set; } = ExcelImagePlacement.MoveAndSize;
+    public ExcelDrawingPlacement Placement { get; set; } = ExcelDrawingPlacement.MoveAndSize;
 
     /// <summary>Return the native editable ExcelShape.</summary>
     [Parameter()]

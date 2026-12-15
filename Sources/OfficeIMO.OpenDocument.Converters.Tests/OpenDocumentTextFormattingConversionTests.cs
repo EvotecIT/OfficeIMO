@@ -110,7 +110,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1)
             .Value("Styled")
-            .Underline(ExcelUnderlineStyle.Double)
+            .Underline(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript();
 
@@ -126,9 +126,9 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using ExcelDocument roundTrip = OdsDocument.Load(new MemoryStream(persisted.ToBytes())).ToExcel();
         ExcelCellInfo converted = Assert.Single(roundTrip.Inspect().Worksheets.Single().Cells);
         Assert.Equal("mixed", converted.Value);
-        Assert.Equal(ExcelUnderlineStyle.Double, converted.Style!.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, converted.Style!.UnderlineStyle);
         Assert.True(converted.Style.Strikethrough);
-        Assert.Equal(ExcelVerticalTextAlignment.Superscript, converted.Style.VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Superscript, converted.Style.VerticalTextAlignment);
     }
 
     [Fact]
@@ -171,7 +171,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             OdsCell converted = source.ToOds().Sheets.Single().Cell(0, 0);
 
             Assert.False(authored.Underline);
-            Assert.Equal(ExcelUnderlineStyle.None, authored.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.None, authored.UnderlineStyle);
             Assert.NotEqual(true, converted.Underline);
             Assert.NotEqual(OdfTextDecorationStyle.Solid, converted.UnderlineStyle);
         } finally {

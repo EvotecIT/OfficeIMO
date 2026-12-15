@@ -23,7 +23,7 @@ public sealed class ExcelShapeTests {
                 RotationDegrees = 15
             });
             sheet.AddShape("D6:H12", new ExcelShapeOptions {
-                TextBox = true, Name = "Notes", Placement = ExcelImagePlacement.MoveOnly, Fill = OfficeColor.White, OutlineColor = Navy,
+                TextBox = true, Name = "Notes", Placement = ExcelDrawingPlacement.MoveOnly, Fill = OfficeColor.White, OutlineColor = Navy,
                 TextRuns = new List<ExcelRichTextRun> {
                     new("Summary\n") { Bold = true, FontSize = OfficeLength.Points(14), Color = Navy, FontFamily = "Arial" },
                     new("Revenue grew ") { Italic = true },
@@ -63,7 +63,7 @@ public sealed class ExcelShapeTests {
 
         ExcelShape notes = saved.GetShape("Notes")!;
         Assert.True(notes.IsTextBox);
-        Assert.Equal((true, ExcelImagePlacement.MoveOnly, 9, 13), (notes.HasTwoCellAnchor, notes.Placement, notes.ToColumnIndex, notes.ToRowIndex));
+        Assert.Equal((true, ExcelDrawingPlacement.MoveOnly, 9, 13), (notes.HasTwoCellAnchor, notes.Placement, notes.ToColumnIndex, notes.ToRowIndex));
         Assert.Equal("Summary\nRevenue grew 12%", notes.Text);
         IReadOnlyList<ExcelRichTextRun> runs = notes.TextRuns;
         Assert.Equal(new[] { "Summary\n", "Revenue grew ", "12%" }, runs.Select(run => run.Text));

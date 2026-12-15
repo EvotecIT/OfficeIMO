@@ -584,9 +584,9 @@ public static partial class HtmlExcelConverterExtensions {
     private static ExcelRichTextRun ToExcelRun(HtmlSemanticRun source) {
         var run = new ExcelRichTextRun(source.Text) {
             VerticalTextAlignment = source.Baseline switch {
-                OfficeTextBaseline.Superscript => ExcelVerticalTextAlignment.Superscript,
-                OfficeTextBaseline.Subscript => ExcelVerticalTextAlignment.Subscript,
-                _ => (ExcelVerticalTextAlignment?)null
+                OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+                OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
+                _ => (OfficeTextBaseline?)null
             }
         };
         if (source.Bold || HasResolvedRunStyle(source, "font-weight")) run.Bold = source.Bold;
@@ -595,7 +595,7 @@ public static partial class HtmlExcelConverterExtensions {
         bool decorationSpecified = source.Style?.IsSpecifiedValue("text-decoration") == true
             || source.Style?.IsSpecifiedValue("text-decoration-line") == true;
         if (source.Underline || decorationSpecified || source.DataAttributes.ContainsKey("data-officeimo-excel-underline")) {
-            ExcelUnderlineStyle? underlineStyle = ResolveExcelUnderlineStyle(source);
+            OfficeTextDecorationStyle? underlineStyle = ResolveExcelUnderlineStyle(source);
             if (underlineStyle.HasValue) run.UnderlineStyle = underlineStyle;
             else run.Underline = source.Underline;
         }
@@ -610,10 +610,10 @@ public static partial class HtmlExcelConverterExtensions {
         return run;
     }
 
-    private static ExcelUnderlineStyle? MapUnderlineStyle(OfficeTextDecorationStyle style) => style switch {
+    private static OfficeTextDecorationStyle? MapUnderlineStyle(OfficeTextDecorationStyle style) => style switch {
         OfficeTextDecorationStyle.None => null,
-        OfficeTextDecorationStyle.Double => ExcelUnderlineStyle.Double,
-        _ => ExcelUnderlineStyle.Single
+        OfficeTextDecorationStyle.Double => OfficeTextDecorationStyle.Double,
+        _ => OfficeTextDecorationStyle.Single
     };
 
     private static bool HasResolvedRunStyle(HtmlSemanticRun source, string property) =>
@@ -621,10 +621,10 @@ public static partial class HtmlExcelConverterExtensions {
         || source.Style?.IsInheritedValue(property) == true
         || source.Style?.IsResetValue(property) == true;
 
-    private static ExcelUnderlineStyle? ResolveExcelUnderlineStyle(HtmlSemanticRun source) {
+    private static OfficeTextDecorationStyle? ResolveExcelUnderlineStyle(HtmlSemanticRun source) {
         if (source.DataAttributes.TryGetValue("data-officeimo-excel-underline", out string? exact)
-            && Enum.TryParse(exact, ignoreCase: true, out ExcelUnderlineStyle native)
-            && Enum.IsDefined(typeof(ExcelUnderlineStyle), native)) {
+            && Enum.TryParse(exact, ignoreCase: true, out OfficeTextDecorationStyle native)
+            && Enum.IsDefined(typeof(OfficeTextDecorationStyle), native)) {
             return native;
         }
         return MapUnderlineStyle(source.UnderlineStyle);

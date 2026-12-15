@@ -10,10 +10,10 @@ namespace OfficeIMO.Tests;
 
 public partial class Excel {
     [Theory]
-    [InlineData(ExcelImagePlacement.MoveAndSize, "twoCell")]
-    [InlineData(ExcelImagePlacement.MoveOnly, "oneCell")]
-    [InlineData(ExcelImagePlacement.FreeFloating, "absolute")]
-    public void AddImageContract_SavesDistinctNativeAnchorsAndExactMetadata(ExcelImagePlacement placement, string editAs) {
+    [InlineData(ExcelDrawingPlacement.MoveAndSize, "twoCell")]
+    [InlineData(ExcelDrawingPlacement.MoveOnly, "oneCell")]
+    [InlineData(ExcelDrawingPlacement.FreeFloating, "absolute")]
+    public void AddImageContract_SavesDistinctNativeAnchorsAndExactMetadata(ExcelDrawingPlacement placement, string editAs) {
         byte[] bytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
         using var output = new MemoryStream();
         using (var document = ExcelDocument.Create()) {

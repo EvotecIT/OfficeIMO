@@ -124,7 +124,7 @@ public sealed class AddOfficeExcelImageCommand : OfficeVisualCommandBase {
 
     /// <summary>Movement and resizing behavior of a two-cell anchor.</summary>
     [Parameter()]
-    public ExcelImagePlacement Placement { get; set; } = ExcelImagePlacement.MoveAndSize;
+    public ExcelDrawingPlacement Placement { get; set; } = ExcelDrawingPlacement.MoveAndSize;
 
     /// <summary>Clockwise rotation in degrees.</summary>
     [Parameter()]

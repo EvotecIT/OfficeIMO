@@ -17,10 +17,10 @@ public class ExcelTextFormattingTests {
                 ExcelSheet sheet = document.AddSheet("Text");
                 sheet.Cell(1, 1).Value("Primary")
                     .Bold().Italic()
-                    .Underline(ExcelUnderlineStyle.DoubleAccounting)
+                    .Underline(OfficeTextDecorationStyle.DoubleAccounting)
                     .Strikethrough().Superscript()
                     .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
-                sheet.Range("A2:A3").Underline(ExcelUnderlineStyle.Double)
+                sheet.Range("A2:A3").Underline(OfficeTextDecorationStyle.Double)
                     .Italic().Strikethrough().Subscript().FontSize(global::OfficeIMO.OfficeLength.Pixels(18));
                 sheet.Cell(4, 1).FontSize(global::OfficeIMO.OfficeLength.Inches(0.25));
                 sheet.Cell(1, 2).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(14)).RichText(
@@ -109,8 +109,8 @@ public class ExcelTextFormattingTests {
                 ExcelSheet sheet = document.AddSheet("Text");
                 sheet.Cell(1, 1).Value("mixed CASE").Bold().TransformTextCase(OfficeTextCase.TitleCase);
                 sheet.Cell(2, 1).RichText(
-                    new ExcelRichTextRun("Styled") { Bold = true, UnderlineStyle = ExcelUnderlineStyle.Double },
-                    new ExcelRichTextRun(" TEXT") { Italic = true, VerticalTextAlignment = ExcelVerticalTextAlignment.Subscript });
+                    new ExcelRichTextRun("Styled") { Bold = true, UnderlineStyle = OfficeTextDecorationStyle.Double },
+                    new ExcelRichTextRun(" TEXT") { Italic = true, VerticalTextAlignment = OfficeTextBaseline.Subscript });
                 sheet.Cell(3, 1).Value(42);
                 sheet.Cell(4, 1).Formula("A3+1");
 
@@ -125,9 +125,9 @@ public class ExcelTextFormattingTests {
             Assert.Equal(new[] { "sTYLED", " text" }, runs.Select(run => run.Text));
             Assert.True(runs[0].Bold);
             Assert.True(runs[0].Underline);
-            Assert.Equal(ExcelUnderlineStyle.Double, runs[0].UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.Double, runs[0].UnderlineStyle);
             Assert.True(runs[1].Italic);
-            Assert.Equal(ExcelVerticalTextAlignment.Subscript, runs[1].VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Subscript, runs[1].VerticalTextAlignment);
             Assert.Equal(42D, reloadedSheet.Cell(3, 1).GetValue<double>());
             Assert.Equal("A3+1", reloadedSheet.Cell(4, 1).GetValue().Formula);
         } finally {
@@ -137,21 +137,21 @@ public class ExcelTextFormattingTests {
 
     [Fact]
     public void RichTextRunKeepsUnderlineBooleanAndStyleSynchronized() {
-        var run = new ExcelRichTextRun("Styled") { UnderlineStyle = ExcelUnderlineStyle.Double };
+        var run = new ExcelRichTextRun("Styled") { UnderlineStyle = OfficeTextDecorationStyle.Double };
         Assert.True(run.Underline);
-        Assert.Equal(ExcelUnderlineStyle.Double, run.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Double, run.UnderlineStyle);
 
-        run.UnderlineStyle = ExcelUnderlineStyle.None;
+        run.UnderlineStyle = OfficeTextDecorationStyle.None;
         Assert.False(run.Underline);
 
         run.Underline = true;
         Assert.True(run.Underline);
-        Assert.Equal(ExcelUnderlineStyle.Single, run.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.Single, run.UnderlineStyle);
 
-        run.UnderlineStyle = ExcelUnderlineStyle.DoubleAccounting;
+        run.UnderlineStyle = OfficeTextDecorationStyle.DoubleAccounting;
         run.Underline = false;
         Assert.False(run.Underline);
-        Assert.Equal(ExcelUnderlineStyle.None, run.UnderlineStyle);
+        Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
     }
 
     [Fact]
@@ -455,7 +455,7 @@ public class ExcelTextFormattingTests {
                 Assert.False(style.Bold);
                 Assert.False(style.Italic);
                 Assert.False(style.Underline);
-                Assert.Equal(ExcelUnderlineStyle.None, style.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.None, style.UnderlineStyle);
                 Assert.False(style.Strikethrough);
             }
 
@@ -466,7 +466,7 @@ public class ExcelTextFormattingTests {
                 Assert.False(run.Bold);
                 Assert.False(run.Italic);
                 Assert.False(run.Underline);
-                Assert.Equal(ExcelUnderlineStyle.None, run.UnderlineStyle);
+                Assert.Equal(OfficeTextDecorationStyle.None, run.UnderlineStyle);
                 Assert.False(run.Strikethrough);
             }
         } finally {

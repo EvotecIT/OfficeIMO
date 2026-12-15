@@ -1062,7 +1062,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Bold();
             sheet.Cell(2, 2).NumberFormat("0.000");
             sheet.Cell(3, 1).Italic().FontSize(OfficeLength.Points(14)).Color(OfficeColor.Parse("C00000"));
-            sheet.Cell(4, 1).Border(ExcelBorderStyle.Thin).Underline(ExcelUnderlineStyle.Double);
+            sheet.Cell(4, 1).Border(ExcelBorderStyle.Thin).Underline(OfficeTextDecorationStyle.Double);
             sheet.Cell(4, 2).Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Medium, OfficeColor.Parse("1F4E79"));
             sheet.Cell(5, 5).HorizontalAlignment(ExcelHorizontalAlignment.Center).WrapText();
             sheet.Cell(3, 3).VerticalAlignment(ExcelVerticalAlignment.Top).Strikethrough().FontFamily("Arial");

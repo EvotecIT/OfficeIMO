@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                         SheetNameValidationMode = ExcelSheetNameValidationMode.Strict
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelWorksheetCopyOptions { CopyMode = mode });
+                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 }
                 targetDocument.Save();
             }

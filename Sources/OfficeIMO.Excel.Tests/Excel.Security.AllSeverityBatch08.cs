@@ -24,7 +24,7 @@ namespace OfficeIMO.Tests {
                 spreadsheet.WorkbookPart.WorksheetParts.Single().Worksheet.Save();
             }
 
-            Assert.Equal(ExcelWorksheetCopyMode.Values, new ExcelWorksheetCopyOptions().CopyMode);
+            Assert.Equal(ExcelWorksheetCopyMode.Values, new ExcelSheetImportOptions().CopyMode);
             Assert.Equal(ExcelWorksheetCopyMode.Values, new ExcelWorkbookMergeOptions().CopyMode);
 
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly }))
@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
             using var targetDocument = ExcelDocument.Create(targetPath);
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                targetDocument.CopyWorksheetFrom(sourceDocument, "External", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
+                targetDocument.CopyWorksheetFrom(sourceDocument, "External", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 }));
             Assert.Contains("CopyExternalWorkbookReferences", exception.Message, StringComparison.Ordinal);
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             using var targetDocument = ExcelDocument.Create(targetPath);
             int originalSheetCount = targetDocument.Sheets.Count;
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Names", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
+                targetDocument.CopyWorksheetFrom(sourceDocument, "Names", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package,
                     MaxDefinedNames = 2
                 }));
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests {
 
             using var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = DocumentAccessMode.ReadOnly });
             using var targetDocument = ExcelDocument.Create(targetPath);
-            ExcelSheet copied = targetDocument.CopyWorksheetFrom(sourceDocument, "Rows", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelWorksheetCopyOptions {
+            ExcelSheet copied = targetDocument.CopyWorksheetFrom(sourceDocument, "Rows", "Imported", ExcelSheetNameValidationMode.Sanitize, new ExcelSheetImportOptions {
                 CopyMode = ExcelWorksheetCopyMode.Package
             });
             Assert.Equal("Imported", copied.Name);

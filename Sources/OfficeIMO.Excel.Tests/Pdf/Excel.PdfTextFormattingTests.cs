@@ -14,7 +14,7 @@ public sealed class ExcelPdfTextFormattingTests {
             .Value("Styled")
             .Bold()
             .Italic()
-            .Underline(ExcelUnderlineStyle.Double)
+            .Underline(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript()
             .FontFamily("Aptos")

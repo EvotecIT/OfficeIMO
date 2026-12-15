@@ -301,9 +301,9 @@ public class OfficeMarkupTextFormattingTests {
             Assert.Equal(17D, style.FontSize?.ToPoints());
             Assert.True(style.Bold);
             Assert.True(style.Italic);
-            Assert.Equal(ExcelUnderlineStyle.DoubleAccounting, style.UnderlineStyle);
+            Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, style.UnderlineStyle);
             Assert.True(style.Strikethrough);
-            Assert.Equal(ExcelVerticalTextAlignment.Subscript, style.VerticalTextAlignment);
+            Assert.Equal(OfficeTextBaseline.Subscript, style.VerticalTextAlignment);
             Assert.Equal("336699", style.FontColorHex);
             Assert.Equal("FFF2CC", style.FillColorHex);
 
