@@ -111,20 +111,17 @@ namespace OfficeIMO.Word.Html {
                 return null;
             }
 
-            // A fixed Word width is a share of the page's text column. Expressing it as a share of
+            // A fixed Word width is a share of the text column it sits in. Expressing it as a share of
             // the HTML body keeps the table's proportions instead of pinning it to a narrow pixel width.
             // The share is of the text column of the section the table is in, which can be landscape or have
-            // other margins than the first section.
-            string? GetTopLevelTableWidthCss(WordTable table, WordSection? section) {
+            // other margins than the first section, or of one column when the section is set in columns.
+            string? GetTopLevelTableWidthCss(WordTable table, int textWidthTwips) {
                 if (table.Width?.LengthValue is not { } length || length <= OfficeLength.Zero) {
                     return GetWidthCss(table.Width);
                 }
 
-                section ??= table.Document.Sections.FirstOrDefault();
-                double pageWidth = section?.PageSetup.Size.Width?.ToPoints() ?? 612D;
-                double textWidth = pageWidth - (section?.PageSetup.Margins.Left?.ToPoints() ?? 72D) - (section?.PageSetup.Margins.Right?.ToPoints() ?? 72D);
-                if (textWidth <= 0D) return GetWidthCss(table.Width);
-                double percent = Math.Min(100D, length.ToPoints() * 100D / textWidth);
+                if (textWidthTwips <= 0) return GetWidthCss(table.Width);
+                double percent = Math.Min(100D, length.ToTwips() * 100D / textWidthTwips);
                 return $"{FormatCssNumber(percent)}%";
             }
 
