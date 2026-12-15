@@ -99,7 +99,7 @@ columns are written with the row overloads.
 
 Use `ExcelDocument.OpenReader` or `CsvDocument.OpenReader` to supply rows.
 To export a Parquet reader, use `ExcelWorkbookWriter.WriteTable` or
-`CsvDocument.WriteDataReader`. These tabular formats work with scalar columns.
+`CsvRowWriter.WriteDataReader`. These tabular formats work with scalar columns.
 Supply an explicit schema when a source exposes columns as `object`.
 
 See the [support matrix](SUPPORT.md) for value representations, limits and
