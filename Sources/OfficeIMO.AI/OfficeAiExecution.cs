@@ -45,31 +45,37 @@ public sealed record OfficeAiExecutionProfile {
 public sealed class OfficeAiImage {
     private readonly byte[] _bytes;
     /// <summary>Creates an image whose dimensions must have been verified by the image-producing owner.</summary>
-    public OfficeAiImage(string id, int page, string mediaType, byte[] bytes, int width, int height) {
+    /// <param name="id">Evidence identifier within its source snapshot.</param>
+    /// <param name="page">One-based source page.</param>
+    /// <param name="contentType">Content type (MIME type) of the payload: image/png, image/jpeg or image/webp.</param>
+    /// <param name="bytes">Encoded payload; copied.</param>
+    /// <param name="width">Decoded width supplied by the image owner.</param>
+    /// <param name="height">Decoded height supplied by the image owner.</param>
+    public OfficeAiImage(string id, int page, string contentType, byte[] bytes, int width, int height) {
         ArgumentNullException.ThrowIfNull(bytes);
         if (string.IsNullOrWhiteSpace(id) || id.Length > 128 || id.Any(char.IsControl)) throw new ArgumentException("Invalid image identifier.", nameof(id));
         if (page < 1 || width < 1 || height < 1 || (long)width * height > 100_000_000) throw new ArgumentOutOfRangeException(nameof(width));
-        if (mediaType is not ("image/png" or "image/jpeg" or "image/webp")) throw new NotSupportedException("AI image evidence accepts PNG, JPEG and WebP.");
+        if (contentType is not ("image/png" or "image/jpeg" or "image/webp")) throw new NotSupportedException("AI image evidence accepts PNG, JPEG and WebP.");
         if (bytes.Length is < 1 or > 67_108_864) throw new ArgumentOutOfRangeException(nameof(bytes));
-        Id = id; Page = page; MediaType = mediaType; Width = width; Height = height; _bytes = (byte[])bytes.Clone();
+        Id = id; Page = page; ContentType = contentType; Width = width; Height = height; _bytes = (byte[])bytes.Clone();
         ContentHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(_bytes)).ToLowerInvariant();
     }
     /// <summary>Evidence identifier within its source snapshot.</summary>
     public string Id { get; }
     /// <summary>One-based source page.</summary>
     public int Page { get; }
-    /// <summary>Encoded media type.</summary>
-    public string MediaType { get; }
+    /// <summary>Content type (MIME type) of the encoded payload.</summary>
+    public string ContentType { get; }
     /// <summary>Decoded width supplied by the image owner.</summary>
     public int Width { get; }
     /// <summary>Decoded height supplied by the image owner.</summary>
     public int Height { get; }
-    /// <summary>Encoded payload length.</summary>
-    public int ByteLength => _bytes.Length;
+    /// <summary>Encoded payload length in bytes.</summary>
+    public long Length => _bytes.LongLength;
     /// <summary>SHA-256 of the immutable encoded payload.</summary>
     public string ContentHash { get; }
-    /// <summary>Copies the payload for a transport without exposing mutable snapshot state.</summary>
-    public byte[] CopyBytes() => (byte[])_bytes.Clone();
+    /// <summary>Returns a copy of the payload for a transport without exposing mutable snapshot state.</summary>
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
 }
 
 /// <summary>Immutable single-batch request with no executable path or tool definitions.</summary>

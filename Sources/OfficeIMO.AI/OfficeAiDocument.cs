@@ -25,14 +25,14 @@ public sealed class OfficeAiDocument {
     private OfficeAiDocument(string hash, int sourceByteLength, OfficeAiEvidence[] evidence, int[] pages, OfficeAiImage[] images,
         string pageProvenance, bool hasSourceDiagnostics) {
         SourceHash = hash;
-        SourceByteLength = sourceByteLength;
+        SourceLength = sourceByteLength;
         Evidence = Array.AsReadOnly(evidence);
         Pages = Array.AsReadOnly(pages);
         Images = Array.AsReadOnly(images);
         PageProvenance = pageProvenance;
         HasSourceDiagnostics = hasSourceDiagnostics;
         SnapshotHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new OfficeAiSnapshotPayload(hash, evidence, pages, pageProvenance, hasSourceDiagnostics,
-            images.Select(image => new OfficeAiSnapshotImage(image.Id, image.Page, image.MediaType, image.Width, image.Height, image.ContentHash))),
+            images.Select(image => new OfficeAiSnapshotImage(image.Id, image.Page, image.ContentType, image.Width, image.Height, image.ContentHash))),
             OfficeAiJsonContext.Default.OfficeAiSnapshotPayload))).ToLowerInvariant();
     }
 
@@ -41,7 +41,7 @@ public sealed class OfficeAiDocument {
     /// <summary>SHA-256 binding source bytes to this exact evidence projection, page metadata, image payload identities and coverage state.</summary>
     public string SnapshotHash { get; }
     /// <summary>Number of original bytes captured for this snapshot.</summary>
-    public int SourceByteLength { get; }
+    public long SourceLength { get; }
     /// <summary>Immutable text observations in source order.</summary>
     public IReadOnlyList<OfficeAiEvidence> Evidence { get; }
     /// <summary>All known one-based pages, including pages without text.</summary>
@@ -186,7 +186,7 @@ public sealed class OfficeAiDocument {
             ArgumentNullException.ThrowIfNull(image);
             if (imageList.Count >= limits.MaxDocumentImages || !imageIds.Add(image.Id)
                 || evidence.Any(item => item.Id == image.Id)) throw new ArgumentException("Image identities or page bounds are invalid.", nameof(images));
-            totalImageBytes += image.ByteLength;
+            totalImageBytes += image.Length;
             if (totalImageBytes > limits.MaxInputBytes) throw new InvalidDataException("Aggregate image evidence exceeds the snapshot byte limit.");
             imageList.Add(image); AddPage(image.Page);
         }
