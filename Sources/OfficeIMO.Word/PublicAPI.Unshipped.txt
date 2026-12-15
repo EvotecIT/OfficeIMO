@@ -1717,6 +1717,7 @@ OfficeIMO.Word.WordDocument.GetContentControl<T>(string! tagOrAlias, OfficeIMO.W
 OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
 OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
+OfficeIMO.Word.WordDocument.GetVbaProject() -> OfficeIMO.Word.WordVbaProject?
 OfficeIMO.Word.WordDocument.GetVbaProjectBytes(long maxBytes = 0) -> byte[]?
 OfficeIMO.Word.WordDocument.HasVbaProject.get -> bool
 OfficeIMO.Word.WordDocument.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
@@ -2505,6 +2506,7 @@ OfficeIMO.Word.WordVbaProject.Document.get -> OfficeIMO.Word.WordDocument!
 OfficeIMO.Word.WordVbaProject.Modules.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Word.WordVbaProject.PartUri.get -> string!
 OfficeIMO.Word.WordVbaProject.Remove() -> void
+OfficeIMO.Word.WordVbaProject.RemoveModule(string! name) -> bool
 OfficeIMO.Word.WordVbaProject.Save(string! path, long maxBytes = 67108864) -> void
 OfficeIMO.Word.WordVbaProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordWatermark.Rotation.get -> double?

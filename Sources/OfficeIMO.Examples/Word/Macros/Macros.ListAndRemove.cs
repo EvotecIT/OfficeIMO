@@ -7,10 +7,16 @@ namespace OfficeIMO.Examples.Word {
             string macroDocPath = Path.Combine(folderPath, "DocumentWithMacro.docm");
 
             using (WordDocument document = WordDocument.Load(macroDocPath)) {
-                foreach (string macro in document.InspectVbaProject()?.ModuleNames ?? Array.Empty<string>()) {
-                    Console.WriteLine($"Found macro: {macro}");
+                if (document.GetVbaProject() is { } project) {
+                    foreach (string macro in project.Modules) {
+                        Console.WriteLine($"Found macro: {macro}");
+                        try {
+                            project.RemoveModule(macro);
+                        } catch (NotSupportedException) {
+                            Console.WriteLine($"Kept host document module: {macro}");
+                        }
+                    }
                 }
-                document.RemoveVbaProject();
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

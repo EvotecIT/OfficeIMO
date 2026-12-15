@@ -195,6 +195,63 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ListAndRemoveSingleMacro() {
+            string vbaPath = Path.Combine(_directoryDocuments, "dummyVba.bin");
+            CreateDummyVba(vbaPath);
+            string filePath = Path.Combine(_directoryWithFiles, "DocumentWithMacro3.docm");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddVbaProject(vbaPath);
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordVbaProject project = document.GetVbaProject()!;
+                Assert.True(project.RemoveModule(Assert.Single(project.Modules)));
+                Assert.False(document.HasVbaProject);
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.False(document.HasVbaProject);
+            }
+
+            File.Delete(filePath);
+            File.Delete(vbaPath);
+        }
+
+        [Fact]
+        public void Test_RemoveOneOfMultipleMacros() {
+            string vbaPath = Path.Combine(_directoryDocuments, "multiVba.bin");
+            CreateDummyVba(vbaPath, "Module1", "Module2");
+            string filePath = Path.Combine(_directoryWithFiles, "DocumentWithMacroMulti.docm");
+            if (File.Exists(filePath)) File.Delete(filePath);
+
+            using (WordDocument document = WordDocument.Create(filePath)) {
+                document.AddVbaProject(vbaPath);
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                WordVbaProject project = document.GetVbaProject()!;
+                Assert.Equal(2, project.Modules.Count);
+                Assert.True(project.RemoveModule("Module1"));
+                Assert.True(document.HasVbaProject);
+                Assert.Equal("Module2", Assert.Single(project.Modules));
+                document.Save();
+            }
+
+            using (WordDocument document = WordDocument.Load(filePath)) {
+                Assert.True(document.HasVbaProject);
+                Assert.Equal("Module2", Assert.Single(document.GetVbaProject()!.Modules));
+            }
+
+            File.Delete(filePath);
+            File.Delete(vbaPath);
+        }
+
+        [Fact]
         public void Test_EnumeratingMacroNames() {
             string vbaPath = Path.Combine(_directoryDocuments, "dummyVba.bin");
             CreateDummyVba(vbaPath);

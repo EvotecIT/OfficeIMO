@@ -24,6 +24,11 @@ namespace OfficeIMO.Word {
                 OfficeVbaProjectInspector.GetModuleNames(bytes), VbaSignatureRelationships(part).Any());
         }
 
+        /// <summary>Gets the attached VBA project, or null when the document has none. Reading it never executes macro code.</summary>
+        public WordVbaProject? GetVbaProject() {
+            return GetVbaPart(out string? id) == null ? null : new WordVbaProject(this, id!);
+        }
+
         /// <summary>Reads the VBA project bytes (<c>vbaProject.bin</c>), or returns null when the document has none.</summary>
         /// <param name="maxBytes">Maximum number of bytes read from the project part; <c>0</c> reads without an explicit limit.</param>
         public byte[]? GetVbaProjectBytes(long maxBytes = default) {

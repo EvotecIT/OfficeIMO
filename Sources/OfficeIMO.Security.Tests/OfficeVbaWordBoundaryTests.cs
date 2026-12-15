@@ -5,15 +5,23 @@ using OfficeIMO.Word;
 namespace OfficeIMO.Security.Tests {
     public sealed class OfficeVbaWordBoundaryTests {
         [Fact]
-        public void WordListsHostModulesAndRemovesTheProject() {
+        public void WordListsHostModulesAndPreservesProjectWhenNamedHostRemovalIsRejected() {
             OfficeVbaProject project = OfficeVbaProject.Create();
             project.AddModule("Helpers", "'standard source\r\n");
             using WordDocument document = WordDocument.Create();
             document.VbaProject(project);
-            Assert.Equal(new[] { "Helpers", "ThisDocument" }, document.InspectVbaProject()!.ModuleNames);
+            WordVbaProject attached = document.GetVbaProject()!;
+            Assert.Equal(new[] { "Helpers", "ThisDocument" }, attached.Modules);
+            byte[] original = document.GetVbaProjectBytes()!;
+            Assert.Throws<NotSupportedException>(() => attached.RemoveModule("ThisDocument"));
+            Assert.Equal(original, document.GetVbaProjectBytes()!);
+            Assert.False(attached.RemoveModule("Missing"));
+            Assert.True(attached.RemoveModule("Helpers"));
+            Assert.Equal("ThisDocument", Assert.Single(attached.Modules));
             Assert.True(document.HasVbaProject);
             Assert.True(document.RemoveVbaProject());
             Assert.False(document.HasVbaProject);
+            Assert.Null(document.GetVbaProject());
             Assert.Null(document.GetVbaProjectBytes());
             Assert.False(document.RemoveVbaProject());
         }
@@ -39,6 +47,60 @@ namespace OfficeIMO.Security.Tests {
                 Assert.Equal(before, document.GetVbaProjectBytes()!);
                 Assert.Equal(existing, document.HasVbaProject);
             }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WordRemovesOpaqueModuleWhenDirectoryCompressionOrRecordsAreMalformed(bool records) {
+            byte[] bytes = CreateModules();
+            byte[] directory = records ? OfficeVbaCompression.Compress(new byte[] { 0xff }) : new byte[] { 2 };
+            bytes = ChangeStreams(bytes, new Dictionary<string, byte[]> { ["VBA/dir"] = directory });
+            using WordDocument document = WordDocument.Create();
+            WordVbaProject attached = document.AddVbaProject(bytes);
+            Assert.Equal(new[] { "Helpers", "Other" }, attached.Modules);
+            Assert.True(attached.RemoveModule("hElPeRs"));
+            Assert.Equal("Other", Assert.Single(attached.Modules));
+            Assert.True(OfficeCompoundFileReader.TryRead(document.GetVbaProjectBytes()!, out OfficeCompoundFile? compound, out _));
+            Assert.Equal(directory, compound!.Streams["VBA/dir"]);
+            Assert.False(compound.Streams.ContainsKey("VBA/Helpers"));
+            Assert.True(attached.RemoveModule("Other"));
+            Assert.False(document.HasVbaProject);
+        }
+
+        [Fact]
+        public void WordDoesNotUseOpaqueRemovalForUnreadableSourceWithValidDirectory() {
+            byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/Helpers"] = new byte[] { 2 } });
+            using WordDocument document = WordDocument.Create();
+            WordVbaProject attached = document.AddVbaProject(bytes);
+            Assert.Throws<InvalidDataException>(() => attached.RemoveModule("Helpers"));
+            Assert.Equal(bytes, document.GetVbaProjectBytes()!);
+        }
+
+        [Fact]
+        public void WordOpaqueRemovalStillRequiresExplicitSignatureRemoval() {
+            string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-word-opaque-" + Guid.NewGuid().ToString("N") + ".docm");
+            byte[] bytes = ChangeStreams(CreateModules(), new Dictionary<string, byte[]> { ["VBA/dir"] = new byte[] { 2 } });
+            try {
+                using (WordDocument document = WordDocument.Create(path)) { document.AddVbaProject(bytes); document.Save(); }
+                using (WordprocessingDocument package = WordprocessingDocument.Open(path, true)) {
+                    ExtendedPart signature = package.MainDocumentPart!.VbaProjectPart!.AddExtendedPart(
+                        "http://schemas.microsoft.com/office/2006/relationships/vbaProjectSignature",
+                        "application/vnd.ms-office.vbaProjectSignature", ".bin");
+                    using MemoryStream input = new MemoryStream(new byte[] { 1, 2, 3 });
+                    signature.FeedData(input);
+                }
+                using WordDocument loaded = WordDocument.Load(path);
+                Assert.Throws<InvalidOperationException>(() => loaded.GetVbaProject()!.RemoveModule("Helpers"));
+                Assert.Equal(bytes, loaded.GetVbaProjectBytes()!);
+            } finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        private static byte[] CreateModules() {
+            OfficeVbaProject project = OfficeVbaProject.Create();
+            project.AddModule("Helpers", "'first\r\n");
+            project.AddModule("Other", "'second\r\n");
+            return project.Write().GetBytes();
         }
 
         private static byte[] ChangeStreams(byte[] bytes, Dictionary<string, byte[]> replacements) {

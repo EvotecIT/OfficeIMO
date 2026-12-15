@@ -36,6 +36,39 @@ public sealed class WordVbaProject {
     public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) =>
         OfficeFileCommit.WriteAllBytes(path, ToBytes(maxBytes));
 
+    /// <summary>Removes one standard or class module from this project.</summary>
+    /// <param name="name">Module name, compared case-insensitively.</param>
+    /// <returns>True when the module was removed; false when the project has no module with that name.</returns>
+    /// <remarks>Removing the last module removes the project. Projects whose module directory cannot be decoded keep
+    /// their other streams unchanged and lose only the named module stream.</remarks>
+    /// <exception cref="NotSupportedException">The named module belongs to the host document or a designer.</exception>
+    /// <exception cref="InvalidOperationException">The project is signed; changing it requires explicit signature removal.</exception>
+    public bool RemoveModule(string name) {
+        ArgumentException.ThrowIfNullOrEmpty(name);
+        byte[] data = WordDocument.ReadVbaPart(EnsureAttached(), OfficeVbaProjectInfo.DefaultMaxProjectBytes);
+        if (!OfficeCompoundFileReader.TryRead(data, out OfficeCompoundFile? compound, out string? error) || compound == null)
+            throw new InvalidDataException(error ?? "The VBA project is not a valid compound file.");
+        byte[] changed;
+        int remaining;
+        if (OfficeVbaProjectInspector.TryReadDirectory(compound, out _)) {
+            OfficeVbaProject project = OfficeVbaProject.Load(data);
+            if (!project.Modules.Any(module => module.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) return false;
+            project.DeleteModule(name);
+            changed = project.Write().GetBytes();
+            remaining = project.Modules.Count;
+        } else {
+            // A project whose directory cannot be decoded is edited as opaque streams: only the named module stream goes.
+            string? target = compound.Entries.FirstOrDefault(entry => entry.IsStream
+                && entry.Path.Equals("VBA/" + name, StringComparison.OrdinalIgnoreCase))?.Path;
+            if (target == null || !OfficeVbaProjectInspector.GetModuleNames(data).Contains(name, StringComparer.OrdinalIgnoreCase)) return false;
+            changed = OfficeOutputLimit.ForContent("The VBA project exceeds its byte limit.", () =>
+                OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]>(), new[] { target }, OfficeVbaProjectInfo.DefaultMaxProjectBytes));
+            remaining = OfficeVbaProjectInspector.GetModuleNames(changed).Count;
+        }
+        _document.UpdateVbaBinary(remaining == 0 ? null : changed, new OfficeVbaEditOptions());
+        return true;
+    }
+
     /// <summary>Removes this project from its document.</summary>
     public void Remove() {
         EnsureAttached();
