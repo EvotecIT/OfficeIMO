@@ -7,7 +7,7 @@ using Org.BouncyCastle.Security;
 namespace OfficeIMO.Security;
 
 /// <summary>Creates and decrypts CMS EnvelopedData for X.509 recipients.</summary>
-public static class CmsEnvelopedDataService {
+internal static class CmsEnvelopedDataService {
     /// <summary>Encrypts content for every supplied recipient certificate.</summary>
     public static byte[] Encrypt(
         byte[] content,

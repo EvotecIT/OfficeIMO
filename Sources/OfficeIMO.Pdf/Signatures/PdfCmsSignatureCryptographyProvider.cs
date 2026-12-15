@@ -55,7 +55,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         }
         byte[] contents = signature.Signature.ContentsBytes ??
             throw new InvalidOperationException("The signature has no decoded /Contents bytes.");
-        byte[] encoded = _securityProvider.NormalizeAsn1Object(contents, allowTrailingZeroPadding: true, _options.MaxEncodedBytes);
+        byte[] encoded = _securityProvider.NormalizeAsn1Object(contents, allowTrailingZeroPadding: true, _options);
         return await validator.FetchRevocationEvidenceAsync(
             encoded,
             signature.Signature.IsDocumentTimestamp,
@@ -76,7 +76,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
             encoded = _securityProvider.NormalizeAsn1Object(
                 input.SignatureContents,
                 allowTrailingZeroPadding: true,
-                _options.MaxEncodedBytes);
+                _options);
         } catch (Exception exception) when (IsValidationException(exception)) {
             return InvalidContainer("cms-signature-invalid", "The signature container could not be decoded: " + exception.Message);
         }
@@ -280,9 +280,7 @@ public sealed class PdfCmsSignatureCryptographyProvider : IPdfSignatureCryptogra
         Rfc3161TimestampVerificationResult timestamp = _securityProvider.VerifyTimestamp(
             encoded,
             signedContent,
-            _options.CertificateValidation,
-            _options.MaxEncodedBytes,
-            _options.MaxCertificates);
+            _options);
         var findings = timestamp.Findings.Select(MapFinding).ToList();
         PdfCryptographicValidationStatus cryptoStatus = MapStatus(timestamp.Status);
         PdfCryptographicValidationStatus chainStatus = MapStatus(timestamp.CertificateValidation.ChainStatus);

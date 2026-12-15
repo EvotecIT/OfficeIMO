@@ -8,7 +8,7 @@ using BcX509Certificate = Org.BouncyCastle.X509.X509Certificate;
 namespace OfficeIMO.Security;
 
 /// <summary>Verifies RFC 3161 timestamp tokens against the data they timestamp.</summary>
-public static class Rfc3161TimestampVerifier {
+internal static class Rfc3161TimestampVerifier {
     /// <summary>Verifies a timestamp token and its message imprint.</summary>
     public static Rfc3161TimestampVerificationResult Verify(
         byte[] encodedToken,

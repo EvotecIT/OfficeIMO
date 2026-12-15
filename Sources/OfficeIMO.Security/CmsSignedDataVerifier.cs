@@ -12,7 +12,7 @@ using BcX509Certificate = Org.BouncyCastle.X509.X509Certificate;
 namespace OfficeIMO.Security;
 
 /// <summary>Verifies encapsulated and detached CMS SignedData with explicit trust-policy results.</summary>
-public static class CmsSignedDataVerifier {
+internal static class CmsSignedDataVerifier {
     /// <summary>Verifies an encapsulated CMS SignedData object.</summary>
     public static CmsVerificationResult Verify(byte[] encodedCms, CmsVerificationOptions? options = null) =>
         VerifyCore(encodedCms, null, detachedContentSupplied: false, options, timestampBudget: null,

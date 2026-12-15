@@ -37,14 +37,14 @@ public sealed class NativeMacKeychainTests(Xunit.Abstractions.ITestOutputHelper 
                     var envelope = new EnvelopedCms(new ContentInfo(content), new AlgorithmIdentifier(new Oid(algorithm)));
                     envelope.Encrypt(new CmsRecipient(ski ? SubjectIdentifierType.SubjectKeyIdentifier : SubjectIdentifierType.IssuerAndSerialNumber,
                         fixture.PublicCertificate));
-                    CmsDecryptionResult result = CmsEnvelopedDataService.Decrypt(envelope.Encode(), native);
+                    CmsDecryptionResult result = OfficeSecurityProvider.Default.DecryptCms(envelope.Encode(), native);
                     Assert.True(result.Decrypted, string.Join(",", result.Findings.Select(finding => finding.Code)));
                     Assert.Equal(content, result.Content);
                 }
             }
             output.WriteLine("Native AES decryption passed; checking signing.");
             var signed = new SignedCms();
-            signed.Decode(CmsSignedDataSigner.SignEncapsulated(content, native));
+            signed.Decode(OfficeSecurityProvider.Default.SignCmsEncapsulated(content, native));
             signed.CheckSignature(verifySignatureOnly: true);
             Assert.Equal(content, signed.ContentInfo.Content);
 
@@ -65,13 +65,13 @@ public sealed class NativeMacKeychainTests(Xunit.Abstractions.ITestOutputHelper 
             fixture.Lock();
             Exception? denied = Record.Exception(() => {
                 using X509Certificate2 locked = fixture.Open();
-                CmsSignedDataSigner.SignEncapsulated(content, locked);
+                OfficeSecurityProvider.Default.SignCmsEncapsulated(content, locked);
             });
             Assert.True(denied is CryptographicException or NativeKeychainException,
                 "A locked isolated keychain must reject signing without an unlock prompt.");
         } finally { fixture.Unlock(); }
         using (X509Certificate2 authorized = fixture.Open())
-            Assert.NotEmpty(CmsSignedDataSigner.SignEncapsulated(content, authorized));
+            Assert.NotEmpty(OfficeSecurityProvider.Default.SignCmsEncapsulated(content, authorized));
         fixture.Dispose();
         Assert.False(File.Exists(fixture.KeychainPath));
         // Security may retain native identities after backing-file deletion. The

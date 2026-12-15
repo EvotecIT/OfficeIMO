@@ -22,7 +22,7 @@ internal static class SecurityCmsBenchmarkValidation {
     }
 
     internal static byte[] SignOffice(SecurityCmsBenchmarkFixture fixture) =>
-        CmsSignedDataSigner.SignDetached(
+        OfficeSecurityProvider.Default.SignCmsDetached(
             fixture.Content,
             fixture.Certificate,
             OfficeSigningOptions);
@@ -38,7 +38,7 @@ internal static class SecurityCmsBenchmarkValidation {
     }
 
     internal static CmsVerificationResult VerifyOffice(byte[] signature, byte[] content) =>
-        CmsSignedDataVerifier.VerifyDetached(signature, content, OfficeVerificationOptions);
+        OfficeSecurityProvider.Default.VerifyCmsDetached(signature, content, OfficeVerificationOptions);
 
     internal static PlatformCmsVerificationSnapshot VerifyPlatform(byte[] signature, byte[] content) {
         var signed = new SignedCms(new ContentInfo(content), detached: true);

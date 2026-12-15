@@ -219,6 +219,11 @@ internal static partial class OfficePackageSignatureService {
                 throw new InvalidDataException("The XML signature exceeds the " + options.MaxTimestampTokens + " timestamp-token limit.");
             }
             bool unsupported = false;
+            var timestampOptions = new CmsVerificationOptions {
+                CertificateValidation = options.TimestampCertificateValidation,
+                MaxTimestampTokenBytes = options.MaxTimestampBytes,
+                MaxCertificates = options.Inspection.MaxCertificates
+            };
             foreach (XmlElement token in tokens) {
                 budget.ReserveToken();
                 if (OfficePackageBase64.ExceedsDecodedByteLimit(token.InnerText, options.MaxTimestampBytes)) {
@@ -250,9 +255,7 @@ internal static partial class OfficePackageSignatureService {
                 }
                 Rfc3161TimestampVerificationResult result;
                 try {
-                    result = provider.VerifyTimestamp(
-                        encoded, timestampedData, options.TimestampCertificateValidation,
-                        options.MaxTimestampBytes, options.Inspection.MaxCertificates);
+                    result = provider.VerifyTimestamp(encoded, timestampedData, timestampOptions);
                 } catch (NotSupportedException exception) {
                     findings.Add(new SecurityFinding(OfficeDiagnosticSeverity.Warning, "OpcTimestampVerificationUnsupported", exception.Message));
                     unsupported = true;

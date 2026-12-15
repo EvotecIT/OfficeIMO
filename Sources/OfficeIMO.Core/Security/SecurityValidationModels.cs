@@ -97,7 +97,12 @@ public sealed class CmsVerificationOptions {
     /// <summary>Whether signature timestamp tokens should be verified. Defaults to true.</summary>
     public bool ValidateTimestamps { get; set; } = true;
     /// <summary>Certificate-chain policy shared by signers and timestamp authorities.</summary>
-    public CertificateValidationOptions CertificateValidation { get; } = new CertificateValidationOptions();
+    public CertificateValidationOptions CertificateValidation {
+        get => _certificateValidation;
+        set => _certificateValidation = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
+    private CertificateValidationOptions _certificateValidation = new CertificateValidationOptions();
 }
 
 /// <summary>Options for CMS signing.</summary>

@@ -83,15 +83,15 @@ public sealed class OfficeSecurityProvider : IOfficeSecurityProvider, IOfficePub
     public Rfc3161TimestampVerificationResult VerifyTimestamp(
         byte[] encodedToken,
         byte[] timestampedData,
-        CertificateValidationOptions? certificateOptions = null,
-        long maxEncodedBytes = 16L * 1024L * 1024L,
-        int maxCertificates = 64) =>
-        Rfc3161TimestampVerifier.Verify(
+        CmsVerificationOptions? options = null) {
+        options ??= new CmsVerificationOptions();
+        return Rfc3161TimestampVerifier.Verify(
             encodedToken,
             timestampedData,
-            certificateOptions,
-            maxEncodedBytes,
-            maxCertificates);
+            options.CertificateValidation,
+            options.MaxTimestampTokenBytes,
+            options.MaxCertificates);
+    }
 
     /// <inheritdoc />
     public byte[] CreateXmlSignature(XmlDigitalSignatureCreationRequest request) =>
@@ -116,9 +116,12 @@ public sealed class OfficeSecurityProvider : IOfficeSecurityProvider, IOfficePub
     /// <inheritdoc />
     public byte[] NormalizeAsn1Object(
         byte[] encoded,
-        bool allowTrailingZeroPadding,
-        long maxEncodedBytes) =>
-        SecurityEncoding.NormalizeSingleAsn1Object(encoded, allowTrailingZeroPadding, maxEncodedBytes);
+        bool allowTrailingZeroPadding = false,
+        CmsVerificationOptions? options = null) =>
+        SecurityEncoding.NormalizeSingleAsn1Object(
+            encoded,
+            allowTrailingZeroPadding,
+            (options ?? new CmsVerificationOptions()).MaxEncodedBytes);
 
     /// <inheritdoc />
     public bool Supports(OfficePublicKeySignatureAlgorithm algorithm) => PublicKeySignatureVerifier.Supports(algorithm);
