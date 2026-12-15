@@ -82,5 +82,22 @@ namespace OfficeIMO.Tests {
                 }
             }
         }
+
+        // A zero-width border draws nothing whatever its style, and it replaces an earlier border.
+        [Theory]
+        [InlineData("0px groove red")]
+        [InlineData("0 ridge red")]
+        [InlineData("0pt inset red")]
+        [InlineData("0px outset red")]
+        [InlineData("0px solid red")]
+        public void Test_HtmlToWord_BorderStyles_ZeroWidthTableCellBorderIsInvisible(string border) {
+            string html = $"<table style=\"border-collapse:collapse\"><tr><td style=\"border:2px solid blue;border:{border}\">A</td></tr></table>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var cell = document.Tables.Single().Rows[0].Cells[0];
+            Assert.All(new[] { cell.Borders.LeftStyle, cell.Borders.RightStyle, cell.Borders.TopStyle, cell.Borders.BottomStyle },
+                _ => Assert.True(_ is null or WordBorderStyle.None or WordBorderStyle.Nil, $"Border style {_} is visible."));
+        }
 }
 }
