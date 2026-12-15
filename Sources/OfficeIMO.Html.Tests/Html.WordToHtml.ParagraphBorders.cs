@@ -26,6 +26,7 @@ namespace OfficeIMO.Tests {
         [InlineData("border:0;border-top:2px dashed red;border-top-color:blue", "0000FF")]
         [InlineData("border:0;border-top:2px dashed blue !important", "0000FF")]
         [InlineData("border-top:2px dashed red;border-top-style:dashed", "FF0000")]
+        [InlineData("border:0;border-top:2px dashed;color:#008000", "008000")]
         public void Test_HtmlToWord_ParagraphBorders_HorizontalRuleResolvesItsBorderDeclarations(string style, string color) {
             string html = $"<hr style=\"{style}\">";
 

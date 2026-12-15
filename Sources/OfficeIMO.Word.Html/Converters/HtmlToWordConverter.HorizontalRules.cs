@@ -6,9 +6,10 @@ namespace OfficeIMO.Word.Html {
         /// Reads the line an <c>hr</c> draws from its inline border, so a rule exported from a Word
         /// paragraph's bottom border comes back with its style, width and colour. The border is
         /// resolved from its shorthand and longhand declarations with their priority, as for any
-        /// other block border.
+        /// other block border. A border without a colour takes the element's text colour, as CSS
+        /// draws it.
         /// </summary>
-        private static bool TryParseHorizontalRuleBorder(
+        private bool TryParseHorizontalRuleBorder(
             IElement element,
             out WordBorderStyle style,
             out uint size,
@@ -34,9 +35,7 @@ namespace OfficeIMO.Word.Html {
 
             style = border.Style;
             size = border.Size;
-            if (border.Color is { } borderColor) {
-                color = borderColor;
-            }
+            color = border.Color ?? OfficeColor.Parse("#" + ResolveElementTextColor(element));
             return true;
         }
     }
