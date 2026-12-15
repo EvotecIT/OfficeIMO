@@ -13,7 +13,7 @@ public sealed class WordAccessibilityOptions {
     /// <summary>Whether the document must define a default text language. Defaults to true.</summary>
     public bool RequireLanguage { get; set; } = true;
     /// <summary>Whether images, shapes, charts and SmartArt need alternative text unless marked decorative. Defaults to true.</summary>
-    public bool RequireAlternativeText { get; set; } = true;
+    public bool RequireAltText { get; set; } = true;
     /// <summary>Whether data tables need a header row. Defaults to true.</summary>
     public bool RequireTableHeaders { get; set; } = true;
     /// <summary>Whether heading levels are checked for skips, and long documents for missing headings. Defaults to true.</summary>

@@ -197,6 +197,8 @@
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.EnsureSupported() -> OfficeIMO.Word.LegacyDocWriteAssessment!
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.IsSupported.get -> bool
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.Message.get -> string!
+*REMOVED*OfficeIMO.Word.WordAccessibilityOptions.RequireAlternativeText.get -> bool
+*REMOVED*OfficeIMO.Word.WordAccessibilityOptions.RequireAlternativeText.set -> void
 *REMOVED*OfficeIMO.Word.WordApplicationProperties.WordApplicationProperties(OfficeIMO.Word.WordDocument! document) -> void
 *REMOVED*OfficeIMO.Word.WordBackground.WordBackground(OfficeIMO.Word.WordDocument! document) -> void
 *REMOVED*OfficeIMO.Word.WordBackground.WordBackground(OfficeIMO.Word.WordDocument! document, OfficeIMO.OfficeColor color) -> void
@@ -1086,6 +1088,7 @@
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(System.IO.Stream! stream, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(byte[]! data, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
 *REMOVED*static OfficeIMO.Word.Legacy.LegacyWordImporter.Import(string! path, OfficeIMO.Word.Legacy.LegacyWordImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.LegacyWordImportResult!
+*REMOVED*static OfficeIMO.Word.WordAccessibilityOptionsFluent.RequireAlternativeText(this OfficeIMO.Word.WordAccessibilityOptions! wordAccessibilityOptions, bool value = true) -> OfficeIMO.Word.WordAccessibilityOptions!
 *REMOVED*static OfficeIMO.Word.WordBackgroundFluent.Image(this OfficeIMO.Word.WordBackground! wordBackground, System.IO.Stream! imageStream, string! fileName, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordBackground!
 *REMOVED*static OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent.Category(this OfficeIMO.Word.WordBuiltinDocumentProperties! wordBuiltinDocumentProperties, string? value) -> OfficeIMO.Word.WordBuiltinDocumentProperties!
 *REMOVED*static OfficeIMO.Word.WordBuiltinDocumentPropertiesFluent.Created(this OfficeIMO.Word.WordBuiltinDocumentProperties! wordBuiltinDocumentProperties, System.DateTime? value) -> OfficeIMO.Word.WordBuiltinDocumentProperties!
@@ -1477,6 +1480,8 @@ OfficeIMO.Word.Legacy.WordProcessorTableContent.Rows.get -> System.Collections.G
 OfficeIMO.Word.Legacy.WordProcessorTableRowContent
 OfficeIMO.Word.Legacy.WordProcessorTableRowContent.Cells.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.WordProcessorTableCellContent!>!
 OfficeIMO.Word.Legacy.WordProcessorTableRowContent.IsHeader.get -> bool
+OfficeIMO.Word.WordAccessibilityOptions.RequireAltText.get -> bool
+OfficeIMO.Word.WordAccessibilityOptions.RequireAltText.set -> void
 OfficeIMO.Word.WordArtOptions
 OfficeIMO.Word.WordArtOptions.Bold.get -> bool
 OfficeIMO.Word.WordArtOptions.Bold.set -> void
@@ -2392,6 +2397,7 @@ static OfficeIMO.Word.Legacy.WordProcessorImporter.Detect(string! path, OfficeIM
 static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(System.IO.Stream! stream, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
 static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(byte[]! data, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
 static OfficeIMO.Word.Legacy.WordProcessorImporter.Import(string! path, OfficeIMO.Word.Legacy.WordProcessorImportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.Legacy.WordProcessorImportResult!
+static OfficeIMO.Word.WordAccessibilityOptionsFluent.RequireAltText(this OfficeIMO.Word.WordAccessibilityOptions! wordAccessibilityOptions, bool value = true) -> OfficeIMO.Word.WordAccessibilityOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.Bold(this OfficeIMO.Word.WordArtOptions! wordArtOptions, bool value = true) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.FillColor(this OfficeIMO.Word.WordArtOptions! wordArtOptions, OfficeIMO.OfficeColor? value) -> OfficeIMO.Word.WordArtOptions!
 static OfficeIMO.Word.WordArtOptionsFluent.FontFamily(this OfficeIMO.Word.WordArtOptions! wordArtOptions, string? value) -> OfficeIMO.Word.WordArtOptions!

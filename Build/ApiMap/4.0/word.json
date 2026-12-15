@@ -2133,6 +2133,24 @@
         "long WordLoadOptions.MaxLegacyInputBytes"
       ],
       "replacement": "Assign a `long`; existing `int` values still convert implicitly."
+    },
+    {
+      "id": "word-accessibility-alt-text",
+      "title": "WordAccessibilityOptions.RequireAlternativeText is RequireAltText",
+      "action": "rename",
+      "old": [
+        "WordAccessibilityOptions.RequireAlternativeText"
+      ],
+      "new": [
+        "WordAccessibilityOptions.RequireAltText"
+      ],
+      "replacement": "Use `RequireAltText`, matching the `AltText` properties it checks.",
+      "renames": [
+        {
+          "old": "RequireAlternativeText",
+          "new": "RequireAltText"
+        }
+      ]
     }
   ]
 }

@@ -189,7 +189,7 @@ public partial class WordDocument {
         bool textShape = kind == "shape" && AccessibilityDescendants(drawing, WordXml.W, "txbxContent")
             .Any(content => !string.IsNullOrWhiteSpace(content.InnerText));
 
-        if (context.Options.RequireAlternativeText && !textShape &&
+        if (context.Options.RequireAltText && !textShape &&
             string.IsNullOrWhiteSpace(properties.Attribute("descr")) && string.IsNullOrWhiteSpace(properties.Attribute("title"))) {
             findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                 "The " + kind + " is neither decorative nor described with alternative text.", ParagraphLocation(index), index, objectId, name));
@@ -204,7 +204,7 @@ public partial class WordDocument {
         foreach (OfficeXmlNode shape in picture.Elements().Where(element => element.LocalName == "shape")) {
             if (!WordStoryContent.Descendants(shape).Any(element => element.LocalName == "imagedata")) continue;
             string? alt = shape.Attributes().FirstOrDefault(attribute => attribute.LocalName == "alt").Value;
-            if (context.Options.RequireAlternativeText && string.IsNullOrWhiteSpace(alt)) {
+            if (context.Options.RequireAltText && string.IsNullOrWhiteSpace(alt)) {
                 findings.Add(new OfficeAccessibilityFinding(OfficeDiagnosticSeverity.Error, OfficeDiagnosticCodes.AccessibilityMissingAlternativeText,
                     "The image is neither decorative nor described with alternative text.", ParagraphLocation(index), index));
             }
