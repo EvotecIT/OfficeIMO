@@ -134,7 +134,7 @@ public sealed class PublisherTableClusterWritingTests {
     [Fact]
     public void Fresh_dense_table_utilities_cross_the_cluster_boundary_and_retain_shape_limit() {
         PublisherTable table = PublisherDocument.Load(Fixture("TableClusterWide")).Pages[0].Tables.Single();
-        var input = new PublisherTableUtilityInput(table.Id, table.RowCount, table.ColumnCount, table.Width, table.Height,
+        var input = new PublisherTableUtilityInput(table.Id, table.RowCount, table.ColumnCount, table.WidthPoints, table.HeightPoints,
             table.Cells.Select(cell => new PublisherTableCellSlot(cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)).ToArray(),
             table.Cells.Select(cell => cell.FillColor).ToArray(), table.BorderSegments);
         PublisherTableUtilityDrawing result = Assert.IsType<PublisherTableUtilityDrawing>(
@@ -168,7 +168,7 @@ public sealed class PublisherTableClusterWritingTests {
         byte[] malformed = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["Escher/EscherStm"] = art });
         PublisherDocument document = PublisherDocument.Load(malformed);
         Assert.Equal(malformed, document.ToBytes());
-        PublisherTable table = document.Pages[0].Tables.OrderBy(item => item.Y).Last();
+        PublisherTable table = document.Pages[0].Tables.OrderBy(item => item.YPoints).Last();
         document.SetTableCellFillColor(table.Id, 0, 0, OfficeColor.FromRgb(180, 240, 180));
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => document.ToBytes(Allow()));
         Assert.Contains(error.Report.Diagnostics, item => item.Code == "PUB_NATIVE_EDIT_UNSUPPORTED" && item.LossKind == OfficeConversionLossKind.Failure);
@@ -180,7 +180,7 @@ public sealed class PublisherTableClusterWritingTests {
     private static void Compare(PublisherTable expected, PublisherTable actual) {
         Assert.Equal(expected.Cells.Select(cell => cell.Text), actual.Cells.Select(cell => cell.Text));
         Assert.Equal(expected.Cells.Select(cell => cell.FillColor), actual.Cells.Select(cell => cell.FillColor));
-        Assert.Equal(expected.ColumnWidths, actual.ColumnWidths); Assert.Equal(expected.RowHeights, actual.RowHeights);
+        Assert.Equal(expected.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(expected.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(expected), PublisherTableBorderTopologyTests.Coverage(actual));
     }
     private static Allocation ReadAllocation(byte[] source) {

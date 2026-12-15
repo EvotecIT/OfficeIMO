@@ -8,7 +8,7 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherFrameLayoutTests {
     [Fact]
     public void Authored_columns_reflow_one_complete_styled_story_and_continuation_inherits_current_layout() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         string body = string.Concat(Enumerable.Repeat("Column content remains complete. ", 70));
         var paragraphs = new[] { new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun("Column heading\n", OfficeLength.Points(14), OfficeColor.Black, bold: true, fontFamily: "Arial"),
@@ -79,7 +79,7 @@ public sealed class PublisherFrameLayoutTests {
 
     [Fact]
     public void Vertical_alignment_moves_the_same_short_paragraph_inside_unchanged_insets_and_bounds() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         PublisherTextFrame frame = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(120), PublisherAuthoringTests.Paragraphs("Alignment marker"));
         var padding = new OfficeTextPadding(6, 8, 10, 12);
         var baselines = new List<double>();
@@ -106,19 +106,19 @@ public sealed class PublisherFrameLayoutTests {
         Assert.True(frame.CanEditLayout, frame.LayoutEditLimitation); Assert.False(picture.CanEdit);
         document.SetTextFrameLayout(frame.Id, 2, OfficeLength.Points(12), new OfficeTextPadding(8, 4, 8, 4), OfficeTextVerticalAlignment.Center);
         PublisherTextFrame current = Assert.Single(document.Pages[0].TextFrames); PublisherPicture currentPicture = Assert.Single(document.Pages[0].Pictures);
-        Assert.Equal(Placement(frame), Placement(current)); Assert.Equal((picture.X, picture.Y, picture.Width, picture.Height, picture.PageTransform),
-            (currentPicture.X, currentPicture.Y, currentPicture.Width, currentPicture.Height, currentPicture.PageTransform));
+        Assert.Equal(Placement(frame), Placement(current)); Assert.Equal((picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints, picture.PageTransform),
+            (currentPicture.XPoints, currentPicture.YPoints, currentPicture.WidthPoints, currentPicture.HeightPoints, currentPicture.PageTransform));
         Assert.False(currentPicture.CanEdit); Assert.Equal(picture.ImageId, currentPicture.ImageId);
         PublisherDocument rectangle = Load("Rectangle");
         PublisherShape graphic = Assert.Single(rectangle.Pages[0].Shapes); PublisherTextFrame text = Assert.Single(rectangle.Pages[0].TextFrames);
         rectangle.SetTextFrameLayout(text.Id, 2, OfficeLength.Points(6), new OfficeTextPadding(2, 2, 2, 2), OfficeTextVerticalAlignment.Bottom);
-        Assert.Equal((graphic.X, graphic.Y, graphic.Width, graphic.Height, graphic.PageTransform),
-            (rectangle.Pages[0].Shapes[0].X, rectangle.Pages[0].Shapes[0].Y, rectangle.Pages[0].Shapes[0].Width, rectangle.Pages[0].Shapes[0].Height, rectangle.Pages[0].Shapes[0].PageTransform));
+        Assert.Equal((graphic.XPoints, graphic.YPoints, graphic.WidthPoints, graphic.HeightPoints, graphic.PageTransform),
+            (rectangle.Pages[0].Shapes[0].XPoints, rectangle.Pages[0].Shapes[0].YPoints, rectangle.Pages[0].Shapes[0].WidthPoints, rectangle.Pages[0].Shapes[0].HeightPoints, rectangle.Pages[0].Shapes[0].PageTransform));
         Assert.Equal(graphic.CreateShape().FillColor, rectangle.Pages[0].Shapes[0].CreateShape().FillColor);
 
         PublisherDocument collapsed = Load("Text"); PublisherTextFrame original = Assert.Single(collapsed.Pages[0].TextFrames);
         collapsed.SetTextFrameLayout(original.Id, 1, OfficeLength.Points(0), new OfficeTextPadding(80, 4, 80, 4), OfficeTextVerticalAlignment.Top);
-        collapsed.SetTextFrameBounds(original.Id, OfficeLength.Points(original.X), OfficeLength.Points(original.Y), OfficeLength.Points(120), OfficeLength.Points(original.Height));
+        collapsed.SetTextFrameBounds(original.Id, OfficeLength.Points(original.XPoints), OfficeLength.Points(original.YPoints), OfficeLength.Points(120), OfficeLength.Points(original.HeightPoints));
         PublisherTextFrame narrow = Assert.Single(collapsed.Pages[0].TextFrames);
         Assert.True(narrow.CanEditLayout, narrow.LayoutEditLimitation); Assert.True(narrow.HasOverflow);
         Assert.Contains(collapsed.ReadReport.Diagnostics, item => item.Code == "PUB_TEXT_FRAME_HAS_NO_CONTENT_AREA");
@@ -144,8 +144,8 @@ public sealed class PublisherFrameLayoutTests {
         var pages = document.Pages; var report = document.ReadReport;
         Assert.Throws<NotSupportedException>(() => document.SetTextFrameLayout(frame.Id, 2, OfficeLength.Points(12), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
         Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport);
-        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
-        Assert.Equal(frame.X + 6, Assert.Single(document.Pages[0].TextFrames).X, 6);
+        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints + 6), OfficeLength.Points(frame.YPoints), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
+        Assert.Equal(frame.XPoints + 6, Assert.Single(document.Pages[0].TextFrames).XPoints, 6);
         Assert.False(Assert.Single(document.Pages[0].TextFrames).CanEditLayout);
     }
 
@@ -180,13 +180,13 @@ public sealed class PublisherFrameLayoutTests {
         var pages = document.Pages;
         Assert.Throws<NotSupportedException>(() => document.SetTextFrameLayout(frame.Id, 1, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
         Assert.Same(pages, document.Pages);
-        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X), OfficeLength.Points(frame.Y), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints), OfficeLength.Points(frame.YPoints), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
         Assert.False(document.Pages.Concat(document.MasterPages).SelectMany(page => page.TextFrames).Single(item => item.Id == frame.Id).CanEditLayout);
     }
 
     [Fact]
     public void Invalid_layout_arithmetic_cancellation_and_resource_failure_preserve_the_previous_model_and_scene() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         PublisherTextFrame frame = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(240), OfficeLength.Points(100), PublisherAuthoringTests.Paragraphs("Unchanged"));
         var pages = document.Pages; var stories = document.TextStories; var report = document.ReadReport; string svg = document.ToSvg();
         Assert.Throws<ArgumentOutOfRangeException>(() => document.SetTextFrameLayout(frame.Id, 0, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
@@ -202,7 +202,7 @@ public sealed class PublisherFrameLayoutTests {
         Assert.Throws<OperationCanceledException>(() => document.SetTextFrameLayout(frame.Id, 1, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top, new CancellationToken(true)));
         Assert.Same(pages, document.Pages); Assert.Same(stories, document.TextStories); Assert.Same(report, document.ReadReport); Assert.Equal(svg, document.ToSvg());
 
-        PublisherDocument bounded = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 512 } });
+        PublisherDocument bounded = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400), Limits = new LegacyImportLimits { MaxTextCharacters = 512 } });
         string body = string.Concat(Enumerable.Repeat("Bounded continuation text. ", 16));
         PublisherTextFrame narrow = bounded.AddTextFrame(bounded.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(40), OfficeLength.Points(32), PublisherAuthoringTests.Paragraphs(body));
         var boundedPages = bounded.Pages; var boundedReport = bounded.ReadReport; string before = bounded.ToSvg();
@@ -212,7 +212,7 @@ public sealed class PublisherFrameLayoutTests {
         bounded.SetTextFrameLayout(narrow.Id, 1, OfficeLength.Points(0), new OfficeTextPadding(2, 2, 2, 2), OfficeTextVerticalAlignment.Top);
         Assert.Equal(1, Assert.Single(bounded.Pages[0].TextFrames).ColumnCount);
 
-        PublisherDocument items = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxItems = 2 } });
+        PublisherDocument items = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400), Limits = new LegacyImportLimits { MaxItems = 2 } });
         PublisherTextFrame empty = items.AddTextFrame(items.Pages[0].Id, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(200), OfficeLength.Points(100), Array.Empty<OfficeRichTextParagraph>());
         var itemPages = items.Pages;
         Assert.Throws<InvalidDataException>(() => items.SetTextFrameLayout(empty.Id, 3, OfficeLength.Points(0), OfficeTextPadding.Empty, OfficeTextVerticalAlignment.Top));
@@ -225,7 +225,7 @@ public sealed class PublisherFrameLayoutTests {
     private static OfficeDrawingRichText[] Painted(PublisherPage page, uint id) => PublisherNativeTests.Elements(page.CreateDrawing())
         .OfType<OfficeDrawingRichText>().Where(text => text.SourceElementIds?.Contains("publisher-object-" + id) == true).ToArray();
     private static (uint Id, uint Story, uint Page, uint? Previous, uint? Next, uint Order, double X, double Y, double Width, double Height, OfficeTransform Transform) Placement(PublisherTextFrame frame) =>
-        (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.X, frame.Y, frame.Width, frame.Height, frame.PageTransform);
+        (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints, frame.PageTransform);
     private static string Assigned(PublisherDocument document, uint storyId) {
         PublisherTextStory story = document.TextStories.Single(item => item.Id == storyId);
         return string.Concat(document.Pages.SelectMany(page => page.TextFrames).Where(frame => frame.StoryId == storyId).OrderBy(frame => frame.Order)

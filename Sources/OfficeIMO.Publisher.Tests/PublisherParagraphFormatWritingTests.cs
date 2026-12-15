@@ -52,8 +52,8 @@ public sealed class PublisherParagraphFormatWritingTests {
                 (b.TabStops!.Origin, b.TabStops.DefaultInterval, b.TabStops.AlignWithParagraph));
             Assert.Equal(a.TabStops.Stops.Select(stop => (stop.Position, stop.Alignment, stop.Character)), b.TabStops.Stops.Select(stop => (stop.Position, stop.Alignment, stop.Character)));
         }
-        Assert.Equal(document.Pages.SelectMany(page => page.TextFrames).Select(frame => (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.X, frame.Y, frame.Width, frame.Height)),
-            saved.Pages.SelectMany(page => page.TextFrames).Select(frame => (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.X, frame.Y, frame.Width, frame.Height)));
+        Assert.Equal(document.Pages.SelectMany(page => page.TextFrames).Select(frame => (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints)),
+            saved.Pages.SelectMany(page => page.TextFrames).Select(frame => (frame.Id, frame.StoryId, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints)));
         PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
         Assert.Equal(source, PublisherDocument.Load(source).ToBytes());
     }

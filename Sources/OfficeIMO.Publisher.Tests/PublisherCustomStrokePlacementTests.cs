@@ -29,9 +29,9 @@ public sealed class PublisherCustomStrokePlacementTests {
         Assert.Equal(new OfficePoint(horizontal ? 10 : 0, horizontal ? 0 : 10), path.PathCommands[1].Point);
         PublisherShape inspected = Assert.Single(document.Pages[0].Shapes);
         Assert.True(inspected.HasPlacement);
-        Assert.Equal(50, inspected.X); Assert.Equal(50, inspected.Y);
-        Assert.Equal(horizontal ? 10 : 0, inspected.Width);
-        Assert.Equal(horizontal ? 0 : 10, inspected.Height);
+        Assert.Equal(50, inspected.XPoints); Assert.Equal(50, inspected.YPoints);
+        Assert.Equal(horizontal ? 10 : 0, inspected.WidthPoints);
+        Assert.Equal(horizontal ? 0 : 10, inspected.HeightPoints);
         Assert.Equal(OfficeTransform.Translate(50, 50), inspected.PageTransform);
         Assert.False(inspected.CanEdit);
         Assert.Contains("geometry", inspected.EditLimitation!);

@@ -205,7 +205,7 @@ public sealed class PublisherGeometryGuideTests {
         var options = new PublisherLoadOptions { ImageCodec = new SolidCodec() };
         PublisherDocument publication = PublisherDocument.Load(input, options);
         PublisherDocument control = PublisherDocument.Load(original, options);
-        Assert.Equal(control.Images.SelectMany(image => image.GetBytes()), publication.Images.SelectMany(image => image.GetBytes()));
+        Assert.Equal(control.ImageAssets.SelectMany(image => image.ToBytes()), publication.ImageAssets.SelectMany(image => image.ToBytes()));
         var group = publication.Pages.SelectMany(page => PublisherNativeTests.Elements(page.CreateDrawing()))
             .OfType<OfficeDrawingGroup>().Single(item => item.SourceElementIds?.Contains("publisher-object-362") == true);
         Assert.Equal(OfficeClipPathKind.Path, group.ClipPath.Kind);

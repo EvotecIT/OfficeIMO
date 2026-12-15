@@ -82,8 +82,8 @@ public sealed class PublisherNativeCreationTests {
         var options = new PublisherLoadOptions { MaxImageBytes = image.Length, MaxTotalImageBytes = image.Length };
         byte[] generated = PublisherNativeCreationCodec.Create(plan, options, MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
-        PublisherImage asset = Assert.Single(decoded.Images);
-        Assert.Equal(image, asset.GetBytes());
+        PublisherImage asset = Assert.Single(decoded.ImageAssets);
+        Assert.Equal(image, asset.ToBytes());
         IReadOnlyList<PublisherPicture> pictures = Assert.Single(decoded.Pages).Pictures;
         Assert.Equal(2, pictures.Count); Assert.All(pictures, picture => Assert.Equal(asset.Id, picture.ImageId));
         PublisherLoadOptions smaller = options.Clone();
@@ -112,8 +112,8 @@ public sealed class PublisherNativeCreationTests {
             new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
         Assert.False(document.HasNativeSource);
-        PublisherImage asset = Assert.Single(decoded.Images);
-        Assert.Equal(image, asset.GetBytes());
+        PublisherImage asset = Assert.Single(decoded.ImageAssets);
+        Assert.Equal(image, asset.ToBytes());
         Assert.Equal(2, decoded.Pages[0].Pictures.Count);
         Assert.Equal(crop, Assert.Single(decoded.MasterPages[0].Pictures).Crop);
         PublisherPicture[] pictures = decoded.MasterPages.Concat(decoded.Pages).SelectMany(page => page.Pictures).ToArray();
@@ -148,7 +148,7 @@ public sealed class PublisherNativeCreationTests {
         PublisherTable table = Assert.Single(PublisherDocument.Load(generated).Pages[0].Tables);
         Assert.Equal((1, 1, 1), (table.RowCount, table.ColumnCount, table.Cells.Count));
         Assert.Equal("Cell", table.Cells[0].Text);
-        Assert.Equal(new[] { 120D }, table.ColumnWidths); Assert.Equal(new[] { 42D }, table.RowHeights);
+        Assert.Equal(new[] { 120D }, table.ColumnWidthPoints); Assert.Equal(new[] { 42D }, table.RowHeightPoints);
         var smaller = new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxItems = 6 } };
         PublisherNativeCreationPlan bounded = PublisherNativeCreationProjection.Tables(TableDocument(smaller));
         Assert.Throws<NotSupportedException>(() => PublisherNativeCreationCodec.Create(bounded, smaller, MaxBytes, CancellationToken.None));
@@ -206,7 +206,7 @@ public sealed class PublisherNativeCreationTests {
     }
 
     private static PublisherDocument AuthoredDocument(PublisherLoadOptions options) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792), new PublisherCreateOptions {
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792),
             Limits = options.Limits, MaxPages = options.MaxPages, MaxNestingDepth = options.MaxNestingDepth,
             MaxImageBytes = options.MaxImageBytes, MaxTotalImageBytes = options.MaxTotalImageBytes,
             ImageCodec = options.ImageCodec, Fonts = options.Fonts, MaxRasterPixels = options.MaxRasterPixels,

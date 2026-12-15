@@ -24,21 +24,21 @@ public sealed class PublisherPageSizeCreationTests {
         Assert.Equal((authored.MasterPages[0].Name, PublisherMasterPageSide.Single), (master.Name, master.MasterSide!.Value));
         Assert.Null(master.MasterPageId);
         Assert.All(decoded.Pages, page => { Assert.Equal(master.Id, page.MasterPageId); Assert.Null(page.MasterSide); });
-        PublisherImage asset = Assert.Single(decoded.Images);
-        Assert.Equal(Assert.Single(authored.Images).GetBytes(), asset.GetBytes());
+        PublisherImage asset = Assert.Single(decoded.ImageAssets);
+        Assert.Equal(Assert.Single(authored.ImageAssets).ToBytes(), asset.ToBytes());
         Assert.Equal("image/png", asset.ContentType);
         Assert.Equal(2, decoded.MasterPages.Concat(decoded.Pages).Sum(page => page.Pictures.Count));
         var expectedOwners = authored.MasterPages.Concat(authored.Pages).ToArray();
         var actualOwners = decoded.MasterPages.Concat(decoded.Pages).ToArray();
         for (int index = 0; index < expectedOwners.Length; index++) {
             PublisherPage expected = expectedOwners[index], actual = actualOwners[index];
-            Assert.Equal(width, actual.Width, 6); Assert.Equal(height, actual.Height, 6);
+            Assert.Equal(width, actual.WidthPoints, 6); Assert.Equal(height, actual.HeightPoints, 6);
             Assert.Equal(expected.ObjectIds.Count, actual.ObjectIds.Count);
             Assert.Equal(expected.TextFrames.Count, actual.TextFrames.Count);
             for (int frameIndex = 0; frameIndex < expected.TextFrames.Count; frameIndex++) {
                 PublisherTextFrame before = expected.TextFrames[frameIndex], after = actual.TextFrames[frameIndex];
                 Assert.Equal(actual.Id, after.PageId);
-                AssertBounds((before.X, before.Y, before.Width, before.Height), (after.X, after.Y, after.Width, after.Height));
+                AssertBounds((before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints), (after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints));
                 Assert.Equal((before.ColumnCount, before.ColumnSpacing, before.Padding, before.VerticalAlignment),
                     (after.ColumnCount, after.ColumnSpacing, after.Padding, after.VerticalAlignment));
                 PublisherTextStory story = authored.TextStories.Single(item => item.Id == before.StoryId);
@@ -55,14 +55,14 @@ public sealed class PublisherPageSizeCreationTests {
             for (int shapeIndex = 0; shapeIndex < rectangles.Length; shapeIndex++) {
                 PublisherShape before = expected.Shapes[shapeIndex], after = rectangles[shapeIndex];
                 Assert.Equal(actual.Id, after.PageId);
-                AssertBounds((before.X, before.Y, before.Width, before.Height), (after.X, after.Y, after.Width, after.Height));
+                AssertBounds((before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints), (after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints));
                 Assert.Equal((OfficeShapeKind.Rectangle, before.CreateShape().FillColor), (after.CreateShape().Kind, after.CreateShape().FillColor));
             }
             Assert.Equal(expected.Pictures.Count, actual.Pictures.Count);
             for (int pictureIndex = 0; pictureIndex < expected.Pictures.Count; pictureIndex++) {
                 PublisherPicture before = expected.Pictures[pictureIndex], after = actual.Pictures[pictureIndex];
                 Assert.Equal(actual.Id, after.PageId); Assert.Equal(asset.Id, after.ImageId);
-                AssertBounds((before.X, before.Y, before.Width, before.Height), (after.X, after.Y, after.Width, after.Height));
+                AssertBounds((before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints), (after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints));
             }
         }
         uint[] owned = actualOwners.SelectMany(page => page.ObjectIds).ToArray();
@@ -80,8 +80,8 @@ public sealed class PublisherPageSizeCreationTests {
         PublisherTable table = Assert.Single(decoded.Pages.SelectMany(page => page.Tables));
         Assert.Empty(master.Tables); Assert.Equal(decoded.Pages[1].Id, table.PageId);
         Assert.True(table.HasTextMapping);
-        AssertBounds((expectedTable.X, expectedTable.Y, expectedTable.Width, expectedTable.Height), (table.X, table.Y, table.Width, table.Height));
-        Assert.Equal(expectedTable.ColumnWidths, table.ColumnWidths); Assert.Equal(expectedTable.RowHeights, table.RowHeights);
+        AssertBounds((expectedTable.XPoints, expectedTable.YPoints, expectedTable.WidthPoints, expectedTable.HeightPoints), (table.XPoints, table.YPoints, table.WidthPoints, table.HeightPoints));
+        Assert.Equal(expectedTable.ColumnWidthPoints, table.ColumnWidthPoints); Assert.Equal(expectedTable.RowHeightPoints, table.RowHeightPoints);
         Assert.Equal(expectedTable.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text)),
             table.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text)));
         Assert.Empty(table.BorderSegments);
@@ -135,11 +135,11 @@ public sealed class PublisherPageSizeCreationTests {
         Assert.Equal(new[] { master.Id, cleared.Pages[0].Id, cleared.Pages[1].Id },
             applied.MasterPages.Concat(applied.Pages).Select(page => page.Id));
         foreach (var pair in applied.MasterPages.Concat(applied.Pages).Zip(cleared.MasterPages.Concat(cleared.Pages), (before, after) => (before, after))) {
-            Assert.Equal((288D, 432D), (pair.after.Width, pair.after.Height));
+            Assert.Equal((288D, 432D), (pair.after.WidthPoints, pair.after.HeightPoints));
             Assert.Equal(pair.before.ObjectIds, pair.after.ObjectIds);
         }
         Assert.Equal(applied.TextStories.Select(story => (story.Id, story.Text)), cleared.TextStories.Select(story => (story.Id, story.Text)));
-        Assert.Equal(Assert.Single(applied.Images).GetBytes(), Assert.Single(cleared.Images).GetBytes());
+        Assert.Equal(Assert.Single(applied.ImageAssets).ToBytes(), Assert.Single(cleared.ImageAssets).ToBytes());
         Assert.Equal(Assert.Single(applied.Pages[1].Tables).Cells.Select(cell => cell.Text), Assert.Single(cleared.Pages[1].Tables).Cells.Select(cell => cell.Text));
         Assert.Contains("Sized publication", PublisherAuthoringTests.PaintedText(cleared.Pages[0]));
         Assert.DoesNotContain("Sized publication", PublisherAuthoringTests.PaintedText(cleared.Pages[1]));
@@ -247,7 +247,7 @@ public sealed class PublisherPageSizeCreationTests {
     }
 
     private static PublisherDocument EmptyPublication(double width, double height) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(width), OfficeLength.Points(height));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(width), Height = OfficeLength.Points(height) });
         PublisherPage master = document.AddMasterPage("Page-size brand");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         return document;
@@ -264,9 +264,9 @@ public sealed class PublisherPageSizeCreationTests {
 
     private static void AssertRefusedUnchanged(PublisherDocument document, Action create) {
         var pages = document.Pages; var masters = document.MasterPages;
-        var stories = document.TextStories; var images = document.Images; var report = document.ReadReport;
+        var stories = document.TextStories; var images = document.ImageAssets; var report = document.ReadReport;
         Assert.Throws<NotSupportedException>(create);
         Assert.Same(pages, document.Pages); Assert.Same(masters, document.MasterPages);
-        Assert.Same(stories, document.TextStories); Assert.Same(images, document.Images); Assert.Same(report, document.ReadReport);
+        Assert.Same(stories, document.TextStories); Assert.Same(images, document.ImageAssets); Assert.Same(report, document.ReadReport);
     }
 }

@@ -46,7 +46,7 @@ internal sealed partial class PublisherPageProjector {
         for (int index = 0; index < table.Cells.Count; index++) {
             PublisherTableCell cell = table.Cells[index];
             if (cell.Paragraphs.Count != 0) ProjectText(_kerning.Cell(table.StoryId!.Value, index), drawing, id,
-                state.Padding, cell.X, cell.Y, cell.Width, cell.Height);
+                state.Padding, cell.XPoints, cell.YPoints, cell.WidthPoints, cell.HeightPoints);
         }
         _usedStories.Add(table.StoryId!.Value);
         _context.Add("PUB_TEXT_LAYOUT_APPROXIMATED", state.IsAuthored
@@ -60,8 +60,8 @@ internal sealed partial class PublisherPageProjector {
         // Grid tracks can legitimately differ from the native frame size.
         // Preserve those logical extents, including scaled grids, in the scene.
         PublisherTable snapshot = _tables[table.Id];
-        double width = Math.Max(table.Width, snapshot.Cells.Select(cell => cell.X + cell.Width).DefaultIfEmpty(0).Max());
-        double height = Math.Max(table.Height, snapshot.Cells.Select(cell => cell.Y + cell.Height).DefaultIfEmpty(0).Max());
+        double width = Math.Max(table.Width, snapshot.Cells.Select(cell => cell.XPoints + cell.WidthPoints).DefaultIfEmpty(0).Max());
+        double height = Math.Max(table.Height, snapshot.Cells.Select(cell => cell.YPoints + cell.HeightPoints).DefaultIfEmpty(0).Max());
         var local = new OfficeDrawing(width, height);
         OfficeShape? paint = table.CreatePaint();
         if (paint != null && (HasFill(paint) || paint.StrokeColor.HasValue)) local.AddShape(paint, 0, 0);

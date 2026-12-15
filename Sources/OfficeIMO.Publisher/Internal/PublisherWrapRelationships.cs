@@ -92,9 +92,9 @@ internal static class PublisherWrapRelationships {
             return frame.CanEditBounds && !frame.Hidden && frame.HasAnchor && frame.TransformAvailable
                 ? new(frame.X, frame.Y, frame.Width, frame.Height) : null;
         if (state.Pictures.TryGetValue(id, out PublisherPicture? picture))
-            return picture.CanEdit ? new(picture.X, picture.Y, picture.Width, picture.Height) : null;
+            return picture.CanEdit ? new(picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints) : null;
         if (state.Shapes.TryGetValue(id, out PublisherShape? shape))
-            return shape.CanEdit ? new(shape.X, shape.Y, shape.Width, shape.Height) : null;
+            return shape.CanEdit ? new(shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints) : null;
         if (state.Tables.TryGetValue(id, out PublisherTableState? table))
             return table.HasPlacement && !table.Hidden && table.BoundsEditLimitation == null
                 ? new(table.X, table.Y, table.Width, table.Height) : null;

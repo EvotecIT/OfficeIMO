@@ -8,7 +8,7 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherMasterPairAuthoringTests {
     [Fact]
     public void Authored_pair_keeps_distinct_side_registered_definitions_and_explicit_assignments() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         var originalPages = document.Pages; var originalMasters = document.MasterPages;
         PublisherPage single = document.AddMasterPage("A");
         var pair = document.AddMasterPagePair("P");
@@ -41,20 +41,19 @@ public sealed class PublisherMasterPairAuthoringTests {
 
     [Fact]
     public void Pair_limits_invalid_names_and_cancellation_leave_both_definitions_and_allocator_unchanged() {
-        PublisherDocument limited = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792), new PublisherCreateOptions { MaxPages = 2 });
+        PublisherDocument limited = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792), MaxPages = 2 });
         var pages = limited.Pages; var masters = limited.MasterPages; var report = limited.ReadReport;
         PublisherLimitAssert.Throws("MaxPages", () => limited.AddMasterPagePair("P"));
         Assert.Same(pages, limited.Pages); Assert.Same(masters, limited.MasterPages); Assert.Same(report, limited.ReadReport);
         Assert.Equal(2U, limited.AddMasterPage("Only free definition").Id);
 
-        PublisherDocument nameLimited = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792),
-            new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxTextCharacters = 3 } });
+        PublisherDocument nameLimited = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792), Limits = new LegacyImportLimits { MaxTextCharacters = 3 } });
         var beforeNames = nameLimited.MasterPages;
         Assert.Throws<ArgumentException>(() => nameLimited.AddMasterPagePair("PP"));
         Assert.Same(beforeNames, nameLimited.MasterPages);
         Assert.Equal(2U, nameLimited.AddMasterPage("One").Id);
 
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
         Assert.Throws<OperationCanceledException>(() => document.AddMasterPagePair("P", cancellation.Token));
         Assert.Throws<ArgumentNullException>(() => document.AddMasterPagePair(null!));
@@ -78,11 +77,11 @@ public sealed class PublisherMasterPairAuthoringTests {
         PublisherMasterPageSide?[] sides = { PublisherMasterPageSide.Single, PublisherMasterPageSide.Left, PublisherMasterPageSide.Right };
         Assert.Equal(sides, document.MasterPages.Select(page => page.MasterSide));
         PublisherTextFrame frame = document.MasterPages[1].TextFrames[0];
-        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+        document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints + 6), OfficeLength.Points(frame.YPoints + 12), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
         PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Equal(sides, reopened.MasterPages.Select(page => page.MasterSide));
         Assert.Equal(document.Pages.Select(page => page.MasterPageId), reopened.Pages.Select(page => page.MasterPageId));
-        Assert.Equal(frame.X + 6, reopened.MasterPages[1].TextFrames[0].X);
+        Assert.Equal(frame.XPoints + 6, reopened.MasterPages[1].TextFrames[0].XPoints);
         Assert.All(reopened.Pages, page => Assert.Null(page.MasterSide));
     }
 

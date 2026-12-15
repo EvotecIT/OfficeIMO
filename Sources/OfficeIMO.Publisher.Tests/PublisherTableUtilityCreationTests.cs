@@ -130,7 +130,7 @@ public sealed class PublisherTableUtilityCreationTests {
     private static void Compare(PublisherTable expected, PublisherTable actual) {
         Assert.Equal(expected.Cells.Select(cell => cell.Text), actual.Cells.Select(cell => cell.Text));
         Assert.Equal(expected.Cells.Select(cell => cell.FillColor), actual.Cells.Select(cell => cell.FillColor));
-        Assert.Equal(expected.ColumnWidths, actual.ColumnWidths); Assert.Equal(expected.RowHeights, actual.RowHeights);
+        Assert.Equal(expected.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(expected.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(expected), PublisherTableBorderTopologyTests.Coverage(actual));
     }
     private static byte[] Control(string variant) => File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/" + variant + "/native-" + variant.ToLowerInvariant() + ".pub"));

@@ -4,22 +4,14 @@ using OfficeIMO.Publisher.Internal;
 namespace OfficeIMO.Publisher;
 
 public sealed partial class PublisherDocument {
-    /// <summary>Creates an in-memory publication with one empty document page, defaulting to A4 portrait, no applied master and no native source.</summary>
-    /// <remarks>Settings are copied. This supports semantic editing and rendering; source-free native PUB saving remains unsupported.</remarks>
-    public static PublisherDocument Create(PublisherCreateOptions? options = null, CancellationToken cancellationToken = default) {
+    /// <summary>Creates an in-memory publication with one empty document page of <see cref="PublisherCreateOptions.Width"/> by <see cref="PublisherCreateOptions.Height"/>, A4 portrait by default, with no applied master and no native source.</summary>
+    /// <remarks>Options are copied and bound current pages, objects, stories, assets and projection work. Source evidence starts at zero. This provides SVG/PDF rendering and supported semantic editing; source-free native PUB saving remains unsupported.</remarks>
+    public static PublisherDocument Create(PublisherCreateOptions? options = null) {
         PublisherCreateOptions settings = options ?? new PublisherCreateOptions();
-        return Create(settings.Width, settings.Height, settings, cancellationToken);
-    }
-
-    /// <summary>Creates an in-memory publication with one empty document page at the given positive physical dimensions, no applied master and no native source.</summary>
-    /// <remarks>Options are copied and bound current pages, objects, stories, assets and projection work. Source evidence starts at zero. This provides SVG/PDF rendering and supported semantic editing; it does not provide native PUB saving.</remarks>
-    public static PublisherDocument Create(OfficeLength width, OfficeLength height, PublisherCreateOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width.ToEmus(), nameof(width));
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height.ToEmus(), nameof(height));
-        PublisherLoadOptions operation = (options ?? new PublisherCreateOptions()).ToLoadOptions();
-        return PublisherModelState.Create(width.ToPoints(), height.ToPoints(), operation, cancellationToken).Project(cancellationToken);
+        if (settings.Width.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(options), "The page width must be positive.");
+        if (settings.Height.ToEmus() <= 0) throw new ArgumentOutOfRangeException(nameof(options), "The page height must be positive.");
+        PublisherLoadOptions operation = settings.ToLoadOptions();
+        return PublisherModelState.Create(settings.Width.ToPoints(), settings.Height.ToPoints(), operation, CancellationToken.None).Project(CancellationToken.None);
     }
 
     /// <summary>Appends an empty document page at the publication's existing size. A null master identifier means no applied master. Returns the committed immutable page snapshot.</summary>

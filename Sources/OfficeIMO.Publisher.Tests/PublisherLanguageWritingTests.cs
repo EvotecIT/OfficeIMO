@@ -16,7 +16,7 @@ public sealed class PublisherLanguageWritingTests {
 
     [Fact]
     public void Authored_language_survives_linked_story_projection_and_overflow() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         PublisherTextFrame first = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(60), new[] {
             new OfficeRichTextParagraph(new[] {
                 new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Complete language metadata. ", 40)), OfficeLength.Points(12),

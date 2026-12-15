@@ -9,7 +9,7 @@ internal static class CandidateObjectPages {
         PublisherNativeCreationProjection.SingleMasterContent(Author(image), includePictureNames: false);
 
     internal static PublisherDocument Author(byte[] image) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         var rectangle = OfficeShape.Rectangle(144, 72);

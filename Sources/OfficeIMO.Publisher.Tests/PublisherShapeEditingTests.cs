@@ -11,7 +11,7 @@ public sealed class PublisherShapeEditingTests {
         PublisherPage originalPage = Assert.Single(document.Pages);
         PublisherShape original = Assert.Single(originalPage.Shapes);
         Assert.True(original.CanEdit, original.EditLimitation); Assert.True(original.HasPlacement);
-        Assert.Equal((72D, 72D, 144D, 72D), (original.X, original.Y, original.Width, original.Height));
+        Assert.Equal((72D, 72D, 144D, 72D), (original.XPoints, original.YPoints, original.WidthPoints, original.HeightPoints));
         PublisherTextFrame frame = Assert.Single(originalPage.TextFrames);
         Assert.Equal(frame.Id, original.Id);
         string[] stories = document.TextStories.Select(story => story.Text).ToArray();
@@ -21,8 +21,8 @@ public sealed class PublisherShapeEditingTests {
         document.SetShapePaint(original.Id, OfficeColor.FromRgb(0, 255, 0), OfficeColor.Black, OfficeLength.Points(2));
         PublisherShape current = Assert.Single(document.Pages[0].Shapes);
         PublisherTextFrame currentFrame = Assert.Single(document.Pages[0].TextFrames);
-        Assert.Equal((36D, 48D, 120D, 84D), (current.X, current.Y, current.Width, current.Height));
-        Assert.Equal((current.X, current.Y, current.Width, current.Height), (currentFrame.X, currentFrame.Y, currentFrame.Width, currentFrame.Height));
+        Assert.Equal((36D, 48D, 120D, 84D), (current.XPoints, current.YPoints, current.WidthPoints, current.HeightPoints));
+        Assert.Equal((current.XPoints, current.YPoints, current.WidthPoints, current.HeightPoints), (currentFrame.XPoints, currentFrame.YPoints, currentFrame.WidthPoints, currentFrame.HeightPoints));
         Assert.Equal(new OfficePoint(36, 48), current.PageTransform.TransformPoint(new OfficePoint(0, 0)));
         Assert.Equal(OfficeColor.FromRgb(0, 255, 0), Painted(document.Pages[0], current.Id).Shape.FillColor);
         Assert.Contains("#00FF00", document.ToSvg(), StringComparison.OrdinalIgnoreCase);
@@ -34,14 +34,14 @@ public sealed class PublisherShapeEditingTests {
         Assert.Equal(stories, document.TextStories.Select(story => story.Text));
         Assert.Same(sourceReport, document.SourceReadReport);
         Assert.Equal(oldDrawing, OfficeDrawingSvgExporter.ToSvg(originalPage.CreateDrawing()));
-        Assert.Equal(72, original.X); Assert.Equal(144, original.Width);
+        Assert.Equal(72, original.XPoints); Assert.Equal(144, original.WidthPoints);
         OfficeShape detached = current.CreateShape(); detached.FillColor = OfficeColor.Black; detached.Width = 5;
         Assert.Equal(120, current.CreateShape().Width); Assert.Equal(OfficeColor.FromRgb(0, 255, 0), current.CreateShape().FillColor);
         document.SetTextFrameBounds(current.Id, OfficeLength.Points(90), OfficeLength.Points(100), OfficeLength.Points(150), OfficeLength.Points(90));
         PublisherShape movedByFrame = Assert.Single(document.Pages[0].Shapes);
-        Assert.Equal((90D, 100D, 150D, 90D), (movedByFrame.X, movedByFrame.Y, movedByFrame.Width, movedByFrame.Height));
+        Assert.Equal((90D, 100D, 150D, 90D), (movedByFrame.XPoints, movedByFrame.YPoints, movedByFrame.WidthPoints, movedByFrame.HeightPoints));
         Assert.Equal(150, Painted(document.Pages[0], current.Id).Shape.Width);
-        Assert.Equal(36, current.X);
+        Assert.Equal(36, current.XPoints);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class PublisherShapeEditingTests {
         PublisherShape pageShape = document.AddShape(10, input, OfficeLength.Points(220), OfficeLength.Points(40));
         input.FillColor = OfficeColor.Black; input.Width = 1;
         Assert.Same(pageShape, document.Pages[0].Shapes.Last());
-        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), pageShape.CreateShape().FillColor); Assert.Equal(40, pageShape.Width);
+        Assert.Equal(OfficeColor.FromRgb(0, 255, 0), pageShape.CreateShape().FillColor); Assert.Equal(40, pageShape.WidthPoints);
         OfficeShape masterInput = OfficeShape.RoundedRectangle(40, 24, 4); masterInput.FillColor = OfficeColor.FromRgb(0, 0, 255);
         PublisherShape masterShape = document.AddShape(20, masterInput, OfficeLength.Points(50), OfficeLength.Points(250));
         Assert.Equal(new uint[] { 101, 102, pageShape.Id }, document.Pages[0].Shapes.Select(shape => shape.Id));
@@ -87,12 +87,12 @@ public sealed class PublisherShapeEditingTests {
         PublisherDocument document = PublisherShapeEditingFixture.Create();
         OfficeShape line = OfficeShape.Line(width, 0, 0, height); line.StrokeColor = OfficeColor.Black; line.StrokeWidth = 2;
         PublisherShape created = document.AddShape(10, line, OfficeLength.Points(30), OfficeLength.Points(110));
-        Assert.Equal(width, created.Width); Assert.Equal(height, created.Height);
+        Assert.Equal(width, created.WidthPoints); Assert.Equal(height, created.HeightPoints);
         Assert.Equal(line.Points, Painted(document.Pages[0], created.Id).Shape.Points);
         document.SetShapeBounds(created.Id, OfficeLength.Points(30), OfficeLength.Points(110), OfficeLength.Points(width * 2), OfficeLength.Points(height * 2));
         PublisherShape current = document.Pages[0].Shapes.Single(shape => shape.Id == created.Id);
         OfficeShape painted = Painted(document.Pages[0], created.Id).Shape;
-        Assert.Equal(width * 2, current.Width); Assert.Equal(height * 2, current.Height);
+        Assert.Equal(width * 2, current.WidthPoints); Assert.Equal(height * 2, current.HeightPoints);
         Assert.Equal(new OfficePoint(width * 2, 0), painted.Points[0]);
         Assert.Equal(new OfficePoint(0, height * 2), painted.Points[1]);
         Assert.Contains("<line", document.ToSvg());
@@ -211,7 +211,7 @@ public sealed class PublisherShapeEditingTests {
         PublisherShape[] uneditable = new[] { gradient, line, diamond };
         Assert.All(uneditable, shape => { Assert.False(shape.CanEdit); Assert.True(shape.HasPlacement); });
         Assert.DoesNotContain(page.Pictures, picture => picture.Id == line.Id);
-        Assert.Equal((72D, 216D, 216D, 0D), (line.X, line.Y, line.Width, line.Height));
+        Assert.Equal((72D, 216D, 216D, 0D), (line.XPoints, line.YPoints, line.WidthPoints, line.HeightPoints));
         OfficeShape paintedGradient = Painted(page, gradient.Id).Shape;
         Assert.NotNull(paintedGradient.FillGradient);
         Assert.Contains(paintedGradient.FillGradient!.Stops, stop => stop.Color == OfficeColor.FromRgb(255, 0, 0));
@@ -240,7 +240,7 @@ public sealed class PublisherShapeEditingTests {
         PublisherDocument document = PublisherShapeEditingFixture.Create("plain-line");
         PublisherShape line = document.Pages[0].Shapes.Single(shape => shape.Id == 101);
         Assert.True(line.CanEdit, line.EditLimitation); Assert.True(line.HasPlacement);
-        Assert.Equal(0, line.Height);
+        Assert.Equal(0, line.HeightPoints);
         Assert.DoesNotContain(document.Pages[0].Pictures, picture => picture.Id == line.Id);
         document.SetShapeBounds(line.Id, OfficeLength.Points(20), OfficeLength.Points(100), OfficeLength.Points(120), OfficeLength.Points(0));
         OfficeShape current = Painted(document.Pages[0], line.Id).Shape;

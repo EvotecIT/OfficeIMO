@@ -14,7 +14,7 @@ public sealed class PublisherGroupTransformTests {
         PublisherDocument document = ProjectRecords(Record(0xF003, 15,
             Shape(1, 1, 30, false, new[] { -1270000, -635000, 1270000, 635000 }, 1270000), leaf));
         PublisherTextFrame frame = Assert.Single(document.Pages[0].TextFrames);
-        Assert.Equal(20, frame.Width, 6); Assert.Equal(40, frame.Height, 6);
+        Assert.Equal(20, frame.WidthPoints, 6); Assert.Equal(40, frame.HeightPoints, 6);
         Equal(Transform(new OfficePoint(296, 376), 306, 396, 30, false, false),
             frame.PageTransform.TransformPoint(new OfficePoint(0, 0)));
     }
@@ -74,7 +74,7 @@ public sealed class PublisherGroupTransformTests {
         foreach (OfficePoint unit in new[] { new OfficePoint(0, 0), new OfficePoint(1, 0), new OfficePoint(1, 1) }) {
             OfficePoint rotated = Transform(new OfficePoint(25 + unit.X * 50, 25 + unit.Y * 50), 50, 50, angle, false, false);
             OfficePoint expected = Transform(new OfficePoint(206 + rotated.X * 2, 346 + rotated.Y), 306, 396, 30, false, false);
-            Equal(expected, frame.PageTransform.TransformPoint(new OfficePoint(unit.X * frame.Width, unit.Y * frame.Height)));
+            Equal(expected, frame.PageTransform.TransformPoint(new OfficePoint(unit.X * frame.WidthPoints, unit.Y * frame.HeightPoints)));
             OfficeDrawingShape shape = PublisherNativeTests.Elements(artwork.InnerDrawing).OfType<OfficeDrawingShape>().Single();
             Equal(expected, artwork.Transform.TransformPoint(new OfficePoint(shape.X + unit.X * shape.Shape.Width,
                 shape.Y + unit.Y * shape.Shape.Height)));
@@ -93,9 +93,9 @@ public sealed class PublisherGroupTransformTests {
         PublisherDocument publication = PublisherDocument.Load(input);
         PublisherPage page = publication.Pages.Single(p => p.TextFrames.Any(frame => frame.Id == 345));
         PublisherTextFrame frame = page.TextFrames.Single(item => item.Id == 345);
-        double centerX = page.Width / 2 - 157823.5 / 12700D, centerY = page.Height / 2 - 1201391 / 12700D;
-        foreach (OfficePoint point in new[] { new OfficePoint(0, 0), new OfficePoint(frame.Width, 0), new OfficePoint(frame.Width, frame.Height) }) {
-            OfficePoint expected = Transform(new OfficePoint(frame.X + point.X, frame.Y + point.Y), centerX, centerY, angle, horizontal, vertical);
+        double centerX = page.WidthPoints / 2 - 157823.5 / 12700D, centerY = page.HeightPoints / 2 - 1201391 / 12700D;
+        foreach (OfficePoint point in new[] { new OfficePoint(0, 0), new OfficePoint(frame.WidthPoints, 0), new OfficePoint(frame.WidthPoints, frame.HeightPoints) }) {
+            OfficePoint expected = Transform(new OfficePoint(frame.XPoints + point.X, frame.YPoints + point.Y), centerX, centerY, angle, horizontal, vertical);
             Equal(expected, frame.PageTransform.TransformPoint(point));
         }
         OfficeDrawingEffectGroup artwork = PublisherNativeTests.Elements(page.CreateDrawing()).OfType<OfficeDrawingEffectGroup>()
@@ -162,7 +162,7 @@ public sealed class PublisherGroupTransformTests {
             .Single(item => item.SourceElementIds?.Contains("publisher-object-346") == true);
         // This native picture declares the standard 36,576-EMU wrap distance on every side.
         double distance = 36576 / 12700D;
-        double centerX = page.Width / 2 - 157823.5 / 12700D, centerY = page.Height / 2 - 1201391 / 12700D;
+        double centerX = page.WidthPoints / 2 - 157823.5 / 12700D, centerY = page.HeightPoints / 2 - 1201391 / 12700D;
         OfficePoint[] corners = new[] {
             new OfficePoint(picture.Projection.X - distance, picture.Projection.Y - distance),
             new OfficePoint(picture.Projection.X + picture.Projection.Width + distance, picture.Projection.Y - distance),
@@ -203,8 +203,8 @@ public sealed class PublisherGroupTransformTests {
         OfficeDrawingImage picture = PublisherNativeTests.Elements(artwork.InnerDrawing).OfType<OfficeDrawingImage>().Single();
         var bounds = artwork.Transform.TransformRectangleBounds(picture.Projection.X, picture.Projection.Y,
             picture.Projection.Width, picture.Projection.Height);
-        Assert.True(bounds.Top >= 0 && bounds.Bottom < page.Height);
-        var isolated = new OfficeDrawing(page.Width, page.Height).AddEffectDrawing(artwork.Drawing, artwork.Transform);
+        Assert.True(bounds.Top >= 0 && bounds.Bottom < page.HeightPoints);
+        var isolated = new OfficeDrawing(page.WidthPoints, page.HeightPoints).AddEffectDrawing(artwork.Drawing, artwork.Transform);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(isolated);
         // This band originated above the page before reflection. It must retain
         // its pixels until the final page clip, even without any backing artwork.

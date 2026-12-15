@@ -10,10 +10,10 @@ public sealed class PublisherPictureCreationTests {
     public void New_placements_keep_native_shared_assets_and_detached_snapshots_while_replacement_prunes_only_authored_bytes() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/PictureOwnership/native-pictureownership.pub"));
         PublisherPage oldPage = document.Pages[1]; PublisherPage oldMaster = Assert.Single(document.MasterPages);
-        PublisherImage nativeAsset = Assert.Single(document.Images); byte[] original = nativeAsset.GetBytes();
+        PublisherImage nativeAsset = Assert.Single(document.ImageAssets); byte[] original = nativeAsset.ToBytes();
         var source = document.SourceReadReport; int sourceObjects = document.ReadReport.SourceObjectCount, records = document.ReadReport.InspectedRecordCount;
         PublisherPicture first = document.AddImage(oldPage.Id, original, OfficeLength.Points(40), OfficeLength.Points(80), OfficeLength.Points(96), OfficeLength.Points(96));
-        PublisherImage oldAuthoredAsset = document.Images.Single(asset => asset.Id == first.ImageId);
+        PublisherImage oldAuthoredAsset = document.ImageAssets.Single(asset => asset.Id == first.ImageId);
         PublisherPicture second = document.AddImage(oldPage.Id, original, OfficeLength.Points(160), OfficeLength.Points(80), OfficeLength.Points(96), OfficeLength.Points(96));
         Assert.NotEqual(first.ImageId, second.ImageId); Assert.NotEqual(nativeAsset.Id, first.ImageId);
         var pictures = document.Pages[1].Pictures;
@@ -23,17 +23,17 @@ public sealed class PublisherPictureCreationTests {
         PublisherPicture current = document.Pages[1].Pictures.Single(picture => picture.Id == first.Id);
         Assert.Equal(first.Id, current.Id); Assert.Equal(first.PageId, current.PageId); Assert.Equal(first.Crop, current.Crop);
         Assert.True(current.CanEdit); Assert.Null(current.EditLimitation); Assert.True(current.HasPlacement);
-        Assert.False(current.Crop.HasCrop); Assert.Equal(-8, current.X); Assert.Equal(90, current.Y);
-        Assert.Equal(120, current.Width); Assert.Equal(84, current.Height);
+        Assert.False(current.Crop.HasCrop); Assert.Equal(-8, current.XPoints); Assert.Equal(90, current.YPoints);
+        Assert.Equal(120, current.WidthPoints); Assert.Equal(84, current.HeightPoints);
         Assert.Equal(OfficeTransform.Translate(-8, 90), current.PageTransform);
-        Assert.DoesNotContain(document.Images, asset => asset.Id == first.ImageId);
-        Assert.Equal(original, oldAuthoredAsset.GetBytes()); Assert.Equal(original, nativeAsset.GetBytes());
-        Assert.Equal(original, document.Images.Single(asset => asset.Id == second.ImageId).GetBytes());
+        Assert.DoesNotContain(document.ImageAssets, asset => asset.Id == first.ImageId);
+        Assert.Equal(original, oldAuthoredAsset.ToBytes()); Assert.Equal(original, nativeAsset.ToBytes());
+        Assert.Equal(original, document.ImageAssets.Single(asset => asset.Id == second.ImageId).ToBytes());
         Assert.Equal(changed, Painted(document.Pages[1], current.Id).Bytes);
-        Assert.Same(nativeAsset, document.Images.Single(asset => asset.Id == nativeAsset.Id));
+        Assert.Same(nativeAsset, document.ImageAssets.Single(asset => asset.Id == nativeAsset.Id));
         Assert.All(document.Pages[0].Pictures.Concat(document.MasterPages[0].Pictures), picture => Assert.Equal(nativeAsset.Id, picture.ImageId));
         Assert.Equal(2, document.Pages[0].Pictures.Count); Assert.Single(document.MasterPages[0].Pictures);
-        Assert.Empty(oldPage.Pictures); Assert.Single(oldMaster.Pictures); Assert.Equal(first.ImageId, pictures[0].ImageId); Assert.Equal(40, first.X);
+        Assert.Empty(oldPage.Pictures); Assert.Single(oldMaster.Pictures); Assert.Equal(first.ImageId, pictures[0].ImageId); Assert.Equal(40, first.XPoints);
         Assert.Equal(new[] { first.Id, second.Id }, document.Pages[1].Pictures.Select(picture => picture.Id));
         Assert.Equal(sourceObjects + 2, document.ReadReport.CurrentObjectCount); Assert.Equal(sourceObjects + 2, document.ReadReport.ProjectedObjectCount);
         Assert.Equal(sourceObjects, document.ReadReport.SourceObjectCount); Assert.Equal(records, document.ReadReport.InspectedRecordCount);
@@ -64,31 +64,31 @@ public sealed class PublisherPictureCreationTests {
         byte[] source = kind == "animated" ? AnimatedPng() : OrientedJpeg();
         Assert.True(OfficeRasterImageDecoder.TryDecode(source, new OfficeRasterDecodeOptions(), out _, out OfficeRasterDecodeInfo info));
         Assert.True(kind == "animated" ? info.IsAnimated && info.FrameCount == 2 : info.SourceOrientation == OfficeImageOrientation.Rotate90Clockwise);
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         uint pageId = document.Pages[0].Id;
-        var pages = document.Pages; var images = document.Images;
+        var pages = document.Pages; var images = document.ImageAssets;
         ArgumentException failure = Assert.Throws<ArgumentException>(() => document.AddImage(pageId, source, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(30)));
         Assert.Contains("single static PNG or JPEG with normal encoded orientation", failure.Message);
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets);
         PublisherPicture first = document.AddImage(pageId, Png(), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(30));
         Assert.Equal(2U, first.Id); Assert.Equal(1, first.ImageId);
         // Replacement has an established PNG/JPEG contract independent of the
         // narrower new-placement policy. Retain those exact encoded bytes.
         document.ReplacePictureImage(first.Id, source);
-        Assert.Equal(source, Assert.Single(document.Images).GetBytes());
+        Assert.Equal(source, Assert.Single(document.ImageAssets).ToBytes());
         Assert.Equal(first.Id, Assert.Single(document.Pages[0].Pictures).Id);
         Assert.Equal(1, document.ReadReport.CurrentObjectCount);
-        pages = document.Pages; images = document.Images;
+        pages = document.Pages; images = document.ImageAssets;
         failure = Assert.Throws<ArgumentException>(() => document.AddImage(pageId, Assert.Single(images).Id, OfficeLength.Points(60), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(30)));
         Assert.Contains("single static PNG or JPEG with normal encoded orientation", failure.Message);
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets);
     }
 
     [Fact]
     public void Invalid_geometry_content_owner_and_cancellation_leave_both_allocators_and_snapshots_unchanged() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400) });
         uint pageId = document.Pages[0].Id; byte[] png = Png();
-        var pages = document.Pages; var images = document.Images; var report = document.ReadReport; string before = document.ToSvg();
+        var pages = document.Pages; var images = document.ImageAssets; var report = document.ReadReport; string before = document.ToSvg();
         Assert.Throws<ArgumentNullException>(() => document.AddImage(pageId, null!, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.AddImage(999, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Throws<ArgumentOutOfRangeException>(() => OfficeLength.Points(double.NaN));
@@ -98,11 +98,11 @@ public sealed class PublisherPictureCreationTests {
         Assert.Throws<ArgumentException>(() => document.AddImage(pageId, new byte[] { 1, 2, 3 }, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Throws<ArgumentException>(() => document.AddImage(pageId, png.Take(33).ToArray(), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Throws<OperationCanceledException>(() => document.AddImage(pageId, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40), new CancellationToken(true)));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images); Assert.Same(report, document.ReadReport); Assert.Equal(before, document.ToSvg());
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets); Assert.Same(report, document.ReadReport); Assert.Equal(before, document.ToSvg());
         PublisherPicture added = document.AddImage(pageId, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
         Assert.Equal(2U, added.Id); Assert.Equal(1, added.ImageId);
-        byte[] detached = Assert.Single(document.Images).GetBytes(); detached[0] = 0;
-        Assert.Equal(png, Assert.Single(document.Images).GetBytes());
+        byte[] detached = Assert.Single(document.ImageAssets).ToBytes(); detached[0] = 0;
+        Assert.Equal(png, Assert.Single(document.ImageAssets).ToBytes());
 
         PublisherDocument unqualified = PublisherShapeEditingFixture.Create(restriction: "unqualified-master");
         var unchanged = unqualified.Pages;
@@ -122,12 +122,13 @@ public sealed class PublisherPictureCreationTests {
         if (bound == "encoded-bytes") options.MaxImageBytes = png.Length - 1;
         if (bound == "decoded-pixels") options.MaxRasterPixels = 3;
         if (bound == "retained-bytes") options.MaxTotalImageBytes = png.Length - 1;
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
+        options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
+        PublisherDocument document = PublisherDocument.Create(options);
         var pages = document.Pages; var report = document.ReadReport;
         ArgumentException failure = Assert.Throws<ArgumentException>(() => document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         string expected = bound == "encoded-bytes" ? "per-image limit" : bound == "decoded-pixels" ? "pixel limit" : "publication image byte limit";
         Assert.Contains(expected, failure.Message);
-        Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport); Assert.Empty(document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(report, document.ReadReport); Assert.Empty(document.ImageAssets);
         PublisherShape shape = document.AddShape(pages[0].Id, OfficeShape.Rectangle(10, 10), OfficeLength.Points(10), OfficeLength.Points(10));
         Assert.Equal(2U, shape.Id);
     }
@@ -136,14 +137,15 @@ public sealed class PublisherPictureCreationTests {
     public void Repeated_master_image_projection_failure_can_retry_on_a_physical_page_without_consuming_either_id() {
         byte[] png = Png();
         var options = new PublisherCreateOptions { MaxTotalImageBytes = png.Length * 4 };
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), options);
+        options.Width = OfficeLength.Points(300); options.Height = OfficeLength.Points(400);
+        PublisherDocument document = PublisherDocument.Create(options);
         PublisherPage master = document.AddMasterPage("Header");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         document.AddPage(master.Id);
         var pages = document.Pages; var masters = document.MasterPages; var report = document.ReadReport;
         PublisherLimitAssert.Throws("MaxTotalImageBytes", () => document.AddImage(master.Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Same(pages, document.Pages); Assert.Same(masters, document.MasterPages); Assert.Same(report, document.ReadReport);
-        Assert.Empty(document.Images); Assert.Equal(0, document.ReadReport.CurrentObjectCount);
+        Assert.Empty(document.ImageAssets); Assert.Equal(0, document.ReadReport.CurrentObjectCount);
         PublisherPicture added = document.AddImage(pages[0].Id, png, OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40));
         Assert.Equal(4U, added.Id); Assert.Equal(1, added.ImageId);
         Assert.Empty(document.MasterPages[0].Pictures); Assert.Single(document.Pages[0].Pictures); Assert.Empty(document.Pages[1].Pictures);
@@ -152,18 +154,18 @@ public sealed class PublisherPictureCreationTests {
 
     [Fact]
     public void Picture_copy_edits_retain_object_limits_and_failed_addition_does_not_reserve_an_asset() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400), new PublisherCreateOptions { Limits = new LegacyImportLimits { MaxItems = 2 } });
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(400), Limits = new LegacyImportLimits { MaxItems = 2 } });
         uint page = document.Pages[0].Id;
         document.AddTextFrame(page, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(40), OfficeLength.Points(20), Array.Empty<OfficeRichTextParagraph>());
         PublisherPicture picture = document.AddImage(page, Png(), OfficeLength.Points(10), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40));
         document.SetPictureBounds(picture.Id, OfficeLength.Points(20), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40));
         Assert.Equal(2, document.ReadReport.CurrentObjectCount);
-        var pages = document.Pages; var images = document.Images;
+        var pages = document.Pages; var images = document.ImageAssets;
         Assert.Throws<InvalidDataException>(() => document.AddImage(page, Png(), OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
         Assert.Throws<InvalidDataException>(() => document.AddImage(page, picture.ImageId!.Value, OfficeLength.Points(70), OfficeLength.Points(50), OfficeLength.Points(40), OfficeLength.Points(40)));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets);
         document.ReplacePictureImage(picture.Id, PublisherPictureEditingFixture.Image(OfficeColor.White));
-        Assert.Equal(2, document.ReadReport.CurrentObjectCount); Assert.Equal(2, Assert.Single(document.Images).Id);
+        Assert.Equal(2, document.ReadReport.CurrentObjectCount); Assert.Equal(2, Assert.Single(document.ImageAssets).Id);
         PublisherPage added = document.AddPage(); Assert.Equal(picture.Id + 1, added.Id);
     }
 
@@ -174,10 +176,10 @@ public sealed class PublisherPictureCreationTests {
         uint nativeId = Assert.Single(original.Pages[0].Pictures).Id;
         byte[] input = PublisherDrawingFixture.Mutate(new Dictionary<ushort, uint> { [0x4104] = int.MaxValue }, 1, fixture: fixture, objectId: nativeId);
         PublisherDocument document = PublisherDocument.Load(input);
-        var pages = document.Pages; var images = document.Images;
+        var pages = document.Pages; var images = document.ImageAssets;
         Assert.Equal(int.MaxValue, Assert.Single(pages[0].Pictures).ImageId);
         Assert.Throws<InvalidOperationException>(() => document.AddImage(pages[0].Id, Png(), OfficeLength.Points(10), OfficeLength.Points(10), OfficeLength.Points(40), OfficeLength.Points(40)));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images);
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets);
         PublisherShape shape = document.AddShape(pages[0].Id, OfficeShape.Rectangle(10, 10), OfficeLength.Points(10), OfficeLength.Points(10));
         PublisherShape expected = original.AddShape(original.Pages[0].Id, OfficeShape.Rectangle(10, 10), OfficeLength.Points(10), OfficeLength.Points(10));
         Assert.Equal(expected.Id, shape.Id);

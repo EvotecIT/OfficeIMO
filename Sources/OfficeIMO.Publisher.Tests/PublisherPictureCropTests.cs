@@ -15,7 +15,7 @@ public sealed class PublisherPictureCropTests {
         PublisherPicture original = document.Pages[0].Pictures.Single(picture => picture.Id == 298);
         PublisherPicture duplicate = document.Pages[0].Pictures.Single(picture => picture.Id == 300);
         PublisherPicture master = document.MasterPages.Single().Pictures.Single();
-        byte[] image = document.Images.Single(asset => asset.Id == original.ImageId).GetBytes();
+        byte[] image = document.ImageAssets.Single(asset => asset.Id == original.ImageId).ToBytes();
         OfficeImageSourceCrop crop = operation == "clear" ? default : Edges;
         document.SetPictureCrop(original.Id, crop);
         byte[]? replacement = null;
@@ -29,20 +29,20 @@ public sealed class PublisherPictureCropTests {
         PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherPicture actual = reopened.Pages[0].Pictures.Single(picture => picture.Id == original.Id);
         Assert.Equal(crop, actual.Crop);
-        Assert.Equal((current.Id, current.PageId, current.X, current.Y, current.Width, current.Height),
-            (actual.Id, actual.PageId, actual.X, actual.Y, actual.Width, actual.Height));
-        Assert.Equal(replacement ?? image, reopened.Images.Single(asset => asset.Id == actual.ImageId).GetBytes());
-        Assert.Equal(image, reopened.Images.Single(asset => asset.Id == original.ImageId).GetBytes());
+        Assert.Equal((current.Id, current.PageId, current.XPoints, current.YPoints, current.WidthPoints, current.HeightPoints),
+            (actual.Id, actual.PageId, actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
+        Assert.Equal(replacement ?? image, reopened.ImageAssets.Single(asset => asset.Id == actual.ImageId).ToBytes());
+        Assert.Equal(image, reopened.ImageAssets.Single(asset => asset.Id == original.ImageId).ToBytes());
         foreach (PublisherPicture before in new[] { duplicate, master }) {
             PublisherPicture after = reopened.Pages.Concat(reopened.MasterPages).SelectMany(page => page.Pictures).Single(picture => picture.Id == before.Id);
-            Assert.Equal((before.ImageId, before.PageId, before.X, before.Y, before.Width, before.Height, before.Crop),
-                (after.ImageId, after.PageId, after.X, after.Y, after.Width, after.Height, after.Crop));
+            Assert.Equal((before.ImageId, before.PageId, before.XPoints, before.YPoints, before.WidthPoints, before.HeightPoints, before.Crop),
+                (after.ImageId, after.PageId, after.XPoints, after.YPoints, after.WidthPoints, after.HeightPoints, after.Crop));
         }
     }
 
     [Fact]
     public void Source_free_crop_updates_the_scene_without_mutating_assets_neighbors_or_old_snapshots() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         byte[] bytes = File.ReadAllBytes(PublisherNativeTests.Fixture("NativeComparison/Image/native-image.png"));
         PublisherPicture original = document.AddImage(document.Pages[0].Id, bytes, OfficeLength.Points(72), OfficeLength.Points(144), OfficeLength.Points(96), OfficeLength.Points(96));
         PublisherPicture neighbor = document.AddImage(document.Pages[0].Id, bytes, OfficeLength.Points(216), OfficeLength.Points(144), OfficeLength.Points(96), OfficeLength.Points(96));
@@ -56,7 +56,7 @@ public sealed class PublisherPictureCropTests {
         OfficeDrawingImage image = Assert.Single(PublisherNativeTests.Elements(current.CreateDrawing()).OfType<OfficeDrawingImage>(),
             item => item.SourceElementIds?.Contains("publisher-object-" + original.Id) == true);
         Assert.Equal(Edges, image.Projection.SourceCrop);
-        Assert.All(document.Images, asset => Assert.Equal(bytes, asset.GetBytes()));
+        Assert.All(document.ImageAssets, asset => Assert.Equal(bytes, asset.ToBytes()));
         Assert.Equal(oldScene, OfficeDrawingSvgExporter.ToSvg(oldPage.CreateDrawing()));
         Assert.NotEqual(oldScene, document.ToSvg());
     }
@@ -64,11 +64,11 @@ public sealed class PublisherPictureCropTests {
     [Fact]
     public void Invalid_crop_unknown_identity_and_cancellation_preserve_the_current_state() {
         PublisherDocument document = PublisherPictureEditingFixture.Create();
-        var pages = document.Pages; var images = document.Images; string svg = document.ToSvg();
+        var pages = document.Pages; var images = document.ImageAssets; string svg = document.ToSvg();
         Assert.Throws<ArgumentOutOfRangeException>(() => document.SetPictureCrop(101, new OfficeImageSourceCrop(0.75, 0, 0.25, 0)));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.SetPictureCrop(uint.MaxValue, Edges));
         Assert.Throws<OperationCanceledException>(() => document.SetPictureCrop(101, Edges, new CancellationToken(true)));
-        Assert.Same(pages, document.Pages); Assert.Same(images, document.Images); Assert.Equal(svg, document.ToSvg());
+        Assert.Same(pages, document.Pages); Assert.Same(images, document.ImageAssets); Assert.Equal(svg, document.ToSvg());
     }
 
     [Fact]

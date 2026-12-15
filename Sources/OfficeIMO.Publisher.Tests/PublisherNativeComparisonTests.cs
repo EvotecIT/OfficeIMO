@@ -35,8 +35,8 @@ public sealed partial class PublisherNativeComparisonTests {
         Assert.Equal(nativePages, publication.Pages.Select(page => page.Id));
         for (int index = 0; index < publication.Pages.Count; index++) {
             PublisherPage page = publication.Pages[index];
-            AssertNear(contract.Expected.WidthPoints, page.Width);
-            AssertNear(contract.Expected.HeightPoints, page.Height);
+            AssertNear(contract.Expected.WidthPoints, page.WidthPoints);
+            AssertNear(contract.Expected.HeightPoints, page.HeightPoints);
             if (contract.NativePages[index].Master != null)
                 Assert.Equal(NativeId(contract.NativePages[index].Master!.PageId), page.MasterPageId);
         }
@@ -269,9 +269,9 @@ public sealed partial class PublisherNativeComparisonTests {
         Assert.NotNull(contract.Files.SourceImage);
         string sourcePath = FilePath(caseId, contract.Files.SourceImage!);
         AssertHash(sourcePath, contract.Files.SourceImage!.Sha256);
-        PublisherImage asset = Assert.Single(publication.Images);
+        PublisherImage asset = Assert.Single(publication.ImageAssets);
         Assert.True(OfficeRasterImageDecoder.TryDecode(File.ReadAllBytes(sourcePath), out OfficeRasterImage? expected));
-        Assert.True(OfficeRasterImageDecoder.TryDecode(asset.GetBytes(), out OfficeRasterImage? actual));
+        Assert.True(OfficeRasterImageDecoder.TryDecode(asset.ToBytes(), out OfficeRasterImage? actual));
         Assert.Equal(expected!.Width, actual!.Width);
         Assert.Equal(expected.Height, actual.Height);
         foreach (var point in new[] { (X: 0, Y: 0), (X: 31, Y: 0), (X: 0, Y: 31), (X: 31, Y: 31) })
@@ -292,7 +292,7 @@ public sealed partial class PublisherNativeComparisonTests {
         PublisherDocument publication = Load(caseId, contract);
         PublisherPage master = Assert.Single(publication.MasterPages);
         PublisherPicture masterPicture = Assert.Single(master.Pictures);
-        PublisherImage asset = Assert.Single(publication.Images);
+        PublisherImage asset = Assert.Single(publication.ImageAssets);
         Assert.Equal(2, publication.Pages[0].Pictures.Count);
         Assert.Empty(publication.Pages[1].Pictures);
         Assert.Equal(master.Id, masterPicture.PageId);
@@ -302,9 +302,9 @@ public sealed partial class PublisherNativeComparisonTests {
             Assert.Equal(asset.Id, picture.ImageId);
             Assert.True(picture.HasPlacement);
             ExpectedShape expected = Assert.Single(contract.Expected.Shapes,
-                item => item.PageRole == (picture.PageId == master.Id ? "Master" : "Physical") && Near(item.Left, picture.X));
-            AssertNear(expected.Left, picture.X); AssertNear(expected.Top, picture.Y);
-            AssertNear(expected.Width, picture.Width); AssertNear(expected.Height, picture.Height);
+                item => item.PageRole == (picture.PageId == master.Id ? "Master" : "Physical") && Near(item.Left, picture.XPoints));
+            AssertNear(expected.Left, picture.XPoints); AssertNear(expected.Top, picture.YPoints);
+            AssertNear(expected.Width, picture.WidthPoints); AssertNear(expected.Height, picture.HeightPoints);
         }
         Assert.All(publication.Pages[0].Pictures, picture => Assert.Equal(publication.Pages[0].Id, picture.PageId));
         string reference = FilePath(caseId, contract.Files.Reference);
@@ -336,10 +336,10 @@ public sealed partial class PublisherNativeComparisonTests {
         Assert.True(table.HasTextMapping);
         Assert.Equal(expected.Rows, table.RowCount);
         Assert.Equal(expected.Columns, table.ColumnCount);
-        AssertNear(expected.Left, table.X);
-        AssertNear(expected.Top, table.Y);
-        AssertNear(expected.Width, table.Width);
-        AssertNear(expected.Height, table.Height);
+        AssertNear(expected.Left, table.XPoints);
+        AssertNear(expected.Top, table.YPoints);
+        AssertNear(expected.Width, table.WidthPoints);
+        AssertNear(expected.Height, table.HeightPoints);
         Assert.Equal(expected.Cells, table.Cells.OrderBy(cell => cell.RowIndex).ThenBy(cell => cell.ColumnIndex).Select(cell => NormalizeParagraphs(cell.Text)));
         Assert.All(table.Cells, cell => { Assert.Equal(1, cell.RowSpan); Assert.Equal(1, cell.ColumnSpan); });
         Assert.Contains(publication.TextStories, story => NormalizeParagraphs(story.Text) == NormalizeParagraphs(contract.Expected.Text[0]));
@@ -372,10 +372,10 @@ public sealed partial class PublisherNativeComparisonTests {
         NativeShape[] nativeFrames = shapes.Where(shape => shape.Text != null).ToArray();
         Assert.Equal(nativeFrames.Length, page.TextFrames.Count);
         foreach (NativeShape expected in nativeFrames) {
-            PublisherTextFrame frame = Assert.Single(page.TextFrames, item => Near(expected.Left, item.X) && Near(expected.Top, item.Y));
+            PublisherTextFrame frame = Assert.Single(page.TextFrames, item => Near(expected.Left, item.XPoints) && Near(expected.Top, item.YPoints));
             Assert.Equal(page.Id, frame.PageId);
-            AssertNear(expected.Width, frame.Width);
-            AssertNear(expected.Height, frame.Height);
+            AssertNear(expected.Width, frame.WidthPoints);
+            AssertNear(expected.Height, frame.HeightPoints);
             Assert.Equal(expected.NextLink, frame.NextFrameId.HasValue);
             Assert.Equal(expected.PreviousLink, frame.PreviousFrameId.HasValue);
         }
@@ -386,7 +386,7 @@ public sealed partial class PublisherNativeComparisonTests {
             string role = publication.MasterPages.Contains(page) ? "Master" : "Page";
             _output.WriteLine($"{role} {page.Id}, master {page.MasterPageId}, {page.TextFrames.Count} frames");
             foreach (PublisherTextFrame frame in page.TextFrames)
-                _output.WriteLine($"  frame {frame.Id}, story {frame.StoryId}, previous {frame.PreviousFrameId}, next {frame.NextFrameId}, rect {frame.X},{frame.Y},{frame.Width},{frame.Height}, range {frame.TextStart}+{frame.TextLength}, overflow {frame.HasOverflow}");
+                _output.WriteLine($"  frame {frame.Id}, story {frame.StoryId}, previous {frame.PreviousFrameId}, next {frame.NextFrameId}, rect {frame.XPoints},{frame.YPoints},{frame.WidthPoints},{frame.HeightPoints}, range {frame.TextStart}+{frame.TextLength}, overflow {frame.HasOverflow}");
         }
         foreach (PublisherTextStory story in publication.TextStories)
             _output.WriteLine($"Story {story.Id}, complete UTF-16 length {story.Text.Length}");

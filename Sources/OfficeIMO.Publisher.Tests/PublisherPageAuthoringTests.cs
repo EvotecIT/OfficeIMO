@@ -20,7 +20,7 @@ public sealed class PublisherPageAuthoringTests {
         PublisherPage added = document.AddPage();
         Assert.True(document.HasNativeSource); Assert.True(first.HasNativeOrigin); Assert.False(added.HasNativeOrigin);
         Assert.Null(added.MasterPageId); Assert.Empty(added.TextFrames); Assert.Empty(added.Tables); Assert.Empty(added.Shapes);
-        Assert.Equal(first.Width, added.Width); Assert.Equal(first.Height, added.Height);
+        Assert.Equal(first.WidthPoints, added.WidthPoints); Assert.Equal(first.HeightPoints, added.HeightPoints);
         Assert.Equal(originalSvg.Length + 1, document.Pages.Count);
         for (int index = 0; index < originalSvg.Length; index++) Assert.Equal(originalSvg[index], document.ToSvg(index));
         PublisherTextFrame created = document.AddTextFrame(added.Id, OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(250), OfficeLength.Points(50), PublisherAuthoringTests.Paragraphs("New physical page"));
@@ -38,8 +38,8 @@ public sealed class PublisherPageAuthoringTests {
         if (caseName == "TableLabel") pdfOptions.TextFallbacks();
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document, pdfOptions);
         Assert.Equal(document.Pages.Count, pdf.Pages.Count);
-        Assert.Equal(first.Width, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Width, 4);
-        Assert.Equal(first.Height, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Height, 4);
+        Assert.Equal(first.WidthPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Width, 4);
+        Assert.Equal(first.HeightPoints, pdf.Pages[pdf.Pages.Count - 1].GetPageSize().Height, 4);
         Assert.Contains("New physical page", pdf.Pages[pdf.Pages.Count - 1].ExtractText());
     }
 
@@ -100,7 +100,7 @@ public sealed class PublisherPageAuthoringTests {
         PublisherDocument document = Load("PictureOwnership");
         PublisherPage master = Assert.Single(document.MasterPages);
         PublisherPicture inherited = Assert.Single(master.Pictures);
-        PublisherPage original = document.Pages[0]; PublisherImage asset = Assert.Single(document.Images);
+        PublisherPage original = document.Pages[0]; PublisherImage asset = Assert.Single(document.ImageAssets);
         int objects = document.ReadReport.CurrentObjectCount;
         document.SetPageMaster(original.Id, null);
         PublisherPage added = document.AddPage(master.Id);
@@ -108,7 +108,7 @@ public sealed class PublisherPageAuthoringTests {
         Assert.Equal(3, Images(original));
         Assert.Equal(2, document.Pages[0].Pictures.Count); Assert.Empty(added.Pictures);
         Assert.Equal(inherited.Id, Assert.Single(document.MasterPages[0].Pictures).Id);
-        Assert.Same(asset, Assert.Single(document.Images)); Assert.Equal(objects, document.ReadReport.CurrentObjectCount);
+        Assert.Same(asset, Assert.Single(document.ImageAssets)); Assert.Equal(objects, document.ReadReport.CurrentObjectCount);
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document);
         Assert.Equal(new[] { 2, 1, 1 }, pdf.Pages.Select(page => page.GetImagePlacements().Count));
     }

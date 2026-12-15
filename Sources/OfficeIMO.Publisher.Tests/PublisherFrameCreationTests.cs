@@ -65,8 +65,8 @@ public sealed class PublisherFrameCreationTests {
         Assert.Equal(new[] { first.Id, second.Id }, chain.Skip(1).Select(frame => frame.PreviousFrameId!.Value));
         Assert.Equal(Assigned(document), Assert.Single(document.TextStories).Text);
         document.SetTextFrameBounds(third.Id, OfficeLength.Points(-12), OfficeLength.Points(250), OfficeLength.Points(480), OfficeLength.Points(420));
-        Assert.Equal(54, third.X);
-        Assert.Equal(-12, Frames(document)[2].X);
+        Assert.Equal(54, third.XPoints);
+        Assert.Equal(-12, Frames(document)[2].XPoints);
         Assert.Contains(document.ReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_PAGE_BLEED_CLIPPED"
             && diagnostic.Location == "publication/frame/" + third.Id);
         document.ReplaceStoryParagraphs(first.StoryId, new[] {
@@ -143,10 +143,10 @@ public sealed class PublisherFrameCreationTests {
         document.SetTextFrameBounds(beforeFrame.Id, OfficeLength.Points(100), OfficeLength.Points(110), OfficeLength.Points(200), OfficeLength.Points(80));
         PublisherTextFrame frame = Assert.Single(document.Pages[0].TextFrames);
         PublisherPicture picture = Assert.Single(document.Pages[0].Pictures);
-        Assert.Equal((frame.X, frame.Y, frame.Width, frame.Height), (picture.X, picture.Y, picture.Width, picture.Height));
+        Assert.Equal((frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints), (picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints));
         Assert.Equal(frame.PageTransform, picture.PageTransform); Assert.Equal(beforeFrame.Id, picture.Id);
-        Assert.Equal((100D, 110D, 200D, 80D), (picture.X, picture.Y, picture.Width, picture.Height));
-        Assert.Equal(72, beforeFrame.X, 5); Assert.Equal(72, beforePicture.X, 5);
+        Assert.Equal((100D, 110D, 200D, 80D), (picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints));
+        Assert.Equal(72, beforeFrame.XPoints, 5); Assert.Equal(72, beforePicture.XPoints, 5);
         Assert.Equal(text, Assert.Single(document.TextStories).Text);
         OfficeDrawingImage image = Assert.Single(PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingImage>());
         Assert.Equal(100, image.Projection.Placement.X); Assert.Equal(110, image.Projection.Placement.Y);

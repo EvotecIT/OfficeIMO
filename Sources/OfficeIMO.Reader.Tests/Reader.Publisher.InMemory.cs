@@ -47,10 +47,10 @@ public sealed class ReaderPublisherInMemoryTests {
         Assert.Equal(currentFrames[0].Id, currentFrames[1].PreviousFrameId);
         Assert.Equal(currentFrames[1].Id, currentFrames[0].NextFrameId);
         for (int index = 0; index < currentFrames.Length; index++) {
-            Assert.Equal(72 + index * 6, currentFrames[index].X);
-            Assert.Equal(90 + index * 12, currentFrames[index].Y);
-            Assert.Equal(420, currentFrames[index].Width);
-            Assert.Equal(36, currentFrames[index].Height);
+            Assert.Equal(72 + index * 6, currentFrames[index].X.ToPoints());
+            Assert.Equal(90 + index * 12, currentFrames[index].Y.ToPoints());
+            Assert.Equal(420, currentFrames[index].Width.ToPoints());
+            Assert.Equal(36, currentFrames[index].Height.ToPoints());
         }
 
         OfficeDocumentReadResult result = document.ReadDocument(path,
@@ -71,8 +71,8 @@ public sealed class ReaderPublisherInMemoryTests {
         for (int index = 0; index < document.Pages.Count; index++) {
             Assert.Equal(index + 1, result.Pages[index].Number);
             Assert.Equal(index + 1, result.Pages[index].Location.Page);
-            Assert.Equal(document.Pages[index].Width, result.Pages[index].Width);
-            Assert.Equal(document.Pages[index].Height, result.Pages[index].Height);
+            Assert.Equal(document.Pages[index].Width.ToPoints(), result.Pages[index].Width);
+            Assert.Equal(document.Pages[index].Height.ToPoints(), result.Pages[index].Height);
             Assert.Equal(path, result.Pages[index].Location.Path);
         }
         // A complete linked story spans physical frames; semantic paragraphs

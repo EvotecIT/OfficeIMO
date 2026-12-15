@@ -14,7 +14,7 @@ internal static class CandidateTableGrid {
         PublisherPage page = document.Pages[0];
         PublisherTable table = page.Tables.Single();
         PublisherTextFrame caption = page.TextFrames.Single();
-        document.SetTableBounds(table.Id, OfficeLength.Points(72), OfficeLength.Points(132), OfficeLength.Points(432), OfficeLength.Points(table.Height * 0.9));
+        document.SetTableBounds(table.Id, OfficeLength.Points(72), OfficeLength.Points(132), OfficeLength.Points(432), OfficeLength.Points(table.Height.ToPoints() * 0.9));
         document.SetTextFrameBounds(caption.Id, OfficeLength.Points(72), OfficeLength.Points(48), OfficeLength.Points(432), OfficeLength.Points(42));
         document.ReplaceTableCellParagraphs(table.Id, table.RowCount - 1, table.ColumnCount - 1, Paragraphs("Final\nCell", table.RowCount == 1));
         document.SetPageObjectOrder(page.Id, new[] { table.Id, caption.Id });
@@ -27,7 +27,7 @@ internal static class CandidateTableGrid {
             || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int columns)
             || rows is < 1 or > 12 || columns is < 1 or > 8)
             throw new ArgumentException("The grid specimen requires <rows>x<columns>, with 1..12 rows and 1..8 columns.");
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         uint page = document.Pages[0].Id;

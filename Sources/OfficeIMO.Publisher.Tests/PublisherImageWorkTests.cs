@@ -8,7 +8,7 @@ public sealed class PublisherImageWorkTests {
     public void Repeated_unrecoverable_delayed_images_consume_a_bounded_processing_budget() {
         byte[] input = WithRepeatedDelayedImages(256, 1024);
         var error = PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(input, new PublisherLoadOptions {
-            Limits = new LegacyImportLimits { MaxInputBytes = input.Length }
+            MaxInputBytes = input.Length
         }));
         Assert.Contains("image processing byte limit", error.Message);
     }

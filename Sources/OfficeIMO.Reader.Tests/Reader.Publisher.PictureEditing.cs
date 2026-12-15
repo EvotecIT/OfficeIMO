@@ -36,7 +36,7 @@ public sealed class ReaderPublisherPictureEditingTests {
         Assert.Equal(currentImageId.ToString(CultureInfo.InvariantCulture), editedAsset.SourceObjectId);
         Assert.Equal(OfficeDocumentAssetHash.ComputeSha256Hex(replacement), editedAsset.PayloadHash);
         Assert.NotEqual(originalAsset.PayloadHash, editedAsset.PayloadHash);
-        Assert.Equal(document.Images.Select(image => "publisher-image-" + image.Id.ToString(CultureInfo.InvariantCulture)),
+        Assert.Equal(document.ImageAssets.Select(image => "publisher-image-" + image.Id.ToString(CultureInfo.InvariantCulture)),
             current.Assets.Select(asset => asset.Id));
         Assert.Equal(originalBytes, originalAsset.PayloadBytes);
         Assert.Equal(source, File.ReadAllBytes(path));

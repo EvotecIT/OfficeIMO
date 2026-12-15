@@ -26,7 +26,7 @@ internal static partial class PublisherNativeCreationArtwork {
                 slots[index] = new(cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan);
                 fills[index] = cell.FillColor;
             }
-            inputs.Add(new(item.Id, table.RowHeights.Count, table.ColumnWidths.Count, table.Width, table.Height,
+            inputs.Add(new(item.Id, table.RowHeightPoints.Count, table.ColumnWidthPoints.Count, table.WidthPoints, table.HeightPoints,
                 slots, fills, table.BorderSegments));
         }
         if (inputs.Count == 0) return null;

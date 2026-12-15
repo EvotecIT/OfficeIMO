@@ -19,8 +19,8 @@ public sealed class PublisherTableMergingTests {
         PublisherTable table = document.Pages[0].Tables[0];
         Assert.Equal(12, snapshot.Cells.Count);
         Assert.Equal(7, table.Cells.Count);
-        Assert.Equal(new[] { 90D, 110D, 130D, 150D }, table.ColumnWidths);
-        Assert.Equal(new[] { 42D, 54D, 66D }, table.RowHeights);
+        Assert.Equal(new[] { 90D, 110D, 130D, 150D }, table.ColumnWidthPoints);
+        Assert.Equal(new[] { 42D, 54D, 66D }, table.RowHeightPoints);
         Cell(0, 0, 1, 2, 200, 42, "A\nB");
         Cell(1, 0, 2, 1, 90, 120, "E\nI");
         Cell(1, 2, 2, 2, 280, 120, "G\nH\nK\nL");
@@ -46,12 +46,12 @@ public sealed class PublisherTableMergingTests {
         Assert.Equal("J", document.Pages[0].Tables[0].Cells.Single(cell => cell.RowIndex == 2 && cell.ColumnIndex == 1).Text);
         document.MergeTableCells(id, 0, 0, 3, 4);
         PublisherTableCell complete = Assert.Single(document.Pages[0].Tables[0].Cells);
-        Assert.Equal((3, 4, 480D, 162D), (complete.RowSpan, complete.ColumnSpan, complete.Width, complete.Height));
+        Assert.Equal((3, 4, 480D, 162D), (complete.RowSpan, complete.ColumnSpan, complete.WidthPoints, complete.HeightPoints));
         Assert.Equal("A\nB\nC\nD\nE\nI\nF\nEdited merged anchor\nJ", complete.Text);
 
         void Cell(int row, int column, int rows, int columns, double width, double height, string text) {
             PublisherTableCell cell = Assert.Single(table.Cells, item => item.RowIndex == row && item.ColumnIndex == column);
-            Assert.Equal((rows, columns, width, height, text), (cell.RowSpan, cell.ColumnSpan, cell.Width, cell.Height, cell.Text));
+            Assert.Equal((rows, columns, width, height, text), (cell.RowSpan, cell.ColumnSpan, cell.WidthPoints, cell.HeightPoints, cell.Text));
         }
     }
 
@@ -88,7 +88,7 @@ public sealed class PublisherTableMergingTests {
     }
 
     private static PublisherDocument Create() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         document.AddTable(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(144), new OfficeLength[] { OfficeLength.Points(90D), OfficeLength.Points(110D), OfficeLength.Points(130D), OfficeLength.Points(150D) }, new OfficeLength[] { OfficeLength.Points(42D), OfficeLength.Points(54D), OfficeLength.Points(66D) });
         return document;
     }

@@ -103,8 +103,8 @@ public sealed class PublisherTableCellStyleTests {
 
     private static void Check(PublisherDocument document, bool edited) {
         PublisherTable table = Assert.Single(document.Pages[0].Tables);
-        Assert.Equal(new[] { 120D, 180D }, table.ColumnWidths);
-        Assert.Equal(new[] { 42D, 54D }, table.RowHeights);
+        Assert.Equal(new[] { 120D, 180D }, table.ColumnWidthPoints);
+        Assert.Equal(new[] { 42D, 54D }, table.RowHeightPoints);
         Assert.Equal(new OfficeColor?[] {
             edited ? OfficeColor.FromRgb(192, 224, 192) : OfficeColor.FromRgb(255, 224, 160),
             OfficeColor.FromRgb(160, 224, 255), null, OfficeColor.FromRgb(180, 240, 180)

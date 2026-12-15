@@ -130,7 +130,7 @@ public sealed class PublisherMergedTableWritingTests {
     [Fact]
     public void Fresh_merged_utilities_encode_seven_definitions_and_keep_five_long_native_edges() {
         PublisherTable table = PublisherDocument.Load(Fixture("TableMergedDecoration")).Pages[0].Tables.Single();
-        var input = new PublisherTableUtilityInput(table.Id, table.RowCount, table.ColumnCount, table.Width, table.Height,
+        var input = new PublisherTableUtilityInput(table.Id, table.RowCount, table.ColumnCount, table.WidthPoints, table.HeightPoints,
             table.Cells.Select(cell => new PublisherTableCellSlot(cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)).ToArray(),
             table.Cells.Select(cell => cell.FillColor).ToArray(), table.BorderSegments);
         PublisherTableUtilityDrawing result = Assert.IsType<PublisherTableUtilityDrawing>(
@@ -183,7 +183,7 @@ public sealed class PublisherMergedTableWritingTests {
         var b = actual.Cells.OrderBy(cell => cell.RowIndex).ThenBy(cell => cell.ColumnIndex).ToArray();
         Assert.Equal(a.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text, cell.FillColor)),
             b.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text, cell.FillColor)));
-        Assert.Equal(expected.ColumnWidths, actual.ColumnWidths); Assert.Equal(expected.RowHeights, actual.RowHeights);
+        Assert.Equal(expected.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(expected.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(expected), PublisherTableBorderTopologyTests.Coverage(actual));
     }
     private static byte[] Fixture(string name, string? file = null) => File.ReadAllBytes(PublisherNativeTests.Fixture(

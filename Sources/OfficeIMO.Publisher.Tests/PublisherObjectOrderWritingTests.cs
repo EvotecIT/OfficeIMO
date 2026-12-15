@@ -132,7 +132,7 @@ public sealed class PublisherObjectOrderWritingTests {
 
     [Fact]
     public void Authored_object_order_drives_the_scene_and_retains_old_snapshots() {
-        var d = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(300)); uint pageId = d.Pages[0].Id;
+        var d = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(300), Height = OfficeLength.Points(300) }); uint pageId = d.Pages[0].Id;
         var red = OfficeShape.Rectangle(100, 100); red.FillColor = OfficeColor.Red;
         var blue = OfficeShape.Rectangle(100, 100); blue.FillColor = OfficeColor.Blue;
         uint a = d.AddShape(pageId, red, OfficeLength.Points(20), OfficeLength.Points(20)).Id, b = d.AddShape(pageId, blue, OfficeLength.Points(40), OfficeLength.Points(40)).Id;

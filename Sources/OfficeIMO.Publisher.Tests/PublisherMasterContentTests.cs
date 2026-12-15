@@ -5,7 +5,7 @@ namespace OfficeIMO.Publisher.Tests;
 public sealed class PublisherMasterContentTests {
     [Fact]
     public void Master_content_is_owned_once_and_edits_reproject_assigned_pages_without_changing_old_scenes() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Brand");
         document.SetPageMaster(document.Pages[0].Id, master.Id);
         document.AddPage(master.Id);
@@ -26,7 +26,7 @@ public sealed class PublisherMasterContentTests {
         Assert.Equal(new[] { 0, 0, 1 }, document.Pages.Select(page => Owned(page).Length));
         Assert.Equal(4, document.ReadReport.CurrentObjectCount);
         Assert.Single(document.TextStories);
-        Assert.Equal(2, document.Images.Count);
+        Assert.Equal(2, document.ImageAssets.Count);
         Assert.Equal(local.ImageId, document.Pages[2].Pictures.Single().ImageId);
         Assert.NotEqual(document.MasterPages.Single().Pictures.Single().ImageId, local.ImageId);
         for (int index = 0; index < 3; index++) {
@@ -38,7 +38,7 @@ public sealed class PublisherMasterContentTests {
             Assert.Contains(PublisherNativeTests.Elements(drawing).OfType<OfficeDrawingRichText>(), text => PublisherNativeTests.Text(text) == "Updated master");
             Assert.Contains(PublisherNativeTests.Elements(oldPages[index].CreateDrawing()).OfType<OfficeDrawingRichText>(), text => PublisherNativeTests.Text(text) == "Master content");
         }
-        Assert.Equal(72, oldMaster.Shapes.Single().Y);
+        Assert.Equal(72, oldMaster.Shapes.Single().YPoints);
         Assert.Equal(original, PublisherNativeTests.Elements(oldMaster.CreateDrawing()).OfType<OfficeDrawingImage>().Single().Bytes);
     }
 
@@ -52,7 +52,7 @@ public sealed class PublisherMasterContentTests {
         Assert.Equal(3, Owned(master).Length);
         Assert.Equal(new[] { 1, 0, 3 }, document.Pages.Select(page => Owned(page).Length));
         Assert.Equal(7, document.ReadReport.CurrentObjectCount);
-        Assert.Equal(edited ? 2 : 1, document.Images.Count);
+        Assert.Equal(edited ? 2 : 1, document.ImageAssets.Count);
         Assert.Equal(edited ? 2 : 1, Assert.Single(master.Pictures).ImageId);
         Assert.Equal(1, Assert.Single(document.Pages[2].Pictures).ImageId);
         Assert.Equal(2, document.MasterPages.Concat(document.Pages).Sum(page => page.Pictures.Count));

@@ -9,6 +9,8 @@ public sealed class PublisherLoadOptions {
     public static PublisherLoadOptions UntrustedDefaults => new PublisherLoadOptions();
     /// <summary>Source byte, text, record, object, and compound-stream limits. MaxInputBytes also bounds cumulative encoded image processing. MaxItems bounds image-store entries, parsed and projected gradient stops, table tracks and cells, and native table utility paint records. MaxTextCharacters also bounds copied table text and edited or projected labels.</summary>
     public LegacyImportLimits Limits { get; set; } = new LegacyImportLimits();
+    /// <summary>Maximum publication size in bytes, which also bounds cumulative encoded image processing. It replaces <see cref="LegacyImportLimits.MaxInputBytes"/>, which Publisher does not read. The default is 64 MiB; values above 2 GiB are capped there.</summary>
+    public long MaxInputBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum number of document and master pages combined.</summary>
     public int MaxPages { get; set; } = 1024;
     /// <summary>Maximum nesting of publication containers and drawing groups.</summary>
@@ -17,7 +19,7 @@ public sealed class PublisherLoadOptions {
     public int MaxImageBytes { get; set; } = 16 * 1024 * 1024;
     /// <summary>Maximum total extracted and projected image bytes.</summary>
     public int MaxTotalImageBytes { get; set; } = 64 * 1024 * 1024;
-    /// <summary>Optional trusted application codec for projecting native WMF/EMF pictures and supported raster payloads requiring picture effects. Original bytes remain in Images.</summary>
+    /// <summary>Optional trusted application codec for projecting native WMF/EMF pictures and supported raster payloads requiring picture effects. Original bytes remain in ImageAssets.</summary>
     public OfficeIMO.Drawing.IOfficeRasterImageCodec? ImageCodec { get; set; }
     /// <summary>Optional scoped font faces used for story flow and drawing rendering. The collection is copied; providers remain shared.</summary>
     public OfficeIMO.Drawing.OfficeFontFaceCollection? Fonts { get; set; }
@@ -28,7 +30,7 @@ public sealed class PublisherLoadOptions {
 
     /// <summary>Copies these options without checking them; loading checks them. Application image codecs and font providers remain shared.</summary>
     public PublisherLoadOptions Clone() => new PublisherLoadOptions {
-        Limits = Limits?.Clone()!, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
+        Limits = Limits?.Clone()!, MaxInputBytes = MaxInputBytes, MaxPages = MaxPages, MaxNestingDepth = MaxNestingDepth,
         MaxImageBytes = MaxImageBytes, MaxTotalImageBytes = MaxTotalImageBytes,
         ImageCodec = ImageCodec, Fonts = Fonts?.Clone(), MaxRasterPixels = MaxRasterPixels,
         MaxImageProcessingPixels = MaxImageProcessingPixels
@@ -38,6 +40,7 @@ public sealed class PublisherLoadOptions {
     internal PublisherLoadOptions Snapshot() {
         ArgumentNullException.ThrowIfNull(Limits);
         Limits.Validate();
+        ArgumentOutOfRangeException.ThrowIfLessThan(MaxInputBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxPages, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxNestingDepth, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxNestingDepth, 128);
@@ -45,6 +48,8 @@ public sealed class PublisherLoadOptions {
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxTotalImageBytes, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxRasterPixels, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxImageProcessingPixels, 1);
-        return Clone();
+        PublisherLoadOptions snapshot = Clone();
+        snapshot.Limits.MaxInputBytes = (int)Math.Min(MaxInputBytes, int.MaxValue);
+        return snapshot;
     }
 }

@@ -8,7 +8,7 @@ internal static class CandidateMasterPages {
     internal static PublisherNativeCreationPlan Create(bool paired) => PublisherNativeCreationProjection.MultipleMasters(Author(paired));
 
     internal static PublisherDocument Author(bool paired) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage centered = document.AddMasterPage("Master Page A");
         PublisherPage[] masters;
         int[] assignments;

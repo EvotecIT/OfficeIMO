@@ -63,7 +63,7 @@ public sealed class PublisherFormattingTopologyWritingTests {
         }
         if (cells) {
             var actual = saved.Pages[page].Tables.Single();
-            Assert.Equal(table!.RowHeights, actual.RowHeights); Assert.Equal(table.ColumnWidths, actual.ColumnWidths);
+            Assert.Equal(table!.RowHeightPoints, actual.RowHeightPoints); Assert.Equal(table.ColumnWidthPoints, actual.ColumnWidthPoints);
             Assert.Equal(table.Cells[1].Text, actual.Cells[1].Text); Assert.Equal(table.Cells[2].Text, actual.Cells[2].Text);
             var last = Select(table.Cells[3].Paragraphs);
             Assert.Equal(last.Length, actual.Cells[3].Paragraphs.Count);

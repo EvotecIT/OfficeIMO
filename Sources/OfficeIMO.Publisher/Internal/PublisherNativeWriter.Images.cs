@@ -69,7 +69,7 @@ internal sealed partial class PublisherNativeWriter {
         if (counts.Values.Any(count => count == 0)) return false;
         long delayLength = _imported.NativeSource.ImageDelayBytes?.Length ?? 0;
         bool delayed = _imported.NativeSource.ImageDelayBytes != null;
-        long addedBytes = additions.Sum(image => (long)image.ByteCount + 25);
+        long addedBytes = additions.Sum(image => (long)image.Length + 25);
         if (addedBytes > _maximumBytes - delayLength) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("Publisher native output byte limit exceeded.", _maximumBytes);
         using var payload = new MemoryStream();
         using var delay = new MemoryStream(delayed ? checked((int)(delayLength + addedBytes)) : 0);

@@ -20,7 +20,7 @@ public sealed partial class PublisherNativeComparisonTests {
         for (int pageIndex = 0; pageIndex < contract.NativePages.Length; pageIndex++) {
             foreach (NativeShape shape in contract.NativePages[pageIndex].Shapes.Where(shape => profiles.Contains(shape.Name))) {
                 PublisherTextFrame frame = document.Pages[pageIndex].TextFrames.Single(frame =>
-                    Near(frame.X, shape.Left) && Near(frame.Y, shape.Top));
+                    Near(frame.XPoints, shape.Left) && Near(frame.YPoints, shape.Top));
                 PublisherTextStory story = document.TextStories.Single(story => story.Id == frame.StoryId);
                 string expected = shape.Text!.Replace("\r", "\n");
                 Assert.Equal(expected, story.Text.Substring(frame.TextStart!.Value, frame.TextLength!.Value));
@@ -34,7 +34,7 @@ public sealed partial class PublisherNativeComparisonTests {
         // establish allocation/transport, not native font-baseline agreement.
         PublisherPage shortPage = document.Pages[4];
         PublisherTextFrame shortFrame = Assert.Single(shortPage.TextFrames);
-        Assert.Equal(12, shortFrame.Height, 3);
+        Assert.Equal(12, shortFrame.HeightPoints, 3);
         OfficeRasterImage direct = OfficeDrawingRasterRenderer.Render(shortPage.CreateDrawing());
         using PdfDocument pdf = PublisherNativeTests.ExportAndReloadPdf(document);
         OfficeRasterImage reopened = OfficeDrawingRasterRenderer.Render(pdf.Pages[4].ToDrawing());
@@ -44,8 +44,8 @@ public sealed partial class PublisherNativeComparisonTests {
 
     private static int InkBelowFrame(OfficeRasterImage image, PublisherTextFrame frame) {
         int count = 0;
-        for (int y = (int)Math.Ceiling(frame.Y + frame.Height) + 1; y < frame.Y + frame.Height + 12; y++)
-            for (int x = (int)frame.X; x < frame.X + 100; x++) {
+        for (int y = (int)Math.Ceiling(frame.YPoints + frame.HeightPoints) + 1; y < frame.YPoints + frame.HeightPoints + 12; y++)
+            for (int x = (int)frame.XPoints; x < frame.XPoints + 100; x++) {
                 OfficeColor color = image.GetPixel(x, y);
                 if (color.A > 0 && color.R < 128 && color.G < 128 && color.B < 128) count++;
             }

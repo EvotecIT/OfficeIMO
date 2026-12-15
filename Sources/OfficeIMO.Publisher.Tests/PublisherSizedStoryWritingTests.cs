@@ -38,9 +38,9 @@ public sealed class PublisherSizedStoryWritingTests {
         Assert.Equal(before.Id, QualifiedBody(restored, 'N').Id);
         CompareStories(original, restored, before.Id);
         ComparePages(original.MasterPages.Concat(original.Pages).ToArray(), restored.MasterPages.Concat(restored.Pages).ToArray());
-        Assert.Equal(original.Images.Select(image => (image.Id, image.ContentType)), restored.Images.Select(image => (image.Id, image.ContentType)));
-        foreach (PublisherImage image in original.Images)
-            Assert.Equal(image.GetBytes(), restored.Images.Single(item => item.Id == image.Id).GetBytes());
+        Assert.Equal(original.ImageAssets.Select(image => (image.Id, image.ContentType)), restored.ImageAssets.Select(image => (image.Id, image.ContentType)));
+        foreach (PublisherImage image in original.ImageAssets)
+            Assert.Equal(image.ToBytes(), restored.ImageAssets.Single(item => item.Id == image.Id).ToBytes());
         PublisherNativeWritingTests.AssertPreservedStorage(source, saved, "Quill/QuillSub/CONTENTS");
         Assert.Equal(saved, restored.ToBytes());
     }
@@ -54,9 +54,9 @@ public sealed class PublisherSizedStoryWritingTests {
         PublisherPage[] owners = new[] { master }.Concat(document.Pages).ToArray();
         Assert.Equal(new[] { 3, 4, 3 }, owners.Select(page => page.ObjectIds.Count));
         Assert.Equal(10, owners.SelectMany(page => page.ObjectIds).Distinct().Count());
-        Assert.All(owners, page => Assert.Equal((288D, 432D), (page.Width, page.Height)));
+        Assert.All(owners, page => Assert.Equal((288D, 432D), (page.WidthPoints, page.HeightPoints)));
         Assert.All(document.Pages, page => { Assert.Equal(master.Id, page.MasterPageId); Assert.Null(page.MasterSide); });
-        PublisherImage image = Assert.Single(document.Images);
+        PublisherImage image = Assert.Single(document.ImageAssets);
         Assert.Equal("image/png", image.ContentType);
         PublisherPicture[] pictures = owners.SelectMany(page => page.Pictures).ToArray();
         Assert.Equal(2, pictures.Length);
@@ -97,9 +97,9 @@ public sealed class PublisherSizedStoryWritingTests {
 
         PublisherTable table = Assert.Single(owners.SelectMany(page => page.Tables));
         Assert.Equal(document.Pages[0].Id, table.PageId);
-        Assert.Equal((18D, 336D, 252D, 36D), (table.X, table.Y, table.Width, table.Height));
-        Assert.Equal(new[] { 84D, 168D }, table.ColumnWidths);
-        Assert.Equal(new[] { 18D, 18D }, table.RowHeights);
+        Assert.Equal((18D, 336D, 252D, 36D), (table.XPoints, table.YPoints, table.WidthPoints, table.HeightPoints));
+        Assert.Equal(new[] { 84D, 168D }, table.ColumnWidthPoints);
+        Assert.Equal(new[] { 18D, 18D }, table.RowHeightPoints);
         Assert.Empty(table.BorderSegments);
         Assert.True(table.HasTextMapping);
         Assert.Equal(new[] { "Activity", "Date", "Meeting", "Saturday" }, table.Cells.Select(cell => cell.Text));
@@ -190,8 +190,8 @@ public sealed class PublisherSizedStoryWritingTests {
         Assert.Equal(before.Length, after.Length);
         for (int index = 0; index < before.Length; index++) {
             PublisherPage a = before[index], b = after[index];
-            Assert.Equal((a.Id, a.Name, a.MasterPageId, a.MasterSide, a.Width, a.Height, a.HasNativeOrigin),
-                (b.Id, b.Name, b.MasterPageId, b.MasterSide, b.Width, b.Height, b.HasNativeOrigin));
+            Assert.Equal((a.Id, a.Name, a.MasterPageId, a.MasterSide, a.WidthPoints, a.HeightPoints, a.HasNativeOrigin),
+                (b.Id, b.Name, b.MasterPageId, b.MasterSide, b.WidthPoints, b.HeightPoints, b.HasNativeOrigin));
             Assert.Equal(a.ObjectIds, b.ObjectIds);
             Assert.Equal(a.TextFrames.Select(frame => frame.Id), b.TextFrames.Select(frame => frame.Id));
             foreach (PublisherTextFrame frame in a.TextFrames) CompareFrame(frame, b.TextFrames.Single(item => item.Id == frame.Id));
@@ -200,16 +200,16 @@ public sealed class PublisherSizedStoryWritingTests {
             Assert.Equal(a.Pictures.Select(picture => picture.Id), b.Pictures.Select(picture => picture.Id));
             foreach (PublisherPicture picture in a.Pictures) {
                 PublisherPicture actual = b.Pictures.Single(item => item.Id == picture.Id);
-                Assert.Equal((picture.PageId, picture.ImageId, picture.X, picture.Y, picture.Width, picture.Height, picture.PageTransform),
-                    (actual.PageId, actual.ImageId, actual.X, actual.Y, actual.Width, actual.Height, actual.PageTransform));
+                Assert.Equal((picture.PageId, picture.ImageId, picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints, picture.PageTransform),
+                    (actual.PageId, actual.ImageId, actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints, actual.PageTransform));
                 Assert.Equal((picture.Crop.Left, picture.Crop.Top, picture.Crop.Right, picture.Crop.Bottom, picture.HasPlacement, picture.CanEdit, picture.EditLimitation),
                     (actual.Crop.Left, actual.Crop.Top, actual.Crop.Right, actual.Crop.Bottom, actual.HasPlacement, actual.CanEdit, actual.EditLimitation));
             }
             Assert.Equal(a.Shapes.Select(shape => shape.Id), b.Shapes.Select(shape => shape.Id));
             foreach (PublisherShape shape in a.Shapes) {
                 PublisherShape actual = b.Shapes.Single(item => item.Id == shape.Id);
-                Assert.Equal((shape.PageId, shape.X, shape.Y, shape.Width, shape.Height, shape.PageTransform, shape.HasPlacement, shape.CanEdit, shape.EditLimitation),
-                    (actual.PageId, actual.X, actual.Y, actual.Width, actual.Height, actual.PageTransform, actual.HasPlacement, actual.CanEdit, actual.EditLimitation));
+                Assert.Equal((shape.PageId, shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints, shape.PageTransform, shape.HasPlacement, shape.CanEdit, shape.EditLimitation),
+                    (actual.PageId, actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints, actual.PageTransform, actual.HasPlacement, actual.CanEdit, actual.EditLimitation));
                 if (shape.CanEdit) ComparePaint(shape.CreateShape(), actual.CreateShape());
             }
         }
@@ -218,7 +218,7 @@ public sealed class PublisherSizedStoryWritingTests {
     private static void CompareFrame(PublisherTextFrame a, PublisherTextFrame b) {
         Assert.Equal((a.PageId, a.StoryId, a.PreviousFrameId, a.NextFrameId, a.Order),
             (b.PageId, b.StoryId, b.PreviousFrameId, b.NextFrameId, b.Order));
-        Assert.Equal((a.X, a.Y, a.Width, a.Height, a.PageTransform), (b.X, b.Y, b.Width, b.Height, b.PageTransform));
+        Assert.Equal((a.XPoints, a.YPoints, a.WidthPoints, a.HeightPoints, a.PageTransform), (b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints, b.PageTransform));
         Assert.Equal((a.ColumnCount, a.ColumnSpacing, a.Padding, a.VerticalAlignment, a.CanEditLayout, a.LayoutEditLimitation),
             (b.ColumnCount, b.ColumnSpacing, b.Padding, b.VerticalAlignment, b.CanEditLayout, b.LayoutEditLimitation));
         Assert.Equal((a.TextStart, a.TextLength, a.HasOverflow), (b.TextStart, b.TextLength, b.HasOverflow));
@@ -226,17 +226,17 @@ public sealed class PublisherSizedStoryWritingTests {
     }
 
     private static void CompareTable(PublisherTable a, PublisherTable b) {
-        Assert.Equal((a.PageId, a.StoryId, a.X, a.Y, a.Width, a.Height, a.PageTransform),
-            (b.PageId, b.StoryId, b.X, b.Y, b.Width, b.Height, b.PageTransform));
+        Assert.Equal((a.PageId, a.StoryId, a.XPoints, a.YPoints, a.WidthPoints, a.HeightPoints, a.PageTransform),
+            (b.PageId, b.StoryId, b.XPoints, b.YPoints, b.WidthPoints, b.HeightPoints, b.PageTransform));
         Assert.Equal((a.HasPlacement, a.HasTextMapping, a.CanEditCellText, a.CellTextEditLimitation, a.CanEditBounds, a.BoundsEditLimitation),
             (b.HasPlacement, b.HasTextMapping, b.CanEditCellText, b.CellTextEditLimitation, b.CanEditBounds, b.BoundsEditLimitation));
-        Assert.Equal(a.ColumnWidths, b.ColumnWidths); Assert.Equal(a.RowHeights, b.RowHeights);
+        Assert.Equal(a.ColumnWidthPoints, b.ColumnWidthPoints); Assert.Equal(a.RowHeightPoints, b.RowHeightPoints);
         Assert.Equal(a.BorderSegments, b.BorderSegments);
         Assert.Equal(a.Cells.Count, b.Cells.Count);
         for (int index = 0; index < a.Cells.Count; index++) {
             PublisherTableCell x = a.Cells[index], y = b.Cells[index];
-            Assert.Equal((x.RowIndex, x.ColumnIndex, x.RowSpan, x.ColumnSpan, x.X, x.Y, x.Width, x.Height, x.FillColor, x.Text),
-                (y.RowIndex, y.ColumnIndex, y.RowSpan, y.ColumnSpan, y.X, y.Y, y.Width, y.Height, y.FillColor, y.Text));
+            Assert.Equal((x.RowIndex, x.ColumnIndex, x.RowSpan, x.ColumnSpan, x.XPoints, x.YPoints, x.WidthPoints, x.HeightPoints, x.FillColor, x.Text),
+                (y.RowIndex, y.ColumnIndex, y.RowSpan, y.ColumnSpan, y.XPoints, y.YPoints, y.WidthPoints, y.HeightPoints, y.FillColor, y.Text));
             CompareParagraphs(x.Paragraphs, y.Paragraphs);
         }
     }
@@ -257,13 +257,13 @@ public sealed class PublisherSizedStoryWritingTests {
         PublisherShape shape = Assert.Single(page.Shapes, item => item.CanEdit && item.CreateShape().FillColor == fill);
         OfficeShape paint = shape.CreateShape();
         Assert.Equal(OfficeShapeKind.Rectangle, paint.Kind); Assert.Null(paint.StrokeColor);
-        AssertBounds(bounds, (shape.X, shape.Y, shape.Width, shape.Height));
+        AssertBounds(bounds, (shape.XPoints, shape.YPoints, shape.WidthPoints, shape.HeightPoints));
     }
 
     private static void AssertBounds((double X, double Y, double Width, double Height) expected, PublisherTextFrame actual) =>
-        AssertBounds(expected, (actual.X, actual.Y, actual.Width, actual.Height));
+        AssertBounds(expected, (actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
     private static void AssertBounds((double X, double Y, double Width, double Height) expected, PublisherPicture actual) =>
-        AssertBounds(expected, (actual.X, actual.Y, actual.Width, actual.Height));
+        AssertBounds(expected, (actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
     private static void AssertBounds((double X, double Y, double Width, double Height) expected, (double X, double Y, double Width, double Height) actual) {
         Assert.InRange(actual.X, expected.X - 0.001, expected.X + 0.001);
         Assert.InRange(actual.Y, expected.Y - 0.001, expected.Y + 0.001);

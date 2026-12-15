@@ -34,15 +34,15 @@ public sealed class PublisherRetiredImageSlotTests {
         byte[] input = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["Escher/EscherStm"] = artwork! });
         Assert.True(input.Length < copies * 200, "The encoded input must fit below the repeated stale-payload work.");
         var exception = PublisherLimitAssert.Throws("MaxInputBytes", () => PublisherDocument.Load(input,
-            new PublisherLoadOptions { Limits = new LegacyImportLimits { MaxInputBytes = input.Length } }));
+            new PublisherLoadOptions { MaxInputBytes = input.Length }));
         Assert.Contains("image processing byte limit", exception.Message);
     }
 
     [Fact]
     public void Native_resaved_retired_image_slot_stays_reserved_and_inert_while_active_images_can_be_edited_and_saved_again() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture(Fixture));
-        Assert.DoesNotContain(document.Images, image => image.Id == 1);
-        Assert.Equal(new[] { 2, 3, 4 }, document.Images.Select(image => image.Id));
+        Assert.DoesNotContain(document.ImageAssets, image => image.Id == 1);
+        Assert.Equal(new[] { 2, 3, 4 }, document.ImageAssets.Select(image => image.Id));
         Assert.Contains(document.SourceReadReport.Diagnostics, diagnostic => diagnostic.Code == "PUB_IMAGE_RETIRED_SLOT"
             && diagnostic.LossKind == OfficeConversionLossKind.None && diagnostic.Location == "Escher/image/1");
         PublisherPicture picture = document.Pages[0].Pictures[0];
@@ -53,8 +53,8 @@ public sealed class PublisherRetiredImageSlotTests {
         PublisherDocument reopened = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         PublisherPicture saved = reopened.Pages[0].Pictures[0];
         Assert.Equal(picture.Id, saved.Id); Assert.Equal(5, saved.ImageId);
-        Assert.Equal(replacement, reopened.Images.Single(image => image.Id == saved.ImageId).GetBytes());
-        Assert.DoesNotContain(reopened.Images, image => image.Id == 1);
+        Assert.Equal(replacement, reopened.ImageAssets.Single(image => image.Id == saved.ImageId).ToBytes());
+        Assert.DoesNotContain(reopened.ImageAssets, image => image.Id == 1);
         Assert.Equal(document.TextStories.Select(story => story.Text), reopened.TextStories.Select(story => story.Text));
     }
 

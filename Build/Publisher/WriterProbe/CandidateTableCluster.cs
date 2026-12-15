@@ -6,7 +6,7 @@ namespace OfficeIMO.Publisher.WriterProbe;
 /// <summary>Authors the dense comparison grids through the same table/story model as other specimens.</summary>
 internal static class CandidateTableCluster {
     internal static PublisherNativeCreationPlan Create(int size, bool edited) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         PublisherPage master = document.AddMasterPage("Master Page A");
         uint page = document.Pages[0].Id;
         document.SetPageMaster(page, master.Id);

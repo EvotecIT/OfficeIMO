@@ -134,9 +134,9 @@ public sealed class PublisherTableParagraphWritingTests {
         byte[] bytes = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument saved = PublisherDocument.Load(bytes);
         PublisherTable expected = Tables(document).Single(t => t.Id == original.Id), actual = Tables(saved).Single(t => t.Id == original.Id);
-        Assert.Equal((original.Id, original.StoryId, original.PageId, original.X, original.Y, original.Width, original.Height),
-            (actual.Id, actual.StoryId, actual.PageId, actual.X, actual.Y, actual.Width, actual.Height));
-        Assert.Equal(original.ColumnWidths, actual.ColumnWidths); Assert.Equal(original.RowHeights, actual.RowHeights);
+        Assert.Equal((original.Id, original.StoryId, original.PageId, original.XPoints, original.YPoints, original.WidthPoints, original.HeightPoints),
+            (actual.Id, actual.StoryId, actual.PageId, actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
+        Assert.Equal(original.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(original.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(expected.Cells.Select(c => c.Text), actual.Cells.Select(c => c.Text));
         Assert.Equal(expected.Cells.Select(c => c.Paragraphs.Count), actual.Cells.Select(c => c.Paragraphs.Count));
         Assert.Equal(original.Cells.Select(c => (c.RowIndex, c.ColumnIndex, c.RowSpan, c.ColumnSpan)),

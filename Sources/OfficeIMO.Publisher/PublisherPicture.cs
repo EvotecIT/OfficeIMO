@@ -9,7 +9,7 @@ public sealed class PublisherPicture {
     internal PublisherPicture(uint id, uint pageId, int? imageId, double x, double y, double width, double height,
         OfficeTransform pageTransform, OfficeImageSourceCrop crop, bool hasPlacement, bool canEdit, OfficeShape? paint = null,
         string? editLimitation = null, bool isAuthored = false) {
-        Id = id; PageId = pageId; ImageId = imageId; X = x; Y = y; Width = width; Height = height;
+        Id = id; PageId = pageId; ImageId = imageId; XPoints = x; YPoints = y; WidthPoints = width; HeightPoints = height;
         PageTransform = pageTransform; Crop = crop; HasPlacement = hasPlacement; CanEdit = canEdit;
         _paint = paint?.Clone();
         EditLimitation = editLimitation;
@@ -20,16 +20,20 @@ public sealed class PublisherPicture {
     public uint Id { get; }
     /// <summary>Owning document or master page identifier. Inherited pictures remain owned by their master.</summary>
     public uint PageId { get; }
-    /// <summary>Embedded asset identifier in <see cref="PublisherDocument.Images"/>, or null when no usable image reference was recovered. A non-null reference can still be unresolved.</summary>
+    /// <summary>Embedded asset identifier in <see cref="PublisherDocument.ImageAssets"/>, or null when no usable image reference was recovered. A non-null reference can still be unresolved.</summary>
     public int? ImageId { get; }
-    /// <summary>Left edge of the unrotated frame in page-local points.</summary>
-    public double X { get; }
-    /// <summary>Top edge of the unrotated frame in page-local points.</summary>
-    public double Y { get; }
-    /// <summary>Frame width in points.</summary>
-    public double Width { get; }
-    /// <summary>Frame height in points.</summary>
-    public double Height { get; }
+    internal double XPoints { get; }
+    /// <summary>Left edge of the unrotated frame in page-local coordinates.</summary>
+    public OfficeLength X => OfficeLength.Points(XPoints);
+    internal double YPoints { get; }
+    /// <summary>Top edge of the unrotated frame in page-local coordinates.</summary>
+    public OfficeLength Y => OfficeLength.Points(YPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Frame width.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Frame height.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
     /// <summary>Maps picture-local points into page-local points, including object and group transforms.</summary>
     public OfficeTransform PageTransform { get; }
     /// <summary>Normalized source-edge crop of the current placement. Native crop fallback diagnostics remain in the read report.</summary>
@@ -43,9 +47,9 @@ public sealed class PublisherPicture {
     internal bool IsAuthored { get; }
 
     internal OfficeShape CreatePaint() => _paint?.Clone() ?? throw new InvalidOperationException("The picture has no semantic paint model.");
-    internal PublisherPicture WithImage(int imageId) => new(Id, PageId, imageId, X, Y, Width, Height, PageTransform, Crop, HasPlacement, CanEdit, _paint, EditLimitation, IsAuthored);
+    internal PublisherPicture WithImage(int imageId) => new(Id, PageId, imageId, XPoints, YPoints, WidthPoints, HeightPoints, PageTransform, Crop, HasPlacement, CanEdit, _paint, EditLimitation, IsAuthored);
     internal PublisherPicture WithCrop(OfficeImageSourceCrop crop) =>
-        new(Id, PageId, ImageId, X, Y, Width, Height, PageTransform, crop, HasPlacement, CanEdit, _paint, EditLimitation, IsAuthored);
+        new(Id, PageId, ImageId, XPoints, YPoints, WidthPoints, HeightPoints, PageTransform, crop, HasPlacement, CanEdit, _paint, EditLimitation, IsAuthored);
     internal PublisherPicture WithBounds(double x, double y, double width, double height) {
         OfficeShape paint = CreatePaint(); paint.Width = width; paint.Height = height;
         return new PublisherPicture(Id, PageId, ImageId, x, y, width, height,

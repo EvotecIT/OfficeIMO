@@ -7,7 +7,7 @@ public sealed class PublisherTableCell {
     internal PublisherTableCell(int row, int column, int rowSpan, int columnSpan,
         double x, double y, double width, double height, IReadOnlyList<OfficeRichTextParagraph> paragraphs, OfficeColor? fillColor = null) {
         RowIndex = row; ColumnIndex = column; RowSpan = rowSpan; ColumnSpan = columnSpan;
-        X = x; Y = y; Width = width; Height = height;
+        XPoints = x; YPoints = y; WidthPoints = width; HeightPoints = height;
         Paragraphs = Array.AsReadOnly(paragraphs.ToArray());
         FillColor = fillColor;
         Text = string.Join("\n", paragraphs.Select(ParagraphText));
@@ -25,14 +25,18 @@ public sealed class PublisherTableCell {
     public int RowSpan { get; }
     /// <summary>Number of grid columns occupied by this cell.</summary>
     public int ColumnSpan { get; }
+    internal double XPoints { get; }
     /// <summary>Left edge in table-local points.</summary>
-    public double X { get; }
+    public OfficeLength X => OfficeLength.Points(XPoints);
+    internal double YPoints { get; }
     /// <summary>Top edge in table-local points.</summary>
-    public double Y { get; }
-    /// <summary>Width of the occupied column tracks in points.</summary>
-    public double Width { get; }
-    /// <summary>Height of the occupied row tracks in points.</summary>
-    public double Height { get; }
+    public OfficeLength Y => OfficeLength.Points(YPoints);
+    internal double WidthPoints { get; }
+    /// <summary>Width of the occupied column tracks.</summary>
+    public OfficeLength Width => OfficeLength.Points(WidthPoints);
+    internal double HeightPoints { get; }
+    /// <summary>Height of the occupied row tracks.</summary>
+    public OfficeLength Height => OfficeLength.Points(HeightPoints);
     /// <summary>Qualified solid background color, or null for no recovered solid fill. Cell-style diagnostics identify unsupported native paint.</summary>
     public OfficeColor? FillColor { get; }
     /// <summary>Current paragraphs and styled runs. Empty when the owning table has no resolved text mapping.</summary>

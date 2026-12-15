@@ -39,7 +39,7 @@ public sealed partial class PublisherDocument {
     private void Commit(PublisherDocument candidate, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         Pages = candidate.Pages; MasterPages = candidate.MasterPages;
-        TextStories = candidate.TextStories; Images = candidate.Images; ReadReport = candidate.ReadReport; SourceReadReport = candidate.SourceReadReport;
+        TextStories = candidate.TextStories; ImageAssets = candidate.ImageAssets; ReadReport = candidate.ReadReport; SourceReadReport = candidate.SourceReadReport;
         _model = candidate._model;
     }
 }

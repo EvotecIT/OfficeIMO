@@ -9,8 +9,8 @@ public sealed class PublisherImage {
     /// <summary>MIME type of the current encoded payload, including recovered Publisher-specific image envelopes.</summary>
     public string ContentType { get; }
     /// <summary>Length of the encoded image payload.</summary>
-    public int ByteCount => _bytes.Length;
+    public long Length => _bytes.Length;
     /// <summary>Returns a detached copy of the encoded payload.</summary>
-    public byte[] GetBytes() => (byte[])_bytes.Clone();
+    public byte[] ToBytes() => (byte[])_bytes.Clone();
     internal byte[] Bytes => _bytes;
 }

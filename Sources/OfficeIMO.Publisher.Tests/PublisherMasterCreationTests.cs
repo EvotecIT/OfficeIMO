@@ -28,7 +28,7 @@ public sealed class PublisherMasterCreationTests {
         for (int iteration = 0; iteration < 2; iteration++) {
             var oldMasters = document.MasterPages;
             foreach (PublisherTextFrame frame in document.MasterPages.Concat(document.Pages).SelectMany(page => page.TextFrames).ToArray()) {
-                document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.X + 6), OfficeLength.Points(frame.Y + 12), OfficeLength.Points(frame.Width), OfficeLength.Points(frame.Height));
+                document.SetTextFrameBounds(frame.Id, OfficeLength.Points(frame.XPoints + 6), OfficeLength.Points(frame.YPoints + 12), OfficeLength.Points(frame.WidthPoints), OfficeLength.Points(frame.HeightPoints));
                 if (!masterFrames.Contains(frame.Id)) continue;
                 OfficeRichTextParagraph paragraph = document.TextStories.Single(story => story.Id == frame.StoryId).Paragraphs.Single();
                 OfficeRichTextRun run = paragraph.Runs.Single();
@@ -50,9 +50,9 @@ public sealed class PublisherMasterCreationTests {
             var frames = reopened.MasterPages.Concat(reopened.Pages).SelectMany(page => page.TextFrames).ToDictionary(frame => frame.Id);
             Assert.Equal(original.Keys.OrderBy(id => id), frames.Keys.OrderBy(id => id));
             foreach (var entry in original) {
-                Assert.Equal(entry.Value.X + (iteration + 1) * 6, frames[entry.Key].X, 6);
-                Assert.Equal(entry.Value.Y + (iteration + 1) * 12, frames[entry.Key].Y, 6);
-                Assert.Equal(entry.Value.Width, frames[entry.Key].Width); Assert.Equal(entry.Value.Height, frames[entry.Key].Height);
+                Assert.Equal(entry.Value.XPoints + (iteration + 1) * 6, frames[entry.Key].XPoints, 6);
+                Assert.Equal(entry.Value.YPoints + (iteration + 1) * 12, frames[entry.Key].YPoints, 6);
+                Assert.Equal(entry.Value.WidthPoints, frames[entry.Key].WidthPoints); Assert.Equal(entry.Value.HeightPoints, frames[entry.Key].HeightPoints);
             }
             Assert.All(reopened.Pages, page => Assert.Single(page.TextFrames));
             Assert.All(reopened.MasterPages, page => Assert.Single(page.TextFrames));

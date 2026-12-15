@@ -56,14 +56,14 @@ public sealed class PublisherApiLifecycleTests {
             Width = OfficeLength.Inches(8.5), Height = OfficeLength.Inches(11)
         });
         PublisherPage page = Assert.Single(document.Pages);
-        Assert.Equal(612, page.Width);
-        Assert.Equal(792, page.Height);
+        Assert.Equal(612, page.WidthPoints);
+        Assert.Equal(792, page.HeightPoints);
         PublisherTextFrame frame = document.AddTextFrame(page.Id,
             OfficeLength.Centimeters(1), OfficeLength.Inches(1), OfficeLength.Inches(2), OfficeLength.Points(36),
             Array.Empty<OfficeIMO.Drawing.OfficeRichTextParagraph>());
-        Assert.Equal(72D / 2.54D, frame.X, 8);
-        Assert.Equal(72, frame.Y);
-        Assert.Equal(144, frame.Width);
-        Assert.Equal(36, frame.Height);
+        Assert.Equal(72D / 2.54D, frame.XPoints, 8);
+        Assert.Equal(72, frame.YPoints);
+        Assert.Equal(144, frame.WidthPoints);
+        Assert.Equal(36, frame.HeightPoints);
     }
 }

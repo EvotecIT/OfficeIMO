@@ -33,7 +33,7 @@ public sealed class ReaderPublisherTests {
         Assert.All(native.ReadReport.Diagnostics, finding => Assert.Contains(result.Diagnostics,
             retained => retained.Code == finding.Code && retained.Attributes["lossKind"] == finding.LossKind.ToString()));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "PUB_READER_LAYOUT_OMITTED");
-        Assert.Equal(native.Images.Count, result.Assets.Count); Assert.All(result.Assets, asset => Assert.Null(asset.PayloadBytes));
+        Assert.Equal(native.ImageAssets.Count, result.Assets.Count); Assert.All(result.Assets, asset => Assert.Null(asset.PayloadBytes));
         if (fixture == "SampleNewsletter.pub") {
             Assert.Contains(result.Blocks, block => block.Kind == "list-item" && block.Marker == "•");
             Assert.Contains("- Jay Adams", result.Markdown);
@@ -80,7 +80,7 @@ public sealed class ReaderPublisherTests {
         var result = reader.ReadDocument(input, "source.pub");
         PublisherDocument native = PublisherDocument.Load(input);
         Assert.NotEmpty(result.Assets);
-        for (int index = 0; index < native.Images.Count; index++) Assert.Equal(native.Images[index].GetBytes(), result.Assets[index].PayloadBytes);
+        for (int index = 0; index < native.ImageAssets.Count; index++) Assert.Equal(native.ImageAssets[index].ToBytes(), result.Assets[index].PayloadBytes);
         var preset = new OfficeDocumentReaderBuilder().AddAllOfficeIMOHandlers().Build().ReadDocument(input, "source.pub");
         Assert.Equal(ReaderInputKind.Publisher, preset.Kind); Assert.NotEmpty(preset.Blocks);
     }

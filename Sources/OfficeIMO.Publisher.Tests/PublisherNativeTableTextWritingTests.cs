@@ -29,9 +29,9 @@ public sealed class PublisherNativeTableTextWritingTests {
         byte[] output = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(output);
         PublisherTable actual = reopened.Pages[0].Tables.Single();
-        Assert.Equal((original.Id, original.StoryId, original.PageId, original.X, original.Y, original.Width, original.Height),
-            (actual.Id, actual.StoryId, actual.PageId, actual.X, actual.Y, actual.Width, actual.Height));
-        Assert.Equal(original.ColumnWidths, actual.ColumnWidths); Assert.Equal(original.RowHeights, actual.RowHeights);
+        Assert.Equal((original.Id, original.StoryId, original.PageId, original.XPoints, original.YPoints, original.WidthPoints, original.HeightPoints),
+            (actual.Id, actual.StoryId, actual.PageId, actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
+        Assert.Equal(original.ColumnWidthPoints, actual.ColumnWidthPoints); Assert.Equal(original.RowHeightPoints, actual.RowHeightPoints);
         Assert.Equal(expected.Cells.Select(cell => cell.Text), actual.Cells.Select(cell => cell.Text));
         Assert.Equal(expected.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)),
             actual.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan)));

@@ -56,7 +56,7 @@ public sealed class PublisherLinkedStoryCreationTests {
     private static PublisherTextFrame[] Frames(PublisherDocument document, uint storyId) => document.Pages
         .SelectMany(page => page.TextFrames).Where(frame => frame.StoryId == storyId).OrderBy(frame => frame.Order).ToArray();
     private static (uint, uint, uint?, uint?, uint, double, double, double, double) Identity(PublisherTextFrame frame) =>
-        (frame.Id, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.X, frame.Y, frame.Width, frame.Height);
+        (frame.Id, frame.PageId, frame.PreviousFrameId, frame.NextFrameId, frame.Order, frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints);
     private static byte[] Layout(byte[] bytes) {
         Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
         byte[] stream = compound!.Streams["Quill/QuillSub/CONTENTS"];

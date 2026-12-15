@@ -53,7 +53,7 @@ public sealed class PublisherPdfTests {
         Assert.True(codec.Calls > 0);
         Assert.Contains(document.ReadReport.Diagnostics, item => item.Code == "PUB_METAFILE_RASTERIZED" && item.LossKind == OfficeConversionLossKind.Approximation);
         Assert.DoesNotContain(document.ReadReport.Diagnostics, item => item.Code == global::OfficeIMO.OfficeDiagnosticCodes.ImageSourceDecodeFallback);
-        Assert.Equal(baseline.Images.Select(image => image.GetBytes()), document.Images.Select(image => image.GetBytes()), ByteArrayComparer.Instance);
+        Assert.Equal(baseline.ImageAssets.Select(image => image.ToBytes()), document.ImageAssets.Select(image => image.ToBytes()), ByteArrayComparer.Instance);
         OfficeDrawingImage projected = PublisherNativeTests.Elements(document.Pages[0].CreateDrawing()).OfType<OfficeDrawingImage>().First();
         Assert.Equal("image/png", projected.ContentType);
         Assert.True(OfficeRasterImageDecoder.TryDecode(projected.Bytes, out OfficeRasterImage? raster));

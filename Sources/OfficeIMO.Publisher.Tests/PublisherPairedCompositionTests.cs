@@ -13,7 +13,7 @@ public sealed class PublisherPairedCompositionTests {
     public void Composed_creation_keeps_master_registration_artwork_and_physical_story_table_ownership(bool paired) {
         PublisherDocument document = Author(paired);
         int[] assignments = { 0, 1, paired ? 2 : 0 };
-        byte[] image = Assert.Single(document.Images).GetBytes();
+        byte[] image = Assert.Single(document.ImageAssets).ToBytes();
         PublisherTextFrame first = document.Pages[0].TextFrames.Single(frame => frame.NextFrameId.HasValue);
         PublisherTextFrame columns = document.Pages[0].TextFrames.Single(frame => frame.ColumnCount == 2);
 
@@ -26,9 +26,9 @@ public sealed class PublisherPairedCompositionTests {
         Assert.Equal(assignments, MasterIndices(decoded));
         Assert.Equal(document.Pages.Select(page => page.ObjectIds.Count), decoded.Pages.Select(page => page.ObjectIds.Count));
         Assert.Equal(document.TextStories.Count, decoded.TextStories.Count);
-        PublisherImage asset = Assert.Single(decoded.Images);
+        PublisherImage asset = Assert.Single(decoded.ImageAssets);
         Assert.Equal("image/png", asset.ContentType);
-        Assert.Equal(image, asset.GetBytes());
+        Assert.Equal(image, asset.ToBytes());
         Assert.Equal(document.MasterPages.Count, decoded.MasterPages.Concat(decoded.Pages).Sum(page => page.Pictures.Count));
         Assert.All(decoded.MasterPages.Concat(decoded.Pages).SelectMany(page => page.Pictures),
             picture => Assert.Equal(asset.Id, picture.ImageId));
@@ -36,7 +36,7 @@ public sealed class PublisherPairedCompositionTests {
         for (int index = 0; index < document.MasterPages.Count; index++) {
             PublisherPage expected = document.MasterPages[index], actual = decoded.MasterPages[index];
             Assert.Null(actual.MasterPageId);
-            Assert.Equal((expected.Width, expected.Height), (actual.Width, actual.Height));
+            Assert.Equal((expected.WidthPoints, expected.HeightPoints), (actual.WidthPoints, actual.HeightPoints));
             Assert.Equal(expected.ObjectIds.Count, actual.ObjectIds.Count);
             Assert.Empty(actual.Tables);
             PublisherTextFrame frame = Assert.Single(actual.TextFrames);
@@ -47,22 +47,22 @@ public sealed class PublisherPairedCompositionTests {
             PublisherShape rectangle = Assert.Single(actual.Shapes, shape => shape.Id != frame.Id);
             PublisherShape expectedRectangle = Assert.Single(expected.Shapes);
             Assert.Equal(actual.Id, rectangle.PageId);
-            Assert.Equal((expectedRectangle.X, expectedRectangle.Y, expectedRectangle.Width, expectedRectangle.Height),
-                (rectangle.X, rectangle.Y, rectangle.Width, rectangle.Height));
+            Assert.Equal((expectedRectangle.XPoints, expectedRectangle.YPoints, expectedRectangle.WidthPoints, expectedRectangle.HeightPoints),
+                (rectangle.XPoints, rectangle.YPoints, rectangle.WidthPoints, rectangle.HeightPoints));
             Assert.Equal(OfficeShapeKind.Rectangle, rectangle.CreateShape().Kind);
             Assert.Equal(expectedRectangle.CreateShape().FillColor, rectangle.CreateShape().FillColor);
             Assert.Null(rectangle.CreateShape().StrokeColor);
             PublisherPicture picture = Assert.Single(actual.Pictures), expectedPicture = Assert.Single(expected.Pictures);
             Assert.Equal(actual.Id, picture.PageId);
-            Assert.Equal((expectedPicture.X, expectedPicture.Y, expectedPicture.Width, expectedPicture.Height),
-                (picture.X, picture.Y, picture.Width, picture.Height));
+            Assert.Equal((expectedPicture.XPoints, expectedPicture.YPoints, expectedPicture.WidthPoints, expectedPicture.HeightPoints),
+                (picture.XPoints, picture.YPoints, picture.WidthPoints, picture.HeightPoints));
         }
 
         uint[] masterObjects = decoded.MasterPages.SelectMany(page => page.ObjectIds).ToArray();
         for (int index = 0; index < decoded.Pages.Count; index++) {
             PublisherPage page = decoded.Pages[index];
             Assert.Null(page.MasterSide);
-            Assert.Equal((612D, 792D), (page.Width, page.Height));
+            Assert.Equal((612D, 792D), (page.WidthPoints, page.HeightPoints));
             Assert.Empty(page.Pictures);
             Assert.All(page.TextFrames, frame => Assert.Equal(page.Id, frame.PageId));
             Assert.All(page.Shapes, shape => Assert.Equal(page.Id, shape.PageId));
@@ -108,10 +108,10 @@ public sealed class PublisherPairedCompositionTests {
         PublisherTable actualTable = Assert.Single(decoded.Pages.SelectMany(page => page.Tables));
         Assert.Equal(decoded.Pages[2].Id, actualTable.PageId);
         Assert.True(actualTable.HasTextMapping);
-        Assert.Equal((expectedTable.X, expectedTable.Y, expectedTable.Width, expectedTable.Height),
-            (actualTable.X, actualTable.Y, actualTable.Width, actualTable.Height));
-        Assert.Equal(expectedTable.ColumnWidths, actualTable.ColumnWidths);
-        Assert.Equal(expectedTable.RowHeights, actualTable.RowHeights);
+        Assert.Equal((expectedTable.XPoints, expectedTable.YPoints, expectedTable.WidthPoints, expectedTable.HeightPoints),
+            (actualTable.XPoints, actualTable.YPoints, actualTable.WidthPoints, actualTable.HeightPoints));
+        Assert.Equal(expectedTable.ColumnWidthPoints, actualTable.ColumnWidthPoints);
+        Assert.Equal(expectedTable.RowHeightPoints, actualTable.RowHeightPoints);
         Assert.Equal(expectedTable.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text)),
             actualTable.Cells.Select(cell => (cell.RowIndex, cell.ColumnIndex, cell.RowSpan, cell.ColumnSpan, cell.Text)));
         Assert.Empty(actualTable.BorderSegments);
@@ -121,7 +121,7 @@ public sealed class PublisherPairedCompositionTests {
     public void Creation_preserves_authored_none_wrapping_after_reload_and_allows_guarded_master_picture_edits() {
         PublisherDocument authored = Author(true);
         PublisherPicture authoredPicture = Assert.Single(authored.MasterPages.Single(page => page.MasterSide == PublisherMasterPageSide.Left).Pictures);
-        authored.SetPictureBounds(authoredPicture.Id, OfficeLength.Points(144), OfficeLength.Points(authoredPicture.Y), OfficeLength.Points(authoredPicture.Width), OfficeLength.Points(authoredPicture.Height));
+        authored.SetPictureBounds(authoredPicture.Id, OfficeLength.Points(144), OfficeLength.Points(authoredPicture.YPoints), OfficeLength.Points(authoredPicture.WidthPoints), OfficeLength.Points(authoredPicture.HeightPoints));
         byte[] generated = PublisherNativeCreationCodec.Create(PublisherNativeCreationProjection.ComposedContent(authored),
             new PublisherLoadOptions(), MaxBytes, CancellationToken.None);
         PublisherDocument decoded = PublisherDocument.Load(generated);
@@ -151,7 +151,7 @@ public sealed class PublisherPairedCompositionTests {
         PublisherPicture[] pictures = decoded.MasterPages.Concat(decoded.Pages).SelectMany(page => page.Pictures).ToArray();
         var stories = decoded.TextStories.Select(story => (story.Id, story.Text)).ToArray();
         var owners = decoded.MasterPages.Concat(decoded.Pages).Select(page => (page.Id, page.MasterPageId, page.MasterSide, page.Name)).ToArray();
-        decoded.SetPictureBounds(original.Id, OfficeLength.Points(original.X + 12), OfficeLength.Points(original.Y), OfficeLength.Points(original.Width), OfficeLength.Points(original.Height));
+        decoded.SetPictureBounds(original.Id, OfficeLength.Points(original.XPoints + 12), OfficeLength.Points(original.YPoints), OfficeLength.Points(original.WidthPoints), OfficeLength.Points(original.HeightPoints));
 
         OfficeConversionException refusal = Assert.Throws<OfficeConversionException>(() => decoded.ToBytes());
         PublisherSaveReport strict = Assert.IsType<PublisherSaveReport>(refusal.Report);
@@ -164,23 +164,23 @@ public sealed class PublisherPairedCompositionTests {
         Assert.Equal(owners, reopened.MasterPages.Concat(reopened.Pages).Select(page => (page.Id, page.MasterPageId, page.MasterSide, page.Name)));
         Assert.Equal(semanticIds, reopened.MasterPages.Concat(reopened.Pages).SelectMany(page => page.ObjectIds));
         Assert.Equal(stories, reopened.TextStories.Select(story => (story.Id, story.Text)));
-        PublisherImage asset = Assert.Single(reopened.Images), expectedAsset = Assert.Single(decoded.Images);
+        PublisherImage asset = Assert.Single(reopened.ImageAssets), expectedAsset = Assert.Single(decoded.ImageAssets);
         Assert.Equal(expectedAsset.Id, asset.Id);
-        Assert.Equal(expectedAsset.GetBytes(), asset.GetBytes());
+        Assert.Equal(expectedAsset.ToBytes(), asset.ToBytes());
         PublisherPicture[] restored = reopened.MasterPages.Concat(reopened.Pages).SelectMany(page => page.Pictures).ToArray();
         Assert.Equal(pictures.Select(picture => (picture.Id, picture.PageId, picture.ImageId)),
             restored.Select(picture => (picture.Id, picture.PageId, picture.ImageId)));
         foreach (PublisherPicture picture in pictures) {
             PublisherPicture actual = restored.Single(item => item.Id == picture.Id);
-            Assert.Equal((picture.X + (picture.Id == original.Id ? 12 : 0), picture.Y, picture.Width, picture.Height),
-                (actual.X, actual.Y, actual.Width, actual.Height));
+            Assert.Equal((picture.XPoints + (picture.Id == original.Id ? 12 : 0), picture.YPoints, picture.WidthPoints, picture.HeightPoints),
+                (actual.XPoints, actual.YPoints, actual.WidthPoints, actual.HeightPoints));
         }
         Assert.Equal(savedBytes, reopened.ToBytes());
     }
 
     [Fact]
     public void Composed_creation_refuses_three_centered_masters() {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         document.AddMasterPage("First");
         document.AddMasterPage("Second");
         document.AddMasterPage("Third");
@@ -189,7 +189,7 @@ public sealed class PublisherPairedCompositionTests {
     }
 
     private static PublisherDocument Author(bool paired) {
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(612), Height = OfficeLength.Points(792) });
         document.AddMasterPage("Centered brand");
         if (paired) document.AddMasterPagePair("Paired brand");
         else document.AddMasterPage("Alternate brand");
@@ -235,7 +235,7 @@ public sealed class PublisherPairedCompositionTests {
     }
 
     private static (double X, double Y, double Width, double Height) Bounds(PublisherTextFrame frame) =>
-        (frame.X, frame.Y, frame.Width, frame.Height);
+        (frame.XPoints, frame.YPoints, frame.WidthPoints, frame.HeightPoints);
 
     private static OfficeRichTextParagraph Paragraph(string text) => new(new[] {
         new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1033)

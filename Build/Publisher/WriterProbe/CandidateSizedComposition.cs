@@ -24,7 +24,7 @@ internal static class CandidateSizedComposition {
 
     internal static PublisherDocument Author(uint widthEmu, uint heightEmu, byte[] image) {
         double w = widthEmu / 12700D, h = heightEmu / 12700D;
-        PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(w), OfficeLength.Points(h));
+        PublisherDocument document = PublisherDocument.Create(new PublisherCreateOptions { Width = OfficeLength.Points(w), Height = OfficeLength.Points(h) });
         PublisherPage first = document.Pages[0];
         PublisherPage master = document.AddMasterPage("Community update");
         document.SetPageMaster(first.Id, master.Id);

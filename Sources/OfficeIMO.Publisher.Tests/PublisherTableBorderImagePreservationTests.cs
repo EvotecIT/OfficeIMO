@@ -30,11 +30,11 @@ public sealed class PublisherTableBorderImagePreservationTests {
         byte[] input = OfficeCompoundFileWriter.Rewrite(compound, new Dictionary<string, byte[]> { ["Escher/EscherStm"] = withImage });
         var options = new PublisherLoadOptions { MaxImageBytes = image.Length };
         PublisherDocument document = PublisherDocument.Load(input, options);
-        Assert.Equal(image, Assert.Single(document.Images).GetBytes());
+        Assert.Equal(image, Assert.Single(document.ImageAssets).ToBytes());
         PublisherTableBorderTopologyTests.Apply(document, "TableBorderTopology");
         byte[] saved = document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report });
         PublisherDocument reopened = PublisherDocument.Load(saved, options);
-        Assert.Equal(image, Assert.Single(reopened.Images).GetBytes());
+        Assert.Equal(image, Assert.Single(reopened.ImageAssets).ToBytes());
         Assert.Equal(PublisherTableBorderTopologyTests.Coverage(document.Pages[0].Tables[0]), PublisherTableBorderTopologyTests.Coverage(reopened.Pages[0].Tables[0]));
         PublisherNativeWritingTests.AssertPreservedStorage(input, saved, "Escher/EscherStm");
     }

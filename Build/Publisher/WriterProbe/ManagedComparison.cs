@@ -36,7 +36,7 @@ internal static class ManagedComparison {
             pages = publication.Pages.Select(Page).ToArray(),
             masters = publication.MasterPages.Select(Page).ToArray(),
             stories = publication.TextStories.Select(story => new { story.Id, story.Text, story.Paragraphs }).ToArray(),
-            images = publication.Images.Select(image => new { image.Id, image.ContentType, image.ByteCount, sha256 = NativeInventory.Hash(image.GetBytes()) }).ToArray(),
+            images = publication.ImageAssets.Select(image => new { image.Id, image.ContentType, image.Length, sha256 = NativeInventory.Hash(image.ToBytes()) }).ToArray(),
             sourceReport = publication.ReadReport,
             conversionReports = new[] { new { report.HasLoss, FidelityDiagnostics = report.Diagnostics } },
             artifacts

@@ -22,13 +22,13 @@ public sealed partial class PublisherDocument {
         Commit(model.SetTableBorderStyle(tableId, firstRow, firstColumn, lastRow, lastColumn, side, cancellationToken).Project(cancellationToken), cancellationToken);
     }
 
-    /// <summary>Merges a rectangular range of complete cells in an authored table, using zero-based coordinates and positive row and column counts.</summary>
+    /// <summary>Merges a rectangular range of complete cells in an authored table, starting at the zero-based row and column and spanning positive row and column counts.</summary>
     /// <remarks>Every intersecting cell must fit wholly inside the requested range. Styled paragraphs from the selected cells are retained in their existing definition order in the new anchor cell, which keeps its fill; other cells and grid tracks remain intact. A range already occupied by one complete cell is unchanged. Imported native table topology and new merges in tables with shared borders remain unsupported. Failed validation or cancellation leaves the document unchanged.</remarks>
-    public void MergeTableCells(uint tableId, int firstRow, int firstColumn, int rowCount, int columnCount,
+    public void MergeTableCells(uint tableId, int row, int column, int rowSpan, int columnSpan,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PublisherModelState model = _model ?? throw new NotSupportedException("This publication has no editable model.");
-        Commit(model.MergeTableCells(tableId, firstRow, firstColumn, rowCount, columnCount, cancellationToken).Project(cancellationToken), cancellationToken);
+        Commit(model.MergeTableCells(tableId, row, column, rowSpan, columnSpan, cancellationToken).Project(cancellationToken), cancellationToken);
     }
 
     /// <summary>Replaces the styled paragraphs of the cell anchored at the given zero-based grid coordinates. Other cells, merged ownership and the complete story remain intact.</summary>

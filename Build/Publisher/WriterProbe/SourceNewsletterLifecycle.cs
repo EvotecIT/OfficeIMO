@@ -39,7 +39,7 @@ internal static class SourceNewsletterLifecycle {
             PublisherTextStory body = doc.TextStories.Single(s => s.Text.Contains("Our community shares practical ideas"));
             PublisherTable table = doc.Pages[0].Tables.Single();
             PublisherPicture picture = doc.Pages[1].Pictures.Single(), logo = doc.MasterPages.Single().Pictures.Single();
-            byte[] logoBytes = doc.Images.Single(i => i.Id == logo.ImageId).GetBytes();
+            byte[] logoBytes = doc.ImageAssets.Single(i => i.Id == logo.ImageId).ToBytes();
             Require(picture.ImageId == logo.ImageId, "Input does not exercise one shared native asset.");
             bool linked = kind is "linked" or "combined", cells = kind is "table" or "combined", image = kind is "image" or "combined";
             if (linked) doc.ReplaceStoryParagraphs(body.Id, body.Paragraphs.Select(p => Rewrite(p, text => text.Replace("practical ideas", "helpful advice"))).ToArray());
@@ -60,8 +60,8 @@ internal static class SourceNewsletterLifecycle {
             Require(JsonSerializer.Serialize(Topology(actual)) == topology, "Save changed unaffected frame/table/picture topology.");
             Require(actual.TextStories.Count == requestedStories.Count && actual.TextStories.All(s => requestedStories[s.Id] == s.Text), "Complete edited or neighboring stories changed.");
             Require(actual.ToBytes().SequenceEqual(saved), "Saved source cannot be copied exactly through the default public API.");
-            Require(actual.Images.Single(i => i.Id == actual.MasterPages.Single().Pictures.Single().ImageId).GetBytes().SequenceEqual(logoBytes), "Replacing a placement also changed the shared master asset.");
-            byte[] pageImage = actual.Images.Single(i => i.Id == actual.Pages[1].Pictures.Single().ImageId).GetBytes();
+            Require(actual.ImageAssets.Single(i => i.Id == actual.MasterPages.Single().Pictures.Single().ImageId).ToBytes().SequenceEqual(logoBytes), "Replacing a placement also changed the shared master asset.");
+            byte[] pageImage = actual.ImageAssets.Single(i => i.Id == actual.Pages[1].Pictures.Single().ImageId).ToBytes();
             Require(pageImage.SequenceEqual(image ? replacement : logoBytes), "Saved picture placement has the wrong embedded bytes.");
             Require(actual.Pages[0].Tables.Single().Cells.Select(c => c.Text).SequenceEqual(cells
                 ? new[] { "Activity", "Date", "Community meeting", "Sunday\n10:00" }
