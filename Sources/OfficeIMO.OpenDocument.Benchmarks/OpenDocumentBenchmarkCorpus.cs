@@ -42,13 +42,13 @@ internal static class OpenDocumentBenchmarkCorpus {
     }
 
     private static byte[] CreateDocument(OpenDocumentBenchmarkScale scale) {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         for (var index = 0; index < scale.PresentationSlides; index++) {
             OdpSlide slide = presentation.AddSlide($"Slide {index + 1}");
-            slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 20, 2), $"Title {index + 1}", "Title");
-            slide.AddTextBox(OdfRect.FromCentimeters(1, 4, 14, 6), $"Body {index + 1} with stable benchmark content.", "Body");
-            OdpRectangle card = slide.AddRectangle(OdfRect.FromCentimeters(18, 4, 8, 4), "Card");
-            card.FillColor = OdfColor.Parse(index % 2 == 0 ? "#D1E9FF" : "#DCFAE6");
+            slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(2)), $"Title {index + 1}", "Title");
+            slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(14), OfficeLength.Centimeters(6)), $"Body {index + 1} with stable benchmark content.", "Body");
+            OdpRectangle card = slide.AddRectangle(new OfficeRect(OfficeLength.Centimeters(18), OfficeLength.Centimeters(4), OfficeLength.Centimeters(8), OfficeLength.Centimeters(4)), "Card");
+            card.FillColor = OfficeColor.Parse(index % 2 == 0 ? "#D1E9FF" : "#DCFAE6");
         }
         return presentation.ToBytes();
     }

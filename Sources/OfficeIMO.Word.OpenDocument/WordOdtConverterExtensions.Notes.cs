@@ -204,7 +204,7 @@ public static partial class WordOdtConverterExtensions {
     private static bool HasOdtParagraphNoteReferenceFormatting(OdtParagraph paragraph) =>
         paragraph.Bold.HasValue || paragraph.Italic.HasValue || paragraph.Underline.HasValue ||
         paragraph.Strikethrough.HasValue || paragraph.SmallCaps.HasValue ||
-        paragraph.FontSize.HasValue || paragraph.TextPosition.HasValue ||
+        paragraph.FontSizeValue.HasValue || paragraph.Baseline.HasValue ||
         paragraph.TextTransform.HasValue || paragraph.Color.HasValue ||
         paragraph.TextBackgroundColor.HasValue || paragraph.FontFamily != null ||
         paragraph.UnderlineStyle.HasValue || paragraph.UnderlineType.HasValue ||

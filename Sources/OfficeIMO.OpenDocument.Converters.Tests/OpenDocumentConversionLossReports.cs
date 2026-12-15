@@ -337,7 +337,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
         using var presentation = fixture.Load();
-        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> presentationConversion = presentation.ConvertToOdpWithEvidence();
         Assert.Empty(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.Contains(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -372,7 +372,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             fixture.Package.PresentationPart!.SlideParts.Single().ImageParts.Single().FeedData(image);
         }
         using var presentation = fixture.Load();
-        OdfConversionResult<OdpPresentation> presentationConversion = presentation.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> presentationConversion = presentation.ConvertToOdpWithEvidence();
         Assert.Single(Assert.Single(presentationConversion.Value.Slides).Shapes.OfType<OdpImage>());
         Assert.DoesNotContain(presentationConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -384,11 +384,7 @@ public sealed class OpenDocumentConversionLossReportTests {
         source.AddParagraph().AddHyperlink("Relative", "docs/page.html");
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         byte[] webp = { 0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50 };
-        OdtImage image = source.AddParagraph("Image").AddImage(
-            png,
-            "pixel.png",
-            OdfLength.Centimeters(1),
-            OdfLength.Centimeters(1));
+        OdtImage image = source.AddParagraph("Image").AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         source.Package.AddOrReplaceEntry(image.Path, webp, "image/webp");
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
@@ -410,7 +406,7 @@ public sealed class OpenDocumentConversionLossReportTests {
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
 
         OdtDocument textSource = OdtDocument.Create();
-        textSource.AddParagraph().AddImage(png, "missing.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        textSource.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "missing.png" });
         OdtDocument brokenText = OpenBrokenFlat(textSource.ToFlatXml(), draw, xlink, office,
             stream => OdtDocument.Load(stream));
         OdfConversionResult<WordDocument> wordConversion = brokenText.ConvertToWordWithEvidence();
@@ -419,10 +415,10 @@ public sealed class OpenDocumentConversionLossReportTests {
         Assert.Contains(wordConversion.Report.Mappings, mapping => mapping.Feature == "images" &&
             mapping.Status == OdfConversionMappingStatus.Skipped && mapping.Count == 1);
 
-        OdpPresentation presentationSource = OdpPresentation.Create();
-        presentationSource.AddSlide("Broken").AddImage(png, "missing.png", OdfRect.FromCentimeters(1, 1, 2, 2));
-        OdpPresentation brokenPresentation = OpenBrokenFlat(presentationSource.ToFlatXml(), draw, xlink, office,
-            stream => OdpPresentation.Load(stream));
+        OdpDocument presentationSource = OdpDocument.Create();
+        presentationSource.AddSlide("Broken").AddImage(png, OdfTestGeometry.Cm(1, 1, 2, 2), new OdfImageOptions { FileName = "missing.png" });
+        OdpDocument brokenPresentation = OpenBrokenFlat(presentationSource.ToFlatXml(), draw, xlink, office,
+            stream => OdpDocument.Load(stream));
         OdfConversionResult<PowerPointDocument> powerPointConversion = brokenPresentation.ConvertToPowerPointWithEvidence();
         using PowerPointDocument powerPoint = powerPointConversion.Value;
 
@@ -437,8 +433,8 @@ public sealed class OpenDocumentConversionLossReportTests {
         using var tiff = new MemoryStream(new byte[] { 0x49, 0x49, 0x2A, 0x00, 0x00, 0x00, 0x00, 0x00 });
         slide.AddImage(tiff);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
-        OdpPresentation target = conversion.Value;
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
+        OdpDocument target = conversion.Value;
 
         Assert.Empty(Assert.Single(target.Slides).Shapes.OfType<OdpImage>());
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "images" &&
@@ -459,9 +455,9 @@ public sealed class OpenDocumentConversionLossReportTests {
 
     [Fact]
     public void OdpAnimationsAreReportedWhenConvertingToPowerPoint() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Animated");
-        OdpRectangle shape = slide.AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2));
+        OdpRectangle shape = slide.AddRectangle(OdfTestGeometry.Cm(1, 1, 2, 2));
         slide.AddFadeInAnimation(shape, TimeSpan.FromSeconds(1));
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();

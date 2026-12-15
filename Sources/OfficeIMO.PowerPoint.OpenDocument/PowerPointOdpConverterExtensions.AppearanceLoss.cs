@@ -5,7 +5,7 @@ using System.Xml.Linq;
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOdpConverterExtensions {
-    private static int CountUnmappedOdpTextLayout(OdpPresentation source) {
+    private static int CountUnmappedOdpTextLayout(OdpDocument source) {
         XDocument content = source.Package.GetXml("content.xml");
         var paragraphStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
         var inlineStyles = new Dictionary<string, bool>(StringComparer.Ordinal);
@@ -36,7 +36,7 @@ public static partial class PowerPointOdpConverterExtensions {
         }
     }
 
-    private static bool HasUnmappedOdpTextLayout(OdpPresentation source, string? styleName) {
+    private static bool HasUnmappedOdpTextLayout(OdpDocument source, string? styleName) {
         XElement? paragraph = EffectiveOdfStyleProperties(source, OdfStyleFamily.Paragraph, styleName,
             OdfNamespaces.Style + "paragraph-properties");
         XElement? authored = EffectiveOdfStyleProperties(source, OdfStyleFamily.Paragraph, styleName,
@@ -50,7 +50,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return HasUnmappedOdpCharacterSpacing(source, OdfStyleFamily.Paragraph, styleName);
     }
 
-    private static bool HasUnmappedOdpCharacterSpacing(OdpPresentation source, OdfStyleFamily family,
+    private static bool HasUnmappedOdpCharacterSpacing(OdpDocument source, OdfStyleFamily family,
         string? styleName) {
         XElement? text = EffectiveOdfStyleProperties(source, family, styleName,
             OdfNamespaces.Style + "text-properties");
@@ -61,7 +61,7 @@ public static partial class PowerPointOdpConverterExtensions {
             attribute.Name == OdfNamespaces.Style + "text-rotation-angle") == true;
     }
 
-    private static int CountUnmappedOdpTextEffects(OdpPresentation source) {
+    private static int CountUnmappedOdpTextEffects(OdpDocument source) {
         XDocument content = source.Package.GetXml("content.xml");
         return content.Descendants().Count(element => {
             OdfStyleFamily family;
@@ -84,13 +84,13 @@ public static partial class PowerPointOdpConverterExtensions {
         });
     }
 
-    private static int CountUnmappedOdpTextBoxChains(OdpPresentation source) =>
+    private static int CountUnmappedOdpTextBoxChains(OdpDocument source) =>
         source.Slides.Sum(slide => slide.Shapes.Count(shape =>
             shape.Element.DescendantsAndSelf().Any(element =>
                 element.Name == OdfNamespaces.Draw + "text-box" &&
                 element.Attribute(OdfNamespaces.Draw + "chain-next-name") != null)));
 
-    private static int CountUnmappedOdpTextBoxLayout(OdpPresentation source) =>
+    private static int CountUnmappedOdpTextBoxLayout(OdpDocument source) =>
         source.Slides.Sum(slide => slide.Shapes.Count(shape =>
             shape is OdpTextBox && shape.Element.Attributes().Any(attribute =>
                 attribute.Name == OdfNamespaces.Style + "rel-width" ||
@@ -104,7 +104,7 @@ public static partial class PowerPointOdpConverterExtensions {
                 element.Attributes().Any(attribute => !attribute.IsNamespaceDeclaration &&
                     attribute.Name != OdfNamespaces.Draw + "chain-next-name"))));
 
-    private static int CountUnmappedOdpHeaderFooterDeclarations(OdpPresentation source) {
+    private static int CountUnmappedOdpHeaderFooterDeclarations(OdpDocument source) {
         XElement? presentation = source.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Office + "presentation").FirstOrDefault();
         if (presentation == null) return 0;
@@ -118,7 +118,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return declarations + selected;
     }
 
-    private static int CountUnmappedOdpHeadings(OdpPresentation source) =>
+    private static int CountUnmappedOdpHeadings(OdpDocument source) =>
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "h")
             .Count(heading => heading.Ancestors(OdfNamespaces.Draw + "page").Any() &&
                 !heading.Ancestors(OdfNamespaces.Presentation + "notes").Any());
@@ -156,7 +156,7 @@ public static partial class PowerPointOdpConverterExtensions {
             name == OdfNamespaces.Style + "text-rotation-angle";
     }
 
-    private static int CountUnmappedOdpTableProtection(OdpPresentation source) {
+    private static int CountUnmappedOdpTableProtection(OdpDocument source) {
         int count = 0;
         foreach (OdpSlide slide in source.Slides) {
             foreach (OdpTable table in slide.Shapes.OfType<OdpTable>()) {
@@ -170,11 +170,11 @@ public static partial class PowerPointOdpConverterExtensions {
         return count;
     }
 
-    private static int CountUnmappedOdpShapeLayers(OdpPresentation source) =>
+    private static int CountUnmappedOdpShapeLayers(OdpDocument source) =>
         source.Slides.Sum(slide => slide.Element.Descendants().Count(element =>
             element.Attribute(OdfNamespaces.Draw + "layer") != null));
 
-    private static int CountUnmappedOdpNavigationOrder(OdpPresentation source) =>
+    private static int CountUnmappedOdpNavigationOrder(OdpDocument source) =>
         source.Slides.Count(slide => slide.Element.Attribute(OdfNamespaces.Draw + "nav-order") != null);
 
     private static int CountUnwrappedOdpDrawingElements(OdpSlide slide) {
@@ -184,7 +184,7 @@ public static partial class PowerPointOdpConverterExtensions {
             element.Name != OdfNamespaces.Draw + "page-thumbnail" && !wrapped.Contains(element));
     }
 
-    private static bool HasUnmappedOdpShapeAppearance(OdpPresentation source, OdpShape shape) {
+    private static bool HasUnmappedOdpShapeAppearance(OdpDocument source, OdpShape shape) {
         if (shape.Element.Attribute(OdfNamespaces.Presentation + "style-name") != null ||
             HasUnmappedOdpDirectShapeGeometry(shape)) return true;
         string? styleName = (string?)shape.Element.Attribute(OdfNamespaces.Draw + "style-name");
@@ -227,7 +227,7 @@ public static partial class PowerPointOdpConverterExtensions {
             attribute.Name != OdfNamespaces.Svg + "y2");
     }
 
-    private static bool HasUnmappedOdpNoteContent(OdpPresentation source, OdpSlide slide) {
+    private static bool HasUnmappedOdpNoteContent(OdpDocument source, OdpSlide slide) {
         XElement? notes = slide.Element.Element(OdfNamespaces.Presentation + "notes");
         if (notes == null) return false;
         bool defaultFrameAppearance = notes.Descendants(OdfNamespaces.Draw + "frame").Any() &&
@@ -249,7 +249,7 @@ public static partial class PowerPointOdpConverterExtensions {
             element.Name == OdfNamespaces.Draw + "text-box" && element.HasAttributes);
     }
 
-    private static bool HasUnmappedOdpTransitionTiming(OdpPresentation source, OdpSlide slide) {
+    private static bool HasUnmappedOdpTransitionTiming(OdpDocument source, OdpSlide slide) {
         string? styleName = (string?)slide.Element.Attribute(OdfNamespaces.Draw + "style-name");
         XElement? properties = EffectiveOdfStyleProperties(source, OdfStyleFamily.DrawingPage, styleName,
             OdfNamespaces.Style + "drawing-page-properties");
@@ -303,7 +303,7 @@ public static partial class PowerPointOdpConverterExtensions {
         table.Element.Descendants(OdfNamespaces.Table + "table-cell").Any(cell =>
             cell.Descendants(OdfNamespaces.Text + "list").Any());
 
-    private static int CountUnmappedOdpEmbeddedFonts(OdpPresentation source) =>
+    private static int CountUnmappedOdpEmbeddedFonts(OdpDocument source) =>
         new[] { "content.xml", "styles.xml" }.Sum(part => source.Package.GetXml(part)
             .Descendants(OdfNamespaces.Style + "font-face")
             .Count(face => face.Descendants(OdfNamespaces.Svg + "font-face-src").Any() ||
@@ -315,16 +315,16 @@ public static partial class PowerPointOdpConverterExtensions {
                 attribute.Name.LocalName is "value-type" or "value" or "date-value" or "time-value" or
                     "boolean-value" or "string-value" or "currency"));
 
-    private static int CountUnmappedOdpCustomShows(OdpPresentation source) =>
+    private static int CountUnmappedOdpCustomShows(OdpDocument source) =>
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Presentation + "show").Count();
 
-    private static int CountUnmappedOdpSlideShowSettings(OdpPresentation source) =>
+    private static int CountUnmappedOdpSlideShowSettings(OdpDocument source) =>
         source.Package.GetXml("content.xml").Descendants(OdfNamespaces.Presentation + "settings")
             .Count(settings => settings.HasAttributes || settings.Elements()
                 .Any(element => element.Name != OdfNamespaces.Presentation + "show"));
 
     private static (bool Override, bool Loss, OdfColor? Color, bool SuppressesMasterBackground) ReadOdpSlideBackground(
-        OdpPresentation source, OdpSlide slide) {
+        OdpDocument source, OdpSlide slide) {
         string? styleName = (string?)slide.Element.Attribute(OdfNamespaces.Draw + "style-name");
         XElement? authoredProperties = EffectiveOdfStyleProperties(source, OdfStyleFamily.DrawingPage, styleName,
             OdfNamespaces.Style + "drawing-page-properties", includeDefault: false);
@@ -355,7 +355,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return (true, loss, color, suppressesMasterBackground);
     }
 
-    private static XElement? EffectiveOdfStyleProperties(OdpPresentation source, OdfStyleFamily family,
+    private static XElement? EffectiveOdfStyleProperties(OdpDocument source, OdfStyleFamily family,
         string? styleName, XName propertiesName, string partPath = "content.xml", bool includeDefault = true) {
         var effective = new XElement(propertiesName);
         OdfStyle? style = string.IsNullOrWhiteSpace(styleName) ? null :

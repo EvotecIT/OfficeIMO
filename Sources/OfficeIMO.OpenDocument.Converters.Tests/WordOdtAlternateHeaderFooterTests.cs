@@ -17,7 +17,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         Assert.True(OfficeImagePngConverter.TryConvertToPng(webp, out byte[] png));
         Assert.True(png.Length > webp.Length);
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(webp, "image.webp", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(webp, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "image.webp" });
 
         OdfConversionResult<WordDocument> omitted = source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { MaxTotalImageBytes = png.Length - 1 });
@@ -38,8 +38,9 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(png, "invalid-dimensions.png", OdfLength.Parse("1%"), OdfLength.Centimeters(1));
-        source.AddParagraph().AddImage(png, "valid.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "invalid-dimensions.png" })
+            .Element.SetAttributeValue(OdfNamespaces.Svg + "width", "1%");
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "valid.png" });
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(
             new OdtWordExportOptions { MaxTotalImageBytes = png.Length });
@@ -54,9 +55,9 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdtDocument source = OdtDocument.Create();
-        source.AddParagraph().AddImage(png, "body.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        source.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "body.png" });
         OdtParagraph header = source.PageLayout.EnsureFirstHeader().AddParagraph();
-        OdtImage image = header.AddImage(png, "header.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        OdtImage image = header.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "header.png" });
         header.Element.Add(new XElement(image.Element));
         source.Package.MarkXmlDirty("styles.xml");
 
@@ -75,8 +76,7 @@ public sealed class WordOdtAlternateHeaderFooterTests {
         byte[] png = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdtDocument source = OdtDocument.Create();
-        source.PageLayout.Header.AddParagraph().AddImage(png, "header.png",
-            OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        source.PageLayout.Header.AddParagraph().AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "header.png" });
         source.PageLayout.EnsureFirstFooter();
 
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(

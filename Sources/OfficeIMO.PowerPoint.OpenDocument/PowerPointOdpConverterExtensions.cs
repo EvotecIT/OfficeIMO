@@ -9,15 +9,15 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 /// <summary>Explicit conversions between OfficeIMO PowerPoint and native OpenDocument presentation models.</summary>
 public static partial class PowerPointOdpConverterExtensions {
     private const int MaximumOdpSlideNameLength = 128;
-    internal static OdfConversionResult<OdpPresentation> ConvertToOdpWithEvidence(this PowerPointDocument source,
+    internal static OdfConversionResult<OdpDocument> ConvertToOdpWithEvidence(this PowerPointDocument source,
         PowerPointOdpExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(PowerPointOdpExportOptions.CreateEffective(options));
-        OdpPresentation target = OdpPresentation.Create();
+        OdpDocument target = OdpDocument.Create();
         var report = new OdfConversionReport("PPTX", "ODP");
         CopyPowerPointMetadata(source, target, report);
-        target.PageWidth = OdfLength.Points(source.SlideSize.Width.ToPoints());
-        target.PageHeight = OdfLength.Points(source.SlideSize.Height.ToPoints());
+        target.PageWidth = source.SlideSize.Width;
+        target.PageHeight = source.SlideSize.Height;
 
         int textBoxes = 0, pictures = 0, tables = 0, autoShapes = 0;
         int notes = 0, transitions = 0, backgrounds = 0, unsupportedBackgrounds = 0, unsupportedShapes = 0, unsupportedPictures = 0;
@@ -113,7 +113,7 @@ public static partial class PowerPointOdpConverterExtensions {
                             unsupportedPictures++;
                             continue;
                         }
-                        OdpImage converted = targetSlide.AddImage(imageBytes, storedFileName, ToOdfRect(picture), picture.Name);
+                        OdpImage converted = targetSlide.AddImage(imageBytes, ToOdfRect(picture), new OdfImageOptions { FileName = storedFileName, Name = picture.Name });
                         CopyShapeAppearance(picture, converted, effective);
                         unsupportedImageCrop += ApplyPowerPointCrop(picture, imageBytes, storedFileName, converted);
                         pictures++;
@@ -141,14 +141,13 @@ public static partial class PowerPointOdpConverterExtensions {
                             if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
                         }
                     }
-                    foreach (var merge in merges) converted.Merge(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
+                    foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
                     tables++;
                 } else if (shape is PowerPointAutoShape autoShape) {
                     OdpShape converted;
                     if (autoShape.ShapeType == OfficePresetShapeType.Ellipse) converted = targetSlide.AddEllipse(ToOdfRect(autoShape), autoShape.Name);
                     else if (autoShape.ShapeType == OfficePresetShapeType.Line) {
-                        converted = targetSlide.AddLine(OdfLength.Points(autoShape.Left.ToPoints()), OdfLength.Points(autoShape.Top.ToPoints()),
-                            OdfLength.Points(autoShape.Right.ToPoints()), OdfLength.Points(autoShape.Bottom.ToPoints()), autoShape.Name);
+                        converted = targetSlide.AddLine(autoShape.Left, autoShape.Top, autoShape.Right, autoShape.Bottom, autoShape.Name);
                     } else {
                         converted = targetSlide.AddRectangle(ToOdfRect(autoShape), autoShape.Name);
                         if (autoShape.ShapeType != OfficePresetShapeType.Rectangle) transformedShapes++;
@@ -156,8 +155,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     CopyShapeAppearance(autoShape, converted, effective);
                     autoShapes++;
                 } else if (shape is PowerPointConnector connection) {
-                    OdpLine converted = targetSlide.AddLine(OdfLength.Points(connection.Left.ToPoints()), OdfLength.Points(connection.Top.ToPoints()),
-                        OdfLength.Points(connection.Right.ToPoints()), OdfLength.Points(connection.Bottom.ToPoints()), connection.Name);
+                    OdpLine converted = targetSlide.AddLine(connection.Left, connection.Top, connection.Right, connection.Bottom, connection.Name);
                     CopyShapeAppearance(connection, converted, effective);
                     autoShapes++;
                     transformedShapes++;
@@ -281,10 +279,10 @@ public static partial class PowerPointOdpConverterExtensions {
         if (renamedSlides > 0) report.Add("slide-names", OdfConversionMappingStatus.Approximated,
             renamedSlides, "PowerPoint permits duplicate slide names; ODP requires unique names, so colliding names were changed.");
         AddAdvancedPowerPointFindings(source.InspectFeatures(), report);
-        return new OdfConversionResult<OdpPresentation>(target, report).ApplyPolicy(effective.LossPolicy);
+        return new OdfConversionResult<OdpDocument>(target, report).ApplyPolicy(effective.LossPolicy);
     }
 
-    internal static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidence(this OdpPresentation source,
+    internal static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidence(this OdpDocument source,
         OdpPowerPointExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(OdpPowerPointExportOptions.CreateEffective(options));
@@ -293,7 +291,7 @@ public static partial class PowerPointOdpConverterExtensions {
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
         CopyOdpMetadata(source, target, report);
         int unsupportedMeasurements = 0;
-        if (source.PageWidth.TryToPoints(out double pageWidth) && source.PageHeight.TryToPoints(out double pageHeight)) {
+        if (source.PageWidthValue.TryToPoints(out double pageWidth) && source.PageHeightValue.TryToPoints(out double pageHeight)) {
             target.SlideSize.Size(OfficeIMO.OfficeLength.Points(pageWidth),OfficeIMO.OfficeLength.Points(pageHeight));
         } else {
             unsupportedMeasurements++;
@@ -348,7 +346,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     shape.Element.Attribute(OdfNamespaces.Presentation + "class") != null)
                     unsupportedPlaceholderRoles++;
                 if (shape is OdpTextBox textBox) {
-                    if (!TryToPowerPointBox(textBox.Bounds, out OfficeRect textBoxBounds)) {
+                    if (!TryToPowerPointBox(textBox, out OfficeRect textBoxBounds)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -381,12 +379,12 @@ public static partial class PowerPointOdpConverterExtensions {
                         continue;
                     }
                     try {
-                        byte[] imageBytes = image.GetImageBytes();
+                        byte[] imageBytes = image.ToBytes();
                         if (!OfficeImageReader.TryIdentifyByContent(imageBytes, image.Path, out OfficeImageInfo imageInfo)) {
                             unsupportedPictures++;
                             continue;
                         }
-                        if (!TryToPowerPointBox(image.Bounds, out OfficeRect imageBounds)) {
+                        if (!TryToPowerPointBox(image, out OfficeRect imageBounds)) {
                             unsupportedMeasurements++;
                             unsupportedPictures++;
                             continue;
@@ -404,7 +402,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         unsupportedPictures++;
                     }
                 } else if (shape is OdpTable table) {
-                    if (!TryToPowerPointBox(table.Bounds, out OfficeRect tableBounds)) {
+                    if (!TryToPowerPointBox(table, out OfficeRect tableBounds)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -447,7 +445,7 @@ public static partial class PowerPointOdpConverterExtensions {
                         merge.Row + merge.RowSpan - 1, merge.Column + merge.ColumnSpan - 1);
                     tables++;
                 } else if (shape is OdpRectangle rectangle) {
-                    if (!TryGetRectPoints(rectangle.Bounds, out double x, out double y, out double width, out double height)) {
+                    if (!TryGetRectPoints(rectangle, out double x, out double y, out double width, out double height)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -456,7 +454,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedMeasurements += CopyShapeAppearance(rectangle, converted, effective);
                     basicShapes++;
                 } else if (shape is OdpEllipse ellipse) {
-                    if (!TryGetRectPoints(ellipse.Bounds, out double x, out double y, out double width, out double height)) {
+                    if (!TryGetRectPoints(ellipse, out double x, out double y, out double width, out double height)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -465,8 +463,8 @@ public static partial class PowerPointOdpConverterExtensions {
                     unsupportedMeasurements += CopyShapeAppearance(ellipse, converted, effective);
                     basicShapes++;
                 } else if (shape is OdpLine line) {
-                    if (!line.X1.TryToPoints(out double x1) || !line.Y1.TryToPoints(out double y1)
-                        || !line.X2.TryToPoints(out double x2) || !line.Y2.TryToPoints(out double y2)) {
+                    if (!line.ReadEndpointValue("x1").TryToPoints(out double x1) || !line.ReadEndpointValue("y1").TryToPoints(out double y1)
+                        || !line.ReadEndpointValue("x2").TryToPoints(out double x2) || !line.ReadEndpointValue("y2").TryToPoints(out double y2)) {
                         unsupportedMeasurements++;
                         unsupportedShapes++;
                         continue;
@@ -682,7 +680,7 @@ public static partial class PowerPointOdpConverterExtensions {
         target.Bold = source.Bold ? true : (bool?)null;
         target.Italic = source.Italic ? true : (bool?)null;
         ApplyPowerPointTextSemantics(source, target);
-        if (source.FontSize.HasValue) target.FontSize = OdfLength.Points(source.FontSize.Value.ToPoints());
+        if (source.FontSize.HasValue) target.FontSize = source.FontSize.Value;
         target.FontFamily = source.FontFamily;
         if (source.Color is { IsThemeRole: false } color) target.Color = ParseColor(color.ToRgbHex());
         if (source.BackgroundColor is { IsThemeRole: false } background) target.TextBackgroundColor = ParseColor(background.ToRgbHex());
@@ -697,20 +695,20 @@ public static partial class PowerPointOdpConverterExtensions {
     private static bool HasBasicFormatting(OdpRun run) =>
         run.Bold.HasValue || run.Italic.HasValue || run.Underline.HasValue || run.Strikethrough.HasValue ||
         run.UnderlineStyle.HasValue || run.UnderlineType.HasValue || run.LineThroughStyle.HasValue ||
-        run.LineThroughType.HasValue || run.TextPosition.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
-        run.FontSize.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
+        run.LineThroughType.HasValue || run.Baseline.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
+        run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
     private static bool HasBasicFormatting(OdpParagraph paragraph) =>
         paragraph.Bold.HasValue || paragraph.Italic.HasValue || paragraph.Underline.HasValue || paragraph.Strikethrough.HasValue ||
         paragraph.UnderlineStyle.HasValue || paragraph.UnderlineType.HasValue || paragraph.LineThroughStyle.HasValue ||
-        paragraph.LineThroughType.HasValue || paragraph.TextPosition.HasValue || paragraph.TextTransform.HasValue || paragraph.SmallCaps.HasValue ||
-        paragraph.FontSize.HasValue || !string.IsNullOrWhiteSpace(paragraph.FontFamily) || paragraph.Color.HasValue || paragraph.BackgroundColor.HasValue;
+        paragraph.LineThroughType.HasValue || paragraph.Baseline.HasValue || paragraph.TextTransform.HasValue || paragraph.SmallCaps.HasValue ||
+        paragraph.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(paragraph.FontFamily) || paragraph.Color.HasValue || paragraph.BackgroundColor.HasValue;
 
     private static bool HasBasicFormatting(OdpHyperlink run) =>
         run.Bold.HasValue || run.Italic.HasValue || run.Underline.HasValue || run.Strikethrough.HasValue ||
         run.UnderlineStyle.HasValue || run.UnderlineType.HasValue || run.LineThroughStyle.HasValue ||
-        run.LineThroughType.HasValue || run.TextPosition.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
-        run.FontSize.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
+        run.LineThroughType.HasValue || run.Baseline.HasValue || run.TextTransform.HasValue || run.SmallCaps.HasValue ||
+        run.FontSizeValue.HasValue || !string.IsNullOrWhiteSpace(run.FontFamily) || run.Color.HasValue || run.BackgroundColor.HasValue;
 
     private static void ApplyPowerPointTextSemantics(PowerPointTextRun source, OdfStyle target) {
         (target.UnderlineStyle, target.UnderlineType) = MapPowerPointUnderline(source.UnderlineStyle);
@@ -718,7 +716,7 @@ public static partial class PowerPointOdpConverterExtensions {
         target.LineThroughType = source.StrikethroughStyle == PowerPointStrikeStyle.Double
             ? OdfTextDecorationType.Double
             : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
-        target.TextPosition = MapPowerPointTextPosition(source.BaselinePercent);
+        target.Baseline = MapPowerPointTextPosition(source.BaselinePercent);
         target.TextTransform = source.Capitalization == PowerPointCapitalization.AllCaps
             ? OdfTextTransform.Uppercase
             : OdfTextTransform.None;
@@ -739,10 +737,10 @@ public static partial class PowerPointOdpConverterExtensions {
         _ => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Single)
     };
 
-    private static OdfTextPosition? MapPowerPointTextPosition(double? value) => value switch {
-        > 0D => OdfTextPosition.Superscript,
-        < 0D => OdfTextPosition.Subscript,
-        0D => OdfTextPosition.Normal,
+    private static OfficeTextBaseline? MapPowerPointTextPosition(double? value) => value switch {
+        > 0D => OfficeTextBaseline.Superscript,
+        < 0D => OfficeTextBaseline.Subscript,
+        0D => OfficeTextBaseline.Normal,
         _ => null
     };
 
@@ -750,23 +748,23 @@ public static partial class PowerPointOdpConverterExtensions {
         shape.ResolveFillColorForExport().HasValue || shape.ResolveOutlineColorForExport().HasValue || shape.StrokeWidth.HasValue;
 
     private static bool HasBasicFormatting(OdpShape shape) =>
-        shape.FillColor.HasValue || shape.StrokeColor.HasValue || shape.StrokeWidth.HasValue;
+        shape.FillColor.HasValue || shape.StrokeColor.HasValue || shape.StrokeWidthValue.HasValue;
 
     private static void CopyShapeAppearance(PowerPointShape source, OdpShape target, PowerPointOdpSettings options) {
         target.Hidden = source.Hidden;
         if (!options.IncludeBasicFormatting) return;
         if (source.ResolveFillColorForExport() is { } fill) target.FillColor = ParseColor(fill.ToRgbHex());
         if (source.ResolveOutlineColorForExport() is { } outline) target.StrokeColor = ParseColor(outline.ToRgbHex());
-        if (source.StrokeWidth.HasValue) target.StrokeWidth = OdfLength.Points(source.StrokeWidth.Value.ToPoints());
+        if (source.StrokeWidth.HasValue) target.StrokeWidth = source.StrokeWidth.Value;
     }
 
     private static int CopyShapeAppearance(OdpShape source, PowerPointShape target, PowerPointOdpSettings options) {
         target.Hidden = source.Hidden;
         if (!options.IncludeBasicFormatting) return 0;
-        if (source.FillColor.HasValue) target.FillColor = OfficeColor.Parse(source.FillColor.Value.ToString());
-        if (source.StrokeColor.HasValue) target.StrokeColor = OfficeColor.Parse(source.StrokeColor.Value.ToString());
-        if (source.StrokeWidth.HasValue) {
-            if (source.StrokeWidth.Value.TryToPoints(out double points)) target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(points);
+        if (source.FillColor.HasValue) target.FillColor = source.FillColor.Value;
+        if (source.StrokeColor.HasValue) target.StrokeColor = source.StrokeColor.Value;
+        if (source.StrokeWidthValue.HasValue) {
+            if (source.StrokeWidthValue.Value.TryToPoints(out double points)) target.StrokeWidth = global::OfficeIMO.OfficeLength.Points(points);
             else return 1;
         }
         return 0;
@@ -805,12 +803,12 @@ public static partial class PowerPointOdpConverterExtensions {
         return true;
     }
 
-    private static OdfRect ToOdfRect(PowerPointShape shape) => new OdfRect(
-        OdfLength.Points(shape.Left.ToPoints()), OdfLength.Points(shape.Top.ToPoints()),
-        OdfLength.Points(Math.Max(0.01D, shape.Width.ToPoints())), OdfLength.Points(Math.Max(0.01D, shape.Height.ToPoints())));
+    private static OfficeRect ToOdfRect(PowerPointShape shape) => new OfficeRect(
+        shape.Left, shape.Top,
+        OfficeLength.Points(Math.Max(0.01D, shape.Width.ToPoints())), OfficeLength.Points(Math.Max(0.01D, shape.Height.ToPoints())));
 
-    private static bool TryToPowerPointBox(OdfRect bounds, out OfficeRect box) {
-        if (!TryGetRectPoints(bounds, out double x, out double y, out double width, out double height)) {
+    private static bool TryToPowerPointBox(OdpShape shape, out OfficeRect box) {
+        if (!TryGetRectPoints(shape, out double x, out double y, out double width, out double height)) {
             box = default;
             return false;
         }
@@ -818,23 +816,23 @@ public static partial class PowerPointOdpConverterExtensions {
         return true;
     }
 
-    private static bool TryGetRectPoints(OdfRect bounds, out double x, out double y, out double width, out double height) {
-        bool xValid = bounds.X.TryToPoints(out x);
-        bool yValid = bounds.Y.TryToPoints(out y);
-        bool widthValid = bounds.Width.TryToPoints(out width);
-        bool heightValid = bounds.Height.TryToPoints(out height);
-        bool valid = xValid && yValid && widthValid && heightValid;
-        if (!valid) return false;
+    private static bool TryGetRectPoints(OdpShape shape, out double x, out double y, out double width, out double height) {
+        x = y = width = height = 0D;
+        if (!shape.TryReadBounds(out OfficeRect bounds)) return false;
+        x = bounds.Left.ToPoints();
+        y = bounds.Top.ToPoints();
+        width = bounds.Width.ToPoints();
+        height = bounds.Height.ToPoints();
         width = Math.Max(0.01D, width);
         height = Math.Max(0.01D, height);
         return true;
     }
 
-    private static OdfColor? ParseColor(string? value) {
+    private static OfficeColor? ParseColor(string? value) {
         if (string.IsNullOrWhiteSpace(value)) return null;
         string hex = value!.Trim().TrimStart('#');
         if (hex.Length == 8) hex = hex.Substring(0, 6);
-        return hex.Length == 6 ? OdfColor.Parse(hex) : (OdfColor?)null;
+        return hex.Length == 6 ? OfficeColor.Parse(hex) : null;
     }
 
     private static string FileNameForContentType(string? contentType) {

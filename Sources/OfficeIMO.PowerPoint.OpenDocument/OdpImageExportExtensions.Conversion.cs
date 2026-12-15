@@ -11,24 +11,30 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class OdpImageExportExtensions {
     /// <summary>Renders selected source surfaces using the encoding in the image options.</summary>
-    public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdpPresentation document,
+    public static IReadOnlyList<OfficeImageExportResult> ToImages(this OdpDocument document,
         OdpImageExportOptions? options = null,
         CancellationToken cancellationToken = default) =>
         OfficeImageReportDelivery.Images(options, "ODP", () =>
             CreateImageOperation(document, ResolveImageOptions(options), ResolveConversion(options)).Export(cancellationToken));
 
     /// <summary>Renders selected source surfaces asynchronously under one shared operation deadline and budget.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this OdpPresentation document,
+    /// <remarks>The result carries the combined findings of every image; <c>OnReport</c> is not called.</remarks>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this OdpDocument document,
         OdpImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "ODP", () => {
-            var resolved = ResolveImageOptions(options);
-            return CreateImageOperation(document, resolved, ResolveConversion(options)).ExportAsync(cancellationToken);
-        });
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        var resolved = ResolveImageOptions(options);
+        IReadOnlyList<OfficeImageExportResult> images = await CreateImageOperation(document, resolved, ResolveConversion(options))
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("ODP", resolved.Format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected source surfaces through the shared atomic file and fidelity policies.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
-    public static OfficeConversionReport SaveAsImages(this OdpPresentation document, string folderPath,
+    public static OfficeConversionReport SaveAsImages(this OdpDocument document, string folderPath,
         OdpImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -40,7 +46,7 @@ public static partial class OdpImageExportExtensions {
 
     /// <summary>Saves selected source surfaces asynchronously without retaining earlier encoded payloads.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsImagesAsync(this OdpPresentation document, string folderPath,
+    public static async Task<OfficeConversionReport> SaveAsImagesAsync(this OdpDocument document, string folderPath,
         OdpImageExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -52,7 +58,7 @@ public static partial class OdpImageExportExtensions {
     }
 
     private static OfficeImageExportBatchOperation<PowerPointImageExportOptions> CreateImageOperation(
-        OdpPresentation document, PowerPointImageExportOptions options, OdpPowerPointExportOptions? conversionOptions) {
+        OdpDocument document, PowerPointImageExportOptions options, OdpPowerPointExportOptions? conversionOptions) {
         ArgumentNullException.ThrowIfNull(document);
         OdpPowerPointExportOptions? conversion = conversionOptions;
         return new OfficeImageExportBatchOperation<PowerPointImageExportOptions>(options, options.Format, options.FileConflict,

@@ -85,16 +85,16 @@ public static partial class ExcelOdsConverterExtensions {
             targetStyle.LineThroughStyle = OdfTextDecorationStyle.Solid;
             targetStyle.LineThroughType = OdfTextDecorationType.Single;
         }
-        targetStyle.TextPosition = style.Baseline switch {
-            OfficeTextBaseline.Superscript => OdfTextPosition.Superscript,
-            OfficeTextBaseline.Subscript => OdfTextPosition.Subscript,
-            OfficeTextBaseline.Normal => OdfTextPosition.Normal,
+        targetStyle.Baseline = style.Baseline switch {
+            OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+            OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
+            OfficeTextBaseline.Normal => OfficeTextBaseline.Normal,
             _ => null
         };
-        if (style.FontSize.HasValue) targetStyle.FontSize = OdfLength.Points(style.FontSize.Value.ToPoints());
+        if (style.FontSize.HasValue) targetStyle.FontSize = style.FontSize.Value;
         if (!string.IsNullOrWhiteSpace(style.FontFamily)) targetStyle.FontFamily = style.FontFamily;
-        if (!string.IsNullOrWhiteSpace(style.FontColorHex)) targetStyle.Color = OdfColor.Parse(style.FontColorHex!);
-        if (!string.IsNullOrWhiteSpace(style.FillColorHex)) targetStyle.BackgroundColor = OdfColor.Parse(style.FillColorHex!);
+        if (!string.IsNullOrWhiteSpace(style.FontColorHex)) targetStyle.Color = OfficeColor.Parse(style.FontColorHex!);
+        if (!string.IsNullOrWhiteSpace(style.FillColorHex)) targetStyle.BackgroundColor = OfficeColor.Parse(style.FillColorHex!);
         string? horizontal = ToOdfHorizontalAlignment(style.HorizontalAlignmentToken);
         if (horizontal != null) targetStyle.TextAlign = horizontal;
         string? vertical = ToOdfVerticalAlignment(style.VerticalAlignmentToken);
@@ -225,10 +225,10 @@ public static partial class ExcelOdsConverterExtensions {
         if (hasStrike) target.Strikethrough();
         if (hasStrike && (style.LineThroughStyle is not null and not OdfTextDecorationStyle.Solid ||
                           style.LineThroughType == OdfTextDecorationType.Double)) approximatedTextDecorations++;
-        if (style.TextPosition.HasValue) {
-            target.Baseline(style.TextPosition.Value switch {
-                OdfTextPosition.Superscript => OfficeTextBaseline.Superscript,
-                OdfTextPosition.Subscript => OfficeTextBaseline.Subscript,
+        if (style.Baseline.HasValue) {
+            target.Baseline(style.Baseline.Value switch {
+                OfficeTextBaseline.Superscript => OfficeTextBaseline.Superscript,
+                OfficeTextBaseline.Subscript => OfficeTextBaseline.Subscript,
                 _ => OfficeTextBaseline.Normal
             });
         }
@@ -245,8 +245,8 @@ public static partial class ExcelOdsConverterExtensions {
             target.TransformTextCase(OfficeTextCase.Capitalize, textCaseCulture);
         }
         if (style.SmallCaps == true) unsupportedCapitalization++;
-        if (style.FontSize.HasValue) {
-            if (style.FontSize.Value.TryToPoints(out double points)) target.FontSize(global::OfficeIMO.OfficeLength.Points(points));
+        if (style.FontSizeValue.HasValue) {
+            if (style.FontSizeValue.Value.TryToPoints(out double points)) target.FontSize(global::OfficeIMO.OfficeLength.Points(points));
             else unsupported++;
         }
         string? fontFamily = SelectOdfFontFamily(style.FontFamily,

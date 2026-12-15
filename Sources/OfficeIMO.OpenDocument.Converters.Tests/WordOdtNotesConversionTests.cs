@@ -1048,8 +1048,7 @@ public sealed class WordOdtNotesConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtNote note = source.AddParagraph("Cited text").AddFootnote("Source text");
         note.Paragraphs[0].AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         byte[] modified = OdfTestPackageRewriter.Rewrite(source.ToBytes(), (name, bytes) => {
             if (name != "content.xml") return bytes;
             XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(bytes));
@@ -1073,8 +1072,7 @@ public sealed class WordOdtNotesConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph body = source.AddParagraph("Anchor").AddFootnote("Body").Paragraphs[0];
         body.AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         byte[] embedded = OdfTestPackageRewriter.Rewrite(source.ToBytes(), (name, bytes) => {
             if (name != "content.xml") return bytes;
             XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(bytes));
@@ -1109,8 +1107,7 @@ public sealed class WordOdtNotesConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph body = source.AddParagraph("Anchor").AddFootnote("Body").Paragraphs[0];
         body.AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         byte[] nested = OdfTestPackageRewriter.Rewrite(source.ToBytes(), (name, bytes) => {
             if (name != "content.xml") return bytes;
             XDocument xml = XDocument.Parse(Encoding.UTF8.GetString(bytes));

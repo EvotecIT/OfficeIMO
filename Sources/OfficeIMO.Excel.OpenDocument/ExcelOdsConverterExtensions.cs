@@ -45,7 +45,7 @@ public static partial class ExcelOdsConverterExtensions {
                 for (int index = Math.Max(1, column.StartIndex); index <= last; index++) {
                     OdsColumn converted = sheet.Column(index - 1L);
                     converted.Hidden = column.Hidden;
-                    if (column.StoredWidth.HasValue) converted.Width = OdfLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
+                    if (column.StoredWidth.HasValue) converted.Width = OfficeLength.Points(ExcelWidthToPoints(column.StoredWidth.Value));
                     columns++;
                 }
             }
@@ -53,7 +53,7 @@ public static partial class ExcelOdsConverterExtensions {
                 if (row.Index < 1 || row.Index > effective.MaxRows) { skippedRows++; truncated = true; continue; }
                 OdsRow converted = sheet.Row(row.Index - 1L);
                 converted.Hidden = row.Hidden;
-                if (row.StoredHeight.HasValue) converted.Height = OdfLength.Points(row.StoredHeight.Value);
+                if (row.StoredHeight.HasValue) converted.Height = OfficeLength.Points(row.StoredHeight.Value);
                 rows++;
             }
 
@@ -286,7 +286,7 @@ public static partial class ExcelOdsConverterExtensions {
                     truncated = true;
                     continue;
                 }
-                sheet.Merge(merged.StartRow - 1L, merged.StartColumn - 1L, rowSpan, columnSpan, mergeCells);
+                sheet.MergeCells(merged.StartRow - 1L, merged.StartColumn - 1L, rowSpan, columnSpan, mergeCells);
                 for (int row = merged.StartRow; row <= merged.EndRow; row++) {
                     for (int column = merged.StartColumn; column <= merged.EndColumn; column++) {
                         materializedCoordinates.Add((row, column));
@@ -507,7 +507,7 @@ public static partial class ExcelOdsConverterExtensions {
                 long columnEnd = SaturatingAdd(columnRun.StartColumn, columnRun.RepeatCount);
                 long lastExclusive = Math.Min(columnEnd, effective.MaxColumns);
                 if (defaultColumnWidth.HasValue && !columnRun.Hidden && columnRun.Width.HasValue
-                    && columnRun.Width.Value.TryToPoints(out double defaultPoints)
+                    && TryGetPoints(columnRun.Width, out double defaultPoints)
                     && Math.Abs(PointsToExcelWidth(defaultPoints) - defaultColumnWidth.Value) <= 0.0001D) {
                     columnLayouts = (int)Math.Min(int.MaxValue,
                         (long)columnLayouts + Math.Max(0, lastExclusive - columnRun.StartColumn));
@@ -519,7 +519,7 @@ public static partial class ExcelOdsConverterExtensions {
                     int excelColumn = checked((int)column + 1);
                     if (columnRun.Hidden) sheet.ColumnHidden(excelColumn, true);
                     if (columnRun.Width.HasValue) {
-                        if (columnRun.Width.Value.TryToPoints(out double points)) sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(PointsToExcelWidth(points)));
+                        if (TryGetPoints(columnRun.Width, out double points)) sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(PointsToExcelWidth(points)));
                         else unsupportedMeasurements++;
                     }
                     columnLayouts++;
@@ -535,7 +535,7 @@ public static partial class ExcelOdsConverterExtensions {
             foreach (OdsRowRun rowRun in rowRuns) {
                 IReadOnlyList<OdsCellRun> cellRuns = rowRun.CellRuns;
                 bool hiddenRowRun = rowRun.Hidden;
-                OdfLength? rowHeight = rowRun.Height;
+                OfficeLength? rowHeight = rowRun.Height;
                 // Producer ODS files commonly encode the unused tail as one very large empty row run.
                 // No worksheet output depends on expanding that run.
                 bool inertTail = cellRuns.Count > 0 && IsInertBlankTail(cellRuns, cellRuns.Count - 1);
@@ -595,7 +595,7 @@ public static partial class ExcelOdsConverterExtensions {
                     else if (needsIndividualLayout) truncated = true;
                     if (hiddenRowRun && canMaterializeLayout) { sheet.RowHidden(excelRow, true); rowLayouts++; }
                     if (rowHeight.HasValue && !uniformDefaultRowHeight.HasValue && canMaterializeLayout) {
-                        if (rowHeight.Value.TryToPoints(out double points)) sheet.RowHeight(excelRow, OfficeIMO.OfficeLength.Points(points));
+                        if (TryGetPoints(rowHeight, out double points)) sheet.RowHeight(excelRow, OfficeIMO.OfficeLength.Points(points));
                         else unsupportedMeasurements++;
                         rowLayouts++;
                     } else if (rowHeight.HasValue && uniformDefaultRowHeight.HasValue) {
@@ -1002,12 +1002,17 @@ public static partial class ExcelOdsConverterExtensions {
         return visible;
     }
 
+    private static bool TryGetPoints(OfficeLength? length, out double points) {
+        points = length?.ToPoints() ?? 0D;
+        return length.HasValue;
+    }
+
     private static double? TryGetUniformRowHeight(IReadOnlyList<OdsRowRun> runs) {
         if (runs.Count == 0 || runs[0].StartRow != 0
             || SaturatingAdd(runs[runs.Count - 1].StartRow, runs[runs.Count - 1].RepeatCount) != 1_048_576) return null;
         double? height = null;
         foreach (OdsRowRun run in runs) {
-            if (run.Hidden || !run.Height.HasValue || !run.Height.Value.TryToPoints(out double points)
+            if (run.Hidden || !run.Height.HasValue || !TryGetPoints(run.Height, out double points)
                 || points <= 0 || points > 409 ||
                 (height.HasValue && Math.Abs(height.Value - points) > 0.0001D)) return null;
             height = points;
@@ -1020,7 +1025,7 @@ public static partial class ExcelOdsConverterExtensions {
             || SaturatingAdd(runs[runs.Count - 1].StartColumn, runs[runs.Count - 1].RepeatCount) != 16_384) return null;
         double? width = null;
         foreach (OdsColumnRun run in runs) {
-            if (run.Hidden || !run.Width.HasValue || !run.Width.Value.TryToPoints(out double points)) return null;
+            if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
             double converted = PointsToExcelWidth(points);
             if (converted <= 0 || converted > 255 ||
                 (width.HasValue && Math.Abs(width.Value - converted) > 0.0001D)) return null;
@@ -1033,11 +1038,11 @@ public static partial class ExcelOdsConverterExtensions {
         if (runs.Count < 2 || runs[0].StartColumn != 0) return null;
         OdsColumnRun tail = runs[runs.Count - 1];
         if (tail.RepeatCount < 4096 || SaturatingAdd(tail.StartColumn, tail.RepeatCount) != 16_384
-            || tail.Hidden || !tail.Width.HasValue || !tail.Width.Value.TryToPoints(out double tailPoints)) return null;
+            || tail.Hidden || !tail.Width.HasValue || !TryGetPoints(tail.Width, out double tailPoints)) return null;
         double width = PointsToExcelWidth(tailPoints);
         if (width <= 0 || width > 255) return null;
         foreach (OdsColumnRun run in runs) {
-            if (run.Hidden || !run.Width.HasValue || !run.Width.Value.TryToPoints(out double points)) return null;
+            if (run.Hidden || !run.Width.HasValue || !TryGetPoints(run.Width, out double points)) return null;
             double converted = PointsToExcelWidth(points);
             if (converted <= 0 || converted > 255) return null;
         }

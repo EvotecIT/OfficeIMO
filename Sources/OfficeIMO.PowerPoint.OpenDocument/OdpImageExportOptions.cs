@@ -4,7 +4,7 @@ using OfficeIMO.OpenDocument;
 
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
-/// <summary>Controls image export of an <see cref="OdpPresentation"/>, which converts the source to PowerPoint and renders it with that engine.</summary>
+/// <summary>Controls image export of an <see cref="OdpDocument"/>, which converts the source to PowerPoint and renders it with that engine.</summary>
 /// <remarks>
 /// The shared image settings of this object (format, page selection, scale, limits, fonts, loss and file conflict) replace
 /// the ones on <see cref="PowerPointImageOptions"/> for the call, which keeps only its PowerPoint-specific settings. This object's

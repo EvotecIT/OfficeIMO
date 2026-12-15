@@ -88,10 +88,7 @@ public static partial class ExcelOdsConverterExtensions {
                         continue;
                     targetSheet.AddChart(type, categories, series,
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
-                        new OdfRect(OdfLength.Points(snapshot.OffsetX.ToPoints()),
-                            OdfLength.Points(snapshot.OffsetY.ToPoints()),
-                            OdfLength.Points(snapshot.Width.ToPoints()),
-                            OdfLength.Points(snapshot.Height.ToPoints())),
+                        new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
                         snapshot.Title, snapshot.Name);
                     if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;

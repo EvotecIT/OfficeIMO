@@ -16,7 +16,7 @@ public sealed class OpenDocumentImageExportContracts {
     public async System.Threading.Tasks.Task DirectOpenDocumentImageSavesRetainCountsSourceAndEncoding() {
         var text = OdtDocument.Create(); text.AddParagraph("Saved ODT");
         var spreadsheet = OdsDocument.Create(); spreadsheet.AddSheet("Saved ODS").Cell(0, 0).Text("Cell");
-        var presentation = OdpPresentation.Create(); presentation.AddSlide("Saved ODP");
+        var presentation = OdpDocument.Create(); presentation.AddSlide("Saved ODP");
         string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-odf-images-" + System.Guid.NewGuid().ToString("N"));
         try {
             OfficeConversionReport[] reports = {
@@ -42,7 +42,7 @@ public sealed class OpenDocumentImageExportContracts {
         textRun.Bold = true;
         textRun.Italic = true;
         textRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
-        textRun.TextPosition = OdfTextPosition.Superscript;
+        textRun.Baseline = OfficeTextBaseline.Superscript;
 
         OdsDocument spreadsheet = OdsDocument.Create();
         OdsCell cell = spreadsheet.AddSheet("Typography").Cell(0, 0);
@@ -50,16 +50,16 @@ public sealed class OpenDocumentImageExportContracts {
         cell.Bold = true;
         cell.Italic = true;
         cell.UnderlineStyle = OdfTextDecorationStyle.Dotted;
-        cell.TextPosition = OdfTextPosition.Subscript;
+        cell.Baseline = OfficeTextBaseline.Subscript;
 
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         OdpRun slideRun = presentation.AddSlide("Typography")
-            .AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), null, "Text")
+            .AddTextBox(OdfTestGeometry.Cm(1, 1, 8, 2), null, "Text")
             .AddParagraph().AddRun("Styled ODP");
         slideRun.Bold = true;
         slideRun.Italic = true;
         slideRun.UnderlineStyle = OdfTextDecorationStyle.Wave;
-        slideRun.TextPosition = OdfTextPosition.Superscript;
+        slideRun.Baseline = OfficeTextBaseline.Superscript;
 
         OfficeImageExportResult odt = Assert.Single(text.ToImages(new OdtImageExportOptions { Format = format }));
         OfficeImageExportResult ods = Assert.Single(spreadsheet.ToImages(new OdsImageExportOptions { Format = format }));
@@ -112,12 +112,12 @@ public sealed class OpenDocumentImageExportContracts {
 
     [Fact]
     public void OdpImageBridgeUsesPowerPointRendererInSlideOrder() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide("One").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 8, 2),
+            OdfTestGeometry.Cm(1, 1, 8, 2),
             "First slide");
         source.AddSlide("Two").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 8, 2),
+            OdfTestGeometry.Cm(1, 1, 8, 2),
             "Second slide");
 
         IReadOnlyList<OfficeImageExportResult> results =

@@ -35,19 +35,19 @@ public sealed class DrawPdfStandardFontClippingTests {
     [InlineData(2, false)]
     public void AccentOverhangIsRejectedUntilParagraphMarginMovesItInside(double margin, bool clipped) {
         var source = Create("\u00C1", 20, "Helvetica");
-        source.Pages[0].Shapes[0].Paragraphs[0].MarginTop = OdfLength.Points(margin);
+        source.Pages[0].Shapes[0].Paragraphs[0].MarginTop = OfficeLength.Points(margin);
         Verify(source, clipped, "\u00C1");
     }
 
     private static OdgDocument Create(string text, double height, string family, bool bold = false, bool italic = false) {
         var source = OdgDocument.Create();
-        var shape = source.AddPage().Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(30),
-            OdfLength.Points(180), OdfLength.Points(height)), text);
+        var shape = source.AddPage().Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
+            OfficeLength.Points(180), OfficeLength.Points(height)), text);
         var paragraph = shape.Paragraphs[0];
         paragraph.FontFamily = family; paragraph.Bold = bold; paragraph.Italic = italic;
-        paragraph.FontSize = OdfLength.Points(12); paragraph.LineHeight = OdfLength.Points(4);
+        paragraph.FontSize = OfficeLength.Points(12); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top; shape.WrapText = false;
-        shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
         return source;
     }
 

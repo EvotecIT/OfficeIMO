@@ -304,20 +304,20 @@ public static partial class PowerPointOdpConverterExtensions {
             source.Strikethrough ?? paragraph.Strikethrough,
             source.LineThroughStyle ?? paragraph.LineThroughStyle,
             source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
+            source.Baseline ?? paragraph.Baseline,
             source.TextTransform ?? paragraph.TextTransform,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdpFontSize(fontSize, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
-        OdfColor? color = source.Color ?? paragraph.Color;
-        if (color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(color.Value.ToString());
-        OdfColor? background = source.HasTextBackgroundOverride
+        OfficeColor? color = source.Color ?? paragraph.Color;
+        if (color.HasValue) target.Color = color.Value;
+        OfficeColor? background = source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.BackgroundColor;
-        if (background.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(background.Value.ToString());
+        if (background.HasValue) target.BackgroundColor = background.Value;
         return unsupported;
     }
 
@@ -334,20 +334,20 @@ public static partial class PowerPointOdpConverterExtensions {
             source.Strikethrough ?? paragraph.Strikethrough,
             source.LineThroughStyle ?? paragraph.LineThroughStyle,
             source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
+            source.Baseline ?? paragraph.Baseline,
             source.TextTransform ?? paragraph.TextTransform,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdpFontSize(fontSize, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
-        OdfColor? color = source.Color ?? paragraph.Color;
-        if (color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(color.Value.ToString());
-        OdfColor? background = source.HasTextBackgroundOverride
+        OfficeColor? color = source.Color ?? paragraph.Color;
+        if (color.HasValue) target.Color = color.Value;
+        OfficeColor? background = source.HasTextBackgroundOverride
             ? source.BackgroundColor : paragraph.BackgroundColor;
-        if (background.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(background.Value.ToString());
+        if (background.HasValue) target.BackgroundColor = background.Value;
         return unsupported;
     }
 
@@ -364,16 +364,16 @@ public static partial class PowerPointOdpConverterExtensions {
             source.Strikethrough,
             source.LineThroughStyle,
             source.LineThroughType,
-            source.TextPosition,
+            source.Baseline,
             source.TextTransform,
             source.SmallCaps,
             target);
-        int unsupported = ApplyOdpFontSize(source.FontSize, target);
+        int unsupported = ApplyOdpFontSize(source.FontSizeValue, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
         if (source.Color.HasValue) target.Color = global::OfficeIMO.OfficeColor.Parse(source.Color.Value.ToString());
-        if (source.BackgroundColor.HasValue) target.BackgroundColor = global::OfficeIMO.OfficeColor.Parse(source.BackgroundColor.Value.ToString());
+        if (source.BackgroundColor.HasValue) target.BackgroundColor = source.BackgroundColor.Value;
         return unsupported;
     }
 
@@ -401,7 +401,7 @@ public static partial class PowerPointOdpConverterExtensions {
         bool? strike,
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
-        OdfTextPosition? position,
+        OfficeTextBaseline? position,
         OdfTextTransform? transform,
         bool? smallCaps,
         PowerPointTextRun target) {
@@ -413,9 +413,9 @@ public static partial class PowerPointOdpConverterExtensions {
                 ? PowerPointStrikeStyle.Double
                 : PowerPointStrikeStyle.Single;
         target.BaselinePercent = position switch {
-            OdfTextPosition.Superscript => 30D,
-            OdfTextPosition.Subscript => -25D,
-            OdfTextPosition.Normal => 0D,
+            OfficeTextBaseline.Superscript => 30D,
+            OfficeTextBaseline.Subscript => -25D,
+            OfficeTextBaseline.Normal => 0D,
             _ => null
         };
         target.Capitalization = transform == OdfTextTransform.Uppercase

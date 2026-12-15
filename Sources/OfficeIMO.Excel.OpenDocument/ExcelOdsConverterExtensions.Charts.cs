@@ -65,12 +65,11 @@ public static partial class ExcelOdsConverterExtensions {
             sourceLimitExceeded = true;
             return false;
         }
+        double widthPoints = chart.Bounds.Width.ToPoints(), heightPoints = chart.Bounds.Height.ToPoints();
         if (chart.IsStacked || chart.IsPercentage || chart.IsThreeDimensional
             || chart.TitleCellRangeAddress != null
             || chart.Series.Count < 1 || chart.Series.Count > MaximumConvertedChartSeries
             || !chart.AnchorRow.HasValue || !chart.AnchorColumn.HasValue
-            || !chart.Bounds.Width.TryToPoints(out double widthPoints)
-            || !chart.Bounds.Height.TryToPoints(out double heightPoints)
             || widthPoints <= 0 || heightPoints <= 0
             || widthPoints > 1500 || heightPoints > 1500) return false;
         switch (chart.ChartClass) {

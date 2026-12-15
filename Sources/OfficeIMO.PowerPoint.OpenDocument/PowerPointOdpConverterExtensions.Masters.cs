@@ -222,7 +222,7 @@ public static partial class PowerPointOdpConverterExtensions {
         return signature.ToString();
     }
 
-    private static bool MapPowerPointMasterAndLayout(PowerPointPartRef slide, OdpPresentation target, OdpSlide targetSlide,
+    private static bool MapPowerPointMasterAndLayout(PowerPointPartRef slide, OdpDocument target, OdpSlide targetSlide,
         Dictionary<PowerPointPartRef, string> masterNames, Dictionary<PowerPointPartRef, string> layoutNames,
         HashSet<PowerPointPartRef> solidMasters, ref int mappedMasters, ref int mappedLayouts, ref int mappedMasterBackgrounds,
         ref int approximatedMasterLayouts, out bool suppressInheritedBackground) {
@@ -303,12 +303,12 @@ public static partial class PowerPointOdpConverterExtensions {
         MarkupSignature(layout.Root) is { } source && !DefaultPowerPointLayoutXml.Value.Contains(source);
 
     private static readonly Lazy<(string Master, string Layout)> DefaultOdpMasterLayoutNames = new(() => {
-        OdpPresentation baseline = OdpPresentation.Create();
+        OdpDocument baseline = OdpDocument.Create();
         baseline.AddSlide("Baseline");
         return (baseline.MasterPages[0].Name, baseline.Layouts[0].Name);
     });
 
-    private static int CountUnmappedOdpMasterLayouts(OdpPresentation source) {
+    private static int CountUnmappedOdpMasterLayouts(OdpDocument source) {
         IReadOnlyList<OdpMasterPage> masters = source.MasterPages;
         IReadOnlyList<OdpPresentationLayout> layouts = source.Layouts;
         if (masters.Count == 0 && layouts.Count == 0) return 0;
@@ -383,7 +383,7 @@ public static partial class PowerPointOdpConverterExtensions {
             : 0;
     }
 
-    private static int CountUnmappedOdpHandoutMasters(OdpPresentation source) =>
+    private static int CountUnmappedOdpHandoutMasters(OdpDocument source) =>
         source.Package.GetXml("styles.xml").Descendants(
             XName.Get("handout-master", "urn:oasis:names:tc:opendocument:xmlns:style:1.0")).Count();
 

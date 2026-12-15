@@ -20,11 +20,11 @@ public static partial class WordOdtConverterExtensions {
             source.Strikethrough ?? paragraph.Strikethrough,
             source.LineThroughStyle ?? paragraph.LineThroughStyle,
             source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
+            source.Baseline ?? paragraph.Baseline,
             source.TextTransform ?? paragraph.TextTransform,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -49,11 +49,11 @@ public static partial class WordOdtConverterExtensions {
             source.Strikethrough,
             source.LineThroughStyle,
             source.LineThroughType,
-            source.TextPosition,
+            source.Baseline,
             source.TextTransform,
             source.SmallCaps,
             target);
-        int unsupported = ApplyOdtFontSize(source.FontSize, target);
+        int unsupported = ApplyOdtFontSize(source.FontSizeValue, target);
         string? fontFamily = SelectOdfFontFamily(source.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
         if (fontFamily != null) target.FontFamily = fontFamily;
@@ -77,11 +77,11 @@ public static partial class WordOdtConverterExtensions {
             source.Strikethrough ?? paragraph.Strikethrough,
             source.LineThroughStyle ?? paragraph.LineThroughStyle,
             source.LineThroughType ?? paragraph.LineThroughType,
-            source.TextPosition ?? paragraph.TextPosition,
+            source.Baseline ?? paragraph.Baseline,
             source.TextTransform ?? paragraph.TextTransform,
             source.SmallCaps ?? paragraph.SmallCaps,
             target);
-        OdfLength? fontSize = source.FontSize ?? paragraph.FontSize;
+        OdfLength? fontSize = source.FontSizeValue ?? paragraph.FontSizeValue;
         int unsupported = ApplyOdtFontSize(fontSize, target);
         string? selectedFontFamily = SelectOdfFontFamily(source.FontFamily ?? paragraph.FontFamily,
             ref approximatedFontFamilyLists, ref unsupportedFontFamilies);
@@ -127,7 +127,7 @@ public static partial class WordOdtConverterExtensions {
         bool? strike,
         OdfTextDecorationStyle? strikeStyle,
         OdfTextDecorationType? strikeType,
-        OdfTextPosition? position,
+        OfficeTextBaseline? position,
         OdfTextTransform? transform,
         bool? smallCaps,
         WordParagraph target) {
@@ -136,9 +136,9 @@ public static partial class WordOdtConverterExtensions {
         target.DoubleStrikethrough = hasStrike && strikeType == OdfTextDecorationType.Double;
         target.Strikethrough = hasStrike && !target.DoubleStrikethrough;
         target.VerticalTextAlignment = position switch {
-            OdfTextPosition.Superscript => WordVerticalTextPosition.Superscript,
-            OdfTextPosition.Subscript => WordVerticalTextPosition.Subscript,
-            OdfTextPosition.Normal => WordVerticalTextPosition.Baseline,
+            OfficeTextBaseline.Superscript => WordVerticalTextPosition.Superscript,
+            OfficeTextBaseline.Subscript => WordVerticalTextPosition.Subscript,
+            OfficeTextBaseline.Normal => WordVerticalTextPosition.Baseline,
             _ => null
         };
         target.CapsStyle = transform == OdfTextTransform.Uppercase

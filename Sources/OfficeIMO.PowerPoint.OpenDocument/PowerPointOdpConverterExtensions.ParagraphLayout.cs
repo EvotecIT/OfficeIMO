@@ -52,16 +52,11 @@ public static partial class PowerPointOdpConverterExtensions {
                 break;
         }
 
-        if (source.LineHeight.HasValue) {
-            string lexical = source.LineHeight.Value.ToString();
-            if (string.Equals(lexical, "normal", StringComparison.OrdinalIgnoreCase)) {
-                // PowerPoint's absent line-spacing element carries the normal producer default.
-            } else if (lexical.EndsWith("%", StringComparison.Ordinal)
-                && OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(lexical.Substring(0, lexical.Length - 1), NumberStyles.Float, CultureInfo.InvariantCulture, out double percentage)
-                && percentage > 0D) {
-                target.LineSpacing = OfficeLineSpacing.Multiple(percentage / 100D);
-            } else if (source.LineHeight.Value.TryToPoints(out double points) && points >= 0D) {
-                target.LineSpacing = OfficeLineSpacing.Exact(global::OfficeIMO.OfficeLength.Points(points));
+        if (source.LineSpacing is OfficeLineSpacing spacing) {
+            if (spacing.Rule == OfficeLineSpacingRule.Multiple && spacing.MultipleValue > 0D) {
+                target.LineSpacing = spacing;
+            } else if (spacing.Rule == OfficeLineSpacingRule.Exact && spacing.Height.HasValue) {
+                target.LineSpacing = spacing;
             } else {
                 unsupportedMeasurements++;
             }
@@ -101,11 +96,10 @@ public static partial class PowerPointOdpConverterExtensions {
         }
         if (source.LineSpacingMultiple is { } multiple) {
             style ??= target.EnsureStyle();
-            style.LineHeight = OdfLength.Parse(
-                (multiple * 100D).ToString("0.###", CultureInfo.InvariantCulture) + "%");
+            style.LineSpacing = OfficeLineSpacing.Multiple(multiple);
         } else if (source.ExactLineSpacing is { } exact) {
             style ??= target.EnsureStyle();
-            style.LineHeight = OdfLength.Points(exact.ToPoints());
+            style.LineSpacing = OfficeLineSpacing.Exact(exact);
         }
         return approximatedAlignment;
     }

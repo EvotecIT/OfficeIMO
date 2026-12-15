@@ -16,7 +16,7 @@ public sealed class SpreadsheetDefaultFontConversionTests {
         using var original = ExcelDocument.Create();
         original.AddSheet("Default font").Cell(1, 1).Value("Visible cell");
         OdsDocument source = original.ToOds();
-        source.Styles.GetOrCreateDefault(OdfStyleFamily.TableCell).FontSize = OdfLength.Parse(lexical);
+        source.Styles.GetOrCreateDefault(OdfStyleFamily.TableCell).FontSizeValue = OdfLength.Parse(lexical);
         using var serialized = new MemoryStream();
         source.Save(serialized);
         serialized.Position = 0;

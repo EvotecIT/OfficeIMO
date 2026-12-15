@@ -102,7 +102,7 @@ public static partial class ExcelOdsConverterExtensions {
             && !family!.HasFallbacks ? family.PrimaryFamily : null;
         double? fontSizePoints = null;
         try {
-            OdfLength? fontSize = appliedStyles[0].FontSize;
+            OdfLength? fontSize = appliedStyles[0].FontSizeValue;
             if (fontSize.HasValue && fontSize.Value.TryToPoints(out double points)
                 && points >= 1D && points <= 409D) fontSizePoints = points;
         } catch (FormatException) {

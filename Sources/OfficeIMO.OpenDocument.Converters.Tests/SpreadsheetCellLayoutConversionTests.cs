@@ -256,7 +256,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void BlankCellsWithInheritedStylesReportExplicitLoss() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0);
@@ -278,7 +278,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void RepeatedRowsRetainInheritedBlankStyleLossCount() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(1).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0).Text("Value");
@@ -296,7 +296,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void RepeatedEmptyRowsRetainInheritedBlankStyleLossCount() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Row(0).DefaultCellStyleName = style.Name;
         sheet.Cell(0, 0);
@@ -364,7 +364,7 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     public void ColumnDefaultBeyondLastSerializedCellReportsBlankStyleLoss() {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("SparseColumn", OdfStyleFamily.TableCell);
-        style.BackgroundColor = OdfColor.Parse("#FFCC00");
+        style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Cell(0, 0).Text("Value");
         sheet.Column(4).DefaultCellStyleName = style.Name;

@@ -3,7 +3,7 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.PowerPoint.OpenDocument;
 
 public static partial class PowerPointOdpConverterExtensions {
-    private static int CountNonSolidTextDecorations(OdpPresentation presentation) {
+    private static int CountNonSolidTextDecorations(OdpDocument presentation) {
         int count = 0;
         foreach (OdpSlide slide in presentation.Slides) {
             foreach (OdpShape shape in slide.Shapes) {

@@ -18,7 +18,7 @@ public sealed class PowerPointOdpReviewLossTests {
         PowerPointAutoShape shape = slide.AddRectangle(OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(100000), OfficeIMO.OfficeLength.Emus(1200000), OfficeIMO.OfficeLength.Emus(500000));
         slide.AddClassicAnimation(shape, PowerPointClassicAnimationEffect.Wipe);
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-custom-shows" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-classic-animations" &&
@@ -39,7 +39,7 @@ public sealed class PowerPointOdpReviewLossTests {
                 new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "notes-master" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -66,7 +66,7 @@ public sealed class PowerPointOdpReviewLossTests {
                 new TextBody(new A.BodyProperties(), new A.ListStyle(), new A.Paragraph())));
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "notes-master" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -78,7 +78,7 @@ public sealed class PowerPointOdpReviewLossTests {
         PowerPointSlide slide = source.AddSlide(PowerPointSlideLayoutType.Blank);
         slide.AddClassicComment("Please revise", new PowerPointCommentAuthor("Reviewer"));
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "source-comments" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
@@ -96,7 +96,7 @@ public sealed class PowerPointOdpReviewLossTests {
         source.Properties.Description = "Board review";
         source.Properties.Keywords = "private,forecast";
 
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Equal("Quarterly slides", result.Value.Properties.Title);
         Assert.Equal("Ada", result.Value.Properties.Creator);
         Assert.Equal("Forecast", result.Value.Properties.Subject);
@@ -112,7 +112,7 @@ public sealed class PowerPointOdpReviewLossTests {
         using PowerPointDocument source = PowerPointDocument.Create(new MemoryStream(),
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = "Quarterly forecast";
-        OdpPresentation odp = source.ToOdp();
+        OdpDocument odp = source.ToOdp();
         Assert.Equal("Quarterly forecast", odp.Slides[0].Name);
         using PowerPointDocument reopened = odp.ToPowerPoint();
         Assert.Equal("Quarterly forecast", reopened.Slides[0].Name);
@@ -124,7 +124,7 @@ public sealed class PowerPointOdpReviewLossTests {
             new PowerPointCreateOptions());
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = "Forecast";
         source.AddSlide(PowerPointSlideLayoutType.Blank).Name = "Forecast";
-        OdfConversionResult<OdpPresentation> result = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = source.ConvertToOdpWithEvidence();
         Assert.Equal("Forecast", result.Value.Slides[0].Name);
         Assert.Equal("Forecast_2", result.Value.Slides[1].Name);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "slide-names" &&
@@ -142,7 +142,7 @@ public sealed class PowerPointOdpReviewLossTests {
         fixture.Package.PackageProperties.Language = "en-US";
         fixture.Package.PackageProperties.Identifier = "urn:example:presentation";
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Equal("en-US", result.Value.Properties.Language);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "document-metadata" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -159,7 +159,7 @@ public sealed class PowerPointOdpReviewLossTests {
     [InlineData("command")]
     [InlineData("audio")]
     public void OdpAnimationActionsRemainStrictConversionLoss(string action) {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Animated");
         slide.Element.Add(new XElement(OdfNamespaces.Anim + "par",
             new XElement(OdfNamespaces.Anim + action)));
@@ -175,7 +175,7 @@ public sealed class PowerPointOdpReviewLossTests {
 
     [Fact]
     public void AuthoredSingleOdpMasterAndLayoutNamesReportLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Named");
         XDocument styles = source.Package.GetXml("styles.xml");
         XElement master = styles.Descendants(OdfNamespaces.Style + "master-page").Single();
@@ -195,7 +195,7 @@ public sealed class PowerPointOdpReviewLossTests {
 
     [Fact]
     public void AuthoredOdpMasterAttributesReportLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide("Named");
         source.Package.GetXml("styles.xml")
             .Descendants(OdfNamespaces.Style + "master-page").Single()
@@ -209,7 +209,7 @@ public sealed class PowerPointOdpReviewLossTests {
 
     [Fact]
     public void AuthoredOdpPageLayoutMarginRemainsStrictLoss() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         source.AddSlide("One");
         source.Package.GetXml("styles.xml")
             .Descendants(OdfNamespaces.Style + "page-layout-properties").Single()
@@ -232,7 +232,7 @@ public sealed class PowerPointOdpReviewLossTests {
         fixture.Package.PresentationPart!.SlideMasterParts.Single().SlideMaster!
             .CommonSlideData!.Name = "Corporate";
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -249,7 +249,7 @@ public sealed class PowerPointOdpReviewLossTests {
             .ChildElements.First().Append(new A.Level1ParagraphProperties(
                 new A.DefaultRunProperties { Bold = true }));
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
     }
@@ -263,7 +263,7 @@ public sealed class PowerPointOdpReviewLossTests {
         fixture.Package.PresentationPart!.SlideMasterParts.Single()
             .SlideMaster!.ColorMap!.Accent1 = A.ColorSchemeIndexValues.Accent2;
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> result = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> result = loaded.ConvertToOdpWithEvidence();
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "masters-layouts" &&
             mapping.Status == OdfConversionMappingStatus.Approximated);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -274,9 +274,9 @@ public sealed class PowerPointOdpReviewLossTests {
     [InlineData(false)]
     [InlineData(true)]
     public void OdpDefaultDrawingPageBackgroundAndHiddenMasterAreResolved(bool hideMaster) {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
-        source.MasterPages[0].BackgroundColor = OdfColor.Parse("#AA2200");
+        source.MasterPages[0].BackgroundColor = OfficeColor.Parse("#AA2200");
         slide.Element.SetAttributeValue(OdfNamespaces.Draw + "style-name", null);
         XElement properties = new(OdfNamespaces.Style + "drawing-page-properties");
         if (hideMaster)

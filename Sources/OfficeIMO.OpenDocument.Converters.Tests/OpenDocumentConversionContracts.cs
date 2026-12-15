@@ -215,7 +215,7 @@ public sealed class OpenDocumentConversionContracts {
     public void NestedOdtTransparentBackgroundClearsInheritedHighlight() {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
-        paragraph.TextBackgroundColor = OdfColor.Parse("#FFFF00");
+        paragraph.TextBackgroundColor = OfficeColor.Parse("#FFFF00");
         OdtSpan outer = paragraph.AddRun("Colored");
         OdtSpan clear = outer.AddRun("Clear");
         clear.Bold = true;
@@ -276,13 +276,13 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal(payload, Assert.Single(odtNode.Children).Text);
         Assert.Equal(payload, odtNodes[0].Text);
 
-        OdpPresentation odp = OdpPresentation.Create();
+        OdpDocument odp = OdpDocument.Create();
         OdpRun run = odp.AddSlide("Depth").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 10, 3)).AddParagraph().AddRun();
+            OdfTestGeometry.Cm(1, 1, 10, 3)).AddParagraph().AddRun();
         for (int index = 1; index < depth; index++) run = run.AddRun();
         run.AddText(payload);
         OdpParagraph odpParagraph = Assert.Single(Assert.IsType<OdpTextBox>(
-            Assert.Single(OdpPresentation.Load(new MemoryStream(odp.ToBytes())).Slides[0].Shapes)).Paragraphs);
+            Assert.Single(OdpDocument.Load(new MemoryStream(odp.ToBytes())).Slides[0].Shapes)).Paragraphs);
 
 #if OPENDOCUMENT_CONVERTERS_PERFORMANCE_EVIDENCE
         before = GC.GetAllocatedBytesForCurrentThread();
@@ -329,7 +329,7 @@ public sealed class OpenDocumentConversionContracts {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.AddText("Before");
-        paragraph.AddImage(png, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         paragraph.AddBookmark("target");
         paragraph.AddText("After");
 
@@ -349,15 +349,15 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal("After", string.Concat(converted.Runs.Skip(imageIndex + 1).Select(run => run.Text)));
         Assert.Equal("target", converted.BookmarkName);
         WordInlineImageInfo image = converted.Runs[imageIndex].InlineImage!;
-        Assert.Equal(OdfLength.Centimeters(1).ToPoints(), image.Width!.Value.ToPoints(), 1);
-        Assert.Equal(OdfLength.Centimeters(1).ToPoints(), image.Height!.Value.ToPoints(), 1);
+        Assert.Equal(OfficeLength.Centimeters(1).ToPoints(), image.Width!.Value.ToPoints(), 1);
+        Assert.Equal(OfficeLength.Centimeters(1).ToPoints(), image.Height!.Value.ToPoints(), 1);
         using var savedWord = new MemoryStream(target.ToBytes());
         using WordDocument loadedWord = WordDocument.Load(savedWord);
         OdtDocument roundTrip = loadedWord.ConvertToOdtWithEvidence().Value;
         OdtDocument loadedOdt = OdtDocument.Load(new MemoryStream(roundTrip.ToBytes()));
         var exportedImage = Assert.Single(loadedOdt.Paragraphs.SelectMany(item => item.Images));
-        Assert.Equal(OdfLength.Centimeters(1).ToPoints(), exportedImage.Width.ToPoints(), 1);
-        Assert.Equal(OdfLength.Centimeters(1).ToPoints(), exportedImage.Height.ToPoints(), 1);
+        Assert.Equal(OfficeLength.Centimeters(1).ToPoints(), exportedImage.Width.ToPoints(), 1);
+        Assert.Equal(OfficeLength.Centimeters(1).ToPoints(), exportedImage.Height.ToPoints(), 1);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "bookmarks" && mapping.Status == OdfConversionMappingStatus.Converted);
     }
@@ -409,8 +409,8 @@ public sealed class OpenDocumentConversionContracts {
         slide.Notes.Text = "Speaker note";
         slide.Transition = PowerPointSlideTransition.Fade;
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
-        OdpPresentation odp = toOdp.Value;
+        OdfConversionResult<OdpDocument> toOdp = source.ConvertToOdpWithEvidence();
+        OdpDocument odp = toOdp.Value;
         Assert.True(odp.Validate().IsValid);
         OdpSlide odpSlide = Assert.Single(odp.Slides);
         Assert.Contains(odpSlide.Shapes, shape => shape is OdpTextBox);
@@ -419,7 +419,7 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Contains(toOdp.Report.Mappings, mapping => mapping.Feature == "slide-transitions");
 
         using var package = new MemoryStream(odp.ToBytes());
-        OdpPresentation reopened = OdpPresentation.Load(package);
+        OdpDocument reopened = OdpDocument.Load(package);
         OdfConversionResult<PowerPointDocument> toPowerPoint = reopened.ConvertToPowerPointWithEvidence();
         using PowerPointDocument roundTrip = toPowerPoint.Value;
         Assert.Throws<InvalidOperationException>(() => roundTrip.Save());
@@ -450,7 +450,7 @@ public sealed class OpenDocumentConversionContracts {
         run.Color = OfficeColor.Parse("123456");
         run.BackgroundColor = OfficeColor.Parse("FFF200");
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> toOdp = source.ConvertToOdpWithEvidence();
         OdpRun odpRun = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(toOdp.Value.Slides[0].Shapes))
             .Paragraphs[0].Runs);
         Assert.True(odpRun.Bold);
@@ -462,7 +462,7 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal("#FFF200", odpRun.BackgroundColor!.Value.ToString());
         Assert.DoesNotContain(toOdp.Report.Mappings, mapping => mapping.Feature == "run-format-details");
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(toOdp.Value.ToBytes()));
         OdfConversionResult<PowerPointDocument> toPowerPoint = reopened.ConvertToPowerPointWithEvidence();
         using PowerPointDocument roundTrip = toPowerPoint.Value;
         PowerPointTextRun converted = roundTrip.Slides[0].TextBoxes.Single().Paragraphs[0].Runs[0];
@@ -489,7 +489,7 @@ public sealed class OpenDocumentConversionContracts {
         linkedRun.Hyperlink("https://example.com/table");
         sourceParagraphs[1].Runs[0].Underline = true;
 
-        OdfConversionResult<OdpPresentation> toOdp = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> toOdp = source.ConvertToOdpWithEvidence();
         Assert.Contains(toOdp.Report.Mappings, mapping => mapping.Feature == "table-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.True(toOdp.Value.Validate().IsValid);
@@ -501,7 +501,7 @@ public sealed class OpenDocumentConversionContracts {
         Assert.Equal("https://example.com/table", odpCell.Paragraphs[0].InlineNodes[1].Hyperlink!.Href);
         Assert.True(Assert.Single(odpCell.Paragraphs[1].Runs).Underline);
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(toOdp.Value.ToBytes()));
         OdfConversionResult<PowerPointDocument> toPowerPoint = reopened.ConvertToPowerPointWithEvidence(
             new OdpPowerPointExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
@@ -519,16 +519,16 @@ public sealed class OpenDocumentConversionContracts {
 
     [Fact]
     public void OdpInlineSyntaxPreservesMixedTextRunAndHyperlinkOrderInPowerPoint() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpParagraph paragraph = source.AddSlide("Inline").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 10, 3), null, "Text").AddParagraph();
+            OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text").AddParagraph();
         paragraph.AddText("Before ");
         paragraph.AddRun("bold").Bold = true;
         paragraph.AddText(" between ");
         paragraph.AddHyperlink("link", "https://example.com").Italic = true;
         paragraph.AddText(" after");
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(source.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(source.ToBytes()));
         OdpParagraph reopenedParagraph = Assert.Single(Assert.IsType<OdpTextBox>(
             Assert.Single(reopened.Slides[0].Shapes)).Paragraphs);
         Assert.Equal(
@@ -553,9 +553,9 @@ public sealed class OpenDocumentConversionContracts {
 
     [Fact]
     public void NestedOdpRunsAndHyperlinksKeepInheritedFormattingAndTargetsInPowerPoint() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpParagraph paragraph = source.AddSlide("Nested").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 10, 3), null, "Text").AddParagraph();
+            OdfTestGeometry.Cm(1, 1, 10, 3), null, "Text").AddParagraph();
         OdpRun outer = paragraph.AddRun("Outer ");
         outer.Bold = true;
         OdpRun inner = outer.AddRun("inner");
@@ -567,7 +567,7 @@ public sealed class OpenDocumentConversionContracts {
         link.AddRun("styled").Italic = true;
         link.AddText(" end");
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(source.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(source.ToBytes()));
         OdpParagraph actual = Assert.Single(Assert.IsType<OdpTextBox>(
             Assert.Single(reopened.Slides[0].Shapes)).Paragraphs);
         Assert.Equal(new[] { OdpInlineNodeKind.Run, OdpInlineNodeKind.Hyperlink },
@@ -605,10 +605,10 @@ public sealed class OpenDocumentConversionContracts {
 
     [Fact]
     public void NestedOdpTransparentBackgroundClearsInheritedHighlight() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpParagraph paragraph = source.AddSlide("Background").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 10, 3)).AddParagraph();
-        paragraph.BackgroundColor = OdfColor.Parse("#FFFF00");
+            OdfTestGeometry.Cm(1, 1, 10, 3)).AddParagraph();
+        paragraph.BackgroundColor = OfficeColor.Parse("#FFFF00");
         OdpRun outer = paragraph.AddRun("Colored");
         OdpRun clear = outer.AddRun("Clear");
         clear.Bold = true;
@@ -616,7 +616,7 @@ public sealed class OpenDocumentConversionContracts {
         style.Element.Element(OdfNamespaces.Style + "text-properties")!
             .SetAttributeValue(OdfNamespaces.Fo + "background-color", "transparent");
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(source.ToBytes()));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(source.ToBytes()));
         OdpParagraph actual = Assert.IsType<OdpTextBox>(reopened.Slides[0].Shapes.Single())
             .Paragraphs.Single();
         OdpRun nested = actual.InlineNodes.Single().Children[1].Run!;
@@ -637,7 +637,7 @@ public sealed class OpenDocumentConversionContracts {
         run.Bold = true;
         run.Hyperlink("https://example.com/path");
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdpParagraph paragraph = Assert.Single(Assert.IsType<OdpTextBox>(
             Assert.Single(conversion.Value.Slides[0].Shapes)).Paragraphs);
         OdpInlineNode node = Assert.Single(paragraph.InlineNodes);
@@ -650,9 +650,9 @@ public sealed class OpenDocumentConversionContracts {
 
     [Fact]
     public void OdpToPowerPointRejectsTablesBeyondConfiguredBounds() {
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Bounded");
-        slide.AddTable(OdfRect.FromCentimeters(1, 1, 10, 4), 1, 3);
+        slide.AddTable(OdfTestGeometry.Cm(1, 1, 10, 4), 1, 3);
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
             source.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {

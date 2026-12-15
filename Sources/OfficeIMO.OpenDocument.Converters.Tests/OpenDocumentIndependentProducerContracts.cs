@@ -75,7 +75,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
     [InlineData("libreoffice-impress-basic.odp", "document-metadata|handout-master|shape-appearance|shape-layers|slide-show-settings|source-presentation-notes|source-text-fields|speaker-notes")]
     [InlineData("microsoft-powerpoint-basic.odp", "document-metadata|shape-accessibility|shape-appearance|slide-backgrounds|source-text-fields")]
     public void ProducerOdpRoundTripsThroughPptxWithSlideGeometryAndPlaceholders(string fixture, string expectedLoss) {
-        OdpPresentation source = OdpPresentation.Load(FixturePath(fixture));
+        OdpDocument source = OdpDocument.Load(FixturePath(fixture));
 
         OdfConversionResult<PowerPointDocument> toPowerPoint = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument presentation = toPowerPoint.Value;
@@ -86,8 +86,8 @@ public sealed class OpenDocumentIndependentProducerContracts {
         Assert.Equal(2, slide.TextBoxes.Count(box => box.PlaceholderType != null));
         Assert.Equal(expectedLoss.Split('|').OrderBy(value => value, StringComparer.Ordinal), LossFeatures(toPowerPoint.Report));
 
-        OdfConversionResult<OdpPresentation> toOdp = presentation.ConvertToOdpWithEvidence();
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(toOdp.Value.ToBytes()));
+        OdfConversionResult<OdpDocument> toOdp = presentation.ConvertToOdpWithEvidence();
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(toOdp.Value.ToBytes()));
         Assert.True(reopened.Validate().IsValid);
         Assert.Equal(2, Assert.Single(reopened.Slides).Shapes.OfType<OdpTextBox>().Count());
         Assert.Equal(960, reopened.PageWidth.ToPoints(), 0);
@@ -129,7 +129,7 @@ public sealed class OpenDocumentIndependentProducerContracts {
     [InlineData("libreoffice-impress-basic.odp")]
     [InlineData("microsoft-powerpoint-basic.odp")]
     public void ProducerOdpExportsSlideSizedPdfAndCarriesSourceLoss(string fixture) {
-        OdpPresentation source = OdpPresentation.Load(FixturePath(fixture));
+        OdpDocument source = OdpDocument.Load(FixturePath(fixture));
         string[] sourceLoss = LossFeatures(source.ConvertToPowerPointWithEvidence().Report);
 
         PdfDocument pdf = ExportPdf(source.ToPdf(null, out OfficeConversionReport report));

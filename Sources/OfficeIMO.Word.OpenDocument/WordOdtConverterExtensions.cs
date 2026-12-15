@@ -398,7 +398,7 @@ public static partial class WordOdtConverterExtensions {
                     int reservedImageBytes = 0;
                     try {
                         OdtImage image = node.Image!;
-                        byte[] bytes = image.GetImageBytes();
+                        byte[] bytes = image.ToBytes();
                         string fileName = Path.GetFileName(image.Path);
                         if (OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo imageInfo) &&
                             imageInfo.Format == OfficeImageFormat.Webp) {
@@ -412,7 +412,7 @@ public static partial class WordOdtConverterExtensions {
                         if (!notes.Images.TryReserve(bytes.Length)) break;
                         reservedImageBytes = bytes.Length;
                         using var stream = new MemoryStream(bytes, writable: false);
-                        target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.Width.ToPoints()), OfficeIMO.OfficeLength.Points(image.Height.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
+                        target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.WidthValue.ToPoints()), OfficeIMO.OfficeLength.Points(image.HeightValue.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
                         images++;
                     } catch (Exception exception) when (exception is NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {
@@ -544,7 +544,7 @@ public static partial class WordOdtConverterExtensions {
         target.Underline = source.Underline ? true : (bool?)null;
         target.Strikethrough = source.Strikethrough ? true : (bool?)null;
         ApplyWordDecoration(source, target);
-        if (source.FontSize.HasValue) target.FontSize = OdfLength.Points(source.FontSize.Value.ToPoints());
+        if (source.FontSize.HasValue) target.FontSize = source.FontSize.Value;
         if (!string.IsNullOrWhiteSpace(source.FontFamily)) target.FontFamily = source.FontFamily;
         if (OdfColor.TryParse(source.Color?.ToRgbHex(), out OdfColor color)) target.Color = color;
         if (OdfColor.TryParse(source.BackgroundColor?.ToRgbHex(), out OdfColor shading)) target.TextBackgroundColor = shading;
@@ -568,7 +568,7 @@ public static partial class WordOdtConverterExtensions {
         (target.UnderlineStyle, target.UnderlineType) = MapWordUnderline(source.UnderlineStyle is { } underline ? WordTextFormattingMaps.ToWord(underline) : null);
         target.LineThroughStyle = source.Strikethrough || source.DoubleStrikethrough ? OdfTextDecorationStyle.Solid : OdfTextDecorationStyle.None;
         target.LineThroughType = source.DoubleStrikethrough ? OdfTextDecorationType.Double : source.Strikethrough ? OdfTextDecorationType.Single : OdfTextDecorationType.None;
-        target.TextPosition = MapWordTextPosition(source.Baseline);
+        target.Baseline = source.Baseline;
         target.TextTransform = source.Capitalization == OfficeCapitalization.AllCaps
             ? OdfTextTransform.Uppercase
             : OdfTextTransform.None;
@@ -586,13 +586,6 @@ public static partial class WordOdtConverterExtensions {
         WordUnderlineStyle.DotDotDash or WordUnderlineStyle.DashDotDotHeavy => (OdfTextDecorationStyle.DotDotDash, OdfTextDecorationType.Single),
         WordUnderlineStyle.Wave or WordUnderlineStyle.WavyHeavy => (OdfTextDecorationStyle.Wave, OdfTextDecorationType.Single),
         _ => (OdfTextDecorationStyle.Solid, OdfTextDecorationType.Single)
-    };
-
-    private static OdfTextPosition? MapWordTextPosition(OfficeTextBaseline? value) => value switch {
-        OfficeTextBaseline.Superscript => OdfTextPosition.Superscript,
-        OfficeTextBaseline.Subscript => OdfTextPosition.Subscript,
-        OfficeTextBaseline.Normal => OdfTextPosition.Normal,
-        _ => null
     };
 
     private static bool TryMapWordHighlight(string? value, out OdfColor color) {
@@ -717,7 +710,7 @@ public static partial class WordOdtConverterExtensions {
 
     private static bool HasUnsupportedWordLineHeight(WordParagraphInfo paragraph) {
         if (!paragraph.LineSpacingValue.HasValue && paragraph.LineSpacingRule == null) return false;
-        return !TryMapWordLineHeight(paragraph, out _);
+        return !TryMapWordLineSpacing(paragraph, out _);
     }
 
     private static bool HasUnsupportedRunFormatting(WordRunInfo run) =>
@@ -746,23 +739,28 @@ public static partial class WordOdtConverterExtensions {
         authoredHere ? part?.Elements.Count ?? 0 : 0;
 
     private static void ApplyWordPageLayout(WordSectionInfo source, OdtPageLayout target) {
-        if (source.PageWidth.HasValue) target.Width = OdfLength.Points(source.PageWidth.Value.ToPoints());
-        if (source.PageHeight.HasValue) target.Height = OdfLength.Points(source.PageHeight.Value.ToPoints());
-        if (source.MarginTop.HasValue) target.MarginTop = OdfLength.Points(source.MarginTop.Value.ToPoints());
-        if (source.MarginBottom.HasValue) target.MarginBottom = OdfLength.Points(source.MarginBottom.Value.ToPoints());
-        if (source.MarginLeft.HasValue) target.MarginLeft = OdfLength.Points(source.MarginLeft.Value.ToPoints());
-        if (source.MarginRight.HasValue) target.MarginRight = OdfLength.Points(source.MarginRight.Value.ToPoints());
+        if (source.PageWidth.HasValue) target.Width = source.PageWidth.Value;
+        if (source.PageHeight.HasValue) target.Height = source.PageHeight.Value;
+        if (source.MarginTop.HasValue) target.MarginTop = source.MarginTop.Value;
+        if (source.MarginBottom.HasValue) target.MarginBottom = source.MarginBottom.Value;
+        if (source.MarginLeft.HasValue) target.MarginLeft = source.MarginLeft.Value;
+        if (source.MarginRight.HasValue) target.MarginRight = source.MarginRight.Value;
     }
 
     private static int ApplyOdtPageLayout(OdtPageLayout source, WordSection target) {
         int unsupported = 0;
-        if (source.Width.TryToPoints(out double width)) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
-        if (source.Height.TryToPoints(out double height)) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
-        if (source.MarginTop.TryToPoints(out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;
-        if (source.MarginBottom.TryToPoints(out double bottom)) target.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(bottom * 20D))) / 20D); else unsupported++;
-        if (source.MarginLeft.TryToPoints(out double left)) target.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(left * 20D))) / 20D); else unsupported++;
-        if (source.MarginRight.TryToPoints(out double right)) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.Width, out double width)) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.Height, out double height)) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginTop, out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginBottom, out double bottom)) target.PageSetup.Margins.Bottom = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(bottom * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginLeft, out double left)) target.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(left * 20D))) / 20D); else unsupported++;
+        if (TryPoints(source.MarginRight, out double right)) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
         return unsupported;
+    }
+
+    private static bool TryPoints(OfficeIMO.OfficeLength length, out double points) {
+        points = length.ToPoints();
+        return true;
     }
 
     private static void AddUnmappedWordFindings(WordFeatureReport features, OdfConversionReport report,

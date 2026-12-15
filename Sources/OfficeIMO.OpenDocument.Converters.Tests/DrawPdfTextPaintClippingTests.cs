@@ -19,7 +19,7 @@ public sealed class DrawPdfTextPaintClippingTests {
         foreach (double height in new[] { 11D, 20D }) {
             var source = Create(height, "ABC"); var shape = source.Pages[0].Shapes[0];
             var paragraph = shape.Paragraphs[0];
-            if (kind == "background") paragraph.BackgroundColor = OdfColor.Parse("#FFE080");
+            if (kind == "background") paragraph.BackgroundColor = OfficeColor.Parse("#FFE080");
             else {
                 paragraph.Underline = true;
                 if (kind == "double") paragraph.UnderlineType = OdfTextDecorationType.Double;
@@ -48,23 +48,23 @@ public sealed class DrawPdfTextPaintClippingTests {
         } else {
             var paragraph = shape.Paragraphs[0]; paragraph.Text = "A\tB";
             var style = source.Styles.CreateNamed("UnderlineLeader", OdfStyleFamily.Text); style.Underline = true;
-            paragraph.TabStops(new[] { new OdfTabStop(OdfLength.Points(80)).WithLeader(".").WithLeaderTextStyle(style) });
+            paragraph.TabStops(new[] { new OdfTabStop(OfficeLength.Points(80)).WithLeader(".").WithLeaderTextStyle(style) });
             Verify(source, clipped, "B");
         }
     }
 
     private static OdgDocument Create(double height, string text) {
         var source = OdgDocument.Create();
-        var shape = source.AddPage().Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(30),
-            OdfLength.Points(180), OdfLength.Points(height)), text);
+        var shape = source.AddPage().Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30),
+            OfficeLength.Points(180), OfficeLength.Points(height)), text);
         SetCaptionFont(shape.Paragraphs[0]); shape.WrapText = false;
         shape.TextVerticalAlignment = OdfTextAreaVerticalAlignment.Top;
-        shape.TextPadding = new OdfInsets(OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0), OdfLength.Points(0));
+        shape.TextPadding = new OfficeInsets(OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(0));
         return source;
     }
 
     private static void SetCaptionFont(OdfTextParagraph paragraph) {
-        paragraph.FontFamily = "Helvetica"; paragraph.FontSize = OdfLength.Points(12); paragraph.LineHeight = OdfLength.Points(4);
+        paragraph.FontFamily = "Helvetica"; paragraph.FontSize = OfficeLength.Points(12); paragraph.LineSpacing = OfficeLineSpacing.Exact(OfficeLength.Points(4));
     }
 
     private static void Verify(OdgDocument source, bool clipped, string marker) {

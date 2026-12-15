@@ -9,7 +9,7 @@ using OfficeIMO.OpenDocument;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("deck.pptx");
 OfficeConversionReport report = null!;
-using OdpPresentation converted = presentation.ToOdp(new() { OnReport = r => report = r });
+using OdpDocument converted = presentation.ToOdp(new() { OnReport = r => report = r });
 converted.Save("deck.odp");
 
 foreach (var mapping in ((OdfConversionReport)report).Mappings) {
@@ -42,7 +42,7 @@ using OfficeIMO.OpenDocument;
 using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 
-using var source = OdpPresentation.Load("input.odp");
+using var source = OdpDocument.Load("input.odp");
 var options = new OdpImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 IReadOnlyList<OfficeImageExportResult> images = source.ToImages(options);
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);

@@ -39,8 +39,8 @@ public sealed class DrawPdfConversionTests {
         source.Layers.Add("screen", OdgLayerDisplay.Screen);
         source.Layers.Add("print", OdgLayerDisplay.Printer);
         OdgPage page = source.AddPage();
-        page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(150), OdfLength.Points(50)), "ScreenOnly").Layer = "screen";
-        page.Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(80), OdfLength.Points(150), OdfLength.Points(50)), "PrintOnly").Layer = "print";
+        page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(150), OfficeLength.Points(50)), "ScreenOnly").Layer = "screen";
+        page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(80), OfficeLength.Points(150), OfficeLength.Points(50)), "PrintOnly").Layer = "print";
         string printed = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         string screened = PdfDocument.Load(new System.IO.MemoryStream(source.ToPdf(new() { ForPrint = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
         Assert.Contains("PrintOnly", printed); Assert.DoesNotContain("ScreenOnly", printed);
@@ -50,7 +50,7 @@ public sealed class DrawPdfConversionTests {
     [Fact]
     public void UnsupportedContentHasPageLocationsAndStrictPolicyLeavesOutputUntouched() {
         OdgDocument source = CreateDrawing();
-        source.Pages[1].Shapes.AddRectangle(OdfRect.FromCentimeters(1, 4, 2, 2), "UnsupportedGeometry").Element.Name = OdfNamespaces.Draw + "custom-shape";
+        source.Pages[1].Shapes.AddRectangle(OdfTestGeometry.Cm(1, 4, 2, 2), "UnsupportedGeometry").Element.Name = OdfNamespaces.Draw + "custom-shape";
         var conversion = source.ToPdf(null, out OfficeConversionReport conversionReport);
         Assert.Contains(conversionReport.Diagnostics, d => d.Location!.StartsWith("page:2:Second/") && d.LossKind == OfficeConversionLossKind.Omission);
         Assert.ThrowsAny<OfficeConversionException>(() => conversionReport.ThrowIfLoss());
@@ -96,9 +96,9 @@ public sealed class DrawPdfConversionTests {
         OdgDocument source = CreateDrawing();
         source.Properties.Title = "Drawing title";
         byte[] png = OfficeDrawingRasterRenderer.ToPng(new OfficeDrawing(2, 2).AddShape(OfficeShape.Rectangle(2, 2), 0, 0));
-        var image = source.Pages[0].Shapes.AddImage(png, "caption.png", OdfRect.FromCentimeters(2, 3, 6, 2), "ImageCaption");
+        var image = source.Pages[0].Shapes.AddImage(png, OdfTestGeometry.Cm(2, 3, 6, 2), new OdfImageOptions { FileName = "caption.png", Name = "ImageCaption" });
         var paragraph = image.AddParagraph("ImageCaptionMarker");
-        paragraph.FontFamily = "Arial"; paragraph.FontSize = OdfLength.Points(10);
+        paragraph.FontFamily = "Arial"; paragraph.FontSize = OfficeLength.Points(10);
         var projected = source.ProjectDrawings(forPrint: true);
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "document-metadata" && m.Status == OdfConversionMappingStatus.Skipped);
         Assert.Contains(projected.Report.Mappings, m => m.Feature == "page:1:First/shape:ImageCaption:text" && m.Status == OdfConversionMappingStatus.Approximated);
@@ -140,7 +140,7 @@ public sealed class DrawPdfConversionTests {
     [InlineData(true, true)]
     public async Task StrictSaveFailuresRetainPageQualifiedLosses(bool useAsync, bool path) {
         OdgDocument source = CreateDrawing();
-        source.Pages[1].Shapes.AddRectangle(OdfRect.FromCentimeters(1, 4, 2, 2), "Rejected")
+        source.Pages[1].Shapes.AddRectangle(OdfTestGeometry.Cm(1, 4, 2, 2), "Rejected")
             .Element.Name = OdfNamespaces.Draw + "custom-shape";
         var options = new OdgPdfExportOptions { LossPolicy = OfficeLossPolicy.Fail };
         byte[] original = { 1, 2, 3 };
@@ -160,11 +160,11 @@ public sealed class DrawPdfConversionTests {
 
     private static OdgDocument CreateDrawing() {
         var source = OdgDocument.Create();
-        source.AddPage("First", OdfLength.Points(360), OdfLength.Points(220))
-            .Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(200), OdfLength.Points(60)), "FirstCaption");
-        source.AddPage("Second", OdfLength.Points(220), OdfLength.Points(360))
-            .Shapes.AddTextBox(new OdfRect(OdfLength.Points(20), OdfLength.Points(20), OdfLength.Points(180), OdfLength.Points(60)), "SecondCaption");
-        source.AddPage("Blank", OdfLength.Points(180), OdfLength.Points(120));
+        source.AddPage("First", OfficeLength.Points(360), OfficeLength.Points(220))
+            .Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(200), OfficeLength.Points(60)), "FirstCaption");
+        source.AddPage("Second", OfficeLength.Points(220), OfficeLength.Points(360))
+            .Shapes.AddTextBox(new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(180), OfficeLength.Points(60)), "SecondCaption");
+        source.AddPage("Blank", OfficeLength.Points(180), OfficeLength.Points(120));
         return source;
     }
 }

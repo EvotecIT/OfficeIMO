@@ -242,8 +242,8 @@ public sealed class WordOdtFieldConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.Bold = true;
-        paragraph.Color = OdfColor.Parse("#336699");
-        paragraph.FontSize = OdfLength.Points(14);
+        paragraph.Color = OfficeColor.Parse("#336699");
+        paragraph.FontSize = OfficeLength.Points(14);
         paragraph.AddField(OdtFieldKind.PageNumber, "3");
 
         using WordDocument word = source.ConvertToWordWithEvidence(
@@ -274,7 +274,7 @@ public sealed class WordOdtFieldConversionTests {
         OdtDocument source = OdtDocument.Create();
         OdtParagraph paragraph = source.AddParagraph();
         paragraph.Bold = true;
-        paragraph.Color = OdfColor.Parse("#336699");
+        paragraph.Color = OfficeColor.Parse("#336699");
         paragraph.AddField(OdtFieldKind.PageNumber, "7");
         var text = (System.Xml.Linq.XNamespace)"urn:oasis:names:tc:opendocument:xmlns:text:1.0";
         source.Package.GetXml("content.xml").Descendants(text + "page-number").Single()

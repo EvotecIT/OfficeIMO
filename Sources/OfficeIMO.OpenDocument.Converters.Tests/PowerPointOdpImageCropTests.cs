@@ -28,12 +28,12 @@ public sealed class PowerPointOdpImageCropTests {
             picture.Crop = new OfficeImageSourceCrop(0.25, 0.125, 0.125, 0.125);
         }
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(conversion.Value.ToBytes()));
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         OdpImage[] images = reopened.Slides[0].Shapes.OfType<OdpImage>().ToArray();
         Assert.Equal(2, images.Length);
         foreach (OdpImage image in images) {
-            Assert.Equal(bytes, image.GetImageBytes());
+            Assert.Equal(bytes, image.ToBytes());
             // PNG pixels-per-meter and ODF absolute-length serialization both quantize the authored values.
             Assert.InRange(image.Crop!.Value.Left.ToPoints(), leftPoints - .005, leftPoints + .005);
             Assert.InRange(image.Crop.Value.Right.ToPoints(), rightPoints - .005, rightPoints + .005);
@@ -55,10 +55,10 @@ public sealed class PowerPointOdpImageCropTests {
     public void OdpCropUsesIntrinsicPixelsAndDensityAfterResizing(double dpiX, double dpiY,
         double left, double right, double vertical) {
         byte[] bytes = Grid(dpiX, dpiY);
-        OdpPresentation source = OdpPresentation.Create();
+        OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide();
         foreach (double width in new[] { 120D, 240D }) {
-            OdpImage image = slide.AddImage(bytes, "grid.png", Bounds(width));
+            OdpImage image = slide.AddImage(bytes, Bounds(width), new OdfImageOptions { FileName = "grid.png" });
             image.Crop = Insets(vertical, right, vertical, left);
         }
 
@@ -89,8 +89,8 @@ public sealed class PowerPointOdpImageCropTests {
     public void UnsupportedOdpCropRetainsImageAndBoundsWithExplicitLoss(string kind) {
         byte[] bytes = kind == "vector" ? System.Text.Encoding.UTF8.GetBytes(
             "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"160\" height=\"80\"><rect width=\"160\" height=\"80\" fill=\"red\"/></svg>") : Grid();
-        OdpPresentation source = OdpPresentation.Create();
-        OdpImage image = source.AddSlide().AddImage(bytes, kind == "vector" ? "grid.svg" : "grid.png", Bounds(240));
+        OdpDocument source = OdpDocument.Create();
+        OdpImage image = source.AddSlide().AddImage(bytes, Bounds(240), new OdfImageOptions { FileName = kind == "vector" ? "grid.svg" : "grid.png" });
         image.Crop = kind switch {
             "negative" => Insets(0, 15, 0, -30),
             "collapsed" => Insets(0, 90, 0, 90),
@@ -116,9 +116,9 @@ public sealed class PowerPointOdpImageCropTests {
     [Fact]
     public void CropLargerThanOnePixelIntrinsicImageIsExplicitLoss() {
         byte[] bytes = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
-        OdpPresentation source = OdpPresentation.Create();
-        OdpImage image = source.AddSlide().AddImage(bytes, "pixel.png", OdfRect.FromCentimeters(1, 1, 2, 2));
-        image.Crop = OdfInsets.FromCentimeters(0, 0, 0, .2);
+        OdpDocument source = OdpDocument.Create();
+        OdpImage image = source.AddSlide().AddImage(bytes, OdfTestGeometry.Cm(1, 1, 2, 2), new OdfImageOptions { FileName = "pixel.png" });
+        image.Crop = new OfficeInsets(OfficeLength.Centimeters(.2), OfficeLength.Centimeters(0), OfficeLength.Centimeters(0), OfficeLength.Centimeters(0));
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence();
         using PowerPointDocument target = conversion.Value;
         AssertCrop(Assert.Single(target.Slides[0].Images), 0, 0, 0, 0);
@@ -144,10 +144,10 @@ public sealed class PowerPointOdpImageCropTests {
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "l", "", left));
         raw.BlipFill.SourceRectangle.SetAttribute(new DocumentFormat.OpenXml.OpenXmlAttribute("", "r", "", right));
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = loaded.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
-        Assert.Equal(bytes, image.GetImageBytes());
+        Assert.Equal(bytes, image.ToBytes());
         Assert.Equal(240, image.Bounds.Width.ToPoints());
         AssertCropLoss(conversion.Report);
         Assert.Throws<OdfConversionLossException>(() => loaded.ConvertToOdpWithEvidence(
@@ -163,10 +163,10 @@ public sealed class PowerPointOdpImageCropTests {
         PowerPointImage picture = source.AddSlide().AddImage(stream, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
         picture.Bounds = new OfficeRect(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(240), OfficeLength.Points(90));
         picture.Crop = new OfficeImageSourceCrop(0.25, 0, 0, 0);
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
-        Assert.Equal(bytes, image.GetImageBytes());
+        Assert.Equal(bytes, image.ToBytes());
         Assert.Equal(240, image.Bounds.Width.ToPoints());
         AssertCropLoss(conversion.Report);
     }
@@ -185,10 +185,10 @@ public sealed class PowerPointOdpImageCropTests {
         using var stream = new MemoryStream(bytes);
         PowerPointImage cropped = source.AddSlide().AddImage(stream, new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Points(20),OfficeIMO.OfficeLength.Points(30),OfficeIMO.OfficeLength.Points(240),OfficeIMO.OfficeLength.Points(90)));
         cropped.Crop = new OfficeImageSourceCrop(0.99999, 0, 0, 0);
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
+        OdfConversionResult<OdpDocument> conversion = source.ConvertToOdpWithEvidence();
         OdpImage image = Assert.Single(conversion.Value.Slides[0].Shapes.OfType<OdpImage>());
         Assert.Null(image.Crop);
-        Assert.Equal(bytes, image.GetImageBytes());
+        Assert.Equal(bytes, image.ToBytes());
         AssertCropLoss(conversion.Report);
     }
 
@@ -202,9 +202,9 @@ public sealed class PowerPointOdpImageCropTests {
         mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
     private static void AssertNoCropLoss(OdfConversionReport report) => Assert.DoesNotContain(report.ForFeature("shape-appearance"),
         mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
-    private static OdfRect Bounds(double width) => new(OdfLength.Points(20), OdfLength.Points(30), OdfLength.Points(width), OdfLength.Points(90));
-    private static OdfInsets Insets(double top, double right, double bottom, double left) => new(OdfLength.Points(top),
-        OdfLength.Points(right), OdfLength.Points(bottom), OdfLength.Points(left));
+    private static OfficeRect Bounds(double width) => new(OfficeLength.Points(20), OfficeLength.Points(30), OfficeLength.Points(width), OfficeLength.Points(90));
+    private static OfficeInsets Insets(double top, double right, double bottom, double left) => new(OfficeLength.Points(left),
+        OfficeLength.Points(top), OfficeLength.Points(right), OfficeLength.Points(bottom));
     private static byte[] Grid(double dpiX = 96, double dpiY = 96) {
         var raster = new OfficeRasterImage(160, 80, OfficeColor.Red);
         return OfficePngWriter.Encode(raster, new OfficePngEncodeOptions { DpiX = dpiX, DpiY = dpiY });
