@@ -16,6 +16,7 @@
     "PSWriteOffice"
   ],
   "description": "The Core shared types now have one shape each: image export, chart, page size and text formatting types live in `OfficeIMO`, every format reports problems with `OfficeDiagnostic` and `OfficeDiagnosticSeverity`, Word, Excel and PowerPoint share `OfficeDocumentProperties`, and charts, raster codecs, fonts, remote loading, text search, security, provenance and printing each have a single entry point. New shared types include `OfficeRect`, `OfficeInsets`, `OfficeLineSpacing`, `OfficeHeaderFooterKind`, `OfficeHtmlStyle` and `OfficeRemoteLoadOptions`.",
+  "pr": 4555,
   "breaking": [
     "core/shared-image-chart-text-types-in-officeimo",
     "core/image-export-diagnostics-use-officediagnostic",
