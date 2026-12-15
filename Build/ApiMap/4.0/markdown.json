@@ -818,7 +818,7 @@
       "new": [
         "OfficeHtmlStyle"
       ],
-      "replacement": "Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPoint HTML exports use. `Plain`, `Clean`, `ChatLight`, `ChatDark` and `ChatAuto` keep their names; `GithubLight` and `GithubDark` are `GitHubLight` and `GitHubDark`, `GithubAuto` is `GitHubLike` and `Word` is `WordLike`. `TechnicalDocument` renders like `GitHubLike`, `Report` like `WordLike`, and `Compact` like `Clean`.",
+      "replacement": "Markdown HTML options use the `OfficeHtmlStyle` that the Word, Excel and PowerPoint HTML exports use. `Plain`, `Clean`, `ChatLight`, `ChatDark` and `ChatAuto` keep their names; `GithubLight` and `GithubDark` are `GitHubLight` and `GitHubDark`, `GithubAuto` is `GitHubLike` and `Word` is `WordLike`. `TechnicalDocument` renders like `GitHubLike`, `Report` like `WordLike`, and `Compact` like `Clean`. `MarkdownVisualTheme` is unchanged: it stays the renderer's colour and typography theme, separate from the HTML style.",
       "renames": [
         {
           "old": "MarkdownHtmlStyle.GithubAuto",
@@ -917,6 +917,47 @@
         {
           "old": "notebook.ToMarkdownText()",
           "new": "notebook.ToMarkdown().ToMarkdown()"
+        }
+      ]
+    },
+    {
+      "id": "markdown-table-block-read-only-lists",
+      "title": "`TableBlock` exposes read-only lists and edits through methods",
+      "action": "change",
+      "old": [
+        "TableBlock.Headers",
+        "TableBlock.Rows",
+        "TableBlock.Alignments",
+        "TableBlock.ColumnWidths",
+        "TableBlock.ColumnWidthWeights"
+      ],
+      "new": [
+        "TableBlock.AddColumn",
+        "TableBlock.AddRow",
+        "TableBlock.RemoveRow",
+        "TableBlock.Headers",
+        "TableBlock.Rows",
+        "TableBlock.Alignments",
+        "TableBlock.ColumnWidths",
+        "TableBlock.ColumnWidthWeights"
+      ],
+      "replacement": "`Headers`, `Rows`, `Alignments`, `ColumnWidths` and `ColumnWidthWeights` are read-only lists. Add columns with `AddColumn(header, alignment, width)`, which keeps the alignment and width lists in step, add rows with `AddRow(cells)` and remove them with `RemoveRow(index)`. To build a table from data, use `MarkdownDocument.AddTable` or `TableBuilder`; to change alignment, set it in the source or through the table options.",
+      "renames": [
+        {
+          "old": "table.Headers.Add(header)",
+          "new": "table.AddColumn(header)"
+        },
+        {
+          "old": "table.Alignments.Add(alignment)",
+          "new": "table.AddColumn(header, alignment)"
+        },
+        {
+          "old": "table.Rows.Add(cells)",
+          "new": "table.AddRow(cells)"
+        },
+        {
+          "old": "table.Rows.RemoveAt(index)",
+          "new": "table.RemoveRow(index)"
         }
       ]
     }

@@ -22,7 +22,7 @@
     "OfficeIMO.Core",
     "PSWriteOffice"
   ],
-  "description": "The text, web and data packages have one entry point per job: Markdown documents add blocks with `Add*` methods and tables of contents with `AddTableOfContents`, Markdown HTML uses the shared `OfficeHtmlStyle`, renderer presets take the dialect as a parameter, Reader results serialize through `ToJson` and `Parse` and leave asset bytes out unless asked, CSV writes in parallel through a save option, YAML formats through `YamlSaveOptions`, and RTF saves its original source with `PreserveSource`, adds pictures from a path, stream or bytes, and uses the shared alignment, underline, image format and text search types. Input size limits are bounded `long` values on each load options type.",
+  "description": "The text, web and data packages have one entry point per job: Markdown documents add blocks with `Add*` methods and tables of contents with `AddTableOfContents`, Markdown HTML uses the shared `OfficeHtmlStyle`, renderer presets take the dialect as a parameter, Reader results serialize through `ToJson` and `Parse` and leave asset bytes out unless asked, CSV writes in parallel through a save option, YAML formats through `YamlSaveOptions`, and RTF saves its original source with `PreserveSource`, adds pictures from a path, stream or bytes, and uses the shared alignment, underline, image format and text search types. Markdown tables are edited through `AddColumn`, `AddRow` and `RemoveRow`, and RTF colours are `OfficeColor` values. Input size limits are bounded `long` values on each load options type.",
   "breaking": [
     "markdown/markdown-shorthand-methods",
     "markdown/markdown-caption-needs-captionable-block",
@@ -66,6 +66,8 @@
     "rtf-asciidoc-latex/asciidoc-latex-input-limits",
     "rtf-asciidoc-latex/text-parse-parameter-name",
     "html/html-render-alt-text",
-    "html/html-document-constructor"
+    "html/html-document-constructor",
+    "markdown/markdown-table-block-read-only-lists",
+    "rtf-asciidoc-latex/rtf-office-colors"
   ]
 }

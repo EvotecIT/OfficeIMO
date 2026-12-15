@@ -1117,6 +1117,74 @@
         "HtmlConversionDocument.Parse"
       ],
       "replacement": "The first parameter is named `text` in every format; named arguments change accordingly."
+    },
+    {
+      "id": "rtf-office-colors",
+      "title": "RTF colours are `OfficeColor` values instead of colour table indexes",
+      "action": "change",
+      "old": [
+        "RtfRun.ForegroundColorIndex",
+        "RtfRun.HighlightColorIndex",
+        "RtfRun.CharacterBackgroundColorIndex",
+        "RtfRun.CharacterShadingForegroundColorIndex",
+        "RtfRun.UnderlineColorIndex",
+        "RtfParagraph.BackgroundColorIndex",
+        "RtfParagraph.ShadingForegroundColorIndex",
+        "RtfTableRow.BackgroundColorIndex",
+        "RtfTableRow.ShadingForegroundColorIndex",
+        "RtfTableCell.BackgroundColorIndex",
+        "RtfTableCell.ShadingForegroundColorIndex",
+        "RtfStyle.ForegroundColorIndex",
+        "RtfStyle.HighlightColorIndex",
+        "RtfStyle.BackgroundColorIndex",
+        "RtfStyle.ShadingForegroundColorIndex",
+        "RtfLegacyNumbering.ForegroundColorIndex",
+        "RtfCharacterBorder.ColorIndex",
+        "RtfParagraphBorder.ColorIndex",
+        "RtfPageBorder.ColorIndex",
+        "RtfTableCellBorder.ColorIndex",
+        "RtfTableRowBorder.ColorIndex",
+        "RtfDocument.AddColor",
+        "RtfDocument.GetColor"
+      ],
+      "new": [
+        "RtfRun.ForegroundColor",
+        "RtfRun.HighlightColor",
+        "RtfRun.CharacterBackgroundColor",
+        "RtfRun.CharacterShadingForegroundColor",
+        "RtfRun.UnderlineColor",
+        "RtfParagraph.BackgroundColor",
+        "RtfParagraph.ShadingForegroundColor",
+        "RtfTableRow.BackgroundColor",
+        "RtfTableRow.ShadingForegroundColor",
+        "RtfTableCell.BackgroundColor",
+        "RtfTableCell.ShadingForegroundColor",
+        "RtfStyle.ForegroundColor",
+        "RtfStyle.HighlightColor",
+        "RtfStyle.BackgroundColor",
+        "RtfStyle.ShadingForegroundColor",
+        "RtfLegacyNumbering.ForegroundColor",
+        "RtfCharacterBorder.Color",
+        "RtfParagraphBorder.Color",
+        "RtfPageBorder.Color",
+        "RtfTableCellBorder.Color",
+        "RtfTableRowBorder.Color"
+      ],
+      "replacement": "Set and read colours as `OfficeColor?`. The colour table is managed for you: saving adds each colour once and reuses entries with the same RGB value, and colours read from a file resolve through the table, so automatic entries read as `null`. `AddColor` and `GetColor` are internal; `RtfDocument.Colors` still lists the table entries as `RtfColor`.",
+      "renames": [
+        {
+          "old": "run.ForegroundColorIndex = document.AddColor(r, g, b)",
+          "new": "run.ForegroundColor = OfficeColor.FromRgb(r, g, b)"
+        },
+        {
+          "old": "border.ColorIndex(index)",
+          "new": "border.Color(color)"
+        },
+        {
+          "old": "document.GetColor(run.ForegroundColorIndex.Value)",
+          "new": "run.ForegroundColor"
+        }
+      ]
     }
   ]
 }
