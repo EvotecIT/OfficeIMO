@@ -84,6 +84,12 @@
     "other-formats/xml-character-limit-name",
     "other-formats/bibliography-create",
     "email/email-calendar-contact-mhtml-create",
-    "email/email-pdf-package"
+    "email/email-pdf-package",
+    "other-formats/odf-text-decorations",
+    "other-formats/odf-text-case",
+    "other-formats/odf-right-to-left",
+    "other-formats/ods-chart-type",
+    "other-formats/odf-shape-transform",
+    "other-formats/onenote-section-collections"
   ]
 }

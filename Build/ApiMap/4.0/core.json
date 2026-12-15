@@ -320,7 +320,7 @@
         "LegacyImportLimits",
         "LegacyImportReport"
       ],
-      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix and are otherwise unchanged.",
+      "replacement": "Add `using OfficeIMO.Legacy;`. The types drop the `Office` prefix. `LegacyImportLimits.MaxInputBytes` and `MaxResourceBytes` are now `long`, like `MaxInputBytes` on the load options.",
       "renames": [
         {
           "old": "OfficeLegacyImportQuality",

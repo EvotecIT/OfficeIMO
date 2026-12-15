@@ -3189,6 +3189,182 @@
           "new": "BibliographyDocument.Create(new BibliographyCreateOptions { Format = BibliographyFormat.Ris })"
         }
       ]
+    },
+    {
+      "id": "odf-text-decorations",
+      "title": "OpenDocument underline and strike-through styles use the shared decoration style",
+      "action": "change",
+      "old": [
+        "OdfTextDecorationStyle",
+        "OdfTextDecorationType",
+        "UnderlineStyle (OdfTextDecorationStyle?)",
+        "UnderlineType",
+        "LineThroughStyle",
+        "LineThroughType",
+        "UsesNonSolidUnderlineStyle",
+        "UsesNonSolidLineThroughStyle"
+      ],
+      "new": [
+        "UnderlineStyle (OfficeTextDecorationStyle?)",
+        "StrikethroughStyle (OfficeTextDecorationStyle?)"
+      ],
+      "replacement": "Text styles, paragraphs, spans, hyperlinks, runs and cells expose `UnderlineStyle` and `StrikethroughStyle` as `OfficeTextDecorationStyle?`, the type Word, PowerPoint, PDF and HTML use. One value covers the line pattern, the line count, bold width (`Thick` and the `*Heavy` styles) and word mode (`Words`). `Underline` and `Strikethrough` stay as the on/off switches. The accounting styles have no OpenDocument form and throw `ArgumentOutOfRangeException`.",
+      "renames": [
+        {
+          "old": "span.UnderlineStyle = OdfTextDecorationStyle.Wave; span.UnderlineType = OdfTextDecorationType.Double",
+          "new": "span.UnderlineStyle = OfficeTextDecorationStyle.WavyDouble"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Solid",
+          "new": "OfficeTextDecorationStyle.Single"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Dash",
+          "new": "OfficeTextDecorationStyle.Dashed"
+        },
+        {
+          "old": "OdfTextDecorationStyle.LongDash",
+          "new": "OfficeTextDecorationStyle.DashedLong"
+        },
+        {
+          "old": "OdfTextDecorationStyle.Wave",
+          "new": "OfficeTextDecorationStyle.Wavy"
+        },
+        {
+          "old": "cell.LineThroughType = OdfTextDecorationType.Double",
+          "new": "cell.StrikethroughStyle = OfficeTextDecorationStyle.Double"
+        }
+      ]
+    },
+    {
+      "id": "odf-text-case",
+      "title": "OpenDocument case transformation uses the shared text case",
+      "action": "change",
+      "old": [
+        "OdfTextTransform",
+        "TextTransform"
+      ],
+      "new": [
+        "OfficeTextCase",
+        "TextCase"
+      ],
+      "replacement": "`TextTransform` is now `TextCase` of type `OfficeTextCase` (namespace `OfficeIMO.Drawing`) on styles, paragraphs, spans, hyperlinks, runs and cells. `None`, `Uppercase`, `Lowercase` and `Capitalize` map to `fo:text-transform`; other values throw `ArgumentOutOfRangeException`. `SmallCaps` is unchanged.",
+      "renames": [
+        {
+          "old": "span.TextTransform = OdfTextTransform.Uppercase",
+          "new": "span.TextCase = OfficeTextCase.Uppercase"
+        }
+      ]
+    },
+    {
+      "id": "odf-right-to-left",
+      "title": "OpenDocument paragraph direction is `RightToLeft`",
+      "action": "rename",
+      "old": [
+        "OdtParagraph.IsRightToLeft",
+        "OdpParagraph.IsRightToLeft"
+      ],
+      "new": [
+        "OdtParagraph.RightToLeft",
+        "OdpParagraph.RightToLeft"
+      ],
+      "replacement": "The property matches PowerPoint's `RightToLeft` and is now settable: `true` writes the `rl-tb` writing mode and `false` writes `lr-tb`. `WritingMode` still exposes the native token.",
+      "renames": [
+        {
+          "old": "paragraph.IsRightToLeft",
+          "new": "paragraph.RightToLeft"
+        }
+      ]
+    },
+    {
+      "id": "ods-chart-type",
+      "title": "ODS charts take the shared chart type",
+      "action": "change",
+      "old": [
+        "OdsChartType",
+        "OdsSheet.AddChart(OdsChartType, ...)"
+      ],
+      "new": [
+        "OdsSheet.AddChart(OfficeChartType, ...)"
+      ],
+      "replacement": "`AddChart` takes `OfficeChartType`, like Excel, Word and PowerPoint. Native authoring supports `ColumnClustered`, `BarClustered`, `Line`, `Pie` and `Doughnut`; other chart types throw `NotSupportedException`.",
+      "renames": [
+        {
+          "old": "OdsChartType.Column",
+          "new": "OfficeChartType.ColumnClustered"
+        },
+        {
+          "old": "OdsChartType.Bar",
+          "new": "OfficeChartType.BarClustered"
+        },
+        {
+          "old": "OdsChartType.Line",
+          "new": "OfficeChartType.Line"
+        },
+        {
+          "old": "OdsChartType.Pie",
+          "new": "OfficeChartType.Pie"
+        },
+        {
+          "old": "OdsChartType.Doughnut",
+          "new": "OfficeChartType.Doughnut"
+        }
+      ]
+    },
+    {
+      "id": "odf-shape-transform",
+      "title": "OpenDocument shape transforms use `OfficeTransform`",
+      "action": "change",
+      "old": [
+        "OdfShape.Transform (string)",
+        "OdgShape.TransformChildren(string)"
+      ],
+      "new": [
+        "OdfShape.Transform (OfficeTransform?)",
+        "OdgShape.TransformChildren(OfficeTransform)"
+      ],
+      "replacement": "`Transform` reads the native rotate, scale, skew, translate and matrix expression as an `OfficeTransform` with offsets in points, or `null` when the shape has none, and writes a native matrix. `TransformChildren` takes the same type. Shapes also gain `StrokeDashStyle` (`OfficeStrokeDashStyle`), `StrokeStartMarker` and `StrokeEndMarker` (`OfficeLineMarker`), `Fill` (`OfficeShapeFill`) and `Remove()`. The named native dash, marker and gradient properties stay for definitions the shared model does not cover.",
+      "renames": [
+        {
+          "old": "shape.Transform = \"rotate(0.5235987755982988) translate(10pt 20pt)\"",
+          "new": "shape.Transform = OfficeTransform.RotateDegrees(-30).Then(OfficeTransform.Translate(10, 20))"
+        },
+        {
+          "old": "group.TransformChildren(\"translate(20pt 30pt)\")",
+          "new": "group.TransformChildren(OfficeTransform.Translate(20, 30))"
+        }
+      ]
+    },
+    {
+      "id": "onenote-section-collections",
+      "title": "Section page and preserved-data collections are read-only",
+      "action": "readonly",
+      "old": [
+        "OneNoteSection.Pages",
+        "OneNoteSection.Revisions",
+        "OneNoteSection.UnknownObjects",
+        "OneNoteSection.Diagnostics"
+      ],
+      "new": [
+        "OneNoteSection.AddPage",
+        "OneNoteSection.InsertPage",
+        "OneNoteSection.RemovePage"
+      ],
+      "replacement": "The collections are `IReadOnlyList<T>`, like the notebook and section-group collections. Add, insert and remove pages with `AddPage`, `InsertPage` and `RemovePage`; the add and insert methods return the page. Revisions, preserved objects and diagnostics are filled by loading.",
+      "renames": [
+        {
+          "old": "section.Pages.Add(page)",
+          "new": "section.AddPage(page)"
+        },
+        {
+          "old": "section.Pages.Insert(index, page)",
+          "new": "section.InsertPage(index, page)"
+        },
+        {
+          "old": "section.Pages.Remove(page)",
+          "new": "section.RemovePage(page)"
+        }
+      ]
     }
   ]
 }
