@@ -149,6 +149,33 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeLength.Points(6), paragraph.Borders.BottomSpace);
         }
 
+        // The child's border matches the frame's style and width but not its colour, so it is the child's own.
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_FramedParagraphWithOtherColourKeepsItsOwnBorderSpace() {
+            string html = "<div style=\"border:2px solid black;padding:4px\"><p style=\"border:2px solid blue;padding:8px\">X</p></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "X");
+            Assert.Equal(OfficeColor.Parse("0000FF"), paragraph.Borders.LeftColor);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.LeftSpace);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.TopSpace);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.BottomSpace);
+        }
+
+        // The child's own border takes no frame padding, so the frame's padding stays paragraph spacing.
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_FramePaddingNotTakenByABorderStaysSpacing() {
+            string html = "<div style=\"border:2px solid black;padding:8px\"><p style=\"border:2px solid blue\">X</p></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "X");
+            Assert.Equal(OfficeColor.Parse("0000FF"), paragraph.Borders.TopColor);
+            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingBefore);
+            Assert.Equal(OfficeLength.Points(6), paragraph.LineSpacingAfter);
+        }
+
         [Fact]
         public void Test_HtmlToWord_ParagraphBorders_FramedUnborderedParagraphTakesTheFrameSpace() {
             string html = "<div style=\"border:1px solid black;padding:4px\"><p>Q</p></div>";

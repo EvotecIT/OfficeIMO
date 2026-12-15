@@ -377,8 +377,10 @@ namespace OfficeIMO.Word.Html {
                                 element,
                                 generatedBlockquoteParagraphs,
                                 Array.Empty<WordTable>(),
-                                topPaddingIsSpace: HasElementBorder(element, BlockBorderSide.Top),
-                                bottomPaddingIsSpace: HasElementBorder(element, BlockBorderSide.Bottom));
+                                topPaddingIsSpace: generatedBlockquoteParagraphs.Count > 0 &&
+                                    IsBorderSpacePadding(element, generatedBlockquoteParagraphs[0], BlockBorderSide.Top),
+                                bottomPaddingIsSpace: generatedBlockquoteParagraphs.Count > 0 &&
+                                    IsBorderSpacePadding(element, generatedBlockquoteParagraphs[generatedBlockquoteParagraphs.Count - 1], BlockBorderSide.Bottom));
                             if (!string.IsNullOrEmpty(cite)) {
                                 HtmlSemanticMetadata.SetBlockquoteCite(firstPara!, cite);
                                 var noteRef = AddNoteReference(firstPara!, cite ?? string.Empty, options);

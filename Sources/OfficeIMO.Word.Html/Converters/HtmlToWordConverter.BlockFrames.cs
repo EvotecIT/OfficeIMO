@@ -488,10 +488,11 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Gives the paragraphs an element frames the w:space its padding puts beside each of its
         /// borders: the side spaces on every paragraph, the top on the first and the bottom on the
-        /// last. Returns which borders the element has and the CSS width of each side border, which
-        /// Word draws outside the text indent.
+        /// last. Returns whether the first paragraph's top and the last paragraph's bottom border are
+        /// the element's, so their padding is border space rather than paragraph spacing, and the CSS
+        /// width of each side border, which Word draws outside the text indent.
         /// </summary>
-        private static BorderSpacing ApplyParagraphBorderSpacing(
+        private BorderSpacing ApplyParagraphBorderSpacing(
             IElement element,
             IReadOnlyList<WordParagraph> paragraphs,
             int paddingLeft,
@@ -507,12 +508,13 @@ namespace OfficeIMO.Word.Html {
             BlockBorder? right = GetBlockBorder(sideBorders, BlockBorderSide.Right);
             BlockBorder? top = GetBlockBorder(sideBorders, BlockBorderSide.Top);
             BlockBorder? bottom = GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
+            string fallbackColor = ResolveElementTextColor(element);
             // A paragraph that keeps its own, different border on a side keeps that border's space.
             foreach (WordParagraph paragraph in paragraphs) {
-                if (left.HasValue && paddingLeft > 0 && IsElementBorder(paragraph, BlockBorderSide.Left, left.Value)) {
+                if (left.HasValue && paddingLeft > 0 && IsElementBorder(paragraph, BlockBorderSide.Left, left.Value, fallbackColor)) {
                     paragraph.Borders.LeftSpace = OfficeLength.Points(paddingLeft / 20D);
                 }
-                if (right.HasValue && paddingRight > 0 && IsElementBorder(paragraph, BlockBorderSide.Right, right.Value)) {
+                if (right.HasValue && paddingRight > 0 && IsElementBorder(paragraph, BlockBorderSide.Right, right.Value, fallbackColor)) {
                     paragraph.Borders.RightSpace = OfficeLength.Points(paddingRight / 20D);
                 }
             }
@@ -520,16 +522,20 @@ namespace OfficeIMO.Word.Html {
             bool borderGroup = element.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass);
             for (int index = 0; index < paragraphs.Count; index++) {
                 if (top.HasValue && paddingTop > 0 && (index == 0 || borderGroup) &&
-                    IsElementBorder(paragraphs[index], BlockBorderSide.Top, top.Value)) {
+                    IsElementBorder(paragraphs[index], BlockBorderSide.Top, top.Value, fallbackColor)) {
                     paragraphs[index].Borders.TopSpace = OfficeLength.Points(paddingTop / 20D);
                 }
                 if (bottom.HasValue && paddingBottom > 0 && (index == paragraphs.Count - 1 || borderGroup) &&
-                    IsElementBorder(paragraphs[index], BlockBorderSide.Bottom, bottom.Value)) {
+                    IsElementBorder(paragraphs[index], BlockBorderSide.Bottom, bottom.Value, fallbackColor)) {
                     paragraphs[index].Borders.BottomSpace = OfficeLength.Points(paddingBottom / 20D);
                 }
             }
 
-            return new BorderSpacing(top.HasValue, bottom.HasValue, CssWidthTwips(left), CssWidthTwips(right));
+            // Padding stays paragraph spacing on a side whose border is the paragraph's own.
+            bool topIsSpace = top.HasValue && IsElementBorder(paragraphs[0], BlockBorderSide.Top, top.Value, fallbackColor);
+            bool bottomIsSpace = bottom.HasValue &&
+                IsElementBorder(paragraphs[paragraphs.Count - 1], BlockBorderSide.Bottom, bottom.Value, fallbackColor);
+            return new BorderSpacing(topIsSpace, bottomIsSpace, CssWidthTwips(left), CssWidthTwips(right));
 
             static int CssWidthTwips(BlockBorder? border) =>
                 border is { } value
@@ -845,27 +851,36 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        /// <summary>Whether the element's own CSS draws a border on a side.</summary>
-        private static bool HasElementBorder(IElement element, BlockBorderSide side) {
+        /// <summary>
+        /// Whether the paragraph's border on a side is the element's border (same style, width and
+        /// colour), or the paragraph has none there, rather than a different border of its own.
+        /// </summary>
+        private static bool IsElementBorder(WordParagraph paragraph, BlockBorderSide side, BlockBorder border, string fallbackColor) {
+            (WordBorderStyle? style, OfficeLength? size, string? color) = side switch {
+                BlockBorderSide.Left => (paragraph.Borders.LeftStyle, paragraph.Borders.LeftSize, paragraph.Borders.LeftColorValue),
+                BlockBorderSide.Right => (paragraph.Borders.RightStyle, paragraph.Borders.RightSize, paragraph.Borders.RightColorValue),
+                BlockBorderSide.Top => (paragraph.Borders.TopStyle, paragraph.Borders.TopSize, paragraph.Borders.TopColorValue),
+                _ => (paragraph.Borders.BottomStyle, paragraph.Borders.BottomSize, paragraph.Borders.BottomColorValue),
+            };
+            string elementColor = border.Color?.ToRgbHex() ?? fallbackColor;
+            // An automatic colour follows the text, as a border without a CSS colour does.
+            bool sameColor = color == null || string.Equals(color, "auto", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(color, elementColor, StringComparison.OrdinalIgnoreCase);
+            return !style.HasValue ||
+                (style.Value == border.Style && size == OfficeLength.Points(border.Size / 8D) && sameColor);
+        }
+
+        /// <summary>
+        /// Whether the element's padding on a side is the w:space of the paragraph's border there,
+        /// because the paragraph carries the element's own border on that side.
+        /// </summary>
+        private bool IsBorderSpacePadding(IElement element, WordParagraph paragraph, BlockBorderSide side) {
             if (string.IsNullOrWhiteSpace(element.GetAttribute("style"))) {
                 return false;
             }
             ParseElementBlockFrameStyles(element, out _, out var sideBorders);
-            return GetBlockBorder(sideBorders, side).HasValue;
-        }
-
-        /// <summary>
-        /// Whether the paragraph's border on a side is the element's border, or the paragraph has
-        /// none there, rather than a different border of the paragraph's own.
-        /// </summary>
-        private static bool IsElementBorder(WordParagraph paragraph, BlockBorderSide side, BlockBorder border) {
-            (WordBorderStyle? style, OfficeLength? size) = side switch {
-                BlockBorderSide.Left => (paragraph.Borders.LeftStyle, paragraph.Borders.LeftSize),
-                BlockBorderSide.Right => (paragraph.Borders.RightStyle, paragraph.Borders.RightSize),
-                BlockBorderSide.Top => (paragraph.Borders.TopStyle, paragraph.Borders.TopSize),
-                _ => (paragraph.Borders.BottomStyle, paragraph.Borders.BottomSize),
-            };
-            return !style.HasValue || (style.Value == border.Style && size == OfficeLength.Points(border.Size / 8D));
+            return GetBlockBorder(sideBorders, side) is { } border &&
+                IsElementBorder(paragraph, side, border, ResolveElementTextColor(element));
         }
 
         private static bool HasParagraphBorder(WordParagraph paragraph, BlockBorderSide side) =>
