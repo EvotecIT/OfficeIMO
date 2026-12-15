@@ -84,7 +84,7 @@ public sealed class DrawPdfConversionTests {
         saved.RequireSuccess();
         Assert.Equal(2, saved.ConversionReports.Count);
         Assert.True(saved.HasLoss);
-        Assert.Contains(conversion.Diagnostics, d => d.Format.StartsWith("OfficeIMO.OpenDocument:"));
+        Assert.Contains(conversion.Diagnostics, d => d.Format?.StartsWith("OfficeIMO.OpenDocument:") == true);
         Assert.Contains(conversion.Warnings, w => w.Code == "vertical-text-stacked-fallback");
         Assert.Equal(xml, source.GetXml("content.xml").ToString(SaveOptions.DisableFormatting));
         Assert.Equal(OfficePageSizes.Letter, settings.PdfOptions.PageSetup.Size);
