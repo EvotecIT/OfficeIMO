@@ -212,8 +212,20 @@ public sealed class DocBookValidationOptions {
     }
 }
 
-/// <summary>Controls bounded projections from native DocBook into shared semantic channels.</summary>
-public sealed class DocBookConversionOptions {
+/// <summary>Controls bounded conversions between DocBook and the shared document model.</summary>
+/// <remarks>
+/// Used by <see cref="DocBookDocument.ToOfficeDocumentModel(DocBookConversionOptions?, CancellationToken)"/> and
+/// <see cref="DocBookDocumentModelExtensions.ToDocBook(OfficeDocumentModel, DocBookConversionOptions?, CancellationToken)"/>.
+/// <see cref="OfficeOutputOptions.OnReport"/> receives a <see cref="DocBookConversionReport"/>; <see cref="OfficeOutputOptions.LossPolicy"/>
+/// <see cref="OfficeLossPolicy.Fail"/> refuses a conversion that reports loss.
+/// </remarks>
+public sealed class DocBookConversionOptions : OfficeOutputOptions {
+    /// <summary>Source path recorded on the shared model by <see cref="DocBookDocument.ToOfficeDocumentModel(DocBookConversionOptions?, CancellationToken)"/>.</summary>
+    public string? SourcePath { get; set; }
+    /// <summary>Document kind created from the shared model. Null infers it from the model's DocBook metadata, or creates an article.</summary>
+    public DocBookDocumentKind? Kind { get; set; }
+    /// <summary>DocBook profile created from the shared model. Null infers it from the model's DocBook metadata, or uses DocBook 5.2.</summary>
+    public DocBookProfile? Profile { get; set; }
     /// <summary>Maximum shared-model structure depth produced or accepted by conversion. Defaults to 256.</summary>
     public int MaxStructureDepth { get; set; } = 256;
     /// <summary>Maximum shared-model structure nodes produced or accepted by conversion. Defaults to 250,000.</summary>
@@ -229,10 +241,25 @@ public sealed class DocBookConversionOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
 
-    /// <summary>Creates an independent copy of these limits.</summary>
-    public DocBookConversionOptions Clone() => (DocBookConversionOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy of these options.</summary>
+    public DocBookConversionOptions Clone() => (DocBookConversionOptions)CloneCore();
 
-    internal void Validate() {
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new DocBookConversionOptions {
+            SourcePath = SourcePath, Kind = Kind, Profile = Profile, MaxStructureDepth = MaxStructureDepth, MaxStructureNodes = MaxStructureNodes,
+            MaxTotalTextCharacters = MaxTotalTextCharacters, MaxTableColumns = MaxTableColumns, MaxTableRows = MaxTableRows,
+            MaxTableCells = MaxTableCells, MaxDetailedDiagnosticsPerCode = MaxDetailedDiagnosticsPerCode
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("DocBook");
+        if (Kind.HasValue && !Enum.IsDefined(typeof(DocBookDocumentKind), Kind.Value)) throw new ArgumentOutOfRangeException(nameof(Kind));
+        if (Profile.HasValue && !Enum.IsDefined(typeof(DocBookProfile), Profile.Value)) throw new ArgumentOutOfRangeException(nameof(Profile));
         if (MaxStructureDepth < 1 || MaxStructureDepth > OfficeDocumentModelStructureTraversal.MaximumSupportedDepth)
             throw new ArgumentOutOfRangeException(nameof(MaxStructureDepth));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxStructureNodes, 1);
@@ -324,10 +351,8 @@ public sealed class DocBookValidationResult {
     }
 }
 
-/// <summary>Conversion result with deterministic loss reporting.</summary>
-public sealed class DocBookConversionResult<T> : OfficeConversionReport {
-    /// <summary>Converted value.</summary>
-    public T Value { get; }
+/// <summary>Deterministic loss report of a conversion between DocBook and the shared document model.</summary>
+public sealed class DocBookConversionReport : OfficeConversionReport {
     /// <summary>Conversion diagnostics.</summary>
     public IReadOnlyList<DocBookDiagnostic> NativeDiagnostics { get; }
     /// <inheritdoc />
@@ -335,8 +360,8 @@ public sealed class DocBookConversionResult<T> : OfficeConversionReport {
     private IReadOnlyList<global::OfficeIMO.OfficeDiagnostic> FidelityDiagnostics { get; }
     /// <inheritdoc />
     public override bool HasLoss { get; }
-    internal DocBookConversionResult(T value, IReadOnlyList<DocBookDiagnostic> diagnostics) {
-        Value = value; NativeDiagnostics = diagnostics;
+    internal DocBookConversionReport(IReadOnlyList<DocBookDiagnostic> diagnostics) {
+        NativeDiagnostics = diagnostics;
         FidelityDiagnostics = Array.AsReadOnly(System.Linq.Enumerable.Select(diagnostics, diagnostic =>
             new global::OfficeIMO.OfficeDiagnostic(
                 diagnostic.Code,

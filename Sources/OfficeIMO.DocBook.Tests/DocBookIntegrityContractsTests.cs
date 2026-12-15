@@ -12,7 +12,7 @@ public sealed class DocBookIntegrityContractsTests {
         Assert.True(document.Validate().IsValid);
         Assert.Contains(document.Validate().Diagnostics, item => item.Code == "DB003"); // Producer declares 5.0; bounded profile is 5.2.
         Assert.Equal("Producer document", document.Title);
-        var model = document.ToOfficeDocumentModel().Value;
+        var model = document.ToOfficeDocumentModelWithReport().Value;
         Assert.Contains(model.Links, link => link.Uri == "https://example.com/guide");
         Assert.Equal(2, Assert.Single(model.Tables).Rows.Count);
         using var written = new System.IO.MemoryStream();
@@ -49,7 +49,7 @@ public sealed class DocBookIntegrityContractsTests {
     public void TableProjectionSeparatesParagraphsWithoutSplittingInlineRuns() {
         const string xml = "<article xmlns='http://docbook.org/ns/docbook' version='5.2'><title>Guide</title><informaltable><tgroup cols='1'><tbody><row><entry><para>one<emphasis> and</emphasis></para><para>two</para></entry></row></tbody></tgroup></informaltable></article>";
         var document = DocBookDocument.Parse(xml);
-        var result = document.ToOfficeDocumentModel();
+        var result = document.ToOfficeDocumentModelWithReport();
         Assert.Equal("one and\ntwo", Assert.Single(Assert.Single(result.Value.Tables).Rows)[0]);
         Assert.Equal(xml, document.ToDocBook());
     }
@@ -57,7 +57,7 @@ public sealed class DocBookIntegrityContractsTests {
     [Fact]
     public void BlockSeparatorsConsumeTheProjectionTextBudget() {
         const string xml = "<article xmlns='http://docbook.org/ns/docbook' version='5.2'><informaltable><tgroup cols='1'><tbody><row><entry><para>one</para><para>two</para></entry></row></tbody></tgroup></informaltable></article>";
-        var result = DocBookDocument.Parse(xml).ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTotalTextCharacters = 6 });
+        var result = DocBookDocument.Parse(xml).ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTotalTextCharacters = 6 });
         Assert.Contains(result.Diagnostics, item => item.Code == "DB123");
     }
 

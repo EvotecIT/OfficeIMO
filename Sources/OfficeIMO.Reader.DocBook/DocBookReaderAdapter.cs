@@ -28,13 +28,15 @@ internal static partial class DocBookReaderAdapter {
     private static DocBookProjection CreateProjection(DocBookDocument document, string sourceName, ReaderOptions reader, ReaderDocBookOptions options, bool includeChunkWarnings, CancellationToken cancellationToken) {
         DocBookConversionOptions conversionOptions = options.ConversionOptions;
         conversionOptions.MaxTableRows = Math.Min(conversionOptions.MaxTableRows, Math.Max(1, reader.MaxTableRows));
-        DocBookConversionResult<OfficeDocumentModel> conversion = document.ToOfficeDocumentModel(sourceName, conversionOptions, cancellationToken);
-        DocBookDiagnostic[] diagnostics = document.Validate(cancellationToken: cancellationToken).Diagnostics.Concat(conversion.NativeDiagnostics).ToArray();
+        conversionOptions.SourcePath = sourceName;
+        DocBookConversionReport? report = null;
+        conversionOptions.OnReport = delivered => report = (DocBookConversionReport)delivered;
+        OfficeDocumentModel model = document.ToOfficeDocumentModel(conversionOptions, cancellationToken);
+        DocBookDiagnostic[] diagnostics = document.Validate(cancellationToken: cancellationToken).Diagnostics.Concat(report!.NativeDiagnostics).ToArray();
         IReadOnlyList<string>? warnings = includeChunkWarnings && options.IncludeDiagnostics
             ? diagnostics.Where(d => d.Severity != DocBookDiagnosticSeverity.Info)
                 .Select(d => d.Code + ": " + d.Message).ToArray()
             : null;
-        OfficeDocumentModel model = conversion.Value;
         return new DocBookProjection(model, diagnostics,
             BuildChunks(model, sourceName, reader, warnings, cancellationToken).ToArray());
     }

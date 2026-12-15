@@ -440,7 +440,7 @@ public sealed class DocBookDocumentTests {
         DocBookValidationResult validation = document.Validate(new DocBookValidationOptions {
             MaxDetailedDiagnosticsPerCode = 2
         });
-        DocBookConversionResult<OfficeDocumentModel> conversion = document.ToOfficeDocumentModel(options: new DocBookConversionOptions {
+        DocBookConverted<OfficeDocumentModel> conversion = document.ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions {
             MaxDetailedDiagnosticsPerCode = 2
         });
         var model = new OfficeDocumentModel {
@@ -448,8 +448,7 @@ public sealed class DocBookDocumentTests {
             Structure = Enumerable.Range(1, 5)
                 .Select(index => new OfficeDocumentModelNode { Kind = "unsupported-" + index, Text = "Value" }).ToArray()
         };
-        DocBookConversionResult<DocBookDocument> reverse = DocBookDocument.FromOfficeDocumentModel(
-            model, options: new DocBookConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
+        DocBookConverted<DocBookDocument> reverse = model.ToDocBookWithReport(new DocBookConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
 
         Assert.Equal(3, validation.Diagnostics.Count(diagnostic => diagnostic.Code == "DB010"));
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "DB010" &&
@@ -491,13 +490,13 @@ public sealed class DocBookDocumentTests {
     public void SharedModelRoundTripRetainsTypedHierarchy() {
         DocBookDocument document = DocBookDocument.CreateBook(DocBookProfile.DocBook45); document.Title = "T";
         document.AddSection("S").AddParagraph("P");
-        var model = document.ToOfficeDocumentModel().Value;
+        var model = document.ToOfficeDocumentModelWithReport().Value;
         Assert.Equal(OfficeDocumentFormat.DocBook, model.Format);
         OfficeDocumentModelNode chapter = Assert.Single(model.Structure, node => node.Kind == "extension:chapter");
         Assert.Contains(chapter.Children, node => node.Kind == "section");
         Assert.DoesNotContain(document.Xml.Root!.Elements(), element =>
             element.Name.LocalName == "section" || element.Name.LocalName == "para");
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
         Assert.False(converted.HasLoss);
         Assert.Equal(DocBookDocumentKind.Book, converted.Value.Kind);
         Assert.Equal(DocBookProfile.DocBook45, converted.Value.Profile);
@@ -509,7 +508,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelRoundTripPreservesMixedLinkOrderAndExtensionStructure() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:test\" version=\"5.2\"><para>See <link xmlns:xl=\"http://www.w3.org/1999/xlink\" xl:href=\"https://example.test/\">site</link> now.</para><x:box mode=\"a\">before<x:item>inside</x:item>after</x:box></article>";
         DocBookDocument document = DocBookDocument.Parse(source);
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(document.ToOfficeDocumentModel().Value);
+        DocBookConverted<DocBookDocument> converted = document.ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport();
         Assert.False(converted.HasLoss);
         XElement paragraph = converted.Value.Xml.Descendants().Single(e => e.Name.LocalName == "para");
         Assert.Equal("See site now.", paragraph.Value);
@@ -522,14 +521,14 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedModelPreservesInformalTablesAndMixedCodeWhitespace() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup><thead><row><entry>Name</entry><entry>Value</entry></row></thead><tbody><row><entry>A</entry><entry>1</entry></row></tbody></tgroup></informaltable><programlisting>before <emphasis>inside</emphasis> after</programlisting><screen>left <replaceable>value</replaceable> right</screen></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         Assert.Equal("informal-table", model.Structure[0].Kind);
         OfficeDocumentModelTable table = Assert.Single(model.Tables);
         Assert.Equal("informaltable", table.Kind);
         Assert.Equal(new[] { "Name", "Value" }, table.Columns);
         Assert.Equal(new[] { "A", "1" }, Assert.Single(table.Rows));
-        DocBookDocument restored = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument restored = model.ToDocBookWithReport().Value;
         Assert.Single(restored.Xml.Descendants(), element => element.Name.LocalName == "informaltable");
         XElement listing = restored.Xml.Descendants().Single(element => element.Name.LocalName == "programlisting");
         Assert.Equal("before inside after", listing.Value);
@@ -540,18 +539,18 @@ public sealed class DocBookDocumentTests {
 
     [Fact]
     public void SharedConversionReportsDocBookFiveVersionNormalization() {
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(
-            "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.0\"><para>P</para></article>").ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(
+            "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.0\"><para>P</para></article>").ToOfficeDocumentModelWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB111");
-        Assert.Contains("version=\"5.2\"", DocBookDocument.FromOfficeDocumentModel(converted.Value).Value.ToDocBook());
+        Assert.Contains("version=\"5.2\"", converted.Value.ToDocBookWithReport().Value.ToDocBook());
     }
 
     [Fact]
     public void SharedConversionReportsNativeOnlyComments() {
         DocBookDocument document = DocBookDocument.Parse("<!DOCTYPE article [<!ENTITY marker \"x\">]><article custom=\"x\">root-text<!--native--><para>P</para></article>");
-        DocBookConversionResult<OfficeDocumentModel> result = document.ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> result = document.ToOfficeDocumentModelWithReport();
         Assert.True(result.HasLoss);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "DB105");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "DB106");
@@ -563,7 +562,7 @@ public sealed class DocBookDocumentTests {
     public void SharedConversionReportsNamespacedRootVersionAsAnExtensionAttribute() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\" x:version=\"producer\"><para>P</para></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB106");
@@ -573,12 +572,12 @@ public sealed class DocBookDocumentTests {
     [InlineData("<article><para>P</para></article>")]
     [InlineData("<!DOCTYPE book PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><para>P</para></article>")]
     public void SharedConversionReportsDocBookFourDoctypeNormalization(string source) {
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB107");
         XDocumentType restored = Assert.IsType<XDocumentType>(
-            DocBookDocument.FromOfficeDocumentModel(converted.Value).Value.Xml.DocumentType);
+            converted.Value.ToDocBookWithReport().Value.Xml.DocumentType);
         Assert.Equal("article", restored.Name);
         Assert.Equal(DocBookSchemaProfiles.DocBook45.DtdPublicId, restored.PublicId);
         Assert.Equal(DocBookSchemaProfiles.DocBook45.DtdSystemId, restored.SystemId);
@@ -588,7 +587,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionAlignsCalsSpansAndConsumesAllHeaderRows() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"3\"><colspec colname=\"c1\"/><colspec colname=\"c2\"/><colspec colname=\"c3\"/><thead><row><entry namest=\"c1\" nameend=\"c2\">Group</entry><entry>C</entry></row><row><entry>A</entry><entry>B</entry><entry>C2</entry></row></thead><tbody><row><entry namest=\"c1\" nameend=\"c2\">Wide</entry><entry>Last</entry></row><row><entry morerows=\"1\">Tall</entry><entry>R1B</entry><entry>R1C</entry></row><row><entry>R2B</entry><entry>R2C</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.True(converted.HasLoss);
@@ -604,7 +603,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionReportsFooterFlattening() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"1\"><tbody><row><entry>Body</entry></row></tbody><tfoot><row><entry>Total</entry></row></tfoot></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(2, table.TotalRowCount);
@@ -616,7 +615,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionMovesDtdOrderedFooterRowsAfterBodyRows() {
         const string source = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><informaltable><tgroup cols=\"1\"><tfoot><row><entry>Total</entry></row></tfoot><tbody><row><entry>Body</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(new[] { "Body", "Total" }, table.Rows.Select(row => row.Single()).ToArray());
@@ -627,7 +626,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionPrioritizesBodyRowsBeforeFooterRowsAtTheRowLimit() {
         const string source = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><informaltable><tgroup cols=\"1\"><tfoot><row><entry>Total</entry></row></tfoot><tbody><row><entry>Body</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel(
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport(
             options: new DocBookConversionOptions { MaxTableRows = 1 });
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
@@ -640,7 +639,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionReportsMultipleGroupFlattening() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"1\"><tbody><row><entry>A</entry></row></tbody></tgroup><tgroup cols=\"2\"><tbody><row><entry>B</entry><entry>C</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(2, table.TotalRowCount);
@@ -653,7 +652,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionExcludesNestedEntryTableRows() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"1\"><tbody><row><entry>Outer<entrytbl cols=\"1\"><tbody><row><entry>Nested</entry></row></tbody></entrytbl></entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(1, table.TotalRowCount);
@@ -665,7 +664,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionPlacesImplicitEntriesAfterExplicitColumns() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"3\"><colspec colname=\"c1\"/><colspec colname=\"c2\"/><colspec colname=\"c3\"/><tbody><row><entry colname=\"c2\">B</entry><entry>C</entry></row></tbody></tgroup></informaltable></article>";
 
-        OfficeDocumentModelTable table = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModel().Value.Tables);
+        OfficeDocumentModelTable table = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.Tables);
 
         Assert.Equal(new[] { "", "B", "C" }, Assert.Single(table.Rows));
     }
@@ -674,7 +673,7 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionRetainsEnclosingSectionPath() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Outer</title><section><title>Inner</title><table><title>Values</title><tgroup><tbody><row><entry>A</entry></row></tbody></tgroup></table><informaltable><tgroup><tbody><row><entry>B</entry></row></tbody></tgroup></informaltable></section></section></article>";
 
-        OfficeDocumentModelTable[] tables = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value.Tables.ToArray();
+        OfficeDocumentModelTable[] tables = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.Tables.ToArray();
 
         Assert.Equal("Outer / Inner / Values", tables[0].Location!.HeadingPath);
         Assert.Equal("Outer / Inner", tables[1].Location!.HeadingPath);
@@ -684,7 +683,7 @@ public sealed class DocBookDocumentTests {
     public void SharedProjectionUsesTableAndFigureTitlesInRecursiveHeadingPaths() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Section</title><table><title>Values</title><tgroup cols=\"1\"><tbody><row><entry>A</entry></row></tbody></tgroup></table><figure><title>Diagram</title><mediaobject><imageobject><imagedata fileref=\"diagram.png\"/></imageobject></mediaobject></figure></section></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         OfficeDocumentModelNode table = FindStructureNode(model.Structure, "table");
         OfficeDocumentModelNode figure = FindStructureNode(model.Structure, "figure");
@@ -698,7 +697,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelHeadingPathsIncludeTitledBookComponents() {
         const string source = "<book xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><chapter><title>Alpha</title><section><title>Details</title><para><link xl:href=\"https://example.test/alpha\">Alpha link</link></para></section></chapter><chapter><title>Beta</title><section><title>Details</title><mediaobject><imageobject><imagedata fileref=\"beta.png\"/></imageobject></mediaobject><table><title>Values</title><tgroup><tbody><row><entry>B</entry></row></tbody></tgroup></table></section></chapter></book>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode[] chapters = model.Structure
             .Where(node => node.Kind.EndsWith("chapter", StringComparison.Ordinal)).ToArray();
         OfficeDocumentModelNode[] sections = chapters
@@ -715,7 +714,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelPublishesMetadataOnlyImageReferences() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Figures</title><mediaobject><imageobject><imagedata fileref=\"assets/figure.png?version=2\"/></imageobject><textobject><phrase>Chart alternative</phrase></textobject><caption><para>Chart title</para></caption></mediaobject></section></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel("guide.docbook").Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport(new DocBookConversionOptions { SourcePath = "guide.docbook" }).Value;
         OfficeDocumentModelAsset asset = Assert.Single(model.Assets);
 
         Assert.Equal("image", asset.Kind);
@@ -729,7 +728,7 @@ public sealed class DocBookDocumentTests {
         Assert.Equal("guide.docbook", asset.Location.Path);
         Assert.Null(asset.PayloadBytes);
         Assert.Contains("docbook.media-references", model.CapabilitiesUsed);
-        Assert.Single(DocBookDocument.FromOfficeDocumentModel(model).Value.Xml.Descendants(),
+        Assert.Single(model.ToDocBookWithReport().Value.Xml.Descendants(),
             element => element.Name.LocalName == "imagedata" &&
                        (string?)element.Attribute("fileref") == "assets/figure.png?version=2");
     }
@@ -738,7 +737,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelDoesNotUseExtensionTextAsImageAlternativeText() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"figure.png\"/></imageobject><x:textobject><x:phrase>Internal data</x:phrase></x:textobject></mediaobject></article>";
 
-        OfficeDocumentModelAsset asset = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModel().Value.Assets);
+        OfficeDocumentModelAsset asset = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.Assets);
 
         Assert.Null(asset.AltText);
         Assert.Null(asset.Title);
@@ -751,8 +750,8 @@ public sealed class DocBookDocumentTests {
         string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup><tbody>" +
             rows + "</tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableRows = 1 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableRows = 1 });
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(10, table.TotalRowCount);
@@ -765,8 +764,8 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionReservesSeparateHeaderAndBodyCapacity() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup><thead><row><entry morerows=\"3\">H1</entry></row><row><entry>H2</entry></row><row><entry>H3</entry></row><row><entry>H4</entry></row></thead><tbody><row><entry>Body 1</entry></row><row><entry>Body 2</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableRows = 1 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableRows = 1 });
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(new[] { "H1" }, table.Columns);
@@ -779,19 +778,16 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedConversionKeepsNamespacedLookalikeExtensionsAndDocBook4Ulink() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\"><x:section x:flag=\"yes\">Extension</x:section></article>";
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModel();
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport();
         OfficeDocumentModelNode extension = Assert.Single(converted.Value.Structure);
         Assert.Equal("extension:{urn:extension}section", extension.Kind);
 
-        DocBookDocument restored = DocBookDocument.FromOfficeDocumentModel(converted.Value).Value;
+        DocBookDocument restored = converted.Value.ToDocBookWithReport().Value;
         Assert.Contains("urn:extension", restored.ToDocBook());
 
         DocBookDocument docBook4 = DocBookDocument.CreateArticle(DocBookProfile.DocBook45);
         docBook4.AddParagraph("See ").AddLink("site", "https://example.test");
-        DocBookDocument roundTripped = DocBookDocument.FromOfficeDocumentModel(
-            docBook4.ToOfficeDocumentModel().Value,
-            DocBookDocumentKind.Article,
-            DocBookProfile.DocBook45).Value;
+        DocBookDocument roundTripped = docBook4.ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Kind = DocBookDocumentKind.Article, Profile = DocBookProfile.DocBook45 }).Value;
         Assert.Contains("<ulink", roundTripped.ToDocBook());
         Assert.Contains("url=\"https://example.test\"", roundTripped.ToDocBook());
     }
@@ -801,10 +797,9 @@ public sealed class DocBookDocumentTests {
     [InlineData(DocBookProfile.DocBook52)]
     public void BookToArticleConversionNormalizesBookOnlyComponentsToSections(DocBookProfile targetProfile) {
         const string source = "<book xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><part><title>Part</title><chapter><title>Chapter</title><para>Body</para></chapter></part><appendix><title>Appendix</title><para>Tail</para></appendix></book>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(
-            model, DocBookDocumentKind.Article, targetProfile);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport(new DocBookConversionOptions { Kind = DocBookDocumentKind.Article, Profile = targetProfile });
 
         string[] bookOnlyNames = { "chapter", "part", "appendix", "preface", "reference", "article" };
         Assert.DoesNotContain(converted.Value.Xml.Root!.Descendants(), element =>
@@ -825,17 +820,13 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void ProfileConversionTranslatesExternalLinkElementAndAttribute() {
         const string docBookFive = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para><link xl:href=\"https://example.test/five\">Five</link></para></article>";
-        DocBookDocument asFour = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFive).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook45).Value;
+        DocBookDocument asFour = DocBookDocument.Parse(docBookFive).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook45 }).Value;
         XElement fourLink = asFour.Xml.Descendants().Single(element => element.Name.LocalName == "ulink");
         Assert.Equal("https://example.test/five", (string?)fourLink.Attribute("url"));
         Assert.Null(fourLink.Attribute(XName.Get("href", "http://www.w3.org/1999/xlink")));
 
         const string docBookFour = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><para><ulink url=\"https://example.test/four\">Four</ulink></para></article>";
-        DocBookDocument asFive = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFour).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook52).Value;
+        DocBookDocument asFive = DocBookDocument.Parse(docBookFour).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook52 }).Value;
         XElement fiveLink = asFive.Xml.Descendants().Single(element => element.Name.LocalName == "link");
         Assert.Equal("https://example.test/four", (string?)fiveLink.Attribute(XName.Get("href", "http://www.w3.org/1999/xlink")));
         Assert.Null(fiveLink.Attribute("url"));
@@ -844,9 +835,7 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void ProfileConversionDropsStaleDefaultNamespaceDeclarationsOnTypedVocabulary() {
         const string docBookFive = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section xmlns=\"http://docbook.org/ns/docbook\"><title>Five</title></section></article>";
-        DocBookDocument asFour = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFive).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook45).Value;
+        DocBookDocument asFour = DocBookDocument.Parse(docBookFive).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook45 }).Value;
         XElement fourSection = asFour.Xml.Descendants().Single(element => element.Name.LocalName == "section");
 
         Assert.Equal(XNamespace.None, fourSection.Name.Namespace);
@@ -854,9 +843,7 @@ public sealed class DocBookDocumentTests {
             attribute.Value == DocBookSchemaProfiles.DocBook52.NamespaceUri);
 
         const string docBookFour = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><section xmlns=\"\"><title>Four</title></section></article>";
-        DocBookDocument asFive = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFour).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook52).Value;
+        DocBookDocument asFive = DocBookDocument.Parse(docBookFour).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook52 }).Value;
         XElement fiveSection = asFive.Xml.Descendants().Single(element => element.Name.LocalName == "section");
 
         Assert.Equal(DocBookSchemaProfiles.DocBook52.NamespaceUri, fiveSection.Name.NamespaceName);
@@ -1163,7 +1150,7 @@ public sealed class DocBookDocumentTests {
     public void PrimaryTitleLookupIgnoresNamespacedExtensionTitles() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:test\" version=\"5.2\"><section><x:title>Extension</x:title><para>Body</para></section></article>";
 
-        OfficeDocumentModelNode section = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModel().Value.Structure);
+        OfficeDocumentModelNode section = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.Structure);
 
         Assert.Equal("section", section.Kind);
         Assert.Equal(string.Empty, section.Text);
@@ -1265,7 +1252,7 @@ public sealed class DocBookDocumentTests {
         Assert.Equal("After", title.Value);
         Assert.DoesNotContain(document.Xml.Root!.Elements(), element => element.Name.LocalName == "articleinfo");
 
-        DocBookDocument restored = DocBookDocument.FromOfficeDocumentModel(document.ToOfficeDocumentModel().Value).Value;
+        DocBookDocument restored = document.ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport().Value;
         Assert.Single(restored.Xml.Root!.Elements(), element => element.Name.LocalName == "title");
         Assert.DoesNotContain(restored.Xml.Root!.Elements(), element => element.Name.LocalName == "articleinfo");
     }
@@ -1274,8 +1261,8 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionBoundsHostileCalsGeometry() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"2147483647\"><colspec colname=\"far\" colnum=\"2147483647\"/><tbody><row><entry colname=\"far\">Value</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableColumns = 4, MaxTableRows = 10 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableColumns = 4, MaxTableRows = 10 });
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.True(converted.HasLoss);
@@ -1288,8 +1275,8 @@ public sealed class DocBookDocumentTests {
     public void SharedTableProjectionBoundsTotalCellSlots() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"4\"><tbody><row><entry>A</entry></row><row><entry>B</entry></row><row><entry>C</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableColumns = 4, MaxTableRows = 10, MaxTableCells = 8 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableColumns = 4, MaxTableRows = 10, MaxTableCells = 8 });
         OfficeDocumentModelTable table = Assert.Single(converted.Value.Tables);
 
         Assert.Equal(4, table.Columns.Count);
@@ -1299,15 +1286,15 @@ public sealed class DocBookDocumentTests {
         Assert.True(table.Truncated);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB113");
         Assert.Throws<ArgumentOutOfRangeException>(() => DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableCells = 0 }));
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableCells = 0 }));
     }
 
     [Fact]
     public void SharedTableProjectionBoundsCellSlotsAcrossAllTables() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"2\"><tbody><row><entry>A</entry><entry>1</entry></row></tbody></tgroup></informaltable><informaltable><tgroup cols=\"2\"><tbody><row><entry>B</entry><entry>2</entry></row></tbody></tgroup></informaltable></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTableColumns = 2, MaxTableRows = 10, MaxTableCells = 4 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTableColumns = 2, MaxTableRows = 10, MaxTableCells = 4 });
 
         Assert.Equal(2, converted.Value.Tables.Count);
         Assert.True(converted.Value.Tables.Sum(table => table.Columns.Count + table.Rows.Sum(row => row.Count)) <= 4);
@@ -1321,14 +1308,14 @@ public sealed class DocBookDocumentTests {
     public void SharedProjectionExcludesIndexTermsFromDisplayedText() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para>Body<indexterm><primary>topic</primary></indexterm></para></article>";
 
-        OfficeDocumentModelNode paragraph = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModel().Value.Structure);
+        OfficeDocumentModelNode paragraph = Assert.Single(DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.Structure);
 
         Assert.Equal("Body", paragraph.Text);
         Assert.Contains(paragraph.Children, child => child.Kind == "index-term");
 
         const string extensionSource = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\"><para>Body<x:indexterm>visible</x:indexterm></para></article>";
         OfficeDocumentModelNode extensionParagraph = Assert.Single(
-            DocBookDocument.Parse(extensionSource).ToOfficeDocumentModel().Value.Structure);
+            DocBookDocument.Parse(extensionSource).ToOfficeDocumentModelWithReport().Value.Structure);
         Assert.Equal("Bodyvisible", extensionParagraph.Text);
     }
 
@@ -1378,15 +1365,15 @@ public sealed class DocBookDocumentTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => document.Validate(cancellationToken: cancellation.Token));
-        Assert.Throws<OperationCanceledException>(() => document.ToOfficeDocumentModel(cancellationToken: cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => document.ToOfficeDocumentModelWithReport(cancellationToken: cancellation.Token));
     }
 
     [Fact]
     public void SharedProjectionBoundsAggregateNestedTextMaterialization() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para><link xmlns:xl=\"http://www.w3.org/1999/xlink\" xl:href=\"https://example.test\"><emphasis>1234567890</emphasis></link></para></article>";
 
-        DocBookConversionResult<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTotalTextCharacters = 12 });
+        DocBookConverted<OfficeDocumentModel> converted = DocBookDocument.Parse(source)
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTotalTextCharacters = 12 });
         OfficeDocumentModelNode root = Assert.Single(converted.Value.Structure);
 
         Assert.True(Flatten(root).Sum(node => (long)node.Text.Length) <= 12);
@@ -1395,7 +1382,7 @@ public sealed class DocBookDocumentTests {
         Assert.All(converted.Diagnostics.Where(diagnostic => diagnostic.Code == "DB123"),
             diagnostic => Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind));
         Assert.Throws<ArgumentOutOfRangeException>(() => DocBookDocument.Parse(source)
-            .ToOfficeDocumentModel(options: new DocBookConversionOptions { MaxTotalTextCharacters = 0 }));
+            .ToOfficeDocumentModelWithReport(options: new DocBookConversionOptions { MaxTotalTextCharacters = 0 }));
 
         static IEnumerable<OfficeDocumentModelNode> Flatten(OfficeDocumentModelNode node) {
             yield return node;
@@ -1409,7 +1396,7 @@ public sealed class DocBookDocumentTests {
     public void SharedProjectionUsesStructuredPersonNameWithoutAffiliationText() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><author><personname><firstname>Jane</firstname><surname>Doe</surname></personname><affiliation><orgname>Acme</orgname></affiliation></author></info></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         Assert.Equal("Jane Doe", model.Source.Author);
         Assert.Contains(model.Metadata, entry => entry.Name == "author" && entry.Value == "Jane Doe");
@@ -1427,7 +1414,7 @@ public sealed class DocBookDocumentTests {
     public void SharedProjectionIgnoresExtensionElementsThatImitateAuthorNameFields() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\"><info><author><x:personname>Internal</x:personname><personname><x:firstname>Hidden</x:firstname><firstname>Jane</firstname><surname>Doe</surname></personname><x:surname>Secret</x:surname></author></info></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         Assert.Equal("Jane Doe", model.Source.Author);
         Assert.Contains(model.Metadata, entry => entry.Name == "author" && entry.Value == "Jane Doe");
@@ -1460,24 +1447,24 @@ public sealed class DocBookDocumentTests {
             },
             Structure = new[] { new OfficeDocumentModelNode { Kind = "paragraph", Text = "Body" } }
         };
-        DocBookConversionResult<DocBookDocument> restored = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> restored = model.ToDocBookWithReport();
         Assert.True(restored.HasLoss);
         Assert.Equal(2, restored.Diagnostics.Count(diagnostic => diagnostic.Code == "DB114"));
 
-        DocBookConversionResult<OfficeDocumentModel> aliases = DocBookDocument.Parse(
+        DocBookConverted<OfficeDocumentModel> aliases = DocBookDocument.Parse(
             "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><sect1><title>S</title><simpara>P</simpara></sect1></article>")
-            .ToOfficeDocumentModel();
+            .ToOfficeDocumentModelWithReport();
         Assert.True(aliases.HasLoss);
         Assert.Contains(aliases.Diagnostics, diagnostic => diagnostic.Code == "DB115");
 
-        DocBookConversionResult<OfficeDocumentModel> docBookFiveAlias = DocBookDocument.Parse(
+        DocBookConverted<OfficeDocumentModel> docBookFiveAlias = DocBookDocument.Parse(
             "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><ulink url=\"https://example.test\">Site</ulink></article>")
-            .ToOfficeDocumentModel();
+            .ToOfficeDocumentModelWithReport();
         Assert.Contains(docBookFiveAlias.Diagnostics, diagnostic => diagnostic.Code == "DB115");
 
-        DocBookConversionResult<OfficeDocumentModel> docBookFourAlias = DocBookDocument.Parse(
+        DocBookConverted<OfficeDocumentModel> docBookFourAlias = DocBookDocument.Parse(
             "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><info><title>T</title></info></article>")
-            .ToOfficeDocumentModel();
+            .ToOfficeDocumentModelWithReport();
         Assert.Contains(docBookFourAlias.Diagnostics, diagnostic => diagnostic.Code == "DB115");
     }
 
@@ -1494,7 +1481,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
 
         Assert.Equal("Guide", converted.Title);
         Assert.Equal("Jane Doe", converted.Xml.Descendants().Single(element => element.Name.LocalName == "author").Value);
@@ -1519,7 +1506,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
 
         Assert.Equal("Nested title", Assert.Single(converted.Xml.Descendants(), element => element.Name.LocalName == "title").Value);
     }
@@ -1562,7 +1549,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
         XElement info = Assert.Single(converted.Value.Xml.Root!.Elements(), element => element.Name.LocalName == "info");
         XElement table = Assert.Single(converted.Value.Xml.Root!.Elements(), element => element.Name.LocalName == "table");
         XElement image = Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "imagedata");
@@ -1578,7 +1565,7 @@ public sealed class DocBookDocumentTests {
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB103");
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB120" &&
             diagnostic.Message.IndexOf("target", StringComparison.OrdinalIgnoreCase) >= 0);
-        OfficeDocumentModel projected = converted.Value.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel projected = converted.Value.ToOfficeDocumentModelWithReport().Value;
         Assert.Contains(projected.Links, link => link.Uri == "https://example.test/" && link.Text == "Site");
         Assert.Contains(projected.Links, link => link.DestinationName == "target-id" &&
             link.Kind == "cross-reference" && string.IsNullOrEmpty(link.Text));
@@ -1598,7 +1585,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
 
         XElement image = Assert.Single(converted.Xml.Descendants(), element => element.Name.LocalName == "imagedata");
         Assert.Equal("figure.png", image.Attribute("fileref")!.Value);
@@ -1622,9 +1609,9 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
         XElement media = Assert.Single(converted.Xml.Descendants(), element => element.Name.LocalName == "mediaobject");
-        OfficeDocumentModelAsset restored = Assert.Single(converted.ToOfficeDocumentModel().Value.Assets);
+        OfficeDocumentModelAsset restored = Assert.Single(converted.ToOfficeDocumentModelWithReport().Value.Assets);
 
         Assert.Equal("Alternative description", media.Elements().Single(element => element.Name.LocalName == "textobject").Value);
         Assert.Equal("Visible caption", media.Elements().Single(element => element.Name.LocalName == "caption").Value);
@@ -1640,7 +1627,7 @@ public sealed class DocBookDocumentTests {
             Visuals = new[] { new OfficeDocumentModelVisual { Kind = "diagram", SourceName = "Flow", Content = "A -> B" } }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Equal(3, converted.Diagnostics.Count(diagnostic => diagnostic.Code == "DB124"));
@@ -1653,7 +1640,7 @@ public sealed class DocBookDocumentTests {
     public void SharedConversionDiagnosesPortableOnlyBodyChannels() {
         var model = new OfficeDocumentModel { Markdown = "# Heading", Html = "<h1>Heading</h1>" };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Empty(converted.Value.Xml.Root!.Descendants());
@@ -1669,7 +1656,7 @@ public sealed class DocBookDocumentTests {
             Source = new OfficeDocumentModelSource { Subject = "Quarterly report", Keywords = "alpha, beta" }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Empty(converted.Value.Xml.Root!.Descendants());
@@ -1698,7 +1685,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "para" && element.Value == "Supplemental");
         Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "table");
@@ -1711,8 +1698,7 @@ public sealed class DocBookDocumentTests {
     public void SharedRoundTripDoesNotDuplicateDerivedSupplementaryChannels() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para>See <link xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"https://example.test/\">Site</link></para><informaltable><tgroup cols=\"1\"><tbody><row><entry>A</entry></row></tbody></tgroup></informaltable><mediaobject><imageobject><imagedata fileref=\"image.png\"/></imageobject></mediaobject></article>";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(source).ToOfficeDocumentModel().Value);
+        DocBookConverted<DocBookDocument> converted = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport();
 
         Assert.DoesNotContain(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122");
         Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "link");
@@ -1731,12 +1717,12 @@ public sealed class DocBookDocumentTests {
         string source = profile == DocBookProfile.DocBook52
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para>Deleted block</para><informaltable><tgroup cols=\"1\"><tbody><row><entry>Deleted cell</entry></row></tbody></tgroup></informaltable><mediaobject><imageobject><imagedata fileref=\"deleted.png\"/></imageobject></mediaobject><para><link xlink:href=\"https://example.test/deleted\">Deleted link</link></para></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><para>Deleted block</para><informaltable><tgroup cols=\"1\"><tbody><row><entry>Deleted cell</entry></row></tbody></tgroup></informaltable><mediaobject><imageobject><imagedata fileref=\"deleted.png\"/></imageobject></mediaobject><para><ulink url=\"https://example.test/deleted\">Deleted link</ulink></para></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         model.Structure = retainUnrelatedStructure
             ? new[] { new OfficeDocumentModelNode { Id = "retained", Kind = "paragraph", Text = "Retained" } }
             : Array.Empty<OfficeDocumentModelNode>();
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.DoesNotContain("Deleted", converted.Value.Xml.Root!.Value, StringComparison.Ordinal);
         Assert.DoesNotContain(converted.Value.Xml.Descendants(), element =>
@@ -1754,12 +1740,12 @@ public sealed class DocBookDocumentTests {
         string source = profile == DocBookProfile.DocBook52
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Section</title><table><title>Values</title><tgroup cols=\"1\"><tbody><row><entry>A</entry></row></tbody></tgroup></table></section></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><section><title>Section</title><table><title>Values</title><tgroup cols=\"1\"><tbody><row><entry>A</entry></row></tbody></tgroup></table></section></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelTable table = Assert.Single(model.Tables);
         OfficeDocumentModelNode tableNode = FindStructureNode(model.Structure, "table");
         tableNode.Location.HeadingPath = table.Location!.HeadingPath;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model, profile: profile);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport(new DocBookConversionOptions { Profile = profile });
 
         Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "table");
         Assert.DoesNotContain(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122");
@@ -1777,7 +1763,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
         XElement link = Assert.Single(converted.Xml.Descendants(), element => element.Name.LocalName == "ulink");
 
         Assert.Equal("https://example.test/", (string?)link.Attribute("url"));
@@ -1792,7 +1778,7 @@ public sealed class DocBookDocumentTests {
             Structure = new[] { new OfficeDocumentModelNode { Kind = "paragraph", Text = "Body" } }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
 
         XElement author = converted.Xml.Root!.Elements().Single(element => element.Name.LocalName == "info")
             .Descendants().Single(element => element.Name.LocalName == "author");
@@ -1804,9 +1790,9 @@ public sealed class DocBookDocumentTests {
     [InlineData("<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><authorgroup><author>Jane Doe</author></authorgroup></info></article>")]
     [InlineData("<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><articleinfo><authorgroup><author>Jane Doe</author></authorgroup></articleinfo></article>")]
     public void SharedRoundTripDoesNotDuplicateAuthorsNestedInRootMetadata(string source) {
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
-        DocBookDocument restored = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument restored = model.ToDocBookWithReport().Value;
 
         Assert.Equal("Jane Doe", model.Source.Author);
         XElement author = Assert.Single(restored.Xml.Descendants(), element => element.Name.LocalName == "author");
@@ -1827,7 +1813,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
 
         Assert.Equal("Guide", converted.Title);
         Assert.Equal("Chapter", converted.Xml.Descendants().Single(element =>
@@ -1844,7 +1830,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         XElement section = converted.Value.Xml.Descendants().Single(element => element.Name.LocalName == "section");
         Assert.Equal("Chapter", section.Elements().Single(element => element.Name.LocalName == "title").Value);
@@ -1856,9 +1842,7 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void ProfileConversionRequalifiesUntypedDocBookVocabularyButNotExtensions() {
         const string docBookFive = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:x=\"urn:extension\" version=\"5.2\"><info><author><personname xml:id=\"five-person\"><firstname>Jane</firstname><surname>Doe</surname></personname><affiliation><orgname>Example</orgname></affiliation></author></info><indexterm><primary>topic</primary></indexterm><custom flag=\"five\">native</custom><x:box><x:item>value</x:item></x:box></article>";
-        DocBookDocument asFour = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFive).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook45).Value;
+        DocBookDocument asFour = DocBookDocument.Parse(docBookFive).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook45 }).Value;
         XElement[] fourVocabulary = asFour.Xml.Descendants()
             .Where(element => new[] { "personname", "firstname", "surname", "affiliation", "orgname", "primary" }.Contains(element.Name.LocalName)).ToArray();
         Assert.Equal(6, fourVocabulary.Length);
@@ -1873,9 +1857,7 @@ public sealed class DocBookDocumentTests {
         Assert.DoesNotContain(asFour.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB023");
 
         const string docBookFour = "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><articleinfo><author><personname id=\"four-person\"><firstname>Jane</firstname><surname>Doe</surname></personname><affiliation><orgname>Example</orgname></affiliation></author></articleinfo><indexterm><primary>topic</primary></indexterm><custom flag=\"four\">native</custom></article>";
-        DocBookDocument asFive = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFour).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook52).Value;
+        DocBookDocument asFive = DocBookDocument.Parse(docBookFour).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook52 }).Value;
         XElement[] fiveVocabulary = asFive.Xml.Descendants()
             .Where(element => new[] { "personname", "firstname", "surname", "affiliation", "orgname", "primary" }.Contains(element.Name.LocalName)).ToArray();
         Assert.Equal(6, fiveVocabulary.Length);
@@ -1901,7 +1883,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelKeepsSectionAuthorsOutOfDocumentAttribution() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Chapter</title><info><author>Jane Doe</author></info></section></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         Assert.Null(model.Source.Author);
         Assert.Contains(model.Metadata, entry => entry.Name == "author" && entry.Value == "Jane Doe");
@@ -1917,7 +1899,7 @@ public sealed class DocBookDocumentTests {
         DocBookNode second = first.AddSection(new string('b', 2_000));
         second.AddSection(new string('c', 2_000));
 
-        OfficeDocumentModel model = document.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = document.ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode[] sections = model.Structure
             .SelectMany(root => new[] { root, root.Children.Single(node => node.Kind == "section"),
                 root.Children.Single(node => node.Kind == "section").Children.Single(node => node.Kind == "section") })
@@ -1943,9 +1925,7 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void ProfileConversionUsesSectionInfoForDocBookFour() {
         const string docBookFive = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Section</title><info><author>Jane Doe</author></info></section></article>";
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(
-            DocBookDocument.Parse(docBookFive).ToOfficeDocumentModel().Value,
-            profile: DocBookProfile.DocBook45).Value;
+        DocBookDocument converted = DocBookDocument.Parse(docBookFive).ToOfficeDocumentModelWithReport().Value.ToDocBookWithReport(new DocBookConversionOptions { Profile = DocBookProfile.DocBook45 }).Value;
         Assert.Contains(converted.Xml.Descendants(), element => element.Name.LocalName == "sectioninfo");
     }
 
@@ -1953,7 +1933,7 @@ public sealed class DocBookDocumentTests {
     public void SharedModelPublishesAuthorsAndNormalizedLinks() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><info><title>T</title><author><personname><firstname>Jane</firstname><surname>Doe</surname></personname></author></info><para><link xl:href=\"https://example.test\">Site</link><xref linkend=\"target\"/></para></article>";
 
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
 
         Assert.Equal("Jane Doe", model.Source.Author);
         Assert.Contains(model.Metadata, entry => entry.Name == "author" && entry.Value == "Jane Doe");
@@ -1967,7 +1947,7 @@ public sealed class DocBookDocumentTests {
         DocBookDocument document = DocBookDocument.Parse(source);
 
         Assert.DoesNotContain(document.Validate().Diagnostics, diagnostic => diagnostic.Code == "DB014");
-        Assert.DoesNotContain(document.ToOfficeDocumentModel().Diagnostics, diagnostic => diagnostic.Code == "DB115");
+        Assert.DoesNotContain(document.ToOfficeDocumentModelWithReport().Diagnostics, diagnostic => diagnostic.Code == "DB115");
     }
 
     [Fact]
@@ -1975,7 +1955,7 @@ public sealed class DocBookDocumentTests {
         var cyclic = new OfficeDocumentModelNode { Kind = "section", Text = "Cycle" };
         cyclic.Children = new[] { cyclic };
         var cyclicModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.DocBook, Structure = new[] { cyclic } };
-        Assert.Throws<InvalidDataException>(() => DocBookDocument.FromOfficeDocumentModel(cyclicModel));
+        Assert.Throws<InvalidDataException>(() => cyclicModel.ToDocBookWithReport());
 
         var root = new OfficeDocumentModelNode { Kind = "section", Text = "Root" };
         var child = new OfficeDocumentModelNode { Kind = "section", Text = "Child" };
@@ -1984,10 +1964,8 @@ public sealed class DocBookDocumentTests {
         child.Children = new[] { grandchild };
         var deepModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.DocBook, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => DocBookDocument.FromOfficeDocumentModel(
-            deepModel, options: new DocBookConversionOptions { MaxStructureDepth = 2 }));
-        Assert.Throws<InvalidDataException>(() => DocBookDocument.FromOfficeDocumentModel(
-            deepModel, options: new DocBookConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<InvalidDataException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureDepth = 2 }));
+        Assert.Throws<InvalidDataException>(() => deepModel.ToDocBookWithReport(new DocBookConversionOptions { MaxStructureNodes = 2 }));
     }
 
     [Fact]
@@ -1999,7 +1977,7 @@ public sealed class DocBookDocumentTests {
             parent.Add(child);
             parent = child;
         }
-        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModel(options:
+        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
         DocBookDocument metadataDeep = DocBookDocument.CreateArticle();
@@ -2009,14 +1987,14 @@ public sealed class DocBookDocumentTests {
             metadataParent.Add(child);
             metadataParent = child;
         }
-        Assert.Throws<InvalidDataException>(() => metadataDeep.ToOfficeDocumentModel(options:
+        Assert.Throws<InvalidDataException>(() => metadataDeep.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureDepth = 4 }));
 
         DocBookDocument wide = DocBookDocument.CreateArticle();
         wide.Xml.Root!.Add(
             new XElement(wide.Xml.Root.Name.Namespace + "para", "One"),
             new XElement(wide.Xml.Root.Name.Namespace + "para", "Two"));
-        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModel(options:
+        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModelWithReport(options:
             new DocBookConversionOptions { MaxStructureNodes = 2 }));
     }
 
@@ -2027,10 +2005,10 @@ public sealed class DocBookDocumentTests {
     [InlineData("<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para><link xlink:href=\"https://example.test\">Old<emphasis> value</emphasis></link></para></article>", "link", "link")]
     [InlineData("<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><author><personname><firstname>Old</firstname><surname>Name</surname></personname></author></info></article>", "author", "author")]
     public void SharedReverseConversionReportsAndPreservesEditedPrimaryText(string source, string kind, string localName) {
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         FindStructureNode(model.Structure, kind).Text = "Edited";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB125");
         XElement element = Assert.Single(converted.Value.Xml.Descendants(), candidate => candidate.Name.LocalName == localName);
@@ -2040,12 +2018,12 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesEditedStructuralTitlesAndTheirBodyContent() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><section><title>Section</title><para>Section body</para></section><table><title>Table</title><tgroup cols=\"1\"><tbody><row><entry>Cell</entry></row></tbody></tgroup></table><figure><title>Figure</title><mediaobject><imageobject><imagedata fileref=\"image.png\"/></imageobject></mediaobject></figure></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         FindStructureNode(model.Structure, "section").Text = "Edited section";
         FindStructureNode(model.Structure, "table").Text = "Edited table";
         FindStructureNode(model.Structure, "figure").Text = "Edited figure";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Equal("Edited section", converted.Value.Xml.Descendants().Single(element =>
             element.Name.LocalName == "section").Elements().Single(element => element.Name.LocalName == "title").Value);
@@ -2064,7 +2042,7 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesSynchronizedPrimaryAndFlatEdits() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para>Old <emphasis>paragraph</emphasis></para><para><link xlink:href=\"https://example.test\">Old <emphasis>link</emphasis></link></para></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode paragraph = FindStructureNode(model.Structure, "paragraph");
         paragraph.Text = "Edited paragraph";
         model.Blocks.Single(block => block.Id == paragraph.Id).Text = paragraph.Text;
@@ -2072,7 +2050,7 @@ public sealed class DocBookDocumentTests {
         link.Text = "Edited link";
         Assert.Single(model.Links).Text = link.Text;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Equal("Edited paragraph", converted.Value.Xml.Root!.Elements().First(element =>
             element.Name.LocalName == "para").Value);
@@ -2086,17 +2064,17 @@ public sealed class DocBookDocumentTests {
     public void SharedReverseConversionReconcilesDocumentTitleProjectionEdits() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><title>Original</title></info><para>Body</para></article>";
 
-        OfficeDocumentModel sourceEdited = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel sourceEdited = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         sourceEdited.Source.Title = "Edited source";
-        DocBookConversionResult<DocBookDocument> sourceResult = DocBookDocument.FromOfficeDocumentModel(sourceEdited);
+        DocBookConverted<DocBookDocument> sourceResult = sourceEdited.ToDocBookWithReport();
 
         Assert.Equal("Edited source", sourceResult.Value.Title);
         Assert.Contains(sourceResult.Diagnostics, diagnostic => diagnostic.Code == "DB125" &&
             diagnostic.Message.IndexOf("Source.Title", StringComparison.Ordinal) >= 0);
 
-        OfficeDocumentModel structureEdited = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel structureEdited = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         FindStructureNode(structureEdited.Structure, "title").Text = "Edited structure";
-        DocBookConversionResult<DocBookDocument> structureResult = DocBookDocument.FromOfficeDocumentModel(structureEdited);
+        DocBookConverted<DocBookDocument> structureResult = structureEdited.ToDocBookWithReport();
 
         Assert.Equal("Edited structure", structureResult.Value.Title);
         Assert.Contains(structureResult.Diagnostics, diagnostic => diagnostic.Code == "DB125" &&
@@ -2107,26 +2085,26 @@ public sealed class DocBookDocumentTests {
     public void SharedReverseConversionReconcilesDocumentAuthorProjectionEdits() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><info><author><personname>Original</personname></author></info><para>Body</para></article>";
 
-        OfficeDocumentModel sourceEdited = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel sourceEdited = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         sourceEdited.Source.Author = "Edited source";
-        DocBookConversionResult<DocBookDocument> sourceResult = DocBookDocument.FromOfficeDocumentModel(sourceEdited);
+        DocBookConverted<DocBookDocument> sourceResult = sourceEdited.ToDocBookWithReport();
 
         Assert.Equal("Edited source", Assert.Single(sourceResult.Value.Xml.Descendants(), element =>
             element.Name.LocalName == "author").Value);
         Assert.Contains(sourceResult.Diagnostics, diagnostic => diagnostic.Code == "DB125" &&
             diagnostic.Message.IndexOf("Source.Author", StringComparison.Ordinal) >= 0);
 
-        OfficeDocumentModel metadataEdited = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel metadataEdited = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         metadataEdited.Metadata.Single(entry => entry.Category == "docbook" && entry.Name == "author").Value = "Edited metadata";
-        DocBookConversionResult<DocBookDocument> metadataResult = DocBookDocument.FromOfficeDocumentModel(metadataEdited);
+        DocBookConverted<DocBookDocument> metadataResult = metadataEdited.ToDocBookWithReport();
 
         Assert.Equal("Edited metadata", Assert.Single(metadataResult.Value.Xml.Descendants(), element =>
             element.Name.LocalName == "author").Value);
         Assert.Contains(metadataResult.Diagnostics, diagnostic => diagnostic.Code == "DB125");
 
-        OfficeDocumentModel sourceRemoved = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel sourceRemoved = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         sourceRemoved.Source.Author = null;
-        DocBookConversionResult<DocBookDocument> removalResult = DocBookDocument.FromOfficeDocumentModel(sourceRemoved);
+        DocBookConverted<DocBookDocument> removalResult = sourceRemoved.ToDocBookWithReport();
 
         Assert.DoesNotContain(removalResult.Value.Xml.Descendants(), element => element.Name.LocalName == "author");
         Assert.Contains(removalResult.Diagnostics, diagnostic => diagnostic.Code == "DB125");
@@ -2139,7 +2117,7 @@ public sealed class DocBookDocumentTests {
             Structure = new[] { new OfficeDocumentModelNode { Kind = "list-item", Text = "Orphan" } }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.NativeDiagnostics, diagnostic =>
@@ -2149,10 +2127,10 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesEditedFlatLinkKind() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para><xref linkend=\"target\"/></para></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         Assert.Single(model.Links).Kind = "link";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("link", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2171,8 +2149,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(
-            model, DocBookDocumentKind.Article, profile);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport(new DocBookConversionOptions { Kind = DocBookDocumentKind.Article, Profile = profile });
         XElement crossReference = Assert.Single(converted.Value.Xml.Descendants(), element =>
             element.Name.LocalName == "xref");
 
@@ -2189,7 +2166,7 @@ public sealed class DocBookDocumentTests {
         string source = internalTarget
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><para><link linkend=\"original\">Target</link></para></article>"
             : "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para><link xl:href=\"https://example.test/original\">Target</link></para></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode recursiveLink = model.Structure.Single().Children.Single(node => node.Kind == "link");
         var attributes = recursiveLink.Attributes.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         string attributeName = internalTarget ? "linkend" : "{http://www.w3.org/1999/xlink}href";
@@ -2197,7 +2174,7 @@ public sealed class DocBookDocumentTests {
         attributes[attributeName] = editedTarget;
         recursiveLink.Attributes = attributes;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
         XElement link = Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "link");
 
         Assert.Equal(editedTarget, (string?)link.Attribute(XName.Get(attributeName)));
@@ -2208,10 +2185,10 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionDiagnosesUnrepresentableLinkGeometry() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" xmlns:xl=\"http://www.w3.org/1999/xlink\" version=\"5.2\"><para><link xl:href=\"https://example.test/\">Site</link></para></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         Assert.Single(model.Links).Region = new OfficeDocumentModelRegion { X = 1, Y = 2, Width = 3, Height = 4 };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB120" &&
@@ -2232,7 +2209,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.DoesNotContain(converted.Value.Xml.Root!.Elements(), element => element.Name.LocalName == "chapter");
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB120" &&
@@ -2264,7 +2241,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
         XElement caption = Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "caption");
 
         Assert.Equal("Visible caption", Assert.Single(caption.Elements(), element => element.Name.LocalName == "para").Value);
@@ -2280,8 +2257,8 @@ public sealed class DocBookDocumentTests {
             Source = new OfficeDocumentModelSource { Title = "Guide" }
         };
 
-        DocBookConversionResult<DocBookDocument> emptyResult = DocBookDocument.FromOfficeDocumentModel(empty);
-        DocBookConversionResult<DocBookDocument> titleResult = DocBookDocument.FromOfficeDocumentModel(titleOnly);
+        DocBookConverted<DocBookDocument> emptyResult = empty.ToDocBookWithReport();
+        DocBookConverted<DocBookDocument> titleResult = titleOnly.ToDocBookWithReport();
 
         Assert.False(emptyResult.HasLoss);
         Assert.False(titleResult.HasLoss);
@@ -2300,7 +2277,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Equal("Jane Doe", converted.Value.Xml.Descendants().Single(element => element.Name.LocalName == "personname").Value);
         Assert.Single(converted.Diagnostics, diagnostic => diagnostic.Code == "DB125" &&
@@ -2327,7 +2304,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model, profile: targetProfile).Value;
+        DocBookDocument converted = model.ToDocBookWithReport(new DocBookConversionOptions { Profile = targetProfile }).Value;
         XElement section = Assert.Single(converted.Xml.Descendants(), element => element.Name.LocalName == "section");
 
         Assert.Equal("section-id", section.Attribute(XName.Get(targetAttribute))?.Value);
@@ -2337,11 +2314,11 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesEditedFlatTableProjection() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"1\"><tbody><row><entry>Original</entry></row></tbody></tgroup></informaltable></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelTable table = Assert.Single(model.Tables);
         table.Rows = new[] { new[] { "Edited" } };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("table", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2351,10 +2328,10 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionReportsEditedFlatTableSummary() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><informaltable><tgroup cols=\"1\"><tbody><row><entry>Value</entry></row></tbody></tgroup></informaltable></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         Assert.Single(model.Tables).Summary = "Edited summary";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("table", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2377,7 +2354,7 @@ public sealed class DocBookDocumentTests {
             Tables = new[] { table }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB126");
@@ -2400,7 +2377,7 @@ public sealed class DocBookDocumentTests {
             }
         };
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
         DocBookDiagnostic diagnostic = Assert.Single(converted.NativeDiagnostics, item => item.Code == "DB117");
 
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
@@ -2412,13 +2389,13 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesEditedFlatAssetProjection() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject><textobject><phrase>Original alt</phrase></textobject><caption>Original caption</caption></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelAsset asset = Assert.Single(model.Assets);
         asset.FileName = "edited.png";
         asset.Title = "Edited caption";
         asset.AltText = "Edited alt";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("asset", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2436,7 +2413,7 @@ public sealed class DocBookDocumentTests {
         string source = profile == DocBookProfile.DocBook52
             ? "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject></mediaobject></article>"
             : "<!DOCTYPE article PUBLIC \"-//OASIS//DTD DocBook XML V4.5//EN\" \"http://www.oasis-open.org/docbook/xml/4.5/docbookx.dtd\"><article><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode image = model.Structure.Single(node => node.Kind == "media")
             .Children.Single(node => node.Kind == "image-object")
             .Children.Single(node => node.Kind == "image");
@@ -2445,7 +2422,7 @@ public sealed class DocBookDocumentTests {
         attributes["fileref"] = "assets/edited.png";
         image.Attributes = attributes;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         XElement data = Assert.Single(converted.Value.Xml.Descendants(), element => element.Name.LocalName == "imagedata");
         Assert.Equal("assets/edited.png", (string?)data.Attribute("fileref"));
@@ -2455,10 +2432,10 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionPreservesSourceReferenceOnlyAssetEdits() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         Assert.Single(model.Assets).SourceObjectId = "assets/edited.jpg";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("asset", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2470,12 +2447,12 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionTreatsMissingDerivedImageMetadataAsUnspecified() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelAsset asset = Assert.Single(model.Assets);
         asset.Extension = null;
         asset.MediaType = null;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.DoesNotContain(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" || diagnostic.Code == "DB124");
         Assert.Single(converted.Value.Xml.Descendants(), element =>
@@ -2485,12 +2462,12 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionDiagnosesConflictingAssetReferenceEdits() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"assets/original.png\"/></imageobject></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelAsset asset = Assert.Single(model.Assets);
         asset.SourceObjectId = "assets/source-edit.png";
         asset.FileName = "filename-edit.png";
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB125" &&
             diagnostic.Message.IndexOf("SourceObjectId", StringComparison.Ordinal) >= 0);
@@ -2501,12 +2478,12 @@ public sealed class DocBookDocumentTests {
     [Fact]
     public void SharedReverseConversionReportsEditedUnsupportedAssetFields() {
         const string source = "<article xmlns=\"http://docbook.org/ns/docbook\" version=\"5.2\"><mediaobject><imageobject><imagedata fileref=\"figure.png\"/></imageobject></mediaobject></article>";
-        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = DocBookDocument.Parse(source).ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelAsset asset = Assert.Single(model.Assets);
         asset.PayloadBytes = new byte[] { 1, 2, 3 };
         asset.Width = 640;
 
-        DocBookConversionResult<DocBookDocument> converted = DocBookDocument.FromOfficeDocumentModel(model);
+        DocBookConverted<DocBookDocument> converted = model.ToDocBookWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "DB122" &&
             diagnostic.Message.IndexOf("asset", StringComparison.OrdinalIgnoreCase) >= 0);
@@ -2525,7 +2502,7 @@ public sealed class DocBookDocumentTests {
         };
 
         var stopwatch = Stopwatch.StartNew();
-        DocBookDocument converted = DocBookDocument.FromOfficeDocumentModel(model).Value;
+        DocBookDocument converted = model.ToDocBookWithReport().Value;
         stopwatch.Stop();
 
         Assert.Equal(count, converted.Xml.Descendants().Count(element => element.Name.LocalName == "para"));

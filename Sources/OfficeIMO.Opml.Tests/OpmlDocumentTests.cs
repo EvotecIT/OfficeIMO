@@ -242,13 +242,13 @@ public sealed class OpmlDocumentTests {
         OpmlOutline root = source.AddOutline("Root"); root.SetAttribute(XName.Get("flag", "urn:test"), "yes");
         root.Url = "https://example.test/root";
         root.AddChild("Child");
-        var model = source.ToOfficeDocumentModel().Value;
+        var model = source.ToOfficeDocumentModelWithReport().Value;
         Assert.Equal(OfficeDocumentFormat.Opml, model.Format);
         Assert.Equal("Jane Doe", model.Source.Author);
         Assert.Equal("Child", model.Structure.Single().Children.Single().Text);
         Assert.Equal(2, model.Structure.SelectMany(node => new[] { node }.Concat(node.Children)).Select(node => node.Id).Distinct().Count());
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
         Assert.False(converted.HasLoss);
         Assert.Equal(version, converted.Value.Version);
         Assert.Equal("yes", converted.Value.Outlines.Single().GetAttribute(XName.Get("flag", "urn:test")));
@@ -270,7 +270,7 @@ public sealed class OpmlDocumentTests {
             Source = new OfficeDocumentModelSource { Author = "Alex Smith" }
         };
 
-        OpmlDocument converted = OpmlDocument.FromOfficeDocumentModel(model).Value;
+        OpmlDocument converted = model.ToOpmlWithReport().Value;
 
         Assert.Equal("Alex Smith", converted.Head.OwnerName);
     }
@@ -285,14 +285,14 @@ public sealed class OpmlDocumentTests {
         OpmlDocument source = OpmlDocument.Create();
         source.Head.Title = "Original title";
         source.Head.OwnerName = "Original owner";
-        OfficeDocumentModel model = source.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = source.ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelMetadataEntry metadata = model.Metadata.Single(entry =>
             entry.Category == "opml.head" && entry.Name == metadataName);
         metadata.Value = metadataValue;
         if (metadataName == "title") model.Source.Title = sourceValue;
         else model.Source.Author = sourceValue;
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML110" &&
             diagnostic.Message.IndexOf(metadataName, StringComparison.Ordinal) >= 0);
@@ -306,11 +306,11 @@ public sealed class OpmlDocumentTests {
         OpmlDocument source = OpmlDocument.Create();
         source.Head.Title = "Original title";
         source.Head.OwnerName = "Original owner";
-        OfficeDocumentModel model = source.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = source.ToOfficeDocumentModelWithReport().Value;
         if (metadataName == "title") model.Source.Title = null;
         else model.Source.Author = null;
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Null(metadataName == "title" ? converted.Value.Head.Title : converted.Value.Head.OwnerName);
         Assert.Null(converted.Value.Xml.Root!.Element("head")!.Element(metadataName));
@@ -320,10 +320,10 @@ public sealed class OpmlDocumentTests {
 
     [Fact]
     public void SharedConversionReportsUnsupportedVersionNormalization() {
-        OpmlConversionResult<OfficeDocumentModel> forward = OpmlDocument.Parse(
-            "<opml version=\"9.0\"><head/><body/></opml>").ToOfficeDocumentModel();
+        OpmlConverted<OfficeDocumentModel> forward = OpmlDocument.Parse(
+            "<opml version=\"9.0\"><head/><body/></opml>").ToOfficeDocumentModelWithReport();
 
-        OpmlConversionResult<OpmlDocument> restored = OpmlDocument.FromOfficeDocumentModel(forward.Value);
+        OpmlConverted<OpmlDocument> restored = forward.Value.ToOpmlWithReport();
 
         Assert.True(restored.HasLoss);
         Assert.Contains(restored.Diagnostics, diagnostic => diagnostic.Code == "OPML105");
@@ -361,7 +361,7 @@ public sealed class OpmlDocumentTests {
         OpmlOutline parent = document.AddOutline(new string('a', 2_000));
         parent.AddChild(new string('b', 2_000)).AddChild(new string('c', 2_000));
 
-        OfficeDocumentModel model = document.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = document.ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode[] nodes = model.Structure
             .SelectMany(root => new[] { root, root.Children[0], root.Children[0].Children[0] })
             .ToArray();
@@ -382,7 +382,7 @@ public sealed class OpmlDocumentTests {
     [Fact]
     public void SharedConversionReportsNativeOnlyExtensionContent() {
         OpmlDocument document = OpmlDocument.Parse("<opml version=\"2.0\" custom=\"x\" xmlns:x=\"urn:test\">root-text<head x:flag=\"head\">head-text</head><body x:flag=\"body\">body-text<!--native--><outline text=\"A\">outline-text<extra/></outline><body-extension/></body><root-extension/></opml>");
-        OpmlConversionResult<OfficeDocumentModel> result = document.ToOfficeDocumentModel();
+        OpmlConverted<OfficeDocumentModel> result = document.ToOfficeDocumentModelWithReport();
         Assert.True(result.HasLoss);
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "OPML200");
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "OPML202");
@@ -401,14 +401,13 @@ public sealed class OpmlDocumentTests {
         OpmlDocument document = OpmlDocument.Parse(source);
 
         OpmlValidationResult validation = document.Validate(new OpmlValidationOptions { MaxDetailedDiagnosticsPerCode = 2 });
-        OpmlConversionResult<OfficeDocumentModel> conversion = document.ToOfficeDocumentModel(
-            null, new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
+        OpmlConverted<OfficeDocumentModel> conversion = document.ToOfficeDocumentModelWithReport(
+            new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
         var model = new OfficeDocumentModel {
             Structure = Enumerable.Range(1, 5)
                 .Select(index => new OfficeDocumentModelNode { Kind = "unsupported-" + index, Text = "Value" }).ToArray()
         };
-        OpmlConversionResult<OpmlDocument> reverse = OpmlDocument.FromOfficeDocumentModel(
-            model, null, new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
+        OpmlConverted<OpmlDocument> reverse = model.ToOpmlWithReport(new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 2 });
 
         Assert.Equal(3, validation.Diagnostics.Count(diagnostic => diagnostic.Code == "OPML011"));
         Assert.Contains(validation.Diagnostics, diagnostic => diagnostic.Code == "OPML011" &&
@@ -421,8 +420,8 @@ public sealed class OpmlDocumentTests {
             diagnostic.Message.StartsWith("3 additional", StringComparison.Ordinal));
         Assert.Throws<ArgumentOutOfRangeException>(() => document.Validate(
             new OpmlValidationOptions { MaxDetailedDiagnosticsPerCode = 0 }));
-        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToOfficeDocumentModel(
-            null, new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 0 }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => document.ToOfficeDocumentModelWithReport(
+            new OpmlConversionOptions { MaxDetailedDiagnosticsPerCode = 0 }));
     }
 
     [Fact]
@@ -432,7 +431,7 @@ public sealed class OpmlDocumentTests {
             Structure = new[] { new OfficeDocumentModelNode { Kind = "paragraph", Text = "Body" } }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML104");
@@ -447,7 +446,7 @@ public sealed class OpmlDocumentTests {
         outline.XmlUrl = "https://example.test/feed.xml";
         outline.HtmlUrl = "https://example.test/";
 
-        OfficeDocumentModel model = document.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = document.ToOfficeDocumentModelWithReport().Value;
 
         Assert.Equal(3, model.Links.Count);
         Assert.Contains(model.Links, link => link.Kind == "url" && link.Uri == outline.Url);
@@ -467,7 +466,7 @@ public sealed class OpmlDocumentTests {
             }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Contains(converted.Value.Outlines, outline => outline.Url == "https://example.test/direct");
         Assert.Contains(converted.Value.Outlines, outline => outline.XmlUrl == "https://example.test/feed.xml" && outline.Type == "rss");
@@ -479,10 +478,10 @@ public sealed class OpmlDocumentTests {
     public void SharedConversionDiagnosesUnrepresentableLinkGeometry() {
         OpmlDocument document = OpmlDocument.Create();
         document.AddOutline("Site").Url = "https://example.test/";
-        OfficeDocumentModel model = document.ToOfficeDocumentModel().Value;
+        OfficeDocumentModel model = document.ToOfficeDocumentModelWithReport().Value;
         Assert.Single(model.Links).Region = new OfficeDocumentModelRegion { X = 1, Y = 2, Width = 3, Height = 4 };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML106" &&
@@ -501,7 +500,7 @@ public sealed class OpmlDocumentTests {
             }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Equal(new[] { "Structured", "Supplemental", "Site" }, converted.Value.Outlines.Select(outline => outline.Text));
         Assert.Equal("https://example.test/", converted.Value.Outlines[2].Url);
@@ -522,7 +521,7 @@ public sealed class OpmlDocumentTests {
             }
         };
 
-        OpmlDocument converted = OpmlDocument.FromOfficeDocumentModel(model).Value;
+        OpmlDocument converted = model.ToOpmlWithReport().Value;
 
         Assert.Equal(new[] { "Independent block", "Independent link" }, converted.Outlines.Select(outline => outline.Text));
     }
@@ -553,7 +552,7 @@ public sealed class OpmlDocumentTests {
         };
 
         var stopwatch = Stopwatch.StartNew();
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
         stopwatch.Stop();
 
         Assert.Equal(count, converted.Value.Outlines.Count);
@@ -578,8 +577,8 @@ public sealed class OpmlDocumentTests {
             Assets = new[] { asset }
         };
 
-        OpmlConversionResult<OpmlDocument> structuredResult = OpmlDocument.FromOfficeDocumentModel(structured);
-        OpmlConversionResult<OpmlDocument> flatResult = OpmlDocument.FromOfficeDocumentModel(flat);
+        OpmlConverted<OpmlDocument> structuredResult = structured.ToOpmlWithReport();
+        OpmlConverted<OpmlDocument> flatResult = flat.ToOpmlWithReport();
 
         Assert.True(structuredResult.HasLoss);
         Assert.Equal(2, structuredResult.Diagnostics.Count(diagnostic => diagnostic.Code == "OPML108"));
@@ -598,7 +597,7 @@ public sealed class OpmlDocumentTests {
             Visuals = new[] { new OfficeDocumentModelVisual { Kind = "diagram", SourceName = "Visual" } }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Equal(3, converted.Diagnostics.Count(diagnostic => diagnostic.Code == "OPML108"));
@@ -611,7 +610,7 @@ public sealed class OpmlDocumentTests {
     public void SharedConversionDiagnosesPortableOnlyBodyChannels() {
         var model = new OfficeDocumentModel { Markdown = "# Heading", Html = "<h1>Heading</h1>" };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Empty(converted.Value.Outlines);
@@ -627,7 +626,7 @@ public sealed class OpmlDocumentTests {
             Source = new OfficeDocumentModelSource { Subject = "Quarterly report", Keywords = "alpha, beta" }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Empty(converted.Value.Outlines);
@@ -645,8 +644,8 @@ public sealed class OpmlDocumentTests {
             Source = new OfficeDocumentModelSource { Title = "Feeds", Author = "Owner" }
         };
 
-        OpmlConversionResult<OpmlDocument> emptyResult = OpmlDocument.FromOfficeDocumentModel(empty);
-        OpmlConversionResult<OpmlDocument> metadataResult = OpmlDocument.FromOfficeDocumentModel(metadataOnly);
+        OpmlConverted<OpmlDocument> emptyResult = empty.ToOpmlWithReport();
+        OpmlConverted<OpmlDocument> metadataResult = metadataOnly.ToOpmlWithReport();
 
         Assert.True(emptyResult.HasLoss);
         Assert.True(metadataResult.HasLoss);
@@ -665,7 +664,7 @@ public sealed class OpmlDocumentTests {
         cancellation.Cancel();
 
         Assert.Throws<OperationCanceledException>(() => document.Validate(null, cancellation.Token));
-        Assert.Throws<OperationCanceledException>(() => document.ToOfficeDocumentModel(null, null, cancellation.Token));
+        Assert.Throws<OperationCanceledException>(() => document.ToOfficeDocumentModelWithReport(null, cancellation.Token));
     }
 
     [Fact]
@@ -673,7 +672,7 @@ public sealed class OpmlDocumentTests {
         var cyclic = new OfficeDocumentModelNode { Kind = "outline", Text = "Cycle" };
         cyclic.Children = new[] { cyclic };
         var cyclicModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.Opml, Structure = new[] { cyclic } };
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.FromOfficeDocumentModel(cyclicModel));
+        Assert.Throws<InvalidDataException>(() => cyclicModel.ToOpmlWithReport());
 
         var root = new OfficeDocumentModelNode { Kind = "outline", Text = "Root" };
         var child = new OfficeDocumentModelNode { Kind = "outline", Text = "Child" };
@@ -682,10 +681,8 @@ public sealed class OpmlDocumentTests {
         child.Children = new[] { grandchild };
         var deepModel = new OfficeDocumentModel { Format = OfficeDocumentFormat.Opml, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.FromOfficeDocumentModel(
-            deepModel, null, new OpmlConversionOptions { MaxStructureDepth = 2 }));
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.FromOfficeDocumentModel(
-            deepModel, null, new OpmlConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<InvalidDataException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureDepth = 2 }));
+        Assert.Throws<InvalidDataException>(() => deepModel.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
     }
 
     [Fact]
@@ -693,14 +690,14 @@ public sealed class OpmlDocumentTests {
         OpmlDocument deep = OpmlDocument.Create();
         OpmlOutline outline = deep.AddOutline("Root");
         for (int depth = 0; depth < 8; depth++) outline = outline.AddChild("Child");
-        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModel(
-            null, new OpmlConversionOptions { MaxStructureDepth = 4 }));
+        Assert.Throws<InvalidDataException>(() => deep.ToOfficeDocumentModelWithReport(
+            new OpmlConversionOptions { MaxStructureDepth = 4 }));
 
         OpmlDocument wide = OpmlDocument.Create();
         wide.AddOutline("One");
         wide.AddOutline("Two");
-        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModel(
-            null, new OpmlConversionOptions { MaxStructureNodes = 1 }));
+        Assert.Throws<InvalidDataException>(() => wide.ToOfficeDocumentModelWithReport(
+            new OpmlConversionOptions { MaxStructureNodes = 1 }));
     }
 
     [Fact]
@@ -714,7 +711,7 @@ public sealed class OpmlDocumentTests {
             }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Single(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML109" &&
             diagnostic.Message.IndexOf("portable/subject", StringComparison.Ordinal) >= 0);
@@ -736,7 +733,7 @@ public sealed class OpmlDocumentTests {
             }
         };
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.True(converted.HasLoss);
         Assert.Contains(converted.NativeDiagnostics, diagnostic => diagnostic.Code == code && diagnostic.Severity == OpmlDiagnosticSeverity.Error);
@@ -746,11 +743,11 @@ public sealed class OpmlDocumentTests {
     public void SharedReverseConversionPreservesEditedFlatBlockKind() {
         OfficeDocumentModel model = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelBlock block = Assert.Single(model.Blocks);
         block.Kind = "paragraph";
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML107");
         Assert.Equal(2, converted.Value.Outlines.Count);
@@ -760,35 +757,35 @@ public sealed class OpmlDocumentTests {
     public void SharedReverseConversionReconcilesEditedOutlineTextChannels() {
         OfficeDocumentModel attributeEdited = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode attributeNode = attributeEdited.Structure.Single();
         Dictionary<string, string> editedAttributes = attributeNode.Attributes.ToDictionary(
             pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         editedAttributes["text"] = "Edited attribute";
         attributeNode.Attributes = editedAttributes;
 
-        OpmlConversionResult<OpmlDocument> attributeResult = OpmlDocument.FromOfficeDocumentModel(attributeEdited);
+        OpmlConverted<OpmlDocument> attributeResult = attributeEdited.ToOpmlWithReport();
 
         Assert.Equal("Edited attribute", attributeResult.Value.Outlines.Single().Text);
         Assert.Contains(attributeResult.Diagnostics, diagnostic => diagnostic.Code == "OPML110");
 
         OfficeDocumentModel primaryEdited = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         primaryEdited.Structure.Single().Text = "Edited primary";
 
-        OpmlConversionResult<OpmlDocument> primaryResult = OpmlDocument.FromOfficeDocumentModel(primaryEdited);
+        OpmlConverted<OpmlDocument> primaryResult = primaryEdited.ToOpmlWithReport();
 
         Assert.Equal("Edited primary", Assert.Single(primaryResult.Value.Outlines).Text);
         Assert.Contains(primaryResult.Diagnostics, diagnostic => diagnostic.Code == "OPML110");
 
         OfficeDocumentModel synchronizedPrimary = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         synchronizedPrimary.Structure.Single().Text = "Edited together";
         synchronizedPrimary.Blocks.Single().Text = "Edited together";
 
-        OpmlConversionResult<OpmlDocument> synchronizedResult = OpmlDocument.FromOfficeDocumentModel(synchronizedPrimary);
+        OpmlConverted<OpmlDocument> synchronizedResult = synchronizedPrimary.ToOpmlWithReport();
 
         Assert.Equal("Edited together", synchronizedResult.Value.Outlines.Single().Text);
         Assert.Contains(synchronizedResult.Diagnostics, diagnostic => diagnostic.Code == "OPML110" &&
@@ -799,7 +796,7 @@ public sealed class OpmlDocumentTests {
     public void SharedReverseConversionSuppressesStaleProjectedLinksAfterRecursiveEdits() {
         OfficeDocumentModel model = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\" type=\"rss\" url=\"https://example.test/direct\" xmlUrl=\"https://example.test/feed.xml\" htmlUrl=\"https://example.test/\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelNode node = Assert.Single(model.Structure);
         node.Text = "Edited";
         Dictionary<string, string> attributes = node.Attributes.ToDictionary(
@@ -809,7 +806,7 @@ public sealed class OpmlDocumentTests {
         attributes["htmlUrl"] = "https://edited.test/";
         node.Attributes = attributes;
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         OpmlOutline outline = Assert.Single(converted.Value.Outlines);
         Assert.Equal("Edited", outline.Text);
@@ -825,12 +822,12 @@ public sealed class OpmlDocumentTests {
     public void SharedReverseConversionRetainsIndependentlyEditedProjectedLinks(bool editUri) {
         OfficeDocumentModel model = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\" url=\"https://example.test/original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         OfficeDocumentModelLink link = Assert.Single(model.Links);
         if (editUri) link.Uri = "https://example.test/edited";
         else link.Text = "Edited flat link";
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Equal(2, converted.Value.Outlines.Count);
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML107");
@@ -840,10 +837,10 @@ public sealed class OpmlDocumentTests {
     public void SharedReverseConversionRetainsIndependentlyEditedFlatBlockText() {
         OfficeDocumentModel model = OpmlDocument.Parse(
             "<opml version=\"2.0\"><head/><body><outline text=\"Original\"/></body></opml>")
-            .ToOfficeDocumentModel().Value;
+            .ToOfficeDocumentModelWithReport().Value;
         model.Blocks.Single().Text = "Edited flat block";
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         Assert.Equal(new[] { "Original", "Edited flat block" }, converted.Value.Outlines.Select(outline => outline.Text));
         Assert.Contains(converted.Diagnostics, diagnostic => diagnostic.Code == "OPML107");
@@ -859,10 +856,10 @@ public sealed class OpmlDocumentTests {
             $"<opml version=\"{version}\"><head/><body>" +
             "<outline text=\"Deleted\" url=\"https://example.test/deleted\"/>" +
             "<outline text=\"Retained\" url=\"https://example.test/retained\"/>" +
-            "</body></opml>").ToOfficeDocumentModel().Value;
+            "</body></opml>").ToOfficeDocumentModelWithReport().Value;
         model.Structure = removeAll ? Array.Empty<OfficeDocumentModelNode>() : model.Structure.Skip(1).ToArray();
 
-        OpmlConversionResult<OpmlDocument> converted = OpmlDocument.FromOfficeDocumentModel(model);
+        OpmlConverted<OpmlDocument> converted = model.ToOpmlWithReport();
 
         if (removeAll) {
             Assert.Empty(converted.Value.Outlines);
@@ -881,8 +878,7 @@ public sealed class OpmlDocumentTests {
         var root = new OfficeDocumentModelNode { Kind = "outline", Text = "Root", Children = children };
         var model = new OfficeDocumentModel { Format = OfficeDocumentFormat.Opml, Structure = new[] { root } };
 
-        Assert.Throws<InvalidDataException>(() => OpmlDocument.FromOfficeDocumentModel(
-            model, null, new OpmlConversionOptions { MaxStructureNodes = 2 }));
+        Assert.Throws<InvalidDataException>(() => model.ToOpmlWithReport(new OpmlConversionOptions { MaxStructureNodes = 2 }));
         Assert.Equal(1, children.IndexerCalls);
     }
 

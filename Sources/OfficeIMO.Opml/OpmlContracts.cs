@@ -98,7 +98,11 @@ public sealed class OpmlValidationOptions {
 
 /// <summary>Controls bounded OPML shared-model conversion diagnostics.</summary>
 [PowerForge.Fluent.Fluent]
-public sealed class OpmlConversionOptions {
+public sealed class OpmlConversionOptions : OfficeOutputOptions {
+    /// <summary>Source path recorded on the shared model by <see cref="OpmlDocument.ToOfficeDocumentModel(OpmlConversionOptions?, CancellationToken)"/>.</summary>
+    public string? SourcePath { get; set; }
+    /// <summary>OPML version created from the shared model. Null infers it from the model's OPML metadata, or uses OPML 2.0.</summary>
+    public OpmlVersion? Version { get; set; }
     /// <summary>Maximum shared-model structure depth produced or accepted by conversion. Defaults to 128 and cannot exceed 256.</summary>
     public int MaxStructureDepth { get; set; } = 128;
     /// <summary>Maximum outline nodes produced or accepted by conversion, including outlines from flat blocks and links. Defaults to 100,000.</summary>
@@ -106,10 +110,23 @@ public sealed class OpmlConversionOptions {
     /// <summary>Maximum detailed diagnostics retained for each diagnostic code before one summary is emitted. Defaults to 100.</summary>
     public int MaxDetailedDiagnosticsPerCode { get; set; } = 100;
 
-    /// <summary>Creates an independent copy of these limits.</summary>
-    public OpmlConversionOptions Clone() => (OpmlConversionOptions)MemberwiseClone();
+    /// <summary>Creates an independent copy of these options.</summary>
+    public OpmlConversionOptions Clone() => (OpmlConversionOptions)CloneCore();
 
-    internal void Validate() {
+    /// <inheritdoc />
+    protected override OfficeOutputOptions CloneCore() {
+        var copy = new OpmlConversionOptions {
+            SourcePath = SourcePath, Version = Version, MaxStructureDepth = MaxStructureDepth, MaxStructureNodes = MaxStructureNodes,
+            MaxDetailedDiagnosticsPerCode = MaxDetailedDiagnosticsPerCode
+        };
+        CopyOutputOptionsTo(copy);
+        return copy;
+    }
+
+    /// <inheritdoc />
+    protected override void ValidateCore() {
+        RejectCulture("OPML");
+        if (Version.HasValue && !Enum.IsDefined(typeof(OpmlVersion), Version.Value)) throw new ArgumentOutOfRangeException(nameof(Version));
         if (MaxStructureDepth < 1 || MaxStructureDepth > OfficeDocumentModelStructureTraversal.MaximumSupportedDepth)
             throw new ArgumentOutOfRangeException(nameof(MaxStructureDepth));
         ArgumentOutOfRangeException.ThrowIfLessThan(MaxStructureNodes, 1);
@@ -191,10 +208,8 @@ public sealed class OpmlValidationResult {
     }
 }
 
-/// <summary>Conversion result with deterministic loss reporting.</summary>
-public sealed class OpmlConversionResult<T> : OfficeConversionReport {
-    /// <summary>Converted value.</summary>
-    public T Value { get; }
+/// <summary>Deterministic loss report of a conversion between OPML and the shared document model.</summary>
+public sealed class OpmlConversionReport : OfficeConversionReport {
     /// <summary>Conversion diagnostics.</summary>
     public IReadOnlyList<OpmlDiagnostic> NativeDiagnostics { get; }
     /// <inheritdoc />
@@ -203,8 +218,7 @@ public sealed class OpmlConversionResult<T> : OfficeConversionReport {
     /// <inheritdoc />
     public override bool HasLoss { get; }
 
-    internal OpmlConversionResult(T value, IReadOnlyList<OpmlDiagnostic> diagnostics) {
-        Value = value;
+    internal OpmlConversionReport(IReadOnlyList<OpmlDiagnostic> diagnostics) {
         NativeDiagnostics = diagnostics;
         FidelityDiagnostics = Array.AsReadOnly(System.Linq.Enumerable.Select(diagnostics, diagnostic =>
             new global::OfficeIMO.OfficeDiagnostic(

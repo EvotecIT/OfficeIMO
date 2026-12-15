@@ -28,14 +28,17 @@ internal static partial class OpmlReaderAdapter {
 
     private static OpmlProjection CreateProjection(OpmlDocument document, string sourceName, ReaderOptions reader, ReaderOpmlOptions options, bool includeChunkWarnings, CancellationToken cancellationToken) {
         OpmlValidationResult validation = document.Validate(options.ValidationOptions, cancellationToken);
-        OpmlConversionResult<OfficeDocumentModel> conversion = document.ToOfficeDocumentModel(
-            sourceName, options.ConversionOptions, cancellationToken);
-        OpmlDiagnostic[] diagnostics = validation.Diagnostics.Concat(conversion.NativeDiagnostics).ToArray();
+        OpmlConversionOptions conversionOptions = options.ConversionOptions.Clone();
+        conversionOptions.SourcePath = sourceName;
+        OpmlConversionReport? report = null;
+        conversionOptions.OnReport = delivered => report = (OpmlConversionReport)delivered;
+        OfficeDocumentModel model = document.ToOfficeDocumentModel(conversionOptions, cancellationToken);
+        OpmlDiagnostic[] diagnostics = validation.Diagnostics.Concat(report!.NativeDiagnostics).ToArray();
         IReadOnlyList<string>? warnings = includeChunkWarnings && options.IncludeDiagnostics
             ? diagnostics.Where(d => d.Severity != OpmlDiagnosticSeverity.Info)
                 .Select(d => d.Code + ": " + d.Message).ToArray()
             : null;
-        return new OpmlProjection(conversion.Value, diagnostics,
+        return new OpmlProjection(model, diagnostics,
             BuildChunks(document, sourceName, reader, warnings, cancellationToken).ToArray());
     }
 
