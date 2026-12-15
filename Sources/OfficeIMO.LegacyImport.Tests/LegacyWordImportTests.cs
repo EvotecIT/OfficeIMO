@@ -48,7 +48,7 @@ public sealed class LegacyWordImportTests {
         Assert.Contains("paragraph", ((imported.Value.ToMarkdown().ToMarkdown())));
         Assert.StartsWith("%PDF", Encoding.ASCII.GetString((imported.Value.ToPdf()).ToBytes(), 0, 4));
         using var odt = new MemoryStream();
-        imported.Value.ToOpenDocument().Save(odt);
+        imported.Value.ToOdt().Save(odt);
         Assert.True(odt.Length > 100);
     }
 

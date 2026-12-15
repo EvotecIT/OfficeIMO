@@ -14,7 +14,7 @@ public static partial class OdsPdfConversionExtensions {
     internal static PdfCore.PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdsDocument source, OdsPdfExportOptions? options,
         CancellationToken cancellationToken) {
         OdsPdfExportOptions effective = OdsPdfExportOptions.CreateEffective(options);
-        return ConvertToPdfCore(source, effective.ConversionOptions, effective.ExcelPdfOptions, cancellationToken);
+        return ConvertToPdfCore(source, effective.OdsExcelOptions, effective.ExcelPdfOptions, cancellationToken);
     }
 
     /// <summary>Converts the OpenDocument spreadsheet to a PDF model.</summary>
@@ -97,7 +97,7 @@ public static partial class OdsPdfConversionExtensions {
     internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocument source, PdfOdsExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
-        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.ExcelOdsOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Ods document from an opened PDF.</summary>
@@ -189,7 +189,7 @@ public static partial class OdsPdfConversionExtensions {
     internal static PdfOdsConversionResult ConvertToOdsWithEvidence(this PdfCore.PdfDocumentReadResult source, PdfOdsExportOptions? options,
         CancellationToken cancellationToken) {
         PdfOdsExportOptions effective = PdfOdsExportOptions.CreateEffective(options);
-        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.OpenDocumentOptions, cancellationToken);
+        return ConvertOdsCore(source, effective.PdfExcelOptions, effective.ExcelOdsOptions, cancellationToken);
     }
 
     /// <summary>Reconstructs an Ods document from a logical PDF model.</summary>

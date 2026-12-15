@@ -15627,11 +15627,11 @@
       ]
     },
     {
-      "name": "New-OfficeExcelOpenDocumentOptions",
+      "name": "New-OfficeExcelOdsOptions",
       "alias": null,
       "status": "existing",
-      "synopsis": "Creates Excel-to-OpenDocument spreadsheet settings for Convert-OfficeDocument -To Ods.",
-      "outputType": "OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions",
+      "synopsis": "Creates Excel-to-ODS settings for Convert-OfficeDocument -Options.",
+      "outputType": "OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions",
       "shouldProcess": false,
       "parameterSets": [
         {
@@ -15675,12 +15675,70 @@
         {
           "title": "Convert to OpenDocument with basic styles",
           "description": "Converts a workbook to .ods and keeps its basic cell styles.",
-          "code": "Convert-OfficeDocument -Path .\\Finance\\Budget-2027.xlsx -To Ods -Options (New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles)"
+          "code": "Convert-OfficeDocument -Path .\\Finance\\Budget-2027.xlsx -To Ods -Options (New-OfficeExcelOdsOptions -IncludeBasicStyles)"
         },
         {
           "title": "Convert large workbooks within limits",
           "description": "Converts the archive folder to OpenDocument with row and column limits that protect the run from oversized files.",
-          "code": "$ods = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200\nConvert-OfficeDocument -Path .\\Archive\\*.xlsx -To Ods -OutputDirectory .\\Archive\\Ods -Options $ods"
+          "code": "$ods = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 200000 -MaxColumns 200\nConvert-OfficeDocument -Path .\\Archive\\*.xlsx -To Ods -OutputDirectory .\\Archive\\Ods -Options $ods"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeOdsExcelOptions",
+      "alias": null,
+      "status": "existing",
+      "synopsis": "Creates ODS-to-Excel settings for Convert-OfficeDocument -Options.",
+      "outputType": "OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions",
+      "shouldProcess": false,
+      "parameterSets": [
+        {
+          "name": "Default",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "IncludeBasicStyles",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxCells",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxRows",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxColumns",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Convert ODS to Excel with basic styles",
+          "description": "Creates ODS-to-Excel settings that keep common styles and converts a spreadsheet to .xlsx.",
+          "code": "Convert-OfficeDocument -Path .\\Finance\\Budget-2027.ods -To Xlsx -Options (New-OfficeOdsExcelOptions -IncludeBasicStyles)"
+        },
+        {
+          "title": "Bound a large spreadsheet import",
+          "description": "Limits the rows and columns read from each ODS file.",
+          "code": "$options = New-OfficeOdsExcelOptions -MaxRows 200000 -MaxColumns 200\nConvert-OfficeDocument -Path .\\Archive\\Ledger.ods -OutputPath .\\Finance\\Ledger.xlsx -Options $options"
         }
       ]
     },
@@ -18535,9 +18593,10 @@
     {
       "old": "New-OfficeExcelOpenDocumentOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficeExcelOpenDocumentOptions",
-      "hint": "New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles"
+      "action": "rename",
+      "new": "New-OfficeExcelOdsOptions",
+      "hint": "New-OfficeExcelOdsOptions -IncludeBasicStyles",
+      "reason": "Conversion options are split by direction: New-OfficeExcelOdsOptions for XLSX to ODS, New-OfficeOdsExcelOptions for the reverse."
     },
     {
       "old": "ExcelAutoFilter",

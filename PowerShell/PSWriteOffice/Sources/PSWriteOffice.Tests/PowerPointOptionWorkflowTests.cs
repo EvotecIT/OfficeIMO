@@ -18,9 +18,9 @@ public sealed partial class PowerPointOptionWorkflowTests {
     [InlineData("Pdf", "-Content AutoShapes, TextBoxes -Font 'Aptos Display'", false)]
     [InlineData("Image", "", true)]
     [InlineData("Image", "-Content Background", false)]
-    [InlineData("OpenDocument", "", true)]
-    [InlineData("OpenDocument", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy Fail", false)]
-    [InlineData("OpenDocument", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
+    [InlineData("Odp", "", true)]
+    [InlineData("Odp", "-NoImages -NoSpeakerNotes -NoBasicFormatting -LossPolicy Fail", false)]
+    [InlineData("Odp", "-NoImages:$false -NoSpeakerNotes:$false -NoBasicFormatting:$false", true)]
     [InlineData("Html", "", true)]
     [InlineData("Html", "-NoNotes -NoTables -Heading Omit -SlideHeadings Omit -NoRenderDiagnostics -NoMasterInventory -NoExtractionProof", false)]
     [InlineData("Html", "-NoNotes:$false -NoTables:$false -Heading Include -SlideHeadings Include -NoRenderDiagnostics:$false -NoMasterInventory:$false -NoExtractionProof:$false", true)]
@@ -37,8 +37,8 @@ public sealed partial class PowerPointOptionWorkflowTests {
             Assert.Equal(included, options.Content.HasFlag(PowerPointPdfContent.Pictures));
             Assert.Equal(included, options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes));
             if (arguments.Contains("-Font", StringComparison.Ordinal)) Assert.Equal("Aptos Display", options.PdfOptions.FontFamily);
-        } else if (format == "OpenDocument") {
-            var options = Assert.IsType<PowerPointOpenDocumentConversionOptions>(value);
+        } else if (format == "Odp") {
+            var options = Assert.IsType<PowerPointOdpExportOptions>(value);
             Assert.Equal(included, options.IncludeImages);
             Assert.Equal(included, options.IncludeSpeakerNotes);
             Assert.Equal(included, options.IncludeBasicFormatting);
@@ -79,7 +79,7 @@ public sealed partial class PowerPointOptionWorkflowTests {
         var state = InitialSessionState.CreateDefault();
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointPdfOptions", typeof(NewOfficePowerPointPdfOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointImageOptions", typeof(NewOfficePowerPointImageOptionsCommand), null));
-        state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointOpenDocumentOptions", typeof(NewOfficePowerPointOpenDocumentOptionsCommand), null));
+        state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointOdpOptions", typeof(NewOfficePowerPointOdpOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("New-OfficePowerPointHtmlOptions", typeof(NewOfficePowerPointHtmlOptionsCommand), null));
         state.Commands.Add(new SessionStateCmdletEntry("Convert-OfficeDocument", typeof(PSWriteOffice.Cmdlets.Conversion.ConvertOfficeDocumentCommand), null));
         var runspace = RunspaceFactory.CreateRunspace(state);

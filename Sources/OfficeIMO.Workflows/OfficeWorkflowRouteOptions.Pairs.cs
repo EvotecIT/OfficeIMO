@@ -67,14 +67,23 @@ public sealed partial class OfficeWorkflowRouteOptions {
     /// <summary>Native ODF serialization, signatures and encryption.</summary>
     public OfficeIMO.OpenDocument.OdfSaveOptions? OpenDocumentSave { get; set; }
 
-    /// <summary>Word and ODT conversion options, including the three loss thresholds.</summary>
-    public OfficeIMO.Word.OpenDocument.WordOpenDocumentConversionOptions? WordOpenDocument { get; set; }
+    /// <summary>Word to ODT conversion options and loss policy.</summary>
+    public OfficeIMO.Word.OpenDocument.WordOdtExportOptions? WordOdt { get; set; }
 
-    /// <summary>Excel and ODS conversion options, including the three loss thresholds.</summary>
-    public OfficeIMO.Excel.OpenDocument.ExcelOpenDocumentConversionOptions? ExcelOpenDocument { get; set; }
+    /// <summary>ODT to Word conversion options, import limits and loss policy.</summary>
+    public OfficeIMO.Word.OpenDocument.OdtWordExportOptions? OdtWord { get; set; }
 
-    /// <summary>PowerPoint and ODP conversion options, including the three loss thresholds.</summary>
-    public OfficeIMO.PowerPoint.OpenDocument.PowerPointOpenDocumentConversionOptions? PowerPointOpenDocument { get; set; }
+    /// <summary>Excel to ODS conversion options, limits and loss policy.</summary>
+    public OfficeIMO.Excel.OpenDocument.ExcelOdsExportOptions? ExcelOds { get; set; }
+
+    /// <summary>ODS to Excel conversion options, import limits and loss policy.</summary>
+    public OfficeIMO.Excel.OpenDocument.OdsExcelExportOptions? OdsExcel { get; set; }
+
+    /// <summary>PowerPoint to ODP conversion options, limits and loss policy.</summary>
+    public OfficeIMO.PowerPoint.OpenDocument.PowerPointOdpExportOptions? PowerPointOdp { get; set; }
+
+    /// <summary>ODP to PowerPoint conversion options, limits and loss policy.</summary>
+    public OfficeIMO.PowerPoint.OpenDocument.OdpPowerPointExportOptions? OdpPowerPoint { get; set; }
 
     /// <summary>OneNote native reading and asset limits.</summary>
     public OfficeIMO.OneNote.OneNoteLoadOptions? OneNoteLoad { get; set; }
@@ -127,7 +136,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
         return routeId switch {
             "docx-epub" or "markdown-epub" or "html-epub" or "txt-epub" or "docx-azw3" or "markdown-azw3" or "html-azw3" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript },
             "rtf-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
-            "odt-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
+            "odt-epub" => new OfficeWorkflowRouteOptions { EpubManuscript = copy.EpubManuscript, OpenDocumentLoad = copy.OpenDocumentLoad, OdtWord = copy.OdtWord },
             "ebook-fb2-docx" or "epub-docx" or "epub-html" => new OfficeWorkflowRouteOptions(),
             "markdown-pptx" => new OfficeWorkflowRouteOptions { MarkdownPowerPoint = copy.MarkdownPowerPoint },
             "xlsx-html" => new OfficeWorkflowRouteOptions { ExcelHtml = copy.ExcelHtml },
@@ -155,12 +164,12 @@ public sealed partial class OfficeWorkflowRouteOptions {
             "rtf-docx" => new OfficeWorkflowRouteOptions { RtfLoad = copy.RtfLoad, RtfWord = copy.RtfWord },
             "docx-rtf" => new OfficeWorkflowRouteOptions { WordRtf = copy.WordRtf, RtfSave = copy.RtfSave },
             "pdf-rtf" => new OfficeWorkflowRouteOptions { PdfRtf = copy.PdfRtf, RtfSave = copy.RtfSave },
-            "docx-odt" => new OfficeWorkflowRouteOptions { WordOpenDocument = copy.WordOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "odt-docx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, WordOpenDocument = copy.WordOpenDocument },
-            "xlsx-ods" => new OfficeWorkflowRouteOptions { ExcelOpenDocument = copy.ExcelOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, ExcelOpenDocument = copy.ExcelOpenDocument },
-            "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOpenDocument = copy.PowerPointOpenDocument, OpenDocumentSave = copy.OpenDocumentSave },
-            "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, PowerPointOpenDocument = copy.PowerPointOpenDocument },
+            "docx-odt" => new OfficeWorkflowRouteOptions { WordOdt = copy.WordOdt, OpenDocumentSave = copy.OpenDocumentSave },
+            "odt-docx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdtWord = copy.OdtWord },
+            "xlsx-ods" => new OfficeWorkflowRouteOptions { ExcelOds = copy.ExcelOds, OpenDocumentSave = copy.OpenDocumentSave },
+            "ods-xlsx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdsExcel = copy.OdsExcel },
+            "pptx-odp" => new OfficeWorkflowRouteOptions { PowerPointOdp = copy.PowerPointOdp, OpenDocumentSave = copy.OpenDocumentSave },
+            "odp-pptx" => new OfficeWorkflowRouteOptions { OpenDocumentLoad = copy.OpenDocumentLoad, OdpPowerPoint = copy.OdpPowerPoint },
             "onenote-html" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteHtml = copy.OneNoteHtml },
             "html-onenote" => new OfficeWorkflowRouteOptions { HtmlOneNote = copy.HtmlOneNote, OneNoteSave = copy.OneNoteSave },
             "onenote-markdown" => new OfficeWorkflowRouteOptions { OneNoteLoad = copy.OneNoteLoad, OneNoteNotebookLoad = copy.OneNoteNotebookLoad, OneNoteMarkdown = copy.OneNoteMarkdown },
@@ -202,9 +211,12 @@ public sealed partial class OfficeWorkflowRouteOptions {
         copy.PdfRtf = PdfRtf?.Clone();
         copy.OpenDocumentLoad = Snapshot(OpenDocumentLoad);
         copy.OpenDocumentSave = Snapshot(OpenDocumentSave);
-        copy.WordOpenDocument = WordOpenDocument?.Clone();
-        copy.ExcelOpenDocument = ExcelOpenDocument?.Clone();
-        copy.PowerPointOpenDocument = PowerPointOpenDocument?.Clone();
+        copy.WordOdt = WordOdt?.Clone();
+        copy.OdtWord = OdtWord?.Clone();
+        copy.ExcelOds = ExcelOds?.Clone();
+        copy.OdsExcel = OdsExcel?.Clone();
+        copy.PowerPointOdp = PowerPointOdp?.Clone();
+        copy.OdpPowerPoint = OdpPowerPoint?.Clone();
         copy.OneNoteLoad = Snapshot(OneNoteLoad);
         copy.OneNoteNotebookLoad = Snapshot(OneNoteNotebookLoad);
         copy.OneNoteSave = Snapshot(OneNoteSave);

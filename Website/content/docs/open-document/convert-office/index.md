@@ -11,9 +11,12 @@ packages:
   - OfficeIMO.PowerPoint.OpenDocument
 cmdlets:
   - Convert-OfficeDocument
-  - New-OfficeWordOpenDocumentOptions
-  - New-OfficeExcelOpenDocumentOptions
-  - New-OfficePowerPointOpenDocumentOptions
+  - New-OfficeWordOdtOptions
+  - New-OfficeOdtWordOptions
+  - New-OfficeExcelOdsOptions
+  - New-OfficeOdsExcelOptions
+  - New-OfficePowerPointOdpOptions
+  - New-OfficeOdpPowerPointOptions
 related:
   - /docs/open-document/
   - /docs/open-document/create-read/
@@ -33,12 +36,12 @@ Each Office format has its own adapter package, so a Word-only application does 
 
 | From | To | Package | Methods |
 |---|---|---|---|
-| `WordDocument` | ODT | `OfficeIMO.Word.OpenDocument` | `ToOpenDocument`, `SaveAsOpenDocument` |
-| `OdtDocument` | DOCX | `OfficeIMO.Word.OpenDocument` | `ToWord`, `SaveAsWord` |
-| `ExcelDocument` | ODS | `OfficeIMO.Excel.OpenDocument` | `ToOpenDocument`, `SaveAsOpenDocument` |
-| `OdsDocument` | XLSX | `OfficeIMO.Excel.OpenDocument` | `ToExcel`, `SaveAsExcel` |
-| `PowerPointDocument` | ODP | `OfficeIMO.PowerPoint.OpenDocument` | `ToOpenDocument`, `SaveAsOpenDocument` |
-| `OdpPresentation` | PPTX | `OfficeIMO.PowerPoint.OpenDocument` | `ToPowerPoint`, `SaveAsPowerPoint` |
+| `WordDocument` | ODT | `OfficeIMO.Word.OpenDocument` | `ToOdt`, `SaveAsOdt` with `WordOdtExportOptions` |
+| `OdtDocument` | DOCX | `OfficeIMO.Word.OpenDocument` | `ToWord`, `SaveAsWord` with `OdtWordExportOptions` |
+| `ExcelDocument` | ODS | `OfficeIMO.Excel.OpenDocument` | `ToOds`, `SaveAsOds` with `ExcelOdsExportOptions` |
+| `OdsDocument` | XLSX | `OfficeIMO.Excel.OpenDocument` | `ToExcel`, `SaveAsExcel` with `OdsExcelExportOptions` |
+| `PowerPointDocument` | ODP | `OfficeIMO.PowerPoint.OpenDocument` | `ToOdp`, `SaveAsOdp` with `PowerPointOdpExportOptions` |
+| `OdpPresentation` | PPTX | `OfficeIMO.PowerPoint.OpenDocument` | `ToPowerPoint`, `SaveAsPowerPoint` with `OdpPowerPointExportOptions` |
 
 Every method has an `Async` form and a stream overload.
 
@@ -54,7 +57,7 @@ using OfficeIMO.Word.OpenDocument;
 
 using (WordDocument word = WordDocument.Load("report.docx")) {
     OfficeConversionReport report = null!;
-    using OdtDocument odt = word.ToOpenDocument(new() { OnReport = r => report = r });
+    using OdtDocument odt = word.ToOdt(new() { OnReport = r => report = r });
     odt.Save("report.odt");
 
     foreach (OdfConversionMapping mapping in ((OdfConversionReport)report).Mappings) {
@@ -78,7 +81,7 @@ The Word adapter maps headings, paragraphs and their formatting, lists, tables a
 Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.odt
 Convert-OfficeDocument -Path ./proposal.odt -OutputPath ./proposal.docx -FailOnLoss
 
-$options = New-OfficeWordOpenDocumentOptions -NoImages -NoHeadersAndFooters
+$options = New-OfficeWordOdtOptions -NoImages -NoHeadersAndFooters
 Convert-OfficeDocument -Path ./report.docx -To OpenDocument -OutputPath ./report.odt -Options $options
 ```
 
@@ -100,7 +103,7 @@ using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
 
 using (ExcelDocument workbook = ExcelDocument.Load("report.xlsx")) {
-    OfficeConversionReport report = workbook.SaveAsOpenDocument("report.ods", new ExcelOpenDocumentConversionOptions {
+    OfficeConversionReport report = workbook.SaveAsOds("report.ods", new ExcelOdsExportOptions {
         LossPolicy = OfficeLossPolicy.Fail
     });
     Console.WriteLine($"{report.Diagnostics.Count} diagnostics");
@@ -112,12 +115,12 @@ using (ExcelDocument converted = source.ToExcel()) {
 }
 ```
 
-The Excel adapter maps worksheets, typed values, formulas (translated structurally between A1 and OpenFormula syntax), hyperlinks, comments, merges, row and column layout, named ranges, number formats, a basic style subset, common validations, simple charts and pivot tables. `ExcelOpenDocumentConversionOptions` bounds rows, columns and converted cells; content outside those limits is reported as `Skipped`.
+The Excel adapter maps worksheets, typed values, formulas (translated structurally between A1 and OpenFormula syntax), hyperlinks, comments, merges, row and column layout, named ranges, number formats, a basic style subset, common validations, simple charts and pivot tables. `ExcelOdsExportOptions` and `OdsExcelExportOptions` bound rows, columns and converted cells; content outside those limits is reported as `Skipped`.
 
 ### PowerShell
 
 ```powershell
-$options = New-OfficeExcelOpenDocumentOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
+$options = New-OfficeExcelOdsOptions -IncludeBasicStyles -MaxRows 10000 -MaxColumns 100
 Convert-OfficeDocument -Path ./report.xlsx -OutputPath ./report.ods -Options $options
 Convert-OfficeDocument -Path ./budget.ods -OutputPath ./budget.xlsx
 ```
@@ -140,7 +143,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 
 using (PowerPointDocument deck = PowerPointDocument.Load("deck.pptx")) {
-    deck.SaveAsOpenDocument("deck.odp");
+    deck.SaveAsOdp("deck.odp");
 }
 
 using (OdpPresentation source = OdpPresentation.Load("slides.odp")) {
@@ -156,7 +159,7 @@ The PowerPoint adapter maps slide size and order, hidden slides, text boxes and 
 ### PowerShell
 
 ```powershell
-$options = New-OfficePowerPointOpenDocumentOptions -NoSpeakerNotes
+$options = New-OfficePowerPointOdpOptions -NoSpeakerNotes
 Convert-OfficeDocument -Path ./deck.pptx -To OpenDocument -Options $options
 ```
 
@@ -179,7 +182,7 @@ using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenDocument;
 
-var options = new WordOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail };
+var options = new OdtWordExportOptions { LossPolicy = OfficeLossPolicy.Fail };
 
 using OdtDocument source = OdtDocument.Load("contract.odt");
 try {

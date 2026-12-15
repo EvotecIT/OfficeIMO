@@ -5531,11 +5531,11 @@
       ]
     },
     {
-      "name": "New-OfficePowerPointOpenDocumentOptions",
+      "name": "New-OfficePowerPointOdpOptions",
       "alias": null,
       "status": "existing",
-      "synopsis": "Creates PowerPoint-to-ODP settings for Convert-OfficeDocument -To OpenDocument -Options.",
-      "outputType": "PowerPointOpenDocumentConversionOptions",
+      "synopsis": "Creates PowerPoint-to-ODP settings for Convert-OfficeDocument -Options.",
+      "outputType": "PowerPointOdpExportOptions",
       "parameterSets": [
         {
           "name": "Default",
@@ -5585,12 +5585,76 @@
         {
           "title": "Convert to ODP without speaker notes",
           "description": "Creates options that leave out notes and converts the deck to OpenDocument.",
-          "code": "$options = New-OfficePowerPointOpenDocumentOptions -NoSpeakerNotes\nConvert-OfficeDocument -Path .\\Reports\\Q3-Review.pptx -To OpenDocument -OutputPath .\\Reports\\Q3-Review.odp -Options $options"
+          "code": "$options = New-OfficePowerPointOdpOptions -NoSpeakerNotes\nConvert-OfficeDocument -Path .\\Reports\\Q3-Review.pptx -To OpenDocument -OutputPath .\\Reports\\Q3-Review.odp -Options $options"
         },
         {
           "title": "Archive decks only when nothing is lost",
           "description": "Converts a folder of decks to ODP for the archive and stops on any deck whose conversion would drop content.",
-          "code": "$options = New-OfficePowerPointOpenDocumentOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
+          "code": "$options = New-OfficePowerPointOdpOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.pptx | Convert-OfficeDocument -To OpenDocument -OutputDirectory .\\Archive\\2025-Odp -Options $options -NoClobber"
+        }
+      ]
+    },
+    {
+      "name": "New-OfficeOdpPowerPointOptions",
+      "alias": null,
+      "status": "existing",
+      "synopsis": "Creates ODP-to-PowerPoint settings for Convert-OfficeDocument -Options.",
+      "outputType": "OdpPowerPointExportOptions",
+      "parameterSets": [
+        {
+          "name": "Default",
+          "default": true,
+          "parameters": [
+            {
+              "name": "LossPolicy",
+              "type": "OfficeLossPolicy",
+              "mandatory": false,
+              "pipeline": "none",
+              "notes": "Report, the default, lists lost or approximated content; Fail stops the conversion."
+            },
+            {
+              "name": "NoImages",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoSpeakerNotes",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "NoBasicFormatting",
+              "type": "switch",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxTableRows",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "MaxTableColumns",
+              "type": "int",
+              "mandatory": false,
+              "pipeline": "none"
+            }
+          ]
+        }
+      ],
+      "examples": [
+        {
+          "title": "Convert ODP to PowerPoint without speaker notes",
+          "description": "Creates ODP-to-PowerPoint settings that leave out notes and converts the deck to .pptx.",
+          "code": "$options = New-OfficeOdpPowerPointOptions -NoSpeakerNotes\nConvert-OfficeDocument -Path .\\Archive\\Q3-Review.odp -OutputPath .\\Reports\\Q3-Review.pptx -Options $options"
+        },
+        {
+          "title": "Import decks only when nothing is lost",
+          "description": "Converts a folder of ODP decks to PowerPoint and stops on any deck whose conversion would drop content.",
+          "code": "$options = New-OfficeOdpPowerPointOptions -LossPolicy Fail\nGet-ChildItem -Path .\\Archive\\2025 -Filter *.odp | Convert-OfficeDocument -To Pptx -OutputDirectory .\\Decks -Options $options"
         }
       ]
     },
@@ -6400,15 +6464,16 @@
     {
       "old": "New-OfficePowerPointOpenDocumentOptions",
       "kind": "cmdlet",
-      "action": "keep",
-      "new": "New-OfficePowerPointOpenDocumentOptions",
+      "action": "rename",
+      "new": "New-OfficePowerPointOdpOptions",
       "parameterSet": "Default",
       "parameters": {
         "IncludeImages": "NoImages",
         "IncludeSpeakerNotes": "NoSpeakerNotes",
         "IncludeBasicFormatting": "NoBasicFormatting"
       },
-      "reason": "Switches whose default is on become No*; used with Convert-OfficeDocument -To OpenDocument -Options."
+      "reason": "Conversion options are split by direction: New-OfficePowerPointOdpOptions for PPTX to ODP, New-OfficeOdpPowerPointOptions for the reverse.",
+      "hint": "New-OfficePowerPointOdpOptions"
     },
     {
       "old": "New-OfficePowerPointPdfOptions",

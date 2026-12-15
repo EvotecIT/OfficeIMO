@@ -28,8 +28,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         text.FillColor = OfficeColor.Parse("112233");
         slide.Notes.Text = "Private note";
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions {
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions {
                 IncludeBasicFormatting = false,
                 IncludeSpeakerNotes = false
             });
@@ -47,7 +47,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             .Paragraphs[0].Runs[0];
         run.Hyperlink("https://example.test/docs", "Open the documentation");
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
 
         OdpTextBox converted = Assert.IsType<OdpTextBox>(Assert.Single(conversion.Value.Slides.Single().Shapes));
         Assert.Equal("https://example.test/docs", converted.Paragraphs.Single()
@@ -64,7 +64,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         textBox.Paragraphs[0].Runs[0].UnderlineStyle = PowerPointUnderlineStyle.WavyHeavy;
         textBox.Paragraphs[0].AddText(" Words").UnderlineStyle = PowerPointUnderlineStyle.Words;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
 
         OdfConversionMapping mapping = Assert.Single(conversion.Report.Mappings,
             item => item.Feature == "text-decorations");
@@ -82,7 +82,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
 
         WordRunInfo authored = Assert.Single(source.Inspect().Sections
             .SelectMany(section => section.Elements).OfType<WordParagraphInfo>().Single().Runs);
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtSpan converted = Assert.Single(conversion.Value.Paragraphs.Single().Spans);
 
         Assert.Equal(WordUnderlineStyle.Double, authored.UnderlineStyle);
@@ -103,7 +103,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         paragraph.ShadingFillColor = OfficeColor.Parse("D9EAF7");
         paragraph.ShadingPattern = WordShadingPattern.Percent20;
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = Assert.Single(conversion.Value.Paragraphs);
 
         Assert.Equal("#D9EAF7", converted.BackgroundColor?.ToString());
@@ -121,7 +121,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         header.Bold = true;
         header.FontSize = global::OfficeIMO.OfficeLength.Points(11.5);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtSpan bodySpan = Assert.Single(conversion.Value.Paragraphs.Single().Spans);
         OdtSpan headerSpan = Assert.Single(conversion.Value.PageLayout.Header.Paragraphs.Single().Spans);
 
@@ -141,7 +141,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             new ExcelRichTextRun(" note")
         }, "Alice");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsAnnotation annotation = Assert.Single(conversion.Value.Sheets.Single().Cell(0, 0).Annotations);
 
         Assert.Equal("Important note", annotation.Text);
@@ -158,7 +158,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         paragraph.Underline = WordUnderlineStyle.Single;
         paragraph.Strikethrough = true;
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = conversion.Value.Tables.Single().Cell(0, 0).Paragraphs.Single();
         OdtSpan span = Assert.Single(converted.Spans);
 
@@ -201,7 +201,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             mapping.Feature == "relative-measurements" && mapping.Status == OdfConversionMappingStatus.Unsupported);
 
-        OdtDocument roundTrip = target.ConvertToOpenDocumentWithEvidence().Value;
+        OdtDocument roundTrip = target.ConvertToOdtWithEvidence().Value;
         OdfLength roundTripSize = Assert.Single(roundTrip.Paragraphs.Single().Spans).FontSize!.Value;
         Assert.True(roundTripSize.TryToPoints(out double points));
         Assert.Equal(10.5D, points);
@@ -249,7 +249,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Status == OdfConversionMappingStatus.Approximated
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions {
+            new OdtWordExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -298,7 +298,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         paragraph.BiDi = true;
         paragraph.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         OdtParagraph converted = Assert.Single(conversion.Value.Paragraphs);
 
         Assert.Equal("rl-tb", converted.WritingMode);
@@ -318,7 +318,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "writing-mode"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToWordWithEvidence(
-            new WordOpenDocumentConversionOptions {
+            new OdtWordExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -348,7 +348,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());
 
-        OdpPresentation roundTrip = target.ConvertToOpenDocumentWithEvidence().Value;
+        OdpPresentation roundTrip = target.ConvertToOdpWithEvidence().Value;
         OdpParagraph reopened = Assert.IsType<OdpTextBox>(roundTrip.Slides.Single().Shapes.Single())
             .Paragraphs[0];
         Assert.Equal("rl-tb", reopened.WritingMode);
@@ -367,7 +367,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         paragraphs[3].Alignment = PowerPointTextAlignment.Justified;
         paragraphs[4].Alignment = PowerPointTextAlignment.Distributed;
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpTextBox converted = Assert.IsType<OdpTextBox>(
             Assert.Single(conversion.Value.Slides.Single().Shapes));
 
@@ -410,7 +410,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         }
         Assert.Empty(source.ValidateDocument());
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         OdpSlide convertedSlide = conversion.Value.Slides.Single();
         Assert.Equal("Before\n1After",
             Assert.IsType<OdpTextBox>(convertedSlide.Shapes[0]).Paragraphs.Single().Text);
@@ -529,12 +529,12 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             }
 
             using PowerPointDocument source = PowerPointDocument.Load(path);
-            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
 
             Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "shape-hyperlinks" &&
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
-            Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-                new PowerPointOpenDocumentConversionOptions {
+            Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
+                new PowerPointOdpExportOptions {
                     LossPolicy = OfficeLossPolicy.Fail
                 }));
         } finally {
@@ -552,7 +552,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         slide.GetOrCreateSpeakerNotes().AddParagraph("Private note");
 
         OdfConversionResult<PowerPointDocument> conversion = source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions {
+            new OdpPowerPointExportOptions {
                 IncludeBasicFormatting = false,
                 IncludeSpeakerNotes = false
             });
@@ -651,8 +651,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Range("A1:A100").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaxRows = 10 });
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions { MaxRows = 10 });
         OdsSheet sheet = conversion.Value.Sheets.Single();
 
         Assert.NotNull(sheet.Cell(9, 0).ValidationName);
@@ -673,8 +673,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         sheet.Range("A1:B1").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
         sheet.Range("B1:C1").Validation().List(new[] { "One", "Two" });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaxCells = 1 });
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions { MaxCells = 1 });
         OdsSheet converted = conversion.Value.Sheets.Single();
 
         Assert.NotNull(converted.Cell(0, 0).ValidationName);
@@ -691,8 +691,8 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         sheet.Cell(1, 1).Value("Anchor");
         sheet.Range("A1:B2").Merge();
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaxCells = 4 });
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions { MaxCells = 4 });
         OdsCellRun anchor = conversion.Value.Sheets.Single().RowRuns
             .Single(run => run.StartRow == 0).CellRuns.Single(run => run.StartColumn == 0);
 
@@ -736,7 +736,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         later.AddItem("Third");
         later.AddItem("Fourth");
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
         XElement body = conversion.Value.Package.GetXml("content.xml").Descendants(OdfNamespaces.Office + "text").Single();
 
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "list-levels");
@@ -760,7 +760,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         list.AddItem("Parent");
         list.AddItem("Deep", 2);
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence();
 
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "list-levels" &&
             mapping.Status == OdfConversionMappingStatus.Approximated && mapping.Count == 1);
@@ -791,7 +791,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         source.AddNamedRange("Input", "$'Data'.$A$1");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             });
         using ExcelDocument target = conversion.Value;
@@ -814,7 +814,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             new XElement(OdfNamespaces.Text + "list-item", new XElement(OdfNamespaces.Text + "p", "Second"))));
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             });
         using ExcelDocument target = conversion.Value;
@@ -874,7 +874,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "validations" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -956,7 +956,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             && mapping.Status == OdfConversionMappingStatus.Unsupported
             && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() =>
-            persisted.ConvertToPowerPointWithEvidence(new PowerPointOpenDocumentConversionOptions {
+            persisted.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -1176,7 +1176,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         sheet.Cell(1, 2).Formula("IF(A1=42,\"x,y\",\"other\")");
         sheet.Cell(1, 3).Formula("SUM('Other, Sheet'!A1,A1)");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument target = conversion.Value;
         OdsSheet converted = target.GetSheet("Data")!;
 
@@ -1299,7 +1299,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         source.SetNamedRange("A1_total", "'Data'!$A$1", save: false);
         sheet.Cell(1, 3).Formula("SUM(A1_total,a1)");
 
-        OdsDocument target = source.ToOpenDocument();
+        OdsDocument target = source.ToOds();
 
         Assert.Equal("of:=sum([.A1];[$'Data'.A1])", target.GetSheet("Data")!.GetFormula(0, 1));
         Assert.Equal("of:=SUM(A1_total;[.A1])", target.GetSheet("Data")!.GetFormula(0, 2));
@@ -1384,7 +1384,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         WordSection second = source.AddSection();
         second.PageSetup.Header.AddParagraph("Later header");
 
-        OdfConversionResult<OdtDocument> conversion = source.ConvertToOpenDocumentWithEvidence(new WordOpenDocumentConversionOptions {
+        OdfConversionResult<OdtDocument> conversion = source.ConvertToOdtWithEvidence(new WordOdtExportOptions {
             IncludeHeadersAndFooters = true
         });
         OdtDocument target = conversion.Value;
@@ -1494,7 +1494,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
             Assert.Equal("ppaction://hlinkshowjump?jump=nextslide", authored.ClickAction);
             Assert.Equal("ppaction://hlinkshowjump?jump=lastslide", authored.MouseOverAction);
 
-            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+            OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
             Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "run-interactions"
                 && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
             Assert.Throws<OdfConversionLossException>(() => conversion.Report.RequireNoSkippedOrUnsupported());

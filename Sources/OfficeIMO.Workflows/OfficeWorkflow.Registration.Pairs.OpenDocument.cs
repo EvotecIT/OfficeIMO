@@ -20,76 +20,66 @@ public static partial class OfficeWorkflow {
             load.Password ??= options.SourcePassword;
             load.MaxPackageBytes = Math.Min(load.MaxPackageBytes, options.MaxInputBytes);
             load.MaxXmlCharacters = Math.Min(load.MaxXmlCharacters, options.MaxXmlCharactersInPart);
-            WordOpenDocumentConversionOptions word = settings.WordOpenDocument ?? new();
-            ExcelOpenDocumentConversionOptions excel = settings.ExcelOpenDocument ?? new();
-            PowerPointOpenDocumentConversionOptions powerPoint = settings.PowerPointOpenDocument ?? new();
-            if (options.LossPolicy == OfficeLossPolicy.Fail) {
-                word.LossPolicy = OfficeLossPolicy.Fail;
-                excel.LossPolicy = OfficeLossPolicy.Fail;
-                powerPoint.LossPolicy = OfficeLossPolicy.Fail;
+            bool failOnLoss = options.LossPolicy == OfficeLossPolicy.Fail;
+            T Strict<T>(T value) where T : OfficeOutputOptions {
+                if (failOnLoss) value.LossPolicy = OfficeLossPolicy.Fail;
+                return value;
             }
-            string? sourceExtension = Path.GetExtension(options.SourceName)?.ToLowerInvariant();
             switch (Id) {
                 case "docx-odt": {
+                    WordOdtExportOptions word = Strict(settings.WordOdt ?? new());
                     WordLoadOptions reading = OfficeConverter.WordInputOptions(options);
                     using WordDocument document = await WordDocument.LoadAsync(input, reading, token).ConfigureAwait(false);
                     return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                        async () => await SaveOpenDocumentAsync(await document.ToOpenDocumentAsync(word, token).ConfigureAwait(false), output,
+                        async () => await SaveOpenDocumentAsync(await document.ToOdtAsync(word, token).ConfigureAwait(false), output,
                             OfficeConversionOutput.WithinLimit(settings.OpenDocumentSave?.Clone() ?? new(), word), options.LossPolicy == OfficeLossPolicy.Fail, token).ConfigureAwait(false), options.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 case "xlsx-ods": {
+                    ExcelOdsExportOptions excel = Strict(settings.ExcelOds ?? new());
                     ExcelLoadOptions reading = OfficeConverter.ExcelInputOptions(options);
                     using ExcelDocument document = await ExcelDocument.LoadAsync(input, reading, token).ConfigureAwait(false);
                     return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                        async () => await SaveOpenDocumentAsync(await document.ToOpenDocumentAsync(excel, token).ConfigureAwait(false), output,
+                        async () => await SaveOpenDocumentAsync(await document.ToOdsAsync(excel, token).ConfigureAwait(false), output,
                             OfficeConversionOutput.WithinLimit(settings.OpenDocumentSave?.Clone() ?? new(), excel), options.LossPolicy == OfficeLossPolicy.Fail, token).ConfigureAwait(false), options.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 case "pptx-odp": {
+                    PowerPointOdpExportOptions powerPoint = Strict(settings.PowerPointOdp ?? new());
                     PowerPointLoadOptions reading = OfficeConverter.PowerPointInputOptions(options);
                     using PowerPointDocument document = await PowerPointDocument.LoadAsync(input, reading, token).ConfigureAwait(false);
                     return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
-                        async () => await SaveOpenDocumentAsync(await document.ToOpenDocumentAsync(powerPoint, token).ConfigureAwait(false), output,
+                        async () => await SaveOpenDocumentAsync(await document.ToOdpAsync(powerPoint, token).ConfigureAwait(false), output,
                             OfficeConversionOutput.WithinLimit(settings.OpenDocumentSave?.Clone() ?? new(), powerPoint), options.LossPolicy == OfficeLossPolicy.Fail, token).ConfigureAwait(false), options.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
                 }
                 case "odt-docx": {
-                    using OdtDocument document = sourceExtension == ".fodt"
-                        ? OdtDocument.LoadFlatXml(input, load)
-                        : await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
+                    OdtWordExportOptions word = Strict(settings.OdtWord ?? new());
+                    using OdtDocument document = await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     return await SaveModelAsync(await document.ToWordAsync(word, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, new WordSaveOptions { MaxOutputBytes = word.MaxOutputBytes }, token), token).ConfigureAwait(false);
                 }
                 case "ods-xlsx": {
-                    using OdsDocument document = sourceExtension == ".fods"
-                        ? OdsDocument.LoadFlatXml(input, load)
-                        : await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
+                    OdsExcelExportOptions excel = Strict(settings.OdsExcel ?? new());
+                    using OdsDocument document = await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     return await SaveModelAsync(await document.ToExcelAsync(excel, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, new ExcelSaveOptions { MaxOutputBytes = excel.MaxOutputBytes }, token), token).ConfigureAwait(false);
                 }
                 case "odp-pptx": {
-                    using OdpPresentation document = sourceExtension == ".fodp"
-                        ? OdpPresentation.LoadFlatXml(input, load)
-                        : await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
+                    OdpPowerPointExportOptions powerPoint = Strict(settings.OdpPowerPoint ?? new());
+                    using OdpPresentation document = await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
                     return await SaveModelAsync(await document.ToPowerPointAsync(powerPoint, token).ConfigureAwait(false),
                         model => model.SaveAsync(output, new PowerPointSaveOptions { MaxOutputBytes = powerPoint.MaxOutputBytes }, token), token).ConfigureAwait(false);
                 }
                 case "odt-pdf": {
-                    using OdtDocument document = sourceExtension == ".fodt"
-                        ? OdtDocument.LoadFlatXml(input, load)
-                        : await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
+                    using OdtDocument document = await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     OdtPdfExportOptions pdf = settings.OdtPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 case "ods-pdf": {
-                    using OdsDocument document = sourceExtension == ".fods"
-                        ? OdsDocument.LoadFlatXml(input, load)
-                        : await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
+                    using OdsDocument document = await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
                     OdsPdfExportOptions pdf = settings.OdsPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 default: {
-                    using OdpPresentation document = sourceExtension == ".fodp"
-                        ? OdpPresentation.LoadFlatXml(input, load)
-                        : await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
+                    using OdpPresentation document = await OdpPresentation.LoadAsync(input, load, token).ConfigureAwait(false);
                     OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }

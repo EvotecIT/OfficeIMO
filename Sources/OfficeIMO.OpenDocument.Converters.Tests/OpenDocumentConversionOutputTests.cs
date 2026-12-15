@@ -13,8 +13,8 @@ public sealed class OpenDocumentConversionOutputTests {
         string path = Path.Combine(directory.FullName, "data.ods");
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Cell(1, 1).Value("kept");
-        var options = new ExcelOpenDocumentConversionOptions { FileConflict = OfficeFileConflictPolicy.Rename };
-        async Task<OfficeConversionReport> Save() => useAsync ? await source.SaveAsOpenDocumentAsync(path, options) : source.SaveAsOpenDocument(path, options);
+        var options = new ExcelOdsExportOptions { FileConflict = OfficeFileConflictPolicy.Rename };
+        async Task<OfficeConversionReport> Save() => useAsync ? await source.SaveAsOdsAsync(path, options) : source.SaveAsOds(path, options);
         try {
             Assert.Equal(path, (await Save()).OutputPath);
             byte[] original = File.ReadAllBytes(path);
@@ -35,9 +35,9 @@ public sealed class OpenDocumentConversionOutputTests {
         string path = Path.Combine(Path.GetTempPath(), "officeimo-ods-" + Guid.NewGuid().ToString("N") + ".ods");
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data").Cell(1, 1).Value("kept");
-        async Task Save(ExcelOpenDocumentConversionOptions options) {
-            if (useAsync) await source.SaveAsOpenDocumentAsync(path, options);
-            else source.SaveAsOpenDocument(path, options);
+        async Task Save(ExcelOdsExportOptions options) {
+            if (useAsync) await source.SaveAsOdsAsync(path, options);
+            else source.SaveAsOds(path, options);
         }
         try {
             File.WriteAllBytes(path, new byte[] { 1, 2, 3 });

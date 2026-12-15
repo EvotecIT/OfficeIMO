@@ -82,7 +82,7 @@ public static class OdsDataFormats {
 
             xlsx.Position = 0;
             using ExcelDocument workbook = ExcelDocument.Load(xlsx);
-            using OdsDocument document = workbook.ToOpenDocument(null, out OfficeConversionReport report, cancellationToken);
+            using OdsDocument document = workbook.ToOds(null, out OfficeConversionReport report, cancellationToken);
             document.Save(output);
             return report.Diagnostics;
         }

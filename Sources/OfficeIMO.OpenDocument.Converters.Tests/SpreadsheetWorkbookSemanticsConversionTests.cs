@@ -17,7 +17,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         string formula = "\"" + item + "\"";
         sheet.UpdateDataValidations("A1", rule => rule.Formula1 = prefix + formula);
 
-        var ods = OdsDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        var ods = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
         Assert.Equal(item, Assert.Single(Assert.Single(ods.Validations).ParsedCondition!.ListValues));
         using ExcelDocument converted = ods.ToExcel();
         using ExcelDocument saved = ExcelDocument.Load(new MemoryStream(converted.ToBytes()));
@@ -31,7 +31,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         source.SetNamedRange("\\Rate", "'Data'!A1", save: false,
             validationMode: ExcelDefinedNameValidationMode.Strict);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         OdsNamedRange namedRange = Assert.Single(conversion.Value.NamedRanges);
         Assert.Equal("\\Rate", namedRange.Name);
@@ -53,7 +53,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         north.SetInternalLink(1, 2, "LocalData", "North data");
         south.SetInternalLink(1, 3, "LocalData", "South data");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Equal("#LocalData", FindHyperlink(conversion.Value.GetSheet("North")!, 0, 1));
         Assert.Equal("#LocalData__South", FindHyperlink(conversion.Value.GetSheet("South")!, 0, 2));
@@ -72,7 +72,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         ExcelCellInfo authored = Assert.Single(source.Inspect().Worksheets.Single().Cells);
         Assert.Equal("Open docs", authored.Hyperlink!.Tooltip);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Equal("https://example.test/docs", FindHyperlink(conversion.Value.Sheets.Single(), 0, 0));
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "hyperlink-tooltips"
@@ -90,7 +90,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
             PreserveShowMessageFlags = true
         });
 
-        OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         Assert.Equal(OdsValidationDisplayList.None, Assert.Single(toOds.Value.Validations).DisplayList);
 
         OdsDocument persisted = OdsDocument.Load(new MemoryStream(toOds.Value.ToBytes()));
@@ -124,7 +124,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         source.Properties.Creator = "Alice";
         source.Properties.Subject = "Forecast";
 
-        OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
         Assert.Equal("Quarterly report", ods.Properties.Title);
         Assert.Equal("Alice", ods.Properties.Creator);
         Assert.Equal("Forecast", ods.Properties.Subject);
@@ -142,7 +142,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         ExcelSheet second = source.AddSheet("Second");
         source.ActiveWorksheet(second);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
 
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "worksheet-views"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);

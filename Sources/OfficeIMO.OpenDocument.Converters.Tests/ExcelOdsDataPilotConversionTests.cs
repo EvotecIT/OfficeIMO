@@ -57,14 +57,14 @@ public sealed class ExcelOdsDataPilotConversionTests {
         }
         using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(stream.ToArray()),
             new ExcelLoadOptions { AccessMode = accessMode });
-        var conversion = imported.ConvertToOpenDocumentWithEvidence();
+        var conversion = imported.ConvertToOdsWithEvidence();
         OdsDataPilotTable pivot = Assert.Single(conversion.Value.DataPilotTables);
         Assert.Equal("Field-1", pivot.Fields[0].SourceFieldName);
         Assert.Equal("Field-128", pivot.Fields[1].SourceFieldName);
         Assert.True(OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes())).Validate().IsValid);
         if (accessMode == OfficeIMO.DocumentAccessMode.ReadWrite) {
             imported.Sheets.Single().Cell(1, 1).Value("Changed");
-            Assert.Empty(imported.ConvertToOpenDocumentWithEvidence().Value.DataPilotTables);
+            Assert.Empty(imported.ConvertToOdsWithEvidence().Value.DataPilotTables);
         }
     }
 
@@ -82,7 +82,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             RowFields = new[] { "Region" },
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -103,7 +103,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
                 DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
             });
         }
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Equal("Sales", Assert.Single(conversion.Value.DataPilotTables).Name);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -125,7 +125,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
                 mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
             Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-                new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+                new OdsExcelExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
         }
     }
 
@@ -147,12 +147,12 @@ public sealed class ExcelOdsDataPilotConversionTests {
             RowFields = new[] { "Region" },
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new ExcelOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdsWithEvidence(
+            new ExcelOdsExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         }
         using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(stream.ToArray()));
         Assert.Equal("data", imported.Sheets.Single().GetPivotTables().Single().SourceSheet);
-        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOdsWithEvidence();
         OdsDataPilotTable pivot = Assert.Single(conversion.Value.DataPilotTables);
         Assert.Equal("$'Data'.A1:$'Data'.B2", pivot.SourceRangeAddress);
         Assert.True(conversion.Value.Validate().IsValid);
@@ -204,7 +204,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         }
         using ExcelDocument target = source.ConvertToExcelWithEvidence().Value;
         Assert.Equal(40, target.Sheets.Single().GetPivotTables().Count);
-        OdfConversionResult<OdsDocument> roundtrip = target.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> roundtrip = target.ConvertToOdsWithEvidence();
         Assert.Equal(40, roundtrip.Value.DataPilotTables.Count);
     }
 
@@ -222,7 +222,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument reopened = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         OdsDataPilotTable pivot = Assert.Single(reopened.DataPilotTables);
         Assert.Equal("SalesPivot", pivot.Name);
@@ -248,7 +248,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Equal("NumericHeader", Assert.Single(conversion.Value.DataPilotTables).Name);
         Assert.DoesNotContain(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -269,7 +269,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             DataFields = new[] { new ExcelPivotDataField("Sales", ExcelPivotDataFunction.Sum) }
         });
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -317,7 +317,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -479,7 +479,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         }
         using ExcelDocument imported = ExcelDocument.Load(new MemoryStream(bytes));
 
-        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -546,7 +546,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         });
         sheet.Cell(1, 3).Value("Region");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -568,7 +568,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
             });
         }
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Single(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -633,7 +633,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         });
         sheet.Cell(1, 1).Value("region");
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -656,7 +656,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         });
         source.SetNamedRange("SalesValues", "'Data'!$B$2:$B$2", save: false);
 
-        OdsDocument converted = source.ConvertToOpenDocumentWithEvidence().Value;
+        OdsDocument converted = source.ConvertToOdsWithEvidence().Value;
         XElement spreadsheet = converted.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Office + "spreadsheet").Single();
         XName[] children = spreadsheet.Elements().Select(child => child.Name).ToArray();
@@ -674,7 +674,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         ExcelPivotTableInfo original = Assert.Single(source.Sheets.Single().GetPivotTables());
         Assert.Contains(original.Fields, field => field.VisibleItems.Count > 0 && field.HiddenItems.Count == 0);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDataPilotTable mapped = Assert.Single(conversion.Value.DataPilotTables);
         Assert.Equal(original.Name, mapped.Name);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
@@ -742,7 +742,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions {
+            new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
@@ -804,7 +804,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         pivot.AddField("Sales", "data", "sum");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence(
-            new ExcelOpenDocumentConversionOptions { MaxCells = 3 });
+            new OdsExcelExportOptions { MaxCells = 3 });
         using ExcelDocument result = conversion.Value;
         Assert.Empty(result.Sheets.Single().GetPivotTables());
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
@@ -839,7 +839,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         Assert.Contains("Field-1", imported.Sheets.Single().GetPivotTables().Single().RowFields);
         Assert.True(imported.Sheets.Single().GetPivotTables().Single().HasValuesAxisField);
 
-        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = imported.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.DataPilotTables);
         Assert.Contains(conversion.Report.ForFeature("pivot-tables"),
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
@@ -860,7 +860,7 @@ public sealed class ExcelOdsDataPilotConversionTests {
         });
         Assert.False(sheet.GetPivotTables().Single().HasValuesAxisField);
 
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDataPilotTable pivot = Assert.Single(conversion.Value.DataPilotTables);
         Assert.Equal("Field-1", pivot.Fields[0].SourceFieldName);
     }

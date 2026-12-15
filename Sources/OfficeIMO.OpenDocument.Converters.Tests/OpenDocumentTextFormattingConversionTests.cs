@@ -23,7 +23,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         run.VerticalTextAlignment = WordVerticalTextPosition.Superscript;
         run.CapsStyle = WordCapsStyle.SmallCaps;
 
-        OdtDocument persisted = OdtDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        OdtDocument persisted = OdtDocument.Load(new MemoryStream(source.ToOdt().ToBytes()));
         OdtSpan odtRun = Assert.Single(Assert.Single(persisted.Paragraphs).Spans);
         Assert.Equal(OdfTextDecorationStyle.Wave, odtRun.UnderlineStyle);
         Assert.Equal(OdfTextDecorationType.Double, odtRun.UnderlineType);
@@ -70,7 +70,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         source.AddParagraph("Paragraph").StyleId("InheritedCapsParagraph");
         source.AddParagraph("Default");
 
-        OdtDocument target = source.ToOpenDocument();
+        OdtDocument target = source.ToOdt();
 
         Assert.Equal(OdfTextTransform.Uppercase, Assert.Single(target.Paragraphs[0].Spans).TextTransform);
         Assert.Equal(OdfTextTransform.Uppercase, Assert.Single(target.Paragraphs[1].Hyperlinks).TextTransform);
@@ -88,7 +88,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         run.Subscript();
         run.Capitalization = PowerPointCapitalization.SmallCaps;
 
-        OdpPresentation persisted = OdpPresentation.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        OdpPresentation persisted = OdpPresentation.Load(new MemoryStream(source.ToOdp().ToBytes()));
         OdpRun odpRun = Assert.Single(Assert.IsType<OdpTextBox>(Assert.Single(persisted.Slides[0].Shapes))
             .Paragraphs[0].Runs);
         Assert.Equal(OdfTextDecorationStyle.Wave, odpRun.UnderlineStyle);
@@ -114,7 +114,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
             .Strikethrough()
             .Superscript();
 
-        OdsDocument persisted = OdsDocument.Load(new MemoryStream(source.ToOpenDocument().ToBytes()));
+        OdsDocument persisted = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
         OdsCell odsCell = persisted.Sheets.Single().Cell(0, 0);
         Assert.Equal(OdfTextDecorationStyle.Solid, odsCell.UnderlineStyle);
         Assert.Equal(OdfTextDecorationType.Double, odsCell.UnderlineType);
@@ -168,7 +168,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
 
             using ExcelDocument source = ExcelDocument.Load(path);
             ExcelCellStyleInfo authored = source.Sheets[0].Cell(1, 1).GetStyle();
-            OdsCell converted = source.ToOpenDocument().Sheets.Single().Cell(0, 0);
+            OdsCell converted = source.ToOds().Sheets.Single().Cell(0, 0);
 
             Assert.False(authored.Underline);
             Assert.Equal(ExcelUnderlineStyle.None, authored.UnderlineStyle);
