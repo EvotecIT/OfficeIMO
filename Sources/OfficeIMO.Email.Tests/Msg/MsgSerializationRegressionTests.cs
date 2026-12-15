@@ -8,7 +8,7 @@ public sealed class MsgSerializationRegressionTests {
     public void PreservesUnknownMessageFlagBitsWhileUpdatingManagedFlags() {
         const int unknownFlag = 0x20000000;
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Flags" };
-        source.MapiProperties.Add(new MapiProperty(0x0E07, MapiPropertyType.Integer32, unknownFlag));
+        source.AddMapiProperty(new MapiProperty(0x0E07, MapiPropertyType.Integer32, unknownFlag));
         source.MessageMetadata.IsDraft = true;
 
         EmailDocument result = new EmailDocumentReader().ReadDocument(
@@ -30,7 +30,7 @@ public sealed class MsgSerializationRegressionTests {
         source.Body.Html = "<p>retained html</p>";
         source.MessageMetadata.OwnerReactionType = "like";
         source.MessageMetadata.Categories.Add("retained category");
-        source.Headers.Add(new EmailHeader("X-Retained", "value"));
+        source.AddHeader(new EmailHeader("X-Retained", "value"));
         byte[] first = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument edited = new EmailDocumentReader().ReadDocument(first).Document;
 
@@ -41,7 +41,7 @@ public sealed class MsgSerializationRegressionTests {
         edited.Body.Rtf = null;
         edited.MessageMetadata.OwnerReactionType = null;
         edited.MessageMetadata.Categories.Clear();
-        edited.Headers.Clear();
+        edited.HeaderList.Clear();
         byte[] second = new EmailDocumentWriter().ToBytes(edited, EmailFileFormat.OutlookMsg);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(second).Document;
 
@@ -68,7 +68,7 @@ public sealed class MsgSerializationRegressionTests {
     [Fact]
     public void ClearingAttachmentContentRemovesTheRetainedMsgPayload() {
         var source = new EmailDocument { Subject = "attachment" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             Content = new byte[] { 1, 2, 3, 4 },
             Length = 4
@@ -91,7 +91,7 @@ public sealed class MsgSerializationRegressionTests {
     [Fact]
     public void SanitizesTransportHeadersBeforeMsgSerialization() {
         var source = new EmailDocument { Subject = "headers" };
-        source.Headers.Add(new EmailHeader(
+        source.AddHeader(new EmailHeader(
             "X-Good\r\nBcc",
             "decoded",
             "ok\r\nBcc: injected@example.com"));
@@ -111,10 +111,10 @@ public sealed class MsgSerializationRegressionTests {
     [Fact]
     public void UsesTransportHeaderRecipientsWhenMsgRecipientStoragesAreMissing() {
         var source = new EmailDocument { Subject = "transport recipients" };
-        source.Headers.Add(new EmailHeader("To", "\"Doe, John\" <john@example.com>"));
-        source.Headers.Add(new EmailHeader("Cc", "Jane <jane@example.com>"));
-        source.Headers.Add(new EmailHeader("Bcc", "Hidden <hidden@example.com>"));
-        source.Headers.Add(new EmailHeader("Reply-To", "Replies <reply@example.com>"));
+        source.AddHeader(new EmailHeader("To", "\"Doe, John\" <john@example.com>"));
+        source.AddHeader(new EmailHeader("Cc", "Jane <jane@example.com>"));
+        source.AddHeader(new EmailHeader("Bcc", "Hidden <hidden@example.com>"));
+        source.AddHeader(new EmailHeader("Reply-To", "Replies <reply@example.com>"));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument roundTrip = new EmailDocumentReader().ReadDocument(bytes).Document;
@@ -134,16 +134,16 @@ public sealed class MsgSerializationRegressionTests {
     public void ReusesAggregateParserStateAcrossTnefAttachments() {
         byte[] tnef = CreateMinimalTnef();
         var source = new EmailDocument { Subject = "aggregate TNEF" };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "one.dat", ContentType = "application/ms-tnef", Content = tnef, Length = tnef.Length
         });
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "two.dat", ContentType = "application/ms-tnef", Content = tnef, Length = tnef.Length
         });
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions(maxTnefAttributeCount: 1)).ReadDocument(msg));
+            new EmailDocumentReader(new EmailLoadOptions { MaxTnefAttributeCount = 1 }).ReadDocument(msg));
 
         Assert.Equal(nameof(EmailLoadOptions.MaxTnefAttributeCount), exception.LimitName);
         Assert.Equal(2, exception.Actual);
@@ -159,7 +159,7 @@ public sealed class MsgSerializationRegressionTests {
         };
         semanticPart.Length = semanticPart.Content.Length;
         semanticPart.IsProjectedSemanticContent = true;
-        source.Attachments.Add(semanticPart);
+        source.AddAttachment(semanticPart);
 
         EmailDocument result = new EmailDocumentReader().ReadDocument(
             new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg)).Document;

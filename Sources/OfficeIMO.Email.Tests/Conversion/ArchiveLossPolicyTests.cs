@@ -20,17 +20,17 @@ public sealed class ArchiveLossPolicyTests {
                 else if (kind == "Olm") child.Properties["Olm:RawXml"] = "<source/>";
                 else if (kind == "Partial") child.Properties["Emlx:IsPartial"] = true;
                 else if (kind == "Mapi") child.MessageMetadata.IconIndex = 1;
-                else if (kind == "TnefMessage") child.TnefAttributes.Add(new TnefAttribute(
+                else if (kind == "TnefMessage") child.AddTnefAttribute(new TnefAttribute(
                     TnefAttributeLevel.Message, 0x0006F001, new byte[] { 7, 8 }));
                 else {
                     var payload = new EmailAttachment { FileName = "payload.bin", Content = new byte[] { 1 }, Length = 1 };
-                    payload.TnefAttributes.Add(new TnefAttribute(TnefAttributeLevel.Attachment, 0x0006F001, new byte[] { 7, 8 }));
-                    child.Attachments.Add(payload);
+                    payload.AddTnefAttribute(new TnefAttribute(TnefAttributeLevel.Attachment, 0x0006F001, new byte[] { 7, 8 }));
+                    child.AddAttachment(payload);
                 }
                 var parent = new EmailDocument { Subject = "Parent" };
-                parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
+                parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child, FileName = "child.eml" });
                 var root = new EmailDocument { Subject = "Root" };
-                root.Attachments.Add(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
+                root.AddAttachment(new EmailAttachment { EmbeddedDocument = parent, FileName = "parent.eml" });
                 if (format == EmailFileFormat.Emlx) root.Properties["Emlx:Metadata:remote-id"] = "root";
                 var options = new EmailSaveOptions { LossPolicy = policy };
                 bool blocked = policy == OfficeLossPolicy.Fail;
@@ -66,7 +66,7 @@ public sealed class ArchiveLossPolicyTests {
             PreserveMimeHeadersOnWrite = true
         };
         attachment.MimeHeaders.Add(new EmailHeader("Content-Type", "message/rfc822"));
-        root.Attachments.Add(attachment);
+        root.AddAttachment(attachment);
         using var output = new MemoryStream();
         EmailSaveReport result = new EmailDocumentWriter().Write(root, output);
         Assert.False(result.HasErrors);

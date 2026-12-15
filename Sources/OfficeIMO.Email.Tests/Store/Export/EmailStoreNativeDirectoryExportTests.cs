@@ -503,7 +503,7 @@ public sealed class EmailStoreNativeDirectoryExportTests {
             Directory.CreateDirectory(sourceRoot);
             var sourceDocument = new EmailDocument { Subject = "Attachment" };
             sourceDocument.Body.Text = "Body";
-            sourceDocument.Attachments.Add(new EmailAttachment {
+            sourceDocument.AddAttachment(new EmailAttachment {
                 FileName = "payload.bin",
                 ContentType = "application/octet-stream",
                 Content = new byte[] { 1, 2, 3, 4 },
@@ -519,10 +519,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
                     sourceDocument, sourcePath, EmailFileFormat.Eml).HasErrors);
             }
             using EmailStoreSession session = EmailStoreSession.Open(sourceRoot,
-                new EmailStoreReaderOptions(retainAttachmentContent: false));
+                new EmailStoreReaderOptions { RetainAttachmentContent = false });
             EmailStoreItemReference sourceReference = Assert.Single(session.EnumerateItems());
             EmailStoreItem metadataOnly = session.ReadItem(sourceReference,
-                new EmailStoreItemReadOptions(EmailStoreItemReadParts.AttachmentMetadata));
+                new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata });
             Assert.Null(Assert.Single(metadataOnly.Document.Attachments).Content);
 
             EmailStoreExportReport report = session.ExportToNativeDirectory(destinationRoot,
@@ -549,10 +549,10 @@ public sealed class EmailStoreNativeDirectoryExportTests {
         var first = new EmailDocument { Subject = "Native first" };
         first.Body.Text = "First body";
         first.MessageMetadata.IsRead = true;
-        mailbox.Messages.Add(new EmailMailboxEntry(first) { EnvelopeSender = "first@example.com" });
+        mailbox.AddMessage(new EmailMailboxEntry(first) { EnvelopeSender = "first@example.com" });
         var second = new EmailDocument { Subject = "Native second" };
         second.Body.Text = "Second body";
-        mailbox.Messages.Add(new EmailMailboxEntry(second) { EnvelopeSender = "second@example.com" });
+        mailbox.AddMessage(new EmailMailboxEntry(second) { EnvelopeSender = "second@example.com" });
         return mailbox.ToBytes();
     }
 }

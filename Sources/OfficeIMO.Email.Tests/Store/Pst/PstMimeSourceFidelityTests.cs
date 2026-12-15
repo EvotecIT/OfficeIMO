@@ -172,7 +172,7 @@ public sealed class PstMimeSourceFidelityTests {
         EmailDocument altered = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
         altered.Attachments[0].EmbeddedDocument!.Attachments[0].Content![0] ^= 1;
         Assert.False(PstWriterProjection.Compare(altered, document,
-            EmailSemanticComparisonOptions.Default, CancellationToken.None).IsMatch);
+            EmailSemanticComparisonOptions.Defaults, CancellationToken.None).IsMatch);
     });
 
     [Fact]
@@ -187,13 +187,13 @@ public sealed class PstMimeSourceFidelityTests {
         // Each value below sits next to one the writer creates or stores in another form.
         AssertMatches(document => document.MessageClass = "IPM.Note.Custom");
         AssertMatches(document => document.Body.Text += "!");
-        AssertMatches(document => document.Headers.Add(new EmailHeader("X-Dropped", "value")));
+        AssertMatches(document => document.AddHeader(new EmailHeader("X-Dropped", "value")));
         AssertMatches(document => document.Date = document.Date!.Value.AddSeconds(1));
         AssertMatches(document => document.Recipients[0].Address.DisplayName = "Renamed");
-        AssertMatches(document => document.Recipients.RemoveAt(1));
+        AssertMatches(document => document.RecipientList.RemoveAt(1));
         AssertMatches(document => document.Recipients[0].MapiProperties.Add(
             new MapiProperty(0x3A40, MapiPropertyType.Boolean, true)));
-        AssertMatches(document => document.MapiProperties.Add(
+        AssertMatches(document => document.AddMapiProperty(
             new MapiProperty(0x0E04, MapiPropertyType.Unicode, "Original list")));
 
         void AssertMatches(Action<EmailDocument> change, bool expected = false) {
@@ -201,7 +201,7 @@ public sealed class PstMimeSourceFidelityTests {
             EmailDocument document = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             change(document);
             Assert.Equal(expected, PstWriterProjection.Compare(document, stored,
-                EmailSemanticComparisonOptions.Default, CancellationToken.None).IsMatch);
+                EmailSemanticComparisonOptions.Defaults, CancellationToken.None).IsMatch);
         }
     });
 

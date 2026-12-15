@@ -13,12 +13,13 @@ public sealed class PstStructuralValidationTests {
             source, fourK ? "mailbox.ost" : "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
-            new EmailStoreValidationOptions(
-                mode: EmailStoreValidationMode.Shallow,
-                verifyStructuralIntegrity: true,
-                maxStructuralPages: 100,
-                maxStructuralBlocks: 100,
-                maxStructuralBytes: 1024 * 1024));
+            new EmailStoreValidationOptions {
+                Mode = EmailStoreValidationMode.Shallow,
+                VerifyStructuralIntegrity = true,
+                MaxStructuralPages = 100,
+                MaxStructuralBlocks = 100,
+                MaxStructuralBytes = 1024 * 1024
+            });
 
         Assert.True(report.StructuralIntegrityRequested);
         Assert.True(report.StructuralIntegritySupported);
@@ -43,12 +44,13 @@ public sealed class PstStructuralValidationTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
-            new EmailStoreValidationOptions(
-                mode: EmailStoreValidationMode.Shallow,
-                verifyStructuralIntegrity: true,
-                maxStructuralPages: 100,
-                maxStructuralBlocks: 100,
-                maxStructuralBytes: 1024 * 1024));
+            new EmailStoreValidationOptions {
+                Mode = EmailStoreValidationMode.Shallow,
+                VerifyStructuralIntegrity = true,
+                MaxStructuralPages = 100,
+                MaxStructuralBlocks = 100,
+                MaxStructuralBytes = 1024 * 1024
+            });
 
         Assert.True(report.StructuralFailures > 0);
         Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == expectedCode);
@@ -62,12 +64,13 @@ public sealed class PstStructuralValidationTests {
         using EmailStoreSession session = EmailStoreSession.Open(source, "mailbox.pst");
 
         EmailStoreValidationReport report = session.Validate(
-            new EmailStoreValidationOptions(
-                mode: EmailStoreValidationMode.Shallow,
-                verifyStructuralIntegrity: true,
-                maxStructuralPages: 100,
-                maxStructuralBlocks: 1,
-                maxStructuralBytes: 1024 * 1024));
+            new EmailStoreValidationOptions {
+                Mode = EmailStoreValidationMode.Shallow,
+                VerifyStructuralIntegrity = true,
+                MaxStructuralPages = 100,
+                MaxStructuralBlocks = 1,
+                MaxStructuralBytes = 1024 * 1024
+            });
 
         Assert.Equal(1, report.StructuralBlocksExamined);
         Assert.True(report.StructuralValidationWasTruncated);
@@ -82,8 +85,10 @@ public sealed class PstStructuralValidationTests {
         using var source = new MemoryStream(sourceBytes);
         using EmailStoreSession session = EmailStoreSession.Open(source, "truncated.pst");
 
-        EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions(
-            mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true));
+        EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions {
+            Mode = EmailStoreValidationMode.Shallow,
+            VerifyStructuralIntegrity = true
+        });
 
         Assert.Equal(2, report.StructuralPagesExamined);
         Assert.Equal(1, report.StructuralFailures);
@@ -97,7 +102,7 @@ public sealed class PstStructuralValidationTests {
         try {
             var message = new EmailDocument { Subject = "Cross the first periodic FMap" };
             byte[] attachment = new byte[32 * 1024 * 1024];
-            message.Attachments.Add(new EmailAttachment { FileName = "payload.bin", Content = attachment, Length = attachment.Length });
+            message.AddAttachment(new EmailAttachment { FileName = "payload.bin", Content = attachment, Length = attachment.Length });
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 writer.AddItem(writer.AddFolder("Inbox"), message);
                 writer.Complete();
@@ -113,8 +118,10 @@ public sealed class PstStructuralValidationTests {
                     update.Write(eof, 0, eof.Length);
                 }
                 using EmailStoreSession session = EmailStoreSession.Open(path);
-                EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions(
-                    mode: EmailStoreValidationMode.Shallow, verifyStructuralIntegrity: true));
+                EmailStoreValidationReport report = session.Validate(new EmailStoreValidationOptions {
+                    Mode = EmailStoreValidationMode.Shallow,
+                    VerifyStructuralIntegrity = true
+                });
 
                 Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_DECLARED_EOF");
                 Assert.Contains(report.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_PAGE_TYPE" &&
@@ -139,12 +146,13 @@ public sealed class PstStructuralValidationTests {
             0, bytes, nbtOffset + 500, 4);
 
         EmailStoreValidationReport report = session.Validate(
-            new EmailStoreValidationOptions(
-                mode: EmailStoreValidationMode.Shallow,
-                verifyStructuralIntegrity: true,
-                maxStructuralPages: 100,
-                maxStructuralBlocks: 100,
-                maxStructuralBytes: 1024 * 1024));
+            new EmailStoreValidationOptions {
+                Mode = EmailStoreValidationMode.Shallow,
+                VerifyStructuralIntegrity = true,
+                MaxStructuralPages = 100,
+                MaxStructuralBlocks = 100,
+                MaxStructuralBytes = 1024 * 1024
+            });
 
         Assert.Contains(report.Diagnostics, diagnostic =>
             diagnostic.Code == "EMAIL_STORE_PST_PAGE_CHILD_OFFSET");

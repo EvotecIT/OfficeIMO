@@ -90,7 +90,7 @@ public sealed class EmailCalendarFidelityRegressionTests {
                 RequiredAttendees = "Alice; Bob"
             }
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("alice@example.com", "Alice")));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);

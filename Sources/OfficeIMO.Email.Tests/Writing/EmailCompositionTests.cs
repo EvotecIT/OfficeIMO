@@ -6,7 +6,7 @@ public sealed class EmailCompositionTests {
     [InlineData(true)]
     public void RepliesRetainSingleInReplyToAncestorWhenReferencesIsAbsent(bool retainedHeader) {
         var original = new EmailDocument { From = new EmailAddress("sender@example.test"), MessageId = "<parent@example.test>" };
-        if (retainedHeader) original.Headers.Add(new EmailHeader("In-Reply-To", "<root@example.test>"));
+        if (retainedHeader) original.AddHeader(new EmailHeader("In-Reply-To", "<root@example.test>"));
         else original.MessageMetadata.InReplyToId = "<root@example.test>";
         var reply = EmailComposer.Reply(original, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { QuoteOriginal = false });
         Assert.Equal("<root@example.test> <parent@example.test>", reply.Document.MessageMetadata.InternetReferences);
@@ -15,17 +15,17 @@ public sealed class EmailCompositionTests {
     public void ReplyAllUsesReplyToDeduplicatesAndExcludesOwnAliasesAndBcc() {
         var source = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Topic", MessageId = "<parent@example.test>" };
         source.Body.Text = "Original body";
-        source.Headers.Add(new EmailHeader("DKIM-Signature", "old"));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test", "Reply")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("ME@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("alias@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("reply@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("other@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("OTHER@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("cc@example.test")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
+        source.AddHeader(new EmailHeader("DKIM-Signature", "old"));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("reply@example.test", "Reply")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("ME@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("alias@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("reply@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("other@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("OTHER@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("cc@example.test")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
         source.MessageMetadata.InternetReferences = "<root@example.test> <root@example.test>";
-        source.Attachments.Add(new EmailAttachment { Content = new byte[] { 1 } });
+        source.AddAttachment(new EmailAttachment { Content = new byte[] { 1 } });
         var policy = new EmailCompositionOptions { Date = DateTimeOffset.Parse("2026-09-30T12:00:00Z") };
         policy.OwnAddresses.Add("alias@example.test");
         EmailCompositionResult result = EmailComposer.ReplyAll(source, new EmailAddress("me@example.test"), "Thanks", policy);
@@ -80,7 +80,7 @@ public sealed class EmailCompositionTests {
     [Fact]
     public void UnresolvedExchangeReplyTargetRequiresExplicitResolutionAndNeverFallsBackSilently() {
         var source = new EmailDocument { From = new EmailAddress("author@example.test") };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("/o=organization/cn=user") { AddressType = "EX" }));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("/o=organization/cn=user") { AddressType = "EX" }));
         var result = EmailComposer.Reply(source, new EmailAddress("me@example.test"), "Hi", new EmailCompositionOptions { QuoteOriginal = false });
         Assert.Empty(result.Document.Recipients);
         Assert.Contains(result.Diagnostics, item => item.Code == "EMAIL_COMPOSITION_UNRESOLVED_ADDRESS");

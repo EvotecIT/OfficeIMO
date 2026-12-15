@@ -48,11 +48,11 @@ public sealed class EmailMimeCompatibilityTests {
             Subject = "OfficeIMO żółć",
             MessageId = "officeimo@example.com"
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("receiver@example.com", "Receiver")));
         source.Body.Text = "plain body";
         source.Body.Html = "<p>html body</p>";
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "dane-ą.bin",
             ContentType = "application/octet-stream",
             Content = new byte[] { 4, 3, 2, 1 },

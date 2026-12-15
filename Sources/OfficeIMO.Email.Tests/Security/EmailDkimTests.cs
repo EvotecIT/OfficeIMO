@@ -207,7 +207,7 @@ public sealed class EmailDkimTests {
     [Fact]
     public async Task DocumentOverloadRequiresRetainedSourceBytes() {
         byte[] raw = ReadFixture("rfc8463-appendix-a.eml");
-        EmailDocument preserved = EmailDocument.Load(raw, new EmailLoadOptions(preserveRawSource: true));
+        EmailDocument preserved = EmailDocument.Load(raw, new EmailLoadOptions { PreserveRawSource = true });
         EmailDocument regenerated = EmailDocument.Load(raw);
 
         EmailDkimVerificationResult verified = await EmailDkim.VerifyAsync(preserved, Rfc8463Keys(), Verifier);

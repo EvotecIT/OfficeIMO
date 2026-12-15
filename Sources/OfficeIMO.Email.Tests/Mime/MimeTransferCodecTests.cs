@@ -51,7 +51,7 @@ public sealed class MimeTransferCodecTests {
         byte[] expected = Encoding.ASCII.GetBytes(new string('a', 65534) + "=" + new string('b', 65535) + "=X1=");
         byte[] source = Encoding.ASCII.GetBytes("Content-Type: application/octet-stream\r\n" +
             "Content-Disposition: attachment; filename=qp.bin\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n" + payload);
-        var reader = new EmailDocumentReader(new EmailLoadOptions(maxAttachmentBytes: expected.Length));
+        var reader = new EmailDocumentReader(new EmailLoadOptions { MaxAttachmentBytes = expected.Length });
         using var result = reader.ReadDocument(new MemoryStream(source), EmailReadContentStorage.TemporaryFiles, "qp.eml");
         using var content = Assert.Single(result.Document.Attachments).OpenContentStream();
         using var decoded = new MemoryStream();
@@ -59,7 +59,7 @@ public sealed class MimeTransferCodecTests {
         Assert.Equal(expected, decoded.ToArray());
         Assert.Equal(expected.Length, result.ProcessingBudget.AttachmentBytes);
         Assert.Single(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MIME_QUOTED_PRINTABLE_INVALID");
-        var limited = new EmailDocumentReader(new EmailLoadOptions(maxAttachmentBytes: expected.Length - 1));
+        var limited = new EmailDocumentReader(new EmailLoadOptions { MaxAttachmentBytes = expected.Length - 1 });
         var exceeded = Assert.Throws<OfficeLimitExceededException>(() =>
             limited.ReadDocument(new MemoryStream(source), EmailReadContentStorage.TemporaryFiles, "qp.eml"));
         Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), exceeded.LimitName);

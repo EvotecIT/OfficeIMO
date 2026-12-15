@@ -29,7 +29,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(new[] { "Archived receipt", "Other message" },
                 references.Select(reference => session.ReadSummary(reference).Subject));
             EmailStoreItem first = session.ReadItem(references[0],
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             Assert.Equal(true, first.Document.MessageMetadata.IsRead);
             Assert.Contains(new string('a', 600), first.Document.Body.Text);
             EmailAttachment attachment = Assert.Single(first.Document.Attachments);
@@ -112,7 +112,7 @@ public sealed partial class DbxStoreReaderTests {
     public void EnforcesMessageBudgetAcrossValidFragments() {
         using var input = new MemoryStream(CreateDatabase());
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx",
-            new EmailStoreReaderOptions(maxMessageBytes: 600));
+            new EmailStoreReaderOptions { MaxMessageBytes = 600 });
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => session.ReadItem(session.EnumerateItems().First()));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes), error.LimitName);
@@ -154,7 +154,7 @@ public sealed partial class DbxStoreReaderTests {
             Assert.Equal(2, items.Length);
             Assert.All(items, item => Assert.Equal(archive.Id, item.FolderId));
             EmailStoreItem selected = session.ReadItem(items[0],
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             Assert.Equal("Archived receipt", selected.Document.Subject);
             IEmailContentSource content = Assert.IsAssignableFrom<IEmailContentSource>(
                 Assert.Single(selected.Document.Attachments).ContentSource);
@@ -228,8 +228,8 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(catalogPath, catalog);
             File.WriteAllBytes(mailboxPath, mailbox);
             var options = bytesLimit
-                ? new EmailStoreReaderOptions(maxInputBytes: catalog.LongLength + mailbox.LongLength - 1)
-                : new EmailStoreReaderOptions(maxDirectoryFileCount: 1);
+                ? new EmailStoreReaderOptions { MaxInputBytes = catalog.LongLength + mailbox.LongLength - 1 }
+                : new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 };
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
                 () => EmailStoreSession.Open(catalogPath, options));
@@ -255,7 +255,7 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(Path.Combine(root, "Second.dbx"), second);
 
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
-                () => EmailStoreSession.Open(catalogPath, new EmailStoreReaderOptions(maxItemCount: 3)));
+                () => EmailStoreSession.Open(catalogPath, new EmailStoreReaderOptions { MaxItemCount = 3 }));
 
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
             Assert.Equal(4, error.Actual);
@@ -369,7 +369,7 @@ public sealed partial class DbxStoreReaderTests {
     public void ParentOnlyEmailProjectionKeepsAttachedDbxMessagesOpaque() {
         var parent = new EmailDocument();
         parent.Body.Text = "Parent body";
-        parent.Attachments.Add(new EmailAttachment {
+        parent.AddAttachment(new EmailAttachment {
             FileName = "Inbox.dbx", ContentType = "application/octet-stream", Content = CreateDatabase()
         });
         byte[] bytes = parent.ToBytes();
@@ -380,7 +380,7 @@ public sealed partial class DbxStoreReaderTests {
         }
 
         var parentOnly = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: false)
+            MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = false }
         }).AddEmailStoreHandler().Build();
         using var restricted = new MemoryStream(bytes);
         IReadOnlyList<ReaderChunk> chunks = parentOnly.ReadDocument(restricted, "parent.eml").Chunks;

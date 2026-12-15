@@ -21,8 +21,8 @@ public sealed class PstPasswordTests {
         OfficePasswordException missing = Assert.Throws<OfficePasswordException>(
             () => PstPassword.Validate(properties, new EmailStoreReaderOptions()));
         OfficePasswordException mismatch = Assert.Throws<OfficePasswordException>(
-            () => PstPassword.Validate(properties, new EmailStoreReaderOptions(pstPassword: "wrong")));
-        PstPassword.Validate(properties, new EmailStoreReaderOptions(pstPassword: password));
+            () => PstPassword.Validate(properties, new EmailStoreReaderOptions { PstPassword = "wrong" }));
+        PstPassword.Validate(properties, new EmailStoreReaderOptions { PstPassword = password });
 
         Assert.Equal(OfficePasswordFailureReason.Required, missing.Reason);
         Assert.Equal(OfficePasswordFailureReason.Incorrect, mismatch.Reason);
@@ -63,7 +63,7 @@ public sealed class PstPasswordTests {
         using EmailStoreSession session = EmailStoreSession.Open(
             stream,
             "protected.pst",
-            new EmailStoreReaderOptions(pstPassword: password));
+            new EmailStoreReaderOptions { PstPassword = password });
 
         EmailStoreInspectionReport report = session.Inspect();
 

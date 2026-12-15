@@ -25,7 +25,7 @@ public sealed class EmailPerformanceEvidenceTests {
         };
         document.Body.Text = new string('x', 1024 * 1024);
         byte[] source = new EmailDocumentWriter().ToBytes(document);
-        var reader = new EmailDocumentReader(new EmailLoadOptions(maxInputBytes: 8L * 1024L * 1024L));
+        var reader = new EmailDocumentReader(new EmailLoadOptions { MaxInputBytes = 8L * 1024L * 1024L });
         reader.ReadDocument(Encoding.ASCII.GetBytes("Subject: warmup\r\n\r\nwarmup"));
 
         long before = GC.GetAllocatedBytesForCurrentThread();
@@ -54,12 +54,13 @@ public sealed class EmailPerformanceEvidenceTests {
                 Date = new DateTimeOffset(2026, 7, 10, 12, 0, 0, TimeSpan.Zero)
             };
             document.Body.Text = string.Concat("body-", index.ToString(CultureInfo.InvariantCulture));
-            mailbox.Messages.Add(new EmailMailboxEntry(document) { EnvelopeSender = "sender@example.test" });
+            mailbox.AddMessage(new EmailMailboxEntry(document) { EnvelopeSender = "sender@example.test" });
         }
         byte[] source = new EmailMailboxWriter().ToBytes(mailbox);
-        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions(
-            new EmailLoadOptions(maxInputBytes: 16L * 1024L * 1024L, includeAttachmentContent: false),
-            maxMessageCount: 500));
+        var reader = new EmailMailboxReader(new EmailMailboxLoadOptions {
+            MessageOptions = new EmailLoadOptions { MaxInputBytes = 16L * 1024L * 1024L, IncludeAttachmentContent = false },
+            MaxMessageCount = 500
+        });
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         var stopwatch = Stopwatch.StartNew();
@@ -83,7 +84,7 @@ public sealed class EmailPerformanceEvidenceTests {
         string xml = "<contacts>" + string.Concat(Enumerable.Repeat("<contact/>", records)) + "</contacts>";
         byte[] small = Build("contacts");
         byte[] longPath = Build("contacts" + new string('x', extraPathCharacters));
-        var options = new EmailStoreSalvageOptions(maxRecoveredItems: 1);
+        var options = new EmailStoreSalvageOptions { MaxRecoveredItems = 1 };
 
         _ = Recover(small);
         long smallAllocation = Recover(small);
@@ -123,14 +124,14 @@ public sealed class EmailPerformanceEvidenceTests {
             Subject = "large-msg"
         };
         document.Body.Text = "body";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
             Content = new byte[1024 * 1024],
             Length = 1024 * 1024
         });
         byte[] source = new EmailDocumentWriter().ToBytes(document, EmailFileFormat.OutlookMsg);
-        var reader = new EmailDocumentReader(new EmailLoadOptions(maxInputBytes: 8L * 1024L * 1024L));
+        var reader = new EmailDocumentReader(new EmailLoadOptions { MaxInputBytes = 8L * 1024L * 1024L });
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         var stopwatch = Stopwatch.StartNew();

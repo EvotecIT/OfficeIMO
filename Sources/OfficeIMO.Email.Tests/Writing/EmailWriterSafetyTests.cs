@@ -11,7 +11,7 @@ public sealed class EmailWriterSafetyTests {
     public void RejectsRetainedPayloadsBeforeFormatSerialization(EmailFileFormat format) {
         byte[] payload = new byte[4096];
         var document = new EmailDocument { Format = format, Subject = "bounded" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             ContentType = "application/octet-stream",
             Content = payload,
@@ -52,7 +52,7 @@ public sealed class EmailWriterSafetyTests {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             }
         };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             ContentType = "text/calendar",
             Content = new byte[1024 * 1024],
             Length = 1024 * 1024,
@@ -76,7 +76,7 @@ public sealed class EmailWriterSafetyTests {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             }
         };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             ContentType = "text/calendar",
             Content = new byte[1024 * 1024],
             Length = 1024 * 1024,

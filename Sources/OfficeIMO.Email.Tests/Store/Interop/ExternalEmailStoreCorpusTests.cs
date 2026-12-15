@@ -24,22 +24,24 @@ public sealed class ExternalEmailStoreCorpusTests {
             long beforeLength = before.Length;
             DateTime beforeWriteTimeUtc = before.LastWriteTimeUtc;
             using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(includeAssociatedItems: true, includeOrphanedItems: true));
+                new EmailStoreReaderOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true });
             var references = new List<EmailStoreItemReference>();
-            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions(
-                maxItems: maximumItems,
-                includeAssociatedItems: true,
-                includeOrphanedItems: true))) {
+            foreach (EmailStoreItemReference reference in session.EnumerateItems(new EmailStoreEnumerationOptions {
+                MaxItems = maximumItems,
+                IncludeAssociatedItems = true,
+                IncludeOrphanedItems = true
+            })) {
                 references.Add(reference);
             }
             int itemCount = references.Count;
             totalItems = checked(totalItems + itemCount);
 
-            var safeProjection = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
+            var safeProjection = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
                 EmailStoreItemReadParts.Recipients | EmailStoreItemReadParts.AttachmentMetadata,
-                maxDecodedPropertyBytes: 32L * 1024 * 1024,
-                preferStreamingAttachmentContent: true);
+                MaxDecodedPropertyBytes = 32L * 1024 * 1024,
+                PreferStreamingAttachmentContent = true
+            };
             foreach (EmailStoreItemReference reference in references.Take(8)) {
                 _ = session.ReadItem(reference, safeProjection);
             }
@@ -93,13 +95,14 @@ public sealed class ExternalEmailStoreCorpusTests {
             string destinationPath = Path.Combine(Path.GetTempPath(),
                 string.Concat("officeimo-private-conversion-", Guid.NewGuid().ToString("N"), ".pst"));
             try {
-                var readerOptions = new EmailStoreReaderOptions(
-                    maxItemCount: maximumItems,
-                    maxAttachmentBytes: 64L * 1024 * 1024,
-                    maxTotalAttachmentBytes: 256L * 1024 * 1024,
-                    retainAttachmentContent: false,
-                    includeAssociatedItems: true,
-                    includeOrphanedItems: true);
+                var readerOptions = new EmailStoreReaderOptions {
+                    MaxItemCount = maximumItems,
+                    MaxAttachmentBytes = 64L * 1024 * 1024,
+                    MaxTotalAttachmentBytes = 256L * 1024 * 1024,
+                    RetainAttachmentContent = false,
+                    IncludeAssociatedItems = true,
+                    IncludeOrphanedItems = true
+                };
                 EmailStorePstConversionReport report = EmailStoreConverter.ConvertToPst(
                     sourcePath, destinationPath, readerOptions,
                     new EmailStorePstConversionOptions {
@@ -118,13 +121,16 @@ public sealed class ExternalEmailStoreCorpusTests {
                 Assert.Empty(report.Verification.Issues);
                 Assert.Null(report.Verification.ManifestPath);
                 using EmailStoreSession converted = EmailStoreSession.Open(destinationPath,
-                    new EmailStoreReaderOptions(includeAssociatedItems: true,
-                        includeOrphanedItems: true));
+                    new EmailStoreReaderOptions {
+                        IncludeAssociatedItems = true,
+                        IncludeOrphanedItems = true
+                    });
                 Assert.Equal(report.ConvertedItems, converted.EnumerateItems(
-                    new EmailStoreEnumerationOptions(
-                        maxItems: maximumItems,
-                        includeAssociatedItems: true,
-                        includeOrphanedItems: true)).Count());
+                    new EmailStoreEnumerationOptions {
+                        MaxItems = maximumItems,
+                        IncludeAssociatedItems = true,
+                        IncludeOrphanedItems = true
+                    }).Count());
 
                 source.Refresh();
                 Assert.Equal(sourceLength, source.Length);

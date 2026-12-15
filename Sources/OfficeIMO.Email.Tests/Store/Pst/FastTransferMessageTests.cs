@@ -45,7 +45,7 @@ public sealed class FastTransferMessageTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Resume(checkpoint)) {
                 Assert.Equal(1, writer.Complete().ItemCount);
             }
-            using var store = EmailStoreSession.Open(path, new EmailStoreReaderOptions(retainAttachmentContent: true));
+            using var store = EmailStoreSession.Open(path, new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument item = store.ReadItem(Assert.Single(store.EnumerateItems())).Document;
             Assert.Equal("Raport Łódź", item.Subject);
             Assert.Equal("<p>Ł</p>", item.Body.Html);

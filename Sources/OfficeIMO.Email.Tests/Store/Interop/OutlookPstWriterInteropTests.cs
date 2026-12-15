@@ -25,11 +25,11 @@ public sealed partial class OutlookPstWriterInteropTests {
                     Encoding.ASCII.GetBytes("OfficeIMO synthetic OLE content"))
             });
             var embedded = new EmailDocument { Subject = "Embedded OLE message", MessageClass = "IPM.Note" };
-            embedded.Attachments.Add(CreateOleAttachment(payload));
+            embedded.AddAttachment(CreateOleAttachment(payload));
             var outer = new EmailDocument { Subject = "Direct OLE message", MessageClass = "IPM.Note" };
             outer.Body.Text = "OfficeIMO synthetic OLE parent";
-            outer.Attachments.Add(CreateOleAttachment(payload));
-            outer.Attachments.Add(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
+            outer.AddAttachment(CreateOleAttachment(payload));
+            outer.AddAttachment(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
             writer.AddItem(writer.AddFolder("OfficeIMO OLE objects"), outer);
             writer.Complete();
@@ -51,7 +51,7 @@ public sealed partial class OutlookPstWriterInteropTests {
         ScanWithoutRepair("free-map", path => {
             byte[] attachment = Enumerable.Repeat((byte)0x5A, 33 * 1024 * 1024).ToArray();
             var document = new EmailDocument { Subject = "Free Map attachment", MessageClass = "IPM.Note" };
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "crossing.bin", Content = attachment, Length = attachment.Length
             });
             using EmailStorePstWriter writer = EmailStorePstWriter.Create(path);
@@ -78,7 +78,7 @@ public sealed partial class OutlookPstWriterInteropTests {
             document.Body.Text = $"Synthetic table body {index:D4}";
             if (index == rowCount - 1) {
                 byte[] content = Encoding.UTF8.GetBytes("Last large-table attachment");
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "last-item.txt", Content = content, Length = content.Length
                 });
             }
@@ -302,11 +302,11 @@ public sealed partial class OutlookPstWriterInteropTests {
                     From = new EmailAddress("sender@example.test", "OfficeIMO sender")
                 };
                 document.Body.Text = "OfficeIMO classic Outlook semantic body";
-                document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+                document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                     new EmailAddress("recipient@example.test", "OfficeIMO recipient")));
                 byte[] attachment = Encoding.UTF8.GetBytes(
                     "OfficeIMO classic Outlook attachment evidence");
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "outlook-evidence.txt",
                     ContentType = "text/plain",
                     Content = attachment,

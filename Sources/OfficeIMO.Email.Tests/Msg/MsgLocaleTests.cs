@@ -32,7 +32,7 @@ public sealed class MsgLocaleTests {
     [InlineData("X-Accept-Language")]
     public void ExplicitLanguageHeaderTakesPrecedenceOverUnspecifiedLocale(string headerName) {
         EmailDocument source = CreateMessage("Explicit language", 0);
-        source.Headers.Add(new EmailHeader(headerName, "fr-CA"));
+        source.AddHeader(new EmailHeader(headerName, "fr-CA"));
 
         byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
         EmailDocument parsed = new EmailDocumentReader().ReadDocument(bytes).Document;
@@ -70,7 +70,7 @@ public sealed class MsgLocaleTests {
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path,
-                new EmailStoreReaderOptions(retainAttachmentContent: true));
+                new EmailStoreReaderOptions { RetainAttachmentContent = true });
             EmailDocument parsed = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
             AssertNestedMessages(parsed, assertLanguage: false);
             AssertNestedMessages(source, assertLanguage: false);
@@ -86,9 +86,9 @@ public sealed class MsgLocaleTests {
         document.Body.Text = "Synthetic body for " + subject;
         document.MessageMetadata.LocaleId = locale;
         if (locale.HasValue) {
-            document.MapiProperties.Add(new MapiProperty(0x3FF1, MapiPropertyType.Integer32, locale.Value));
+            document.AddMapiProperty(new MapiProperty(0x3FF1, MapiPropertyType.Integer32, locale.Value));
         }
-        document.MapiProperties.Add(new MapiProperty(0x65E9, MapiPropertyType.Binary, new byte[] { 4, 8, 15, 16, 23, 42 }));
+        document.AddMapiProperty(new MapiProperty(0x65E9, MapiPropertyType.Binary, new byte[] { 4, 8, 15, 16, 23, 42 }));
         return document;
     }
 
@@ -96,13 +96,13 @@ public sealed class MsgLocaleTests {
         EmailDocument outer = CreateMessage("outer", 0);
         EmailDocument child = CreateMessage("child", 0);
         EmailDocument grandchild = CreateMessage("grandchild", 0);
-        grandchild.Attachments.Add(new EmailAttachment {
+        grandchild.AddAttachment(new EmailAttachment {
             FileName = "payload.bin", Content = new byte[] { 2, 7, 1, 8 }, Length = 4
         });
-        child.Attachments.Add(new EmailAttachment {
+        child.AddAttachment(new EmailAttachment {
             FileName = "grandchild.msg", MapiAttachMethod = 5, EmbeddedDocument = grandchild
         });
-        outer.Attachments.Add(new EmailAttachment {
+        outer.AddAttachment(new EmailAttachment {
             FileName = "child.msg", MapiAttachMethod = 5, EmbeddedDocument = child
         });
         return outer;

@@ -14,7 +14,7 @@ public sealed class EmailWriterReportTests {
         var reports = new List<OfficeConversionReport>();
         var document = new EmailDocument { From = new EmailAddress("author@example.test"), Subject = "Report" };
         var mailbox = new EmailMailbox();
-        mailbox.Messages.Add(new EmailMailboxEntry(document));
+        mailbox.AddMessage(new EmailMailboxEntry(document));
 
         byte[] bytes = format switch {
             "EML" => new EmailDocumentWriter(new EmailSaveOptions { OnReport = reports.Add }).ToBytes(document),

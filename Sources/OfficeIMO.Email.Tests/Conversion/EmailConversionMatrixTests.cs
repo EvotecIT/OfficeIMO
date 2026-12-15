@@ -172,9 +172,9 @@ public sealed class EmailConversionMatrixTests {
         };
         if (kind == OutlookItemKind.Message) {
             document.Body.Text = "Matrix body";
-            document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+            document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                 new EmailAddress("recipient@example.com", "Recipient")));
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "matrix.txt",
                 ContentType = "text/plain",
                 Content = Encoding.UTF8.GetBytes("attachment"),

@@ -17,12 +17,12 @@ public sealed class EmailAsyncReaderProjectionTests {
         child.Body.Text = "nested scope marker";
         var parent = new EmailDocument { Subject = "Parent" };
         parent.Body.Text = "parent scope marker";
-        parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child });
+        parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child });
         byte[] bytes = parent.ToBytes(new EmailSaveOptions { Format = kind == "msg" ? EmailFileFormat.OutlookMsg : EmailFileFormat.Eml });
         if (kind == "mbox") bytes = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\r\n").Concat(bytes).ToArray();
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: kind == "mbox"),
-            MailboxOptions = new EmailMailboxLoadOptions(new EmailLoadOptions(includeEmbeddedMessages: false))
+            MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = kind == "mbox" },
+            MailboxOptions = new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = false } }
         }).Build();
         using var source = new MemoryStream(bytes);
         var result = asynchronous ? await reader.ReadDocumentAsync(source, "parent." + kind)
@@ -41,10 +41,11 @@ public sealed class EmailAsyncReaderProjectionTests {
             child.Body.Text = "nested scope marker";
             var parent = new EmailDocument();
             parent.Body.Text = "parent scope marker";
-            parent.Attachments.Add(new EmailAttachment { EmbeddedDocument = child });
+            parent.AddAttachment(new EmailAttachment { EmbeddedDocument = child });
             File.WriteAllBytes(Path.Combine(root, "parent.eml"), parent.ToBytes());
-            var policy = new ReaderEmailStoreOptions { ItemReadOptions = new OfficeIMO.Email.Store.EmailStoreItemReadOptions(
-                OfficeIMO.Email.Store.EmailStoreItemReadParts.All & ~OfficeIMO.Email.Store.EmailStoreItemReadParts.EmbeddedItems) };
+            var policy = new ReaderEmailStoreOptions { ItemReadOptions = new OfficeIMO.Email.Store.EmailStoreItemReadOptions {
+                Parts = OfficeIMO.Email.Store.EmailStoreItemReadParts.All & ~OfficeIMO.Email.Store.EmailStoreItemReadParts.EmbeddedItems
+            } };
             var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().AddEmailStoreHandler(policy).Build();
             var item = Assert.Single(EmailStoreItemReader.Read(reader, root, emailStoreOptions: policy));
             Assert.Contains(item.Chunks, chunk => chunk.Text.Contains("parent scope marker"));

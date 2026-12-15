@@ -12,7 +12,7 @@ public sealed class EmailStructuredAttachmentProjectionTests {
         var attachment = new EmailAttachment { FileName = "body.html", ContentType = "text/html", Content = content };
         attachment.ContentTypeParameters["charset"] = "iso-8859-1";
         var document = new EmailDocument();
-        document.Attachments.Add(attachment);
+        document.AddAttachment(attachment);
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddHtmlHandler().Build();
         using var stream = new MemoryStream(document.ToBytes());
         var result = reader.ReadDocument(stream, "message.eml");
@@ -26,7 +26,7 @@ public sealed class EmailStructuredAttachmentProjectionTests {
         byte[] content = Encoding.ASCII.GetBytes("{\\rtf1\\ansi\\ansicpg1252 caf")
             .Concat(new byte[] { 0xe9 }).Concat(Encoding.ASCII.GetBytes("}" )).ToArray();
         var document = new EmailDocument();
-        document.Attachments.Add(new EmailAttachment { FileName = "body.rtf", ContentType = "text/rtf", Content = content });
+        document.AddAttachment(new EmailAttachment { FileName = "body.rtf", ContentType = "text/rtf", Content = content });
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandlers().AddRtfHandler().Build();
         using var stream = new MemoryStream(document.ToBytes());
         var result = reader.ReadDocument(stream, "message.eml");

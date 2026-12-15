@@ -13,15 +13,15 @@ public sealed class PstRecipientPropertyTests {
             first.MapiProperties.Add(new MapiProperty(0x8001, MapiPropertyType.Binary, new byte[] { 1, 2, 3 }, name: named));
             var second = new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("two@example.test"));
             second.MapiProperties.Add(new MapiProperty(0x5FFD, MapiPropertyType.Integer32, 123));
-            document.Recipients.Add(first);
-            document.Recipients.Add(second);
+            document.AddRecipient(first);
+            document.AddRecipient(second);
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 writer.AddItem(writer.AddFolder("Inbox"), document);
                 writer.Complete();
             }
 
             using EmailStoreSession session = EmailStoreSession.Open(path);
-            IList<EmailRecipient> recipients = session.ReadItem(Assert.Single(session.EnumerateItems())).Document.Recipients;
+            IList<EmailRecipient> recipients = session.ReadItem(Assert.Single(session.EnumerateItems())).Document.RecipientList;
             Assert.Collection(recipients,
                 recipient => {
                     Assert.True(recipient.MapiProperties.GetNullableMapiValue(MapiKnownProperties.PidTag.Responsibility));

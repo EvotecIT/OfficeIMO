@@ -46,12 +46,5 @@ public sealed class EmailPackagingContractTests {
         Assert.DoesNotContain(references, name => string.Equals(name, "OfficeIMO.Security", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Fact]
-    public void ExistingOptionsConstructorSignaturesRemainAvailable() {
-        Assert.NotNull(typeof(EmailMailboxLoadOptions).GetConstructor(new[] {
-            typeof(EmailLoadOptions), typeof(MboxVariant), typeof(int)
-        }));
-    }
-
     private static string GetRepositoryRoot() => EmailTestRepository.FindRoot();
 }

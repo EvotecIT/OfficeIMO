@@ -29,7 +29,7 @@ public sealed class AppleMailboxPackageTests {
         using EmailStoreSession package = EmailStoreSession.Open(System.IO.Path.Combine(tree.Path, "Exported.mbox"));
         Assert.Equal(3, package.EnumerateItems().Count());
         EmailStoreFolderInfo packageRoot = Assert.Single(package.Folders, folder => folder.ParentId == null);
-        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions(packageRoot.Id, includeDescendants: true)).Count());
+        Assert.Equal(3, package.EnumerateItems(new EmailStoreEnumerationOptions { FolderId = packageRoot.Id, IncludeDescendants = true }).Count());
         Assert.DoesNotContain(session.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(package.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
@@ -56,18 +56,18 @@ public sealed class AppleMailboxPackageTests {
         var document = new EmailDocument { Subject = "Aggregate streaming" };
         document.Body.Text = "Body";
         byte[] expected = Enumerable.Range(0, 65536).Select(index => (byte)index).ToArray();
-        document.Attachments.Add(new EmailAttachment { FileName = "payload.bin", Content = expected });
+        document.AddAttachment(new EmailAttachment { FileName = "payload.bin", Content = expected });
         string path = System.IO.Path.Combine(tree.Path, package ? "Exported.mbox/mbox" : "source.mbox");
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path)!);
         var mailbox = new EmailMailbox();
-        mailbox.Messages.Add(new EmailMailboxEntry(document));
+        mailbox.AddMessage(new EmailMailboxEntry(document));
         using (var output = File.Create(path)) new EmailMailboxWriter().Write(mailbox, output);
         IEmailContentSource content;
         Stream outstanding;
         using (EmailStoreSession session = EmailStoreSession.Open(package ? System.IO.Path.GetDirectoryName(path)! : path,
-            new EmailStoreReaderOptions(maxAttachmentBytes: expected.Length, maxTotalAttachmentBytes: expected.Length))) {
+            new EmailStoreReaderOptions { MaxAttachmentBytes = expected.Length, MaxTotalAttachmentBytes = expected.Length })) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-            var options = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true);
+            var options = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
             EmailAttachment attachment = Assert.Single(session.ReadItem(reference, options).Document.Attachments);
             Assert.Null(attachment.Content);
             content = Assert.IsAssignableFrom<IEmailContentSource>(attachment.ContentSource);
@@ -95,7 +95,7 @@ public sealed class AppleMailboxPackageTests {
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailDocument normal = session.ReadItem(reference).Document;
         EmailDocument streaming = session.ReadItem(reference,
-            new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true)).Document;
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
 
         Assert.Equal(normal.Body.Text, streaming.Body.Text);
         Assert.Equal("plain body\r\nFrom escaped body", streaming.Body.Text!.Trim());
@@ -116,7 +116,7 @@ public sealed class AppleMailboxPackageTests {
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         EmailDocument normal = session.ReadItem(reference).Document;
         EmailDocument streaming = session.ReadItem(reference,
-            new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true)).Document;
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }).Document;
         Assert.Equal(normal.Body.Text, streaming.Body.Text);
         Assert.Contains("From one", streaming.Body.Text);
         Assert.EndsWith(">>>", streaming.Body.Text);
@@ -137,7 +137,7 @@ public sealed class AppleMailboxPackageTests {
         Assert.NotEqual(inboxes[0].ParentId, inboxes[1].ParentId);
         EmailStoreFolderInfo account = Assert.Single(session.Folders, folder => folder.Name == "Account-A");
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems(
-            new EmailStoreEnumerationOptions(account.Id, includeDescendants: true)));
+            new EmailStoreEnumerationOptions { FolderId = account.Id, IncludeDescendants = true }));
         Assert.Equal("A", session.ReadSummary(reference).Subject);
     }
 
@@ -150,7 +150,7 @@ public sealed class AppleMailboxPackageTests {
         else tree.Write("Account/Inbox.mbox/Messages/1.eml", "Subject: Limit\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxFolderCount: 1)));
+            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxFolderCount = 1 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxFolderCount), error.LimitName);
         Assert.Equal(2, error.Actual);
     }
@@ -162,7 +162,7 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("message.eml", "Subject: Second\r\n\r\nBody");
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxItemCount: 1)));
+            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxItemCount = 1 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxItemCount), error.LimitName);
     }
 
@@ -172,7 +172,7 @@ public sealed class AppleMailboxPackageTests {
         tree.Write("unrelated.txt", "not a message");
         Directory.CreateDirectory(System.IO.Path.Combine(tree.Path, "Empty"));
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions(maxDirectoryEntryCount: 1)));
+            EmailStoreSession.Open(tree.Path, new EmailStoreReaderOptions { MaxDirectoryEntryCount = 1 }));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDirectoryEntryCount), error.LimitName);
         Assert.Equal(2, error.Actual);
     }

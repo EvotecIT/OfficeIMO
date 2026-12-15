@@ -75,7 +75,7 @@ public sealed class EmailMimeMetadataTests {
     [Fact]
     public void ReportsOpaqueMapiMetadataDuringEmlConversionWithoutBlockingCommonContent() {
         var source = new EmailDocument { Format = EmailFileFormat.OutlookMsg, Subject = "Mapi" };
-        source.MapiProperties.Add(new MapiProperty(0x66aa, MapiPropertyType.Binary, new byte[] { 1 }));
+        source.AddMapiProperty(new MapiProperty(0x66aa, MapiPropertyType.Binary, new byte[] { 1 }));
 
         EmailConversionReport report = new EmailDocumentWriter(new EmailSaveOptions {
             LossPolicy = OfficeLossPolicy.Report

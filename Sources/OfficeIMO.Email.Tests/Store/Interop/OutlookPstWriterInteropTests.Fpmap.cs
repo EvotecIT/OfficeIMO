@@ -23,7 +23,7 @@ public sealed partial class OutlookPstWriterInteropTests {
                 for (int index = 0; index < messageCount; index++) {
                     var document = new EmailDocument { Subject = $"Synthetic FPMap {index:D2}", MessageClass = "IPM.Note" };
                     document.Body.Text = $"Synthetic body {index:D2}";
-                    document.Attachments.Add(new EmailAttachment {
+                    document.AddAttachment(new EmailAttachment {
                         FileName = "payload.bin", Content = payload, Length = payload.Length
                     });
                     writer.AddItem(folder, document);
@@ -50,7 +50,7 @@ public sealed partial class OutlookPstWriterInteropTests {
         }
 
         using EmailStoreSession session = EmailStoreSession.Open(path,
-            new EmailStoreReaderOptions(retainAttachmentContent: false));
+            new EmailStoreReaderOptions { RetainAttachmentContent = false });
         EmailStoreItemReference[] items = session.EnumerateItems().ToArray();
         Assert.Equal(messageCount, items.Length);
         EmailStoreItemReference last = Assert.Single(items, item => session.ReadSummary(item).Subject == "Synthetic FPMap 63");

@@ -313,14 +313,14 @@ public sealed class PstMigrationCompletionTests {
 
         using EmailStoreSession input = EmailStoreSession.Open(path);
         EmailStoreItemReference found = Assert.Single(input.EnumerateItems(
-            new EmailStoreEnumerationOptions(includeAssociatedItems: true, includeOrphanedItems: true)));
+            new EmailStoreEnumerationOptions { IncludeAssociatedItems = true, IncludeOrphanedItems = true }));
         // A tolerant session still offers navigation or recovery from the unchanged item node.
         Assert.Equal(folder, found.FolderId);
         Assert.Equal(itemId, found.Id);
         Assert.False(found.IsOrphaned);
         var directReference = new EmailStoreItemReference(itemId, crossedFolder ? otherFolder : folder, associated, false);
         EmailDocument readable = input.ReadItem(directReference).Document;
-        EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Default;
+        EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Defaults;
         using var mappings = new PstConversionMappingJournal(path, includeSourceFingerprint: true);
         byte[] digest = EmailSemanticComparer.CreateFingerprint(readable, semantic).Digest;
         mappings.Add(1, directReference, directReference.FolderId, directReference.Id, digest);
@@ -364,7 +364,7 @@ public sealed class PstMigrationCompletionTests {
         Assert.Equal(preservedSubject, output.ReadSummary(Assert.Single(output.EnumerateItems())).Subject);
 
         // A matching direct item and matching item count cannot validate an incomplete staged catalog.
-        EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Default;
+        EmailSemanticComparisonOptions semantic = EmailSemanticComparisonOptions.Defaults;
         using var mappings = new PstConversionMappingJournal(damaged, includeSourceFingerprint: true);
         byte[] digest = EmailSemanticComparer.CreateFingerprint(input.ReadItem(readable).Document, semantic).Digest;
         mappings.Add(1, readable, readable.FolderId, readable.Id, digest);

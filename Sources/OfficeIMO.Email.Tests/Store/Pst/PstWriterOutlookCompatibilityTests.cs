@@ -14,14 +14,14 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 new OfficeIMO.Core.Internal.OfficeCompoundStream("CONTENTS", expected)
             });
             var embedded = new EmailDocument { Subject = "Nested OLE" };
-            embedded.Attachments.Add(new EmailAttachment {
+            embedded.AddAttachment(new EmailAttachment {
                 FileName = "nested.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
             });
             var direct = new EmailDocument { Subject = "Direct OLE" };
-            direct.Attachments.Add(new EmailAttachment {
+            direct.AddAttachment(new EmailAttachment {
                 FileName = "direct.ole", MapiAttachMethod = 6, Content = payload, Length = payload.Length
             });
-            direct.Attachments.Add(new EmailAttachment { FileName = "nested.msg", EmbeddedDocument = embedded });
+            direct.AddAttachment(new EmailAttachment { FileName = "nested.msg", EmbeddedDocument = embedded });
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 writer.AddItem(writer.AddFolder("OLE objects"), direct);
                 writer.Complete();
@@ -29,7 +29,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
 
             using var stream = File.OpenRead(path);
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default, default);
+            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults, default);
             ndb.LoadIndexes();
             PstNodeReference message = Assert.Single(ndb.Nodes.Values, node => node.Type == 0x04);
             PstSubnodeReference[] attachments = ndb.ReadSubnodes(message.SubnodeBid).Values
@@ -50,8 +50,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
     private static void AssertOleObject(PstNdbReader ndb, PstSubnodeReference attachment, byte[] payload) {
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = ndb.ReadSubnodes(attachment.SubnodeBid);
         var heap = new PstHeap(ndb.OpenDataTree(attachment.DataBid, 64 * 1024),
-            subnodes, ndb, EmailStoreReaderOptions.Default, default);
-        var reader = new PstPropertyContextReader(heap, EmailStoreReaderOptions.Default, default);
+            subnodes, ndb, EmailStoreReaderOptions.Defaults, default);
+        var reader = new PstPropertyContextReader(heap, EmailStoreReaderOptions.Defaults, default);
         var references = new Dictionary<ushort, uint>();
         MapiProperty data = Assert.Single(reader.ReadProperties(references), property => property.PropertyId == 0x3701);
         Assert.Equal(MapiPropertyType.Object, data.PropertyType);
@@ -74,7 +74,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
             ndb.LoadIndexes();
             PstNodeReference message = Assert.Single(ndb.Nodes.Values,
@@ -133,7 +133,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
                 var document = new EmailDocument { Subject = "Before resume" };
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
                     Content = Enumerable.Range(0, 20_000).Select(index =>
                         checked((byte)(index % 251))).ToArray(),
@@ -159,12 +159,13 @@ public sealed class PstWriterOutlookCompatibilityTests {
 
             using EmailStoreSession session = EmailStoreSession.Open(path);
             EmailStoreValidationReport validation = session.Validate(
-                new EmailStoreValidationOptions(
-                    mode: EmailStoreValidationMode.FullItems,
-                    verifyStructuralIntegrity: true,
-                    maxStructuralPages: 10_000,
-                    maxStructuralBlocks: 10_000,
-                    maxStructuralBytes: 128 * 1024 * 1024));
+                new EmailStoreValidationOptions {
+                    Mode = EmailStoreValidationMode.FullItems,
+                    VerifyStructuralIntegrity = true,
+                    MaxStructuralPages = 10_000,
+                    MaxStructuralBlocks = 10_000,
+                    MaxStructuralBytes = 128 * 1024 * 1024
+                });
             Assert.Equal(0, validation.StructuralFailures);
             Assert.Equal(20_000, Assert.Single(session.ReadItem(
                 Assert.Single(session.EnumerateItems())).Document.Attachments).Length);
@@ -187,7 +188,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
                 new EmailStorePstWriterOptions { CheckpointPath = checkpoint, CheckpointIntervalItems = 1 })) {
                 string folder = writer.AddFolder("Inbox");
                 var document = new EmailDocument { Subject = "Before interrupted migration" };
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "multi-block.bin",
                     Content = Enumerable.Range(0, 20_000).Select(index =>
                         checked((byte)(index % 251))).ToArray(),
@@ -263,7 +264,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
 
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
             PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+            var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
                 CancellationToken.None);
             ndb.LoadIndexes();
             IReadOnlyList<IReadOnlyList<MapiProperty>> messages = ndb.Nodes.Values
@@ -307,10 +308,10 @@ public sealed class PstWriterOutlookCompatibilityTests {
             From = new EmailAddress("sender@example.test", "Sender")
         };
         document.Body.Text = "Outlook interoperability body";
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("recipient@example.test", "Recipient")));
         byte[] content = Encoding.UTF8.GetBytes("Outlook attachment evidence");
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "evidence.txt",
             ContentType = "text/plain",
             Content = content,
@@ -371,8 +372,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
         PstDataTree tree = ndb.ReadDataTree(dataBid, 64 * 1024 * 1024);
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = ndb.ReadSubnodes(subnodeBid);
         var heap = new PstHeap(tree, subnodes, ndb,
-            EmailStoreReaderOptions.Default, CancellationToken.None);
-        return new PstPropertyContextReader(heap, EmailStoreReaderOptions.Default,
+            EmailStoreReaderOptions.Defaults, CancellationToken.None);
+        return new PstPropertyContextReader(heap, EmailStoreReaderOptions.Defaults,
             CancellationToken.None).ReadProperties();
     }
 
@@ -381,8 +382,8 @@ public sealed class PstWriterOutlookCompatibilityTests {
         PstDataTree tree = ndb.ReadDataTree(node.DataBid, 64 * 1024 * 1024);
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = ndb.ReadSubnodes(node.SubnodeBid);
         var heap = new PstHeap(tree, subnodes, ndb,
-            EmailStoreReaderOptions.Default, CancellationToken.None);
-        return new PstTableContextReader(heap, true, EmailStoreReaderOptions.Default,
+            EmailStoreReaderOptions.Defaults, CancellationToken.None);
+        return new PstTableContextReader(heap, true, EmailStoreReaderOptions.Defaults,
             CancellationToken.None).ReadRows();
     }
 
@@ -390,7 +391,7 @@ public sealed class PstWriterOutlookCompatibilityTests {
         PstNodeReference node) {
         PstDataTree tree = ndb.ReadDataTree(node.DataBid, 64 * 1024 * 1024);
         var heap = new PstHeap(tree, ndb.ReadSubnodes(node.SubnodeBid), ndb,
-            EmailStoreReaderOptions.Default, CancellationToken.None);
+            EmailStoreReaderOptions.Defaults, CancellationToken.None);
         byte[] info = heap.GetAllocation(heap.UserRoot);
         int count = info[1];
         return Enumerable.Range(0, count).Select(index =>

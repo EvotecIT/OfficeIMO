@@ -31,7 +31,7 @@ public sealed class EmailContentSafetyInspectionLimitTests {
         try {
             File.WriteAllText(path, "Content-Type: text/html; charset=utf-8\r\n\r\n" + html);
             using EmailDataOpenResult opened = EmailDataArtifact.Open(path);
-            EmailHtmlDataInspectionReport report = EmailHtmlDataInspector.Inspect(opened, new EmailDataInspectionOptions(maxSamples: maxSamples));
+            EmailHtmlDataInspectionReport report = EmailHtmlDataInspector.Inspect(opened, new EmailDataInspectionOptions { MaxSamples = maxSamples });
             Assert.True(report.Metadata.MessageInspected);
             Assert.Single(report.Metadata.Bodies);
             Assert.Equal("Unavailable", report.BodyContentSafety!.InspectionStatus);

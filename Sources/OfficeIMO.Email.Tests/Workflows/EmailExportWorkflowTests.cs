@@ -2,68 +2,10 @@ using OfficeIMO.Email.Store;
 
 namespace OfficeIMO.Email.Tests;
 
-public sealed class EmailMessageWorkflowTests : IDisposable {
+public sealed class EmailExportWorkflowTests : IDisposable {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "OfficeIMO.Email.Workflow." + Guid.NewGuid().ToString("N"));
-    public EmailMessageWorkflowTests() => Directory.CreateDirectory(_root);
+    public EmailExportWorkflowTests() => Directory.CreateDirectory(_root);
     public void Dispose() => Directory.Delete(_root, true);
-
-    [Theory]
-    [InlineData("eml")]
-    [InlineData("msg")]
-    public void FileViewReleasesSourceAndExportsSelectedPayloads(string extension) {
-        string path = Path.Combine(_root, "invoice." + extension);
-        CreateMessage("Invoice").Save(path);
-        EmailMessage view = Assert.Single(EmailMessageReader.Read(path).Messages);
-        Assert.Equal("Invoice", view.Subject);
-        Assert.Equal("Invoice body", view.TextBody);
-        Assert.Equal("alice@example.test", view.From!.Address);
-        Assert.Equal(2, view.Attachments.Count);
-        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
-        var saved = view.SaveAttachments(Path.Combine(_root, "files"), new[] { 1 });
-        var entry = Assert.Single(saved.Entries);
-        Assert.Equal("1", entry.SourcePath);
-        Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
-        Assert.Equal("Invoice", view.Subject);
-        Assert.False(view.Save(Path.Combine(_root, "copy." + extension)).HasErrors);
-        Assert.False(view.Save(Path.Combine(_root, "portable.eml"), options: new EmailSaveOptions {
-            LossPolicy = OfficeLossPolicy.Report
-        }).HasErrors);
-    }
-
-    [Fact]
-    public void ScopedPstReadsBodiesAndReturnedMessagesSurviveClosingScope() {
-        string path = Path.Combine(_root, "archive.pst");
-        using (var writer = EmailStorePstWriter.Create(path)) {
-            string folder = writer.AddFolder("Inbox");
-            writer.AddItem(folder, CreateMessage("Unrelated"));
-            writer.AddItem(folder, CreateMessage("Invoice"));
-            writer.Complete();
-        }
-        EmailMessage view;
-        using (var scope = EmailMessageStore.Open(path)) {
-            var limited = scope.Read(new EmailMessageQuery { SubjectContains = "Invoice", MaxItemsScanned = 1 });
-            Assert.Empty(limited.Messages);
-            Assert.True(limited.StoppedAtScanLimit);
-            view = Assert.Single(scope.Read(new EmailMessageQuery { Folder = "Inbox", SubjectContains = "Invoice", First = 1 }).Messages);
-            Assert.EndsWith("Inbox", view.FolderPath);
-            Assert.Equal("Invoice body", view.TextBody);
-        }
-        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
-        var saved = view.SaveAttachments(Path.Combine(_root, "pst-files"), new[] { 0, 1 });
-        Assert.Equal(2, saved.Entries.Count);
-        Assert.All(saved.Entries, e => Assert.NotNull(e.OutputPath));
-    }
-
-    [Fact]
-    public void ChangedSourceFailsBeforeAnyAttachmentIsWritten() {
-        string path = Path.Combine(_root, "message.eml");
-        CreateMessage("Invoice").Save(path);
-        EmailMessage view = Assert.Single(EmailMessageReader.Read(path).Messages);
-        File.AppendAllText(path, "changed");
-        string destination = Path.Combine(_root, "changed-files");
-        Assert.Throws<IOException>(() => view.SaveAttachments(destination, new[] { 1 }));
-        Assert.False(Directory.Exists(destination));
-    }
 
     [Fact]
     public void PstSenderQueriesUseAddressesBeyondTheContentsTableRow() {
@@ -82,11 +24,6 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
             Assert.Single(store.Search(new EmailStoreQuery(senderContains: "alice@example.test")).Results);
             Assert.Single(store.Search(new EmailStoreQuery(senderContains: "delegate@example.test")).Results);
         }
-        Assert.Single(EmailMessageReader.Read(path, new EmailMessageQuery {
-            Folder = "Inbox", SenderContains = "alice@example.test", SubjectContains = "invoice",
-            Since = new DateTimeOffset(2026, 10, 1, 0, 0, 0, TimeSpan.Zero),
-            Before = new DateTimeOffset(2026, 11, 1, 0, 0, 0, TimeSpan.Zero)
-        }).Messages);
     }
 
     [Fact]
@@ -150,7 +87,7 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
     [InlineData(EmailFileFormat.OutlookMsg)]
     public void HtmlContentEmbedsCidImagesAsDataUrisInMemory(EmailFileFormat format) {
         var source = CreateMessage("Invoice <2026>");
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("carol@example.test", "Carol")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Cc, new EmailAddress("carol@example.test", "Carol")));
         source.Attachments[0].ContentId = "<LOGO>";
         source.Body.Html += "<script>alert(1)</script><img src=\"https://example.test/tracker.png\">" +
             "<div style=\"background-image:url(cid:logo)\">Inline background</div>" +
@@ -234,29 +171,14 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         Assert.Equal(64L * 1024 * 1024, document.Attachments[0].Length);
     }
 
-    [Theory]
-    [InlineData("eml")]
-    [InlineData("msg")]
-    public void HtmlContentFromMessageDoesNotRetainItsSource(string extension) {
-        string path = Path.Combine(_root, "html-lifetime." + extension);
-        Assert.False(CreateMessage("Scoped content").Save(path).HasErrors);
-        EmailMessage message = Assert.Single(EmailMessageReader.Read(path).Messages);
-
-        string html = message.ToHtml();
-
-        using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
-        File.Delete(path);
-        Assert.Contains("data:image/png;base64,", html);
-    }
-
     [Fact]
     public void FlatExtractionPrefixesPreventDifferentMessagesFromColliding() {
         string destination = Path.Combine(_root, "flat");
         var document = CreateMessage("Invoice");
-        var first = EmailAttachmentExtractor.Extract(document, destination,
-            new EmailAttachmentExtractionOptions(selectedAttachmentIndexes: new[] { 1 }, fileNamePrefix: "first"));
-        var second = EmailAttachmentExtractor.Extract(document, destination,
-            new EmailAttachmentExtractionOptions(selectedAttachmentIndexes: new[] { 1 }, fileNamePrefix: "second"));
+        var first = document.ExtractAttachments(destination,
+            new EmailAttachmentExtractionOptions { SelectedAttachmentIndexes = new[] { 1 }, FileNamePrefix = "first" });
+        var second = document.ExtractAttachments(destination,
+            new EmailAttachmentExtractionOptions { SelectedAttachmentIndexes = new[] { 1 }, FileNamePrefix = "second" });
         Assert.NotNull(Assert.Single(first.Entries).OutputPath);
         Assert.NotNull(Assert.Single(second.Entries).OutputPath);
         Assert.NotEqual(first.Entries[0].OutputPath, second.Entries[0].OutputPath);
@@ -267,14 +189,11 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
         string destination = Path.Combine(_root, "long-flat");
         var document = CreateMessage(new string('S', 110));
         document.Attachments[1].FileName = new string('\u754c', 90) + ".bin";
-        string firstSource = Path.Combine(_root, "first.eml");
-        string secondSource = Path.Combine(_root, "second.eml");
-        document.Save(firstSource);
-        document.Save(secondSource);
-        var first = Assert.Single(EmailMessageReader.Read(firstSource).Messages);
-        var second = Assert.Single(EmailMessageReader.Read(secondSource).Messages);
-        var firstFile = Assert.Single(first.SaveAttachments(destination, new[] { 1 }, fileNamePrefix: first.ExportName).Entries);
-        var secondFile = Assert.Single(second.SaveAttachments(destination, new[] { 1 }, fileNamePrefix: second.ExportName).Entries);
+        string prefix = new string('S', 100);
+        var firstFile = Assert.Single(document.ExtractAttachments(destination, new EmailAttachmentExtractionOptions {
+            SelectedAttachmentIndexes = new[] { 1 }, FileNamePrefix = prefix + "-first" }).Entries);
+        var secondFile = Assert.Single(document.ExtractAttachments(destination, new EmailAttachmentExtractionOptions {
+            SelectedAttachmentIndexes = new[] { 1 }, FileNamePrefix = prefix + "-second" }).Entries);
         Assert.NotNull(firstFile.OutputPath);
         Assert.NotNull(secondFile.OutputPath);
         Assert.NotEqual(firstFile.OutputPath, secondFile.OutputPath);
@@ -290,8 +209,8 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
     public void ExtractionTreatsAttachmentNamesAsTextOnEveryRuntime() {
         var document = CreateMessage("Untrusted names");
         document.Attachments[1].FileName = "<invoice>\"\0.bin";
-        var entry = Assert.Single(EmailAttachmentExtractor.Extract(document, Path.Combine(_root, "unsafe-names"),
-            new EmailAttachmentExtractionOptions(selectedAttachmentIndexes: new[] { 1 }, fileNamePrefix: "message")).Entries);
+        var entry = Assert.Single(document.ExtractAttachments(Path.Combine(_root, "unsafe-names"),
+            new EmailAttachmentExtractionOptions { SelectedAttachmentIndexes = new[] { 1 }, FileNamePrefix = "message" }).Entries);
         Assert.NotNull(entry.OutputPath);
         Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(entry.OutputPath!));
         Assert.EndsWith(".bin", entry.OutputPath);
@@ -331,12 +250,12 @@ public sealed class EmailMessageWorkflowTests : IDisposable {
     private static EmailDocument CreateMessage(string subject) {
         var document = new EmailDocument { Subject = subject, From = new EmailAddress("alice@example.test", "Alice"),
             Date = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero), MessageId = "invoice@example.test" };
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.test")));
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("bob@example.test")));
         document.Body.Text = "Invoice body";
         document.Body.Html = "<p>Invoice body</p><img src=\"cid:logo\">";
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf0sAAAAASUVORK5CYII=");
-        document.Attachments.Add(new EmailAttachment { FileName = "logo.png", ContentType = "image/png", ContentId = "logo", IsInline = true, Content = png, Length = png.Length });
-        document.Attachments.Add(new EmailAttachment { FileName = "invoice.bin", ContentType = "application/octet-stream", Content = new byte[] { 1, 2, 3 }, Length = 3 });
+        document.AddAttachment(new EmailAttachment { FileName = "logo.png", ContentType = "image/png", ContentId = "logo", IsInline = true, Content = png, Length = png.Length });
+        document.AddAttachment(new EmailAttachment { FileName = "invoice.bin", ContentType = "application/octet-stream", Content = new byte[] { 1, 2, 3 }, Length = 3 });
         return document;
     }
 }

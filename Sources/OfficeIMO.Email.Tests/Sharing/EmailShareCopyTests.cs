@@ -12,7 +12,7 @@ public sealed class EmailShareCopyTests {
     public void ResentEnvelopeHeadersCannotBypassFieldSelectionInSavedArtifact(string headerName) {
         var source = new EmailDocument();
         source.Body.Text = "Reviewed text";
-        source.Headers.Add(new EmailHeader(headerName, "private@example.test"));
+        source.AddHeader(new EmailHeader(headerName, "private@example.test"));
         var options = new EmailShareCopyOptions();
         options.RetainedHeaderNames.Add(headerName);
         options.AddressReplacements.Add("private@example.test", null);
@@ -28,8 +28,8 @@ public sealed class EmailShareCopyTests {
     [Fact]
     public void AggregateAttachmentBudgetAndRetainedTextBoundsApplyToSelectedFields() {
         var source = new EmailDocument { From = new EmailAddress("long-address@example.test") };
-        source.Attachments.Add(new EmailAttachment { Content = new byte[4] });
-        source.Attachments.Add(new EmailAttachment { Content = new byte[4] });
+        source.AddAttachment(new EmailAttachment { Content = new byte[4] });
+        source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 4, MaxTotalAttachmentBytes = 7 };
         options.AttachmentIndexes.Add(0);
         options.AttachmentIndexes.Add(1);
@@ -45,7 +45,7 @@ public sealed class EmailShareCopyTests {
     public void UnknownLengthAttachmentReadIsBoundedAndCancellationClosesItsSource() {
         var source = new EmailDocument();
         var content = new ObservedSource();
-        source.Attachments.Add(new EmailAttachment { ContentSource = content });
+        source.AddAttachment(new EmailAttachment { ContentSource = content });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 10 };
         options.AttachmentIndexes.Add(0);
         Assert.Throws<OfficeLimitExceededException>(() => EmailShareCopy.Create(source, options));
@@ -106,13 +106,13 @@ public sealed class EmailShareCopyTests {
     public void ExplicitFieldPolicyReplacesAddressesAndNamesWithoutEnvelopeHeaderBypasses() {
         var source = new EmailDocument { From = new EmailAddress("secret@example.test", "Secret", "Raw-secret"), Subject = "Subject" };
         source.Body.Text = "Private body";
-        source.Headers.Add(new EmailHeader("From", "bypass@example.test"));
-        source.Headers.Add(new EmailHeader("DKIM-Signature", "signature"));
-        source.Headers.Add(new EmailHeader("X-Category", "Review"));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test", "Display")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("bcc@example.test")));
+        source.AddHeader(new EmailHeader("From", "bypass@example.test"));
+        source.AddHeader(new EmailHeader("DKIM-Signature", "signature"));
+        source.AddHeader(new EmailHeader("X-Category", "Review"));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test", "Display")));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("bcc@example.test")));
         byte[] payload = { 1, 2, 3 };
-        source.Attachments.Add(new EmailAttachment { FileName = "secret.txt", Content = payload, ContentId = "private-cid", LinkedPath = "private-path" });
+        source.AddAttachment(new EmailAttachment { FileName = "secret.txt", Content = payload, ContentId = "private-cid", LinkedPath = "private-path" });
         var options = new EmailShareCopyOptions { RetainedFields = EmailShareFields.Subject | EmailShareFields.Author | EmailShareFields.Recipients, ReplacementBodyText = "Reviewed body" };
         options.AddressReplacements.Add("SECRET@example.test", "author@example.test");
         foreach (string header in new[] { "From", "DKIM-Signature", "X-Category" }) options.RetainedHeaderNames.Add(header);
@@ -141,9 +141,9 @@ public sealed class EmailShareCopyTests {
     [Fact]
     public void SelectionRefusesUnavailableLinkedAndEmbeddedContentAndEnforcesDecodedBudgets() {
         var source = new EmailDocument();
-        source.Attachments.Add(new EmailAttachment { LinkedPath = "must-not-open" });
-        source.Attachments.Add(new EmailAttachment { EmbeddedDocument = new EmailDocument() });
-        source.Attachments.Add(new EmailAttachment { Content = new byte[4] });
+        source.AddAttachment(new EmailAttachment { LinkedPath = "must-not-open" });
+        source.AddAttachment(new EmailAttachment { EmbeddedDocument = new EmailDocument() });
+        source.AddAttachment(new EmailAttachment { Content = new byte[4] });
         var options = new EmailShareCopyOptions { MaxAttachmentBytes = 3 };
         options.AttachmentIndexes.Add(0);
         Assert.Throws<InvalidDataException>(() => EmailShareCopy.Create(source, options));

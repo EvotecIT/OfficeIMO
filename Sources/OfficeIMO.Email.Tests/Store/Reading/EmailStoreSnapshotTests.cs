@@ -65,7 +65,7 @@ public sealed class EmailStoreSnapshotTests {
     public void CopyRejectsOversizedForwardOnlySourceAndRestoresSeekableSourceAfterFailure() {
         using var forward = new ForwardSource(Corpus());
         Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.OpenSnapshot(forward, "mail.mbox",
-            new EmailStoreReaderOptions(maxInputBytes: 20)));
+            new EmailStoreReaderOptions { MaxInputBytes = 20 }));
         Assert.Equal(21, forward.BytesRead);
         Assert.True(forward.CanRead);
         using var seekable = new MemoryStream(Encoding.ASCII.GetBytes("unsupported artifact"));

@@ -124,9 +124,9 @@ public sealed class EmailConversationGraphTests {
         using EmailStoreSession session = CreateSession(backend);
 
         EmailConversationGraph itemBound = session.BuildConversationGraph(
-            new EmailConversationGraphOptions(maxItems: 2));
+            new EmailConversationGraphOptions { MaxItems = 2 });
         EmailConversationGraph edgeBound = session.BuildConversationGraph(
-            new EmailConversationGraphOptions(maxEdges: 1));
+            new EmailConversationGraphOptions { MaxEdges = 1 });
 
         Assert.False(itemBound.IsComplete);
         Assert.True(itemBound.ItemLimitReached);
@@ -167,7 +167,7 @@ public sealed class EmailConversationGraphTests {
             modifiers: null);
         Assert.NotNull(constructor);
         return (EmailStoreSession)constructor!.Invoke(new object[] {
-            Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend
+            Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
 

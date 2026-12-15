@@ -305,7 +305,7 @@ public sealed class EmailSemanticProjectionLossTests {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             }
         };
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("/o=Example/ou=Exchange/cn=Recipients/cn=Reader", "Reader") { AddressType = "EX" }));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(

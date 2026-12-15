@@ -77,7 +77,7 @@ public sealed class EmailStoreSelectedSourceTests {
         using var input = new MemoryStream(original, writable: true);
         using EmailStoreSession session = EmailStoreSession.Open(input, "mutable." + format, leaveOpen: true);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        EmailStoreItem first = session.ReadItem(reference, new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+        EmailStoreItem first = session.ReadItem(reference, new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         IEmailContentSource content = Assert.Single(first.Document.Attachments).ContentSource!;
         using Stream outstanding = content.OpenRead();
         Assert.Equal((int)'O', outstanding.ReadByte());

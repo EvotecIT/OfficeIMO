@@ -43,9 +43,9 @@ public sealed class EmailTransportIntegrityTests {
     [InlineData(OfficeSignatureMutationPolicy.PreserveSignatureMarkup, true)]
     public void ExplicitPoliciesReportInvalidationAndNeverCopyOldPayloadDigests(OfficeSignatureMutationPolicy policy, bool keep) {
         EmailDocument document = Message("DKIM-Signature");
-        document.Headers.Add(new EmailHeader("ARC-Authentication-Results", "i=1; example.test; dkim=pass"));
+        document.AddHeader(new EmailHeader("ARC-Authentication-Results", "i=1; example.test; dkim=pass"));
         string[] payloadHeaders = { "Content-Length", "Content-MD5", "Content-Digest", "Repr-Digest", "Digest" };
-        foreach (string name in payloadHeaders) document.Headers.Add(new EmailHeader(name, "original"));
+        foreach (string name in payloadHeaders) document.AddHeader(new EmailHeader(name, "original"));
         int originalCount = document.Headers.Count;
         var writer = new EmailDocumentWriter(new EmailSaveOptions { SignatureMutationPolicy = policy });
         byte[] bytes = writer.ToBytes(document, EmailFileFormat.Eml, out EmailSaveReport result);
@@ -63,7 +63,7 @@ public sealed class EmailTransportIntegrityTests {
     [Fact]
     public void UnchangedRawSourceKeepsTransportEvidenceExactlyAndMutationBlocksReuse() {
         byte[] source = Encoding.ASCII.GetBytes("Subject: Original\r\nDKIM-Signature: v=1; bh=AAAA; b=BBBB\r\nContent-Length: 4\r\nContent-Type: text/plain\r\n\r\nbody");
-        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source);
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(source);
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
         Assert.True(writer.AnalyzeConversion(read.Document).CanWrite);
         Assert.Equal(source, writer.ToBytes(read.Document, EmailFileFormat.Eml, out EmailSaveReport result));
@@ -78,7 +78,7 @@ public sealed class EmailTransportIntegrityTests {
     [Fact]
     public async Task NestedSignedMessageIsCoveredByPreflightAndAsyncRemoval() {
         var document = new EmailDocument();
-        document.Attachments.Add(new EmailAttachment { FileName = "nested.eml", EmbeddedDocument = Message("DKIM-Signature") });
+        document.AddAttachment(new EmailAttachment { FileName = "nested.eml", EmbeddedDocument = Message("DKIM-Signature") });
         using var output = new MemoryStream();
         Assert.True((await new EmailDocumentWriter().WriteAsync(document, output)).HasErrors);
         Assert.Empty(output.ToArray());
@@ -95,7 +95,7 @@ public sealed class EmailTransportIntegrityTests {
     private static EmailDocument Message(string header) {
         var document = new EmailDocument { Subject = "Changed" };
         document.Body.Text = "Changed body";
-        document.Headers.Add(new EmailHeader(header, "v=1; bh=AAAA; b=BBBB"));
+        document.AddHeader(new EmailHeader(header, "v=1; bh=AAAA; b=BBBB"));
         return document;
     }
 
@@ -105,8 +105,8 @@ public sealed class EmailTransportIntegrityTests {
     [InlineData(EmailFileFormat.Tnef)]
     public void RemovalPolicyAlsoFiltersOutlookTransportMessageHeaders(EmailFileFormat format) {
         var document = Message("DKIM-Signature");
-        document.Headers.Add(new EmailHeader("Content-MD5", "old-digest"));
-        document.Headers.Add(new EmailHeader("Received", "from original.example.test"));
+        document.AddHeader(new EmailHeader("Content-MD5", "old-digest"));
+        document.AddHeader(new EmailHeader("Received", "from original.example.test"));
         var writer = new EmailDocumentWriter(new EmailSaveOptions {
             SignatureMutationPolicy = OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures
         });

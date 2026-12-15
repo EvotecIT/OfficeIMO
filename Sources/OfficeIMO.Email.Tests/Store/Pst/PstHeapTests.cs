@@ -5,7 +5,7 @@ public sealed class PstHeapTests {
     public void ResolvesVersion36ThirteenBitHeapBlockIndexes() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(ost: true, fourK: true));
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Ost);
-        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
             CancellationToken.None);
         byte[] expected = new byte[] { 1, 3, 5, 7, 9 };
         var dataTree = new PstDataTree(new[] {
@@ -13,7 +13,7 @@ public sealed class PstHeapTests {
             CreateHeapPage(expected, firstPage: false)
         }, expected.LongLength);
         var heap = new PstHeap(dataTree, new Dictionary<uint, PstSubnodeReference>(), ndb,
-            EmailStoreReaderOptions.Default, CancellationToken.None);
+            EmailStoreReaderOptions.Defaults, CancellationToken.None);
 
         byte[] actual = heap.GetAllocation(0x00080020);
 
@@ -24,14 +24,14 @@ public sealed class PstHeapTests {
     public void ResolvesVersion36FourteenBitHeapAllocationIndexes() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(ost: true, fourK: true));
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Ost);
-        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
             CancellationToken.None);
         byte[] expected = new byte[] { 2, 4, 6, 8 };
         var dataTree = new PstDataTree(new[] {
             CreateHeapPageWithAllocations(2049, 2048, expected)
         }, expected.LongLength);
         var heap = new PstHeap(dataTree, new Dictionary<uint, PstSubnodeReference>(), ndb,
-            EmailStoreReaderOptions.Default, CancellationToken.None);
+            EmailStoreReaderOptions.Defaults, CancellationToken.None);
 
         byte[] actual = heap.GetAllocation(0x00010020);
 

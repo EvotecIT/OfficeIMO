@@ -11,7 +11,7 @@ public sealed class EmailParentOnlyReaderContractsTests {
     public async Task MailboxSpecificMessageLimitSurvivesDirectMessageDefaults(bool asynchronous) {
         byte[] mailbox = Encoding.ASCII.GetBytes("From sender@example.test Wed Sep 30 12:00:00 2026\nSubject: bounded\n\n" + new string('x', 100));
         var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-            MailboxOptions = new EmailMailboxLoadOptions(new EmailLoadOptions(maxInputBytes: 32))
+            MailboxOptions = new EmailMailboxLoadOptions { MessageOptions = new EmailLoadOptions { MaxInputBytes = 32 } }
         }).Build();
         using var source = new MemoryStream(mailbox);
         OfficeLimitExceededException exception = asynchronous
@@ -34,7 +34,7 @@ public sealed class EmailParentOnlyReaderContractsTests {
                 : "From sender@example.test Wed Sep 30 12:00:00 2026\n").Concat(childPayload).ToArray();
             var parent = new EmailDocument();
             parent.Body.Text = "parent scope marker";
-            parent.Attachments.Add(new EmailAttachment {
+            parent.AddAttachment(new EmailAttachment {
                 FileName = "child." + extension, ContentType = "application/octet-stream", Content = artifact
             });
             byte[] payload = parent.ToBytes();
@@ -43,11 +43,12 @@ public sealed class EmailParentOnlyReaderContractsTests {
                 Assert.Contains(defaultReader.ReadDocument(source, "parent.eml").Chunks,
                     chunk => chunk.Text.Contains("opaque child scope marker"));
             }
-            var policy = new ReaderEmailStoreOptions { ItemReadOptions = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.EmbeddedItems) };
+            var policy = new ReaderEmailStoreOptions { ItemReadOptions = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.EmbeddedItems
+            } };
             // The nested store handler keeps its defaults; exclusion belongs to the parent projection.
             var reader = new OfficeDocumentReaderBuilder().AddEmailHandler(new ReaderEmailOptions {
-                MessageOptions = new EmailLoadOptions(includeEmbeddedMessages: false)
+                MessageOptions = new EmailLoadOptions { IncludeEmbeddedMessages = false }
             }).AddEmailStoreHandler().Build();
             using (var source = new MemoryStream(payload)) AssertParentOnly(reader.ReadDocument(source, "parent.eml").Chunks);
             using (var source = new MemoryStream(payload)) AssertParentOnly((await reader.ReadDocumentAsync(source, "parent.eml")).Chunks);

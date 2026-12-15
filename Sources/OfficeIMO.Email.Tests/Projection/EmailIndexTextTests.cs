@@ -70,7 +70,7 @@ public sealed class EmailIndexTextTests {
     public void BodyOnlyProjectionDoesNotOpenInlineContentAndQuoteAncestryWins() {
         var source = new EmailDocument();
         source.Body.Html = "<blockquote>Old <span class='moz-signature'>Signature</span></blockquote><p>New</p><img src='cid:logo'>";
-        source.Attachments.Add(new EmailAttachment { ContentId = "logo", IsInline = true, ContentSource = new ForbiddenSource() });
+        source.AddAttachment(new EmailAttachment { ContentId = "logo", IsInline = true, ContentSource = new ForbiddenSource() });
         var result = EmailIndexText.Create(source, new EmailIndexTextOptions { ExcludeQuotes = true });
         Assert.Equal("New\n", result.SelectedText);
         Assert.DoesNotContain(result.Regions, value => value.Kind == EmailIndexRegionKind.Signature);

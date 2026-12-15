@@ -47,10 +47,10 @@ public sealed class EmailReaderContractTests {
     [Fact]
     public void PublicMapiProjectionProvidesOneSemanticOwnerForContainerReaders() {
         var document = new EmailDocument { Format = EmailFileFormat.Unknown };
-        document.MapiProperties.Add(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Task"));
-        document.MapiProperties.Add(new MapiProperty(0x0037, MapiPropertyType.Unicode, "Projected task"));
-        document.MapiProperties.Add(new MapiProperty(0x1000, MapiPropertyType.Unicode, "Task body"));
-        document.MapiProperties.Add(new MapiProperty(0x8104, MapiPropertyType.Floating64, 0.5d,
+        document.AddMapiProperty(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Task"));
+        document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.Unicode, "Projected task"));
+        document.AddMapiProperty(new MapiProperty(0x1000, MapiPropertyType.Unicode, "Task body"));
+        document.AddMapiProperty(new MapiProperty(0x8104, MapiPropertyType.Floating64, 0.5d,
             name: new MapiNamedProperty(new Guid("00062003-0000-0000-C000-000000000046"), 0x8102)));
 
         EmailReadResult result = EmailMapiProjection.Project(document, 1252, location: "store/message-1");
@@ -66,12 +66,12 @@ public sealed class EmailReaderContractTests {
     [Fact]
     public void PublicMapiProjectionUsesTheLastCanonicalPropertyValue() {
         var document = new EmailDocument();
-        document.MapiProperties.Add(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Appointment"));
-        document.MapiProperties.Add(new MapiProperty(0x0037, MapiPropertyType.Unicode, "old subject"));
-        document.MapiProperties.Add(new MapiProperty(0x0037, MapiPropertyType.String8, "current subject"));
-        document.MapiProperties.Add(new MapiProperty(0x8200, MapiPropertyType.Unicode, "old room",
+        document.AddMapiProperty(new MapiProperty(0x001A, MapiPropertyType.Unicode, "IPM.Appointment"));
+        document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.Unicode, "old subject"));
+        document.AddMapiProperty(new MapiProperty(0x0037, MapiPropertyType.String8, "current subject"));
+        document.AddMapiProperty(new MapiProperty(0x8200, MapiPropertyType.Unicode, "old room",
             name: new MapiNamedProperty(MapiPropertySets.Appointment, 0x8208)));
-        document.MapiProperties.Add(new MapiProperty(0x8201, MapiPropertyType.Unicode, "current room",
+        document.AddMapiProperty(new MapiProperty(0x8201, MapiPropertyType.Unicode, "current room",
             name: new MapiNamedProperty(MapiPropertySets.Appointment, 0x8208)));
 
         EmailMapiProjection.Project(document);
@@ -102,30 +102,32 @@ public sealed class EmailReaderContractTests {
     [Fact]
     public void EnforcesInputHeaderPartAndAttachmentLimits() {
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions(maxInputBytes: 3)).ReadDocument(new byte[] { 1, 2, 3, 4 }));
+            new EmailLoadOptions { MaxInputBytes = 3 }).ReadDocument(new byte[] { 1, 2, 3, 4 }));
 
         string largeHeader = string.Concat("Subject: ", new string('a', 64), "\r\n\r\nbody");
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions(maxHeaderBytes: 16)).ReadDocument(Encoding.ASCII.GetBytes(largeHeader)));
+            new EmailLoadOptions { MaxHeaderBytes = 16 }).ReadDocument(Encoding.ASCII.GetBytes(largeHeader)));
 
         const string multipart = "Subject: x\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\na\r\n" +
             "--x\r\nContent-Type: text/plain\r\n\r\nb\r\n--x--\r\n";
         OfficeLimitExceededException partLimit = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions(maxPartCount: 2))
+            new EmailDocumentReader(new EmailLoadOptions { MaxPartCount = 2 })
                 .ReadDocument(Encoding.ASCII.GetBytes(multipart)));
         Assert.Equal(nameof(EmailLoadOptions.MaxPartCount), partLimit.LimitName);
         Assert.Equal(3, partLimit.Actual);
 
         const string attachment = "Subject: x\r\nContent-Type: application/octet-stream\r\n\r\n12345";
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions(maxAttachmentBytes: 4)).ReadDocument(Encoding.ASCII.GetBytes(attachment)));
+            new EmailLoadOptions { MaxAttachmentBytes = 4 }).ReadDocument(Encoding.ASCII.GetBytes(attachment)));
 
         const string base64Attachment = "Subject: x\r\nContent-Type: application/octet-stream\r\n" +
             "Content-Transfer-Encoding: base64\r\n\r\nAQIDBAUG";
         OfficeLimitExceededException decodedLimit = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailDocumentReader(new EmailLoadOptions(
-                maxAttachmentBytes: 5, includeAttachmentContent: false))
+            new EmailDocumentReader(new EmailLoadOptions {
+                MaxAttachmentBytes = 5,
+                IncludeAttachmentContent = false
+            })
                 .ReadDocument(Encoding.ASCII.GetBytes(base64Attachment)));
         Assert.Equal(nameof(EmailLoadOptions.MaxAttachmentBytes), decodedLimit.LimitName);
         Assert.Equal(6, decodedLimit.Actual);
@@ -171,7 +173,7 @@ public sealed class EmailReaderContractTests {
             new EmailDocumentWriter().WriteAsync(document, new MemoryStream(), EmailFileFormat.Eml, cancellation.Token));
 
         var mailbox = new EmailMailbox();
-        mailbox.Messages.Add(new EmailMailboxEntry(document));
+        mailbox.AddMessage(new EmailMailboxEntry(document));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             new EmailMailboxWriter().WriteAsync(mailbox, new MemoryStream(), cancellation.Token));
     }
@@ -189,7 +191,7 @@ public sealed class EmailReaderContractTests {
             Assert.Equal("async-file", message.Document.Subject);
 
             var mailbox = new EmailMailbox();
-            mailbox.Messages.Add(new EmailMailboxEntry(document));
+            mailbox.AddMessage(new EmailMailboxEntry(document));
             string mboxPath = Path.Combine(directory, "archive.mbox");
             await new EmailMailboxWriter().WriteAsync(mailbox, mboxPath);
             EmailMailboxReadResult archive = await new EmailMailboxReader().ReadAsync(mboxPath);
@@ -202,7 +204,7 @@ public sealed class EmailReaderContractTests {
     [Fact]
     public void CanSkipAttachmentContentWhileKeepingMetadata() {
         const string eml = "Subject: x\r\nContent-Type: application/octet-stream; name=a.bin\r\n\r\n123";
-        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(includeAttachmentContent: false))
+        EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions { IncludeAttachmentContent = false })
             .ReadDocument(Encoding.ASCII.GetBytes(eml));
 
         EmailAttachment attachment = Assert.Single(result.Document.Attachments);
@@ -216,7 +218,7 @@ public sealed class EmailReaderContractTests {
         byte[] msg = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
 
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentReader(
-            new EmailLoadOptions(maxMapiPropertyCount: 1)).ReadDocument(msg));
+            new EmailLoadOptions { MaxMapiPropertyCount = 1 }).ReadDocument(msg));
         Assert.Throws<OfficeLimitExceededException>(() => new EmailDocumentWriter(
             new EmailSaveOptions { MaxOutputBytes = 10 }).ToBytes(source, EmailFileFormat.OutlookMsg));
     }

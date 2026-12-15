@@ -47,8 +47,10 @@ public sealed class NativeOutlookMailboxMigrationTests {
                 writtenAtInterruption = value.WrittenItems;
                 interrupted.Cancel();
             });
-            var options = new EmailStoreMailboxMigrationOptions(
-                lossPolicy: OfficeLossPolicy.Report, checkpointInterval: 1);
+            var options = new EmailStoreMailboxMigrationOptions {
+                LossPolicy = OfficeLossPolicy.Report,
+                CheckpointInterval = 1
+            };
 
             Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(
                 source, resumedDestination, options, progress, interrupted.Token));
@@ -56,8 +58,11 @@ public sealed class NativeOutlookMailboxMigrationTests {
             Assert.False(Directory.Exists(resumedDestination));
 
             EmailStoreMailboxMigrationReport resumed = EmailStoreConverter.MigrateMailbox(
-                source, resumedDestination, new EmailStoreMailboxMigrationOptions(
-                    lossPolicy: OfficeLossPolicy.Report, resume: true, checkpointInterval: 1));
+                source, resumedDestination, new EmailStoreMailboxMigrationOptions {
+                    LossPolicy = OfficeLossPolicy.Report,
+                    Resume = true,
+                    CheckpointInterval = 1
+                });
             EmailStoreMailboxMigrationReport uninterrupted = EmailStoreConverter.MigrateMailbox(
                 source, uninterruptedDestination, options);
 

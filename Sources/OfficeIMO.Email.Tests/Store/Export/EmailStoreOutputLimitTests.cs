@@ -97,7 +97,7 @@ public sealed class EmailStoreOutputLimitTests {
     private static byte[] CreateMailbox() {
         var mailbox = new EmailMailbox();
         foreach (string subject in new[] { "First", "Second" }) {
-            mailbox.Messages.Add(new EmailMailboxEntry(new EmailDocument { Subject = subject, Body = { Text = subject + " body" } }));
+            mailbox.AddMessage(new EmailMailboxEntry(new EmailDocument { Subject = subject, Body = { Text = subject + " body" } }));
         }
         return mailbox.ToBytes();
     }

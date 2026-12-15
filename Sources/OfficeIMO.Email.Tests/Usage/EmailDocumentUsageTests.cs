@@ -124,7 +124,7 @@ public sealed class EmailDocumentUsageTests {
             byte[] existingContent = Encoding.UTF8.GetBytes("existing destination");
             File.WriteAllBytes(existingOutputPath, existingContent);
             var document = new EmailDocument { Subject = "Missing attachment content" };
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = "missing.bin",
                 ContentType = "application/octet-stream",
                 Length = 10
@@ -149,7 +149,7 @@ public sealed class EmailDocumentUsageTests {
     public async Task SaveDoesNotModifyCallerStreamWhenSerializationReportsAnError() {
         byte[] existingContent = Encoding.UTF8.GetBytes("existing destination");
         var document = new EmailDocument { Subject = "Missing attachment content" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "missing.bin",
             ContentType = "application/octet-stream",
             Length = 10

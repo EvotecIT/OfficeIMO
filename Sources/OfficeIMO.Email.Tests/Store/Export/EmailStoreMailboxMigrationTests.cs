@@ -38,7 +38,7 @@ public sealed class EmailStoreMailboxMigrationTests {
             StringComparison.Ordinal);
         Assert.Equal(0L, new FileInfo(Path.Combine(published + ".sbd", EmptyFolderName)).Length);
 
-        EmailDocument[] reopened = new EmailMailboxReader(new EmailMailboxLoadOptions(variant: MboxVariant.Mboxrd))
+        EmailDocument[] reopened = new EmailMailboxReader(new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd })
             .ReadEntries(published).Select(entry => entry.Entry.Document).ToArray();
         Assert.Equal(new[] { "First", "Second" }, reopened.Select(document => document.Subject));
         string firstStatus = Assert.Single(reopened[0].Headers, header =>
@@ -253,7 +253,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         using var fixture = new MailboxFixture(configureFirst: message => {
             // With the fixture's plain and HTML bodies, 9,999 attachments cross the MIME entity limit.
             for (int index = message.Attachments.Count; index < 9_999; index++) {
-                message.Attachments.Add(new EmailAttachment {
+                message.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin", ContentType = "application/octet-stream", Content = AttachmentBytes
                 });
             }
@@ -277,11 +277,11 @@ public sealed class EmailStoreMailboxMigrationTests {
             message.OutlookItemKind = OutlookItemKind.Appointment;
             DateTimeOffset start = message.Date!.Value;
             message.Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) };
-            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room,
+            message.AddRecipient(new EmailRecipient(EmailRecipientKind.Room,
                 new EmailAddress("room@example.test") { AddressType = "EX" }));
-            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+            message.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
                 new EmailAddress("projector@example.test") { AddressType = "EX" }));
-            message.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc,
+            message.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc,
                 new EmailAddress("private-room@example.test")) { MapiDisplayTypeEx = 7 });
         });
 
@@ -304,7 +304,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         using var fixture = new MailboxFixture();
 
         EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, new EmailStoreMailboxMigrationOptions(maxItems: 1));
+            fixture.Destination, new EmailStoreMailboxMigrationOptions { MaxItems = 1 });
 
         Assert.Equal(1, report.InspectedItems);
         Assert.True(report.HasLoss);
@@ -319,7 +319,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         using var fixture = new MailboxFixture(unresolvedAddresses: true);
 
         EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination,
-            new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report));
+            new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report });
         Assert.True(report.IsCommitted);
         Assert.True(report.HasLoss);
         Assert.Equal(2, report.InspectedItems);
@@ -387,7 +387,7 @@ public sealed class EmailStoreMailboxMigrationTests {
         Assert.False(Directory.Exists(blocked.CheckpointDirectory));
         Assert.False(Directory.Exists(fixture.Destination));
 
-        var options = new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report);
+        var options = new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report };
         EmailStoreMailboxMigrationPlan plan = EmailStoreConverter.PlanMailboxMigration(fixture.Source, fixture.Destination, options);
         Assert.True(plan.CanMigrate);
         Assert.Equal(new[] { OfficeDiagnosticSeverity.Warning, OfficeDiagnosticSeverity.Warning }, plan.Diagnostics
@@ -417,10 +417,10 @@ public sealed class EmailStoreMailboxMigrationTests {
             if (status.InspectedItems == 1) cancellation.Cancel();
         });
         Assert.ThrowsAny<OperationCanceledException>(() => EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, new EmailStoreMailboxMigrationOptions(checkpointInterval: 1), progress, cancellation.Token));
+            fixture.Destination, new EmailStoreMailboxMigrationOptions { CheckpointInterval = 1 }, progress, cancellation.Token));
 
         EmailStoreMailboxMigrationReport report = EmailStoreConverter.MigrateMailbox(fixture.Source,
-            fixture.Destination, new EmailStoreMailboxMigrationOptions(resume: true, checkpointInterval: 1));
+            fixture.Destination, new EmailStoreMailboxMigrationOptions { Resume = true, CheckpointInterval = 1 });
 
         Assert.True(report.WasResumed);
         Assert.True(report.HasLoss);
@@ -431,7 +431,7 @@ public sealed class EmailStoreMailboxMigrationTests {
     }
 
     private static EmailStoreMailboxMigrationOptions Options(bool resume = false) =>
-        new EmailStoreMailboxMigrationOptions(OfficeLossPolicy.Report, resume: resume, checkpointInterval: 1);
+        new EmailStoreMailboxMigrationOptions { LossPolicy = OfficeLossPolicy.Report, Resume = resume, CheckpointInterval = 1 };
 
     private static EmailStoreMailboxMigrationReport Resume(MailboxFixture fixture) =>
         EmailStoreConverter.MigrateMailbox(fixture.Source, fixture.Destination, Options(resume: true));
@@ -535,11 +535,11 @@ public sealed class EmailStoreMailboxMigrationTests {
             EmailDocument first = CreateMessage("First");
             first.Body.Text = "Body start\r\nFrom a body line\r\n>From an already quoted body line\r\nBody end";
             first.Body.Html = "<p>HTML body</p>";
-            first.Recipients.Add(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
+            first.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
             first.MessageMetadata.IsRead = true;
             first.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged;
             if (partialMessage) first.MapiWritePatch.Set(MapiKnownProperties.PidTag.MessageStatus, 0x1000);
-            first.Attachments.Add(new EmailAttachment {
+            first.AddAttachment(new EmailAttachment {
                 FileName = "payload.bin", ContentType = "application/octet-stream",
                 Content = AttachmentBytes, Length = AttachmentBytes.Length
             });
@@ -548,7 +548,7 @@ public sealed class EmailStoreMailboxMigrationTests {
 
             EmailDocument second = CreateMessage("Second");
             second.MessageMetadata.IsRead = false;
-            second.MapiProperties.Add(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
+            second.AddMapiProperty(new MapiProperty(0x1081, MapiPropertyType.Integer32, 104));
             if (withTask) {
                 second.MessageClass = "IPM.Task";
                 second.OutlookItemKind = OutlookItemKind.Task;
@@ -558,15 +558,15 @@ public sealed class EmailStoreMailboxMigrationTests {
             if (unresolvedAddresses) {
                 second.MapiWritePatch.Set(MapiKnownProperties.PidTag.Subject, "\u0001\u0005Re: Second");
                 second.From = new EmailAddress("/o=Example/ou=Recipients/cn=Sender") { AddressType = "EX" };
-                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+                second.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                     new EmailAddress("/o=Example/ou=Recipients/cn=Employee") { AddressType = "SMTP" }));
-                second.Recipients.Add(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
+                second.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("recipient@example.test")));
                 second.MessageMetadata.ReadReceiptRequested = true;
                 second.MapiWritePatch.Set(MapiKnownProperties.PidTag.TransportMessageHeaders,
                     "From: recovered@example.test\r\nTo: recipient@example.test, secondary@example.test\r\n" +
                     "Cc: copy@example.test, Broken <\r\n" +
                     "Return-Receipt-To: =?UTF-8?B?RG9lLCBKb2hu?= <receipt@example.test>, Broken <");
-                second.Attachments.Add(new EmailAttachment {
+                second.AddAttachment(new EmailAttachment {
                     FileName = "kept.bin", ContentType = "application/octet-stream",
                     Content = AttachmentBytes, Length = AttachmentBytes.Length
                 });

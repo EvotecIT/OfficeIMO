@@ -8,7 +8,7 @@ public sealed class EmailContentSourceTests {
     [Fact]
     public void Completed_writer_reports_serialization_time_attachment_loss() {
         var document = new EmailDocument { Subject = "Missing attachment content" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "missing.bin",
             ContentType = "application/octet-stream",
             Length = 12
@@ -31,7 +31,7 @@ public sealed class EmailContentSourceTests {
         byte[] payload = Encoding.UTF8.GetBytes("lazy attachment");
         var source = new CountingContentSource(payload);
         var document = new EmailDocument { Format = format, Subject = "lazy" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "lazy.txt",
             ContentType = "text/plain",
             ContentSource = source,
@@ -56,7 +56,7 @@ public sealed class EmailContentSourceTests {
     [Fact]
     public void BoundaryCollisionSearchIgnoresDecodedBytesOfBase64Attachments() {
         EmailDocument template = CreateBoundaryCollisionDocument();
-        template.Attachments.Add(new EmailAttachment {
+        template.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
             Content = Encoding.ASCII.GetBytes("placeholder")
@@ -79,7 +79,7 @@ public sealed class EmailContentSourceTests {
         byte[] bytes = Encoding.ASCII.GetBytes(payload.ToString());
         var source = new CountingSeekableContentSource(bytes);
         EmailDocument document = CreateBoundaryCollisionDocument();
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin",
             ContentType = "application/octet-stream",
             ContentSource = source,
@@ -326,10 +326,11 @@ public sealed class EmailContentSourceTests {
             ForceCollection();
             long before = GC.GetTotalMemory(forceFullCollection: false);
 #endif
-            using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions(
-                maxInputBytes: 32L * 1024 * 1024,
-                maxAttachmentBytes: 24L * 1024 * 1024,
-                maxTotalAttachmentBytes: 24L * 1024 * 1024)).ReadDocument(path, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles);
+            using EmailReadResult result = new EmailDocumentReader(new EmailLoadOptions {
+                MaxInputBytes = 32L * 1024 * 1024,
+                MaxAttachmentBytes = 24L * 1024 * 1024,
+                MaxTotalAttachmentBytes = 24L * 1024 * 1024
+            }).ReadDocument(path, OfficeIMO.Email.EmailReadContentStorage.TemporaryFiles);
 #if EMAIL_PERFORMANCE_EVIDENCE
             ForceCollection();
             long retainedGrowth = Math.Max(0, GC.GetTotalMemory(forceFullCollection: false) - before);
@@ -376,7 +377,7 @@ public sealed class EmailContentSourceTests {
     private static EmailDocument CreateStreamingDocument(IEmailContentSource source, int payloadLength,
         EmailFileFormat format) {
         var document = new EmailDocument { Format = format, Subject = "streaming" };
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "large.bin",
             ContentType = "application/octet-stream",
             ContentSource = source,

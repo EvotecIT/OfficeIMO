@@ -25,8 +25,9 @@ public sealed class OfflineAddressBookValidationTests {
         using (var stream = new MemoryStream(oab, writable: false))
         using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationReport report = session.Validate(
-                new OfflineAddressBookValidationOptions(
-                    mode: OfflineAddressBookValidationMode.ChecksumOnly));
+                new OfflineAddressBookValidationOptions {
+                    Mode = OfflineAddressBookValidationMode.ChecksumOnly
+                });
 
             OfflineAddressBookValidationResult result = Assert.Single(report.Results);
             Assert.False(result.IsChecksumValid);
@@ -43,8 +44,9 @@ public sealed class OfflineAddressBookValidationTests {
         using (var stream = new MemoryStream(oab, writable: false))
         using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationResult result = Assert.Single(session.Validate(
-                new OfflineAddressBookValidationOptions(
-                    mode: OfflineAddressBookValidationMode.FullDecode)).Results);
+                new OfflineAddressBookValidationOptions {
+                    Mode = OfflineAddressBookValidationMode.FullDecode
+                }).Results);
 
             Assert.False(result.IsValid);
             Assert.Equal(1, result.RecordsSkipped);
@@ -74,14 +76,15 @@ public sealed class OfflineAddressBookValidationTests {
         using (var stream = new MemoryStream(original, writable: false))
         using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab")) {
             OfflineAddressBookValidationResult result = Assert.Single(session.Validate(
-                new OfflineAddressBookValidationOptions(
-                    validateChecksum: false,
-                    maxEntriesPerAddressList: 1)).Results);
+                new OfflineAddressBookValidationOptions {
+                    ValidateChecksum = false,
+                    MaxEntriesPerAddressList = 1
+                }).Results);
             Assert.False(result.FramingComplete);
             Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "OAB_VALIDATION_ENTRY_LIMIT");
 
             Assert.Throws<OfficeLimitExceededException>(() => session.Validate(
-                new OfflineAddressBookValidationOptions(maxChecksumBytesPerFile: 1)));
+                new OfflineAddressBookValidationOptions { MaxChecksumBytesPerFile = 1 }));
         }
     }
 

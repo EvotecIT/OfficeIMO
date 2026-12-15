@@ -15,7 +15,7 @@ public sealed class EmailMimeEditingTests {
     [Fact]
     public async Task SubjectOnlyEditPreservesDigestBytesAndStructuredAddresses() {
         byte[] source = Encoding.ASCII.GetBytes(Digest);
-        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true)).ReadDocument(source);
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true }).ReadDocument(source);
         EmailDocument document = read.Document;
         document.Subject = "Revised archive summary";
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });
@@ -42,7 +42,7 @@ public sealed class EmailMimeEditingTests {
 
     [Fact]
     public void BodyEditRequiresExplicitAcceptanceOfSourceStructureLoss() {
-        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true))
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true })
             .ReadDocument(Encoding.ASCII.GetBytes(Digest));
         EmailDocument document = read.Document;
         document.Subject = "Edited";
@@ -77,7 +77,7 @@ public sealed class EmailMimeEditingTests {
             "--a\r\nContent-Type: text/plain\r\n\r\nPreferred plain text\r\n--a--\r\n";
         using EmailReadResult read = new EmailDocumentReader().ReadDocument(Encoding.ASCII.GetBytes(alternative));
         var parent = new EmailDocument { Subject = "Outer" };
-        parent.Attachments.Add(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = read.Document });
+        parent.AddAttachment(new EmailAttachment { FileName = "child.eml", EmbeddedDocument = read.Document });
 
         byte[] data = new EmailDocumentWriter().ToBytes(parent, EmailFileFormat.Eml, out EmailSaveReport result);
 
@@ -93,7 +93,7 @@ public sealed class EmailMimeEditingTests {
             "--m\r\nContent-Type: text/plain\r\n\r\nOuter body\r\n" +
             "--m\r\nContent-Type: message/rfc822\r\n\r\nSubject: Child\r\n" +
             "Bcc: hidden@example.test\r\n\r\nChild body\r\n--m--\r\n";
-        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions(preserveRawSource: true))
+        using EmailReadResult read = new EmailDocumentReader(new EmailLoadOptions { PreserveRawSource = true })
             .ReadDocument(Encoding.ASCII.GetBytes(source));
         read.Document.Subject = "Revised";
         var writer = new EmailDocumentWriter(new EmailSaveOptions { PreserveRawSource = true });

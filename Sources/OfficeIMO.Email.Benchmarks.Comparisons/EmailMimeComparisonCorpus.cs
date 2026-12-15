@@ -29,17 +29,17 @@ internal static class EmailMimeComparisonCorpus {
             MessageId = "officeimo-mime-" + scale.Name.ToLowerInvariant() + "@example.test",
             Date = new DateTimeOffset(2026, 8, 24, 9, 30, 0, TimeSpan.Zero)
         };
-        document.Recipients.Add(new EmailRecipient(
+        document.AddRecipient(new EmailRecipient(
             EmailRecipientKind.To,
             new EmailAddress("reader@example.test", "Benchmark Reader")));
-        document.Recipients.Add(new EmailRecipient(
+        document.AddRecipient(new EmailRecipient(
             EmailRecipientKind.Cc,
             new EmailAddress("archive@example.test", "Benchmark Archive")));
         document.Body.Text = CreateText(scale.TextCharacters);
         document.Body.Html = CreateHtml(scale.HtmlCharacters);
         for (int index = 0; index < scale.AttachmentCount; index++) {
             byte[] content = CreateAttachment(index, scale.AttachmentBytes);
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 FileName = $"payload-{index + 1:D2}.bin",
                 ContentType = "application/octet-stream",
                 Content = content,

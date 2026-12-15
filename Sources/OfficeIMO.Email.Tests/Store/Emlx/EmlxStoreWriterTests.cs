@@ -5,6 +5,25 @@ namespace OfficeIMO.Email.Store.Tests;
 
 public sealed class EmlxStoreWriterTests {
     [Fact]
+    public void DocumentSavesAndLoadsEmlxByExtension() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-emlx-" + Guid.NewGuid().ToString("N") + ".emlx");
+        try {
+            var document = new EmailDocument { Subject = "Saved as EMLX" };
+            document.Body.Text = "EMLX body";
+
+            EmailSaveReport saved = document.Save(path);
+            using EmailDocument loaded = EmailDocument.Load(path);
+
+            Assert.Equal(EmailFileFormat.Emlx, saved.TargetFormat);
+            Assert.Equal(EmailFileFormat.Emlx, loaded.Format);
+            Assert.Equal("Saved as EMLX", loaded.Subject);
+            Assert.Equal("EMLX body", loaded.Body.Text?.Trim());
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Writer_reports_the_outer_emlx_artifact_contract() {
         var document = new EmailDocument { Subject = "EMLX result" };
         using var output = new MemoryStream();
@@ -108,7 +127,7 @@ public sealed class EmlxStoreWriterTests {
     public void RewriteUsesMaterializedAttachmentCountAfterDocumentEdits() {
         var document = new EmailDocument { Subject = "Edited EMLX" };
         document.Properties["Emlx:Flag:AttachmentCount"] = 37;
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "current.bin",
             ContentType = "application/octet-stream",
             Content = new byte[] { 1, 2, 3 },
@@ -184,7 +203,7 @@ public sealed class EmlxStoreWriterTests {
 
     [Fact]
     public void DefaultWriterMetadataPropertyLimitMatchesTheDefaultReaderLimit() {
-        Assert.Equal(EmailStoreReaderOptions.Default.MaxPropertiesPerItem,
+        Assert.Equal(EmailStoreReaderOptions.Defaults.MaxPropertiesPerItem,
             new EmailStoreEmlxWriterOptions().MaxMetadataProperties);
     }
 
@@ -196,8 +215,9 @@ public sealed class EmlxStoreWriterTests {
 
         byte[] bytes = boundaryWriter.ToBytes(document);
         using (var stream = new MemoryStream(bytes)) {
-            EmailStoreReadResult result = new EmailStoreReader(new EmailStoreReaderOptions(
-                maxPropertiesPerItem: 5)).Read(stream, "bounded-properties.emlx");
+            EmailStoreReadResult result = new EmailStoreReader(new EmailStoreReaderOptions {
+                MaxPropertiesPerItem = 5
+            }).Read(stream, "bounded-properties.emlx");
             Assert.Single(result.Store.Folders.Single().Items);
         }
 

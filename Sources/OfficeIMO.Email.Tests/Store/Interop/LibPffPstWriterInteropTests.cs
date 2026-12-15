@@ -23,13 +23,13 @@ public sealed class LibPffPstWriterInteropTests {
                     From = new EmailAddress("sender@example.test", "Independent sender")
                 };
                 document.Body.Text = "OfficeIMO libpff semantic body";
-                document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+                document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
                     new EmailAddress("recipient@example.test", "Independent recipient")));
-                document.MapiProperties.Add(new MapiProperty(0x8000, MapiPropertyType.Unicode,
+                document.AddMapiProperty(new MapiProperty(0x8000, MapiPropertyType.Unicode,
                     "OfficeIMO named libpff evidence", name: new MapiNamedProperty(
                         MapiPropertySets.PublicStrings, "OfficeIMOInterop")));
                 byte[] attachment = Encoding.UTF8.GetBytes("OfficeIMO libpff attachment evidence");
-                document.Attachments.Add(new EmailAttachment {
+                document.AddAttachment(new EmailAttachment {
                     FileName = "libpff-evidence.txt",
                     ContentType = "text/plain",
                     Content = attachment,

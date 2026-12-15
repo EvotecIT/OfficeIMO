@@ -57,7 +57,7 @@ public sealed class EmlxStoreReaderTests {
     [Fact]
     public void HonorsAttachmentRetentionPolicyThroughSharedMimeReader() {
         byte[] emlx = CreateEmlx(CreateMultipartMessage(), "\n", null);
-        var options = new EmailStoreReaderOptions(retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions { RetainAttachmentContent = false };
 
         EmailStoreReadResult result = Read(emlx, "message.emlx", options);
         EmailAttachment attachment = Assert.Single(Assert.Single(Assert.Single(result.Store.Folders).Items)
@@ -70,7 +70,7 @@ public sealed class EmlxStoreReaderTests {
     [Fact]
     public void EnforcesAttachmentCountAfterMimeProjection() {
         byte[] emlx = CreateEmlx(CreateMultipartMessageWithTwoAttachments(), "\n", null);
-        var options = new EmailStoreReaderOptions(maxAttachmentsPerItem: 1);
+        var options = new EmailStoreReaderOptions { MaxAttachmentsPerItem = 1 };
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
             () => Read(emlx, "message.emlx", options));
@@ -139,15 +139,15 @@ public sealed class EmlxStoreReaderTests {
         string plist = "<plist><dict><key>one</key><integer>1</integer><key>two</key><integer>2</integer></dict></plist>";
         byte[] emlx = CreateEmlx(message, "\n", plist);
 
-        var messageOptions = new EmailStoreReaderOptions(maxMessageBytes: message.Length - 1L);
+        var messageOptions = new EmailStoreReaderOptions { MaxMessageBytes = message.Length - 1L };
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxMessageBytes),
             Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", messageOptions)).LimitName);
 
-        var metadataOptions = new EmailStoreReaderOptions(maxDecodedPropertyBytesPerItem: 16);
+        var metadataOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 16 };
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
             Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", metadataOptions)).LimitName);
 
-        var propertyOptions = new EmailStoreReaderOptions(maxPropertiesPerItem: 1);
+        var propertyOptions = new EmailStoreReaderOptions { MaxPropertiesPerItem = 1 };
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem),
             Assert.Throws<OfficeLimitExceededException>(() => Read(emlx, "limits.emlx", propertyOptions)).LimitName);
     }

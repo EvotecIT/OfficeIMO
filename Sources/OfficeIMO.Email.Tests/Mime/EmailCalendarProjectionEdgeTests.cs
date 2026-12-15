@@ -105,7 +105,7 @@ public sealed class EmailCalendarProjectionEdgeTests {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             }
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("user%2Ctag@example.com")));
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);

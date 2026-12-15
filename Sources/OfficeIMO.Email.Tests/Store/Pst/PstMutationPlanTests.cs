@@ -10,7 +10,7 @@ public sealed class PstMutationPlanTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 var source = new EmailDocument { MessageClass = "IPM.Note", Subject = "Original" };
-                source.Attachments.Add(new EmailAttachment {
+                source.AddAttachment(new EmailAttachment {
                     FileName = "old.txt",
                     ContentType = "text/plain",
                     Content = Encoding.UTF8.GetBytes("old")
@@ -93,7 +93,7 @@ public sealed class PstMutationPlanTests {
         Assert.Equal(new[] { first, second }, attachments);
 
         var document = new EmailDocument();
-        document.Attachments.Add(first);
+        document.AddAttachment(first);
         var itemPatch = new EmailStoreItemPatch().ReadState(true)
             .PatchAttachments(new EmailAttachmentPatch().RemoveAt(0).RemoveAt(99));
 
@@ -138,7 +138,7 @@ public sealed class PstMutationPlanTests {
             using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
                 string inbox = writer.AddFolder("Inbox", containerClass: "IPF.Note");
                 var source = new EmailDocument { MessageClass = "IPM.Note", Subject = "Before" };
-                source.Attachments.Add(new EmailAttachment {
+                source.AddAttachment(new EmailAttachment {
                     FileName = "payload.bin",
                     ContentType = "application/octet-stream",
                     Content = Enumerable.Range(0, 1024 * 1024)
@@ -150,7 +150,7 @@ public sealed class PstMutationPlanTests {
             byte[] original = File.ReadAllBytes(path);
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(backupPath: backupPath))) {
+                new EmailStorePstMutationOptions { BackupPath = backupPath })) {
                 string itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));
@@ -185,7 +185,7 @@ public sealed class PstMutationPlanTests {
             File.WriteAllBytes(backupPath, sentinel);
 
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(backupPath: backupPath, overwriteBackup: true))) {
+                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true })) {
                 string itemId = Assert.Single(transaction.EnumerateItems()).Id;
                 transaction.PatchItemProperties(itemId, new MapiPropertyPatch()
                     .Set(MapiKnownProperties.PidTag.Subject, "After"));

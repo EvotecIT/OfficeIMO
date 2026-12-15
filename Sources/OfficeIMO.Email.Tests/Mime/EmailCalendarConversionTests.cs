@@ -28,7 +28,7 @@ public sealed class EmailCalendarConversionTests {
             }
         };
         source.Body.Text = "Agenda";
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("attendee@example.com", "Attendee")));
 
         byte[] eml = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.Eml);
@@ -288,9 +288,9 @@ public sealed class EmailCalendarConversionTests {
                 ? new OutlookAppointment { Start = start, End = start.AddHours(1) } : null,
             Task = kind == OutlookItemKind.Task ? new OutlookTask { Start = start } : null
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Room,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Room,
             new EmailAddress("room@example.com", "Room 1")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("projector@example.com", "Projector")));
 
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = portableMailbox });
@@ -321,7 +321,7 @@ public sealed class EmailCalendarConversionTests {
             Subject = "Resource meeting",
             Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.Resource,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Resource,
             new EmailAddress("/o=Example/ou=Recipients/cn=Projector") { AddressType = "SMTP" }));
         var writer = new EmailDocumentWriter(new EmailSaveOptions { RequirePortableMailboxAddresses = true });
 
@@ -659,7 +659,7 @@ public sealed class EmailCalendarConversionTests {
             Task = new OutlookTask(),
             Subject = "Assigned task"
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress(null, "Assignee without an address")));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
@@ -714,9 +714,9 @@ public sealed class EmailCalendarConversionTests {
                 Start = new DateTimeOffset(2026, 8, 1, 10, 0, 0, TimeSpan.Zero)
             }
         };
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("valid@example.com", "Valid")));
-        source.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress(null, "No Address")));
 
         EmailConversionReport report = new EmailDocumentWriter().AnalyzeConversion(source, EmailFileFormat.Eml);
@@ -808,7 +808,7 @@ public sealed class EmailCalendarConversionTests {
             "END:VEVENT\r\nEND:VCALENDAR\r\n");
         EmailDocument document = new EmailDocumentReader().ReadDocument(eml).Document;
         document.Subject = "Requested";
-        document.Recipients.Add(new EmailRecipient(EmailRecipientKind.To,
+        document.AddRecipient(new EmailRecipient(EmailRecipientKind.To,
             new EmailAddress("attendee@example.com")));
 
         byte[] output = new EmailDocumentWriter(new EmailSaveOptions { LossPolicy = OfficeLossPolicy.Report })
@@ -861,7 +861,7 @@ public sealed class EmailCalendarConversionTests {
             Subject = "Generated appointment",
             Appointment = new OutlookAppointment { Start = start, End = start.AddHours(1) }
         };
-        source.Attachments.Add(new EmailAttachment {
+        source.AddAttachment(new EmailAttachment {
             FileName = "ordinary.ics",
             ContentType = "text/calendar",
             Content = Encoding.ASCII.GetBytes(

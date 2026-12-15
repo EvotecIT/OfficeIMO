@@ -48,7 +48,7 @@ public sealed class PstReaderTests {
         using EmailStoreSession session = EmailStoreSession.Open(
             stream,
             "mailbox.pst",
-            new EmailStoreReaderOptions(maxPropertiesPerItem: 2));
+            new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 });
 
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
@@ -146,9 +146,10 @@ public sealed class PstReaderTests {
     public void EmbeddedPstObjectAttachmentsHonorAttachmentByteLimit() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             includeEmbeddedMessage: true));
-        var reader = new EmailStoreReader(new EmailStoreReaderOptions(
-            maxAttachmentBytes: 16,
-            maxTotalAttachmentBytes: 1024));
+        var reader = new EmailStoreReader(new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 16,
+            MaxTotalAttachmentBytes = 1024
+        });
 
         Assert.Throws<OfficeLimitExceededException>(() =>
             reader.Read(stream, "mailbox.pst"));
@@ -170,14 +171,15 @@ public sealed class PstReaderTests {
     [Fact]
     public void EmbeddedPstObjectMetadataDoesNotReserveUndecodedPayloadBytes() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(includeEmbeddedMessage: true));
-        var options = new EmailStoreReaderOptions(
-            maxAttachmentBytes: 16,
-            maxTotalAttachmentBytes: 16);
+        var options = new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 16,
+            MaxTotalAttachmentBytes = 16
+        };
         using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         EmailStoreItem item = session.ReadItem(reference,
-            new EmailStoreItemReadOptions(EmailStoreItemReadParts.AttachmentMetadata));
+            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.AttachmentMetadata });
 
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
         Assert.Equal(5, attachment.MapiAttachMethod);
@@ -186,7 +188,7 @@ public sealed class PstReaderTests {
 
     [Fact]
     public void StoreProjectionOptionsPreserveSelectiveDecodedPropertyLimit() {
-        var storeOptions = new EmailStoreReaderOptions(maxDecodedPropertyBytesPerItem: 4_096);
+        var storeOptions = new EmailStoreReaderOptions { MaxDecodedPropertyBytesPerItem = 4_096 };
 
         EmailLoadOptions projectionOptions = EmailStoreMessageReader.CreateOptions(
             storeOptions,
@@ -199,7 +201,7 @@ public sealed class PstReaderTests {
     [Fact]
     public void PreservesEmbeddedAttachmentMetadataWhenDepthLimitIsZero() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create(includeEmbeddedMessage: true));
-        var reader = new EmailStoreReader(new EmailStoreReaderOptions(maxNestedMessageDepth: 0));
+        var reader = new EmailStoreReader(new EmailStoreReaderOptions { MaxNestedMessageDepth = 0 });
 
         EmailStoreReadResult result = reader.Read(stream, "mailbox.pst");
 
@@ -218,7 +220,7 @@ public sealed class PstReaderTests {
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
 
         EmailStoreItem item = session.ReadItem(reference,
-            new EmailStoreItemReadOptions(EmailStoreItemReadParts.Metadata));
+            new EmailStoreItemReadOptions { Parts = EmailStoreItemReadParts.Metadata });
 
         Assert.Equal(EmailStoreItemReadParts.Metadata, item.LoadedParts);
         Assert.Equal("Synthetic PST message", item.Document.Subject);
@@ -247,15 +249,16 @@ public sealed class PstReaderTests {
     [Fact]
     public void StreamsPstAttachmentContentWhileSessionIsOpen() {
         byte[] expected = Enumerable.Range(0, 60_000).Select(index => (byte)(index % 251)).ToArray();
-        var options = new EmailStoreReaderOptions(retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions { RetainAttachmentContent = false };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(attachmentContent: expected));
         EmailAttachment attachment;
         using (EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options)) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-            EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.Metadata |
+            EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.Metadata |
                 EmailStoreItemReadParts.AttachmentMetadata |
-                EmailStoreItemReadParts.AttachmentContent));
+                EmailStoreItemReadParts.AttachmentContent
+            });
 
             attachment = Assert.Single(item.Document.Attachments);
             Assert.Null(attachment.Content);
@@ -277,19 +280,21 @@ public sealed class PstReaderTests {
     [Fact]
     public void StreamingAttachmentEnforcesActualAggregateBytesWhenDeclaredSizeUnderreports() {
         byte[] content = Enumerable.Range(0, 60_000).Select(index => (byte)(index % 251)).ToArray();
-        var options = new EmailStoreReaderOptions(
-            maxAttachmentBytes: 100_000,
-            maxTotalAttachmentBytes: 50_000,
-            retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 100_000,
+            MaxTotalAttachmentBytes = 50_000,
+            RetainAttachmentContent = false
+        };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
         using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.Metadata |
+        EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.Metadata |
             EmailStoreItemReadParts.AttachmentMetadata |
             EmailStoreItemReadParts.AttachmentContent,
-            preferStreamingAttachmentContent: true));
+            PreferStreamingAttachmentContent = true
+        });
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
 
         using Stream payload = attachment.OpenContentStream();
@@ -303,19 +308,21 @@ public sealed class PstReaderTests {
     [Fact]
     public void ReopeningStreamingAttachmentDoesNotChargeItsActualBytesTwice() {
         byte[] content = Enumerable.Range(0, 60_000).Select(index => (byte)(index % 251)).ToArray();
-        var options = new EmailStoreReaderOptions(
-            maxAttachmentBytes: 100_000,
-            maxTotalAttachmentBytes: 70_000,
-            retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 100_000,
+            MaxTotalAttachmentBytes = 70_000,
+            RetainAttachmentContent = false
+        };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
         using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.Metadata |
+        EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.Metadata |
             EmailStoreItemReadParts.AttachmentMetadata |
             EmailStoreItemReadParts.AttachmentContent,
-            preferStreamingAttachmentContent: true));
+            PreferStreamingAttachmentContent = true
+        });
         EmailAttachment attachment = Assert.Single(item.Document.Attachments);
 
         for (int index = 0; index < 2; index++) {
@@ -341,8 +348,8 @@ public sealed class PstReaderTests {
                 writer.Complete();
             }
 
-            var limits = new EmailStoreReaderOptions(maxTotalAttachmentBytes: 6);
-            var readOptions = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true) {
+            var limits = new EmailStoreReaderOptions { MaxTotalAttachmentBytes = 6 };
+            var readOptions = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true,
                 UsePerItemAttachmentBudget = true
             };
             using EmailStoreSession session = EmailStoreSession.Open(path, limits);
@@ -363,7 +370,7 @@ public sealed class PstReaderTests {
         static EmailDocument Message(string subject, int attachmentCount, byte[] content) {
             var message = new EmailDocument { Subject = subject };
             for (int index = 0; index < attachmentCount; index++) {
-                message.Attachments.Add(new EmailAttachment { FileName = $"attachment-{index}.bin", Content = content });
+                message.AddAttachment(new EmailAttachment { FileName = $"attachment-{index}.bin", Content = content });
             }
             return message;
         }
@@ -379,9 +386,10 @@ public sealed class PstReaderTests {
     [Fact]
     public void RetainedAttachmentEnforcesActualAggregateBytesWhenDeclaredSizeUnderreports() {
         byte[] content = Enumerable.Range(0, 60_000).Select(index => (byte)(index % 251)).ToArray();
-        var options = new EmailStoreReaderOptions(
-            maxAttachmentBytes: 100_000,
-            maxTotalAttachmentBytes: 50_000);
+        var options = new EmailStoreReaderOptions {
+            MaxAttachmentBytes = 100_000,
+            MaxTotalAttachmentBytes = 50_000
+        };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: content, attachmentDeclaredLength: 1));
         using EmailStoreSession session = EmailStoreSession.Open(stream, "mailbox.pst", options);
@@ -396,7 +404,7 @@ public sealed class PstReaderTests {
 
     [Fact]
     public void Materialized_reader_does_not_return_expired_attachment_sources() {
-        var options = new EmailStoreReaderOptions(retainAttachmentContent: false);
+        var options = new EmailStoreReaderOptions { RetainAttachmentContent = false };
         using var stream = new MemoryStream(PstTestFileBuilder.Create(
             attachmentContent: new byte[] { 1, 2, 3, 4 }));
 
@@ -412,7 +420,7 @@ public sealed class PstReaderTests {
     [Fact]
     public void EnforcesInputAndSeekabilityContracts() {
         byte[] bytes = PstTestFileBuilder.Create();
-        var options = new EmailStoreReaderOptions(maxInputBytes: bytes.Length - 1L);
+        var options = new EmailStoreReaderOptions { MaxInputBytes = bytes.Length - 1L };
         using var stream = new MemoryStream(bytes);
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(

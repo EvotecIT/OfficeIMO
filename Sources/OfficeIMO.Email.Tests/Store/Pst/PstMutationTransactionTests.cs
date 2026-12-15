@@ -17,7 +17,7 @@ public sealed class PstMutationTransactionTests {
             string replaceId;
             string deleteId;
             using (var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(backupPath: backupPath))) {
+                new EmailStorePstMutationOptions { BackupPath = backupPath })) {
                 inboxId = Assert.Single(transaction.Folders,
                     folder => folder.Name == "Inbox").Id;
                 Dictionary<string, string> ids = transaction.EnumerateItems().ToDictionary(
@@ -94,7 +94,7 @@ public sealed class PstMutationTransactionTests {
             CreateSource(path);
             if (backupExists) File.WriteAllBytes(backupPath, previousBackup);
             using EmailStorePstMutationTransaction transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(backupPath: backupPath, overwriteBackup: true));
+                new EmailStorePstMutationOptions { BackupPath = backupPath, OverwriteBackup = true });
             string inbox = Assert.Single(transaction.Folders, folder => folder.Name == "Inbox").Id;
             transaction.RenameFolder(inbox, "Changed in transaction");
             FieldInfo sourceWriteTime = typeof(EmailStorePstMutationTransaction).GetField(
@@ -238,7 +238,7 @@ public sealed class PstMutationTransactionTests {
             EmailStoreFolderInfo duplicateFolder = Assert.Single(rewrittenMatching, folder =>
                 folder.ClassificationSource == EmailStoreFolderClassificationSource.DisplayName);
             Assert.Equal("Keep duplicate separate", Assert.Single(rewritten.EnumerateItems(
-                new EmailStoreEnumerationOptions(folderId: duplicateFolder.Id))
+                new EmailStoreEnumerationOptions { FolderId = duplicateFolder.Id })
                 .Select(reference => rewritten.ReadSummary(reference))).Subject);
         } finally {
             TryDelete(path);
@@ -297,7 +297,7 @@ public sealed class PstMutationTransactionTests {
             byte[] original = PstTestFileBuilder.Create();
             File.WriteAllBytes(path, original);
             using var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(lossPolicy: OfficeLossPolicy.Report));
+                new EmailStorePstMutationOptions { LossPolicy = OfficeLossPolicy.Report });
             transaction.CreateFolder("Commit trigger");
 
             InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
@@ -368,7 +368,7 @@ public sealed class PstMutationTransactionTests {
                 sourceWriter.Complete();
             }
             using var transaction = EmailStorePstMutationTransaction.Open(sourcePath,
-                new EmailStorePstMutationOptions(maxFolderCount: depth + 100));
+                new EmailStorePstMutationOptions { MaxFolderCount = depth + 100 });
             string parent = transaction.RootFolderId;
             for (int index = 0; index < depth; index++) {
                 parent = transaction.CreateFolder("Level " + index.ToString(), parent);
@@ -502,9 +502,10 @@ public sealed class PstMutationTransactionTests {
             Assert.Equal(EmailStorePathIdentity.Normalize(sourcePath),
                 EmailStorePathIdentity.Normalize(aliasPath));
             Assert.Throws<ArgumentException>(() => EmailStorePstMutationTransaction.Open(sourcePath,
-                new EmailStorePstMutationOptions(
-                    backupPath: aliasPath,
-                    overwriteBackup: true)));
+                new EmailStorePstMutationOptions {
+                    BackupPath = aliasPath,
+                    OverwriteBackup = true
+                }));
             using (EmailStorePstMutationTransaction first =
                    EmailStorePstMutationTransaction.Open(sourcePath)) {
                 IOException exception = Assert.Throws<IOException>(() =>
@@ -861,7 +862,7 @@ public sealed class PstMutationTransactionTests {
 
             using EmailStorePstMutationTransaction transaction =
                 EmailStorePstMutationTransaction.Open(source,
-                    new EmailStorePstMutationOptions(backupPath: backup));
+                    new EmailStorePstMutationOptions { BackupPath = backup });
 
             Assert.NotEmpty(transaction.Folders);
         } finally {
@@ -910,7 +911,7 @@ public sealed class PstMutationTransactionTests {
 
             NotSupportedException exception = Assert.Throws<NotSupportedException>(() =>
                 EmailStorePstMutationTransaction.Open(path,
-                    new EmailStorePstMutationOptions(pstPassword: password)));
+                    new EmailStorePstMutationOptions { PstPassword = password }));
 
             Assert.Contains("cannot preserve password protection", exception.Message,
                 StringComparison.OrdinalIgnoreCase);
@@ -927,7 +928,7 @@ public sealed class PstMutationTransactionTests {
             byte[] bytes = PstTestFileBuilder.Create(includeEmbeddedMessage: true);
             File.WriteAllBytes(path, bytes);
             using var transaction = EmailStorePstMutationTransaction.Open(path,
-                new EmailStorePstMutationOptions(maxNestedMessageDepth: 0));
+                new EmailStorePstMutationOptions { MaxNestedMessageDepth = 0 });
             string inbox = Assert.Single(transaction.Folders, folder => folder.Name == "Inbox").Id;
             transaction.RenameFolder(inbox, "Inbox renamed");
 

@@ -22,7 +22,7 @@ public sealed partial class DbxStoreReaderTests {
         using var input = new ObservedDbxStream(database);
         using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
         EmailStoreItem first = session.ReadItem(session.EnumerateItems().First(),
-            new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(
             Assert.Single(first.Document.Attachments).ContentSource);
         input.BeforeRead = position => {
@@ -88,7 +88,7 @@ public sealed partial class DbxStoreReaderTests {
             }
             Assert.Equal(2, session.ReadAll().Store.Folders.Sum(folder => folder.Items.Count));
             EmailStoreItem first = session.ReadItem(session.EnumerateItems().First(),
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(
                 Assert.Single(first.Document.Attachments).ContentSource);
             using IDisposable scope = Assert.IsAssignableFrom<IDisposable>(session.BeginBulkRead(CancellationToken.None));
@@ -134,7 +134,7 @@ public sealed partial class DbxStoreReaderTests {
             using EmailStoreSession session = catalog
                 ? EmailStoreSession.Open(catalogPath) : EmailStoreSession.Open(input, "Inbox.dbx");
             EmailStoreItem first = session.ReadItem(session.EnumerateItems().First(),
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
             IEmailContentSource retained = Assert.IsAssignableFrom<IEmailContentSource>(
                 Assert.Single(first.Document.Attachments).ContentSource);
             EmailStoreContentQuery Query(EmailStoreContentSearchCheckpoint? resume = null) => new(

@@ -116,7 +116,7 @@ public sealed class EmlxMetadataPreservationTests {
         byte[] metadata = Convert.FromBase64String(BinaryFixture);
         using var input = Envelope(metadata);
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() =>
-            new EmailStoreReader(new EmailStoreReaderOptions(maxPropertiesPerItem: 2)).Read(input, "bounded.emlx"));
+            new EmailStoreReader(new EmailStoreReaderOptions { MaxPropertiesPerItem = 2 }).Read(input, "bounded.emlx"));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxPropertiesPerItem), error.LimitName);
     }
 

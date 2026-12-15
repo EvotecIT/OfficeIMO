@@ -160,7 +160,7 @@ public sealed class EmailBodyResourceConcurrencyTests {
         params IEmailContentSource[] sources) {
         var document = new EmailDocument { Body = { Html = "<p>resources</p>" } };
         for (int index = 0; index < sources.Length; index++) {
-            document.Attachments.Add(new EmailAttachment {
+            document.AddAttachment(new EmailAttachment {
                 ContentId = "resource-" + index,
                 IsInline = true,
                 ContentSource = sources[index],

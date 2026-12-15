@@ -11,7 +11,7 @@ public sealed class PstNdbRandomAccessTests {
             ost: fourK, ansi: ansi, fourK: fourK, compressBlocks: compressed));
         EmailStoreFormat format = fourK ? EmailStoreFormat.Ost : EmailStoreFormat.Pst;
         PstHeader header = PstHeader.Read(stream, format);
-        var reader = new PstNdbReader(stream, header, EmailStoreReaderOptions.Default,
+        var reader = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults,
             System.Threading.CancellationToken.None);
 
         Assert.Throws<InvalidOperationException>(() => reader.Nodes.Count);
@@ -44,7 +44,7 @@ public sealed class PstNdbRandomAccessTests {
     public void LazyOperationsShareOneTraversalBudget() {
         using var stream = new MemoryStream(PstTestFileBuilder.Create());
         PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Pst);
-        var options = new EmailStoreReaderOptions(maxNodeCount: 6);
+        var options = new EmailStoreReaderOptions { MaxNodeCount = 6 };
         var reader = new PstNdbReader(stream, header, options,
             System.Threading.CancellationToken.None);
 

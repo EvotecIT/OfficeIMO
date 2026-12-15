@@ -57,7 +57,7 @@ public sealed class EmlxStreamingTests {
             Stream outstanding;
             using (EmailStoreSession session = EmailStoreSession.Open(directory ? root : path)) {
                 EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
-                    new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+                    new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
                 EmailAttachment attachment = Assert.Single(item.Document.Attachments);
                 Assert.Null(attachment.Content);
                 source = Assert.IsAssignableFrom<IEmailContentSource>(attachment.ContentSource);
@@ -82,9 +82,9 @@ public sealed class EmlxStreamingTests {
         byte[] bytes = new EmailStoreEmlxWriter().ToBytes(Document(new byte[16]));
         using var input = new MemoryStream(bytes);
         using EmailStoreSession session = EmailStoreSession.Open(input, "bounded.emlx",
-            new EmailStoreReaderOptions(maxAttachmentBytes: 16, maxTotalAttachmentBytes: 16));
+            new EmailStoreReaderOptions { MaxAttachmentBytes = 16, MaxTotalAttachmentBytes = 16 });
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        var options = new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true);
+        var options = new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true };
         IEmailContentSource source = session.ReadItem(reference, options).Document.Attachments.Single().ContentSource!;
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(reference, options));
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxTotalAttachmentBytes), error.LimitName);
@@ -123,7 +123,7 @@ public sealed class EmlxStreamingTests {
     private static EmailDocument Document(byte[]? content) {
         var document = new EmailDocument { Subject = "Streaming EMLX" };
         document.Body.Text = "Body";
-        document.Attachments.Add(new EmailAttachment {
+        document.AddAttachment(new EmailAttachment {
             FileName = "payload.bin", ContentType = "application/octet-stream", Content = content,
             Length = content?.Length ?? 4
         });

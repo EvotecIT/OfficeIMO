@@ -8,9 +8,10 @@ public sealed class EmailStoreReminderQueueTests {
     public void ExcludedFoldersDoNotConsumeTheEligibleItemScanBound() {
         var backend = new ExcludedFoldersFirstBackend();
         using EmailStoreSession session = CreateSession(backend);
-        var options = new EmailStoreReminderQueryOptions(
-            asOf: new DateTimeOffset(2026, 7, 19, 0, 0, 0, TimeSpan.Zero),
-            maxItemsScanned: 1);
+        var options = new EmailStoreReminderQueryOptions {
+            AsOf = new DateTimeOffset(2026, 7, 19, 0, 0, 0, TimeSpan.Zero),
+            MaxItemsScanned = 1
+        };
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
@@ -26,10 +27,11 @@ public sealed class EmailStoreReminderQueueTests {
     public void ExplicitlyIncludedReminderFoldersConsumeTheSharedScanBound() {
         var backend = new ExcludedFoldersFirstBackend();
         using EmailStoreSession session = CreateSession(backend);
-        var options = new EmailStoreReminderQueryOptions(
-            includeExcludedFolders: true,
-            asOf: new DateTimeOffset(2026, 7, 19, 0, 0, 0, TimeSpan.Zero),
-            maxItemsScanned: 1);
+        var options = new EmailStoreReminderQueryOptions {
+            IncludeExcludedFolders = true,
+            AsOf = new DateTimeOffset(2026, 7, 19, 0, 0, 0, TimeSpan.Zero),
+            MaxItemsScanned = 1
+        };
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
@@ -46,7 +48,7 @@ public sealed class EmailStoreReminderQueueTests {
     public void ExactResultBoundRemainsCompleteWhenNoAdditionalReminderExists() {
         var backend = new ExcludedFoldersFirstBackend(includeExtraReference: true);
         using EmailStoreSession session = CreateSession(backend);
-        var options = new EmailStoreReminderQueryOptions(maxResults: 1);
+        var options = new EmailStoreReminderQueryOptions { MaxResults = 1 };
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
@@ -63,7 +65,7 @@ public sealed class EmailStoreReminderQueueTests {
         var backend = new ExcludedFoldersFirstBackend(
             includeExtraReference: true, additionalReminder: true);
         using EmailStoreSession session = CreateSession(backend);
-        var options = new EmailStoreReminderQueryOptions(maxResults: 1);
+        var options = new EmailStoreReminderQueryOptions { MaxResults = 1 };
 
         EmailStoreReminderQueue queue = session.GetReminders(options);
 
@@ -86,7 +88,7 @@ public sealed class EmailStoreReminderQueueTests {
             modifiers: null);
         Assert.NotNull(constructor);
         return (EmailStoreSession)constructor!.Invoke(new object[] {
-            Stream.Null, true, 0L, EmailStoreReaderOptions.Default, backend
+            Stream.Null, true, 0L, EmailStoreReaderOptions.Defaults, backend
         });
     }
 
@@ -140,7 +142,7 @@ public sealed class EmailStoreReminderQueueTests {
         public EmailStoreItemSummary ReadSummary(EmailStoreItemReference reference,
             CancellationToken cancellationToken) =>
             EmailStoreItemSummary.FromItem(ReadItem(
-                reference, EmailStoreItemReadOptions.Default, cancellationToken));
+                reference, EmailStoreItemReadOptions.Defaults, cancellationToken));
 
         public EmailStoreItem ReadItem(EmailStoreItemReference reference,
             EmailStoreItemReadOptions options, CancellationToken cancellationToken) {

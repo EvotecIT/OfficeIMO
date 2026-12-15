@@ -20,12 +20,12 @@ public class EmlxBinaryPlistReaderTests {
         plist[trailer + 15] = 6;
         plist[trailer + 31] = 24;
 
-        var bounded = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Default,
+        var bounded = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Defaults,
             CancellationToken.None, maxDecodedBytes: 28);
         Assert.Equal(nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem),
             Assert.Throws<OfficeLimitExceededException>(() => bounded.Read()).LimitName);
 
-        var allowed = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Default,
+        var allowed = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Defaults,
             CancellationToken.None, maxDecodedBytes: 42);
         var values = allowed.Read();
         object?[] data = Assert.IsType<object?[]>(values["key"]);
@@ -52,7 +52,7 @@ public class EmlxBinaryPlistReaderTests {
         plist[trailer + 15] = 3;
         plist[trailer + 31] = 25;
 
-        var values = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Default, CancellationToken.None, maxDecodedBytes: 1024).Read();
+        var values = new EmlxBinaryPlistReader(plist, 0, EmailStoreReaderOptions.Defaults, CancellationToken.None, maxDecodedBytes: 1024).Read();
 
         Assert.Equal(new DateTimeOffset(2001, 1, 1, 0, 0, 0, TimeSpan.Zero).AddTicks(9765), values["date"]);
     }

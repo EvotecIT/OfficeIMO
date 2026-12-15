@@ -29,9 +29,10 @@ public sealed class EmlxPartialMessageRecoveryTests {
         Stream? outstanding = null;
         using (EmailStoreSession session = EmailStoreSession.Open(tree.Root)) {
             EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-            EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions(
-                metadataOnly ? EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.AttachmentMetadata : EmailStoreItemReadParts.All,
-                preferStreamingAttachmentContent: true));
+            EmailStoreItem item = session.ReadItem(reference, new EmailStoreItemReadOptions {
+                Parts = metadataOnly ? EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.AttachmentMetadata : EmailStoreItemReadParts.All,
+                PreferStreamingAttachmentContent = true
+            });
             Assert.Equal(2, item.Document.Properties["Emlx:RecoveredPartCount"]);
             Assert.Equal(0, item.Document.Properties["Emlx:UnresolvedPartCount"]);
             Assert.Equal(new long[] { first.Length, second.Length }, item.Document.Attachments.Select(attachment => attachment.Length));
@@ -76,7 +77,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
         if (scenario == "ambiguous") tree.Write("Attachments/123/2.1/other.bin", new byte[] { 4 });
         using EmailStoreSession session = EmailStoreSession.Open(scenario == "outside-root" ? Path.Combine(tree.Root, "Messages") : tree.Root);
         EmailStoreItem item = session.ReadItem(Assert.Single(session.EnumerateItems()),
-            new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+            new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         Assert.Equal(0, item.Document.Properties["Emlx:RecoveredPartCount"]);
         Assert.Equal(2, item.Document.Properties["Emlx:UnresolvedPartCount"]);
         Assert.True(item.ContentAvailability.IndeterminateParts.HasFlag(EmailStoreItemReadParts.AttachmentContent));
@@ -140,7 +141,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
         tree.Write("Attachments/123/2.1/payload.bin", Encoding.ASCII.GetBytes("Original"));
         using EmailStoreSession session = EmailStoreSession.Open(tree.Root);
         EmailStoreItemReference reference = Assert.Single(session.EnumerateItems());
-        EmailStoreItem first = session.ReadItem(reference, new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true));
+        EmailStoreItem first = session.ReadItem(reference, new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true });
         IEmailContentSource content = first.Document.Attachments[0].ContentSource!;
         using Stream outstanding = content.OpenRead();
         Assert.Equal((int)'O', outstanding.ReadByte());
@@ -155,7 +156,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
         using var tree = new PartialTree();
         tree.WriteMessage();
         tree.Write("Attachments/123/2.1/payload.bin", new byte[32]);
-        using (EmailStoreSession session = EmailStoreSession.Open(tree.Root, new EmailStoreReaderOptions(maxAttachmentBytes: 16))) {
+        using (EmailStoreSession session = EmailStoreSession.Open(tree.Root, new EmailStoreReaderOptions { MaxAttachmentBytes = 16 })) {
             OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
             Assert.Equal(nameof(EmailStoreReaderOptions.MaxAttachmentBytes), error.LimitName);
         }
@@ -164,7 +165,7 @@ public sealed class EmlxPartialMessageRecoveryTests {
             Assert.Throws<InvalidDataException>(() => session.ReadItem(Assert.Single(session.EnumerateItems())));
         }
         Assert.Throws<OfficeLimitExceededException>(() => EmailStoreSession.Open(tree.Root,
-            new EmailStoreReaderOptions(maxDirectoryFileCount: 1)));
+            new EmailStoreReaderOptions { MaxDirectoryFileCount = 1 }));
     }
 
 #if NET8_0_OR_GREATER

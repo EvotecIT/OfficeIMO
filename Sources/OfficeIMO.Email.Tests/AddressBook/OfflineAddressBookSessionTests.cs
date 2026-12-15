@@ -13,7 +13,7 @@ public sealed class OfflineAddressBookSessionTests {
 
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => OfflineAddressBookInspector.Inspect(root,
-                    new OfflineAddressBookReaderOptions(maxDirectoryEntries: 3)));
+                    new OfflineAddressBookReaderOptions { MaxDirectoryEntries = 3 }));
 
             Assert.Equal(nameof(OfflineAddressBookReaderOptions.MaxDirectoryEntries), exception.LimitName);
         } finally {
@@ -30,7 +30,7 @@ public sealed class OfflineAddressBookSessionTests {
 
             OfflineAddressBookDiscoveryReport report = OfflineAddressBookInspector.Inspect(
                 root,
-                new OfflineAddressBookReaderOptions(maxDirectoryEntries: 1));
+                new OfflineAddressBookReaderOptions { MaxDirectoryEntries = 1 });
 
             Assert.Empty(report.Files);
         } finally {
@@ -111,7 +111,7 @@ public sealed class OfflineAddressBookSessionTests {
     public void EnforcesDeclaredEntryAndRecordLimits() {
         byte[] oab = new OabV4Fixture().Build();
         using (var stream = new MemoryStream(oab, writable: false)) {
-            var options = new OfflineAddressBookReaderOptions(maxDeclaredEntries: 2);
+            var options = new OfflineAddressBookReaderOptions { MaxDeclaredEntries = 2 };
             OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(
                 () => OfflineAddressBookSession.Open(stream, "synthetic.oab", options));
             Assert.Equal(nameof(OfflineAddressBookReaderOptions.MaxDeclaredEntries), exception.LimitName);
@@ -119,9 +119,9 @@ public sealed class OfflineAddressBookSessionTests {
 
         using (var stream = new MemoryStream(oab, writable: false))
         using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "synthetic.oab",
-            new OfflineAddressBookReaderOptions(maxBinaryBytes: 2))) {
+            new OfflineAddressBookReaderOptions { MaxBinaryBytes = 2 })) {
             Assert.Throws<OfficeLimitExceededException>(() => session.EnumerateEntries(
-                new OfflineAddressBookEnumerationOptions(continueOnEntryError: false)).ToArray());
+                new OfflineAddressBookEnumerationOptions { ContinueOnEntryError = false }).ToArray());
         }
     }
 
@@ -147,13 +147,13 @@ public sealed class OfflineAddressBookSessionTests {
         using (OfflineAddressBookSession session = OfflineAddressBookSession.Open(stream, "huge.oab")) {
             Assert.Equal(reportedLength, session.Files.Single().Length);
             Assert.Equal("Ada Lovelace", session.EnumerateEntries(
-                new OfflineAddressBookEnumerationOptions(maxEntries: 1)).Single().DisplayName);
+                new OfflineAddressBookEnumerationOptions { MaxEntries = 1 }).Single().DisplayName);
             Assert.True(stream.BytesRead < oab.Length * 2L);
             Assert.True(stream.MaximumReadRequest < 1024 * 1024);
         }
 
         using (var stream = new ReportedLengthStream(oab, reportedLength)) {
-            var options = new OfflineAddressBookReaderOptions(maxInputBytes: reportedLength - 1);
+            var options = new OfflineAddressBookReaderOptions { MaxInputBytes = reportedLength - 1 };
             OfficeLimitExceededException exception =
                 Assert.Throws<OfficeLimitExceededException>(() =>
                     OfflineAddressBookSession.Open(stream, "huge.oab", options));

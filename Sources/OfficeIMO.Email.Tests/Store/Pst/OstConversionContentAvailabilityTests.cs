@@ -92,11 +92,11 @@ public sealed class OstConversionContentAvailabilityTests {
         string path = Path.Combine(root, "source.ost");
         var document = new EmailDocument { Subject = "Cached message", MessageClass = "IPM.Note" };
         if (headerOnly.HasValue) {
-            document.MapiProperties.Add(new MapiProperty(0x8001, MapiPropertyType.Integer32,
+            document.AddMapiProperty(new MapiProperty(0x8001, MapiPropertyType.Integer32,
                 headerOnly.Value ? 1 : 0, name: new MapiNamedProperty(MapiPropertySets.Common, 0x8578)));
         }
         if (markedForDownload) {
-            document.MapiProperties.Add(new MapiProperty(0x0E17, MapiPropertyType.Integer32, 0x00001000));
+            document.AddMapiProperty(new MapiProperty(0x0E17, MapiPropertyType.Integer32, 0x00001000));
         }
         using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
             writer.AddItem(writer.AddFolder("Inbox"), document);
