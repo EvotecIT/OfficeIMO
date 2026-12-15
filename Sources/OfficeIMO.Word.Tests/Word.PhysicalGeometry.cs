@@ -14,7 +14,7 @@ public partial class Word {
         OfficePageOrientation? orientation, uint width, uint height) {
         using var document = WordDocument.Create();
         var size = document.Sections[0].PageSetup.Size;
-        size.PageSize = WordPaperSize.A4;
+        size.PaperSize = WordPaperSize.A4;
         size.Orientation = OfficePageOrientation.Landscape;
         size.SetSize(OfficeIMO.OfficePageSizes.Letter, orientation);
         using var stream = new MemoryStream(document.ToBytes());

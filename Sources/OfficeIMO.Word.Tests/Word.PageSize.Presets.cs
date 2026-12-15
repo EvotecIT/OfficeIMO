@@ -70,7 +70,7 @@ public partial class Word {
         using WordDocument loaded = WordDocument.Load(source);
         WordPageSize reopened = loaded.Sections[0].PageSetup.Size;
         Assert.Empty(new OpenXmlValidator().Validate(WordPartXml.SectionProperties(loaded.Sections[0])));
-        Assert.Equal(preset, reopened.PageSize);
+        Assert.Equal(preset, reopened.PaperSize);
         Assert.Equal(landscape ? height : width, checked((uint?)(reopened.Width?.ToTwips())));
         Assert.Equal(landscape ? width : height, checked((uint?)(reopened.Height?.ToTwips())));
         Assert.Equal(settings.Orientation, reopened.Orientation);
@@ -121,7 +121,7 @@ public partial class Word {
         using var edited = WordDocument.Load(source);
         var size = edited.Sections[0].PageSetup.Size;
         Assert.Equal((ushort)1, size.Code);
-        Assert.Equal(WordPaperSize.Letter, size.PageSize);
+        Assert.Equal(WordPaperSize.Letter, size.PaperSize);
         var beforeInvalid = WordPartXml.SectionProperties(edited.Sections[0]).OuterXml;
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Width = OfficeLength.Emus(-1));
         Assert.Throws<ArgumentOutOfRangeException>(() => size.Height = OfficeLength.Emus(-1));
@@ -133,9 +133,9 @@ public partial class Word {
         size.Code = 1;
         size.Height = landscape ? definition.Width : definition.Height;
         Assert.Null(size.Code);
-        Assert.Equal(preset, size.PageSize);
+        Assert.Equal(preset, size.PaperSize);
         size.Code = 1;
-        Assert.Equal(WordPaperSize.Unknown, size.PageSize);
+        Assert.Equal(WordPaperSize.Unknown, size.PaperSize);
         size.Code = null;
         using var output = new MemoryStream();
         edited.Save(output);

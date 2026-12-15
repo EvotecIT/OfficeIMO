@@ -864,9 +864,9 @@ Describe 'Word DSL surface' {
             $table = $document.Tables[0]
             $table.RowCount | Should -Be 3
             $table.Rows[0].Cells[0].Paragraphs[0].Text | Should -Be 'Name'
-            $table.Rows[0].Cells[0].ShadingFillColor | Should -Not -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
+            $table.Rows[0].Cells[0].FillColor | Should -Not -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
             $table.Rows[1].Cells[0].Paragraphs[0].Text | Should -Be 'Section'
-            $table.Rows[1].Cells[0].ShadingFillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
+            $table.Rows[1].Cells[0].FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
             $table.Rows[2].Cells[0].Paragraphs[0].Text | Should -Be 'Directory'
         } finally {
             $document.Dispose()
@@ -1007,8 +1007,8 @@ Describe 'Word DSL surface' {
         $document = Open-OfficeWord -Path $path -ReadOnly
         try {
             $table = $document.Tables[0]
-            $table.Rows[0].Cells[0].ShadingFillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
-            $table.Rows[1].Cells[0].ShadingFillColor | Should -Not -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
+            $table.Rows[0].Cells[0].FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
+            $table.Rows[1].Cells[0].FillColor | Should -Not -Be ([OfficeIMO.OfficeColor]::Parse('ffeeee'))
         } finally {
             $document.Dispose()
         }
@@ -1790,7 +1790,7 @@ Describe 'Word DSL surface' {
                 Get-OfficeWordTableCell -Row 2 -Column 2 |
                 Set-OfficeWordTableCell -BackgroundColor '#DDEEFF' -Width 120pt -NoWrap -FitText -PassThru
 
-            $cell.ShadingFillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('DDEEFF'))
+            $cell.FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('DDEEFF'))
             $cell.Width.LengthValue.ToTwips() | Should -Be 2400
             $cell.FitText | Should -BeTrue
         } | Out-Null
@@ -1800,7 +1800,7 @@ Describe 'Word DSL surface' {
             $table = $document.Tables[0]
             $cell = $table | Get-OfficeWordTableCell -Row 2 -Column 2
 
-            $cell.ShadingFillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('DDEEFF'))
+            $cell.FillColor | Should -Be ([OfficeIMO.OfficeColor]::Parse('DDEEFF'))
             $cell.Width.LengthValue.ToTwips() | Should -Be 2400
             $cell.Width.Kind.ToString() | Should -Be 'Length'
         } finally {
@@ -1970,7 +1970,7 @@ Describe 'Word DSL surface' {
             $styledText.FontSize.ToPoints() | Should -Be 14
             $styledText.FontFamily | Should -Be 'Aptos'
             $styledText.Highlight.ToString() | Should -Be 'Yellow'
-            $styledText.CapsStyle.ToString() | Should -Be 'SmallCaps'
+            $styledText.Capitalization.ToString() | Should -Be 'SmallCaps'
             $styledText.Strikethrough | Should -BeTrue
             $styledText.CharacterStyle.ToString() | Should -Be 'Heading2Char'
         } finally {
