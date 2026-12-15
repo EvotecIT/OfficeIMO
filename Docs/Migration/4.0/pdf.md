@@ -193,7 +193,7 @@ var options = new PdfCreateOptions { Watermark = new PdfWatermarkOptions { Text 
 
 ## PDF page reordering
 
-`pdf.Pages.ReorderWithMapping(...)` is `pdf.Pages.Reorder(...)`, with the same arguments, except that the `PdfPageSelection` parameter is now named `selection`: `ReorderWithMapping(order: pages)` is `Reorder(selection: pages)`. Every `Reorder` overload now returns the `PdfPageRewriteResult` with `ObjectNumberMap`; call `.ToDocument()` when you only need the document, for example `pdf.Pages.Reorder("2,3,1").ToDocument().Save("reordered.pdf")`.
+`pdf.Pages.ReorderWithMapping(...)` is `pdf.Pages.Reorder(...)`. Every `Reorder` overload now returns the `PdfPageRewriteResult` with `ObjectNumberMap`; call `.ToDocument()` when you only need the document, for example `pdf.Pages.Reorder(2, 3, 1).ToDocument().Save("reordered.pdf")`.
 
 ## PDF column-aware text
 
@@ -338,7 +338,7 @@ The options for turning images into a PDF follow the naming of the other PDF exp
 
 ## Document model to PDF options
 
-`PdfProjectionOptions` derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.
+`PdfProjectionOptions` is now `ReaderPdfExportOptions` and derives from `OfficeOutputOptions`: `FailOnLoss = true` becomes `LossPolicy = OfficeLossPolicy.Fail`, `FileConflict` and `MaxOutputBytes` apply to saves, and `Clone()` copies the options.
 
 ## PDF `Sanitize` and sanitization options
 
@@ -406,3 +406,104 @@ Set `EditablePageMargin` to an `OfficeLength`, for example `OfficeLength.Points(
 | Before | After |
 | --- | --- |
 | `EditablePageMarginPoints` | `EditablePageMargin` |
+
+## PDF page selection
+
+`OfficePageSelector` is the one page selector for PDF page operations. Overloads that took `PdfPageSelection`, `PdfPageRange` or a page-range string take an `OfficePageSelector` instead, and every operation keeps its `params int[]` form for explicit pages. Parse text with `OfficePageSelector.Parse("1-3,5")`, which also accepts `last`, `odd`, `even` and exclusions, and build ranges with `OfficePageSelector.FromRange(first, last)` or pages with `OfficePageSelector.From(1, 3)`. `PageSelection` options are now `PageSelector`, `PdfEpubOptions.OcrPages` is an `OfficePageSelector`, and a bookmark range exposes `FirstPage` and `LastPage`.
+
+| Before | After |
+| --- | --- |
+| `PdfPageSelection.Parse("1-3")` | `OfficePageSelector.Parse("1-3")` |
+| `PdfPageSelection.From(1, 3)` | `OfficePageSelector.From(1, 3)` |
+| `new PdfPageRange(2, 4)` | `OfficePageSelector.FromRange(2, 4)` |
+| `pdf.Pages.Extract("1-3")` | `pdf.Pages.Extract(OfficePageSelector.Parse("1-3"))` |
+| `PdfLoadOptions.PageSelection` | `PdfLoadOptions.PageSelector` |
+| `PdfHtmlExportOptions.PageRanges` | `PdfHtmlExportOptions.PageSelector` |
+| `PdfBookmarkPageRange.PageRange` | `PdfBookmarkPageRange.FirstPage, LastPage` |
+| `PageRange(new PdfPageRange(2, 4))` | `PageRange(2, 4)` |
+| `PageRanges(range1, range2)` | `PageNumbers = [...]` |
+| `TargetPages("1-3")` | `TargetPages(OfficePageSelector.Parse("1-3"))` |
+
+```csharp
+// Before
+PdfDocument part = pdf.Pages.Extract(PdfPageSelection.Parse("1-3,5"));
+
+// After
+PdfDocument part = pdf.Pages.Extract(OfficePageSelector.Parse("1-3,5"));
+```
+
+## PDF cancellation overloads
+
+Methods that had one overload without a token and one with it now have a single overload with `CancellationToken cancellationToken = default` as the last parameter. Calls without a token compile unchanged; calls that passed the token first now pass it last or by name, for example `pdf.UpdateProperties(title: "Report", cancellationToken: token)`. `CompareVisual` and `PdfVisualComparer.Compare` take an optional `OfficePageSelector` and the token last.
+
+```csharp
+// Before
+pdf.UpdateProperties(token, title: "Report");
+
+// After
+pdf.UpdateProperties(title: "Report", cancellationToken: token);
+```
+
+## PDF/A conversion
+
+`ConvertToPdfA` and its `PdfAConversionResult` wrapper are removed. `SaveAsPdfA(path | stream)` and `SaveAsPdfAAsync` write the converted file and return the `PdfAConversionReport`; `ToPdfA` returns the converted `PdfDocument` and passes the report to `OnReport`. A refusal throws `PdfAConversionException`, whose `Report.Violations` lists the reasons. `PdfAConversionOptions` is `PdfAExportOptions`.
+
+| Before | After |
+| --- | --- |
+| `PdfAConversionOptions` | `PdfAExportOptions` |
+| `ConvertToPdfA(options).Save(path)` | `SaveAsPdfA(path, options)` |
+| `ConvertToPdfA(options).RequireValue()` | `ToPdfA(options)` |
+
+```csharp
+// Before
+PdfAConversionResult result = pdf.ConvertToPdfA(options);
+if (result.Succeeded) result.Save("archive.pdf");
+
+// After
+try { pdf.SaveAsPdfA("archive.pdf", options); }
+catch (PdfAConversionException refused) { Console.WriteLine(refused.Report.Violations.Count); }
+```
+
+## PDF compose callback
+
+The callback type of `PdfDocument.Create(compose)` and `PdfDocument.Compose(...)` is `PdfDocumentScope`, matching `WordDocumentScope`, `ExcelDocumentScope` and `PowerPointDocumentScope`. `PdfDocument.Create(path, compose, options)` composes a document associated with a path, which `Save()` writes.
+
+| Before | After |
+| --- | --- |
+| `PdfDocumentBuilder` | `PdfDocumentScope` |
+
+## Invoice PDF options
+
+Invoice PDF output takes `InvoicePdfExportOptions`, which holds the `PdfCreateOptions` in `PdfOptions` and the former `embedInvoiceXml` argument as `EmbedInvoiceXml`. The output limit is `MaxOutputBytes` (32 MiB by default) instead of `PdfOptions.MaxGeneratedOutputBytes`, and `LossPolicy`, `FileConflict` and `OnReport` apply as for other PDF saves. `SaveAsPdfAsync` and `ToPdfAsync` are new.
+
+```csharp
+// Before
+snapshot.SaveAsPdf("invoice.pdf", pdfOptions, embedInvoiceXml: false);
+
+// After
+snapshot.SaveAsPdf("invoice.pdf", new InvoicePdfExportOptions { PdfOptions = pdfOptions, EmbedInvoiceXml = false });
+```
+
+## Reader result to PDF options
+
+`PdfProjectionOptions`, used to write a reader result or document model to PDF, is `ReaderPdfExportOptions`, following the `{Source}PdfExportOptions` naming of the other PDF routes. Its properties are unchanged.
+
+| Before | After |
+| --- | --- |
+| `PdfProjectionOptions` | `ReaderPdfExportOptions` |
+
+## CII invoice saves take `PdfCiiInvoiceSaveOptions` and return a report
+
+`Save`, `SaveAsync` and `ToBytes` take optional `PdfCiiInvoiceSaveOptions` and a cancellation token and return an `OfficeConversionReport`, like every document save. `FileConflict` and `MaxOutputBytes` apply. A seekable stream is now truncated before the XML is written and rewound afterwards, so it holds exactly the invoice.
+
+```csharp
+// Before
+invoice.Save(path);
+
+// After
+invoice.Save(path, new PdfCiiInvoiceSaveOptions { FileConflict = OfficeFileConflictPolicy.Fail });
+```
+
+## Remaining PDF methods with one optional token
+
+These methods are one overload each with `CancellationToken cancellationToken = default` last. Calls compile unchanged.

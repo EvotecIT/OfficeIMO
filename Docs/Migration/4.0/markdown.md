@@ -92,32 +92,39 @@ document.Save(path, new MarkdownSaveOptions { AllowLoss = true, OutputLineEnding
 document.Save(path, new MarkdownSaveOptions { LossPolicy = OfficeLossPolicy.Report, NewLine = "\r\n" });
 ```
 
-## ADF conversion options use the shared output options
+## ADF conversions are methods on the documents
 
-`AdfConversionOptions` derives from `OfficeOutputOptions` instead of `AdfProcessingOptions`.
+The static `AdfConverter` class and `AdfConversionResult<T>` are removed. Convert with `AdfDocument.ToMarkdown(...)` (returns a `MarkdownDocument`) and `ToHtml(...)` (returns a string), and into ADF with `ToAdf(...)` on a `MarkdownDocument` or `HtmlConversionDocument`. Each direction has its own options class deriving from `OfficeOutputOptions`.
 
-- Input, graph and text limits are in `Limits`. `MaxOutputBytes` on the conversion options limits the converted Markdown or HTML text.
-- `Parse`, `ToJson`, `Validate` and every `AdfConverter` method take the cancellation token as a parameter instead of an options property.
-- `LossPolicy = OfficeLossPolicy.Fail` rejects a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.
+- Input, graph and text limits are in `Limits`. `MaxOutputBytes` limits the converted Markdown or HTML text.
+- The `AdfConversionReport` arrives through `OnReport` instead of the result's `Report`; `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy result. HTML conversions always report an approximation, so `Fail` rejects them.
+- `Parse`, `ToJson`, `Validate` and the conversions take the cancellation token as a parameter instead of an options property.
+- HTML conversion settings move into the options: `AdfHtmlExportOptions.Html` and `HtmlAdfExportOptions.Markdown`.
+- `AdfDocument.Parse`, `ToJson` and `Validate` each have one overload with optional options and cancellation token: `ToJson(options, indented, cancellationToken)`; pass `indented:` by name when you leave the options out.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `new AdfConversionOptions { MaxNodes = 64 }` | `new AdfConversionOptions { Limits = { MaxNodes = 64 } }` | The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`. |
+| `AdfConverter.ToMarkdown(document, options).Value` | `document.ToMarkdown(options).ToMarkdown()` | `ToMarkdown` returns the `MarkdownDocument` model; call its `ToMarkdown()` for text. |
+| `AdfConverter.ToHtml(document, options).Value` | `document.ToHtml(options)` |  |
+| `AdfConverter.FromMarkdown(markdown, options).Value` | `MarkdownDocument.Parse(markdown).ToAdf(options)` |  |
+| `AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions).Value` | `HtmlConversionDocument.Parse(html).ToAdf(new HtmlAdfExportOptions { Markdown = htmlOptions })` |  |
+| `new AdfConversionOptions { MaxNodes = 64 }` | `new AdfMarkdownExportOptions { Limits = { MaxNodes = 64 } }` | The same applies to `MaxInputBytes`, `MaxDepth`, `MaxTextCharacters` and `MaxOutputCharacters`. |
 | `EmitUnsupportedPlaceholders = true` | `UnsupportedContent = OfficeUnsupportedContentMode.Keep` |  |
-| `AdfConverter.FromHtml(html, options: htmlOptions, adfOptions: adfOptions)` | `AdfConverter.FromHtml(html, options: adfOptions, htmlOptions: htmlOptions)` |  |
 | `MaximumSchemaEvaluations` | `MaxSchemaEvaluations` |  |
 
 ```csharp
 // Before
-AdfConverter.ToMarkdown(document, new AdfConversionOptions {
+AdfConversionResult<string> result = AdfConverter.ToMarkdown(document, new AdfConversionOptions {
     MaxNodes = 5000,
     CancellationToken = token
 });
+string markdown = result.Value;
 
 // After
-AdfConverter.ToMarkdown(document, new AdfConversionOptions {
-    Limits = { MaxNodes = 5000 }
-}, token);
+string markdown = document.ToMarkdown(new AdfMarkdownExportOptions {
+    Limits = { MaxNodes = 5000 },
+    OnReport = report => Log(report)
+}, token).ToMarkdown();
 ```
 
 ## Markdown to HTML options
@@ -208,3 +215,7 @@ var options = new HtmlMarkdownExportOptions {
     ImageDirectory = "images"
 };
 ```
+
+## Markdown writing and HTML export take one optional cancellation token
+
+`ToMarkdown` is one method with optional options and token. `ToHtml`, `ToHtmlParts` and both `SaveAsHtml` overloads accept `CancellationToken cancellationToken = default` last. Calls compile unchanged.

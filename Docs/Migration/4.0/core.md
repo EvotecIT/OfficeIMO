@@ -112,3 +112,23 @@ Word table cells, PowerPoint text, RTF table cells, PDF text boxes, stamps and t
 | `IWorkCellVerticalAlignment.Middle` | `OfficeTextVerticalAlignment.Center` |
 | `VisioTextVerticalAlignment.Middle` | `OfficeTextVerticalAlignment.Center` |
 | `PdfCanvasTextBoxStyle.VerticalAlign` | `PdfCanvasTextBoxStyle.VerticalAlignment` |
+
+## Core drawing, image and text helpers take one optional cancellation token
+
+Each method that had an overload without a token and one with it is now a single method with `CancellationToken cancellationToken = default` last. `ToSvg` and `ToSvgBytes` are one method each with optional `scale`, `sizeUnit`, `imageCodec` and `resourceIdPrefix`; `OfficeRasterResampler.Resize` takes optional `mode` and `colorSpace`. Calls without a token compile unchanged; `OfficeImageExportResult.Save(path, fileConflict)` also accepts a token now.
+
+## Core image methods take the token last
+
+The cancellation token is the last parameter, after `out` and optional arguments, and the overloads without it are gone. Calls that passed the token positionally move it to the end or name it.
+
+| Before | After |
+| --- | --- |
+| `OfficeImageReader.TryValidateContent(data, fileName, cancellationToken, out info)` | `OfficeImageReader.TryValidateContent(data, fileName, out info, cancellationToken)` |
+| `OfficePngWriter.Encode(image, cancellationToken, compression)` | `OfficePngWriter.Encode(image, compression, cancellationToken)` |
+| `OfficePngWriter.EncodeTo(image, stream, cancellationToken, compression)` | `OfficePngWriter.EncodeTo(image, stream, compression, cancellationToken)` |
+| `frames.Resize(options, cancellationToken, additionalRetainedBytes)` | `frames.Resize(options, additionalRetainedBytes, cancellationToken)` |
+| `frames.Transform(transform, outputSize, cancellationToken, additionalRetainedBytes)` | `frames.Transform(transform, outputSize, additionalRetainedBytes, cancellationToken)` |
+
+## Provenance providers receive the cancellation token
+
+`IOfficeProvenanceVerifier.Verify(filePath, options = null, cancellationToken = default)` and `IOfficeProvenanceSignalDetector.Detect(filePath, cancellationToken = default)` take the token directly, and the separate cancellation-aware interfaces are removed. Providers implement the single method and drop the overload without a token.

@@ -478,3 +478,30 @@ var limits = new OfficeOperationLimits { MaximumOutputBytes = 64L * 1024 * 1024 
 // After
 var limits = new OfficeOperationLimits { MaxOutputBytes = 64L * 1024 * 1024 };
 ```
+
+## Load, create and save parameters are named `path`, `stream`, `bytes` and `options`
+
+Only callers that pass these arguments by name need a change. `Load`, `LoadAsync`, `Create`, `Save`, `SaveAsync`, `Open`, `Extract` and `OpenInApplication` in Word, Excel, PowerPoint, PDF, Markdown, email, PST writing, iWork, archives, Parquet, Visio stencil packages, Crystal and RDL reports and report export take `path` for a file, `stream` for a stream, `bytes` for a byte array and `options` for their load options.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `filePath:` | `path:` |  |
+| `fileName:` | `path:` | On `WordEmbeddedDocument.Save`. |
+| `fileToSave:` | `path:` | On `WordImage.SaveToFile`. |
+| `packagePath:` | `path:` |  |
+| `archivePath:` | `path:` |  |
+| `destinationPath:` | `path:` |  |
+| `reportPath:` | `path:` | On `OfficeReportExport.Load`. |
+| `source:` | `stream:` |  |
+| `destination:` | `stream:` | On stream saves; `OfficeReportExport.SaveAsync` takes `path`. |
+| `data:` | `bytes:` |  |
+| `pdf:` | `bytes:` | On `PdfDocument.Load` and `LoadAsync`. |
+| `loadOptions:` | `options:` |  |
+
+```csharp
+// Before
+using var document = PdfDocument.Load(pdf: bytes, loadOptions: options);
+
+// After
+using var document = PdfDocument.Load(bytes: bytes, options: options);
+```

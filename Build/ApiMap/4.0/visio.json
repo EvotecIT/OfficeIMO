@@ -291,7 +291,7 @@
     {
       "id": "visio-legacy-load-save",
       "title": "Legacy Visio files load and save through `Load` and `Save`",
-      "action": "replace",
+      "action": "merge",
       "old": [
         "VisioDocument.LoadLegacyBinary",
         "VisioDocument.LoadLegacyXml",
@@ -339,7 +339,7 @@
     {
       "id": "visio-import-masters",
       "title": "One `ImportMasters` and `ImportStencilMasters` that return the masters",
-      "action": "replace",
+      "action": "merge",
       "old": [
         "VisioDocument.LearnMastersFromVsdx",
         "VisioDocument.ImportMastersAndGet",

@@ -6,26 +6,34 @@ Changes from OfficeIMO 3.6.2 for `OfficeIMO.Csv`, `OfficeIMO.Excel`. [All 4.0 ch
 
 ## CSV reader options
 
-`CsvLoadOptions` is merged into `CsvReaderOptions`, which `Load`, `Parse`, `LoadAsync`, `OpenReader` and `OpenReaderAsync` all take; rename the type. `CsvProfiles.CreateLoadOptions(profile)` is `CsvProfiles.CreateReaderOptions(profile)`. `Load` and `Parse` now apply `Schema` and `InferSchema` to the loaded document, as the readers already did.
+`CsvReaderOptions` is merged into `CsvLoadOptions`, which `Load`, `Parse`, `LoadAsync`, `OpenReader`, `OpenReaderAsync` and `CreateDataReader` all take; rename the type. `CsvProfiles.CreateReaderOptions(profile)` is `CsvProfiles.CreateLoadOptions(profile)`. `Load` and `Parse` now apply `Schema` and `InferSchema` to the loaded document, as the readers already did.
 
 ```csharp
 // Before
-CsvDocument document = CsvDocument.Load("orders.csv", new CsvLoadOptions { Delimiter = ';', CancellationToken = token });
+using var reader = CsvDocument.OpenReader("orders.csv", new CsvReaderOptions { Delimiter = ';', CancellationToken = token });
 
 // After
-CsvDocument document = CsvDocument.Load("orders.csv", new CsvReaderOptions { Delimiter = ';' }, cancellationToken: token);
+using var reader = CsvDocument.OpenReader("orders.csv", new CsvLoadOptions { Delimiter = ';' }, token);
 ```
 
 ## CSV cancellation, progress and parse errors
 
-Cancellation, progress and parse-error collection moved from the options to the call and its result. Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass: each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget, so they no longer accumulate in `document.ParseErrors`, which lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.
+Cancellation and parse-error collection moved from the options to the call and its result, and progress goes to an `IProgress<CsvProgress>` on the options. Stream-mode documents (`Mode = CsvLoadMode.Stream`) parse the source again on every pass: each `CreateDataReader` call reports its skipped records in that reader's `ParseErrors` and has its own `MaxParseErrors` budget, so they no longer accumulate in `document.ParseErrors`, which lists the records skipped while loading, replaced by those of the latest pass over `AsEnumerable()`.
 
 | Before | After | Notes |
 | --- | --- | --- |
 | `options.CancellationToken = token` | `cancellationToken: token` | Pass it to `Load`, `Parse`, `LoadAsync`, `OpenReader`, `OpenReaderAsync` or `CreateDataReader`. |
-| `options.ProgressCallback = callback` | `progress: new Progress<CsvProgress>(callback)` | Or any `IProgress<CsvProgress>`. `ProgressReportInterval` now defaults to 10,000 records; set it to 0 to turn progress off. |
+| `options.ProgressCallback = callback` | `options.Progress = new Progress<CsvProgress>(callback)` | Or any `IProgress<CsvProgress>`. `ProgressReportInterval` now defaults to 10,000 records; set it to 0 to turn progress off. |
 | `options.CollectParseErrors = true` | `ParseErrorAction = CsvParseErrorAction.SkipRow` | Skipped records are always listed. A read that skips more than `MaxParseErrors` records (default 100) now fails with `CsvParseException`; set it to a negative value to remove the limit. |
 | `options.ParseErrors` | `document.ParseErrors` | Read it after `Load`, or read `reader.ParseErrors` on a reader from `OpenReader` after reading. |
+
+## CSV text
+
+`ToString(options)` is `ToCsv(options, cancellationToken)`, which returns the CSV text like `ToBytes` returns its bytes. `ToString()` without arguments still returns the text in the document's own dialect.
+
+| Before | After |
+| --- | --- |
+| `document.ToString(options)` | `document.ToCsv(options)` |
 
 ## CSV line endings
 
@@ -55,25 +63,37 @@ Assign the property or call the generated method without the `With` prefix, for 
 
 ## Excel and CSV options
 
-`ExcelCsvImportOptions`, `ExcelCsvExportOptions` and `CsvExcelExportOptions` are one type, `ExcelCsvOptions`, with the member names below. Settings that were nested under `CsvExcelExportOptions.ImportOptions` sit on `ExcelCsvOptions` itself.
+`ExcelCsvExportOptions` still sets how a worksheet is written as CSV (`ToCsv`, `SaveAsCsv`). `CsvExcelExportOptions` now sets how CSV goes into a workbook, for `ToExcel` and `SaveAsExcel` and for `ImportCsv`: `ExcelCsvImportOptions` is merged into it, and the settings that were nested under its `ImportOptions` sit on `CsvExcelExportOptions` itself. Both derive from `OfficeOutputOptions`, so `LossPolicy`, `FileConflict`, `MaxOutputBytes` and `OnReport` sit on them directly and apply to the file that is written; `CsvSave` keeps only the CSV format. `CsvExcelExportOptions` has no create or save options: `SaveAsExcel` picks the format from the path extension and writes XLSX to a stream. For a template, theme, password or another format, create the workbook, call `ImportCsv` and save it with `ExcelSaveOptions`. Members are renamed as below.
 
 | Before | After | Notes |
 | --- | --- | --- |
-| `ExcelCsvImportOptions` | `ExcelCsvOptions` |  |
-| `ExcelCsvExportOptions` | `ExcelCsvOptions` |  |
-| `CsvExcelExportOptions` | `ExcelCsvOptions` |  |
-| `ReaderOptions` | `CsvReader` |  |
-| `SaveOptions` | `CsvSave` | On worksheet exports. |
-| `ReadOptions` | `ExcelReader` |  |
-| `CreateOptions` | `ExcelCreate` |  |
-| `SaveOptions` | `ExcelSave` | On CSV-to-workbook exports. |
+| `ExcelCsvImportOptions` | `CsvExcelExportOptions` |  |
+| `ImportOptions.ReaderOptions` | `CsvLoad` | On CsvExcelExportOptions; ReaderOptions on ExcelCsvImportOptions is also CsvLoad. |
+| `ImportOptions.SheetName` | `SheetName` | Every other ImportOptions setting moves up the same way. |
 | `IncludeHeaders` | `HeaderRow` |  |
+| `CreateOptions` | `ExcelDocument.Create(createOptions)` | Create the workbook, then call ImportCsv on it. |
+| `SaveOptions` | `ExcelDocument.Save(path, saveOptions)` | On CsvExcelExportOptions: import into a workbook you create and save it yourself, or let SaveAsExcel use the path extension. |
+| `ReadOptions` | `ExcelReader` | On ExcelCsvExportOptions. |
+| `SaveOptions` | `CsvSave` | On ExcelCsvExportOptions. |
 | `HeadersInFirstRow` | `HeaderRow` |  |
 | `FailOnLoss = true` | `LossPolicy = OfficeLossPolicy.Fail` |  |
 
 ## Excel CSV imports
 
-`ImportCsv`, `ImportCsvFile` and `ImportCsvText` return `ExcelCsvReport`, an `OfficeConversionReport` with the `SheetName`, `TableName`, `Range` and `DelimiterText` of `ExcelCsvImportResult`, plus the imported row count and loss diagnostics. Read `DelimiterText` instead of `Delimiter`. `ImportCsvAsync` and `ImportCsvFileAsync` are new.
+`ImportCsv` on a workbook or worksheet takes a `CsvDocument`, a `Stream` or a file path, with `CsvExcelExportOptions` and a cancellation token, and returns `ExcelCsvReport`: an `OfficeConversionReport` with the `SheetName`, `TableName`, `Range` and `DelimiterText` of `ExcelCsvImportResult`, plus the imported row count and loss diagnostics. Read `DelimiterText` instead of `Delimiter`. `ImportCsvFile(path)` is `ImportCsv(path)`; for CSV text, pass `CsvDocument.Parse(text)`. `ImportCsvAsync` takes a path or a stream.
+
+| Before | After |
+| --- | --- |
+| `ImportCsvFile(path, options)` | `ImportCsv(path, options)` |
+| `ImportCsvText(text, options)` | `ImportCsv(CsvDocument.Parse(text), options)` |
+
+```csharp
+// Before
+ExcelCsvImportResult result = workbook.ImportCsvFile("sales.csv", new ExcelCsvImportOptions { SheetName = "Sales" });
+
+// After
+ExcelCsvReport report = workbook.ImportCsv("sales.csv", new CsvExcelExportOptions { SheetName = "Sales" });
+```
 
 ## Data conversion entry point
 
@@ -131,3 +151,7 @@ DataConversion.Convert("orders.json", "orders.csv", new DataConversionOptions {
 ## CSV data writers replace a stream's content
 
 The stream overloads of `WriteDataReader`, `WriteDataReaderParallel` and `WriteDataTable` now follow the rule of every other save: a stream that can seek holds only the new CSV afterwards and is rewound to the start, and it keeps its old content when the write fails or is canceled. They used to write at the current position and leave anything behind it. To add rows to a stream, use `CsvRowWriter.CreateStream`, which still writes at the current position.
+
+## Data conversion saves and projections accept a cancellation token
+
+Every `SaveAs*` and `To*` extension in OfficeIMO.Data.Conversions and OfficeIMO.Data.Conversions.Excel accepts `CancellationToken cancellationToken = default` after the options. `ExcelSheet` and `ExcelDocument` gain stream overloads of `SaveAsXml` and `SaveAsYaml`. Calls compile unchanged; use `DataConversion.ConvertAsync` for asynchronous conversion.

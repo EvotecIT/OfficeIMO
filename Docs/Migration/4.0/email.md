@@ -149,9 +149,9 @@ source.ExportToPst("mail.pst", new EmailStorePstConversionOptions {
 });
 ```
 
-## `WriteEntries` and `EmailHtmlContent.WriteTo` replace a stream's content
+## `WriteEntries` replaces a stream's content
 
-Both methods now follow the rule of every other save: a stream that can seek holds only the new content afterwards and is rewound to the start. They used to write at the current position and leave anything behind it. Pass all entries in one `WriteEntries` call; a second call replaces the first mailbox. When `WriteEntries` stops early, such a stream keeps its old content, and a stream that cannot seek keeps the entries already written.
+`WriteEntries` now follows the rule of every other save: a stream that can seek holds only the new content afterwards and is rewound to the start. It used to write at the current position and leave anything behind it. Pass all entries in one `WriteEntries` call; a second call replaces the first mailbox. When `WriteEntries` stops early, such a stream keeps its old content, and a stream that cannot seek keeps the entries already written.
 
 ## Email, mailbox, iCalendar and vCard load options
 
@@ -166,3 +166,52 @@ Options passed to `Load` are named `…LoadOptions` in every package: `EmailRead
 ## Email report loss aliases
 
 Read `HasLoss`, which every report inherits from `OfficeConversionReport`. The removed properties returned the same value.
+
+## Email to HTML is `SaveAsHtml` and `ToHtml`
+
+The static `EmailHtmlExporter` is gone. Email converts to HTML like every other format: `document.SaveAsHtml(path | stream, options)` returns the report, `ToHtml(options)` returns the self-contained page as a string, and both have async forms. `includeAttachments` is `EmailHtmlExportOptions.IncludeAttachments`, `overwrite` is `FileConflict` (`Replace` by default, so pass `Fail` to keep the old default), and the body and resource findings are the report's `Diagnostics` (for `ToHtml`, through `OnReport`). A path save returns `EmailHtmlExportReport` with `AssetsDirectory` and `Extraction`; `OutputPath` replaces `Path`. A stream save writes the self-contained page that `ExportContent(...).WriteTo` wrote. `EmailMessage` has the same `SaveAsHtml(path)` and `ToHtml()`.
+
+```csharp
+// Before
+EmailHtmlExportResult copy = EmailHtmlExporter.Export(document, "message.html", includeAttachments: true, overwrite: true);
+string html = EmailHtmlExporter.ExportContent(document).Html;
+
+// After
+EmailHtmlExportReport copy = document.SaveAsHtml("message.html", new EmailHtmlExportOptions { IncludeAttachments = true });
+string html = document.ToHtml();
+```
+
+## `ToStream` is removed from messages and mailboxes
+
+`ToStream` returned `new MemoryStream(ToBytes())`. Call `ToBytes(options)` for the bytes or `Save(stream, options)` to write into a stream you own.
+
+## `EmailWriteResult` is `EmailSaveReport`
+
+The report that `Save` returns on `EmailDocument`, `EmailMailbox` and `EmailMessage` is named like the other save reports. Its members are unchanged.
+
+| Before | After |
+| --- | --- |
+| `EmailWriteResult` | `EmailSaveReport` |
+
+## PST compaction, split, merge and salvage take `FileConflict`
+
+The `overwriteExisting` constructor argument and `OverwriteExisting` property are `fileConflict` and `FileConflict`, with the `OfficeFileConflictPolicy` every save uses. The default stays `Fail`; pass `OfficeFileConflictPolicy.Replace` for the old `overwriteExisting: true`. `Rename` is rejected because these outputs keep the names they were given.
+
+| Before | After |
+| --- | --- |
+| `overwriteExisting: true` | `fileConflict: OfficeFileConflictPolicy.Replace` |
+| `OverwriteExisting` | `FileConflict` |
+
+## `EmailMessage.SaveAttachments` takes the token last
+
+`fileNamePrefix` comes before `cancellationToken`, as the token is the last parameter everywhere. Calls that name `fileNamePrefix:` compile unchanged; calls that passed the token positionally name it or move it to the end.
+
+## iCalendar and vCard text and loading
+
+`Serialize(options)` is `ToIcs(options, cancellationToken)` and `ToVCard(options, cancellationToken)`. `Load(byte[] bytes, options, cancellationToken)` takes a token, and the path parameter of `Load` and `LoadAsync` is named `path`. `ContentLineLoadOptions` and `ContentLineSaveOptions` stay shared by both formats.
+
+| Before | After |
+| --- | --- |
+| `calendar.Serialize(options)` | `calendar.ToIcs(options)` |
+| `card.Serialize(options)` | `card.ToVCard(options)` |
+| `IcsDocument.Load(filePath: path)` | `IcsDocument.Load(path: path)` |

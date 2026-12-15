@@ -172,3 +172,12 @@ These helpers served the scheduler and the report writers. Use `CalculateSchedul
 - `Get-OfficeProjectTable` no longer needs `-AllowLoss`. It returns the tables and writes a warning for each kind of data they leave out. Use `-Kind Tasks` to get one table as objects.
 - `New-OfficeProjectViewOptions` uses `-MaxRows`, `-MaxBuckets`, `-MaxCells`, `-MaxIntervalVisits` and `-MaxPages`.
 - `Import-OfficeProjectTable -ReportVariable` returns a result whose findings are in `Report.Diagnostics`.
+
+## Project report options for Word and PowerPoint
+
+`ToWord` and `SaveAsWord` take `ProjectWordExportOptions`; `ToPowerPoint` and `SaveAsPowerPoint` take `ProjectPowerPointExportOptions`. Both have the same `IncludeCharts`, `IncludeDataTables` and `Images` settings.
+
+| Before | After |
+| --- | --- |
+| `view.SaveAsWord(path, new ProjectOfficeExportOptions())` | `view.SaveAsWord(path, new ProjectWordExportOptions())` |
+| `view.SaveAsPowerPoint(path, new ProjectOfficeExportOptions())` | `view.SaveAsPowerPoint(path, new ProjectPowerPointExportOptions())` |

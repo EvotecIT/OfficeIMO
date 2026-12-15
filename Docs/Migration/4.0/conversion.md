@@ -215,3 +215,19 @@ officeimo pdf split report.pdf --output-directory parts --maximum-pages 50
 # After
 officeimo pdf split report.pdf --output-directory parts --max-pages 50
 ```
+
+## Saving a batch definition
+
+`Save(path, overwrite: true)` is `Save(path, OfficeFileConflictPolicy.Replace)`. The default, `Fail`, still refuses an existing file.
+
+| Before | After |
+| --- | --- |
+| `job.Save(path, overwrite: true)` | `job.Save(path, OfficeFileConflictPolicy.Replace)` |
+
+## `OfficeConverter` and `OfficeDocument.Inspect` take one optional cancellation token
+
+`OfficeDocument.Inspect` is one method per source with optional options and token. The synchronous `OfficeConverter.Convert` overloads and `Analyze` accept `CancellationToken cancellationToken = default` last, like their async forms. Calls compile unchanged.
+
+## Workflow and Access export methods take the token last
+
+`RunOcrSessionAsync(requests, engine, progress, resultsProgress, protectedOutputPaths, protectedInputs, cancellationToken)` takes the token last; name it or move it after the protected lists. `AccessTable.SaveAsCsv` and `SaveAsExcel` gain stream overloads that leave the stream open.

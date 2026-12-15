@@ -93,6 +93,22 @@ Aliases stay only on `Add-` DSL commands. Replace each of these aliases with the
 
 `Import-OfficeCsv` and `ConvertFrom-OfficeCsv` no longer have it. With `-ParseErrorAction SkipRow`, skipped records are written as non-terminating errors; capture them with `-ErrorVariable`.
 
+## `-AsResult` on `Open-OfficeRtf`, `Open-OfficeAsciiDoc` and `Open-OfficeLatex`
+
+The switch is gone because the commands now return the document, which carries the read diagnostics in `Diagnostics`. Read `$document.Diagnostics` instead of `$result.Diagnostics`, and use the document directly instead of `$result.Document`. RTF source members such as `SyntaxTree` and `SaveLossless()` are on the document.
+
+```powershell
+# Before
+$result = Open-OfficeRtf -Path .\letter.rtf -AsResult
+$result.Diagnostics
+$result.Document.Paragraphs
+
+# After
+$rtf = Open-OfficeRtf -Path .\letter.rtf
+$rtf.Diagnostics
+$rtf.Paragraphs
+```
+
 ## Word members in PowerShell
 
 PowerShell does not call extension methods, so scripts that called `SetBold()` or `SetText(...)` on Word objects assign the property instead: `$paragraph.Bold = $true`, `$paragraph.Text = 'Done'`. Where there is no settable property (`SetSubscript()`, `SetResolved(...)`), call the generated method through its class: `[OfficeIMO.Word.WordParagraphFluent]::Subscript($paragraph)`.
@@ -185,7 +201,7 @@ $db | Get-OfficeAccessRow -TableName Contacts
 
 ## OpenDocument option cmdlets use the shared loss policy
 
-`-LossPolicy` on `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions` and `New-OfficePowerPointOpenDocumentOptions` takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.
+`-LossPolicy` on the OpenDocument conversion option cmdlets takes `Report` (the default) or `Fail`. `ThrowOnSkippedOrUnsupported` has no direct replacement: `Fail` also rejects approximations, and with `Report` you can check the `Diagnostics` of the report that the conversion returns.
 
 | Before | After |
 | --- | --- |
@@ -194,6 +210,29 @@ $db | Get-OfficeAccessRow -TableName Contacts
 | `-MaximumExpandedCells` | `-MaxCells` |
 | `-MaximumRows` | `-MaxRows` |
 | `-MaximumColumns` | `-MaxColumns` |
+
+## OpenDocument conversion option cmdlets are split by direction
+
+Use the cmdlet for the direction you convert, named source first like `New-OfficeHtmlWordOptions`: `New-OfficeWordOdtOptions` for Word to ODT and `New-OfficeOdtWordOptions` for ODT to Word, and the same pairs for Excel/ODS and PowerPoint/ODP. The parameters are unchanged.
+
+| Before | After |
+| --- | --- |
+| `New-OfficeWordOpenDocumentOptions (Word to ODT)` | `New-OfficeWordOdtOptions` |
+| `New-OfficeWordOpenDocumentOptions (ODT to Word)` | `New-OfficeOdtWordOptions` |
+| `New-OfficeExcelOpenDocumentOptions (Excel to ODS)` | `New-OfficeExcelOdsOptions` |
+| `New-OfficeExcelOpenDocumentOptions (ODS to Excel)` | `New-OfficeOdsExcelOptions` |
+| `New-OfficePowerPointOpenDocumentOptions (PowerPoint to ODP)` | `New-OfficePowerPointOdpOptions` |
+| `New-OfficePowerPointOpenDocumentOptions (ODP to PowerPoint)` | `New-OfficeOdpPowerPointOptions` |
+
+```powershell
+# Before
+$options = New-OfficeWordOpenDocumentOptions -NoImages
+Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $options
+
+# After
+$options = New-OfficeWordOdtOptions -NoImages
+Convert-OfficeDocument -Path .\Report.docx -OutputPath .\Report.odt -Options $options
+```
 
 ## Word and Markdown option cmdlets
 

@@ -89,3 +89,15 @@ document.Save(path, new YamlSaveOptions { Reformat = true, MappingIndent = 4 });
 ## `TomlWriterOptions`
 
 `TomlWriterOptions` derives from `OfficeOutputOptions`. `NewLine` is checked when the writer is created instead of in its setter, `MaxOutputBytes` limits stream writers, and `FileConflict`, `Culture` and `Progress` are rejected.
+
+## YAML and TOML text with save settings
+
+`ToString(options)` is `ToYaml(options, cancellationToken)`, which returns the text like `ToBytes` returns the bytes. `TomlDocument.ToToml(options, cancellationToken)` is the TOML equivalent. `ToString()` without arguments still returns the text.
+
+| Before | After |
+| --- | --- |
+| `document.ToString(options)` | `document.ToYaml(options)` |
+
+## `TomlDocument.Load` accepts a cancellation token
+
+`TomlDocument.Load(path or stream, options = null, cancellationToken = default)` checks the token while reading. Calls compile unchanged.
