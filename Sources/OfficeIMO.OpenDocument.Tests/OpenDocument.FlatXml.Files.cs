@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace OfficeIMO.OpenDocument.Tests;
@@ -43,6 +45,9 @@ public class OpenDocumentFlatXmlFileTests {
         Assert.Equal((byte)'P', package[0]);
         Assert.Equal("Either form", OdtDocument.Load(new MemoryStream(flat)).Paragraphs.Single().Text);
         Assert.Equal("Either form", OdtDocument.Load(new MemoryStream(package)).Paragraphs.Single().Text);
+        string flatText = Regex.Replace(new StreamReader(new MemoryStream(flat)).ReadToEnd(), "encoding=\"utf-8\"", "encoding=\"utf-16\"", RegexOptions.IgnoreCase);
+        byte[] utf16 = Encoding.Unicode.GetPreamble().Concat(Encoding.Unicode.GetBytes(flatText)).ToArray();
+        Assert.Equal("Either form", OdtDocument.Load(new MemoryStream(utf16)).Paragraphs.Single().Text);
         Assert.Throws<OperationCanceledException>(() => OdfDocument.Load(new MemoryStream(flat), cancellationToken: new CancellationToken(true)));
         Assert.Throws<NotSupportedException>(() => document.ToBytes(new OdfSaveOptions {
             Format = OdfFileFormat.FlatXml, Encryption = new OdfEncryptionOptions { Password = "secret" }

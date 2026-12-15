@@ -88,6 +88,7 @@ public partial class ExcelDocument {
         byte[] xml = EncodeSpreadsheetXml(options, cancellationToken);
         EnsureWithinOutputLimit(xml.LongLength, options);
         cancellationToken.ThrowIfCancellationRequested();
+        PrepareDestinationStreamForWrite(destination);
         destination.Write(xml, 0, xml.Length);
         destination.Flush();
     }

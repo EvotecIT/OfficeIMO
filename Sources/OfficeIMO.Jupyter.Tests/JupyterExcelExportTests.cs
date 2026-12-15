@@ -52,6 +52,8 @@ public sealed class JupyterExcelExportTests {
             string csvPath = Path.Combine(directory, "table.csv");
             Assert.Equal(csvPath, table.SaveAsCsv(csvPath).OutputPath);
             Assert.Equal(csv.ToArray(), File.ReadAllBytes(csvPath));
+            Assert.Throws<IOException>(() => table.SaveAsCsv(csvPath, new CsvSaveOptions { Delimiter = ';', FileConflict = OfficeFileConflictPolicy.Fail }));
+            Assert.Equal(csv.ToArray(), File.ReadAllBytes(csvPath));
             string excelPath = Path.Combine(directory, "table.xlsx");
             Assert.Equal(excelPath, table.SaveAsExcel(excelPath).OutputPath);
             using ExcelDocument reopened = ExcelDocument.Load(excelPath);

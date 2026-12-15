@@ -305,8 +305,13 @@ internal static class OdfFlatXml {
     internal static bool IsFlatPath(string path) =>
         Extensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>True when the content starts with markup rather than a ZIP signature, after an optional byte order mark and whitespace.</summary>
+    /// <summary>
+    /// True when the content starts with markup rather than a ZIP signature: UTF-16 text (with a byte order mark or an
+    /// opening <c>&lt;</c> in either byte order), or single-byte text after an optional UTF-8 byte order mark and whitespace.
+    /// </summary>
     internal static bool IsFlatXml(byte[] content) {
+        if (content.Length >= 2 && ((content[0] == 0xFF && content[1] == 0xFE) || (content[0] == 0xFE && content[1] == 0xFF)
+            || (content[0] == (byte)'<' && content[1] == 0) || (content[0] == 0 && content[1] == (byte)'<'))) return true;
         int index = content.Length >= 3 && content[0] == 0xEF && content[1] == 0xBB && content[2] == 0xBF ? 3 : 0;
         while (index < content.Length && content[index] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') index++;
         return index < content.Length && content[index] == (byte)'<';

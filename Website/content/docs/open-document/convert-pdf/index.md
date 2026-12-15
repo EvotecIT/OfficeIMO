@@ -83,7 +83,7 @@ using OfficeIMO.OpenDocument.Odt.Pdf;
 using OfficeIMO.Word;
 
 using OdtDocument source = OdtDocument.Load("proposal.odt");
-var options = new WordImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
+var options = new OdtImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 1.5 };
 
 IReadOnlyList<OfficeImageExportResult> pages = source.ToImages(options);
 Console.WriteLine($"{pages.Count} pages rendered");
@@ -91,7 +91,7 @@ Console.WriteLine($"{pages.Count} pages rendered");
 OfficeConversionReport saved = await source.SaveAsImagesAsync("pages", options);
 ```
 
-For spreadsheets and presentations, use `OdsDocument.ToImages` with `ExcelImageExportOptions` from `OfficeIMO.Excel.OpenDocument`, or `OdpPresentation.ToImages` with `PowerPointImageExportOptions` from `OfficeIMO.PowerPoint.OpenDocument`.
+For spreadsheets and presentations, use `OdsDocument.ToImages` with `OdsImageExportOptions` from `OfficeIMO.Excel.OpenDocument`, or `OdpPresentation.ToImages` with `OdpImageExportOptions` from `OfficeIMO.PowerPoint.OpenDocument`.
 
 ### CLI
 

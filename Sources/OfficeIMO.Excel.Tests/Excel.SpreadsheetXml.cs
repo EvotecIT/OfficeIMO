@@ -254,7 +254,11 @@ public sealed class ExcelSpreadsheetXmlTests {
                 Assert.Equal(0, refused.Length);
                 options.LossPolicy = OfficeLossPolicy.Report;
                 Assert.True(loaded.Save(refused, options).HasLoss);
-                Assert.True(refused.Length > 0);
+                long once = refused.Length;
+                Assert.True(once > 0);
+                // Saving again into the used stream replaces its contents instead of appending a second workbook.
+                loaded.Save(refused, options);
+                Assert.Equal(once, refused.Length);
             }
 
             using var reloaded = ExcelDocument.Load(path);

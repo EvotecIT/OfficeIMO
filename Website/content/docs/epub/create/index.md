@@ -21,7 +21,7 @@ limits: Preflight runs targeted native checks only; full EPUB schema conformance
 verified: 2026-11-14
 ---
 
-`EpubPublication` holds a complete EPUB package: metadata, manifest, spine, navigation and every file in the ZIP. Create one from scratch or load an existing book, change it, and `Save` it. Loaded books keep entries OfficeIMO does not model, and an unedited save writes the original package back unchanged. `Save` returns an `EpubWriteReport`; `ThrowIfLoss()` stops on anything that could not be written as requested.
+`EpubPublication` holds a complete EPUB package: metadata, manifest, spine, navigation and every file in the ZIP. Create one from scratch or load an existing book, change it, and `Save` it. Loaded books keep entries OfficeIMO does not model, and an unedited save writes the original package back unchanged. `Save` returns an `EpubSaveReport`; `ThrowIfLoss()` stops on anything that could not be written as requested.
 
 ## Create an EPUB with chapters and a table of contents
 
@@ -53,7 +53,7 @@ publication.Navigation(new[] {
 publication.AddMetadataProperty("schema:accessMode", "textual");
 publication.AddMetadataProperty("schema:accessibilityFeature", "structuralNavigation");
 
-EpubWriteReport report = publication.Save("handbook.epub");
+EpubSaveReport report = publication.Save("handbook.epub");
 report.ThrowIfLoss();
 ```
 

@@ -17,8 +17,10 @@ public static class JupyterExcelExtensions {
         CsvSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string fullPath = Path.GetFullPath(path);
+        OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(
+            options?.FileConflict ?? OfficeFileConflictPolicy.Replace, nameof(options), fullPath);
         OfficeConversionReport? report = null;
-        OfficeFileCommit.Write(fullPath, stream => report = output.SaveAsCsv(stream, options, cancellationToken), cancellationToken);
+        OfficeFileCommit.Write(fullPath, stream => report = output.SaveAsCsv(stream, options, cancellationToken), cancellationToken, conflict);
         return OfficeConversionOutput.WithPath(report!, fullPath);
     }
 
