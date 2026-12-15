@@ -495,8 +495,9 @@ public sealed class BrowserConversionServiceTests {
             limitExcelRows: false);
 
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(result.Bytes));
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdf.TaggedContent);
-        Assert.Equal("en-US", pdf.CatalogLanguage);
+        var pdfInfo = pdf.Inspect();
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdfInfo.TaggedContent);
+        Assert.Equal("en-US", pdfInfo.CatalogLanguage);
         Assert.Contains("H1", tagged.StructureTypes);
         Assert.Contains("P", tagged.StructureTypes);
         Assert.Contains("L", tagged.StructureTypes);
@@ -665,7 +666,7 @@ public sealed class BrowserConversionServiceTests {
             limitExcelRows: false);
 
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(result.Bytes));
-        Assert.True(pdf.HasTaggedContent);
+        Assert.True(pdf.Inspect().HasTaggedContent);
         Assert.Contains("Workstream", pdf.ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Platform", pdf.ExtractText(), StringComparison.Ordinal);
         ConversionWarningView fontSubstitution = Assert.Single(
@@ -720,8 +721,9 @@ public sealed class BrowserConversionServiceTests {
         Assert.Contains("OfficeIMO delivery overview", pdf.ExtractText(), StringComparison.Ordinal);
         Assert.Contains("PDF workbench", pdf.ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Production rollout", pdf.ExtractText(), StringComparison.Ordinal);
-        Assert.True(pdf.HasTaggedContent);
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdf.TaggedContent);
+        var pdfInfo = pdf.Inspect();
+        Assert.True(pdfInfo.HasTaggedContent);
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdfInfo.TaggedContent);
         Assert.Contains("Table", tagged.StructureTypes);
         Assert.Contains("TH", tagged.StructureTypes);
         Assert.Contains("TD", tagged.StructureTypes);
@@ -741,7 +743,7 @@ public sealed class BrowserConversionServiceTests {
             limitExcelRows: false);
 
         PdfDocument pdf = PdfDocument.Load(new System.IO.MemoryStream(result.Bytes));
-        Assert.True(pdf.HasTaggedContent);
+        Assert.True(pdf.Inspect().HasTaggedContent);
         Assert.Contains("Delivery readiness", pdf.ExtractText(), StringComparison.Ordinal);
         ConversionWarningView fontSubstitution = Assert.Single(
             result.StructuredWarnings,

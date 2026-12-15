@@ -120,7 +120,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
 
         var tocLinks = logical.Links.Where(link => link.Contents == "Table of contents: Native Word PDF Visual Gate").ToList();
         Assert.NotEmpty(tocLinks);
-        Assert.All(tocLinks, link => Assert.Contains(logical.NamedDestinations, destination => destination.Name == link.DestinationName));
+        Assert.All(tocLinks, link => Assert.Contains(info.NamedDestinations, destination => destination.Name == link.DestinationName));
 
         var listItems = PdfTextExtractor.ExtractListItemsByPage(bytes)
             .SelectMany(page => page.ListItems)
@@ -151,7 +151,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
             ForceSingleColumn = true
         });
         var tocLink = Assert.Single(logical.Links, link => link.Contents == "Table of contents: Daily Word Layout Gate");
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == tocLink.DestinationName);
+        Assert.Contains(info.NamedDestinations, destination => destination.Name == tocLink.DestinationName);
 
         using UglyToad.PdfPig.PdfDocument pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
         var page = pdf.GetPage(1);
@@ -190,9 +190,9 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name.Contains("summary", StringComparison.OrdinalIgnoreCase));
-        Assert.Single(logical.NamedDestinations, destination => string.Equals(destination.Name, "excel-sheet-2-details", StringComparison.Ordinal));
-        PdfNamedDestination detailsCellDestination = Assert.Single(logical.NamedDestinations, destination => string.Equals(destination.Name, "excel-sheet-2-details-a1", StringComparison.Ordinal));
+        Assert.Contains(info.NamedDestinations, destination => destination.Name.Contains("summary", StringComparison.OrdinalIgnoreCase));
+        Assert.Single(info.NamedDestinations, destination => string.Equals(destination.Name, "excel-sheet-2-details", StringComparison.Ordinal));
+        PdfNamedDestination detailsCellDestination = Assert.Single(info.NamedDestinations, destination => string.Equals(destination.Name, "excel-sheet-2-details-a1", StringComparison.Ordinal));
         PdfLogicalLinkAnnotation detailsLink = Assert.Single(logical.GetLinksByDestinationName(detailsCellDestination.Name));
         Assert.Equal("Open Details", detailsLink.Contents);
 

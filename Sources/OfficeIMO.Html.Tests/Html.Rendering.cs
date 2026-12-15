@@ -2835,7 +2835,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions())).ToBytes();
 
         Assert.Equal("fr-FR", rendered.Metadata.Language);
-        Assert.Equal("fr-FR", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).CatalogLanguage);
+        Assert.Equal("fr-FR", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect().CatalogLanguage);
     }
 
     [Fact]
@@ -2846,7 +2846,7 @@ public sealed partial class HtmlRenderingTests {
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
 
-        Assert.Equal("en-US", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).CatalogLanguage);
+        Assert.Equal("en-US", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).Inspect().CatalogLanguage);
     }
 
     [Fact]

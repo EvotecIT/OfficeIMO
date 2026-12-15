@@ -668,11 +668,9 @@ OfficeIMO.Pdf.PdfDocumentProperties.Created.set -> void
 *REMOVED*OfficeIMO.Pdf.PdfDocumentProperties.ModificationDate.set -> void
 OfficeIMO.Pdf.PdfDocumentProperties.Modified.get -> System.DateTimeOffset?
 OfficeIMO.Pdf.PdfDocumentProperties.Modified.set -> void
-OfficeIMO.Pdf.PdfDocumentReadResult.Bookmarks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfBookmarkItem!>!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options = null) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
 OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetTableContinuationGroups(OfficeIMO.Pdf.PdfLogicalTableContinuationOptions? options, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfLogicalTableContinuationGroup!>!
-OfficeIMO.Pdf.PdfDocumentReadResult.HasBookmarks.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasOutlines.get -> bool
 *REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.Outlines.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutlineItem!>!
 *REMOVED*OfficeIMO.Pdf.PdfDocumentRedactions.AddAnnotation(OfficeIMO.Pdf.PdfRedactionAnnotationOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocument!
@@ -2365,3 +2363,112 @@ static OfficeIMO.Pdf.PdfTextRun.LinkToBookmark(string! text, string! bookmarkNam
 static OfficeIMO.Pdf.PdfTextRunDefaultsFluent.Baseline(this OfficeIMO.Pdf.PdfTextRunDefaults! pdfTextRunDefaults, OfficeIMO.OfficeTextBaseline value) -> OfficeIMO.Pdf.PdfTextRunDefaults!
 static OfficeIMO.Pdf.PdfTextRunDefaultsFluent.StrikethroughStyle(this OfficeIMO.Pdf.PdfTextRunDefaults! pdfTextRunDefaults, OfficeIMO.OfficeTextDecorationStyle value) -> OfficeIMO.Pdf.PdfTextRunDefaults!
 static OfficeIMO.Pdf.PdfTextRunFluent.Baseline(this OfficeIMO.Pdf.PdfTextRun! pdfTextRun, OfficeIMO.OfficeTextBaseline baseline) -> OfficeIMO.Pdf.PdfTextRun!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AcroFormDefaultAppearance.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AcroFormNeedAppearances.get -> bool?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AcroFormQuadding.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AcroFormSignatureFlags.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.AcroFormXfa.get -> OfficeIMO.Pdf.PdfAcroFormXfaInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.CatalogActions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.CatalogLanguage.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.CatalogVersion.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.HasTaggedContent.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocument.InspectGeometryForViewing(OfficeIMO.Pdf.PdfLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfDocumentViewInfo!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.JavaScripts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfJavaScript!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.NamedDestinations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfNamedDestination!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.OptionalContent.get -> OfficeIMO.Pdf.PdfOptionalContentProperties?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.OutputIntents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutputIntentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocument.OutputIntentsAreComplete.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocument.Portfolio.get -> OfficeIMO.Pdf.PdfPortfolioInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.TaggedContent.get -> OfficeIMO.Pdf.PdfTaggedContentInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocument.XmpMetadata.get -> OfficeIMO.Pdf.PdfXmpMetadataInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormAppendOnly.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormDefaultAppearance.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormNeedAppearances.get -> bool?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormQuadding.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormSignatureFlags.get -> int?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormSignaturesExist.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormTextAlignment.get -> OfficeIMO.Pdf.PdfFormFieldTextAlignment
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AcroFormXfa.get -> OfficeIMO.Pdf.PdfAcroFormXfaInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AttachmentCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AttachmentFileNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AttachmentNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.AttachmentSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.Attachments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAttachmentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionsByActionType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogActionsBySource.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogLanguage.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogPageLayout.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogPageMode.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.CatalogVersion.get -> string?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.FormFieldNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.FormFieldsByKind.get -> System.Collections.Generic.IReadOnlyDictionary<OfficeIMO.Pdf.PdfFormFieldKind, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.FormFieldsByName.get -> System.Collections.Generic.IReadOnlyDictionary<string!, OfficeIMO.Pdf.PdfFormField!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.FormFieldsByPageNumber.get -> System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetAttachmentsByFileName(string! fileName) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAttachmentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetAttachmentsByRelationship(OfficeIMO.Pdf.PdfAssociatedFileRelationship relationship) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAttachmentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetAttachmentsBySource(string! source) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfAttachmentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetCatalogActionsByActionType(string! actionType) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetCatalogActionsBySource(string! source) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfCatalogAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetFormFields(OfficeIMO.Pdf.PdfFormFieldKind kind) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetFormFields(int pageNumber) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfFormField!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetOptionalContentGroupsByName(string! name) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOptionalContentGroup!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetOutputIntentsByOutputConditionIdentifier(string! outputConditionIdentifier) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutputIntentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetOutputIntentsBySubtype(string! subtype) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutputIntentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetPageActions(int pageNumber) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetPageActionsByActionPath(string! actionPath) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetPageActionsByActionType(string! actionType) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.GetPageActionsByTriggerName(string! triggerName) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAcroFormDefaultAppearance.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAcroFormNeedAppearances.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAcroFormQuadding.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAcroFormSignatureFlags.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAcroFormXfa.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasAttachments.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasCatalogActions.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasFormFields.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasNamedDestinations.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasOptionalContentGroups.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasPageActions.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableOpenAction.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableOptionalContent.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableOutputIntents.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadablePageLabels.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableTaggedContent.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableViewerPreferences.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasReadableXmpMetadata.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.HasSecurityState.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.NamedDestinations.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfNamedDestination!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OpenAction.get -> OfficeIMO.Pdf.PdfDocumentOpenAction?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OptionalContent.get -> OfficeIMO.Pdf.PdfOptionalContentProperties?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OptionalContentGroupCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OptionalContentGroupNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OptionalContentGroups.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOptionalContentGroup!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OutputConditionIdentifiers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OutputIntentCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OutputIntentSubtypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.OutputIntents.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfOutputIntentInfo!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionCount.get -> int
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionPaths.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionTriggerNames.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionTypes.get -> System.Collections.Generic.IReadOnlyList<string!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionsByActionPath.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionsByActionType.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionsByPageNumber.get -> System.Collections.Generic.IReadOnlyDictionary<int, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageActionsByTriggerName.get -> System.Collections.Generic.IReadOnlyDictionary<string!, System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageAction!>!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.PageLabels.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfPageLabel!>!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.RequiresAcroFormAppearanceRegeneration.get -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.Security.get -> OfficeIMO.Pdf.PdfDocumentSecurityInfo!
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.TaggedContent.get -> OfficeIMO.Pdf.PdfTaggedContentInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.TryGetFormField(string! name, out OfficeIMO.Pdf.PdfFormField? field) -> bool
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.ViewerPreferences.get -> OfficeIMO.Pdf.PdfViewerPreferences?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentReadResult.XmpMetadata.get -> OfficeIMO.Pdf.PdfXmpMetadataInfo?
+*REMOVED*OfficeIMO.Pdf.PdfDocumentViewInfo.LogicalContent.get -> OfficeIMO.Pdf.PdfDocumentInfo?
+OfficeIMO.Pdf.PdfDocumentInfo.Portfolio.get -> OfficeIMO.Pdf.PdfPortfolioInfo?

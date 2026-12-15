@@ -1934,7 +1934,7 @@ PdfPageRenderResult page = protectedDocument.Render.Pages(display)[0];
 // Pass page.Bytes (PNG) to the host's image control.
 ```
 
-`LogicalContent` is null when content extraction is restricted. The display path returns flattened pixels and rendering diagnostics without exposing editable drawing objects, source images, fonts, or a logical text model. It still requires a valid password and observes parsing, pixel, output-size, timeout, and cancellation limits. `Inspect`, `Read`, drawing/image export, page extraction, printing, and mutation retain their respective permission checks. Display pixels are not a DRM boundary: hosts must keep their copy, export, and print actions tied to the authenticated permissions.
+`InspectForViewing` returns page geometry, security and the `CanExtractText` and `CanExtractContent` permissions without decoding page content. When `CanExtractContent` is true, call `Inspect()` for catalog facts or `Read()` for content. The display path returns flattened pixels and rendering diagnostics without exposing editable drawing objects, source images, fonts, or a logical text model. It still requires a valid password and observes parsing, pixel, output-size, timeout, and cancellation limits. `Inspect`, `Read`, drawing/image export, page extraction, printing, and mutation retain their respective permission checks. Display pixels are not a DRM boundary: hosts must keep their copy, export, and print actions tied to the authenticated permissions.
 
 ### Certificate-based PDF signatures
 

@@ -90,7 +90,7 @@ internal static class OfficeProtectionDispatch {
             case PdfDocument pdf:
                 if (!changes) break;
                 PdfDocumentSecurityInfo security;
-                try { security = pdf.InspectGeometryForViewing().Security; }
+                try { security = pdf.InspectForViewing().Security; }
                 catch (OfficePasswordException error) {
                     throw new PSArgumentException("Encrypted PDF input requires an input-password path unavailable on Protect-OfficeDocument.", error);
                 }

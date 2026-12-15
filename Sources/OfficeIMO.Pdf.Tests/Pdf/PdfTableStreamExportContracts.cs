@@ -687,6 +687,7 @@ public class PdfTableStreamExportContracts {
     public void TableConversions_ReportDocumentLevelFormsWithoutPageWidgets(bool useXfa, bool unplacedWidget) {
         byte[] source = BuildDocumentLevelFormPdf(useXfa, unplacedWidget);
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
 
         Assert.Empty(logical.FormWidgets);
@@ -695,8 +696,8 @@ public class PdfTableStreamExportContracts {
         Assert.Equal(1, scope.FormContentCount);
         Assert.Equal(useXfa ? 0 : 1, scope.UnplacedFormFieldCount);
         if (unplacedWidget) {
-            Assert.Single(logical.FormFields[0].Widgets);
-            Assert.Null(logical.FormFields[0].Widgets[0].PageNumber);
+            Assert.Single(logicalInfo.FormFields[0].Widgets);
+            Assert.Null(logicalInfo.FormFields[0].Widgets[0].PageNumber);
         }
         Assert.True(scope.HasOmittedPageContent);
 
@@ -765,7 +766,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Empty(selected.FormFields);
+        Assert.Empty(selected.Catalog.FormFields);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.FormFieldCount);
         Assert.Equal(1, scope.UnplacedFormFieldCount);
@@ -808,7 +809,7 @@ public class PdfTableStreamExportContracts {
             PageSelector = OfficePageSelector.From(1)
         });
 
-        Assert.Empty(selected.FormFields);
+        Assert.Empty(selected.Catalog.FormFields);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(0, scope.FormFieldCount);
         Assert.Equal(0, scope.UnplacedFormFieldCount);
@@ -846,7 +847,7 @@ public class PdfTableStreamExportContracts {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Null(selected.OpenAction);
+        Assert.Null(selected.Catalog.OpenAction);
         Assert.Equal(0, PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected).DocumentActionCount);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
@@ -894,7 +895,8 @@ public class PdfTableStreamExportContracts {
             "trailer", "<< /Root 1 0 R >>", "%%EOF"
         }) + "\n");
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.NotNull(logical.TaggedContent);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
+        Assert.NotNull(logicalInfo.TaggedContent);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(logical);
         Assert.True(scope.HasTaggedContent);
         Assert.Equal(0, scope.NonTableTextBlockCount);
@@ -937,7 +939,7 @@ public class PdfTableStreamExportContracts {
             PageSelector = OfficePageSelector.From(1)
         });
 
-        PdfFormField field = Assert.Single(selected.FormFields);
+        PdfFormField field = Assert.Single(selected.Catalog.FormFields);
         Assert.False(field.HasUnplacedContent);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.FormFieldCount);
@@ -1025,7 +1027,8 @@ public class PdfTableStreamExportContracts {
             .Paragraph(paragraph => paragraph.AddText("XMP source"))
             .ToBytes();
         PdfDocumentReadResult xmp = PdfDocumentReadResult.Load(xmpSource);
-        Assert.NotNull(xmp.XmpMetadata);
+        PdfDocumentInfo xmpInfo = PdfDocument.Load(xmpSource).Inspect();
+        Assert.NotNull(xmpInfo.XmpMetadata);
         PdfWordConversionResult xmpWord = xmp.ConvertToWordWithEvidence(new PdfWordExportOptions());
         PdfHtmlConversionResult xmpHtml = xmp.ToHtmlResult(new PdfHtmlExportOptions());
         using (xmpWord.Value) {

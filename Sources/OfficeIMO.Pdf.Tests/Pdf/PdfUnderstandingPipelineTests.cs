@@ -1409,6 +1409,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_ScopesTaggedMcidsToTheirContentStreams() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateScopedTaggedMcidPdf()).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateScopedTaggedMcidPdf()).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Page heading", 1);
@@ -1425,7 +1426,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.Equal(4, pageRun.ContentStreamObjectNumber);
         Assert.Equal(6, formRun.ContentStreamObjectNumber);
         PdfMarkedContentReference formReference = Assert.Single(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             static element => element.StructureType == "P").MarkedContentReferences.Single();
         Assert.Equal(6, formReference.ContentStreamObjectNumber);
     }
@@ -1433,6 +1434,7 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_AcceptsMarkedContentReferenceWithoutOptionalType() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateScopedTaggedMcidPdf(includeMcrType: false)).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateScopedTaggedMcidPdf(includeMcrType: false)).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Page heading", 1);
@@ -1441,7 +1443,7 @@ public partial class PdfUnderstandingPipelineTests {
             element.Region.Text == "Form paragraph" &&
             element.Evidence.Any(static evidence => evidence.Code == "semantic-tagged-pdf-role"));
         Assert.All(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             element => Assert.Single(element.MarkedContentReferences));
     }
 
@@ -1632,15 +1634,16 @@ public partial class PdfUnderstandingPipelineTests {
     [Fact]
     public void StructuredRead_InheritsSemanticRolesFromTaggedAncestors() {
         PdfDocumentReadResult result = PdfDocument.Load(CreateNestedTaggedHeadingPdf()).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(CreateNestedTaggedHeadingPdf()).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Nested tagged heading", 1);
         PdfStructureElementInfo span = Assert.Single(
-            result.TaggedContent!.StructureElements,
+            resultInfo.TaggedContent!.StructureElements,
             static element => element.StructureType == "Span");
         Assert.NotEmpty(span.MarkedContentReferences);
         Assert.Equal(
-            Assert.Single(result.TaggedContent.StructureElements, static element => element.StructureType == "H1").ObjectNumber,
+            Assert.Single(resultInfo.TaggedContent.StructureElements, static element => element.StructureType == "H1").ObjectNumber,
             span.ParentObjectNumber);
     }
 
@@ -2166,6 +2169,7 @@ public partial class PdfUnderstandingPipelineTests {
             .ToBytes();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(pdf).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         AssertTaggedHeading(page, "Tagged first level", 1);
@@ -2178,7 +2182,7 @@ public partial class PdfUnderstandingPipelineTests {
         Assert.All(
             page.DecodedRuns.Where(static run => run.Text.Contains("Tagged", StringComparison.Ordinal)),
             static run => Assert.True(run.MarkedContentId.HasValue));
-        Assert.Contains(result.TaggedContent!.StructureElements, element =>
+        Assert.Contains(resultInfo.TaggedContent!.StructureElements, element =>
             element.StructureType == "H2" && element.MarkedContentReferences.Count > 0);
     }
 
@@ -2275,13 +2279,14 @@ public partial class PdfUnderstandingPipelineTests {
         byte[] pdf = CreateInvalidTaggedHeadingPdf();
 
         PdfDocumentReadResult result = PdfDocument.Load(pdf).Read();
+        PdfDocumentInfo resultInfo = PdfDocument.Load(pdf).Inspect();
         PdfUnderstandingPageResult page = Assert.Single(result.Pages).Analysis;
 
         Assert.Contains(page.Elements, element =>
             element.Region.Text.Contains("Malformed tagged heading", StringComparison.Ordinal));
         Assert.DoesNotContain(page.Elements, element =>
             element.Kind == PdfUnderstandingSemanticKind.Heading && element.Level is <= 0);
-        Assert.Contains(result.TaggedContent!.StructureElements, element => element.StructureType == "H0");
+        Assert.Contains(resultInfo.TaggedContent!.StructureElements, element => element.StructureType == "H0");
     }
 
     [Theory]

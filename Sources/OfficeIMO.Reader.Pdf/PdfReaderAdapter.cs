@@ -207,8 +207,8 @@ internal static partial class PdfReaderAdapter {
 
     private static ReaderChunkDiagnostics BuildChunkDiagnostics(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page, IReadOnlyList<PdfLogicalTableExtraction> tableExtractions, IReadOnlyList<ReaderActionSummary>? actions) {
         IReadOnlyList<PdfLogicalPage> scope = page is null ? selectedPages : new[] { page };
-        PdfDocumentSecurityInfo security = document.Security;
-        bool hasScopedOpenAction = GetScopedOpenAction(document.OpenAction, scope) is not null;
+        PdfDocumentSecurityInfo security = document.Catalog.Security;
+        bool hasScopedOpenAction = GetScopedOpenAction(document.Catalog.OpenAction, scope) is not null;
         int selectedCatalogActionCount = GetScopedCatalogActions(document).Count;
         int selectedPageActionCount = CountPageActions(scope);
         int selectedAnnotationActionCount = CountAnnotationActions(scope);
@@ -218,9 +218,9 @@ internal static partial class PdfReaderAdapter {
         int selectedFormWidgetCount = CountFormWidgets(scope);
         int selectedFormWidgetAppearanceStateCount = CountFormWidgetAppearanceStates(scope);
         TableDiagnosticSummary tableSummary = SummarizeTables(tableExtractions);
-        ActionDiagnosticSummary actionSummary = SummarizeActions(actions, document.CatalogActions);
-        PdfTaggedContentInfo? taggedContent = document.TaggedContent;
-        PdfOptionalContentProperties? optionalContent = document.OptionalContent;
+        ActionDiagnosticSummary actionSummary = SummarizeActions(actions, document.Catalog.CatalogActions);
+        PdfTaggedContentInfo? taggedContent = document.Catalog.TaggedContent;
+        PdfOptionalContentProperties? optionalContent = document.Catalog.OptionalContent;
         return new ReaderChunkDiagnostics {
             SourceKind = "pdf",
             PageCount = document.PageCount,
@@ -241,9 +241,9 @@ internal static partial class PdfReaderAdapter {
             ImageNonAxisAlignedCount = imageNonAxisAlignedCount,
             ImageNonAxisAlignedCoverage = GetCoverage(imageNonAxisAlignedCount, imageGeometryCount),
             LinkCount = CountLinks(scope),
-            HasXmpMetadata = document.XmpMetadata != null,
-            OutputIntentCount = document.OutputIntents.Count,
-            AttachmentCount = document.Attachments.Count,
+            HasXmpMetadata = document.Catalog.XmpMetadata != null,
+            OutputIntentCount = document.Catalog.OutputIntents.Count,
+            AttachmentCount = document.Catalog.Attachments.Count,
             HasTaggedContent = taggedContent != null,
             TaggedStructureElementCount = taggedContent?.StructureElementCount ?? 0,
             TaggedMarkedContentReferenceCount = taggedContent?.MarkedContentReferenceCount ?? 0,
@@ -265,13 +265,13 @@ internal static partial class PdfReaderAdapter {
             SelectedPageActionCount = selectedPageActionCount,
             AnnotationActionCount = CountAnnotationActions(document.Pages),
             SelectedAnnotationActionCount = selectedAnnotationActionCount,
-            FormFieldCount = document.FormFields.Count,
+            FormFieldCount = document.Catalog.FormFields.Count,
             FormWidgetCount = document.FormWidgets.Count,
             SelectedFormWidgetCount = selectedFormWidgetCount,
             SelectedFormWidgetAppearanceStateCount = selectedFormWidgetAppearanceStateCount,
             SelectedFormWidgetAppearanceStateCoverage = GetCoverage(selectedFormWidgetAppearanceStateCount, selectedFormWidgetCount),
             SelectedFormWidgetNormalAppearanceStateCount = CountFormWidgetNormalAppearanceStates(scope),
-            HasSecurityState = document.HasSecurityState,
+            HasSecurityState = document.Catalog.HasSecurityState,
             HasEncryption = security.HasEncryption,
             HasSignatures = security.HasSignatures,
             HasIncrementalUpdates = security.HasIncrementalUpdates,
@@ -570,14 +570,14 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static IReadOnlyList<ReaderFormField>? BuildFormFields(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page) {
-        if (document.FormFields.Count == 0) return null;
+        if (document.Catalog.FormFields.Count == 0) return null;
 
         int[] pageNumbers = GetSelectedPageNumbers(selectedPages, page);
         if (pageNumbers.Length == 0) return null;
 
         var result = new List<ReaderFormField>();
-        for (int i = 0; i < document.FormFields.Count; i++) {
-            PdfFormField field = document.FormFields[i];
+        for (int i = 0; i < document.Catalog.FormFields.Count; i++) {
+            PdfFormField field = document.Catalog.FormFields[i];
             IReadOnlyList<PdfFormWidget> widgets = GetWidgetsForPages(field, pageNumbers);
             if (widgets.Count == 0) {
                 continue;

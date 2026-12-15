@@ -34,33 +34,10 @@ public sealed partial class PdfDocumentReadResult {
         PdfDocumentSourceFidelityFacts sourceFidelityFacts = SourceFidelityFacts.ForPageNumbers(
             selectedPageNumbers,
             SourcePageCount);
-        bool useDocumentWideObjects = PdfPageRangeObjectFilter.ShouldUseDocumentWideObjects(
-            SourcePageCount, selectedPageNumbers);
         return new PdfDocumentReadResult(
             Metadata,
             pages,
-            useDocumentWideObjects ? Bookmarks : PdfPageRangeObjectFilter.FilterOutlinesByPageNumbers(Bookmarks, selectedPageNumbers),
-            useDocumentWideObjects ? PageLabels : PdfPageRangeObjectFilter.FilterPageLabelsByPageNumbers(PageLabels, selectedPageNumbers),
-            useDocumentWideObjects ? NamedDestinations : PdfPageRangeObjectFilter.FilterNamedDestinationsByPageNumbers(NamedDestinations, selectedPageNumbers),
-            useDocumentWideObjects ? CatalogActions : Array.Empty<PdfCatalogAction>(),
-            useDocumentWideObjects ? Attachments : Array.Empty<PdfAttachmentInfo>(),
-            useDocumentWideObjects ? OutputIntents : Array.Empty<PdfOutputIntentInfo>(),
-            useDocumentWideObjects ? XmpMetadata : null,
-            useDocumentWideObjects ? TaggedContent : null,
-            useDocumentWideObjects ? OptionalContent : null,
-            useDocumentWideObjects ? OpenAction : PdfPageRangeObjectFilter.FilterOpenActionByPageNumbers(OpenAction, selectedPageNumbers),
-            ViewerPreferences,
-            useDocumentWideObjects ? FormFields : PdfPageRangeObjectFilter.FilterFormFieldsByPageNumbers(FormFields, selectedPageNumbers, preservePageDuplicates: false),
-            AcroFormDefaultAppearance,
-            AcroFormQuadding,
-            AcroFormXfa,
-            AcroFormNeedAppearances,
-            AcroFormSignatureFlags,
-            Security,
-            CatalogPageMode,
-            CatalogPageLayout,
-            CatalogVersion,
-            CatalogLanguage,
+            Catalog.ForPageNumbers(selectedPageNumbers, SourcePageCount),
             sourceFidelityFacts,
             SourcePageCount,
             Profile, IncludesImages, IncludesFormWidgets);

@@ -81,7 +81,6 @@ public class PdfFormCreationTests {
 
         string raw = PdfTestContentText.ReadDecoded(pdf);
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
         PdfFormField field = Assert.Single(info.FormFields);
 
         Assert.Contains("/AcroForm", raw);
@@ -90,12 +89,9 @@ public class PdfFormCreationTests {
         Assert.True(info.HasAcroFormQuadding);
         Assert.Equal(2, info.AcroFormQuadding);
         Assert.Equal(PdfFormFieldTextAlignment.Right, info.AcroFormTextAlignment);
-        Assert.True(logical.HasAcroFormQuadding);
-        Assert.Equal(2, logical.AcroFormQuadding);
-        Assert.Equal(PdfFormFieldTextAlignment.Right, logical.AcroFormTextAlignment);
         Assert.Equal(2, field.Quadding);
         Assert.Equal(PdfFormFieldTextAlignment.Right, field.TextAlignment);
-        Assert.Equal(PdfFormFieldTextAlignment.Right, Assert.Single(logical.FormFields).TextAlignment);
+        Assert.Equal(PdfFormFieldTextAlignment.Right, Assert.Single(info.FormFields).TextAlignment);
     }
 
     [Fact]

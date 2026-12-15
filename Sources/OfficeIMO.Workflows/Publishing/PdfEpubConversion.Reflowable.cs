@@ -45,7 +45,7 @@ internal static partial class PdfEpubConversion {
                 HtmlElement[] pages = PreparePageSections(document, snapshot, unresolved, anchors, firstOccurrence, token);
                 CleanReflowText(document, snapshot, pages, unresolved, token);
                 var starts = new Dictionary<string, string>(StringComparer.Ordinal);
-                if (snapshot.Bookmarks.Count == 0) {
+                if (snapshot.Catalog.Bookmarks.Count == 0) {
                     manuscriptOptions.ChapterHeadingLevel = 0;
                     PrepareChapterPlan(snapshot, pages, unresolved, options, starts, token);
                 }
@@ -130,7 +130,7 @@ internal static partial class PdfEpubConversion {
     private static void LinkPageDestinations(HtmlDocument document, PdfDocumentReadResult snapshot,
         IReadOnlyDictionary<int, string> sourceAnchors, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         var namedPages = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (PdfNamedDestination destination in snapshot.NamedDestinations) {
+        foreach (PdfNamedDestination destination in snapshot.Catalog.NamedDestinations) {
             token.ThrowIfCancellationRequested();
             if (destination.PageNumber is int page && !namedPages.ContainsKey(destination.Name))
                 namedPages.Add(destination.Name, page);
@@ -204,7 +204,7 @@ internal static partial class PdfEpubConversion {
         }
 
         bool omitted = false;
-        EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Bookmarks).ToArray();
+        EpubNavigationEntry[] bookmarks = MapBookmarks(snapshot.Catalog.Bookmarks).ToArray();
         if (bookmarks.Length > 0) publication.Navigation(bookmarks, pageList);
         else publication.SetManuscriptPageList(pageList);
         if (omitted) diagnostics.Add(new OfficeDiagnostic("PDF_EPUB_BOOKMARK_OMITTED", OfficeDiagnosticSeverity.Warning,

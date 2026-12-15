@@ -4,6 +4,14 @@ namespace OfficeIMO.Pdf;
 /// Lightweight security, signature, and revision markers read from a PDF file.
 /// </summary>
 public sealed class PdfDocumentSecurityInfo {
+    internal bool HasAnyState =>
+        HasEncryption ||
+        HasSignatures ||
+        HasReadableEncryptionSettings ||
+        HasIncrementalUpdates ||
+        HasDocMDPPermissions ||
+        HasUsageRights;
+
     internal PdfDocumentSecurityInfo WithoutSourceContent() {
         var copy = (PdfDocumentSecurityInfo)MemberwiseClone();
         copy.SignatureFieldNames = Array.Empty<string>();

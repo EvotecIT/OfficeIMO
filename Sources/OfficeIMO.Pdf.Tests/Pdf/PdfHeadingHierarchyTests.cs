@@ -63,7 +63,8 @@ public class PdfHeadingHierarchyTests {
 
         byte[] bytes = document.ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes);
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(logical.TaggedContent);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(logicalInfo.TaggedContent);
         for (int level = 1; level <= 9; level++) {
             var heading = Assert.Single(logical.Headings, h => h.Text == "HeadingLevel" + level);
             Assert.Equal(level, heading.Level);
@@ -86,8 +87,9 @@ public class PdfHeadingHierarchyTests {
         var document = PdfDocument.Create().TaggedPdfCatalogMarkers();
         document.Content.Section("DeepSectionHeading", _ => { }, new PdfSectionOptions { Level = 9 });
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(document.ToBytes());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(document.ToBytes()).Inspect();
         Assert.Equal(9, Assert.Single(logical.Headings, h => h.Text == "DeepSectionHeading").Level);
-        Assert.Equal("H6", Assert.IsType<PdfTaggedContentInfo>(logical.TaggedContent).RoleMap["H9"]);
+        Assert.Equal("H6", Assert.IsType<PdfTaggedContentInfo>(logicalInfo.TaggedContent).RoleMap["H9"]);
     }
 
     [Theory]

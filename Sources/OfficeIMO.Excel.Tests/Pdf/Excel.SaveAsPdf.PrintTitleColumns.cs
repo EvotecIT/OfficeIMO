@@ -179,7 +179,8 @@ public partial class Excel {
         Assert.DoesNotContain("First value", pdf.GetPage(2).Text, StringComparison.Ordinal);
         Assert.Contains("Back to row label", pdf.GetPage(2).Text, StringComparison.Ordinal);
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        PdfCore.PdfNamedDestination target = Assert.Single(logical.NamedDestinations, item => item.Name.EndsWith("-a2", StringComparison.Ordinal));
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        PdfCore.PdfNamedDestination target = Assert.Single(logicalInfo.NamedDestinations, item => item.Name.EndsWith("-a2", StringComparison.Ordinal));
         Assert.Equal(1, target.PageNumber);
         Assert.Single(logical.GetLinksByDestinationName(target.Name));
         Assert.True(document.InspectFeatures().Can(ExcelPreflightCapability.ExportPdfReport));

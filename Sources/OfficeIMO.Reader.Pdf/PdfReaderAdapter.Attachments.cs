@@ -8,9 +8,9 @@ internal static partial class PdfReaderAdapter {
     private static IEnumerable<ReaderChunk> ReadAttachmentChunks(PdfDocument? pdf, PdfDocumentReadResult document,
         SourceMetadata source, ReaderOptions readerOptions, ReaderPdfOptions pdfOptions, CancellationToken cancellationToken) {
         if (pdf is null || !pdfOptions.IncludeAttachmentContent) yield break;
-        IReadOnlyList<PdfAttachmentInfo> attachments = document.Attachments;
+        IReadOnlyList<PdfAttachmentInfo> attachments = document.Catalog.Attachments;
         if (attachments.Count == 0) yield break;
-        bool portfolio = pdf.Portfolio is not null;
+        bool portfolio = document.Catalog.Portfolio is not null;
         // The document was opened with the load contract; the semantic read contract can tighten its limits further.
         PdfReadLimits limits = GetEffectiveReadOptions(readerOptions, pdfOptions).Limits;
         var attachmentBudget = new AttachmentByteBudget(limits.MaxTotalAttachmentBytes, limits.MaxDecodedStreamBytes);

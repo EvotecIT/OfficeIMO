@@ -22,7 +22,7 @@ internal sealed class BrowserPdfPreview {
         PdfLoadOptions options = BrowserPdfPolicy.CreateReadOptions(maximumInputBytes: BrowserPdfPolicy.MaxOutputBytes);
         using var input = new MemoryStream(bytes, writable: false);
         _document = PdfDocument.Load(input, options);
-        PdfDocumentViewInfo geometry = _document.InspectGeometryForViewing(cancellationToken: deadline.Token);
+        PdfDocumentViewInfo geometry = _document.InspectForViewing(cancellationToken: deadline.Token);
         cancellationToken.ThrowIfCancellationRequested();
         // Browser timers cannot fire during synchronous WASM work; check elapsed time as well.
         if (elapsed.Elapsed >= timeout) throw new OfficeImageExportTimeoutException(timeout);

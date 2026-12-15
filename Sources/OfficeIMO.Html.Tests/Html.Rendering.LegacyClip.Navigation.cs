@@ -66,7 +66,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { "html-fragment:target" }, info.NamedDestinationNames);
         Assert.Equal(new[] { "html-fragment:target" }, info.LinkDestinationNames);
-        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).NamedDestinations);
+        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocument.Load(pdf).Inspect().NamedDestinations);
         Assert.Equal(1, destination.PageNumber);
         Assert.Equal(9D, destination.DestinationLeft!.Value, 6);
         // Viewport dimensions resolve CSS units; the default print paper remains A4.
@@ -101,7 +101,7 @@ public sealed partial class HtmlRenderingTests {
         if (stitched) request = request.WithPageSet(HtmlRenderPageSet.Stitched());
         byte[] pdf = HtmlConversionDocument.Parse(html).RenderPdf(request).Value.ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
-        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocumentReadResult.Load(pdf).NamedDestinations);
+        PdfCore.PdfNamedDestination destination = Assert.Single(PdfCore.PdfDocument.Load(pdf).Inspect().NamedDestinations);
 
         Assert.Equal(new[] { "html-fragment:target" }, info.LinkDestinationNames);
         Assert.Equal(expectedPage, destination.PageNumber);

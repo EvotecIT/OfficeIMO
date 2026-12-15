@@ -21,7 +21,7 @@ public class PdfTableOfContentsReadbackTests {
     public void TaggedContents_UseTocStructureWithArtifactLeaders(PdfComplianceProfile profile) {
         byte[] bytes = CreateContents(Options(profile), NestedSections, startOnNewPage: true);
 
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).TaggedContent);
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(PdfDocument.Load(bytes).Inspect().TaggedContent);
         var byObject = tagged.StructureElements.ToDictionary(static element => element.ObjectNumber);
         IEnumerable<PdfStructureElementInfo> Children(PdfStructureElementInfo element, string type) =>
             element.ChildElementObjectNumbers.Select(number => byObject[number]).Where(child => child.StructureType == type);

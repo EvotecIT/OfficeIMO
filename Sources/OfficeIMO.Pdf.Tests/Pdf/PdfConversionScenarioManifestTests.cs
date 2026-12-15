@@ -1590,21 +1590,22 @@ public sealed class PdfConversionScenarioManifestTests {
     public void PdfReaderXfaFormCorpus_ProducesManifestedReaderProof() {
         byte[] pdf = CreateReaderXfaFormCorpusPdf();
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(
             new MemoryStream(pdf, writable: false),
             sourceName: "pdf-reader-xfa-form-corpus.pdf",
             readerOptions: new ReaderOptions { MaxChars = 8_000 });
 
-        Assert.NotNull(logical.AcroFormXfa);
-        Assert.True(logical.HasAcroFormXfa);
-        Assert.Equal("array", logical.AcroFormXfa!.ObjectKind);
-        Assert.Equal(2, logical.AcroFormXfa.PacketCount);
-        Assert.Equal(new[] { "template", "datasets" }, logical.AcroFormXfa.PacketNames);
-        Assert.Equal(2, logical.AcroFormXfa.StreamCount);
-        Assert.True(logical.AcroFormXfa.TotalPayloadBytes > 0);
-        Assert.True(logical.AcroFormXfa.HasTemplatePacket);
-        Assert.True(logical.AcroFormXfa.HasDatasetsPacket);
+        Assert.NotNull(logicalInfo.AcroFormXfa);
+        Assert.True(logicalInfo.HasAcroFormXfa);
+        Assert.Equal("array", logicalInfo.AcroFormXfa!.ObjectKind);
+        Assert.Equal(2, logicalInfo.AcroFormXfa.PacketCount);
+        Assert.Equal(new[] { "template", "datasets" }, logicalInfo.AcroFormXfa.PacketNames);
+        Assert.Equal(2, logicalInfo.AcroFormXfa.StreamCount);
+        Assert.True(logicalInfo.AcroFormXfa.TotalPayloadBytes > 0);
+        Assert.True(logicalInfo.AcroFormXfa.HasTemplatePacket);
+        Assert.True(logicalInfo.AcroFormXfa.HasDatasetsPacket);
         Assert.True(info.HasForms);
         Assert.True(info.HasAcroFormXfa);
         Assert.Equal("true", Assert.Single(result.Metadata, metadata => metadata.Id == "pdf-acroform-xfa-present").Value);
@@ -1635,16 +1636,16 @@ public sealed class PdfConversionScenarioManifestTests {
                 "OfficeIMO.Reader.Pdf carries the same XFA facts in stable reader metadata for downstream routing"
             },
             logical = new {
-                logical.HasAcroFormXfa,
-                logical.AcroFormXfa.ObjectKind,
-                logical.AcroFormXfa.PacketCount,
-                logical.AcroFormXfa.PacketNames,
-                logical.AcroFormXfa.StreamCount,
-                logical.AcroFormXfa.StringCount,
-                logical.AcroFormXfa.DictionaryCount,
-                logical.AcroFormXfa.TotalPayloadBytes,
-                logical.AcroFormXfa.HasTemplatePacket,
-                logical.AcroFormXfa.HasDatasetsPacket
+                logicalInfo.HasAcroFormXfa,
+                logicalInfo.AcroFormXfa.ObjectKind,
+                logicalInfo.AcroFormXfa.PacketCount,
+                logicalInfo.AcroFormXfa.PacketNames,
+                logicalInfo.AcroFormXfa.StreamCount,
+                logicalInfo.AcroFormXfa.StringCount,
+                logicalInfo.AcroFormXfa.DictionaryCount,
+                logicalInfo.AcroFormXfa.TotalPayloadBytes,
+                logicalInfo.AcroFormXfa.HasTemplatePacket,
+                logicalInfo.AcroFormXfa.HasDatasetsPacket
             },
             inspector = new {
                 info.HasForms,

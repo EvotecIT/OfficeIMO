@@ -1666,7 +1666,8 @@ public sealed class HtmlPdfTests {
     public void Pdf_ToHtmlResult_ReportsOptionalContentAsFlattened() {
         byte[] pdf = CreateOptionalContentPdf();
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(pdf);
-        Assert.Equal(1, logical.OptionalContentGroupCount);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
+        Assert.Equal(1, logicalInfo.OptionalContentGroupCount);
 
         PdfHtmlConversionResult result = logical.ToHtmlResult(PdfHtmlExportOptions.CreatePositionedReviewProfile());
 

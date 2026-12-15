@@ -179,7 +179,7 @@ public static partial class PdfHtmlConverterExtensions {
             : !string.IsNullOrWhiteSpace(document.Metadata.Title) ? document.Metadata.Title!
             : options.DocumentOutput.TitleFallback ?? "OfficeIMO PDF Export";
         builder.AppendLine("<!doctype html>");
-        string? language = options.DocumentOutput.Language ?? document.CatalogLanguage;
+        string? language = options.DocumentOutput.Language ?? document.Catalog.CatalogLanguage;
         builder.Append("<html");
         if (!string.IsNullOrWhiteSpace(language)) {
             builder.Append(" lang=\"");
@@ -234,7 +234,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendOutlineNavigation(StringBuilder builder, PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages, PdfHtmlExportOptions options) {
-        if (!options.IncludeOutlines || document.Bookmarks.Count == 0) {
+        if (!options.IncludeOutlines || document.Catalog.Bookmarks.Count == 0) {
             return;
         }
 
@@ -244,12 +244,12 @@ public static partial class PdfHtmlConverterExtensions {
         }
 
         builder.Append("<nav class=\"pdf-outline\" aria-label=\"PDF outline\" data-outline-count=\"");
-        builder.Append(CountOutlines(document.Bookmarks).ToString(CultureInfo.InvariantCulture));
+        builder.Append(CountOutlines(document.Catalog.Bookmarks).ToString(CultureInfo.InvariantCulture));
         builder.Append("\" data-rendered-outline-count=\"");
         builder.Append(renderedOutlineCount.ToString(CultureInfo.InvariantCulture));
         builder.AppendLine("\">");
         builder.AppendLine("<ol>");
-        AppendOutlineItems(builder, document.Bookmarks, document, pages);
+        AppendOutlineItems(builder, document.Catalog.Bookmarks, document, pages);
         builder.AppendLine("</ol>");
         builder.AppendLine("</nav>");
     }
@@ -334,13 +334,13 @@ public static partial class PdfHtmlConverterExtensions {
 
     private static int CountRenderedOutlines(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         int count = 0;
-        CountRenderedOutlines(document.Bookmarks, document, pages, ref count);
+        CountRenderedOutlines(document.Catalog.Bookmarks, document, pages, ref count);
         return count;
     }
 
     private static int CountPreservedOutlines(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
         int count = 0;
-        CountPreservedOutlines(document.Bookmarks, document, pages, ref count);
+        CountPreservedOutlines(document.Catalog.Bookmarks, document, pages, ref count);
         return count;
     }
 
@@ -433,7 +433,7 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static void AppendAcroFormXfaNotice(StringBuilder builder, PdfCore.PdfDocumentReadResult document, PdfHtmlExportOptions options) {
-        if (!document.HasAcroFormXfa || document.AcroFormXfa is null) {
+        if (!document.Catalog.HasAcroFormXfa || document.Catalog.AcroFormXfa is null) {
             return;
         }
 
@@ -442,7 +442,7 @@ public static partial class PdfHtmlConverterExtensions {
             OfficeDiagnosticCodes.AcroFormXfaDetected,
             "AcroForm XFA packets are represented as inert review metadata; OfficeIMO.Html.Pdf does not render or fill XFA.",
             OfficeDiagnosticSeverity.Warning);
-        PdfCore.PdfAcroFormXfaInfo xfa = document.AcroFormXfa;
+        PdfCore.PdfAcroFormXfaInfo xfa = document.Catalog.AcroFormXfa;
         builder.Append("<aside class=\"pdf-xfa-notice\" role=\"note\" data-xfa-object-kind=\"");
         builder.Append(HtmlAttribute(xfa.ObjectKind));
         builder.Append("\" data-xfa-packet-count=\"");

@@ -7,9 +7,9 @@ internal sealed partial class PdfWorkspace {
 
     internal Guid GetAnnotationIdentity(int objectNumber) => _annotationIdentities[objectNumber];
 
-    private IReadOnlyDictionary<int, Guid> BuildAnnotationIdentities(byte[] bytes, PdfDocumentViewInfo info,
+    private IReadOnlyDictionary<int, Guid> BuildAnnotationIdentities(byte[] bytes, PdfDocumentInfo? content,
         IReadOnlyDictionary<int, Guid>? previous = null, AnnotationMapping? mapping = null) {
-        var annotations = info.LogicalContent?.Annotations ??
+        var annotations = content?.Annotations ??
             (PdfDocument.Load(bytes, _readOptions).PlanMutation(PdfMutationOperation.ModifyAnnotations).CanExecute
                 ? PdfDocument.Load(bytes, _readOptions).Annotations.GetForEditing() : []);
         var identities = annotations.Where(annotation => annotation.ObjectNumber.HasValue)

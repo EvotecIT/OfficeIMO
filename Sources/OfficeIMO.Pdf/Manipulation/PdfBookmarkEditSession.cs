@@ -37,7 +37,7 @@ public sealed class PdfBookmarkEditSession {
     private readonly List<PdfBookmarkNode> _roots;
     private readonly PdfDocumentReadResult _logical;
     private int _nextId;
-    internal PdfBookmarkEditSession(PdfDocumentReadResult logical) { _logical = logical; _roots = new List<PdfBookmarkNode>(); Import(logical.Bookmarks, _roots); }
+    internal PdfBookmarkEditSession(PdfDocumentReadResult logical) { _logical = logical; _roots = new List<PdfBookmarkNode>(); Import(logical.Catalog.Bookmarks, _roots); }
     /// <summary>Current top-level bookmark nodes.</summary>
     public IReadOnlyList<PdfBookmarkNode> Roots => _roots.AsReadOnly();
     /// <summary>Adds a bookmark at the root or below a parent id.</summary>

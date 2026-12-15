@@ -25,7 +25,7 @@ public sealed class PdfReverseAttachmentLossTests {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Null(selected.TaggedContent);
+        Assert.Null(selected.Catalog.TaggedContent);
 
         PdfWordConversionResult word = opened.ConvertToWordWithEvidence(new PdfWordExportOptions {
             ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) }
@@ -71,7 +71,8 @@ public sealed class PdfReverseAttachmentLossTests {
             .AttachFile("invoice.xml", Encoding.UTF8.GetBytes("<invoice />"), "application/xml")
             .ToBytes();
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(source);
-        Assert.Single(logical.Attachments);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(source).Inspect();
+        Assert.Single(logicalInfo.Attachments);
 
         PdfWordConversionResult word = logical.ConvertToWordWithEvidence();
         using (word.Value) {
@@ -116,7 +117,7 @@ public sealed class PdfReverseAttachmentLossTests {
         PdfDocumentReadResult selected = opened.Read(new PdfLoadOptions {
             PageSelector = OfficePageSelector.From(1)
         });
-        Assert.Empty(selected.Attachments);
+        Assert.Empty(selected.Catalog.Attachments);
         PdfTableExtractionScopeReport scope = PdfLogicalTableAnalysis.AnalyzeExtractionScope(selected);
         Assert.Equal(1, scope.AttachmentCount);
 

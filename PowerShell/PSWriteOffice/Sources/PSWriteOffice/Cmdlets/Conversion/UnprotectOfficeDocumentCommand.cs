@@ -130,7 +130,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
                 else presentation.SaveCopy(output, new PowerPointSaveOptions { Password = null });
                 return presentation;
             case PdfDocument pdf:
-                var security = pdf.InspectGeometryForViewing().Security;
+                var security = pdf.InspectForViewing().Security;
                 if (security.HasSignatures) throw new PSInvalidOperationException("Native safe-save policy blocks rewriting a signed PDF.");
                 if (!security.HasEncryption) {
                     if (output != null) OfficeOutput.Write(output, stream => { var bytes = pdf.ToBytes(); stream.Write(bytes, 0, bytes.Length); }, noClobber: false);

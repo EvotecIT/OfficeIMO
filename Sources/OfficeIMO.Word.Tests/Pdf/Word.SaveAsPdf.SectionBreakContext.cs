@@ -82,7 +82,7 @@ public partial class Word {
         document.AddHyperlink("Go to target", "FragmentTarget");
         byte[] bytes = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var logical = OfficeIMO.Pdf.PdfDocumentReadResult.Load(bytes);
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "FragmentTarget");
+        Assert.Contains(OfficeIMO.Pdf.PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "FragmentTarget");
         Assert.Contains(logical.GetLinksByDestinationName("FragmentTarget"), link => link.IsNamedDestinationLink);
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Contains("After", string.Join(" ", pdf.GetPages().Select(page => page.Text)));

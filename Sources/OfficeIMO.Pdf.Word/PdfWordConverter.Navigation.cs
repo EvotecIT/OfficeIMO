@@ -11,7 +11,7 @@ namespace OfficeIMO.Pdf.Word {
             }
 
             bool hasInternalLinks = source.Links.Any(link => link.IsInternalDestinationLink);
-            bool hasNamedDestinations = source.NamedDestinations.Count > 0;
+            bool hasNamedDestinations = source.Catalog.NamedDestinations.Count > 0;
             if (!hasInternalLinks && !hasNamedDestinations) {
                 return ImportNavigationMap.Empty;
             }
@@ -30,8 +30,8 @@ namespace OfficeIMO.Pdf.Word {
                 anchorsByPage[pageNumber] = new List<string> { pageAnchor };
             }
 
-            for (int i = 0; i < source.NamedDestinations.Count; i++) {
-                PdfCore.PdfNamedDestination destination = source.NamedDestinations[i];
+            for (int i = 0; i < source.Catalog.NamedDestinations.Count; i++) {
+                PdfCore.PdfNamedDestination destination = source.Catalog.NamedDestinations[i];
                 if (!destination.PageNumber.HasValue || !importedPageNumbers.Contains(destination.PageNumber.Value)) {
                     continue;
                 }

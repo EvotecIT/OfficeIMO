@@ -173,7 +173,7 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeConversionLossKind.Approximation);
         }
 
-        int outlineCount = CountOutlines(document.Bookmarks);
+        int outlineCount = CountOutlines(document.Catalog.Bookmarks);
         int preservedOutlineCount = options.IncludeOutlines
             ? CountPreservedOutlines(document, pages)
             : 0;
@@ -198,13 +198,13 @@ public static partial class PdfHtmlConverterExtensions {
                 OfficeConversionLossKind.Omission);
         }
 
-        if (document.HasSecurityState) {
+        if (document.Catalog.HasSecurityState) {
             AddWarning(options, OfficeDiagnosticCodes.PdfSourceSecurityNotReconstructed,
                 "PDF encryption, signature, permission, or revision state was not carried into HTML output.",
                 OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
         }
-        if (document.PageLabels.Count > 0 &&
-            document.PageLabels.Any(label => pages.Any(page => page.PageNumber >= label.StartPageNumber))) {
+        if (document.Catalog.PageLabels.Count > 0 &&
+            document.Catalog.PageLabels.Any(label => pages.Any(page => page.PageNumber >= label.StartPageNumber))) {
             AddWarning(options, OfficeDiagnosticCodes.PdfPageLabelsNotReconstructed,
                 "PDF page-label rules were not carried into HTML output.",
                 OfficeDiagnosticSeverity.Warning, OfficeConversionLossKind.Omission);
@@ -321,9 +321,9 @@ public static partial class PdfHtmlConverterExtensions {
             }
         }
 
-        formFields.UnionWith(document.FormFields.Where(static field => field.HasUnplacedContent));
+        formFields.UnionWith(document.Catalog.FormFields.Where(static field => field.HasUnplacedContent));
         int skippedLinkCount = Math.Max(0, linkCount - renderedLinkCount);
-        int outlineCount = CountOutlines(document.Bookmarks);
+        int outlineCount = CountOutlines(document.Catalog.Bookmarks);
         int renderedOutlineCount = options.IncludeOutlines
             ? CountRenderedOutlines(document, pages)
             : 0;
@@ -351,10 +351,10 @@ public static partial class PdfHtmlConverterExtensions {
             renderedOutlineCount,
             formFields.Count,
             formWidgetCount,
-            document.HasAcroFormXfa,
-            document.AcroFormXfa?.PacketCount ?? 0,
-            document.AcroFormXfa?.StreamCount ?? 0,
-            document.AcroFormXfa?.TotalPayloadBytes ?? 0,
+            document.Catalog.HasAcroFormXfa,
+            document.Catalog.AcroFormXfa?.PacketCount ?? 0,
+            document.Catalog.AcroFormXfa?.StreamCount ?? 0,
+            document.Catalog.AcroFormXfa?.TotalPayloadBytes ?? 0,
             actionSummary.HasOpenAction,
             actionSummary.CatalogActionCount > 0,
             actionSummary.SelectedPageActionCount > 0,
@@ -405,21 +405,21 @@ public static partial class PdfHtmlConverterExtensions {
     }
 
     private static ActionDiagnosticSummary BuildActionDiagnosticSummary(PdfCore.PdfDocumentReadResult document, IReadOnlyList<PdfCore.PdfLogicalPage> pages) {
-        int catalogActionCount = document.CatalogActionCount;
+        int catalogActionCount = document.Catalog.CatalogActionCount;
         int selectedPageActionCount = 0;
         int selectedAnnotationActionCount = 0;
         int pageActionCount = document.PageActionCount;
         int annotationActionCount = CountAnnotationActions(document.Pages);
         var summary = new ActionDiagnosticSummary {
-            HasOpenAction = HasScopedOpenAction(document.OpenAction, pages),
+            HasOpenAction = HasScopedOpenAction(document.Catalog.OpenAction, pages),
             CatalogActionCount = catalogActionCount,
             PageActionCount = pageActionCount,
             AnnotationActionCount = annotationActionCount
         };
 
         if (catalogActionCount > 0) {
-            for (int i = 0; i < document.CatalogActions.Count; i++) {
-                summary.Add(document.CatalogActions[i].ActionType);
+            for (int i = 0; i < document.Catalog.CatalogActions.Count; i++) {
+                summary.Add(document.Catalog.CatalogActions[i].ActionType);
             }
         }
 

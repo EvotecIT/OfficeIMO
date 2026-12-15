@@ -772,14 +772,14 @@ public sealed class PdfConversionReportTests {
         Assert.Contains("viewer-preferences", proof.LogicalSignals);
         Assert.Contains("xmp", proof.LogicalSignals);
         Assert.Contains("tagged-content", proof.LogicalSignals);
-        Assert.NotEmpty(proof.LogicalDocument!.Bookmarks);
-        Assert.NotEmpty(proof.LogicalDocument.Links);
-        Assert.NotEmpty(proof.LogicalDocument.FormFields);
+        Assert.NotEmpty(proof.DocumentInfo!.Bookmarks);
+        Assert.NotEmpty(proof.LogicalDocument!.Links);
+        Assert.NotEmpty(proof.DocumentInfo.FormFields);
         Assert.NotEmpty(proof.LogicalDocument.Tables);
-        Assert.NotEmpty(proof.LogicalDocument.NamedDestinations);
-        Assert.NotEmpty(proof.LogicalDocument.PageLabels);
-        Assert.NotEmpty(proof.LogicalDocument.Attachments);
-        Assert.NotEmpty(proof.LogicalDocument.OutputIntents);
+        Assert.NotEmpty(proof.DocumentInfo.NamedDestinations);
+        Assert.NotEmpty(proof.DocumentInfo.PageLabels);
+        Assert.NotEmpty(proof.DocumentInfo.Attachments);
+        Assert.NotEmpty(proof.DocumentInfo.OutputIntents);
     }
 
     [Fact]

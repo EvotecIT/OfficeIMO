@@ -1471,20 +1471,18 @@ public sealed class ReaderPdfModularTests {
     public void DocumentReaderPdf_ReadPdfDocument_ExposesAcroFormXfaMetadataWithoutRenderingXfa() {
         byte[] pdf = BuildAcroFormXfaPdf();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
-        Assert.NotNull(logical.AcroFormXfa);
-        Assert.True(logical.HasAcroFormXfa);
-        Assert.Equal("array", logical.AcroFormXfa!.ObjectKind);
-        Assert.Equal(2, logical.AcroFormXfa.PacketCount);
-        Assert.Equal(new[] { "template", "datasets" }, logical.AcroFormXfa.PacketNames);
-        Assert.Equal(2, logical.AcroFormXfa.StreamCount);
-        Assert.True(logical.AcroFormXfa.TotalPayloadBytes > 0);
-        Assert.True(logical.AcroFormXfa.HasTemplatePacket);
-        Assert.True(logical.AcroFormXfa.HasDatasetsPacket);
-
         PdfDocumentInfo info = PdfInspector.Inspect(pdf);
-        Assert.True(info.HasForms);
+        Assert.NotNull(info.AcroFormXfa);
         Assert.True(info.HasAcroFormXfa);
+        Assert.Equal("array", info.AcroFormXfa!.ObjectKind);
+        Assert.Equal(2, info.AcroFormXfa.PacketCount);
+        Assert.Equal(new[] { "template", "datasets" }, info.AcroFormXfa.PacketNames);
+        Assert.Equal(2, info.AcroFormXfa.StreamCount);
+        Assert.True(info.AcroFormXfa.TotalPayloadBytes > 0);
+        Assert.True(info.AcroFormXfa.HasTemplatePacket);
+        Assert.True(info.AcroFormXfa.HasDatasetsPacket);
+
+        Assert.True(info.HasForms);
         Assert.Equal(2, info.AcroFormXfa!.PacketCount);
 
         OfficeDocumentReadResult result = PdfReaderAdapter.ReadDocument(

@@ -78,9 +78,10 @@ public sealed class OfficeConverterEpubTests {
         Assert.Contains("Closing text", text, StringComparison.Ordinal);
         Assert.Contains("Book page 1", text, StringComparison.Ordinal);
         Assert.Contains("Book page 2", text, StringComparison.Ordinal);
-        PdfLinkAnnotation link = Assert.Single(pdf.Inspect().LinkAnnotations, item => item.Contents == "Continue reading");
+        var pdfInfo = pdf.Inspect();
+        PdfLinkAnnotation link = Assert.Single(pdfInfo.LinkAnnotations, item => item.Contents == "Continue reading");
         Assert.Equal(1, link.PageNumber);
-        PdfNamedDestination closing = Assert.Single(pdf.NamedDestinations, target => target.Name == link.DestinationName);
+        PdfNamedDestination closing = Assert.Single(pdfInfo.NamedDestinations, target => target.Name == link.DestinationName);
         Assert.Equal(2, closing.PageNumber);
         PdfNamedDestination start = FindTarget("Start of closing chapter");
         PdfNamedDestination authored = FindTarget("Authored top anchor");
@@ -90,7 +91,7 @@ public sealed class OfficeConverterEpubTests {
         Assert.True(text.IndexOf("Opening text", StringComparison.Ordinal) < text.IndexOf("Closing text", StringComparison.Ordinal));
         Assert.Equal(22D, Assert.Single(pdf.Read().TextBlocks, block => block.Text == "Opening text").FontSize, precision: 2);
         Assert.Equal(new[] { 1, 2 }, pdf.Images.GetPlacements().Select(placement => placement.PageNumber));
-        PdfBookmarkItem root = Assert.Single(pdf.Inspect().Bookmarks);
+        PdfBookmarkItem root = Assert.Single(pdfInfo.Bookmarks);
         Assert.Equal("Beginning", root.Title);
         Assert.Equal(2, root.PageNumber);
         PdfBookmarkItem child = Assert.Single(root.Children);
@@ -98,7 +99,7 @@ public sealed class OfficeConverterEpubTests {
         Assert.Equal(2, child.PageNumber);
         Assert.Equal(closing.DestinationTop!.Value, child.DestinationTop!.Value, precision: 4);
 
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdf.TaggedContent);
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(pdfInfo.TaggedContent);
         var structures = tagged.StructureElements.ToDictionary(element => element.ObjectNumber);
         PdfStructureElementInfo document = Assert.Single(tagged.StructureElements, element => element.StructureType == "Document");
         PdfStructureElementInfo[] sections = document.ChildElementObjectNumbers.Select(id => structures[id]).ToArray();
@@ -108,8 +109,8 @@ public sealed class OfficeConverterEpubTests {
         Assert.Equal(sections.Select(section => (int?)section.ObjectNumber), headings.Select(heading => heading.ParentObjectNumber));
 
         PdfNamedDestination FindTarget(string label) {
-            PdfLinkAnnotation annotation = Assert.Single(pdf.Inspect().LinkAnnotations, item => item.Contents == label);
-            return Assert.Single(pdf.NamedDestinations, target => target.Name == annotation.DestinationName);
+            PdfLinkAnnotation annotation = Assert.Single(pdfInfo.LinkAnnotations, item => item.Contents == label);
+            return Assert.Single(pdfInfo.NamedDestinations, target => target.Name == annotation.DestinationName);
         }
     }
 
@@ -126,11 +127,12 @@ public sealed class OfficeConverterEpubTests {
         using var pdf = PdfDocument.Load(output.ToArray());
 
         Assert.Contains("Footnote text.", pdf.ExtractText(), StringComparison.Ordinal);
-        PdfLinkAnnotation[] links = pdf.Inspect().LinkAnnotations.Where(link => link.DestinationName != null).ToArray();
+        var pdfInfo = pdf.Inspect();
+        PdfLinkAnnotation[] links = pdfInfo.LinkAnnotations.Where(link => link.DestinationName != null).ToArray();
         PdfLinkAnnotation headingLink = Assert.Single(links, link => link.Contents == "Go to heading");
         var distinctTargets = links.Select(link => link.DestinationName).Distinct().ToArray();
         Assert.Equal(3, distinctTargets.Length);
-        var destinations = pdf.NamedDestinations.ToDictionary(destination => destination.Name);
+        var destinations = pdfInfo.NamedDestinations.ToDictionary(destination => destination.Name);
         PdfNamedDestination heading = destinations[headingLink.DestinationName!];
         Assert.All(distinctTargets.Where(name => name != headingLink.DestinationName), name =>
             Assert.True(heading.DestinationTop > destinations[name!].DestinationTop));
@@ -169,7 +171,8 @@ public sealed class OfficeConverterEpubTests {
         using var output = new MemoryStream();
         OfficeConverter.Convert(source, OfficeDocumentFormat.Epub, output, OfficeDocumentFormat.Pdf, new OfficeConversionOptions { Html = html });
         using var pdf = PdfDocument.Load(output.ToArray());
-        Assert.Equal(new int?[] { 1, 2 }, pdf.Inspect().Bookmarks.Select(outline => outline.PageNumber));
-        Assert.True(pdf.HasTaggedContent);
+        var pdfInfo = pdf.Inspect();
+        Assert.Equal(new int?[] { 1, 2 }, pdfInfo.Bookmarks.Select(outline => outline.PageNumber));
+        Assert.True(pdfInfo.HasTaggedContent);
     }
 }

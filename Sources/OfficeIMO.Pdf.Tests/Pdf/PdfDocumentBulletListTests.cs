@@ -170,12 +170,13 @@ public class PdfDocumentBulletListTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
         var listItems = PdfTextExtractor.ExtractListItemsByPage(bytes)
             .SelectMany(page => page.ListItems)
             .ToList();
 
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "BulletAnchor");
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "SecondBulletAnchor");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "BulletAnchor");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "SecondBulletAnchor");
         Assert.Contains(listItems, item => item.Text == "Bookmarked bullet");
         Assert.Contains(listItems, item => item.Text == "Second bookmarked bullet");
         Assert.Contains(logical.GetLinksByDestinationName("SecondBulletAnchor"), link => link.Contents == "List bookmark jump");

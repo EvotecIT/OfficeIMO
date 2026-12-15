@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader.Pdf;
 internal static partial class PdfReaderAdapter {
     private static IReadOnlyList<ReaderActionSummary>? BuildActions(PdfDocumentReadResult document, IReadOnlyList<PdfLogicalPage> selectedPages, PdfLogicalPage? page, bool includeDocumentActions) {
         IReadOnlyList<PdfLogicalPage> scope = page is null ? selectedPages : new[] { page };
-        PdfDocumentOpenAction? scopedOpenAction = includeDocumentActions ? GetScopedOpenAction(document.OpenAction, scope) : null;
+        PdfDocumentOpenAction? scopedOpenAction = includeDocumentActions ? GetScopedOpenAction(document.Catalog.OpenAction, scope) : null;
         IReadOnlyList<PdfCatalogAction> catalogActions = includeDocumentActions
             ? GetScopedCatalogActions(document)
             : Array.Empty<PdfCatalogAction>();
@@ -41,7 +41,7 @@ internal static partial class PdfReaderAdapter {
     }
 
     private static IReadOnlyList<PdfCatalogAction> GetScopedCatalogActions(PdfDocumentReadResult document) =>
-        document.CatalogActions;
+        document.Catalog.CatalogActions;
 
     private static PdfDocumentOpenAction? GetScopedOpenAction(PdfDocumentOpenAction? openAction, IReadOnlyList<PdfLogicalPage> scope) {
         if (openAction is null) {

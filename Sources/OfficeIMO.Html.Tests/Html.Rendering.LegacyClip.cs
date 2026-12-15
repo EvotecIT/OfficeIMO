@@ -159,7 +159,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.StartsWith("ancestor-clip=", diagnostic.Detail);
         Assert.True(rendered.HasLoss);
         Assert.DoesNotContain(EnumerateRenderVisuals(rendered.Pages[0].Scene), visual => visual is HtmlRenderFormField);
-        Assert.Empty(PdfCore.PdfDocumentReadResult.Load(pdf).FormFields);
+        Assert.Empty(PdfCore.PdfDocument.Load(pdf).Inspect().FormFields);
         HtmlRenderOptions strict = LegacyClipOptions();
         strict.LossPolicy = OfficeLossPolicy.Fail;
         Assert.Throws<HtmlConversionException>(() => HtmlRenderTestDriver.Render(html, strict));

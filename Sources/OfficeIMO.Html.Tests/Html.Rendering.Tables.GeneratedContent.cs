@@ -74,9 +74,10 @@ public sealed partial class HtmlRenderingTests {
             + "table::after{content:'AfterReference'}</style><table><tr><td>SourceBody</td></tr></table>";
         byte[] bytes = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions(CssTableOptions()))).ToBytes();
         PdfCore.PdfDocument saved = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes));
-        Assert.Single(saved.TaggedContent!.StructureElements, item => item.StructureType == "Table");
-        Assert.Equal(3, saved.TaggedContent.StructureElements.Count(item => item.StructureType == "TR"));
-        Assert.Equal(3, saved.TaggedContent.StructureElements.Count(item => item.StructureType == "TD"));
+        var savedInfo = saved.Inspect();
+        Assert.Single(savedInfo.TaggedContent!.StructureElements, item => item.StructureType == "Table");
+        Assert.Equal(3, savedInfo.TaggedContent.StructureElements.Count(item => item.StructureType == "TR"));
+        Assert.Equal(3, savedInfo.TaggedContent.StructureElements.Count(item => item.StructureType == "TD"));
         string text = string.Concat(saved.Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
         Assert.Contains("BeforeReference", text);
         Assert.Contains("SourceBody", text);

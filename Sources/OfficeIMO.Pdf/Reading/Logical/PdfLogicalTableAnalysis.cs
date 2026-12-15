@@ -188,18 +188,18 @@ public static class PdfLogicalTableAnalysis {
         return AnalyzeExtractionScope(
             document.Pages,
             document.SourceFidelityFacts.RelevantFormFieldCount,
-            document.HasAcroFormXfa,
+            document.Catalog.HasAcroFormXfa,
             document.SourceFidelityFacts.OptionalContentGroupCount,
             document.SourceFidelityFacts.CatalogActionCount,
             hasOpenAction,
             documentActionCount,
             document.SourceFidelityFacts.UnplacedFormFieldCount,
-            CountOutlines(document.Bookmarks),
+            CountOutlines(document.Catalog.Bookmarks),
             document.SourceFidelityFacts.AttachmentCount,
             document.SourceFidelityFacts.HasTaggedContent,
             maxComparisons,
-            hasSourceSecurityState: document.HasSecurityState,
-            pageLabelCount: document.PageLabels.Count,
+            hasSourceSecurityState: document.Catalog.HasSecurityState,
+            pageLabelCount: document.Catalog.PageLabels.Count,
             hasDocumentMetadata: document.SourceFidelityFacts.HasDocumentMetadata);
     }
 

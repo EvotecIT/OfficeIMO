@@ -62,7 +62,7 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Contains(logical.Headings, heading => heading.Text == "Native bookmark linked heading");
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeHeadingTarget");
+            Assert.Contains(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NativeHeadingTarget");
             PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName("NativeHeadingTarget"));
             Assert.True(link.IsNamedDestinationLink);
             Assert.Equal("Native bookmark heading metadata", link.Contents);
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
             var externalLinks = logical.GetLinksByUri(linkUri).ToList();
             Assert.NotEmpty(externalLinks);
             Assert.All(externalLinks, link => Assert.Equal("Native paragraph external metadata", link.Contents));
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeParagraphTarget");
+            Assert.Contains(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NativeParagraphTarget");
             var bookmarkLinks = logical.GetLinksByDestinationName("NativeParagraphTarget").ToList();
             Assert.NotEmpty(bookmarkLinks);
             Assert.All(bookmarkLinks, link => {
@@ -200,8 +200,9 @@ namespace OfficeIMO.Tests {
             const string firstDestination = "officeimo-heading-native-toc-first-heading";
             const string secondDestination = "officeimo-heading-native-toc-second-heading";
 
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == firstDestination);
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == secondDestination);
+            IReadOnlyList<PdfNamedDestination> destinations = PdfDocument.Load(bytes).Inspect().NamedDestinations;
+            Assert.Contains(destinations, destination => destination.Name == firstDestination);
+            Assert.Contains(destinations, destination => destination.Name == secondDestination);
             var firstTocLinks = logical.GetLinksByDestinationName(firstDestination).ToList();
             var secondTocLinks = logical.GetLinksByDestinationName(secondDestination).ToList();
             Assert.NotEmpty(firstTocLinks);

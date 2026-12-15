@@ -46,12 +46,13 @@ public partial class Word {
         byte[] bytes = model.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         using var pdf = PdfPigDocument.Open(bytes);
         var logical = PdfDocumentReadResult.Load(bytes);
-        var destination = Assert.Single(logical.NamedDestinations, d => d.Name == "EmptySectionTarget");
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
+        var destination = Assert.Single(logicalInfo.NamedDestinations, d => d.Name == "EmptySectionTarget");
         Assert.Equal(1, destination.PageNumber);
         // Native Word targets the empty paragraph's start, before its line is consumed.
         Assert.Equal(pdf.GetPage(1).Height - 72D, destination.DestinationTop!.Value, 3);
         Assert.Single(logical.GetLinksByDestinationName("EmptySectionTarget"));
-        var second = Assert.Single(logical.NamedDestinations, d => d.Name == "SecondEmptyTarget");
+        var second = Assert.Single(logicalInfo.NamedDestinations, d => d.Name == "SecondEmptyTarget");
         Assert.Single(logical.GetLinksByDestinationName("SecondEmptyTarget"));
         Assert.Equal(destination.PageNumber, second.PageNumber);
         Assert.Equal(destination.DestinationTop, second.DestinationTop);

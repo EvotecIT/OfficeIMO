@@ -31,7 +31,8 @@ public partial class Word {
         Assert.Equal(1, outline.PageNumber);
         Assert.Contains($"/Type /StructElem /S /H{level}", Encoding.UTF8.GetString(bytes), StringComparison.Ordinal);
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes);
-        Assert.NotEmpty(logical.NamedDestinations);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
+        Assert.NotEmpty(logicalInfo.NamedDestinations);
         Assert.Equal("Heading target", Assert.Single(logical.GetLinksByUri("https://example.com/heading")).Contents);
     }
 

@@ -192,6 +192,7 @@ internal sealed partial class PdfReadDocument {
     internal IReadOnlyList<PdfNamedDestination> UncheckedNamedDestinations => _namedDestinations;
     internal IReadOnlyList<PdfCatalogAction> UncheckedCatalogActions => _catalogActions;
     internal IReadOnlyList<PdfJavaScript> UncheckedJavaScripts => _javaScripts;
+    internal PdfPortfolioInfo? UncheckedPortfolio => _portfolio;
     internal IReadOnlyList<PdfAttachmentInfo> UncheckedAttachments => _attachments;
     internal PdfTaggedContentInfo? UncheckedTaggedContent => _taggedContent;
     internal PdfOptionalContentProperties? UncheckedOptionalContent => _optionalContent;

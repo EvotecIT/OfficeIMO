@@ -96,7 +96,7 @@ public partial class PdfPageFootnoteTests {
             Assert.Single(pages.SelectMany(page => page.GetWords()), word => word.Text == "ShortNeighbor");
             Assert.Single(pages.SelectMany(page => page.GetHyperlinks()));
             Assert.Single(PdfImageExtractor.ExtractImagePlacements(bytes));
-            Assert.Single(PdfDocumentReadResult.Load(bytes).NamedDestinations, destination => destination.Name == "NoteCell");
+            Assert.Single(PdfDocument.Load(bytes).Inspect().NamedDestinations, destination => destination.Name == "NoteCell");
             string syntax = Encoding.ASCII.GetString(bytes);
             Assert.Contains("/Type /StructElem /S /Note", syntax, StringComparison.Ordinal);
             Assert.Contains("/Type /StructElem /S /Table", syntax, StringComparison.Ordinal);

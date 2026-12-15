@@ -45,8 +45,6 @@ public interface IPdfLogicalElement {
 /// First-party logical read model for a parser-supported PDF.
 /// </summary>
 public sealed partial class PdfDocumentReadResult {
-    private const int AcroFormSignaturesExistFlag = 1;
-    private const int AcroFormAppendOnlyFlag = 2;
     private IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalPage>>? _pagesBySourcePageNumber;
     private IReadOnlyList<IPdfLogicalElement>? _elements;
     private IReadOnlyDictionary<PdfLogicalElementKind, IReadOnlyList<IPdfLogicalElement>>? _elementsByKind;
@@ -77,65 +75,19 @@ public sealed partial class PdfDocumentReadResult {
     private Dictionary<PdfLogicalImage, int>? _imageResourceOwnedPlacementCounts;
     private Dictionary<PdfLogicalLinkAnnotation, PdfLogicalSection>? _linkSections;
     private Dictionary<PdfLogicalFormWidget, PdfLogicalSection>? _formWidgetSections;
-    private IReadOnlyDictionary<string, PdfFormField>? _formFieldsByName;
-    private IReadOnlyDictionary<PdfFormFieldKind, IReadOnlyList<PdfFormField>>? _formFieldsByKind;
-    private IReadOnlyList<string>? _formFieldNames;
-    private IReadOnlyDictionary<int, IReadOnlyList<PdfFormField>>? _formFieldsByPageNumber;
     private IReadOnlyDictionary<string, IReadOnlyList<PdfLogicalFormWidget>>? _formWidgetsByFieldName;
     private IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>>? _formWidgetsByPageNumber;
 
     private PdfDocumentReadResult(
         PdfDocumentProperties metadata,
         IReadOnlyList<PdfLogicalPage> pages,
-        IReadOnlyList<PdfBookmarkItem> outlines,
-        IReadOnlyList<PdfPageLabel> pageLabels,
-        IReadOnlyList<PdfNamedDestination> namedDestinations,
-        IReadOnlyList<PdfCatalogAction> catalogActions,
-        IReadOnlyList<PdfAttachmentInfo> attachments,
-        IReadOnlyList<PdfOutputIntentInfo> outputIntents,
-        PdfXmpMetadataInfo? xmpMetadata,
-        PdfTaggedContentInfo? taggedContent,
-        PdfOptionalContentProperties? optionalContent,
-        PdfDocumentOpenAction? openAction,
-        PdfViewerPreferences? viewerPreferences,
-        IReadOnlyList<PdfFormField> formFields,
-        string? acroFormDefaultAppearance,
-        int? acroFormQuadding,
-        PdfAcroFormXfaInfo? acroFormXfa,
-        bool? acroFormNeedAppearances,
-        int? acroFormSignatureFlags,
-        PdfDocumentSecurityInfo security,
-        string? catalogPageMode,
-        string? catalogPageLayout,
-        string? catalogVersion,
-        string? catalogLanguage,
+        PdfReadCatalogScope catalog,
         PdfDocumentSourceFidelityFacts sourceFidelityFacts,
         int sourcePageCount,
         PdfReadProfile profile, bool includesImages = true, bool includesFormWidgets = true) {
         Metadata = metadata;
         Pages = pages;
-        Bookmarks = outlines;
-        PageLabels = pageLabels;
-        NamedDestinations = namedDestinations;
-        CatalogActions = catalogActions;
-        Attachments = attachments;
-        OutputIntents = outputIntents;
-        XmpMetadata = xmpMetadata;
-        TaggedContent = taggedContent;
-        OptionalContent = optionalContent;
-        OpenAction = openAction;
-        ViewerPreferences = viewerPreferences;
-        FormFields = formFields;
-        AcroFormDefaultAppearance = acroFormDefaultAppearance;
-        AcroFormQuadding = acroFormQuadding;
-        AcroFormXfa = acroFormXfa;
-        AcroFormNeedAppearances = acroFormNeedAppearances;
-        AcroFormSignatureFlags = acroFormSignatureFlags;
-        Security = security;
-        CatalogPageMode = catalogPageMode;
-        CatalogPageLayout = catalogPageLayout;
-        CatalogVersion = catalogVersion;
-        CatalogLanguage = catalogLanguage;
+        Catalog = catalog;
         SourceFidelityFacts = sourceFidelityFacts;
         SourcePageCount = sourcePageCount;
         Profile = profile;
@@ -153,7 +105,7 @@ public sealed partial class PdfDocumentReadResult {
     public bool IncludesImages { get; }
 
     /// <summary>True when secondary logical AcroForm widget objects were requested.
-    /// Source field facts remain available regardless of this projection flag.</summary>
+    /// Source field facts are available from <see cref="PdfDocument.Inspect"/>.</summary>
     public bool IncludesFormWidgets { get; }
 
     /// <summary>Logical pages in document order.</summary>
@@ -163,6 +115,10 @@ public sealed partial class PdfDocumentReadResult {
     public int SourcePageCount { get; }
 
     internal PdfDocumentSourceFidelityFacts SourceFidelityFacts { get; }
+
+    internal PdfReadCatalogScope Catalog { get; }
+
+    internal int PageActionCount => Pages.Sum(static page => page.PageActions.Count);
 
     /// <summary>Logical pages grouped by one-based source page number. Range-based loads can contain the same source page more than once.</summary>
     public IReadOnlyDictionary<int, IReadOnlyList<PdfLogicalPage>> PagesBySourcePageNumber {
@@ -184,160 +140,6 @@ public sealed partial class PdfDocumentReadResult {
 
             _pagesBySourcePageNumber = ToReadOnlyLookup(grouped);
             return _pagesBySourcePageNumber;
-        }
-    }
-
-    /// <summary>Top-level document outline/bookmark entries.</summary>
-    public IReadOnlyList<PdfBookmarkItem> Bookmarks { get; }
-
-    /// <summary>Page-label rules discovered from the document catalog.</summary>
-    public IReadOnlyList<PdfPageLabel> PageLabels { get; }
-
-    /// <summary>Named destinations discovered from the document catalog.</summary>
-    public IReadOnlyList<PdfNamedDestination> NamedDestinations { get; }
-
-    /// <summary>Simple document open action discovered from the document catalog, when supported.</summary>
-    public PdfDocumentOpenAction? OpenAction { get; }
-
-    /// <summary>Simple viewer preference entries discovered from the document catalog, when supported.</summary>
-    public PdfViewerPreferences? ViewerPreferences { get; }
-
-    /// <summary>Simple AcroForm fields discovered from the document catalog.</summary>
-    public IReadOnlyList<PdfFormField> FormFields { get; }
-
-    /// <summary>AcroForm default appearance string from /DA, when present.</summary>
-    public string? AcroFormDefaultAppearance { get; }
-
-    /// <summary>True when an AcroForm default appearance string was readable.</summary>
-    public bool HasAcroFormDefaultAppearance => !string.IsNullOrEmpty(AcroFormDefaultAppearance);
-
-    /// <summary>Raw AcroForm default /Q quadding value, when present.</summary>
-    public int? AcroFormQuadding { get; }
-
-    /// <summary>True when an AcroForm default /Q quadding value was readable.</summary>
-    public bool HasAcroFormQuadding => AcroFormQuadding.HasValue;
-
-    /// <summary>Common AcroForm default text alignment inferred from /Q quadding.</summary>
-    public PdfFormFieldTextAlignment AcroFormTextAlignment => ToTextAlignment(AcroFormQuadding);
-
-    /// <summary>AcroForm XFA packet metadata when /AcroForm /XFA is present.</summary>
-    public PdfAcroFormXfaInfo? AcroFormXfa { get; }
-
-    /// <summary>True when the AcroForm contains an XFA packet entry.</summary>
-    public bool HasAcroFormXfa => AcroFormXfa is not null;
-
-    /// <summary>AcroForm NeedAppearances flag, when present.</summary>
-    public bool? AcroFormNeedAppearances { get; }
-
-    /// <summary>True when the AcroForm requests viewer-side appearance regeneration.</summary>
-    public bool RequiresAcroFormAppearanceRegeneration => AcroFormNeedAppearances == true;
-
-    /// <summary>True when an AcroForm NeedAppearances flag was readable.</summary>
-    public bool HasAcroFormNeedAppearances => AcroFormNeedAppearances.HasValue;
-
-    /// <summary>Raw AcroForm signature flags from /SigFlags, when present.</summary>
-    public int? AcroFormSignatureFlags { get; }
-
-    /// <summary>True when AcroForm signature flags were readable.</summary>
-    public bool HasAcroFormSignatureFlags => AcroFormSignatureFlags.HasValue;
-
-    /// <summary>True when AcroForm /SigFlags indicates that the document contains signatures.</summary>
-    public bool AcroFormSignaturesExist => HasAcroFormSignatureFlag(AcroFormSignaturesExistFlag);
-
-    /// <summary>True when AcroForm /SigFlags indicates that the document should only be saved by appending changes.</summary>
-    public bool AcroFormAppendOnly => HasAcroFormSignatureFlag(AcroFormAppendOnlyFlag);
-
-    /// <summary>Named simple AcroForm fields keyed by fully qualified field name.</summary>
-    public IReadOnlyDictionary<string, PdfFormField> FormFieldsByName {
-        get {
-            if (_formFieldsByName is not null) {
-                return _formFieldsByName;
-            }
-
-            var fields = new Dictionary<string, PdfFormField>(StringComparer.Ordinal);
-            for (int i = 0; i < FormFields.Count; i++) {
-                PdfFormField formField = FormFields[i];
-                string? name = formField.Name;
-                if (name is not null && name.Length > 0 && !fields.ContainsKey(name)) {
-                    fields.Add(name, formField);
-                }
-            }
-
-            _formFieldsByName = new System.Collections.ObjectModel.ReadOnlyDictionary<string, PdfFormField>(fields);
-            return _formFieldsByName;
-        }
-    }
-
-    /// <summary>Fully qualified names for simple AcroForm fields that have a readable name.</summary>
-    public IReadOnlyList<string> FormFieldNames {
-        get {
-            if (_formFieldNames is not null) {
-                return _formFieldNames;
-            }
-
-            _formFieldNames = FormFieldsByName.Keys.ToArray();
-            return _formFieldNames;
-        }
-    }
-
-    /// <summary>Simple AcroForm fields grouped by common field kind.</summary>
-    public IReadOnlyDictionary<PdfFormFieldKind, IReadOnlyList<PdfFormField>> FormFieldsByKind {
-        get {
-            if (_formFieldsByKind is not null) {
-                return _formFieldsByKind;
-            }
-
-            var grouped = new Dictionary<PdfFormFieldKind, List<PdfFormField>>();
-            for (int i = 0; i < FormFields.Count; i++) {
-                PdfFormField formField = FormFields[i];
-                if (!grouped.TryGetValue(formField.Kind, out List<PdfFormField>? fields)) {
-                    fields = new List<PdfFormField>();
-                    grouped.Add(formField.Kind, fields);
-                }
-
-                fields.Add(formField);
-            }
-
-            var result = new Dictionary<PdfFormFieldKind, IReadOnlyList<PdfFormField>>();
-            foreach (var item in grouped) {
-                result.Add(item.Key, item.Value.AsReadOnly());
-            }
-
-            _formFieldsByKind = new System.Collections.ObjectModel.ReadOnlyDictionary<PdfFormFieldKind, IReadOnlyList<PdfFormField>>(result);
-            return _formFieldsByKind;
-        }
-    }
-
-    /// <summary>Simple AcroForm fields grouped by one-based page number for fields that have readable widgets.</summary>
-    public IReadOnlyDictionary<int, IReadOnlyList<PdfFormField>> FormFieldsByPageNumber {
-        get {
-            if (_formFieldsByPageNumber is not null) {
-                return _formFieldsByPageNumber;
-            }
-
-            var grouped = new Dictionary<int, List<PdfFormField>>();
-            var memberships = new Dictionary<int, HashSet<PdfFormField>>();
-            IReadOnlyList<PdfLogicalFormWidget> widgets = FormWidgets;
-            for (int i = 0; i < widgets.Count; i++) {
-                PdfLogicalFormWidget widget = widgets[i];
-                if (!grouped.TryGetValue(widget.PageNumber, out List<PdfFormField>? pageFields)) {
-                    pageFields = new List<PdfFormField>();
-                    grouped.Add(widget.PageNumber, pageFields);
-                    memberships.Add(widget.PageNumber, new HashSet<PdfFormField>());
-                }
-
-                if (memberships[widget.PageNumber].Add(widget.Field)) {
-                    pageFields.Add(widget.Field);
-                }
-            }
-
-            var result = new Dictionary<int, IReadOnlyList<PdfFormField>>();
-            foreach (var item in grouped) {
-                result.Add(item.Key, item.Value.AsReadOnly());
-            }
-
-            _formFieldsByPageNumber = new System.Collections.ObjectModel.ReadOnlyDictionary<int, IReadOnlyList<PdfFormField>>(result);
-            return _formFieldsByPageNumber;
         }
     }
 
@@ -730,18 +532,6 @@ public sealed partial class PdfDocumentReadResult {
         }
     }
 
-    /// <summary>Catalog page mode, for example UseOutlines or FullScreen, when present.</summary>
-    public string? CatalogPageMode { get; }
-
-    /// <summary>Catalog page layout, for example SinglePage or TwoColumnLeft, when present.</summary>
-    public string? CatalogPageLayout { get; }
-
-    /// <summary>Catalog PDF version override, for example 1.7, when present.</summary>
-    public string? CatalogVersion { get; }
-
-    /// <summary>Catalog language tag, for example en-US or pl-PL, when present.</summary>
-    public string? CatalogLanguage { get; }
-
     /// <summary>Number of pages in the logical document.</summary>
     public int PageCount => Pages.Count;
 
@@ -754,26 +544,8 @@ public sealed partial class PdfDocumentReadResult {
         return PagesBySourcePageNumber.ContainsKey(pageNumber);
     }
 
-    /// <summary>True when at least one outline/bookmark entry was read from the catalog.</summary>
-    public bool HasBookmarks => Bookmarks.Count > 0;
-
-    /// <summary>True when at least one readable page-label rule was read from the catalog.</summary>
-    public bool HasReadablePageLabels => PageLabels.Count > 0;
-
-    /// <summary>True when at least one named destination was read from the catalog.</summary>
-    public bool HasNamedDestinations => NamedDestinations.Count > 0;
-
-    /// <summary>True when a simple document open action was read from the catalog.</summary>
-    public bool HasReadableOpenAction => OpenAction is not null;
-
-    /// <summary>True when simple viewer preferences were read from the catalog.</summary>
-    public bool HasReadableViewerPreferences => ViewerPreferences is not null;
-
     /// <summary>True when at least one URI, named-destination, direct-destination, named-action, or remote GoTo link annotation was placed on a logical page.</summary>
     public bool HasLinks => Links.Count > 0;
-
-    /// <summary>True when at least one simple AcroForm field was read from the document catalog.</summary>
-    public bool HasFormFields => FormFields.Count > 0;
 
     /// <summary>True when at least one AcroForm widget annotation was placed on a logical page.</summary>
     public bool HasFormWidgets => FormWidgets.Count > 0;
@@ -792,30 +564,6 @@ public sealed partial class PdfDocumentReadResult {
         return PagesBySourcePageNumber.TryGetValue(pageNumber, out IReadOnlyList<PdfLogicalPage>? pages)
             ? pages
             : Array.Empty<PdfLogicalPage>();
-    }
-
-    /// <summary>Attempts to get a simple AcroForm field by its fully qualified field name.</summary>
-    public bool TryGetFormField(string name, out PdfFormField? field) {
-        Guard.NotNullOrWhiteSpace(name, nameof(name));
-        return FormFieldsByName.TryGetValue(name, out field);
-    }
-
-    /// <summary>Returns simple AcroForm fields for the requested common field kind.</summary>
-    public IReadOnlyList<PdfFormField> GetFormFields(PdfFormFieldKind kind) {
-        return FormFieldsByKind.TryGetValue(kind, out IReadOnlyList<PdfFormField>? fields)
-            ? fields
-            : Array.Empty<PdfFormField>();
-    }
-
-    /// <summary>Returns simple AcroForm fields represented by widgets on a one-based page number.</summary>
-    public IReadOnlyList<PdfFormField> GetFormFields(int pageNumber) {
-        if (pageNumber <= 0) {
-            throw new ArgumentOutOfRangeException(nameof(pageNumber), pageNumber, "Page number must be positive.");
-        }
-
-        return FormFieldsByPageNumber.TryGetValue(pageNumber, out IReadOnlyList<PdfFormField>? fields)
-            ? fields
-            : Array.Empty<PdfFormField>();
     }
 
     /// <summary>Returns logical URI link annotations for a URI action target.</summary>
@@ -1104,10 +852,6 @@ public sealed partial class PdfDocumentReadResult {
         return items.AsReadOnly();
     }
 
-    private bool HasAcroFormSignatureFlag(int flag) {
-        return AcroFormSignatureFlags.HasValue && (AcroFormSignatureFlags.Value & flag) != 0;
-    }
-
     /// <summary>Loads a PDF from bytes and returns the logical read model.</summary>
     internal static PdfDocumentReadResult Load(byte[] pdf, PdfTextLayoutOptions? options = null) {
         Guard.NotNull(pdf, nameof(pdf));
@@ -1302,18 +1046,5 @@ public sealed partial class PdfDocumentReadResult {
         }
 
         return new System.Collections.ObjectModel.ReadOnlyDictionary<int, IReadOnlyList<PdfLogicalFormWidget>>(result);
-    }
-
-    private static PdfFormFieldTextAlignment ToTextAlignment(int? quadding) {
-        switch (quadding) {
-            case 0:
-                return PdfFormFieldTextAlignment.Left;
-            case 1:
-                return PdfFormFieldTextAlignment.Center;
-            case 2:
-                return PdfFormFieldTextAlignment.Right;
-            default:
-                return PdfFormFieldTextAlignment.Unknown;
-        }
     }
 }

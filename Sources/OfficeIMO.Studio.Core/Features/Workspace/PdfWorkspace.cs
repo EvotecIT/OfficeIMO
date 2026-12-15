@@ -29,6 +29,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
     private string _baseFingerprint;
     private string _sourceIdentityKey;
     private PdfDocumentViewInfo _documentInfo;
+    private PdfDocumentInfo? _contentInfo;
     private PdfDocumentPreflight _preflight;
     private long _historyBytes;
     private long _revision;
@@ -43,6 +44,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
         string baseFingerprint,
         string sourceIdentityKey,
         PdfDocumentViewInfo documentInfo,
+        PdfDocumentInfo? contentInfo,
         PdfDocumentPreflight preflight,
         PdfLoadOptions readOptions,
         PdfWorkspaceRecoveryStore recoveryStore,
@@ -54,9 +56,10 @@ internal sealed partial class PdfWorkspace : IDisposable {
         _baseFingerprint = baseFingerprint;
         _sourceIdentityKey = sourceIdentityKey;
         _documentInfo = documentInfo;
+        _contentInfo = contentInfo;
         _preflight = preflight;
         _readOptions = readOptions;
-        _annotationIdentities = BuildAnnotationIdentities(bytes, documentInfo);
+        _annotationIdentities = BuildAnnotationIdentities(bytes, contentInfo);
         _recoveryStore = recoveryStore;
         RecoveryPath = recoveryPath;
         _canPublishOutput = canPublishOutput;
@@ -80,13 +83,13 @@ internal sealed partial class PdfWorkspace : IDisposable {
 
     internal long Revision => _revision;
 
-    internal PdfDocumentInfo? DocumentInfo => _documentInfo.LogicalContent;
+    internal PdfDocumentInfo? DocumentInfo => _contentInfo;
 
     internal PdfDocumentViewInfo ViewInfo => _documentInfo;
 
     internal PdfDocumentPreflight CurrentPreflight => _preflight;
 
-    internal IReadOnlyList<PdfPageInfo> Pages => _documentInfo.Pages;
+    internal IReadOnlyList<PdfPageInfo> Pages => _contentInfo?.Pages ?? _documentInfo.Pages;
 
     internal IReadOnlyList<PdfWorkspaceOperation> Journal => _journal.AsReadOnly();
 
@@ -173,7 +176,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
         byte[] bytes = source.Bytes;
         string sourceIdentityKey = source.Identity;
         PdfLoadOptions readOptions = StudioPdfSecurityPolicy.CreateLoadOptions(password);
-        (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis;
+        (PdfDocumentViewInfo Info, PdfDocumentInfo? Content, PdfDocumentPreflight Preflight) analysis;
         try {
             analysis = await Task.Run(() => Analyze(bytes, readOptions), cancellationToken).ConfigureAwait(false);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf && StudioPdfSecurityPolicy.IsOpenLimit(exception)) {
@@ -187,6 +190,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             baseFingerprint,
             sourceIdentityKey,
             analysis.Info,
+            analysis.Content,
             analysis.Preflight,
             readOptions,
             store,
@@ -451,7 +455,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
                 () => _recoveryStore.ReadVerifiedSnapshot(RecoveryIdentity, RecoveryBaseFingerprint)
                     ?? throw new InvalidDataException("The recovery snapshot is no longer valid. The open document has not been changed."),
                 cancellationToken).ConfigureAwait(false);
-            (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis = await Task.Run(
+            (PdfDocumentViewInfo Info, PdfDocumentInfo? Content, PdfDocumentPreflight Preflight) analysis = await Task.Run(
                 () => Analyze(recovered, _readOptions),
                 cancellationToken).ConfigureAwait(false);
             if (_documentInfo.Security.HasEncryption && !analysis.Info.Security.HasEncryption)
@@ -460,7 +464,8 @@ internal sealed partial class PdfWorkspace : IDisposable {
             ClearHistory(_redo);
             _bytes = recovered;
             _documentInfo = analysis.Info;
-            _annotationIdentities = BuildAnnotationIdentities(recovered, analysis.Info);
+            _contentInfo = analysis.Content;
+            _annotationIdentities = BuildAnnotationIdentities(recovered, analysis.Content);
             _preflight = analysis.Preflight;
             _revision = ++_nextRevision;
             TrimHistory();
@@ -537,14 +542,14 @@ internal sealed partial class PdfWorkspace : IDisposable {
                     () => mutation(previousBytes),
                     cancellationToken).ConfigureAwait(false);
             progress?.Report(new PdfWorkspaceProgress("Validating changed document", 0.75D));
-            (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) candidateAnalysis = await RunCancellableCpuWorkAsync(
+            (PdfDocumentViewInfo Info, PdfDocumentInfo? Content, PdfDocumentPreflight Preflight) candidateAnalysis = await RunCancellableCpuWorkAsync(
                 () => Analyze(candidateBytes, _readOptions),
                 cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             if (_documentInfo.Security.HasEncryption && !candidateAnalysis.Info.Security.HasEncryption)
                 throw new InvalidOperationException("This edit would remove PDF encryption. Use the owner-authorized decrypted-copy workflow instead.");
 
-            var nextIdentities = BuildAnnotationIdentities(candidateBytes, candidateAnalysis.Info, _annotationIdentities, getAnnotationMapping?.Invoke());
+            var nextIdentities = BuildAnnotationIdentities(candidateBytes, candidateAnalysis.Content, _annotationIdentities, getAnnotationMapping?.Invoke());
             long nextRevision = ++_nextRevision;
             await WriteRecoveryAsync(candidateBytes, nextRevision, cancellationToken)
                 .ConfigureAwait(false);
@@ -553,6 +558,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             ClearHistory(_redo);
             _bytes = candidateBytes;
             _documentInfo = candidateAnalysis.Info;
+            _contentInfo = candidateAnalysis.Content;
             _annotationIdentities = nextIdentities;
             _preflight = candidateAnalysis.Preflight;
             _revision = nextRevision;
@@ -594,7 +600,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             if (source.Last is null) return;
 
             Snapshot restore = source.Last.Value;
-            (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) analysis = await Task.Run(
+            (PdfDocumentViewInfo Info, PdfDocumentInfo? Content, PdfDocumentPreflight Preflight) analysis = await Task.Run(
                 () => Analyze(restore.Bytes, _readOptions),
                 cancellationToken).ConfigureAwait(false);
 
@@ -613,6 +619,7 @@ internal sealed partial class PdfWorkspace : IDisposable {
             _annotationIdentities = restore.AnnotationIdentities;
             _revision = restore.Revision;
             _documentInfo = analysis.Info;
+            _contentInfo = analysis.Content;
             _preflight = analysis.Preflight;
             _journal.Add(new PdfWorkspaceOperation(
                 _revision,
@@ -678,9 +685,10 @@ internal sealed partial class PdfWorkspace : IDisposable {
         return document.Render.Pages(options, token).Single();
     }
 
-    private static (PdfDocumentViewInfo Info, PdfDocumentPreflight Preflight) Analyze(byte[] bytes, PdfLoadOptions readOptions) {
+    private static (PdfDocumentViewInfo Info, PdfDocumentInfo? Content, PdfDocumentPreflight Preflight) Analyze(byte[] bytes, PdfLoadOptions readOptions) {
         using PdfDocument document = PdfDocument.LoadOwned(bytes, readOptions);
-        return (document.InspectForViewing(), document.Preflight());
+        PdfDocumentViewInfo view = document.InspectForViewing();
+        return (view, view.CanExtractContent ? document.Inspect() : null, document.Preflight());
     }
 
     private sealed record Snapshot(byte[] Bytes, long Revision, IReadOnlyDictionary<int, Guid> AnnotationIdentities);

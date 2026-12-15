@@ -16,7 +16,7 @@ public sealed class PdfCanvasNavigationEffectsTests {
                         .Outline("Target", 1, global::OfficeIMO.OfficeLength.Points(20D))
                         .LinkToNamedDestination("target", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D))))))
             .ToBytes();
-        PdfNamedDestination destination = Assert.Single(PdfDocumentReadResult.Load(bytes).NamedDestinations);
+        PdfNamedDestination destination = Assert.Single(PdfDocument.Load(bytes).Inspect().NamedDestinations);
         var link = Assert.Single(PdfReadDocument.Open(bytes).Pages[0].GetLinkAnnotations());
         PdfBookmarkItem outline = Assert.Single(PdfInspector.Inspect(bytes).Bookmarks);
 
@@ -48,7 +48,7 @@ public sealed class PdfCanvasNavigationEffectsTests {
                     .HighlightAnnotation("Hidden", global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(20D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D)))))
             .ToBytes();
 
-        Assert.Single(PdfDocumentReadResult.Load(bytes).NamedDestinations);
+        Assert.Single(PdfDocument.Load(bytes).Inspect().NamedDestinations);
         var link = Assert.Single(PdfReadDocument.Open(bytes).Pages[0].GetLinkAnnotations());
         Assert.Equal("target", link.DestinationName);
         Assert.Equal(2, PdfReadDocument.Open(bytes).Pages[0].GetAnnotations().Count);

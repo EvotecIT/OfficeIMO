@@ -531,7 +531,8 @@ public partial class Word {
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(File.ReadAllBytes(pdfPath), new PdfCore.PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "TargetBookmark");
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(File.ReadAllBytes(pdfPath)).Inspect();
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "TargetBookmark");
         Assert.Contains(logical.GetLinksByDestinationName("TargetBookmark"), link => link.IsNamedDestinationLink);
     }
 

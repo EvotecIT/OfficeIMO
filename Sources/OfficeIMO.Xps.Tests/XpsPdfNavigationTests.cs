@@ -21,7 +21,7 @@ public sealed class XpsPdfNavigationTests {
 
         using var first = PdfDocument.Load(new MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         string firstDestination = Assert.Single(first.Pages[0].GetLinkAnnotations()).DestinationName!;
-        Assert.Contains(first.NamedDestinations, destination => destination.Name == firstDestination && destination.PageNumber == 2);
+        Assert.Contains(first.Inspect().NamedDestinations, destination => destination.Name == firstDestination && destination.PageNumber == 2);
 
         targetMarkup = target.GetMarkup();
         targetMarkup.Elements().Single().SetAttributeValue("Name", "second");
@@ -33,7 +33,7 @@ public sealed class XpsPdfNavigationTests {
         using var second = PdfDocument.Load(new MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })));
         string secondDestination = Assert.Single(second.Pages[0].GetLinkAnnotations()).DestinationName!;
         Assert.NotEqual(firstDestination, secondDestination);
-        Assert.Contains(second.NamedDestinations, destination => destination.Name == secondDestination && destination.PageNumber == 2);
+        Assert.Contains(second.Inspect().NamedDestinations, destination => destination.Name == secondDestination && destination.PageNumber == 2);
     }
 
     [Theory]
@@ -60,8 +60,9 @@ public sealed class XpsPdfNavigationTests {
         var link = Assert.Single(read.Pages[0].GetLinkAnnotations());
         Assert.Equal("chapter", link.DestinationName);
         Assert.Equal("Open\u00a0report", link.Contents);
-        Assert.Equal(1, Assert.Single(read.NamedDestinations).PageNumber);
-        Assert.Equal(25, Assert.Single(read.NamedDestinations).DestinationLeft);
+        var readInfo = read.Inspect();
+        Assert.Equal(1, Assert.Single(readInfo.NamedDestinations).PageNumber);
+        Assert.Equal(25, Assert.Single(readInfo.NamedDestinations).DestinationLeft);
         Assert.Equal(30, link.X1); Assert.Equal(60, link.X2);
         Assert.Equal(125, link.Y1); Assert.Equal(150, link.Y2);
     }
@@ -89,10 +90,11 @@ public sealed class XpsPdfNavigationTests {
         Check(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }), 2, 1);
         void Check(byte[] bytes, int sourcePage, int targetPage) {
             var read = PdfDocument.Load(new System.IO.MemoryStream(bytes)); var links = read.Pages[sourcePage - 1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
-            var destination = read.NamedDestinations.Single(d => d.Name == links[0].DestinationName);
+            var readInfo = read.Inspect();
+            var destination = readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName);
             Assert.Equal(targetPage, destination.PageNumber); Assert.Equal(67.5, destination.DestinationLeft); Assert.Equal(758.25, destination.DestinationTop);
-            Assert.Equal(sourcePage, read.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
-            var bookmark = Assert.Single(read.Inspect().Bookmarks); Assert.Equal("Chapter € “quoted” —", bookmark.Title); Assert.Equal(targetPage, bookmark.PageNumber);
+            Assert.Equal(sourcePage, readInfo.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
+            var bookmark = Assert.Single(readInfo.Bookmarks); Assert.Equal("Chapter € “quoted” —", bookmark.Title); Assert.Equal(targetPage, bookmark.PageNumber);
             Assert.Equal(67.5, bookmark.DestinationLeft); Assert.Equal("Web", Assert.Single(bookmark.Children).Title);
             Assert.Contains("/URI (https://example.com/%C5%BC?q=%C3%A9)", Encoding.ASCII.GetString(bytes));
         }
@@ -111,8 +113,9 @@ public sealed class XpsPdfNavigationTests {
         doc.Documents[0].ReplaceDocumentStructureMarkup(structure);
         doc.Documents[0].MovePage(1, 0);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var link = Assert.Single(read.Pages[1].GetLinkAnnotations());
-        Assert.Equal(1, read.NamedDestinations.Single(d => d.Name == link.DestinationName).PageNumber);
-        Assert.Equal(1, Assert.Single(read.Inspect().Bookmarks).PageNumber);
+        var readInfo = read.Inspect();
+        Assert.Equal(1, readInfo.NamedDestinations.Single(d => d.Name == link.DestinationName).PageNumber);
+        Assert.Equal(1, Assert.Single(readInfo.Bookmarks).PageNumber);
         Assert.Contains(target.PartName, source.GetMarkup().ToString());
     }
 
@@ -125,8 +128,9 @@ public sealed class XpsPdfNavigationTests {
         xml.Elements().Last().SetAttributeValue("FixedPage.NavigateUri", "/" + page.PartName + "#root"); page.ReplaceMarkup(xml);
         doc.Documents[0].InsertPage(1, page);
         var read = PdfDocument.Load(new System.IO.MemoryStream(doc.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))); var links = read.Pages[1].GetLinkAnnotations(); Assert.Equal(2, links.Count);
-        Assert.Equal(2, read.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);
-        Assert.Equal(1, read.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
+        var readInfo = read.Inspect();
+        Assert.Equal(2, readInfo.NamedDestinations.Single(d => d.Name == links[0].DestinationName).PageNumber);
+        Assert.Equal(1, readInfo.NamedDestinations.Single(d => d.Name == links[1].DestinationName).PageNumber);
     }
 
     [Fact]

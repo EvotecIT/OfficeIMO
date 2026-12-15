@@ -22,7 +22,8 @@ public partial class Excel {
             IncludeSheetHeadings = false, HeaderRowCount = 0, WorksheetLayout = layout
         }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        PdfCore.PdfNamedDestination destination = Assert.Single(logical.NamedDestinations,
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        PdfCore.PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations,
             item => item.Name.EndsWith("-a1", StringComparison.Ordinal));
         Assert.Equal(1, destination.PageNumber);
         Assert.Equal(2, logical.GetLinksByDestinationName(destination.Name).Count);

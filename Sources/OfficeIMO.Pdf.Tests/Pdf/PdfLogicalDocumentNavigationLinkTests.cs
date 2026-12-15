@@ -7,39 +7,39 @@ namespace OfficeIMO.Tests.Pdf;
 public partial class PdfDocumentReadResultTests {
     [Fact]
     public void Load_ExposesDocumentNavigationObjects() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildNavigationPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildNavigationPdf()).Inspect();
 
-        Assert.Equal("FullScreen", logical.CatalogPageMode);
-        Assert.Equal("TwoColumnLeft", logical.CatalogPageLayout);
-        Assert.Equal("1.7", logical.CatalogVersion);
-        Assert.Equal("en-US", logical.CatalogLanguage);
+        Assert.Equal("FullScreen", logicalInfo.CatalogPageMode);
+        Assert.Equal("TwoColumnLeft", logicalInfo.CatalogPageLayout);
+        Assert.Equal("1.7", logicalInfo.CatalogVersion);
+        Assert.Equal("en-US", logicalInfo.CatalogLanguage);
 
-        Assert.True(logical.HasBookmarks);
-        PdfBookmarkItem outline = Assert.Single(logical.Bookmarks);
+        Assert.True(logicalInfo.HasBookmarks);
+        PdfBookmarkItem outline = Assert.Single(logicalInfo.Bookmarks);
         Assert.Equal("Logical outline", outline.Title);
         Assert.Equal(1, outline.PageNumber);
 
-        Assert.True(logical.HasReadablePageLabels);
-        PdfPageLabel label = Assert.Single(logical.PageLabels);
+        Assert.True(logicalInfo.HasReadablePageLabels);
+        PdfPageLabel label = Assert.Single(logicalInfo.PageLabels);
         Assert.Equal(0, label.StartPageIndex);
         Assert.Equal("D", label.Style);
         Assert.Equal("A-", label.Prefix);
         Assert.Equal(3, label.StartNumber);
 
-        Assert.True(logical.HasNamedDestinations);
-        PdfNamedDestination destination = Assert.Single(logical.NamedDestinations);
+        Assert.True(logicalInfo.HasNamedDestinations);
+        PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations);
         Assert.Equal("Chapter1", destination.Name);
         Assert.Equal(1, destination.PageNumber);
 
-        Assert.True(logical.HasReadableOpenAction);
-        Assert.NotNull(logical.OpenAction);
-        Assert.Equal("Destination", logical.OpenAction!.ActionType);
-        Assert.Equal(1, logical.OpenAction.PageNumber);
+        Assert.True(logicalInfo.HasReadableOpenAction);
+        Assert.NotNull(logicalInfo.OpenAction);
+        Assert.Equal("Destination", logicalInfo.OpenAction!.ActionType);
+        Assert.Equal(1, logicalInfo.OpenAction.PageNumber);
 
-        Assert.True(logical.HasReadableViewerPreferences);
-        Assert.NotNull(logical.ViewerPreferences);
-        Assert.True(logical.ViewerPreferences!.GetBoolean("HideToolbar"));
-        Assert.True(logical.ViewerPreferences.GetBoolean("DisplayDocTitle"));
+        Assert.True(logicalInfo.HasReadableViewerPreferences);
+        Assert.NotNull(logicalInfo.ViewerPreferences);
+        Assert.True(logicalInfo.ViewerPreferences!.GetBoolean("HideToolbar"));
+        Assert.True(logicalInfo.ViewerPreferences.GetBoolean("DisplayDocTitle"));
     }
 
     [Fact]
@@ -198,9 +198,10 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
         Assert.Contains(logical.Headings, heading => heading.Text == "Jump to details");
-        Assert.Contains(logical.NamedDestinations, destination => destination.Name == "Details");
+        Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "Details");
         PdfLogicalLinkAnnotation[] links = logical.GetLinksByDestinationName("Details").ToArray();
         Assert.Equal(2, links.Length);
         PdfLogicalLinkAnnotation link = links[0];
@@ -307,8 +308,9 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        PdfNamedDestination destination = Assert.Single(logical.NamedDestinations);
+        PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations);
         Assert.Equal("TargetCell", destination.Name);
         PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName("TargetCell"));
         Assert.True(link.IsNamedDestinationLink);

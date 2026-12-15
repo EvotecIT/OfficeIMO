@@ -34,7 +34,7 @@ public sealed class XpsPdfStreamTests {
         Assert.Equal(document.Pages.Count, saved.ItemsWritten);
         Assert.True(output.CanWrite); Assert.True(output.Length > 0);
         var read = PdfDocument.Load(new System.IO.MemoryStream(output.ToArray()));
-        Assert.Equal(semantics, read.TaggedContent != null);
+        Assert.Equal(semantics, read.Inspect().TaggedContent != null);
         Assert.Contains("Alpha", PdfDocument.Load(new System.IO.MemoryStream(output.ToArray())).Read().Text);
         Assert.Contains("Beta", PdfDocument.Load(new System.IO.MemoryStream(output.ToArray())).Read().Text);
     }

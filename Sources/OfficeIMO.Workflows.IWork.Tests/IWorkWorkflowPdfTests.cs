@@ -177,7 +177,7 @@ public sealed partial class IWorkWorkflowTests {
         Assert.DoesNotContain(result.ConversionEvidence.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Omission);
         using PdfDocument pdf = PdfDocument.Load(files.Output);
         Assert.Equal(2, pdf.Pages.Count);
-        Assert.Equal(2, Assert.Single(pdf.NamedDestinations, d => d.Name == "powerpoint-slide-2").PageNumber);
+        Assert.Equal(2, Assert.Single(pdf.Inspect().NamedDestinations, d => d.Name == "powerpoint-slide-2").PageNumber);
         PdfLinkAnnotation[] links = pdf.Pages.SelectMany(page => page.GetLinkAnnotations()).ToArray();
         Assert.NotEmpty(links);
         Assert.All(links, link => Assert.Equal("powerpoint-slide-2", link.DestinationName));
@@ -204,7 +204,7 @@ public sealed partial class IWorkWorkflowTests {
             Assert.Contains(expected, text);
         PdfLinkAnnotation[] links = pdf.Pages.SelectMany(page => page.GetLinkAnnotations()).ToArray();
         Assert.Equal(3, links.Length);
-        Assert.Equal(new int?[] { 2, 2, 1 }, links.Select(link => pdf.NamedDestinations.Single(
+        Assert.Equal(new int?[] { 2, 2, 1 }, links.Select(link => pdf.Inspect().NamedDestinations.Single(
             destination => destination.Name == link.DestinationName).PageNumber));
         Assert.Contains(result.Diagnostics, diagnostic => diagnostic.Code == "conversion-output-reopened");
         Assert.Empty(Directory.GetFiles(files.Root, "*.tmp"));

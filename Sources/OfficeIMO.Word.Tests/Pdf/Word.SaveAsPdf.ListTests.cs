@@ -497,13 +497,14 @@ namespace OfficeIMO.Tests {
             PdfDocumentReadResult logical = PdfDocumentReadResult.Load(bytes, new PdfTextLayoutOptions {
                 ForceSingleColumn = true
             });
+            PdfDocumentInfo logicalInfo = PdfDocument.Load(bytes).Inspect();
             var listItems = PdfTextExtractor.ExtractListItemsByPage(bytes)
                 .SelectMany(page => page.ListItems)
                 .ToList();
 
             Assert.Contains(listItems, item => item.Text == "Bookmarked native bullet");
             Assert.Contains(listItems, item => item.Text == "Following native bullet");
-            Assert.Contains(logical.NamedDestinations, destination => destination.Name == "NativeListBookmark");
+            Assert.Contains(logicalInfo.NamedDestinations, destination => destination.Name == "NativeListBookmark");
             var bookmarkLinks = logical.GetLinksByDestinationName("NativeListBookmark").ToList();
             Assert.NotEmpty(bookmarkLinks);
             Assert.All(bookmarkLinks, link => Assert.Equal("Native list bookmark metadata", link.Contents));

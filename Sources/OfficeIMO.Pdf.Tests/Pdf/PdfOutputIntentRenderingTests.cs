@@ -411,11 +411,9 @@ public partial class PdfOutputIntentRenderingTests {
     public void OutputIntentMetadataRemainsReadableAfterReleasingBorrowedInput(bool useStream) {
         byte[] profileBytes = PdfIccProfiles.SrgbIec6196621;
         byte[] pdf = BuildPdfWithTwoOutputProfiles(profileBytes, indirectProfileParameters: true);
-        PdfOutputIntentInfo fromDocument;
         PdfOutputIntentInfo fromInspection;
         using var input = new MemoryStream(pdf, writable: false);
         using (PdfDocument document = useStream ? PdfDocument.Load(input, new PdfLoadOptions { InputMode = PdfInputMode.Seekable }) : PdfDocument.Load((ReadOnlyMemory<byte>)pdf)) {
-            fromDocument = document.OutputIntents[1];
             fromInspection = document.Inspect().OutputIntents[1];
             Assert.True(fromInspection.HasDestinationOutputProfile);
         }
@@ -423,7 +421,7 @@ public partial class PdfOutputIntentRenderingTests {
         input.Dispose();
         Array.Clear(pdf, 0, pdf.Length);
 
-        Assert.Equal(profileBytes.Length, fromDocument.DestinationOutputProfileSizeBytes);
+        Assert.Equal(profileBytes.Length, fromInspection.DestinationOutputProfileSizeBytes);
         Assert.Equal(profileBytes.Length, fromInspection.DestinationOutputProfileDeclaredSizeBytes);
         Assert.True(fromInspection.DestinationOutputProfileHasIccSignature);
     }

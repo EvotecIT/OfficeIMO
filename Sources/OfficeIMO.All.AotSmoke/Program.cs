@@ -191,7 +191,7 @@ try {
                         .RelativeColumn(cell => cell.Paragraph("layout"))))))))
         .Save(sourcePdf);
 
-    PdfTaggedContentInfo? nativeTags = PdfDocument.Load(sourcePdf).Read().TaggedContent;
+    PdfTaggedContentInfo? nativeTags = PdfDocument.Load(sourcePdf).Inspect().TaggedContent;
     if (nativeTags == null || !nativeTags.StructureElements.Any(element => element.StructureType == "Art")) {
         throw new InvalidOperationException("The PDF authoring structure did not survive NativeAOT.");
     }

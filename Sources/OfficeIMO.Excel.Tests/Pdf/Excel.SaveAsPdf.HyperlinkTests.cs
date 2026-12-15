@@ -90,7 +90,8 @@ public partial class Excel {
         }
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        PdfCore.PdfNamedDestination destination = Assert.Single(logical.NamedDestinations, item => item.Name.EndsWith("-b3", StringComparison.Ordinal));
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        PdfCore.PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations, item => item.Name.EndsWith("-b3", StringComparison.Ordinal));
         PdfCore.PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName(destination.Name));
         Assert.True(link.IsNamedDestinationLink);
         Assert.Equal("Open Details B3", link.Contents);
@@ -102,7 +103,8 @@ public partial class Excel {
         Assert.Contains("/S /GoTo", rawPdf, StringComparison.Ordinal);
 
         PdfCore.PdfDocumentReadResult summaryOnly = PdfCore.PdfDocumentReadResult.Load(summaryOnlyBytes);
-        Assert.DoesNotContain(summaryOnly.NamedDestinations, item => item.Name.IndexOf("details", StringComparison.Ordinal) >= 0);
+        PdfCore.PdfDocumentInfo summaryOnlyInfo = PdfCore.PdfDocument.Load(summaryOnlyBytes).Inspect();
+        Assert.DoesNotContain(summaryOnlyInfo.NamedDestinations, item => item.Name.IndexOf("details", StringComparison.Ordinal) >= 0);
         Assert.DoesNotContain(summaryOnly.Links, link => link.IsNamedDestinationLink);
     }
 
@@ -126,7 +128,8 @@ public partial class Excel {
         }
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        PdfCore.PdfNamedDestination destination = Assert.Single(logical.NamedDestinations, item => item.Name.EndsWith("-a1", StringComparison.Ordinal));
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        PdfCore.PdfNamedDestination destination = Assert.Single(logicalInfo.NamedDestinations, item => item.Name.EndsWith("-a1", StringComparison.Ordinal));
         PdfCore.PdfLogicalLinkAnnotation link = Assert.Single(logical.GetLinksByDestinationName(destination.Name));
         Assert.Equal("Back to Top", link.Contents);
         Assert.Equal(destination.Name, link.DestinationName);
@@ -157,8 +160,9 @@ public partial class Excel {
         }
 
         PdfCore.PdfDocumentReadResult logical = PdfCore.PdfDocumentReadResult.Load(bytes);
-        Assert.Contains(logical.NamedDestinations, item => item.Name.IndexOf("details", StringComparison.Ordinal) >= 0);
-        Assert.DoesNotContain(logical.NamedDestinations, item => item.Name.EndsWith("-b200", StringComparison.Ordinal));
+        PdfCore.PdfDocumentInfo logicalInfo = PdfCore.PdfDocument.Load(bytes).Inspect();
+        Assert.Contains(logicalInfo.NamedDestinations, item => item.Name.IndexOf("details", StringComparison.Ordinal) >= 0);
+        Assert.DoesNotContain(logicalInfo.NamedDestinations, item => item.Name.EndsWith("-b200", StringComparison.Ordinal));
         Assert.DoesNotContain(logical.Links, link => link.IsNamedDestinationLink && link.Contents == "Open Details B200");
     }
 

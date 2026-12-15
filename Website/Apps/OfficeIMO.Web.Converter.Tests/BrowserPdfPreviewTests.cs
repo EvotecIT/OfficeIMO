@@ -21,10 +21,9 @@ public sealed class BrowserPdfPreviewTests {
             document.Page(page => page.Content(content => content.Paragraph("Second page content")));
         }).ToBytes();
         var document = PdfDocument.Load(source, new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 1 } });
-        PdfDocumentViewInfo geometry = document.InspectGeometryForViewing();
+        PdfDocumentViewInfo geometry = document.InspectForViewing();
         Assert.Equal(2, geometry.PageCount);
         Assert.True(geometry.CanExtractContent);
-        Assert.Null(geometry.LogicalContent);
         Assert.Throws<OfficeLimitExceededException>(() => document.Render.Pages(new PdfImageExportOptions { PageSelector = OfficePageSelector.Parse("1") }));
         Assert.ThrowsAny<OperationCanceledException>(() => new BrowserPdfPreview(source, new CancellationToken(true)));
         var preview = new BrowserPdfPreview(source);

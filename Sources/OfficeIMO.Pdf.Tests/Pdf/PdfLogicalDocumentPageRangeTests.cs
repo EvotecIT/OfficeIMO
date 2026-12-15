@@ -55,15 +55,11 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.ParseMany("2,1,2"));
 
         Assert.Equal(new[] { 2, 1, 2 }, logical.Pages.Select(page => page.PageNumber).ToArray());
-        Assert.Equal(2, logical.FormFields.Count);
-        Assert.Contains("First.Page", logical.FormFieldNames);
-        Assert.Contains("Second.Page", logical.FormFieldNames);
-        Assert.DoesNotContain("Third.Page", logical.FormFieldNames);
-        Assert.True(logical.TryGetFormField("Second.Page", out PdfFormField? secondField));
-        Assert.Equal(new[] { 2 }, secondField!.PageNumbers);
+        Assert.Equal(2, logical.Catalog.FormFields.Count);
+        Assert.Equal(new[] { "First.Page", "Second.Page" }, logical.Catalog.FormFields.Select(field => field.Name).OrderBy(name => name).ToArray());
+        PdfFormField secondField = Assert.Single(logical.Catalog.FormFields, field => field.Name == "Second.Page");
+        Assert.Equal(new[] { 2 }, secondField.PageNumbers);
         Assert.Equal(new[] { "two" }, secondField.Values);
-        Assert.Same(secondField, Assert.Single(logical.GetFormFields(2)));
-        Assert.Empty(logical.GetFormFields(3));
         Assert.Equal(2, logical.GetFormWidgets("Second.Page").Count);
         Assert.All(logical.GetFormWidgets("Second.Page"), widget => Assert.Equal(2, widget.PageNumber));
         Assert.Single(logical.GetFormWidgets("First.Page"));
@@ -75,9 +71,9 @@ public partial class PdfDocumentReadResultTests {
         Assert.Contains(logical.Pages[1].Elements, element => element.Kind == PdfLogicalElementKind.FormWidget);
         Assert.Contains(logical.Pages[2].Elements, element => element.Kind == PdfLogicalElementKind.FormWidget);
 
-        PdfDocumentReadResult full = PdfDocumentReadResult.Load(pdf);
-        Assert.Contains("Third.Page", full.FormFieldNames);
-        Assert.Equal(3, full.FormFields.Count);
+        PdfDocumentInfo fullInfo = PdfDocument.Load(pdf).Inspect();
+        Assert.Contains("Third.Page", fullInfo.FormFieldNames);
+        Assert.Equal(3, fullInfo.FormFields.Count);
     }
 
     [Fact]
@@ -87,35 +83,33 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.ParseMany("2,1,2"));
 
         Assert.Equal(new[] { 2, 1, 2 }, logical.Pages.Select(page => page.PageNumber).ToArray());
-        Assert.Equal(new[] { "First", "Second" }, logical.NamedDestinations.Select(destination => destination.Name).OrderBy(name => name).ToArray());
-        Assert.Equal(new[] { 1, 2 }, logical.NamedDestinations.Select(destination => destination.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        Assert.Equal(new[] { "First outline", "Second outline" }, logical.Bookmarks.Select(outline => outline.Title).OrderBy(title => title).ToArray());
-        Assert.Equal(new[] { 1, 2 }, logical.Bookmarks.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
-        PdfBookmarkItem secondOutline = Assert.Single(logical.Bookmarks, outline => outline.Title == "Second outline");
+        Assert.Equal(new[] { "First", "Second" }, logical.Catalog.NamedDestinations.Select(destination => destination.Name).OrderBy(name => name).ToArray());
+        Assert.Equal(new[] { 1, 2 }, logical.Catalog.NamedDestinations.Select(destination => destination.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
+        Assert.Equal(new[] { "First outline", "Second outline" }, logical.Catalog.Bookmarks.Select(outline => outline.Title).OrderBy(title => title).ToArray());
+        Assert.Equal(new[] { 1, 2 }, logical.Catalog.Bookmarks.Select(outline => outline.PageNumber!.Value).OrderBy(pageNumber => pageNumber).ToArray());
+        PdfBookmarkItem secondOutline = Assert.Single(logical.Catalog.Bookmarks, outline => outline.Title == "Second outline");
         Assert.Equal(PdfOpenActionDestinationMode.FitRectangle, secondOutline.DestinationMode);
         Assert.Equal(10D, secondOutline.DestinationLeft);
         Assert.Equal(20D, secondOutline.DestinationBottom);
         Assert.Equal(90D, secondOutline.DestinationRight);
         Assert.Equal(144D, secondOutline.DestinationTop);
-        Assert.False(logical.HasReadableOpenAction);
-        Assert.Null(logical.OpenAction);
+        Assert.Null(logical.Catalog.OpenAction);
 
         PdfDocumentReadResult thirdPage = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.From(3, 3));
 
-        PdfNamedDestination thirdDestination = Assert.Single(thirdPage.NamedDestinations);
+        PdfNamedDestination thirdDestination = Assert.Single(thirdPage.Catalog.NamedDestinations);
         Assert.Equal("Third", thirdDestination.Name);
         Assert.Equal(3, thirdDestination.PageNumber);
-        PdfBookmarkItem thirdOutline = Assert.Single(thirdPage.Bookmarks);
+        PdfBookmarkItem thirdOutline = Assert.Single(thirdPage.Catalog.Bookmarks);
         Assert.Equal("Third outline", thirdOutline.Title);
         Assert.Equal(3, thirdOutline.PageNumber);
-        Assert.True(thirdPage.HasReadableOpenAction);
-        Assert.Equal(3, thirdPage.OpenAction!.PageNumber);
+        Assert.Equal(3, thirdPage.Catalog.OpenAction!.PageNumber);
 
-        PdfDocumentReadResult full = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo fullInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.Equal(3, full.NamedDestinations.Count);
-        Assert.Equal(3, full.Bookmarks.Count);
-        Assert.Equal(3, full.OpenAction!.PageNumber);
+        Assert.Equal(3, fullInfo.NamedDestinations.Count);
+        Assert.Equal(3, fullInfo.Bookmarks.Count);
+        Assert.Equal(3, fullInfo.OpenAction!.PageNumber);
     }
 
     [Fact]
@@ -124,7 +118,7 @@ public partial class PdfDocumentReadResultTests {
 
         PdfDocumentReadResult pageTwo = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.From(2, 2));
 
-        PdfPageLabel inheritedLabel = Assert.Single(pageTwo.PageLabels);
+        PdfPageLabel inheritedLabel = Assert.Single(pageTwo.Catalog.PageLabels);
         Assert.Equal(1, inheritedLabel.StartPageIndex);
         Assert.Equal(2, inheritedLabel.StartPageNumber);
         Assert.Equal("D", inheritedLabel.Style);
@@ -134,22 +128,23 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult selected = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.ParseMany("3,1,3"));
 
         Assert.Equal(new[] { 3, 1, 3 }, selected.Pages.Select(page => page.PageNumber).ToArray());
-        Assert.Equal(2, selected.PageLabels.Count);
-        Assert.Equal(new[] { 0, 2 }, selected.PageLabels.Select(label => label.StartPageIndex).ToArray());
-        Assert.Equal(new[] { "A-", "B-" }, selected.PageLabels.Select(label => label.Prefix).ToArray());
-        Assert.Equal(new[] { 10, 3 }, selected.PageLabels.Select(label => label.StartNumber!.Value).ToArray());
+        Assert.Equal(2, selected.Catalog.PageLabels.Count);
+        Assert.Equal(new[] { 0, 2 }, selected.Catalog.PageLabels.Select(label => label.StartPageIndex).ToArray());
+        Assert.Equal(new[] { "A-", "B-" }, selected.Catalog.PageLabels.Select(label => label.Prefix).ToArray());
+        Assert.Equal(new[] { 10, 3 }, selected.Catalog.PageLabels.Select(label => label.StartNumber!.Value).ToArray());
 
-        PdfDocumentReadResult full = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo fullInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.Equal(2, full.PageLabels.Count);
-        Assert.Equal(new[] { 0, 2 }, full.PageLabels.Select(label => label.StartPageIndex).ToArray());
-        Assert.Equal(new[] { 10, 3 }, full.PageLabels.Select(label => label.StartNumber!.Value).ToArray());
+        Assert.Equal(2, fullInfo.PageLabels.Count);
+        Assert.Equal(new[] { 0, 2 }, fullInfo.PageLabels.Select(label => label.StartPageIndex).ToArray());
+        Assert.Equal(new[] { 10, 3 }, fullInfo.PageLabels.Select(label => label.StartNumber!.Value).ToArray());
     }
 
     [Fact]
     public void LogicalPowerPointSelection_ReportsOnlyEffectivePageLabels() {
         PdfDocumentReadResult full = PdfDocumentReadResult.Load(BuildThreePageLabelPdf(labelOnlyThirdPage: true));
-        Assert.Equal(2, Assert.Single(full.PageLabels).StartPageIndex);
+        PdfDocumentInfo fullInfo = PdfDocument.Load(BuildThreePageLabelPdf(labelOnlyThirdPage: true)).Inspect();
+        Assert.Equal(2, Assert.Single(fullInfo.PageLabels).StartPageIndex);
 
         PdfPowerPointExportOptions firstOptions = PdfPowerPointExportOptions.CreateEditableTables();
         firstOptions.ReadOptions = new PdfLoadOptions { PageSelector = OfficePageSelector.From(1) };
@@ -176,12 +171,12 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult projected = full.ProjectPages(OfficePageSelector.From(1), nameof(OfficePageSelector));
         PdfDocumentReadResult selectedAtRead = PdfDocumentReadResult.LoadPageRanges(pdf, PdfPageRange.From(1, 1));
 
-        Assert.Equal(selectedAtRead.Bookmarks.Count, projected.Bookmarks.Count);
-        Assert.Equal(selectedAtRead.NamedDestinations.Select(static item => item.Name),
-            projected.NamedDestinations.Select(static item => item.Name));
-        Assert.Equal(selectedAtRead.FormFields.Count, projected.FormFields.Count);
-        Assert.Equal(selectedAtRead.CatalogActions.Count, projected.CatalogActions.Count);
-        Assert.Equal(selectedAtRead.Attachments.Count, projected.Attachments.Count);
+        Assert.Equal(selectedAtRead.Catalog.Bookmarks.Count, projected.Catalog.Bookmarks.Count);
+        Assert.Equal(selectedAtRead.Catalog.NamedDestinations.Select(static item => item.Name),
+            projected.Catalog.NamedDestinations.Select(static item => item.Name));
+        Assert.Equal(selectedAtRead.Catalog.FormFields.Count, projected.Catalog.FormFields.Count);
+        Assert.Equal(selectedAtRead.Catalog.CatalogActions.Count, projected.Catalog.CatalogActions.Count);
+        Assert.Equal(selectedAtRead.Catalog.Attachments.Count, projected.Catalog.Attachments.Count);
     }
 
     [Fact]

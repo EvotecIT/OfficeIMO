@@ -367,61 +367,62 @@ public partial class PdfDocumentReadResultTests {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf, new PdfTextLayoutOptions {
             ForceSingleColumn = true
         });
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
         Assert.Equal("Logical sample", logical.Metadata.Title);
-        Assert.False(logical.HasCatalogActions);
-        Assert.Equal(0, logical.CatalogActionCount);
-        Assert.Empty(logical.CatalogActions);
-        Assert.Empty(logical.CatalogActionNames);
-        Assert.Empty(logical.CatalogActionTypes);
-        Assert.Empty(logical.CatalogActionSources);
-        Assert.Empty(logical.CatalogActionsByActionType);
-        Assert.Empty(logical.CatalogActionsBySource);
-        Assert.Empty(logical.GetCatalogActionsByActionType("JavaScript"));
-        Assert.Empty(logical.GetCatalogActionsBySource("OpenAction"));
-        Assert.False(logical.HasAttachments);
-        Assert.Equal(0, logical.AttachmentCount);
-        Assert.Empty(logical.Attachments);
-        Assert.Empty(logical.AttachmentNames);
-        Assert.Empty(logical.AttachmentFileNames);
-        Assert.Empty(logical.AttachmentSources);
-        Assert.Empty(logical.GetAttachmentsByFileName("note.txt"));
-        Assert.Empty(logical.GetAttachmentsBySource("AF"));
-        Assert.Empty(logical.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data));
-        Assert.False(logical.HasReadableOutputIntents);
-        Assert.Equal(0, logical.OutputIntentCount);
-        Assert.Empty(logical.OutputIntents);
-        Assert.Empty(logical.OutputIntentSubtypes);
-        Assert.Empty(logical.OutputConditionIdentifiers);
-        Assert.Empty(logical.GetOutputIntentsBySubtype("GTS_PDFA1"));
-        Assert.Empty(logical.GetOutputIntentsByOutputConditionIdentifier("sRGB"));
-        Assert.False(logical.HasReadableXmpMetadata);
-        Assert.Null(logical.XmpMetadata);
-        Assert.False(logical.HasReadableTaggedContent);
-        Assert.Null(logical.TaggedContent);
-        Assert.False(logical.HasReadableOptionalContent);
-        Assert.False(logical.HasOptionalContentGroups);
-        Assert.Equal(0, logical.OptionalContentGroupCount);
-        Assert.Null(logical.OptionalContent);
-        Assert.Empty(logical.OptionalContentGroups);
-        Assert.Empty(logical.OptionalContentGroupNames);
-        Assert.Empty(logical.GetOptionalContentGroupsByName("Layer 1"));
-        Assert.False(logical.HasPageActions);
+        Assert.False(logicalInfo.HasCatalogActions);
+        Assert.Equal(0, logicalInfo.CatalogActionCount);
+        Assert.Empty(logicalInfo.CatalogActions);
+        Assert.Empty(logicalInfo.CatalogActionNames);
+        Assert.Empty(logicalInfo.CatalogActionTypes);
+        Assert.Empty(logicalInfo.CatalogActionSources);
+        Assert.Empty(logicalInfo.CatalogActionsByActionType);
+        Assert.Empty(logicalInfo.CatalogActionsBySource);
+        Assert.Empty(logicalInfo.GetCatalogActionsByActionType("JavaScript"));
+        Assert.Empty(logicalInfo.GetCatalogActionsBySource("OpenAction"));
+        Assert.False(logicalInfo.HasAttachments);
+        Assert.Equal(0, logicalInfo.AttachmentCount);
+        Assert.Empty(logicalInfo.Attachments);
+        Assert.Empty(logicalInfo.AttachmentNames);
+        Assert.Empty(logicalInfo.AttachmentFileNames);
+        Assert.Empty(logicalInfo.AttachmentSources);
+        Assert.Empty(logicalInfo.GetAttachmentsByFileName("note.txt"));
+        Assert.Empty(logicalInfo.GetAttachmentsBySource("AF"));
+        Assert.Empty(logicalInfo.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data));
+        Assert.False(logicalInfo.HasReadableOutputIntents);
+        Assert.Equal(0, logicalInfo.OutputIntentCount);
+        Assert.Empty(logicalInfo.OutputIntents);
+        Assert.Empty(logicalInfo.OutputIntentSubtypes);
+        Assert.Empty(logicalInfo.OutputConditionIdentifiers);
+        Assert.Empty(logicalInfo.GetOutputIntentsBySubtype("GTS_PDFA1"));
+        Assert.Empty(logicalInfo.GetOutputIntentsByOutputConditionIdentifier("sRGB"));
+        Assert.False(logicalInfo.HasReadableXmpMetadata);
+        Assert.Null(logicalInfo.XmpMetadata);
+        Assert.False(logicalInfo.HasReadableTaggedContent);
+        Assert.Null(logicalInfo.TaggedContent);
+        Assert.False(logicalInfo.HasReadableOptionalContent);
+        Assert.False(logicalInfo.HasOptionalContentGroups);
+        Assert.Equal(0, logicalInfo.OptionalContentGroupCount);
+        Assert.Null(logicalInfo.OptionalContent);
+        Assert.Empty(logicalInfo.OptionalContentGroups);
+        Assert.Empty(logicalInfo.OptionalContentGroupNames);
+        Assert.Empty(logicalInfo.GetOptionalContentGroupsByName("Layer 1"));
+        Assert.False(logicalInfo.HasPageActions);
         Assert.Equal(0, logical.PageActionCount);
-        Assert.Empty(logical.PageActions);
-        Assert.Empty(logical.PageActionTypes);
-        Assert.Empty(logical.PageActionTriggerNames);
-        Assert.Empty(logical.PageActionPaths);
-        Assert.Empty(logical.PageActionsByActionType);
-        Assert.Empty(logical.PageActionsByTriggerName);
-        Assert.Empty(logical.PageActionsByActionPath);
-        Assert.Empty(logical.PageActionsByPageNumber);
-        Assert.Empty(logical.GetPageActionsByActionType("JavaScript"));
-        Assert.Empty(logical.GetPageActionsByTriggerName("O"));
-        Assert.Empty(logical.GetPageActionsByActionPath("O.Next"));
-        Assert.Empty(logical.GetPageActions(1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => logical.GetPageActions(0));
+        Assert.Empty(logicalInfo.PageActions);
+        Assert.Empty(logicalInfo.PageActionTypes);
+        Assert.Empty(logicalInfo.PageActionTriggerNames);
+        Assert.Empty(logicalInfo.PageActionPaths);
+        Assert.Empty(logicalInfo.PageActionsByActionType);
+        Assert.Empty(logicalInfo.PageActionsByTriggerName);
+        Assert.Empty(logicalInfo.PageActionsByActionPath);
+        Assert.Empty(logicalInfo.PageActionsByPageNumber);
+        Assert.Empty(logicalInfo.GetPageActionsByActionType("JavaScript"));
+        Assert.Empty(logicalInfo.GetPageActionsByTriggerName("O"));
+        Assert.Empty(logicalInfo.GetPageActionsByActionPath("O.Next"));
+        Assert.Empty(logicalInfo.GetPageActions(1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => logicalInfo.GetPageActions(0));
         Assert.True(logical.HasSourcePage(1));
         Assert.Same(page, Assert.Single(logical.PagesBySourcePageNumber[1]));
         Assert.Same(page, Assert.Single(logical.GetPages(1)));
@@ -511,13 +512,13 @@ public partial class PdfDocumentReadResultTests {
             .Paragraph(p => p.AddText("Second page."))
             .ToBytes();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.True(logical.HasReadableOutputIntents);
-        Assert.Equal(1, logical.OutputIntentCount);
-        Assert.Equal(new[] { "GTS_PDFA1" }, logical.OutputIntentSubtypes);
-        Assert.Equal(new[] { PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier }, logical.OutputConditionIdentifiers);
-        PdfOutputIntentInfo outputIntent = Assert.Single(logical.OutputIntents);
+        Assert.True(logicalInfo.HasReadableOutputIntents);
+        Assert.Equal(1, logicalInfo.OutputIntentCount);
+        Assert.Equal(new[] { "GTS_PDFA1" }, logicalInfo.OutputIntentSubtypes);
+        Assert.Equal(new[] { PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier }, logicalInfo.OutputConditionIdentifiers);
+        PdfOutputIntentInfo outputIntent = Assert.Single(logicalInfo.OutputIntents);
         Assert.Equal("GTS_PDFA1", outputIntent.Subtype);
         Assert.Equal(PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier, outputIntent.OutputConditionIdentifier);
         Assert.True(outputIntent.HasDestinationOutputProfile);
@@ -526,14 +527,13 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal(outputIntent.DestinationOutputProfileSizeBytes, outputIntent.DestinationOutputProfileDeclaredSizeBytes);
         Assert.Equal("RGB ", outputIntent.DestinationOutputProfileColorSpace);
         Assert.True(outputIntent.DestinationOutputProfileHasIccSignature);
-        Assert.Same(outputIntent, Assert.Single(logical.GetOutputIntentsBySubtype("GTS_PDFA1")));
-        Assert.Same(outputIntent, Assert.Single(logical.GetOutputIntentsByOutputConditionIdentifier(PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier)));
-        Assert.Empty(logical.GetOutputIntentsBySubtype("GTS_PDFX"));
-        Assert.Empty(logical.GetOutputIntentsByOutputConditionIdentifier("Office profile"));
+        Assert.Same(outputIntent, Assert.Single(logicalInfo.GetOutputIntentsBySubtype("GTS_PDFA1")));
+        Assert.Same(outputIntent, Assert.Single(logicalInfo.GetOutputIntentsByOutputConditionIdentifier(PdfIccProfiles.SrgbIec6196621OutputConditionIdentifier)));
+        Assert.Empty(logicalInfo.GetOutputIntentsBySubtype("GTS_PDFX"));
+        Assert.Empty(logicalInfo.GetOutputIntentsByOutputConditionIdentifier("Office profile"));
 
         PdfDocumentReadResult pageRange = PdfDocumentReadResult.LoadPageRanges(pdf, new PdfPageRange(1, 1));
-        Assert.False(pageRange.HasReadableOutputIntents);
-        Assert.Empty(pageRange.OutputIntents);
+        Assert.Empty(pageRange.Catalog.OutputIntents);
     }
 
     [Fact]
@@ -548,10 +548,10 @@ public partial class PdfDocumentReadResultTests {
             .Paragraph(p => p.AddText("Second page."))
             .ToBytes();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.True(logical.HasReadableXmpMetadata);
-        PdfXmpMetadataInfo xmp = Assert.IsType<PdfXmpMetadataInfo>(logical.XmpMetadata);
+        Assert.True(logicalInfo.HasReadableXmpMetadata);
+        PdfXmpMetadataInfo xmp = Assert.IsType<PdfXmpMetadataInfo>(logicalInfo.XmpMetadata);
         Assert.True(xmp.IsWellFormedXml);
         Assert.Equal("Logical XMP readback", xmp.Title);
         Assert.Equal("OfficeIMO", xmp.Creator);
@@ -567,8 +567,7 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("EN 16931", xmp.ElectronicInvoiceConformanceLevel);
 
         PdfDocumentReadResult pageRange = PdfDocumentReadResult.LoadPageRanges(pdf, new PdfPageRange(1, 1));
-        Assert.False(pageRange.HasReadableXmpMetadata);
-        Assert.Null(pageRange.XmpMetadata);
+        Assert.Null(pageRange.Catalog.XmpMetadata);
     }
 
     [Fact]
@@ -582,10 +581,10 @@ public partial class PdfDocumentReadResultTests {
             .Paragraph(p => p.AddText("Second page."))
             .ToBytes();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.True(logical.HasReadableTaggedContent);
-        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(logical.TaggedContent);
+        Assert.True(logicalInfo.HasReadableTaggedContent);
+        PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(logicalInfo.TaggedContent);
         Assert.True(tagged.Marked);
         Assert.NotNull(tagged.StructTreeRootObjectNumber);
         Assert.NotNull(tagged.ParentTreeObjectNumber);
@@ -600,81 +599,82 @@ public partial class PdfDocumentReadResultTests {
         Assert.Contains(tagged.StructureElements, element => element.StructureType == "P" && element.MarkedContentReferenceCount > 0);
 
         PdfDocumentReadResult pageRange = PdfDocumentReadResult.LoadPageRanges(pdf, new PdfPageRange(1, 1));
-        Assert.False(pageRange.HasReadableTaggedContent);
-        Assert.Null(pageRange.TaggedContent);
+        Assert.Null(pageRange.Catalog.TaggedContent);
     }
 
     [Fact]
     public void Load_ReadsCatalogActionsWithoutScriptPayload() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildCatalogJavaScriptActionPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildCatalogJavaScriptActionPdf()).Inspect();
 
-        Assert.True(logical.HasCatalogActions);
-        Assert.Equal(3, logical.CatalogActionCount);
-        Assert.Equal(new[] { "Open", "OpenAction", "AA.WC" }, logical.CatalogActionNames);
-        Assert.Equal(new[] { "JavaScript", "Launch" }, logical.CatalogActionTypes);
-        Assert.Equal(new[] { "Names/JavaScript", "OpenAction", "AA" }, logical.CatalogActionSources);
+        Assert.True(logicalInfo.HasCatalogActions);
+        Assert.Equal(3, logicalInfo.CatalogActionCount);
+        Assert.Equal(new[] { "Open", "OpenAction", "AA.WC" }, logicalInfo.CatalogActionNames);
+        Assert.Equal(new[] { "JavaScript", "Launch" }, logicalInfo.CatalogActionTypes);
+        Assert.Equal(new[] { "Names/JavaScript", "OpenAction", "AA" }, logicalInfo.CatalogActionSources);
 
-        PdfCatalogAction nameTreeAction = Assert.Single(logical.GetCatalogActionsBySource("Names/JavaScript"));
+        PdfCatalogAction nameTreeAction = Assert.Single(logicalInfo.GetCatalogActionsBySource("Names/JavaScript"));
         Assert.Equal("Open", nameTreeAction.Name);
         Assert.Equal("JavaScript", nameTreeAction.ActionType);
         Assert.Null(nameTreeAction.TriggerName);
 
-        PdfCatalogAction openAction = Assert.Single(logical.GetCatalogActionsBySource("OpenAction"));
+        PdfCatalogAction openAction = Assert.Single(logicalInfo.GetCatalogActionsBySource("OpenAction"));
         Assert.Equal("OpenAction", openAction.Name);
         Assert.Equal("JavaScript", openAction.ActionType);
 
-        PdfCatalogAction additionalAction = Assert.Single(logical.GetCatalogActionsByActionType("Launch"));
+        PdfCatalogAction additionalAction = Assert.Single(logicalInfo.GetCatalogActionsByActionType("Launch"));
         Assert.Equal("AA.WC", additionalAction.Name);
         Assert.Equal("AA", additionalAction.Source);
         Assert.Equal("WC", additionalAction.TriggerName);
-        Assert.Equal(2, logical.GetCatalogActionsByActionType("JavaScript").Count);
-        Assert.Empty(logical.GetCatalogActionsBySource("Missing"));
+        Assert.Equal(2, logicalInfo.GetCatalogActionsByActionType("JavaScript").Count);
+        Assert.Empty(logicalInfo.GetCatalogActionsBySource("Missing"));
     }
 
     [Fact]
     public void Load_ReadsReusedCatalogNextActionsForEachBranch() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildCatalogJavaScriptActionWithSharedNextActionPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildCatalogJavaScriptActionWithSharedNextActionPdf()).Inspect();
 
-        Assert.True(logical.HasCatalogActions);
-        Assert.Equal(3, logical.CatalogActionCount);
-        Assert.Equal(new[] { "OpenAction", "OpenAction.Next.0", "OpenAction.Next.1" }, logical.CatalogActionNames);
-        Assert.Equal(2, logical.GetCatalogActionsByActionType("Launch").Count);
+        Assert.True(logicalInfo.HasCatalogActions);
+        Assert.Equal(3, logicalInfo.CatalogActionCount);
+        Assert.Equal(new[] { "OpenAction", "OpenAction.Next.0", "OpenAction.Next.1" }, logicalInfo.CatalogActionNames);
+        Assert.Equal(2, logicalInfo.GetCatalogActionsByActionType("Launch").Count);
     }
 
     [Fact]
     public void Load_ReadsPageActionsWithoutScriptPayload() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildPageAdditionalActionsPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildPageAdditionalActionsPdf()).Inspect();
 
-        Assert.True(logical.HasPageActions);
+        Assert.True(logicalInfo.HasPageActions);
         Assert.Equal(2, logical.PageActionCount);
-        Assert.Equal(new[] { "JavaScript", "Launch" }, logical.PageActionTypes);
-        Assert.Equal(new[] { "O", "C" }, logical.PageActionTriggerNames);
-        Assert.Equal(new[] { "O", "C" }, logical.PageActionPaths);
+        Assert.Equal(new[] { "JavaScript", "Launch" }, logicalInfo.PageActionTypes);
+        Assert.Equal(new[] { "O", "C" }, logicalInfo.PageActionTriggerNames);
+        Assert.Equal(new[] { "O", "C" }, logicalInfo.PageActionPaths);
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
         Assert.True(page.HasPageActions);
         Assert.Equal(2, page.PageActionCount);
 
-        PdfPageAction openAction = Assert.Single(logical.GetPageActionsByTriggerName("O"));
+        PdfPageAction openAction = Assert.Single(logicalInfo.GetPageActionsByTriggerName("O"));
         Assert.Equal(1, openAction.PageNumber);
         Assert.Equal("JavaScript", openAction.ActionType);
-        Assert.Same(openAction, Assert.Single(logical.GetPageActionsByActionType("JavaScript")));
-        Assert.Same(openAction, Assert.Single(logical.GetPageActionsByActionPath("O")));
-        Assert.Equal(2, logical.GetPageActions(1).Count);
-        Assert.Empty(logical.GetPageActions(2));
-        Assert.Empty(logical.GetPageActionsByActionType("GoTo"));
-        Assert.Empty(logical.GetPageActionsByTriggerName("D"));
-        Assert.Empty(logical.GetPageActionsByActionPath("O.Next"));
+        Assert.Same(openAction, Assert.Single(logicalInfo.GetPageActionsByActionType("JavaScript")));
+        Assert.Same(openAction, Assert.Single(logicalInfo.GetPageActionsByActionPath("O")));
+        Assert.Equal(2, logicalInfo.GetPageActions(1).Count);
+        Assert.Empty(logicalInfo.GetPageActions(2));
+        Assert.Empty(logicalInfo.GetPageActionsByActionType("GoTo"));
+        Assert.Empty(logicalInfo.GetPageActionsByTriggerName("D"));
+        Assert.Empty(logicalInfo.GetPageActionsByActionPath("O.Next"));
     }
 
     [Fact]
     public void Load_ReadsReusedIndirectPageActionsForEachTrigger() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildPageAdditionalActionsWithSharedIndirectActionPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildPageAdditionalActionsWithSharedIndirectActionPdf()).Inspect();
 
-        Assert.True(logical.HasPageActions);
+        Assert.True(logicalInfo.HasPageActions);
         Assert.Equal(2, logical.PageActionCount);
-        Assert.Equal(new[] { "O", "C" }, logical.PageActionTriggerNames);
-        Assert.Equal(new[] { "O", "C" }, logical.PageActionPaths);
+        Assert.Equal(new[] { "O", "C" }, logicalInfo.PageActionTriggerNames);
+        Assert.Equal(new[] { "O", "C" }, logicalInfo.PageActionPaths);
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
         Assert.Equal(2, page.PageActionCount);
@@ -682,18 +682,19 @@ public partial class PdfDocumentReadResultTests {
         Assert.Equal("JavaScript", page.PageActions[1].ActionType);
         Assert.Equal("O", page.PageActions[0].TriggerName);
         Assert.Equal("C", page.PageActions[1].TriggerName);
-        Assert.Equal(2, logical.GetPageActionsByActionType("JavaScript").Count);
+        Assert.Equal(2, logicalInfo.GetPageActionsByActionType("JavaScript").Count);
     }
 
     [Fact]
     public void Load_ReadsPageNextActionsWithoutScriptPayload() {
         PdfDocumentReadResult logical = PdfDocumentReadResult.Load(BuildPageChainedActionsPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(BuildPageChainedActionsPdf()).Inspect();
 
-        Assert.True(logical.HasPageActions);
+        Assert.True(logicalInfo.HasPageActions);
         Assert.Equal(3, logical.PageActionCount);
-        Assert.Equal(new[] { "JavaScript", "Launch", "RichMedia" }, logical.PageActionTypes);
-        Assert.Equal(new[] { "O" }, logical.PageActionTriggerNames);
-        Assert.Equal(new[] { "O", "O.Next.0", "O.Next.1" }, logical.PageActionPaths);
+        Assert.Equal(new[] { "JavaScript", "Launch", "RichMedia" }, logicalInfo.PageActionTypes);
+        Assert.Equal(new[] { "O" }, logicalInfo.PageActionTriggerNames);
+        Assert.Equal(new[] { "O", "O.Next.0", "O.Next.1" }, logicalInfo.PageActionPaths);
 
         PdfLogicalPage page = Assert.Single(logical.Pages);
         Assert.True(page.HasPageActions);
@@ -701,11 +702,11 @@ public partial class PdfDocumentReadResultTests {
         Assert.False(page.PageActions[0].IsChainedAction);
         Assert.True(page.PageActions[1].IsChainedAction);
 
-        PdfPageAction richMediaAction = Assert.Single(logical.GetPageActionsByActionPath("O.Next.1"));
+        PdfPageAction richMediaAction = Assert.Single(logicalInfo.GetPageActionsByActionPath("O.Next.1"));
         Assert.Equal("RichMedia", richMediaAction.ActionType);
-        Assert.Same(richMediaAction, Assert.Single(logical.GetPageActionsByActionType("RichMedia")));
-        Assert.Equal(3, logical.GetPageActionsByTriggerName("O").Count);
-        Assert.Empty(logical.GetPageActionsByActionPath("O.Next.2"));
+        Assert.Same(richMediaAction, Assert.Single(logicalInfo.GetPageActionsByActionType("RichMedia")));
+        Assert.Equal(3, logicalInfo.GetPageActionsByTriggerName("O").Count);
+        Assert.Empty(logicalInfo.GetPageActionsByActionPath("O.Next.2"));
     }
 
     [Fact]
@@ -716,25 +717,25 @@ public partial class PdfDocumentReadResultTests {
             .Paragraph(p => p.AddText("Attachment metadata proof."))
             .ToBytes();
 
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(pdf);
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(pdf).Inspect();
 
-        Assert.True(logical.HasAttachments);
-        Assert.Equal(1, logical.AttachmentCount);
-        Assert.Equal(new[] { "invoice.xml" }, logical.AttachmentNames);
-        Assert.Equal(new[] { "invoice.xml" }, logical.AttachmentFileNames);
-        Assert.Equal(new[] { "Names/EmbeddedFiles" }, logical.AttachmentSources);
+        Assert.True(logicalInfo.HasAttachments);
+        Assert.Equal(1, logicalInfo.AttachmentCount);
+        Assert.Equal(new[] { "invoice.xml" }, logicalInfo.AttachmentNames);
+        Assert.Equal(new[] { "invoice.xml" }, logicalInfo.AttachmentFileNames);
+        Assert.Equal(new[] { "Names/EmbeddedFiles" }, logicalInfo.AttachmentSources);
 
-        PdfAttachmentInfo attachment = Assert.Single(logical.Attachments);
+        PdfAttachmentInfo attachment = Assert.Single(logicalInfo.Attachments);
         Assert.Equal("invoice.xml", attachment.Name);
         Assert.Equal("invoice.xml", attachment.FileName);
         Assert.Equal("Invoice XML", attachment.Description);
         Assert.Equal("application/xml", attachment.ContentType);
         Assert.Equal(PdfAssociatedFileRelationship.Data, attachment.Relationship);
         Assert.Equal(payload.Length, attachment.DeclaredLength);
-        Assert.Same(attachment, Assert.Single(logical.GetAttachmentsByFileName("invoice.xml")));
-        Assert.Same(attachment, Assert.Single(logical.GetAttachmentsBySource("Names/EmbeddedFiles")));
-        Assert.Same(attachment, Assert.Single(logical.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data)));
-        Assert.Empty(logical.GetAttachmentsBySource("AF"));
+        Assert.Same(attachment, Assert.Single(logicalInfo.GetAttachmentsByFileName("invoice.xml")));
+        Assert.Same(attachment, Assert.Single(logicalInfo.GetAttachmentsBySource("Names/EmbeddedFiles")));
+        Assert.Same(attachment, Assert.Single(logicalInfo.GetAttachmentsByRelationship(PdfAssociatedFileRelationship.Data)));
+        Assert.Empty(logicalInfo.GetAttachmentsBySource("AF"));
     }
 
     [Fact]
@@ -762,26 +763,26 @@ public partial class PdfDocumentReadResultTests {
 
     [Fact]
     public void Load_ReadsOptionalContentLayerMetadata() {
-        PdfDocumentReadResult logical = PdfDocumentReadResult.Load(PdfOptionalContentSupport.BuildOptionalContentMetadataPdf());
+        PdfDocumentInfo logicalInfo = PdfDocument.Load(PdfOptionalContentSupport.BuildOptionalContentMetadataPdf()).Inspect();
 
-        Assert.True(logical.HasReadableOptionalContent);
-        Assert.True(logical.HasOptionalContentGroups);
-        Assert.Equal(2, logical.OptionalContentGroupCount);
-        Assert.Equal(new[] { "Print layer", "Hidden layer" }, logical.OptionalContentGroupNames);
-        Assert.Equal("Default layers", logical.OptionalContent!.DefaultConfigurationName);
-        Assert.Equal("ON", logical.OptionalContent.BaseState);
+        Assert.True(logicalInfo.HasReadableOptionalContent);
+        Assert.True(logicalInfo.HasOptionalContentGroups);
+        Assert.Equal(2, logicalInfo.OptionalContentGroupCount);
+        Assert.Equal(new[] { "Print layer", "Hidden layer" }, logicalInfo.OptionalContentGroupNames);
+        Assert.Equal("Default layers", logicalInfo.OptionalContent!.DefaultConfigurationName);
+        Assert.Equal("ON", logicalInfo.OptionalContent.BaseState);
 
-        PdfOptionalContentGroup printLayer = Assert.Single(logical.GetOptionalContentGroupsByName("Print layer"));
+        PdfOptionalContentGroup printLayer = Assert.Single(logicalInfo.GetOptionalContentGroupsByName("Print layer"));
         Assert.True(printLayer.IsInitiallyVisible);
         Assert.False(printLayer.IsLocked);
         Assert.Equal(new[] { "View", "Design" }, printLayer.Intents);
         Assert.Equal("OFF", printLayer.ExportState);
 
-        PdfOptionalContentGroup hiddenLayer = Assert.Single(logical.GetOptionalContentGroupsByName("Hidden layer"));
+        PdfOptionalContentGroup hiddenLayer = Assert.Single(logicalInfo.GetOptionalContentGroupsByName("Hidden layer"));
         Assert.False(hiddenLayer.IsInitiallyVisible);
         Assert.True(hiddenLayer.IsLocked);
         Assert.Equal("ON", hiddenLayer.ExportState);
-        Assert.Empty(logical.GetOptionalContentGroupsByName("Missing"));
+        Assert.Empty(logicalInfo.GetOptionalContentGroupsByName("Missing"));
     }
 
     [Fact]

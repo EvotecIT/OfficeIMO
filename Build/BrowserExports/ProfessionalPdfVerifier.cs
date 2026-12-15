@@ -47,7 +47,7 @@ internal static class ProfessionalPdfVerifier {
             pageProof.Add(new { page = index + 1, width, height, appendix });
         }
         Require(rowNumber == wanted.Length, "Not every selected row was independently read.");
-        var tagged = document.TaggedContent ?? throw new InvalidDataException("Professional report has no logical structure.");
+        var tagged = document.Inspect().TaggedContent ?? throw new InvalidDataException("Professional report has no logical structure.");
         foreach (string role in new[] { "Document", "H1", "H2", "L", "LI", "Lbl", "LBody", "Table", "TH", "TD", "Figure", "Caption", "Link" })
             Require(tagged.StructureTypes.Contains(role), "Missing semantic role: " + role);
         Require(tagged.StructureTypeCounts["LI"] == 3 && tagged.StructureTypeCounts["TD"] == wanted.Length * headers.Length, "List/table semantic counts differ.");
