@@ -41,10 +41,10 @@ internal static partial class CrystalSavedIndex {
             throw new InvalidDataException("The Crystal saved index has a different length from its batch directory.");
         }
 
-        int remainingBytes = limits.MaxResourceBytes - bytesAlreadyDecoded;
+        int remainingBytes = limits.ResourceByteBudget() - bytesAlreadyDecoded;
         if (catalog.FormulaCache is { } formula) {
             ArgumentNullException.ThrowIfNull(formulaStream);
-            remainingBytes = ReadFormulaCache(formulaStream, formula, formatKey, remainingBytes, limits.MaxResourceBytes, cancellationToken);
+            remainingBytes = ReadFormulaCache(formulaStream, formula, formatKey, remainingBytes, limits.ResourceByteBudget(), cancellationToken);
         }
         var table = new DataTable("SavedRecords") { Locale = CultureInfo.InvariantCulture, MinimumCapacity = catalog.RecordCount };
         try {
@@ -61,7 +61,7 @@ internal static partial class CrystalSavedIndex {
                 var batch = catalog.Batches[batchOrdinal];
                 int headerLength = BatchHeaderLength(batch);
                 byte[] logical = ReadBatch(stream, batch, catalog.RecordWidth, batchOrdinal, formatKey, DatabaseBatchKind,
-                    ref remainingBytes, limits.MaxResourceBytes, cancellationToken);
+                    ref remainingBytes, limits.ResourceByteBudget(), cancellationToken);
                 if (batchOrdinal == 0 && (logical[headerLength + lastPresenceByte] >> usedBitsInLastByte) == 1) {
                     mirroredCurrencyField = catalog.FindMirroredCurrencyField(limits, cancellationToken);
                     if (mirroredCurrencyField is null) {
@@ -74,7 +74,7 @@ internal static partial class CrystalSavedIndex {
                     // One lookup covers all row batches. Resume at the next row batch
                     // after decoding the lookup once, and retain the global entry index.
                     if (catalog.Batches.Count > 1) stream.Position = memo.Lookup.Offset;
-                    memos = ReadMemos(stream, memoStream, memo, catalog.Fields, formatKey, ref remainingBytes, limits.MaxResourceBytes,
+                    memos = ReadMemos(stream, memoStream, memo, catalog.Fields, formatKey, ref remainingBytes, limits.ResourceByteBudget(),
                         ref remainingCharacters, limits.MaxTextCharacters, limits.MaxImagePixels, cancellationToken);
                     if (catalog.Batches.Count > 1) stream.Position = catalog.Batches[1].Offset;
                 }

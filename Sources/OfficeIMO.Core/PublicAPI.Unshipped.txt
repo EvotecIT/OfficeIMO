@@ -1803,13 +1803,13 @@ OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxCompoundStreams.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxImagePixels.set -> void
-OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.get -> long
 OfficeIMO.Legacy.LegacyImportLimits.MaxInputBytes.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxItems.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxRecords.set -> void
-OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.get -> int
+OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.get -> long
 OfficeIMO.Legacy.LegacyImportLimits.MaxResourceBytes.set -> void
 OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.get -> int
 OfficeIMO.Legacy.LegacyImportLimits.MaxTextCharacters.set -> void

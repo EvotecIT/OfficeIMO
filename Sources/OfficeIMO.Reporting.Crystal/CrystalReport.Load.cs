@@ -49,7 +49,7 @@ public static partial class CrystalReport {
         var limits = options?.Limits ?? new LegacyImportLimits();
         limits.Validate();
         // One byte over the limit is enough for the loader to report the file as too large.
-        byte[] bytes = await ReadBoundedAsync(stream, limits.MaxInputBytes, cancellationToken).ConfigureAwait(false);
+        byte[] bytes = await ReadBoundedAsync(stream, limits.InputByteBudget(), cancellationToken).ConfigureAwait(false);
         using var buffer = new MemoryStream(bytes, writable: false);
         return Load(buffer, options, cancellationToken);
     }

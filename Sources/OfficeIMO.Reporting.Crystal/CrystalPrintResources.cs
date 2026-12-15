@@ -28,7 +28,7 @@ internal sealed class CrystalPrintResources {
         int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;
-        _availableBytes = limits.MaxResourceBytes - decodedBytes;
+        _availableBytes = limits.ResourceByteBudget() - decodedBytes;
         Pixels = pixels ?? new PixelBudget(limits.MaxImagePixels);
         Allowance = new PictureAllowance(_availableBytes, Pixels);
     }

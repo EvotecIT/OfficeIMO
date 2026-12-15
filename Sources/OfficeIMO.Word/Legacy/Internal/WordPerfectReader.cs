@@ -288,7 +288,7 @@ internal sealed partial class WordPerfectReader {
         internal readonly LegacyImportLimits Limits;
         internal readonly CancellationToken Cancellation;
         internal readonly HashSet<string> Reported = new(StringComparer.Ordinal);
-        internal int RemainingResourceBytes => Limits.MaxResourceBytes - _resourceBytes;
+        internal int RemainingResourceBytes => (int)Math.Min(int.MaxValue, Limits.MaxResourceBytes - _resourceBytes);
         private int _records, _items, _characters, _resourceBytes;
         private long _imagePixels;
         internal Budget(LegacyImportLimits limits, CancellationToken cancellation) { Limits = limits; Cancellation = cancellation; }

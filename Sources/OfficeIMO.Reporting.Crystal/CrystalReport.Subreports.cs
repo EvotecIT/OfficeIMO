@@ -95,7 +95,7 @@ public static partial class CrystalReport {
         }
         using Stream child = compound.OpenStream(matches[0].Path);
         byte[] logical = CrystalDefinitionPayload.Read(child, settings, formatKey, token, ref inspectedRecords,
-            remainingBytes: settings.MaxResourceBytes - decodedBytes, location: path);
+            remainingBytes: settings.ResourceByteBudget() - decodedBytes, location: path);
         decodedBytes += logical.Length;
         return logical;
     }
