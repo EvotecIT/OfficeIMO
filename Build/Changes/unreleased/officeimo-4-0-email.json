@@ -8,7 +8,7 @@
   "breaking": [
     "email/email-item-patches-and-follow-up-flags",
     "email/email-store-search",
-    "email/offlineaddressbookreaderoptions-constructor",
+    "email/email-options-settable",
     "email/pst-writer-checkpoints",
     "email/email-semantic-fingerprint-schema-2"
   ]

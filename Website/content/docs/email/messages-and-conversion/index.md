@@ -169,23 +169,24 @@ Open-OfficeEmail -Path .\meeting.msg | Save-OfficeEmail -Path .\meeting.eml -Sav
 
 ## Stream large attachments
 
-Read into temporary files when attachment content should not stay in memory. Dispose the result after use: its temporary files are removed with it.
+Read into temporary files when attachment content should not stay in memory. Dispose the message after use: its temporary files are removed with it.
 
 ### C#
 
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailLoadOptions(
-    maxInputBytes: 64L * 1024 * 1024,
-    maxAttachmentBytes: 32L * 1024 * 1024);
+var options = new EmailLoadOptions {
+    MaxInputBytes = 64L * 1024 * 1024,
+    MaxAttachmentBytes = 32L * 1024 * 1024,
+    ContentStorage = EmailReadContentStorage.TemporaryFiles
+};
 
-using EmailReadResult result = await new EmailDocumentReader(options)
-    .ReadDocumentAsync("large-message.msg", EmailReadContentStorage.TemporaryFiles);
+using EmailDocument message = await EmailDocument.LoadAsync("large-message.msg", options);
 
 Directory.CreateDirectory("attachments");
 int index = 0;
-foreach (EmailAttachment attachment in result.Document.Attachments) {
+foreach (EmailAttachment attachment in message.Attachments) {
     await using Stream content = await attachment.OpenContentStreamAsync();
     await using FileStream output = File.Create(Path.Combine("attachments", $"{index++:D3}.bin"));
     await content.CopyToAsync(output);

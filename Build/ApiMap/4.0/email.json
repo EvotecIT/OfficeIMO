@@ -26,7 +26,7 @@
       "new": [
         "ReadState"
       ],
-      "replacement": "Settable members get a method named after the property instead of a `Set` method: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `EmailDocument`, the Outlook items and metadata it holds, `EmailMessageQuery` and the settable Email options also get a method per property (`document.Subject(\"Report\").Body(b => b.Text(\"...\"))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`.",
+      "replacement": "Settable members get a method named after the property instead of a `Set` method: `new EmailStoreItemPatch().ReadState(true).Importance(EmailMessageImportance.High)`. `EmailDocument` and the Outlook items and metadata it holds also get a method per property (`document.Subject(\"Report\").Body(b => b.Text(\"...\"))`). Keyed writes keep their names: `SetProperty`, `SetParameter`, `SetTemporalValue`, `SetVCardText`, `IcsRecurrenceRule.SetValue`, `VCardDocument.SetVersion`, the MAPI `Set` and `SetNull`, `OutlookUserPropertyCollection.Set`, `SetKeywords` and `SetDuration`, the store `Set` methods and `SetItemAssociated`.",
       "renames": [
         {
           "old": "EmailStoreItemPatch.SetReadState",
@@ -75,16 +75,6 @@
         "before": "IReadOnlyList<EmailStoreSearchResult> hits = session.SearchWithReport(query).Results;",
         "after": "IReadOnlyList<EmailStoreSearchResult> hits = session.Search(query).Results;"
       }
-    },
-    {
-      "id": "offlineaddressbookreaderoptions-constructor",
-      "title": "`OfflineAddressBookReaderOptions` constructor",
-      "action": "remove",
-      "old": [
-        "OfflineAddressBookReaderOptions.OfflineAddressBookReaderOptions",
-        "OfflineAddressBookReaderOptions"
-      ],
-      "replacement": "The hidden twelve-argument constructor is removed, leaving the one with optional arguments. Source that passes those twelve arguments still compiles against it; recompile assemblies built against 3.x, and name the limits you change, for example `new OfflineAddressBookReaderOptions(maxInputBytes: limit)`."
     },
     {
       "id": "pst-writer-checkpoints",
@@ -382,7 +372,7 @@
         "EmailHtmlExportOptions",
         "EmailHtmlExportReport"
       ],
-      "replacement": "The static `EmailHtmlExporter` is gone. Email converts to HTML like every other format: `document.SaveAsHtml(path | stream, options)` returns the report, `ToHtml(options)` returns the self-contained page as a string, and both have async forms. `includeAttachments` is `EmailHtmlExportOptions.IncludeAttachments`, `overwrite` is `FileConflict` (`Replace` by default, so pass `Fail` to keep the old default), and the body and resource findings are the report's `Diagnostics` (for `ToHtml`, through `OnReport`). A path save returns `EmailHtmlExportReport` with `AssetsDirectory` and `Extraction`; `OutputPath` replaces `Path`. A stream save writes the self-contained page that `ExportContent(...).WriteTo` wrote. `EmailMessage` has the same `SaveAsHtml(path)` and `ToHtml()`.",
+      "replacement": "The static `EmailHtmlExporter` is gone. Email converts to HTML like every other format: `document.SaveAsHtml(path | stream, options)` returns the report, `ToHtml(options)` returns the self-contained page as a string, and both have async forms. `includeAttachments` is `EmailHtmlExportOptions.IncludeAttachments`, `overwrite` is `FileConflict` (`Replace` by default, so pass `Fail` to keep the old default), and the body and resource findings are the report's `Diagnostics` (for `ToHtml`, through `OnReport`). A path save returns `EmailHtmlExportReport` with `AssetsDirectory` and `Extraction`; `OutputPath` replaces `Path`. A stream save writes the self-contained page that `ExportContent(...).WriteTo` wrote.",
       "example": {
         "language": "csharp",
         "before": "EmailHtmlExportResult copy = EmailHtmlExporter.Export(document, \"message.html\", includeAttachments: true, overwrite: true);\nstring html = EmailHtmlExporter.ExportContent(document).Html;",
@@ -447,18 +437,6 @@
       ]
     },
     {
-      "id": "email-save-attachments-token-last",
-      "title": "`EmailMessage.SaveAttachments` takes the token last",
-      "action": "change",
-      "old": [
-        "EmailMessage.SaveAttachments"
-      ],
-      "new": [
-        "EmailMessage.SaveAttachments"
-      ],
-      "replacement": "`fileNamePrefix` comes before `cancellationToken`, as the token is the last parameter everywhere. Calls that name `fileNamePrefix:` compile unchanged; calls that passed the token positionally name it or move it to the end."
-    },
-    {
       "id": "ics-vcard-text-and-load",
       "title": "iCalendar and vCard text and loading",
       "action": "change",
@@ -496,6 +474,439 @@
           "old": "OfficeIMO.Email.Image",
           "new": "OfficeIMO.Email.Pdf",
           "note": "Package ID and assembly."
+        }
+      ]
+    },
+    {
+      "id": "email-options-settable",
+      "title": "Email options are settable",
+      "action": "change",
+      "old": [
+        "EmailLoadOptions(...)",
+        "EmailMailboxLoadOptions(...)",
+        "ContentLineLoadOptions(...)",
+        "EmailStoreReaderOptions(...)",
+        "OfflineAddressBookReaderOptions(...)",
+        "EmailDataOpenOptions(...)",
+        "EmailDataInspectionOptions(...)",
+        "EmailAttachmentExtractionOptions(...)",
+        "EmailStoreEnumerationOptions(...)",
+        "EmailStoreItemReadOptions(...)",
+        "EmailStoreSalvageOptions(...)",
+        "EmailStorePstMergeOptions(...)",
+        "EmailStoreReminderQueryOptions(...)",
+        "EmailSemanticComparisonOptions(...)",
+        "EmailLoadOptions.Default",
+        "EmailMailboxLoadOptions.Default",
+        "ContentLineLoadOptions.Default",
+        "EmailStoreReaderOptions.Default",
+        "OfflineAddressBookReaderOptions.Default"
+      ],
+      "new": [
+        "EmailLoadOptions",
+        "EmailMailboxLoadOptions",
+        "ContentLineLoadOptions",
+        "EmailStoreReaderOptions",
+        "OfflineAddressBookReaderOptions"
+      ],
+      "replacement": "Every Email options class has a parameterless constructor and settable properties, like options in the other packages. Set the limits you change with an object initializer: `new EmailLoadOptions { MaxInputBytes = limit, IncludeAttachmentContent = false }` instead of `new EmailLoadOptions(maxInputBytes: limit, includeAttachmentContent: false)`. Values are checked when the options are used, so an out-of-range limit throws from `Load`, `Open` or the operation rather than from the constructor. The static `Default` instances are removed; pass null or `new …Options()` for the defaults. This covers the load, mailbox, iCalendar and vCard, store reader, enumeration, item read, inspection, salvage, recovery, validation, split, compaction, merge, migration, reminder, conversation, archive analysis, address book, data, attachment extraction, contact review and semantic comparison options.",
+      "example": {
+        "language": "csharp",
+        "before": "var options = new EmailStoreReaderOptions(maxItemCount: 1000, retainAttachmentContent: false);",
+        "after": "var options = new EmailStoreReaderOptions { MaxItemCount = 1000, RetainAttachmentContent = false };"
+      }
+    },
+    {
+      "id": "email-options-value-changes",
+      "title": "Email option values that changed type",
+      "action": "change",
+      "old": [
+        "EmailSemanticComparisonOptions.EmailSemanticComparisonOptions(byte[] digestKey, ...)",
+        "EmailStoreReminderQueryOptions.AsOf",
+        "EmailStorePstMergeOptions.DeduplicationOptions"
+      ],
+      "new": [
+        "EmailSemanticComparisonOptions.DigestKey",
+        "EmailStoreReminderQueryOptions.AsOf",
+        "EmailStorePstMergeOptions.DeduplicationOptions"
+      ],
+      "replacement": "The digest key of `EmailSemanticComparisonOptions` is the `DigestKey` property; it copies the bytes you set and returns a copy. `EmailStoreReminderQueryOptions.AsOf` is `DateTimeOffset?`: null, the default, means the time of the query. `EmailStorePstMergeOptions.DeduplicationOptions` is nullable: null keeps the merge defaults."
+    },
+    {
+      "id": "email-load-entry-point",
+      "title": "Load messages with `EmailDocument.Load`",
+      "action": "internalize",
+      "old": [
+        "EmailDocumentReader",
+        "EmailDocumentReader.Read",
+        "EmailDocumentReader.ReadAsync",
+        "EmailDocumentReader.DetectFormat",
+        "EmailDocument.Load(byte[] ...)"
+      ],
+      "new": [
+        "EmailDocument.Load",
+        "EmailDocument.LoadAsync",
+        "EmailDocument.DetectFormat",
+        "EmailLoadOptions.OnReport",
+        "EmailLoadReport"
+      ],
+      "replacement": "`EmailDocument.Load(path | bytes | stream, options, cancellationToken)` and `LoadAsync` are the one way to read a message. Bytes are `ReadOnlyMemory<byte>`, so a `byte[]` still converts. The reader's diagnostics arrive as an `EmailLoadReport` through `EmailLoadOptions.OnReport`, once per load and also before a failed load throws; `Format`, `NativeDiagnostics`, `BytesRead` and `ProcessingBudget` are on the report. `EmailLoadOptions.SourceName` names a stream source (its extension selects EMLX), and `ContentStorage` keeps large attachment content in temporary files; dispose the document to delete them. Format detection is `EmailDocument.DetectFormat(bytes | stream)`.",
+      "example": {
+        "language": "csharp",
+        "before": "EmailReadResult result = new EmailDocumentReader(options).Read(path);\nEmailDocument message = result.Document;",
+        "after": "EmailLoadReport? report = null;\nusing EmailDocument message = EmailDocument.Load(path, new EmailLoadOptions { OnReport = r => report = (EmailLoadReport)r });"
+      }
+    },
+    {
+      "id": "email-emlx-load",
+      "title": "EMLX loads hold exactly one message",
+      "action": "behavior",
+      "old": [
+        "EmailDocument.Load(\"*.emlx\")"
+      ],
+      "new": [
+        "EmailDocument.Load"
+      ],
+      "replacement": "`EmailDocument.Load` reads Apple Mail `.emlx` files, and also streams when `EmailLoadOptions.SourceName` ends in `.emlx`. An EMLX file must hold exactly one message; any other count fails the load with `EMAIL_EMLX_MESSAGE_COUNT`. The loaded document reports `Format` as `EmailFileFormat.Emlx`. `Open-OfficeEmail` applies the same rule through the engine, so its `-StoreOptions` parameter is gone; the limits come from `-LoadOptions`."
+    },
+    {
+      "id": "email-writers-internal",
+      "title": "Save messages and mailboxes with `Save`",
+      "action": "internalize",
+      "old": [
+        "EmailDocumentWriter",
+        "EmailMailboxWriter.Write",
+        "EmailMailboxWriter.WriteAsync",
+        "EmailMailboxWriter.ToBytes",
+        "EmailStoreEmlxWriter",
+        "EmailStoreEmlxWriterOptions",
+        "EmailDocumentWriter.AnalyzeConversion"
+      ],
+      "new": [
+        "EmailDocument.Save",
+        "EmailDocument.ToBytes",
+        "EmailDocument.AnalyzeConversion",
+        "EmailMailbox.Save",
+        "EmailSaveOptions.Format"
+      ],
+      "replacement": "Write a message with `document.Save(path | stream, options)`, `SaveAsync` or `ToBytes(options)`; `EmailSaveOptions.Format` picks EML, MSG, OFT, TNEF or EMLX, and a path's extension picks it when `Format` is null (`.emlx` included). The EMLX settings are on `EmailSaveOptions`: `IncludeEmlxMetadata`, `MaxEmlxMetadataDepth` and `MaxEmlxMetadataProperties`. `document.AnalyzeConversion(new EmailSaveOptions { Format = ... })` reports what a save would lose without writing. Mailboxes save with `EmailMailbox.Save`; `EmailMailboxWriter.WriteEntries` stays for streaming entries one at a time.",
+      "example": {
+        "language": "csharp",
+        "before": "new EmailStoreEmlxWriter(new EmailStoreEmlxWriterOptions { IncludeMetadata = false }).Write(document, \"message.emlx\");",
+        "after": "document.Save(\"message.emlx\", new EmailSaveOptions { IncludeEmlxMetadata = false });"
+      },
+      "renames": [
+        {
+          "old": "EmailStoreEmlxWriterOptions.IncludeMetadata",
+          "new": "EmailSaveOptions.IncludeEmlxMetadata"
+        },
+        {
+          "old": "EmailStoreEmlxWriterOptions.MaxMetadataDepth",
+          "new": "EmailSaveOptions.MaxEmlxMetadataDepth"
+        },
+        {
+          "old": "EmailStoreEmlxWriterOptions.MaxMetadataProperties",
+          "new": "EmailSaveOptions.MaxEmlxMetadataProperties"
+        }
+      ]
+    },
+    {
+      "id": "email-mailbox-load",
+      "title": "Mailbox loading and messages",
+      "action": "change",
+      "old": [
+        "EmailMailboxReader.Read",
+        "EmailMailboxReader.ReadAsync",
+        "EmailMailboxReadResult",
+        "EmailMailboxLoadOptions.MaxMailboxBytes",
+        "EmailMailbox.Messages.Add",
+        "EmailMailbox.Load(byte[] ...)"
+      ],
+      "new": [
+        "EmailMailbox.Load",
+        "EmailMailbox.LoadAsync",
+        "EmailMailboxLoadOptions.MaxInputBytes",
+        "EmailMailboxLoadOptions.OnReport",
+        "EmailMailbox.AddMessage",
+        "EmailMailbox.RemoveMessage"
+      ],
+      "replacement": "Load a whole mbox with `EmailMailbox.Load(path | bytes | stream, options, cancellationToken)`; its diagnostics arrive as an `EmailLoadReport` through `EmailMailboxLoadOptions.OnReport`. `EmailMailboxReader.ReadEntries` stays for streaming large mailboxes. `MaxMailboxBytes` is `MaxInputBytes`, the name every load option uses. `Messages` is read-only: add and remove entries with `AddMessage` and `RemoveMessage`. `EmailMailbox` is `IDisposable`.",
+      "renames": [
+        {
+          "old": "EmailMailboxLoadOptions.MaxMailboxBytes",
+          "new": "EmailMailboxLoadOptions.MaxInputBytes"
+        },
+        {
+          "old": "mailbox.Messages.Add(entry)",
+          "new": "mailbox.AddMessage(entry)"
+        },
+        {
+          "old": "mailbox.Messages.Remove(entry)",
+          "new": "mailbox.RemoveMessage(entry)"
+        }
+      ]
+    },
+    {
+      "id": "email-disposable-documents",
+      "title": "`EmailDocument` and `EmailMailbox` are disposable",
+      "action": "change",
+      "old": [
+        "EmailDocument",
+        "EmailMailbox"
+      ],
+      "new": [
+        "EmailDocument.Dispose",
+        "EmailMailbox.Dispose"
+      ],
+      "replacement": "Both implement `IDisposable`, like the documents of the other packages. Disposing a message loaded with `EmailReadContentStorage.TemporaryFiles` deletes its temporary attachment files; use `using` around loads."
+    },
+    {
+      "id": "email-content-line-parse",
+      "title": "iCalendar, vCard and email HTML parse and byte loads",
+      "action": "change",
+      "old": [
+        "IcsDocument.Parse(string)",
+        "VCardDocument.Parse(string)",
+        "IcsDocument.Load(byte[] ...)",
+        "VCardDocument.Load(byte[] ...)",
+        "EmailHtmlImageDocument.Parse(string html, ...)"
+      ],
+      "new": [
+        "IcsDocument.Parse",
+        "VCardDocument.Parse",
+        "IcsDocument.Load",
+        "VCardDocument.Load",
+        "EmailHtmlImageDocument.Parse"
+      ],
+      "replacement": "`Parse(text, options, cancellationToken)` takes the load options and a token on `IcsDocument`, `VCardDocument` and `EmailHtmlImageDocument`, and the parameter is named `text`. Byte loads take `ReadOnlyMemory<byte>`; a `byte[]` still converts.",
+      "renames": [
+        {
+          "old": "EmailHtmlImageDocument.Parse(html: value)",
+          "new": "EmailHtmlImageDocument.Parse(text: value)"
+        }
+      ]
+    },
+    {
+      "id": "email-store-open",
+      "title": "Open stores and address books with options",
+      "action": "change",
+      "old": [
+        "EmailStoreSession.Open(Stream, string? sourceName, EmailStoreReaderOptions?, bool leaveOpen, ...)",
+        "EmailStoreSession.OpenSnapshot(Stream, string? sourceName, EmailStoreReaderOptions?, bool leaveOpen, ...)",
+        "EmailStoreReader.Read(Stream, string? sourceName, ...)",
+        "OfflineAddressBookSession.Open(Stream, string sourceName, ...)"
+      ],
+      "new": [
+        "EmailStoreSession.Open(Stream, EmailStoreReaderOptions?, ...)",
+        "EmailStoreReaderOptions.SourceName",
+        "OfflineAddressBookReaderOptions.SourceName"
+      ],
+      "replacement": "Stream opens take `(stream, options, cancellationToken)`. The logical file name moves to `EmailStoreReaderOptions.SourceName` or `OfflineAddressBookReaderOptions.SourceName`; its extension still selects the store format. The `leaveOpen` argument is gone: a caller's stream stays open, as with every `Load(Stream)`, so dispose it yourself.",
+      "example": {
+        "language": "csharp",
+        "before": "using var session = EmailStoreSession.Open(stream, \"mailbox.pst\", options, leaveOpen: false);",
+        "after": "options.SourceName = \"mailbox.pst\";\nusing var session = EmailStoreSession.Open(stream, options);"
+      }
+    },
+    {
+      "id": "email-message-reader-removed",
+      "title": "`EmailMessageReader` and `EmailMessage` are removed",
+      "action": "remove",
+      "old": [
+        "EmailMessageReader",
+        "EmailMessageStore",
+        "EmailMessageQuery",
+        "EmailMessageReadResult",
+        "EmailMessage",
+        "EmailMessageAttachment",
+        "EmailMessage.Save",
+        "EmailMessage.SaveAsHtml",
+        "EmailMessage.ToHtml",
+        "EmailMessage.SaveAttachments"
+      ],
+      "new": [
+        "EmailDocument.Load",
+        "EmailStoreSession.Open",
+        "EmailStoreSession.Search",
+        "EmailDocument.ExtractAttachments"
+      ],
+      "replacement": "Read a message file with `EmailDocument.Load` and a store with `EmailStoreSession.Open`, then filter with `session.Search(query)` or `EnumerateItems` and read items with `ReadItem`. Save, convert and extract from the `EmailDocument` you get: `Save`, `SaveAsHtml`, `ToHtml` and `ExtractAttachments`."
+    },
+    {
+      "id": "email-html-report",
+      "title": "Every `SaveAsHtml` returns `EmailHtmlExportReport`",
+      "action": "change",
+      "old": [
+        "EmailDocument.SaveAsHtml(Stream, ...)",
+        "EmailDocument.SaveAsHtmlAsync(Stream, ...)"
+      ],
+      "new": [
+        "EmailHtmlExportReport"
+      ],
+      "replacement": "Stream saves return `EmailHtmlExportReport` like path saves. `AssetsDirectory` and `Extraction` are null for a stream, because the page is self-contained."
+    },
+    {
+      "id": "email-extract-attachments",
+      "title": "Extract attachments from the message",
+      "action": "move",
+      "old": [
+        "EmailAttachmentExtractor.Extract",
+        "EmailAttachmentExtractor.ExtractAsync"
+      ],
+      "new": [
+        "EmailDocument.ExtractAttachments",
+        "EmailDocument.ExtractAttachmentsAsync"
+      ],
+      "replacement": "Attachment extraction is a method of the message: `document.ExtractAttachments(directory, options, cancellationToken)` and `ExtractAttachmentsAsync`. The options and result are unchanged.",
+      "renames": [
+        {
+          "old": "EmailAttachmentExtractor.Extract(document, directory, options)",
+          "new": "document.ExtractAttachments(directory, options)"
+        }
+      ]
+    },
+    {
+      "id": "email-readonly-collections",
+      "title": "Message collections are read-only",
+      "action": "readonly",
+      "old": [
+        "EmailDocument.Headers",
+        "EmailDocument.Recipients",
+        "EmailDocument.Attachments",
+        "EmailDocument.MapiProperties",
+        "EmailDocument.TnefAttributes",
+        "EmailAttachment.MapiProperties",
+        "EmailAttachment.TnefAttributes"
+      ],
+      "new": [
+        "EmailDocument.AddHeader",
+        "EmailDocument.RemoveHeader",
+        "EmailDocument.AddRecipient",
+        "EmailDocument.RemoveRecipient",
+        "EmailDocument.AddAttachment",
+        "EmailDocument.RemoveAttachment",
+        "EmailDocument.AddMapiProperty",
+        "EmailDocument.RemoveMapiProperty",
+        "EmailDocument.AddTnefAttribute",
+        "EmailDocument.RemoveTnefAttribute",
+        "EmailAttachmentOptions"
+      ],
+      "replacement": "These collections are `IReadOnlyList<T>`. Change them with the `Add…` and `Remove…` methods, which return the added item or whether it was removed. `AddAttachment` also attaches a file, a stream or bytes directly: `document.AddAttachment(\"report.pdf\")`, `document.AddAttachment(stream, \"report.pdf\")` or `document.AddAttachment(bytes, \"logo.png\", new EmailAttachmentOptions { IsInline = true, ContentId = \"logo\" })`; the content type comes from the file name unless `EmailAttachmentOptions.ContentType` sets it. Typed MAPI values still go through `document.Mapi`.",
+      "renames": [
+        {
+          "old": "document.Headers.Add(header)",
+          "new": "document.AddHeader(header)"
+        },
+        {
+          "old": "document.Recipients.Add(recipient)",
+          "new": "document.AddRecipient(recipient)"
+        },
+        {
+          "old": "document.Attachments.Add(attachment)",
+          "new": "document.AddAttachment(attachment)"
+        },
+        {
+          "old": "document.Attachments.Remove(attachment)",
+          "new": "document.RemoveAttachment(attachment)"
+        },
+        {
+          "old": "document.MapiProperties.Add(property)",
+          "new": "document.AddMapiProperty(property)"
+        },
+        {
+          "old": "document.TnefAttributes.Add(attribute)",
+          "new": "document.AddTnefAttribute(attribute)"
+        }
+      ]
+    },
+    {
+      "id": "mhtml-save-options",
+      "title": "MHTML saves with `MhtmlSaveOptions`",
+      "action": "change",
+      "old": [
+        "MhtmlDocument.Save(..., EmailSaveOptions?)",
+        "MhtmlDocument.SaveAsync(..., EmailSaveOptions?)",
+        "MhtmlDocument.ToBytes(EmailSaveOptions?)"
+      ],
+      "new": [
+        "MhtmlSaveOptions"
+      ],
+      "replacement": "MHTML has its own save options: `MhtmlSaveOptions` with `PreserveRawSource`, `Base64LineLength`, `SignatureMutationPolicy` and the shared output settings. `Format` and the Outlook settings of `EmailSaveOptions` never applied to an archive."
+    },
+    {
+      "id": "email-image-async-results",
+      "title": "Email and MHTML image exports",
+      "action": "change",
+      "old": [
+        "EmailDocument.ToImageAsync",
+        "EmailDocument.ToImagesAsync",
+        "MhtmlDocument.ToImagesAsync",
+        "EmailDocument.ToImages(OfficeImageExportConsumer, ...)",
+        "EmailDocument.ToImagesAsync(OfficeImageExportAsyncConsumer, ...)",
+        "MhtmlDocument.ToImages(OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "OfficeConversionResult<OfficeImageExportResult>",
+        "OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>",
+        "SaveAsImages"
+      ],
+      "replacement": "`ToImageAsync` and `ToImagesAsync` return the images with their report as `OfficeConversionResult<T>`, so read `.Value` and `.Report`; they no longer call `OnReport`. The consumer-callback overloads are removed: use `SaveAsImages(folder)` to write pages without keeping them in memory."
+    },
+    {
+      "id": "email-length-names",
+      "title": "Email size names",
+      "action": "rename",
+      "old": [
+        "EmailMessageAttachment.Size",
+        "ThunderbirdSummaryMessage.Size",
+        "ThunderbirdSummaryFolder.FolderSize"
+      ],
+      "new": [
+        "ThunderbirdSummaryMessage.Length",
+        "ThunderbirdSummaryFolder.FolderLength"
+      ],
+      "replacement": "Byte counts are named `Length`, as everywhere else.",
+      "renames": [
+        {
+          "old": "ThunderbirdSummaryMessage.Size",
+          "new": "ThunderbirdSummaryMessage.Length"
+        },
+        {
+          "old": "ThunderbirdSummaryFolder.FolderSize",
+          "new": "ThunderbirdSummaryFolder.FolderLength"
+        }
+      ]
+    },
+    {
+      "id": "email-calendar-contact-mhtml-create",
+      "title": "Create iCalendar, vCard and MHTML documents with `Create`",
+      "action": "change",
+      "old": [
+        "IcsDocument(string)",
+        "VCardDocument()",
+        "MhtmlDocument(string, IEnumerable<MhtmlResource>?, string?, string?, string?, HtmlLoadOptions?)"
+      ],
+      "new": [
+        "IcsDocument.Create(IcsCreateOptions?)",
+        "IcsCreateOptions",
+        "VCardDocument.Create(VCardCreateOptions?)",
+        "VCardCreateOptions",
+        "MhtmlDocument.Create(string, MhtmlCreateOptions?)",
+        "MhtmlCreateOptions"
+      ],
+      "replacement": "Documents are created through a static `Create`, as in every other engine. The calendar product id is `IcsCreateOptions.ProductId`; `VCardCreateOptions.Version` picks the first card's version (4.0 by default); the MHTML resources, root location, root content id, subject and HTML settings are properties of `MhtmlCreateOptions`.",
+      "renames": [
+        {
+          "old": "new IcsDocument(productId)",
+          "new": "IcsDocument.Create(new IcsCreateOptions { ProductId = productId })"
+        },
+        {
+          "old": "new VCardDocument()",
+          "new": "VCardDocument.Create()"
+        },
+        {
+          "old": "new MhtmlDocument(html, resources, contentLocation)",
+          "new": "MhtmlDocument.Create(html, new MhtmlCreateOptions { Resources = resources, ContentLocation = contentLocation })"
         }
       ]
     }

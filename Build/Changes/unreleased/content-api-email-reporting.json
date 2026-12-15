@@ -22,7 +22,7 @@
     "email/email-to-stream",
     "email/email-save-report",
     "email/email-store-file-conflict",
-    "email/email-save-attachments-token-last",
+    "email/email-message-reader-removed",
     "word/word-image-embedded-to-stream",
     "other-formats/onenote-markdown-projection-internal",
     "reporting/reporting-stream-parameter"

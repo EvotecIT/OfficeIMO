@@ -31,20 +31,20 @@ Reader options cover source and header sizes, MIME part count and depth, attachm
 ```csharp
 using OfficeIMO.Email;
 
-var options = new EmailLoadOptions(
-    maxInputBytes: 64L * 1024 * 1024,
-    maxAttachmentBytes: 32L * 1024 * 1024,
-    includeAttachmentContent: false);
+var options = new EmailLoadOptions {
+    MaxInputBytes = 64L * 1024 * 1024,
+    MaxAttachmentBytes = 32L * 1024 * 1024,
+    IncludeAttachmentContent = false,
+    OnReport = report => {
+        foreach (EmailDiagnostic diagnostic in ((EmailLoadReport)report).NativeDiagnostics) {
+            Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
+        }
+    }
+};
 
-using EmailReadResult result = await new EmailDocumentReader(options).ReadDocumentAsync("message.msg");
-
-foreach (EmailDiagnostic diagnostic in result.Diagnostics) {
-    Console.WriteLine($"{diagnostic.Severity}: {diagnostic.Code}: {diagnostic.Message}");
-}
-
-if (!result.HasErrors) {
-    Console.WriteLine(result.Document.Subject);
-}
+// Load throws after the report is delivered when the reader found an error.
+using EmailDocument message = await EmailDocument.LoadAsync("message.msg", options);
+Console.WriteLine(message.Subject);
 ```
 
 ### PowerShell
