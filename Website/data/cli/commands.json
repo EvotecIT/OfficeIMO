@@ -5293,7 +5293,7 @@
           ],
           "summary": "Mark the text changes between two PDFs on a copy of the newer one.",
           "usage": [
-            "officeimo pdf redline <old.pdf> <new.pdf> --output <annotated.pdf> [--changes <changes.json>] [--report <report.html>] [--algorithm myers|patience|histogram] [--ignore-case] [--password-env <name>] [--new-password-env <name>] [--force]"
+            "officeimo pdf redline <old.pdf> <new.pdf> --output <annotated.pdf> [--changes <changes.json>] [--report <report.html>] [--algorithm myers|patience|histogram] [--ignore-case] [--password-env <name>] [--comparison-password-env <name>] [--force]"
           ],
           "options": [
             {
@@ -5321,7 +5321,7 @@
               "value": "<name>"
             },
             {
-              "name": "--new-password-env",
+              "name": "--comparison-password-env",
               "value": "<name>"
             },
             {
@@ -6108,7 +6108,7 @@
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo accessibility <input> [--format json|sarif|text] [--strict] [--fail-on-warnings] [--output <path>] [--password <password>]"
+        "officeimo accessibility <input> [--format json|sarif|text] [--strict] [--fail-on-warnings] [--output <path>] [--password-env <name>]"
       ],
       "subcommands": [],
       "keyOptions": [
@@ -6131,6 +6131,11 @@
           "name": "--output",
           "value": "<path>",
           "description": "Write the report to a file instead of standard output."
+        },
+        {
+          "name": "--password-env",
+          "value": "<name>",
+          "description": "Name of the environment variable that holds the password of an encrypted document."
         }
       ],
       "inputFormats": [

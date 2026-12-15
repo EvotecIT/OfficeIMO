@@ -490,7 +490,8 @@ internal static class OfficeImoToolCommands {
                 new("--format", "Report format: json, sarif or text."),
                 new("--strict", "Turn structural warnings into errors and require a document title."),
                 new("--fail-on-warnings", "Exit with 1 when the report has warnings."),
-                new("--output", "Write the report to a file instead of standard output.")
+                new("--output", "Write the report to a file instead of standard output."),
+                new("--password-env", "Name of the environment variable that holds the password of an encrypted document.")
             ],
             InputFormats = static () => AccessibilityFormats,
             ResultFormats = ["json", "sarif", "text"]

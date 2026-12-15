@@ -204,6 +204,22 @@ Commands that write a folder take `--output-directory`; `--output` is for one fi
 | `--output` | `--output-directory` | onenote extract-files, archive extract, access export-attachments, reader folder, workflow export-pages, workflow batch, pdf extract-assets and pdf split |
 | `outputPath` | `outputDirectory` | officeimo_export_access with attachmentColumn |
 
+## Accessibility password from an environment variable
+
+`officeimo accessibility` reads the password of an encrypted document from the environment variable named by `--password-env`, like every other command. `--password` is refused, so the password no longer appears in shell history or process lists.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--password` | `--password-env` | officeimo accessibility |
+
+## PDF redline password option for the newer PDF
+
+`officeimo pdf redline` names the password variable for the newer PDF `--comparison-password-env`, matching `workflow compare` and the `officeimo_pdf_redline` MCP tool.
+
+| Before | After | Notes |
+| --- | --- | --- |
+| `--new-password-env` | `--comparison-password-env` | officeimo pdf redline |
+
 ## `--max-…` options, MCP `max…` arguments and saved-job `max…` keys
 
 The `officeimo` limit options start with `--max-`, as `officeimo convert` for iWork already did, and the MCP tool arguments are `maxPages`, `maxParts`, `maxInputBytes` and `maxOutputBytes`. Saved conversion jobs (`officeimo.conversion.job.v3`) use the batch keys `maxFiles`, `maxInputBytes`, `maxOutputBytes` and `maxXmlCharactersInPart`.
