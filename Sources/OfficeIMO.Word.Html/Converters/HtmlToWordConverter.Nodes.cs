@@ -488,7 +488,14 @@ namespace OfficeIMO.Word.Html {
                         }
                     case "br": {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
-                            currentParagraph.AddBreak();
+                            if (IsBlankBlockPlaceholder(element) && IsBlankParagraph(currentParagraph)) {
+                                // The blank line takes the block's text size, as a typed blank line would.
+                                if (GetReusableInitialRun(currentParagraph).Exists) {
+                                    currentParagraph.CopyRunFormattingToParagraphMark();
+                                }
+                            } else {
+                                currentParagraph.AddBreak();
+                            }
                             break;
                         }
                     case "hr": {
