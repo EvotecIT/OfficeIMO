@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
         public void CustomPropertyInfersBinaryValuesAndSavesWithoutOpeningTheSdk() {
             using WordDocument document = WordDocument.Create();
             byte[] value = { 0x00, 0x80, 0xff };
-            document.CustomProperties["Binary"] = new WordCustomProperty(value, WordCustomPropertyType.Undefined);
+            document.CustomProperties.Set("Binary", new OfficeCustomProperty(value));
             using var package = new MemoryStream(document.ToBytes());
 #if NET
 #endif
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             XNamespace extension = "urn:officeimo:custom-property";
             using var package = new MemoryStream();
             using (WordDocument document = WordDocument.Create()) {
-                document.CustomProperties["Owner"] = new WordCustomProperty("Before");
+                document.CustomProperties.Set("Owner", new OfficeCustomProperty("Before"));
                 document.Save(package);
             }
             using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
@@ -54,8 +54,8 @@ namespace OfficeIMO.Tests {
 
             package.Position = 0;
             using WordDocument opened = WordDocument.Load(package);
-            opened.CustomProperties["Owner"] = new WordCustomProperty("After");
-            WordCustomProperty vector = opened.CustomProperties["Vector"];
+            opened.CustomProperties.Set("Owner", new OfficeCustomProperty("After"));
+            OfficeCustomProperty vector = opened.CustomProperties["Vector"];
             Assert.Null(vector.Text);
             Assert.Equal("Entry", XElement.Parse(Assert.IsType<string>(vector.Value)).Value);
             using var saved = new ZipArchive(new MemoryStream(opened.ToBytes()), ZipArchiveMode.Read);
@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.Properties.Creator = "Przemysław Kłys";
+                document.Properties.Author = "Przemysław Kłys";
                 document.Properties.Title = "Test document";
 
                 document.Properties.Description = "Test document used during testing";
@@ -87,16 +87,16 @@ namespace OfficeIMO.Tests {
                 document.Properties.Version = "0.1.0";
                 document.Properties.Revision = "0.5.0";
 
-                document.CustomProperties.Add("TestProperty", new WordCustomProperty { Value = new DateTime(2000,1,1, 5, 5, 5) });
-                document.CustomProperties.Add("MyName", new WordCustomProperty("Some text"));
-                document.CustomProperties.Add("IsTodayGreatDay", new WordCustomProperty(true));
-                document.CustomProperties.Add("Number", new WordCustomProperty(1500));
-                document.CustomProperties.Add("NumberDouble", new WordCustomProperty(15.00));
+                document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(new DateTime(2000,1,1, 5, 5, 5)));
+                document.CustomProperties.Set("MyName", new OfficeCustomProperty("Some text"));
+                document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
+                document.CustomProperties.Set("Number", new OfficeCustomProperty(1500));
+                document.CustomProperties.Set("NumberDouble", new OfficeCustomProperty(15.00));
 
-                document.CustomProperties.Add("TestDifferentWay", new WordCustomProperty("String", WordCustomPropertyType.Text));
-                document.CustomProperties.Add("TestDifferentWayNumber", new WordCustomProperty(15, WordCustomPropertyType.NumberInteger));
+                document.CustomProperties.Set("TestDifferentWay", new OfficeCustomProperty("String", OfficeCustomPropertyType.Text));
+                document.CustomProperties.Set("TestDifferentWayNumber", new OfficeCustomProperty(15, OfficeCustomPropertyType.NumberInteger));
 
-                Assert.True(document.Properties.Creator == "Przemysław Kłys", "Wrong creator");
+                Assert.True(document.Properties.Author == "Przemysław Kłys", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");
@@ -132,7 +132,7 @@ namespace OfficeIMO.Tests {
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx"))) {
 
-                Assert.True(document.Properties.Creator == "Przemysław Kłys", "Wrong creator");
+                Assert.True(document.Properties.Author == "Przemysław Kłys", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");
@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.Properties.Version == "0.1.0", "Wrong Version");
                 Assert.True(document.Properties.Revision == "0.5.0", "Wrong Revision");
                 document.Properties.Modified = new DateTime(2001, 06, 01);
-                document.Properties.Creator = "Evotec Services";
+                document.Properties.Author = "Evotec Services";
 
                 // check custom properties
                 Assert.True((DateTime)document.CustomProperties["TestProperty"].Value == new DateTime(2000, 1, 1, 5, 5, 5));
@@ -166,14 +166,14 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.CustomProperties["TestDifferentWayNumber"].NumberInteger == 15);
                 Assert.True((int)document.CustomProperties["TestDifferentWayNumber"].Value == 15);
 
-                document.CustomProperties["NumberDouble"].Value = 6.15;
-                document.CustomProperties["TestProperty"].Value = new DateTime(2010, 1, 1, 5, 5, 5);
+                document.CustomProperties.Set("NumberDouble", new OfficeCustomProperty(6.15));
+                document.CustomProperties.Set("TestProperty", new OfficeCustomProperty(new DateTime(2010, 1, 1, 5, 5, 5)));
 
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "SimpleWordDocumentCreationWithProperties.docx"))) {
 
-                Assert.True(document.Properties.Creator == "Evotec Services", "Wrong creator");
+                Assert.True(document.Properties.Author == "Evotec Services", "Wrong creator");
                 Assert.True(document.Properties.Title == "Test document", "Wrong Title");
                 Assert.True(document.Properties.Description == "Test document used during testing", "Wrong Description");
                 Assert.True(document.Properties.Category == "Some Category", "Wrong Category");
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Binary custom property");
-                document.CustomProperties.Add("BinaryPayload", new WordCustomProperty(payload));
+                document.CustomProperties.Set("BinaryPayload", new OfficeCustomProperty(payload));
                 document.Save();
             }
 
@@ -228,8 +228,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordCustomProperty property = document.CustomProperties["BinaryPayload"];
-                Assert.Equal(WordCustomPropertyType.Binary, property.PropertyType);
+                OfficeCustomProperty property = document.CustomProperties["BinaryPayload"];
+                Assert.Equal(OfficeCustomPropertyType.Binary, property.PropertyType);
                 Assert.Equal(payload, property.Binary);
             }
         }

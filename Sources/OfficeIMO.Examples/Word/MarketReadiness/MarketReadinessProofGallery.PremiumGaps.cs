@@ -21,7 +21,7 @@ namespace OfficeIMO.Examples.Word {
             string featurePath = Path.Combine(scenarioPath, "unknown-document-preflight.docx");
             using (WordDocument document = WordDocument.Create(featurePath)) {
                 document.Properties.Title = "Unknown Contract Package";
-                document.CustomProperties["Client"] = new WordCustomProperty("Northwind Traders");
+                document.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
 
                 document.AddParagraph("Unknown Contract Package").Style = WordParagraphStyles.Heading1;
                 document.AddParagraph("External policy reference: ")
@@ -91,7 +91,7 @@ namespace OfficeIMO.Examples.Word {
                 source.AddParagraph("Disclosure footnote").AddFootNote("Source disclosure note.");
                 source.AddParagraph("Retention endnote").AddEndNote("Source retention note.");
                 source.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
-                source.CustomProperties["Client"] = new WordCustomProperty("Northwind Traders");
+                source.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
                 source.UpdateFields();
                 source.Save();
             }
@@ -118,7 +118,7 @@ namespace OfficeIMO.Examples.Word {
                 target.AddParagraph("Disclosure footnote").AddFootNote("Target disclosure note.");
                 target.AddParagraph("Retention endnote").AddEndNote("Target retention note.");
                 target.AddParagraph("Client: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
-                target.CustomProperties["Client"] = new WordCustomProperty("Contoso Legal");
+                target.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso Legal"));
                 target.UpdateFields();
                 target.Save();
             }
@@ -167,9 +167,9 @@ namespace OfficeIMO.Examples.Word {
         private static void CreateFieldRefreshReportProof(string scenarioPath) {
             string fieldPath = Path.Combine(scenarioPath, "field-refresh-report.docx");
             using (WordDocument document = WordDocument.Create(fieldPath)) {
-                document.Properties.Creator = "OfficeIMO";
+                document.Properties.Author = "OfficeIMO";
                 document.Properties.Title = "Quarterly Controls Report";
-                document.CustomProperties["Client"] = new WordCustomProperty("Northwind Traders");
+                document.CustomProperties.Set("Client", new OfficeCustomProperty("Northwind Traders"));
 
                 document.AddParagraph("Quarterly Controls Report").Style = WordParagraphStyles.Heading1;
                 document.AddParagraph("Executive Summary").AddBookmark("ExecutiveSummary");

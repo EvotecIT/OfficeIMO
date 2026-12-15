@@ -16,7 +16,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
             document.Properties.Title = "Rich policy";
-            document.Properties.Creator = "OfficeIMO";
+            document.Properties.Author = "OfficeIMO";
             document.AddParagraph("Policy").Style = WordParagraphStyles.Heading1;
             document.AddParagraph("Read ").AddHyperlink("the policy", new Uri("https://example.test/policy"));
             WordParagraph noteReference = document.AddParagraph("Supporting references");
@@ -198,7 +198,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (ExcelDocument document = ExcelDocument.Create(stream)) {
             document.Properties.Title = "Rich workbook";
-            document.Properties.Creator = "OfficeIMO";
+            document.Properties.Author = "OfficeIMO";
             ExcelSheet sheet = document.AddSheet("Inventory");
             sheet.Cell(1, 1).Value("Name");
             sheet.Cell(1, 2).Value("Qty");
@@ -285,7 +285,7 @@ public sealed class ReaderOfficeRichMappingTests {
         using var stream = new MemoryStream();
         using (PowerPointDocument presentation = PowerPointDocument.Create(stream)) {
             presentation.Properties.Title = "Rich deck";
-            presentation.Properties.Creator = "OfficeIMO";
+            presentation.Properties.Author = "OfficeIMO";
             PowerPointSlide slide = presentation.AddSlide();
             slide.Notes.Text = "Speaker guidance";
             PowerPointTextBox title = slide.AddTextBox("Overview");

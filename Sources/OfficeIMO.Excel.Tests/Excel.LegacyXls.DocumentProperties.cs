@@ -85,7 +85,7 @@ namespace OfficeIMO.Tests {
         private static void AssertLegacyDocumentProperties(ExcelDocument document, DateTime created, DateTime modified, DateTime reviewedAt, byte[] binaryPayload, bool assertModified) {
             Assert.Equal("Legacy Metadata Workbook", document.Properties.Title);
             Assert.Equal("XLS metadata parity", document.Properties.Subject);
-            Assert.Equal("OfficeIMO Legacy Import", document.Properties.Creator);
+            Assert.Equal("OfficeIMO Legacy Import", document.Properties.Author);
             Assert.Equal("xls, metadata, parity", document.Properties.Keywords);
             Assert.Equal("OLE SummaryInformation comments", document.Properties.Description);
             Assert.Equal("Legacy Category", document.Properties.Category);
@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(98.5D, document.CustomProperties["Score"].NumberDouble);
             Assert.True(document.CustomProperties["Reviewed"].Bool);
             AssertSameInstant(reviewedAt, document.CustomProperties["ReviewedAt"].Date);
-            Assert.Equal(ExcelCustomPropertyType.Binary, document.CustomProperties["BinaryPayload"].PropertyType);
+            Assert.Equal(OfficeCustomPropertyType.Binary, document.CustomProperties["BinaryPayload"].PropertyType);
             Assert.Equal(binaryPayload, document.CustomProperties["BinaryPayload"].Binary);
         }
 
@@ -120,9 +120,9 @@ namespace OfficeIMO.Tests {
             AssertSameInstant(oleDate.ToUniversalTime(), document.CustomProperties["OleDate"].Date);
         }
 
-        private static void AssertSameInstant(DateTime expected, DateTime? actual) {
+        private static void AssertSameInstant(DateTime expected, DateTimeOffset? actual) {
             Assert.NotNull(actual);
-            Assert.Equal(expected.ToUniversalTime(), actual.Value.ToUniversalTime());
+            Assert.Equal(expected.ToUniversalTime(), actual.Value.UtcDateTime);
         }
 
         private static byte[] CreateSummaryInformationPropertySet(DateTime created, DateTime modified) {

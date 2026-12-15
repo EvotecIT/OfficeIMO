@@ -2759,7 +2759,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(1, 1).Value("Document metadata");
                     document.Properties.Title = "Native Metadata Workbook";
                     document.Properties.Subject = "Native XLS metadata parity";
-                    document.Properties.Creator = "OfficeIMO Native Writer";
+                    document.Properties.Author = "OfficeIMO Native Writer";
                     document.Properties.Keywords = "xls, native, metadata";
                     document.Properties.Description = "Native XLS SummaryInformation comments";
                     document.Properties.Category = "Native Category";
@@ -2769,18 +2769,18 @@ namespace OfficeIMO.Tests {
                     document.Properties.LastPrinted = lastPrinted;
                     document.ApplicationProperties.Company = "EvotecIT";
                     document.ApplicationProperties.Manager = "Workbook Manager";
-                    document.SetCustomDocumentProperty("ReleaseStatus", "Ready");
-                    document.SetCustomDocumentProperty("Ticket", 1998);
-                    document.SetCustomDocumentProperty("Score", 98.5d);
-                    document.SetCustomDocumentProperty("Reviewed", true);
-                    document.SetCustomDocumentProperty("ReviewedAt", reviewedAt);
-                    document.SetCustomDocumentProperty("BinaryPayload", binaryPayload);
-                    document.SetCustomDocumentProperty("SignedByte", new ExcelCustomProperty((sbyte)-12, ExcelCustomPropertyType.NumberInteger));
-                    document.SetCustomDocumentProperty("SignedShort", new ExcelCustomProperty((short)-32000, ExcelCustomPropertyType.NumberInteger));
-                    document.SetCustomDocumentProperty("UnsignedByte", new ExcelCustomProperty((byte)250, ExcelCustomPropertyType.NumberInteger));
-                    document.SetCustomDocumentProperty("UnsignedShort", new ExcelCustomProperty((ushort)65000, ExcelCustomPropertyType.NumberInteger));
-                    document.SetCustomDocumentProperty("UnsignedInt32", new ExcelCustomProperty(4000000000U, ExcelCustomPropertyType.NumberInteger));
-                    document.SetCustomDocumentProperty("UnsignedInt64", new ExcelCustomProperty(ulong.MaxValue, ExcelCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("ReleaseStatus", new OfficeCustomProperty("Ready"));
+                    document.CustomProperties.Set("Ticket", new OfficeCustomProperty(1998));
+                    document.CustomProperties.Set("Score", new OfficeCustomProperty(98.5d));
+                    document.CustomProperties.Set("Reviewed", new OfficeCustomProperty(true));
+                    document.CustomProperties.Set("ReviewedAt", OfficeCustomProperty.FromValue(reviewedAt));
+                    document.CustomProperties.Set("BinaryPayload", OfficeCustomProperty.FromValue(binaryPayload));
+                    document.CustomProperties.Set("SignedByte", new OfficeCustomProperty((sbyte)-12, OfficeCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("SignedShort", new OfficeCustomProperty((short)-32000, OfficeCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("UnsignedByte", new OfficeCustomProperty((byte)250, OfficeCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("UnsignedShort", new OfficeCustomProperty((ushort)65000, OfficeCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("UnsignedInt32", new OfficeCustomProperty(4000000000U, OfficeCustomPropertyType.NumberInteger));
+                    document.CustomProperties.Set("UnsignedInt64", new OfficeCustomProperty(ulong.MaxValue, OfficeCustomPropertyType.NumberInteger));
 
                     document.Save(xlsOutputPath);
                 }
@@ -2796,7 +2796,7 @@ namespace OfficeIMO.Tests {
                     "Workbook");
                 Assert.Equal("Native Metadata Workbook", loaded.Properties.Title);
                 Assert.Equal("Native XLS metadata parity", loaded.Properties.Subject);
-                Assert.Equal("OfficeIMO Native Writer", loaded.Properties.Creator);
+                Assert.Equal("OfficeIMO Native Writer", loaded.Properties.Author);
                 Assert.Equal("xls, native, metadata", loaded.Properties.Keywords);
                 Assert.Equal("Native XLS SummaryInformation comments", loaded.Properties.Description);
                 Assert.Equal("Native Category", loaded.Properties.Category);
@@ -2811,7 +2811,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(98.5d, loaded.CustomProperties["Score"].NumberDouble);
                 Assert.True(loaded.CustomProperties["Reviewed"].Bool);
                 AssertSameInstant(reviewedAt, loaded.CustomProperties["ReviewedAt"].Date);
-                Assert.Equal(ExcelCustomPropertyType.Binary, loaded.CustomProperties["BinaryPayload"].PropertyType);
+                Assert.Equal(OfficeCustomPropertyType.Binary, loaded.CustomProperties["BinaryPayload"].PropertyType);
                 Assert.Equal(binaryPayload, loaded.CustomProperties["BinaryPayload"].Binary);
                 Assert.Equal(-12, loaded.CustomProperties["SignedByte"].Value);
                 Assert.Equal(-32000, loaded.CustomProperties["SignedShort"].Value);

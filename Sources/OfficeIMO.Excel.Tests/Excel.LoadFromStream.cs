@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(3, 1).Value("Gamma");
 
                     document.Properties.Title = "Stream Title";
-                    document.Properties.Creator = "Stream Creator";
+                    document.Properties.Author = "Stream Creator";
                     document.ApplicationProperties.Company = "Stream Company";
                     document.ApplicationProperties.Manager = "Stream Manager";
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests
                 using var fromStream = ExcelDocument.Load(memory);
 
                 Assert.Equal("Stream Title", fromStream.Properties.Title);
-                Assert.Equal("Stream Creator", fromStream.Properties.Creator);
+                Assert.Equal("Stream Creator", fromStream.Properties.Author);
                 Assert.Equal("Stream Company", fromStream.ApplicationProperties.Company);
                 Assert.Equal("Stream Manager", fromStream.ApplicationProperties.Manager);
 
@@ -160,7 +160,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(3, 1).Value("Zeta");
 
                     document.Properties.Title = "Async Stream Title";
-                    document.Properties.Creator = "Async Stream Creator";
+                    document.Properties.Author = "Async Stream Creator";
                     document.ApplicationProperties.Company = "Async Stream Company";
                     document.ApplicationProperties.Manager = "Async Stream Manager";
 
@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests
                 await using var fromStream = await ExcelDocument.LoadAsync(memory);
 
                 Assert.Equal("Async Stream Title", fromStream.Properties.Title);
-                Assert.Equal("Async Stream Creator", fromStream.Properties.Creator);
+                Assert.Equal("Async Stream Creator", fromStream.Properties.Author);
                 Assert.Equal("Async Stream Company", fromStream.ApplicationProperties.Company);
                 Assert.Equal("Async Stream Manager", fromStream.ApplicationProperties.Manager);
 

@@ -13,9 +13,9 @@ internal static partial class PowerPointRichMapping {
         ReaderPowerPointOptions options,
         OfficeDocumentReadResult result,
         CancellationToken cancellationToken) {
-        PowerPointBuiltinDocumentProperties properties = presentation.Properties;
+        OfficeDocumentProperties properties = presentation.Properties;
         result.Source.Title = properties.Title;
-        result.Source.Author = properties.Creator;
+        result.Source.Author = properties.Author;
         result.Source.Subject = properties.Subject;
         result.Source.Keywords = properties.Keywords;
 

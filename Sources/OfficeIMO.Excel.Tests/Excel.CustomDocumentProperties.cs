@@ -13,11 +13,11 @@ namespace OfficeIMO.Tests {
             DateTime reviewedAt = new DateTime(2026, 6, 22, 8, 30, 0, DateTimeKind.Utc);
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.SetCustomDocumentProperty("ReleaseStatus", "Approved");
-                document.SetCustomDocumentProperty("Ticket", 42);
-                document.SetCustomDocumentProperty("Score", 98.5D);
-                document.SetCustomDocumentProperty("Reviewed", true);
-                document.SetCustomDocumentProperty("ReviewedAt", reviewedAt);
+                document.CustomProperties.Set("ReleaseStatus", new OfficeCustomProperty("Approved"));
+                document.CustomProperties.Set("Ticket", new OfficeCustomProperty(42));
+                document.CustomProperties.Set("Score", new OfficeCustomProperty(98.5D));
+                document.CustomProperties.Set("Reviewed", new OfficeCustomProperty(true));
+                document.CustomProperties.Set("ReviewedAt", OfficeCustomProperty.FromValue(reviewedAt));
                 document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save();
             }
@@ -29,8 +29,8 @@ namespace OfficeIMO.Tests {
                 Assert.True(document.CustomProperties["Reviewed"].Bool);
                 Assert.Equal(reviewedAt, document.CustomProperties["ReviewedAt"].Date);
 
-                document.SetCustomDocumentProperty("ReleaseStatus", "Published");
-                Assert.True(document.RemoveCustomDocumentProperty("Ticket"));
+                document.CustomProperties.Set("ReleaseStatus", new OfficeCustomProperty("Published"));
+                Assert.True(document.CustomProperties.Remove("Ticket"));
                 document.Save();
             }
 
@@ -47,10 +47,10 @@ namespace OfficeIMO.Tests {
             ulong unsignedTicket = ulong.MaxValue;
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.SetCustomDocumentProperty("LargeTicket", largeTicket);
-                document.SetCustomDocumentProperty("UnsignedTicket", unsignedTicket);
-                document.SetCustomDocumentProperty("Score", 12345.6789012345D);
-                document.SetCustomDocumentProperty("Reviewed", true);
+                document.CustomProperties.Set("LargeTicket", OfficeCustomProperty.FromValue(largeTicket));
+                document.CustomProperties.Set("UnsignedTicket", OfficeCustomProperty.FromValue(unsignedTicket));
+                document.CustomProperties.Set("Score", new OfficeCustomProperty(12345.6789012345D));
+                document.CustomProperties.Set("Reviewed", new OfficeCustomProperty(true));
                 document.AddSheet("Data").Cell(1, 1).Value("Ready");
                 document.Save();
             }
@@ -88,7 +88,7 @@ namespace OfficeIMO.Tests {
             byte[] payload = { 0x00, 0x01, 0x42, 0x80, 0xff };
 
             using (var document = ExcelDocument.Create(filePath)) {
-                document.SetCustomDocumentProperty("BinaryPayload", payload);
+                document.CustomProperties.Set("BinaryPayload", OfficeCustomProperty.FromValue(payload));
                 document.AddSheet("Data").Cell(1, 1).Value("Binary");
                 document.Save();
             }
@@ -101,14 +101,16 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                ExcelCustomProperty property = document.CustomProperties["BinaryPayload"];
-                Assert.Equal(ExcelCustomPropertyType.Binary, property.PropertyType);
+                OfficeCustomProperty property = document.CustomProperties["BinaryPayload"];
+                Assert.Equal(OfficeCustomPropertyType.Binary, property.PropertyType);
                 Assert.Equal(payload, property.Binary);
             }
 
             using var output = new MemoryStream();
             using (var document = ExcelDocument.Load(filePath)) {
-                Assert.IsType<byte[]>(document.CustomProperties["BinaryPayload"].Value)[0] = 17;
+                byte[] changed = document.CustomProperties["BinaryPayload"].Binary!;
+                changed[0] = 17;
+                document.CustomProperties.Set("BinaryPayload", new OfficeCustomProperty(changed));
                 string copyPath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.BinaryCopy.xlsx");
                 document.SaveCopy(copyPath);
                 using (var copy = ExcelDocument.Load(copyPath))
@@ -135,28 +137,7 @@ namespace OfficeIMO.Tests {
                 var dataSet = new DataSet();
                 dataSet.Tables.Add(data);
                 document.InsertDataSet(dataSet);
-                document.SetCustomDocumentProperty("Workflow", "Reviewed");
-                document.Save();
-            }
-
-            using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.Equal("Reviewed", document.CustomProperties["Workflow"].Text);
-            }
-        }
-
-        [Fact]
-        public void Test_ExcelCustomDocumentProperties_DirectValueEditsAreTracked() {
-            string filePath = Path.Combine(_directoryWithFiles, "ExcelCustomDocumentProperties.DirectValueEdit.xlsx");
-
-            using (var document = ExcelDocument.Create(filePath)) {
-                document.AddSheet("Data").Cell(1, 1).Value("Ready");
-                document.SetCustomDocumentProperty("Workflow", "Draft");
-                document.Save();
-            }
-
-            using (var document = ExcelDocument.Load(filePath)) {
-                document.CustomProperties["Workflow"].Value = "Reviewed";
-                document.CustomProperties["Workflow"].PropertyType = ExcelCustomPropertyType.Text;
+                document.CustomProperties.Set("Workflow", new OfficeCustomProperty("Reviewed"));
                 document.Save();
             }
 
@@ -169,10 +150,10 @@ namespace OfficeIMO.Tests {
         public void Test_ExcelCustomDocumentProperties_DirectDictionaryAccessValidatesKeys() {
             using var document = ExcelDocument.Create(new MemoryStream());
 
-            Assert.Throws<ArgumentException>(() => document.CustomProperties[" "] = new ExcelCustomProperty("Invalid"));
-            Assert.Throws<ArgumentException>(() => document.CustomProperties.Add("\t", new ExcelCustomProperty("Invalid")));
+            Assert.Throws<ArgumentException>(() => document.CustomProperties.Set(" ", new OfficeCustomProperty("Invalid")));
+            Assert.Throws<ArgumentException>(() => document.CustomProperties.Set("\t", new OfficeCustomProperty("Invalid")));
 
-            document.CustomProperties[" Workflow "] = new ExcelCustomProperty("Ready");
+            document.CustomProperties.Set(" Workflow ", new OfficeCustomProperty("Ready"));
 
             Assert.True(document.CustomProperties.ContainsKey("Workflow"));
             Assert.True(document.CustomProperties.ContainsKey(" Workflow "));

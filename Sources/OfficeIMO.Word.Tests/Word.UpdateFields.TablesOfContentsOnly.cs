@@ -8,13 +8,13 @@ namespace OfficeIMO.Tests {
         public void Test_TablesOfContentsOnlyKeepsAppendedFieldResults() {
             using WordDocument destination = WordDocument.Create();
             destination.Properties.Title = "Brief A";
-            destination.CustomProperties.Add("Classification", new WordCustomProperty("OFFICIAL"));
+            destination.CustomProperties.Set("Classification", new OfficeCustomProperty("OFFICIAL"));
             destination.AddTableOfContent();
             destination.AddParagraph("Brief A heading").Style = WordParagraphStyles.Heading1;
 
             using WordDocument source = WordDocument.Create();
             source.Properties.Title = "Brief B";
-            source.CustomProperties.Add("Classification", new WordCustomProperty("PROTECTED"));
+            source.CustomProperties.Set("Classification", new OfficeCustomProperty("PROTECTED"));
             source.AddParagraph("Brief B heading").Style = WordParagraphStyles.Heading1;
             source.AddParagraph("Fields: ").Edit(fields => {
                 fields.Append(new SimpleField(new Run(new Text("PROTECTED"))) { Instruction = " DOCPROPERTY Classification " });

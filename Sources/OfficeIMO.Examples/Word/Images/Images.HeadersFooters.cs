@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word
             using (WordDocument document = WordDocument.Create(filePath))
             {
                 document.Properties.Title = "This is sparta";
-                document.Properties.Creator = "Przemek";
+                document.Properties.Author = "Przemek";
                 var filePathImage = System.IO.Path.Combine(imagePaths, "Kulek.jpg");
                 document.PageSetup.DifferentOddAndEvenPages = true;
                 var header = document.PageSetup.Header;

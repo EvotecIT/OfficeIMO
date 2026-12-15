@@ -121,7 +121,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         source.AddSheet("Data");
         source.Properties.Title = "Quarterly report";
-        source.Properties.Creator = "Alice";
+        source.Properties.Author = "Alice";
         source.Properties.Subject = "Forecast";
 
         OdsDocument ods = OdsDocument.Load(new MemoryStream(source.ToOds().ToBytes()));
@@ -131,7 +131,7 @@ public sealed class SpreadsheetWorkbookSemanticsConversionTests {
 
         using ExcelDocument roundTrip = ods.ToExcel();
         Assert.Equal("Quarterly report", roundTrip.Properties.Title);
-        Assert.Equal("Alice", roundTrip.Properties.Creator);
+        Assert.Equal("Alice", roundTrip.Properties.Author);
         Assert.Equal("Forecast", roundTrip.Properties.Subject);
     }
 

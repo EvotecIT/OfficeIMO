@@ -221,7 +221,7 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("properties.docx");
 document.Properties.Title = "Quarterly report";
-document.Properties.Creator = "Finance team";
+document.Properties.Author = "Finance team";
 document.AddParagraph("Quarterly report");
 document.Save();
 ```

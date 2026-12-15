@@ -737,7 +737,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ImageAndMetadata() {
             using var doc = WordDocument.Create();
             doc.Properties.Title = "With Image";
-            doc.Properties.Creator = "Tester";
+            doc.Properties.Author = "Tester";
 
             string assetPath = Path.Combine(RepositoryTestPaths.Find(), "Assets", "OfficeIMO.png");
             var paragraph = doc.AddParagraph();
@@ -1416,7 +1416,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_AdditionalHeadElements() {
             using var doc = WordDocument.Create();
-            doc.Properties.Creator = "Tester";
+            doc.Properties.Author = "Tester";
             doc.AddParagraph("Content");
 
             var options = new WordHtmlExportOptions();
@@ -1434,10 +1434,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_CustomProperties_ExportAsTypedMetaWhenEnabled() {
             using var doc = WordDocument.Create();
-            doc.CustomProperties["ReviewStatus"] = new WordCustomProperty("Approved");
-            doc.CustomProperties["IsFinal"] = new WordCustomProperty(true);
-            doc.CustomProperties["Score"] = new WordCustomProperty(6.15);
-            doc.CustomProperties["ReviewedAt"] = new WordCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5));
+            doc.CustomProperties.Set("ReviewStatus", new OfficeCustomProperty("Approved"));
+            doc.CustomProperties.Set("IsFinal", new OfficeCustomProperty(true));
+            doc.CustomProperties.Set("Score", new OfficeCustomProperty(6.15));
+            doc.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5)));
 
             string defaultHtml = doc.ToHtml();
             Assert.DoesNotContain("word:custom:ReviewStatus", defaultHtml, StringComparison.OrdinalIgnoreCase);
@@ -1462,10 +1462,10 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_CustomProperties_RoundTripTypedMetaWhenEnabled() {
             using var doc = WordDocument.Create();
-            doc.CustomProperties["ReviewStatus"] = new WordCustomProperty("Approved");
-            doc.CustomProperties["IsFinal"] = new WordCustomProperty(true);
-            doc.CustomProperties["Score"] = new WordCustomProperty(6.15);
-            doc.CustomProperties["ReviewedAt"] = new WordCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5));
+            doc.CustomProperties.Set("ReviewStatus", new OfficeCustomProperty("Approved"));
+            doc.CustomProperties.Set("IsFinal", new OfficeCustomProperty(true));
+            doc.CustomProperties.Set("Score", new OfficeCustomProperty(6.15));
+            doc.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(new DateTime(2024, 1, 2, 3, 4, 5)));
 
             string html = doc.ToHtml(new WordHtmlExportOptions { IncludeCustomProperties = true });
 
@@ -1481,7 +1481,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_BuiltinMetadata_RoundTrips() {
             using var doc = WordDocument.Create();
             doc.Properties.Title = "Round Trip Title";
-            doc.Properties.Creator = "Ada";
+            doc.Properties.Author = "Ada";
             doc.Properties.Description = "Round trip description";
             doc.Properties.Keywords = "alpha,beta";
             doc.Properties.Subject = "Metadata subject";
@@ -1492,7 +1492,7 @@ namespace OfficeIMO.Tests {
             using var roundTrip = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord();
 
             Assert.Equal("Round Trip Title", roundTrip.Properties.Title);
-            Assert.Equal("Ada", roundTrip.Properties.Creator);
+            Assert.Equal("Ada", roundTrip.Properties.Author);
             Assert.Equal("Round trip description", roundTrip.Properties.Description);
             Assert.Equal("alpha,beta", roundTrip.Properties.Keywords);
             Assert.Equal("Metadata subject", roundTrip.Properties.Subject);

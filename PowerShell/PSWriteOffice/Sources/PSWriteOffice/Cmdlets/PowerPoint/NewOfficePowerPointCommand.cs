@@ -139,7 +139,7 @@ public sealed class NewOfficePowerPointCommand : OfficeNewLifecycleCmdlet<PowerP
                     accent2: brand.Accent2Color, accent3: brand.Accent3Color)));
             }
             if (Author != null) {
-                document.Properties.Creator = Author;
+                document.Properties.Author = Author;
                 if (!string.IsNullOrWhiteSpace(Author)) document.LayoutDeck.TitleMetadata.Add(Author);
             }
             if (Date.HasValue) document.LayoutDeck.TitleMetadata.Add(Date.Value.ToString("d", CultureInfo.CurrentCulture));

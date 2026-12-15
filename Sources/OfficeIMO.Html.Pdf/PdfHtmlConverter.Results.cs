@@ -251,8 +251,8 @@ public static partial class PdfHtmlConverterExtensions {
             if (!string.IsNullOrWhiteSpace(metadata.Subject)) omittedCount++;
             if (!string.IsNullOrWhiteSpace(metadata.Keywords)) omittedCount++;
         }
-        if (metadata.CreationDate.HasValue) omittedCount++;
-        if (metadata.ModificationDate.HasValue) omittedCount++;
+        if (metadata.Created.HasValue) omittedCount++;
+        if (metadata.Modified.HasValue) omittedCount++;
         if (metadata.TrappingStatus.HasValue) omittedCount++;
         if (!string.IsNullOrWhiteSpace(metadata.PdfXVersion)) omittedCount++;
         if (!string.IsNullOrWhiteSpace(metadata.PdfXConformance)) omittedCount++;

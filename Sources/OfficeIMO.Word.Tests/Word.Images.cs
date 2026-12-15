@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create(filePath);
 
             document.Properties.Title = "This is sparta";
-            document.Properties.Creator = "Przemek";
+            document.Properties.Author = "Przemek";
 
             var paragraph = document.AddParagraph("This paragraph starts with some text");
             paragraph.Text = "0th This paragraph started with some other text and was overwritten and made bold.";

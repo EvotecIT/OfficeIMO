@@ -43,9 +43,9 @@ public sealed class ExcelTypedTableChartPreservationTests {
                         new[] { new OfficeSeries("Total", new[] { 12.5, 19.75 }) }), new OfficeIMO.Excel.ExcelChartOptions { Row = 1, Column = 4 });
                     if (route == "NativeRename") chart.Name = "Order totals";
                     if (route == "NativeTitle") chart.Title("Order totals");
-                    if (route == "CustomProperty") book.SetCustomDocumentProperty("Review", "Complete");
-                    if (route == "CustomPropertyCollection") book.CustomProperties.Add("Review",
-                        new ExcelCustomProperty { Value = "Complete", PropertyType = ExcelCustomPropertyType.Text });
+                    if (route == "CustomProperty") book.CustomProperties.Set("Review", new OfficeCustomProperty("Complete"));
+                    if (route == "CustomPropertyCollection") book.CustomProperties.Set("Review",
+                        new OfficeCustomProperty("Complete"));
                     if (route == "Rename") {
                         chart.Name = "Order totals";
                         sheet.Name = "Renamed orders";

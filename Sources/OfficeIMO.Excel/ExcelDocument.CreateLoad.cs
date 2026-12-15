@@ -113,9 +113,8 @@ namespace OfficeIMO.Excel {
                 _readSnapshotAllowed = true,
             };
 
-            document.Properties = new ExcelBuiltinDocumentProperties(document);
+            document.InitializeDocumentProperties();
             document.ApplicationProperties = new ExcelApplicationProperties(document);
-            document.CustomProperties.SetChangeHandler(document.MarkCustomDocumentPropertiesChanged);
             if (deferred.HasCustomProperties) document.LoadCustomDocumentProperties();
             return document;
         }

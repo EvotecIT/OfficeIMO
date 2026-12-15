@@ -294,7 +294,7 @@ namespace OfficeIMO.Pdf.Word {
 
         private static void CopyMetadata(PdfCore.PdfDocumentProperties source, WordDocument target) {
             target.Properties.Title = source.Title;
-            target.Properties.Creator = source.Author;
+            target.Properties.Author = source.Author;
             target.Properties.Subject = source.Subject;
             target.Properties.Keywords = source.Keywords;
         }
@@ -312,8 +312,8 @@ namespace OfficeIMO.Pdf.Word {
                 if (!string.IsNullOrWhiteSpace(source.Keywords)) copiedFieldOmissionCount++;
             }
             int unsupportedFieldCount = 0;
-            if (source.CreationDate.HasValue) unsupportedFieldCount++;
-            if (source.ModificationDate.HasValue) unsupportedFieldCount++;
+            if (source.Created.HasValue) unsupportedFieldCount++;
+            if (source.Modified.HasValue) unsupportedFieldCount++;
             if (source.TrappingStatus.HasValue) unsupportedFieldCount++;
             if (!string.IsNullOrWhiteSpace(source.PdfXVersion)) unsupportedFieldCount++;
             if (!string.IsNullOrWhiteSpace(source.PdfXConformance)) unsupportedFieldCount++;

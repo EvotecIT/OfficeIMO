@@ -19,7 +19,7 @@ public sealed class McpOutputSchemaTests {
             string docx = File("report.docx"), pdf = File("source.pdf"), scan = File("scan.pdf"), attached = File("attached.pdf");
             string accdb = File("inventory.accdb"), message = File("message.eml"), bindings = File("sales.json");
             using (var document = WordDocument.Create(docx)) {
-                document.Properties.Creator = "Author";
+                document.Properties.Author = "Author";
                 document.AddParagraph("Quarterly report").AddComment("Reviewer", "RV", "Check this");
                 document.AddParagraph().AddText("Needs an image description");
                 document.Save();

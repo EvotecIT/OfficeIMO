@@ -39,7 +39,7 @@ namespace OfficeIMO.Word.Html {
             head.AppendChild(title);
 
             if (props != null) {
-                AddMeta(htmlDoc, head, "author", props.Creator);
+                AddMeta(htmlDoc, head, "author", props.Author);
                 AddMeta(htmlDoc, head, "description", props.Description);
                 AddMeta(htmlDoc, head, "keywords", props.Keywords);
                 AddMeta(htmlDoc, head, "subject", props.Subject);
@@ -147,7 +147,7 @@ namespace OfficeIMO.Word.Html {
             }
         }
 
-        private static void AddCustomPropertyMeta(IDocument htmlDoc, IElement head, string name, WordCustomProperty property) {
+        private static void AddCustomPropertyMeta(IDocument htmlDoc, IElement head, string name, OfficeCustomProperty property) {
             if (string.IsNullOrWhiteSpace(name)) {
                 return;
             }
@@ -178,16 +178,16 @@ namespace OfficeIMO.Word.Html {
             element.TextContent = value;
         }
 
-        private static string? FormatCustomPropertyValue(WordCustomProperty property) {
+        private static string? FormatCustomPropertyValue(OfficeCustomProperty property) {
             if (property.Value == null) {
                 return null;
             }
 
             return property.PropertyType switch {
-                WordCustomPropertyType.YesNo => property.Value is bool value ? value.ToString().ToLowerInvariant() : property.Value.ToString(),
-                WordCustomPropertyType.DateTime => property.Value is DateTime value ? value.ToString("O", CultureInfo.InvariantCulture) : property.Value.ToString(),
-                WordCustomPropertyType.NumberInteger => System.Convert.ToString(property.Value, CultureInfo.InvariantCulture),
-                WordCustomPropertyType.NumberDouble => OfficeIMO.OfficeRoundTripNumberText.FormatObject(property.Value, CultureInfo.InvariantCulture),
+                OfficeCustomPropertyType.YesNo => property.Value is bool value ? value.ToString().ToLowerInvariant() : property.Value.ToString(),
+                OfficeCustomPropertyType.DateTime => property.Value is DateTime value ? value.ToString("O", CultureInfo.InvariantCulture) : property.Value.ToString(),
+                OfficeCustomPropertyType.NumberInteger => System.Convert.ToString(property.Value, CultureInfo.InvariantCulture),
+                OfficeCustomPropertyType.NumberDouble => OfficeIMO.OfficeRoundTripNumberText.FormatObject(property.Value, CultureInfo.InvariantCulture),
                 _ => property.Value.ToString()
             };
         }

@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
             var snapshot = new WordDocumentInfo {
                 FilePath = string.IsNullOrWhiteSpace(FilePath) ? null : FilePath,
                 Title = Properties?.Title,
-                Author = Properties?.Creator,
+                Author = Properties?.Author,
                 Subject = Properties?.Subject,
                 Keywords = Properties?.Keywords,
             };

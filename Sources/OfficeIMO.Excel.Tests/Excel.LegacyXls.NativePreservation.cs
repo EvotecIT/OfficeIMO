@@ -148,7 +148,7 @@ public sealed class ExcelLegacyNativePreservationTests {
         using var document = ExcelDocument.Load(Fixture);
         document.Sheets[0].Cell(1, 1).Value("Pending work edit");
         switch (pendingWork) {
-            case 4: document.SetCustomDocumentProperty("PreservationNote", "Requested metadata"); break;
+            case 4: document.CustomProperties.Set("PreservationNote", new OfficeCustomProperty("Requested metadata")); break;
             case 5: document.Properties.Title = "Requested title"; break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
@@ -190,7 +190,7 @@ public sealed class ExcelLegacyNativePreservationTests {
         seed.Properties.Created = baseline;
         seed.Properties.Modified = baseline;
         seed.Properties.LastPrinted = baseline;
-        seed.SetCustomDocumentProperty("ReviewedAt", baseline);
+        seed.CustomProperties.Set("ReviewedAt", OfficeCustomProperty.FromValue(baseline));
         var metadata = OfficeIMO.Excel.LegacyXls.Write.LegacyOlePropertySetWriter.CreateDocumentPropertyStreams(seed)
             .ToDictionary(item => item.Name, item => item.Bytes);
         Assert.True(OfficeCompoundFileReader.TryRead(File.ReadAllBytes(Fixture), out OfficeCompoundFile? compound, out string? error), error);
@@ -202,7 +202,7 @@ public sealed class ExcelLegacyNativePreservationTests {
             case 0: document.Properties.Created = changed; break;
             case 1: document.Properties.Modified = changed; break;
             case 2: document.Properties.LastPrinted = changed; break;
-            case 3: document.CustomProperties["ReviewedAt"].Value = changed; break;
+            case 3: document.CustomProperties.Set("ReviewedAt", new OfficeCustomProperty(changed)); break;
         }
         using var output = new MemoryStream(); output.WriteByte(42);
         Assert.Throws<OfficeConversionException>(() => {

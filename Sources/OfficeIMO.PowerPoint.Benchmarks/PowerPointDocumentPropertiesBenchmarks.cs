@@ -71,7 +71,7 @@ public class PowerPointDocumentPropertiesBenchmarks {
     [Benchmark]
     public (string?, string) ReadProperties() {
         using var document = PowerPointDocument.Load(new MemoryStream(_deck, writable: false));
-        return (document.Properties.Creator, document.ApplicationProperties.Slides);
+        return (document.Properties.Author, document.ApplicationProperties.Slides);
     }
 
     [Benchmark]

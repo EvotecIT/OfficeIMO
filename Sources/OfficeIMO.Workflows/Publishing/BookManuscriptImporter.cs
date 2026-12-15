@@ -19,7 +19,7 @@ public static partial class BookManuscriptImporter {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(options);
         options = options.Snapshot();
-        options.Creator ??= document.Properties.Creator;
+        options.Creator ??= document.Properties.Author;
         if (fallbackTitle != null && !string.IsNullOrWhiteSpace(document.Properties.Title))
             options.Title ??= document.Properties.Title;
         cancellationToken.ThrowIfCancellationRequested();

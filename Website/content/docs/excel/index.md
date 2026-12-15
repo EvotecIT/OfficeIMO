@@ -80,7 +80,7 @@ using OfficeIMO.Excel;
 
 using var workbook = ExcelDocument.Create("monthly.xlsx");
 workbook.Properties.Title = "Monthly Report";
-workbook.Properties.Creator = "OfficeIMO";
+workbook.Properties.Author = "OfficeIMO";
 var summary = workbook.AddSheet("Summary");
 summary.AddTable(new[] {
     new { Metric = "Users", Value = 1250 },
@@ -99,7 +99,7 @@ using OfficeIMO.Excel;
 using var workbook = ExcelDocument.Create("props.xlsx");
 
 workbook.Properties.Title = "Financial Report";
-workbook.Properties.Creator = "Finance Team";
+workbook.Properties.Author = "Finance Team";
 workbook.ApplicationProperties.Company = "Evotec";
 
 workbook.Save();

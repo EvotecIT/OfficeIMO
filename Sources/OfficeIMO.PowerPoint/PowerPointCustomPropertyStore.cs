@@ -6,15 +6,9 @@ using OfficeIMO.PowerPoint.OpenXml;
 
 namespace OfficeIMO.PowerPoint {
     /// <summary>
-    ///     The presentation's custom document properties (File &gt; Info &gt; Properties &gt; Custom), by name. Values are
-    ///     text, numbers, yes/no values and dates.
+    ///     Reads and writes the custom properties part of a presentation directly.
     /// </summary>
-    /// <remarks>
-    ///     Text reads as <see cref="string"/>, whole numbers as <see cref="int"/> or <see cref="long"/>, other numbers as
-    ///     <see cref="double"/>, yes/no values as <see cref="bool"/> and dates as a UTC <see cref="DateTime"/>. Values of
-    ///     other stored types read as their text and are kept unchanged until they're set.
-    /// </remarks>
-    public sealed class PowerPointCustomProperties : IReadOnlyDictionary<string, object> {
+    internal sealed class PowerPointCustomPropertyStore : IOfficeCustomPropertyStore {
         private const string PartName = "/docProps/custom.xml";
         private const string ContentType = "application/vnd.openxmlformats-officedocument.custom-properties+xml";
         private const string RelationshipType = OfficeXmlNamespaces.TransitionalRelationshipTypePrefix + "custom-properties";
@@ -24,41 +18,16 @@ namespace OfficeIMO.PowerPoint {
 
         private readonly PowerPointDocument _document;
 
-        internal PowerPointCustomProperties(PowerPointDocument document) => _document = document;
+        internal PowerPointCustomPropertyStore(PowerPointDocument document) => _document = document;
 
-        /// <summary>Gets or sets a property. Setting adds it or replaces its value and type.</summary>
-        /// <exception cref="KeyNotFoundException">Reading a property the presentation doesn't have.</exception>
-        /// <exception cref="ArgumentException">The value isn't text, a number, a yes/no value or a date.</exception>
-        public object this[string name] {
-            get => TryGetValue(name, out object? value) ? value : throw new KeyNotFoundException("The presentation has no custom property '" + name + "'.");
-            set => Set(name, value);
-        }
-
-        /// <summary>The number of properties.</summary>
         public int Count => Properties().Count();
 
-        /// <summary>The property names, in stored order.</summary>
-        public IEnumerable<string> Keys => Properties().Select(property => property.Attribute("name") ?? string.Empty).ToList();
-
-        /// <summary>The property values, in stored order.</summary>
-        public IEnumerable<object> Values => Properties().Select(ReadValue).ToList();
-
-        /// <summary>Whether the presentation has the property; names compare without case, as Office does.</summary>
-        public bool ContainsKey(string key) => !Find(key).IsNone;
-
-        /// <summary>Reads a property's value.</summary>
-        public bool TryGetValue(string key,
-#if NETCOREAPP3_0_OR_GREATER
-            [System.Diagnostics.CodeAnalysis.MaybeNullWhen(false)]
-#endif
-            out object value) {
-            OfficeXmlNode property = Find(key);
-            value = property.IsNone ? null! : ReadValue(property);
+        public bool TryGetValue(string name, out OfficeCustomProperty? value) {
+            OfficeXmlNode property = Find(name);
+            value = property.IsNone ? null : ReadValue(property);
             return !property.IsNone;
         }
 
-        /// <summary>Removes a property.</summary>
-        /// <returns>Whether the presentation had it.</returns>
         public bool Remove(string name) {
             OfficeXmlNode property = Find(name);
             if (property.IsNone) return false;
@@ -68,14 +37,11 @@ namespace OfficeIMO.PowerPoint {
             return true;
         }
 
-        /// <inheritdoc />
-        public IEnumerator<KeyValuePair<string, object>> GetEnumerator() =>
-            Properties().Select(property => new KeyValuePair<string, object>(property.Attribute("name") ?? string.Empty, ReadValue(property)))
-                .ToList().GetEnumerator();
+        public IReadOnlyList<KeyValuePair<string, OfficeCustomProperty>> Snapshot() =>
+            Properties().Select(property => new KeyValuePair<string, OfficeCustomProperty>(property.Attribute("name") ?? string.Empty, ReadValue(property)))
+                .ToList();
 
-        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
-
-        private void Set(string name, object value) {
+        public void Set(string name, OfficeCustomProperty value) {
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("A property name is required.", nameof(name));
             ArgumentNullException.ThrowIfNull(value);
             (string type, string text) = Encode(value);
@@ -105,7 +71,7 @@ namespace OfficeIMO.PowerPoint {
             }
         }
 
-        private static (string Type, string Text) Encode(object value) => value switch {
+        private static (string Type, string Text) Encode(OfficeCustomProperty property) => property.RawValue switch {
             string text => ("lpwstr", EscapeText(text)),
             bool flag => ("bool", flag ? "true" : "false"),
             int number => ("i4", number.ToString(CultureInfo.InvariantCulture)),
@@ -114,11 +80,14 @@ namespace OfficeIMO.PowerPoint {
             float number when !float.IsNaN(number) && !float.IsInfinity(number) => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
             decimal number => ("r8", ((double)number).ToString("R", CultureInfo.InvariantCulture)),
             DateTime date => ("filetime", (date.Kind == DateTimeKind.Local ? date.ToUniversalTime() : date).ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture)),
-            DateTimeOffset date => ("filetime", date.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture)),
-            _ => throw new ArgumentException("A custom property holds text, a number, a yes/no value or a date, not " + value.GetType().Name + ".", nameof(value))
+            byte[] bytes => ("blob", Convert.ToBase64String(bytes)),
+            _ when property.NumberInteger is long number => ("i8", number.ToString(CultureInfo.InvariantCulture)),
+            _ => throw new ArgumentException("A custom property holds text, a number, a yes/no value, a date or binary data, not " + property.RawValue.GetType().Name + ".", "value")
         };
 
-        private static object ReadValue(OfficeXmlNode property) {
+        private static OfficeCustomProperty ReadValue(OfficeXmlNode property) => OfficeCustomProperty.FromValue(ReadRawValue(property));
+
+        private static object ReadRawValue(OfficeXmlNode property) {
             OfficeXmlNode value = property.FirstChild;
             while (!value.IsNone && value.NamespaceId != VT) value = value.NextSibling;
             string text = value.IsNone ? string.Empty : value.InnerText;
@@ -136,6 +105,12 @@ namespace OfficeIMO.PowerPoint {
                         ? DateTime.SpecifyKind(date, DateTimeKind.Utc) : text;
                 case "lpwstr": case "bstr":
                     return UnescapeText(text);
+                case "blob": case "oblob":
+                    try {
+                        return Convert.FromBase64String(text);
+                    } catch (FormatException) {
+                        return text;
+                    }
                 default:
                     return text;
             }
@@ -210,13 +185,15 @@ namespace OfficeIMO.PowerPoint {
     }
 
     public sealed partial class PowerPointDocument {
-        private PowerPointCustomProperties? _customProperties;
+        private OfficeCustomPropertyCollection? _customProperties;
 
-        /// <summary>The presentation's custom document properties.</summary>
-        public PowerPointCustomProperties CustomProperties {
+        /// <summary>
+        ///     Gets the custom document properties, by case-insensitive name. Changes edit the presentation package directly.
+        /// </summary>
+        public OfficeCustomPropertyCollection CustomProperties {
             get {
                 ThrowIfDisposed();
-                return _customProperties ??= new PowerPointCustomProperties(this);
+                return _customProperties ??= new OfficeCustomPropertyCollection(new PowerPointCustomPropertyStore(this));
             }
         }
     }

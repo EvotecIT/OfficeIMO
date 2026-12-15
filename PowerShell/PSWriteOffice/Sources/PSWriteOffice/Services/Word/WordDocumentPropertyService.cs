@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Management.Automation;
+using OfficeIMO;
 using OfficeIMO.Word;
 using PSWriteOffice.Models.Word;
 
@@ -7,12 +8,12 @@ namespace PSWriteOffice.Services.Word;
 
 internal static class WordDocumentPropertyService
 {
-    private static readonly IReadOnlyDictionary<string, Func<WordBuiltinDocumentProperties, object?>> BuiltInReaders =
-        new Dictionary<string, Func<WordBuiltinDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
+    private static readonly IReadOnlyDictionary<string, Func<OfficeDocumentProperties, object?>> BuiltInReaders =
+        new Dictionary<string, Func<OfficeDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
         {
             ["Title"] = properties => properties.Title,
             ["Subject"] = properties => properties.Subject,
-            ["Creator"] = properties => properties.Creator,
+            ["Creator"] = properties => properties.Author,
             ["Keywords"] = properties => properties.Keywords,
             ["Description"] = properties => properties.Description,
             ["Category"] = properties => properties.Category,
@@ -24,12 +25,12 @@ internal static class WordDocumentPropertyService
             ["LastPrinted"] = properties => properties.LastPrinted
         };
 
-    private static readonly IReadOnlyDictionary<string, Action<WordBuiltinDocumentProperties, object?>> BuiltInWriters =
-        new Dictionary<string, Action<WordBuiltinDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
+    private static readonly IReadOnlyDictionary<string, Action<OfficeDocumentProperties, object?>> BuiltInWriters =
+        new Dictionary<string, Action<OfficeDocumentProperties, object?>>(StringComparer.OrdinalIgnoreCase)
         {
             ["Title"] = (properties, value) => properties.Title = ConvertToString(value),
             ["Subject"] = (properties, value) => properties.Subject = ConvertToString(value),
-            ["Creator"] = (properties, value) => properties.Creator = ConvertToString(value),
+            ["Creator"] = (properties, value) => properties.Author = ConvertToString(value),
             ["Keywords"] = (properties, value) => properties.Keywords = ConvertToString(value),
             ["Description"] = (properties, value) => properties.Description = ConvertToString(value),
             ["Category"] = (properties, value) => properties.Category = ConvertToString(value),
@@ -90,43 +91,43 @@ internal static class WordDocumentPropertyService
 
     public static void SetCustomProperty(WordDocument document, string name, object? value)
     {
-        document.CustomProperties[name] = CreateCustomProperty(value);
+        document.CustomProperties.Set(name, CreateCustomProperty(value));
     }
 
-    private static WordCustomProperty CreateCustomProperty(object? value)
+    private static OfficeCustomProperty CreateCustomProperty(object? value)
     {
         value = UnwrapValue(value);
         if (value == null)
         {
-            return new WordCustomProperty(string.Empty);
+            return new OfficeCustomProperty(string.Empty);
         }
 
         if (value is bool boolean)
         {
-            return new WordCustomProperty(boolean);
+            return new OfficeCustomProperty(boolean);
         }
 
         if (value is DateTime dateTime)
         {
-            return new WordCustomProperty(dateTime);
+            return new OfficeCustomProperty(dateTime);
         }
 
         if (value is DateTimeOffset dateTimeOffset)
         {
-            return new WordCustomProperty(dateTimeOffset.UtcDateTime);
+            return new OfficeCustomProperty(dateTimeOffset.UtcDateTime);
         }
 
         if (TryConvertToInt32(value, out var integer))
         {
-            return new WordCustomProperty(integer);
+            return new OfficeCustomProperty(integer);
         }
 
         if (TryConvertToDouble(value, out var number))
         {
-            return new WordCustomProperty(number);
+            return new OfficeCustomProperty(number);
         }
 
-        return new WordCustomProperty(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
+        return new OfficeCustomProperty(Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty);
     }
 
     private static object? UnwrapValue(object? value)
@@ -140,7 +141,7 @@ internal static class WordDocumentPropertyService
         return value == null ? null : LanguagePrimitives.ConvertTo<string>(value);
     }
 
-    private static DateTime? ConvertToDateTime(object? value)
+    private static DateTimeOffset? ConvertToDateTime(object? value)
     {
         value = UnwrapValue(value);
         if (value == null)
@@ -155,7 +156,7 @@ internal static class WordDocumentPropertyService
 
         if (value is DateTimeOffset dateTimeOffset)
         {
-            return dateTimeOffset.DateTime;
+            return dateTimeOffset;
         }
 
         return LanguagePrimitives.ConvertTo<DateTime>(value);
