@@ -55,7 +55,7 @@ public sealed class AdfGraphContractTests {
         Assert.False(result.IsValid);
         Assert.Contains(result.Issues, issue => issue.Code == "ADF_CYCLIC_CONTENT" && issue.Path == "$.content[0].content[0]");
         Assert.Throws<InvalidDataException>(() => document.ToJson());
-        Assert.Throws<InvalidDataException>(() => AdfConverter.ToMarkdown(document));
+        Assert.Throws<InvalidDataException>(() => AdfCapture.ToMarkdown(document));
     }
 
     [Fact]

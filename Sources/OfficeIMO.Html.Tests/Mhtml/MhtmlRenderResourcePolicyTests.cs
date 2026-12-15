@@ -15,13 +15,13 @@ public sealed class MhtmlRenderResourcePolicyTests {
             new[] { new MhtmlResource(Encoding.UTF8.GetBytes("body{margin:0}div{width:40px;height:24px;background:#336699}"), "text/css", contentId: "style") },
             "https://example.test/page.html");
         HtmlPdfExportOptions conversion = CreateOptions();
-        var image = new PdfCore.PdfImageExportOptions { Format = OfficeImageExportFormat.Svg };
-        OfficeImageExportResult result = Assert.Single(await document.ToImagesAsync(image, conversion));
+        var image = new MhtmlImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = conversion };
+        OfficeImageExportResult result = Assert.Single(await document.ToImagesAsync(image));
         Assert.Equal((160, 120), (result.Width, result.Height));
         Assert.Contains("#336699", Encoding.UTF8.GetString(result.Bytes), StringComparison.OrdinalIgnoreCase);
         string folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "officeimo-mhtml-images-" + Guid.NewGuid().ToString("N"));
         try {
-            OfficeConversionReport saved = await document.SaveAsImagesAsync(folder, image, conversion);
+            OfficeConversionReport saved = await document.SaveAsImagesAsync(folder, image);
             Assert.Equal("MHTML", saved.Source); Assert.Equal("Svg", saved.Target); Assert.Equal(1, saved.ItemsWritten);
             Assert.Single(System.IO.Directory.GetFiles(folder, "*.svg"));
             Assert.False(conversion.ResourcePolicy.AllowRemoteResourceResolution);

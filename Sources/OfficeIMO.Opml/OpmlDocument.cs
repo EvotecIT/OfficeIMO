@@ -113,17 +113,8 @@ public sealed partial class OpmlDocument {
         return new OpmlOutline(this, element);
     }
 
-    /// <summary>Validates the supported OPML profile without discarding extension content.</summary>
-    public OpmlValidationResult Validate() => Validate(null, default);
-
-    /// <summary>Validates the supported OPML profile while observing cancellation during semantic walks.</summary>
-    public OpmlValidationResult Validate(CancellationToken cancellationToken) => Validate(null, cancellationToken);
-
-    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget.</summary>
-    public OpmlValidationResult Validate(OpmlValidationOptions? options) => Validate(options, default);
-
-    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget and cancellation.</summary>
-    public OpmlValidationResult Validate(OpmlValidationOptions? options, CancellationToken cancellationToken) {
+    /// <summary>Validates the supported OPML profile with a bounded diagnostic budget, without discarding extension content.</summary>
+    public OpmlValidationResult Validate(OpmlValidationOptions? options = null, CancellationToken cancellationToken = default) {
         options ??= new OpmlValidationOptions();
         options.Validate();
         cancellationToken.ThrowIfCancellationRequested();

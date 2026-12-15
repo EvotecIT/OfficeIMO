@@ -15,7 +15,10 @@
     "OfficeIMO.Tool",
     "OfficeIMO.DjVu",
     "OfficeIMO.Bibliography",
-    "OfficeIMO.OneNote.Markdown"
+    "OfficeIMO.OneNote.Markdown",
+    "OfficeIMO.Confluence",
+    "OfficeIMO.DocBook",
+    "OfficeIMO.Opml"
   ],
   "entries": [
     {
@@ -1521,6 +1524,94 @@
         "OneNoteSection.SaveAsMarkdown"
       ],
       "replacement": "The static helper repeated the conversion extensions with loose parameters. Use `section.ToMarkdown(options)` or `notebook.ToMarkdown(options)` for the Markdown model and `SaveAsMarkdown(path | stream, options)` for the text; `HeadingLevel` and `AssetUriResolver` are on `OneNoteMarkdownExportOptions`."
+    },
+    {
+      "id": "confluence-content-conversions",
+      "title": "Confluence content conversions are methods on the page and the source documents",
+      "action": "change",
+      "old": [
+        "ConfluenceContentConverter",
+        "ConfluenceContentConverter.ToMarkdown",
+        "ConfluenceContentConverter.ToHtml",
+        "ConfluenceContentConverter.FromMarkdown",
+        "ConfluenceContentConverter.FromHtml"
+      ],
+      "new": [
+        "ConfluencePage.ToMarkdown",
+        "ConfluencePage.ToHtml",
+        "ConfluenceContentConversions.ToConfluence",
+        "ConfluenceMarkdownExportOptions",
+        "ConfluenceHtmlExportOptions",
+        "MarkdownConfluenceExportOptions",
+        "HtmlConfluenceExportOptions"
+      ],
+      "replacement": "The static `ConfluenceContentConverter` is removed. `page.ToMarkdown(...)` returns a `MarkdownDocument`, `page.ToHtml(...)` returns a string, and `ToConfluence(...)` on a `MarkdownDocument` or `HtmlConversionDocument` returns a `ConfluencePageBody`; `Format` on the options picks ADF or storage format. The `AdfConversionReport` arrives through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy result.",
+      "renames": [
+        {
+          "old": "ConfluenceContentConverter.ToMarkdown(page).Value",
+          "new": "page.ToMarkdown().ToMarkdown()"
+        },
+        {
+          "old": "ConfluenceContentConverter.ToHtml(page).Value",
+          "new": "page.ToHtml()"
+        },
+        {
+          "old": "ConfluenceContentConverter.FromMarkdown(markdown, format).Value",
+          "new": "MarkdownDocument.Parse(markdown).ToConfluence(new MarkdownConfluenceExportOptions { Format = format })"
+        },
+        {
+          "old": "ConfluenceContentConverter.FromHtml(html, format).Value",
+          "new": "HtmlConversionDocument.Parse(html).ToConfluence(new HtmlConfluenceExportOptions { Format = format })"
+        }
+      ]
+    },
+    {
+      "id": "docbook-opml-model-conversions",
+      "title": "DocBook and OPML model conversions return the converted value",
+      "action": "change",
+      "old": [
+        "DocBookConversionResult<T>",
+        "OpmlConversionResult<T>",
+        "DocBookDocument.FromOfficeDocumentModel",
+        "OpmlDocument.FromOfficeDocumentModel",
+        "DocBookDocument.ToOfficeDocumentModel",
+        "OpmlDocument.ToOfficeDocumentModel"
+      ],
+      "new": [
+        "DocBookDocumentModelExtensions.ToDocBook",
+        "OpmlDocumentModelExtensions.ToOpml",
+        "DocBookConversionReport",
+        "OpmlConversionReport",
+        "DocBookConversionOptions.SourcePath",
+        "DocBookConversionOptions.Kind",
+        "DocBookConversionOptions.Profile",
+        "OpmlConversionOptions.SourcePath",
+        "OpmlConversionOptions.Version"
+      ],
+      "replacement": "`ToOfficeDocumentModel(...)` returns the `OfficeDocumentModel` itself, and the static `FromOfficeDocumentModel` factories become the `model.ToDocBook(...)` and `model.ToOpml(...)` extensions, which return the document. `DocBookConversionOptions` and `OpmlConversionOptions` derive from `OfficeOutputOptions`: the diagnostics arrive as a `DocBookConversionReport` or `OpmlConversionReport` through `OnReport`, and `LossPolicy = OfficeLossPolicy.Fail` throws on a lossy conversion. The source path, document kind, profile and OPML version that were separate parameters are option properties. `OpmlDocument.Validate` has one overload, `Validate(options, cancellationToken)`; pass the token by name when you leave the options out.",
+      "renames": [
+        {
+          "old": "document.ToOfficeDocumentModel(\"guide.xml\", options).Value",
+          "new": "document.ToOfficeDocumentModel(new DocBookConversionOptions { SourcePath = \"guide.xml\" })"
+        },
+        {
+          "old": "DocBookDocument.FromOfficeDocumentModel(model, kind, profile, options).Value",
+          "new": "model.ToDocBook(new DocBookConversionOptions { Kind = kind, Profile = profile })"
+        },
+        {
+          "old": "OpmlDocument.FromOfficeDocumentModel(model, version, options).Value",
+          "new": "model.ToOpml(new OpmlConversionOptions { Version = version })"
+        },
+        {
+          "old": "result.Diagnostics",
+          "new": "OnReport = report => diagnostics = report.Diagnostics",
+          "note": "`DocBookConversionReport.Diagnostics` and `OpmlConversionReport.Diagnostics` keep the format's own diagnostics."
+        },
+        {
+          "old": "opml.Validate(cancellationToken)",
+          "new": "opml.Validate(cancellationToken: cancellationToken)"
+        }
+      ]
     }
   ]
 }

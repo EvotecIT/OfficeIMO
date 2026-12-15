@@ -13,7 +13,7 @@ namespace PSWriteOffice.Cmdlets.Confluence;
 /// <para>Returns the converted Markdown value and its ADF conversion report.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Get, "OfficeConfluencePage", DefaultParameterSetName = ParameterSetList)]
-[OutputType(typeof(ConfluencePage), typeof(ConfluencePageBatch), typeof(ConfluenceContentConversionResult<string>))]
+[OutputType(typeof(ConfluencePage), typeof(ConfluencePageBatch), typeof(string))]
 public sealed class GetOfficeConfluencePageCommand : AsyncPSCmdlet
 {
     private const string ParameterSetById = "ById";
@@ -119,15 +119,17 @@ public sealed class GetOfficeConfluencePageCommand : AsyncPSCmdlet
     {
         if (As == OfficeConfluencePageOutput.Markdown)
         {
-            var result = ConfluenceContentConverter.ToMarkdown(page);
-            EnsureNoLoss(result.Report);
-            WriteObject(result);
+            AdfConversionReport? report = null;
+            var markdown = page.ToMarkdown(new ConfluenceMarkdownExportOptions { OnReport = delivered => report = (AdfConversionReport)delivered });
+            EnsureNoLoss(report!);
+            WriteObject(markdown.ToMarkdown());
         }
         else if (As == OfficeConfluencePageOutput.Html)
         {
-            var result = ConfluenceContentConverter.ToHtml(page);
-            EnsureNoLoss(result.Report);
-            WriteObject(result);
+            AdfConversionReport? report = null;
+            var html = page.ToHtml(new ConfluenceHtmlExportOptions { OnReport = delivered => report = (AdfConversionReport)delivered });
+            EnsureNoLoss(report!);
+            WriteObject(html);
         }
         else
         {

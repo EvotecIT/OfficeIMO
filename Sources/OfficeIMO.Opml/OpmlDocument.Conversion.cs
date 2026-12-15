@@ -9,21 +9,16 @@ namespace OfficeIMO.Opml;
 [PowerForge.Fluent.Fluent]
 public sealed partial class OpmlDocument {
     /// <summary>Converts this document to the shared recursive document model.</summary>
-    public OpmlConversionResult<OfficeDocumentModel> ToOfficeDocumentModel(string? sourcePath = null) =>
-        ToOfficeDocumentModel(sourcePath, null, default);
+    /// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives the <see cref="OpmlConversionReport"/>, also when nothing was lost and before a refused loss throws.</remarks>
+    public OfficeDocumentModel ToOfficeDocumentModel(OpmlConversionOptions? options = null, CancellationToken cancellationToken = default) {
+        (OfficeDocumentModel model, OpmlConversionReport report) = ProjectOfficeDocumentModel(options, cancellationToken);
+        return OpmlConversionDelivery.Complete(options, model, report);
+    }
 
-    /// <summary>Converts this document to the shared recursive document model with a source path and bounded diagnostic budget.</summary>
-    public OpmlConversionResult<OfficeDocumentModel> ToOfficeDocumentModel(
-        string? sourcePath,
-        OpmlConversionOptions? options) => ToOfficeDocumentModel(sourcePath, options, default);
-
-    /// <summary>Converts this document to the shared recursive document model with bounded diagnostics and cancellation.</summary>
-    public OpmlConversionResult<OfficeDocumentModel> ToOfficeDocumentModel(
-        string? sourcePath,
-        OpmlConversionOptions? options,
-        CancellationToken cancellationToken) {
+    private (OfficeDocumentModel Model, OpmlConversionReport Report) ProjectOfficeDocumentModel(OpmlConversionOptions? options, CancellationToken cancellationToken) {
         options ??= new OpmlConversionOptions();
         options.Validate();
+        string? sourcePath = options.SourcePath;
         cancellationToken.ThrowIfCancellationRequested();
         var diagnostics = new OpmlDiagnosticCollector(options.MaxDetailedDiagnosticsPerCode);
         var blocks = new List<OfficeDocumentModelBlock>();
@@ -117,22 +112,19 @@ public sealed partial class OpmlDocument {
             Blocks = blocks,
             Links = links
         };
-        return new OpmlConversionResult<OfficeDocumentModel>(model, diagnostics.ToArray());
+        return (model, new OpmlConversionReport(diagnostics.ToArray()));
     }
 
     /// <summary>Creates OPML from the recursive portion of the shared document model.</summary>
-    public static OpmlConversionResult<OpmlDocument> FromOfficeDocumentModel(
+    internal static (OpmlDocument Document, OpmlConversionReport Report) FromOfficeDocumentModel(
         OfficeDocumentModel model,
-        OpmlVersion? version = null) => FromOfficeDocumentModel(model, version, null);
-
-    /// <summary>Creates OPML from the recursive portion of the shared document model with an explicit profile and bounded diagnostic budget.</summary>
-    public static OpmlConversionResult<OpmlDocument> FromOfficeDocumentModel(
-        OfficeDocumentModel model,
-        OpmlVersion? version,
-        OpmlConversionOptions? options) {
+        OpmlConversionOptions? options,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(model);
         options ??= new OpmlConversionOptions();
         options.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+        OpmlVersion? version = options.Version;
         IReadOnlyList<OfficeDocumentModelNode> structureNodes = OfficeDocumentModelStructureTraversal.ValidateAndFlatten(
             model.Structure, options.MaxStructureDepth, options.MaxStructureNodes);
         ILookup<string, OfficeDocumentModelNode> structureNodesById = structureNodes
@@ -439,7 +431,7 @@ public sealed partial class OpmlDocument {
                      candidate.Severity == OpmlDiagnosticSeverity.Error)) {
             diagnostics.Add(diagnostic);
         }
-        return new OpmlConversionResult<OpmlDocument>(document, diagnostics.ToArray());
+        return (document, new OpmlConversionReport(diagnostics.ToArray()));
 
         static bool IsDerivedBlock(OfficeDocumentModelBlock block, ILookup<string, OfficeDocumentModelNode> nodesById) {
             if (string.IsNullOrEmpty(block.Id) || block.Marker != null || block.Region != null ||

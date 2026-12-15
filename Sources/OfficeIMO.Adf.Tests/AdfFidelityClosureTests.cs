@@ -49,19 +49,19 @@ public sealed class AdfFidelityClosureTests {
         var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Aligned") }, Marks = { new AdfMark("alignment").SetAttribute("align", "center") } };
         var document = new AdfDocument(new[] { paragraph });
         Assert.True(document.Validate().IsValid);
-        Assert.Contains(AdfConverter.ToMarkdown(document).Report.Diagnostics, issue => issue.Code == "ADF_BLOCK_MARKS_DROPPED");
+        Assert.Contains(AdfCapture.ToMarkdown(document).Report.Diagnostics, issue => issue.Code == "ADF_BLOCK_MARKS_DROPPED");
     }
 
     [Fact]
     public void TaskListInsideQuoteUsesValidVisibleFallback() {
-        AdfConversionResult<AdfDocument> result = AdfConverter.FromMarkdown(MarkdownDocument.Parse("> - [ ] Pending\n> - [x] Done"));
+        AdfConverted<AdfDocument> result = AdfCapture.FromMarkdown(MarkdownDocument.Parse("> - [ ] Pending\n> - [x] Done"));
         Assert.True(result.Value.Validate().IsValid);
         Assert.True(result.Value.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema }).IsValid);
         AdfNode quote = Assert.Single(result.Value.Content);
         Assert.Equal("blockquote", quote.Type);
         Assert.Equal("bulletList", Assert.Single(quote.Content).Type);
         Assert.Contains(result.Report.Diagnostics, diagnostic => diagnostic.Code == "MARKDOWN_TASK_LIST_FALLBACK");
-        string markdown = AdfConverter.ToMarkdown(result.Value).Value;
+        string markdown = AdfCapture.ToMarkdown(result.Value).Value;
         Assert.Contains("Pending", markdown);
         Assert.Contains("Done", markdown);
     }
@@ -69,7 +69,7 @@ public sealed class AdfFidelityClosureTests {
     [Fact]
     public void ParagraphIdentityAndVendorPropertiesAreReportedAsOmitted() {
         AdfDocument document = AdfDocument.Parse("{\"version\":1,\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"attrs\":{\"localId\":\"p1\"},\"vendor\":42,\"content\":[{\"type\":\"text\",\"text\":\"Visible\"}]}]}");
-        var result = AdfConverter.ToMarkdown(document);
+        var result = AdfCapture.ToMarkdown(document);
         Assert.Contains("Visible", result.Value);
         Assert.False(result.Report.IsLossless);
         Assert.Contains(result.Report.NativeDiagnostics, issue => issue.Code == "ADF_NODE_PROPERTIES_DROPPED" && issue.Path == "$.content[0]");

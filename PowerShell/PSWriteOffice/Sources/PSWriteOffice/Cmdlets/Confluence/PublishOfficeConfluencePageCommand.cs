@@ -156,16 +156,18 @@ public sealed class PublishOfficeConfluencePageCommand : AsyncPSCmdlet
 
     private (ConfluencePageBody Body, AdfConversionReport Report) ConvertContent(string content)
     {
+        AdfConversionReport? report = null;
+        void Capture(OfficeIMO.OfficeConversionReport delivered) => report = (AdfConversionReport)delivered;
         if (ContentFormat == OfficeConfluenceContentFormat.Markdown)
         {
-            var result = ConfluenceContentConverter.FromMarkdown(content, BodyFormat);
-            return (result.Value, result.Report);
+            var body = OfficeIMO.Markdown.MarkdownDocument.Parse(content).ToConfluence(new MarkdownConfluenceExportOptions { Format = BodyFormat, OnReport = Capture });
+            return (body, report!);
         }
 
         if (ContentFormat is OfficeConfluenceContentFormat.Html or OfficeConfluenceContentFormat.Storage)
         {
-            var result = ConfluenceContentConverter.FromHtml(content, BodyFormat);
-            return (result.Value, result.Report);
+            var body = OfficeIMO.Html.HtmlConversionDocument.Parse(content).ToConfluence(new HtmlConfluenceExportOptions { Format = BodyFormat, OnReport = Capture });
+            return (body, report!);
         }
 
         var document = AdfDocument.Parse(content);
@@ -180,8 +182,8 @@ public sealed class PublishOfficeConfluencePageCommand : AsyncPSCmdlet
             return (new ConfluencePageBody { Representation = "atlas_doc_format", Value = document.ToJson() }, new AdfConversionReport(Array.Empty<AdfConversionDiagnostic>()));
         }
 
-        var html = AdfConverter.ToHtml(document);
-        return (new ConfluencePageBody { Representation = "storage", Value = html.Value }, html.Report);
+        var html = document.ToHtml(new AdfHtmlExportOptions { OnReport = Capture });
+        return (new ConfluencePageBody { Representation = "storage", Value = html }, report!);
     }
 
     private void EnsureLiveSession()

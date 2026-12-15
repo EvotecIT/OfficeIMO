@@ -10,7 +10,7 @@ namespace OfficeIMO.Adf;
 /// <summary>
 /// Represents an Atlas Document Format document while retaining fields that OfficeIMO does not yet understand.
 /// </summary>
-public sealed class AdfDocument {
+public sealed partial class AdfDocument {
     private List<AdfNode>? _content;
     private Dictionary<string, JsonElement>? _extensionData;
 
@@ -45,33 +45,20 @@ public sealed class AdfDocument {
         (_extensionData ??= new Dictionary<string, JsonElement>(StringComparer.Ordinal))[name] = value;
 
     /// <summary>Parses an ADF JSON document and retains unrecognized fields for round trips.</summary>
-    /// <remarks>Parsing checks JSON shape and required fields; call <see cref="Validate()"/> to inspect ADF structural rules.</remarks>
-    public static AdfDocument Parse(string json) => AdfJsonSerializer.Parse(json);
-
-    /// <summary>Parses ADF JSON with explicit resource limits and cancellation.</summary>
-    public static AdfDocument Parse(string json, AdfProcessingOptions options, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
-        return AdfJsonSerializer.Parse(json, AdfProcessingOptions.Snapshot(options, cancellationToken));
-    }
+    /// <remarks>Parsing checks JSON shape and required fields; call <see cref="Validate"/> to inspect ADF structural rules.
+    /// Null options use the default resource limits.</remarks>
+    public static AdfDocument Parse(string json, AdfProcessingOptions? options = null, CancellationToken cancellationToken = default) =>
+        AdfJsonSerializer.Parse(json, AdfProcessingOptions.Snapshot(options, cancellationToken));
 
     /// <summary>Serializes this document to ADF JSON without performing structural validation.</summary>
     /// <remarks>Default graph limits are 64 levels and 100,000 nodes and marks. Null values and ancestor cycles are rejected.</remarks>
-    public string ToJson(bool indented = false) => AdfJsonSerializer.Serialize(this, indented);
+    public string ToJson(AdfProcessingOptions? options = null, bool indented = false, CancellationToken cancellationToken = default) =>
+        AdfJsonSerializer.Serialize(this, indented, AdfProcessingOptions.Snapshot(options, cancellationToken));
 
-    /// <summary>Serializes ADF JSON with explicit resource limits and cancellation.</summary>
-    public string ToJson(AdfProcessingOptions options, bool indented = false, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
-        return AdfJsonSerializer.Serialize(this, indented, AdfProcessingOptions.Snapshot(options, cancellationToken));
-    }
-
-    /// <summary>Validates the structural ADF contract without rejecting unknown node or mark types.</summary>
-    public AdfValidationResult Validate() => AdfValidator.Validate(this);
-
-    /// <summary>Validates ADF with explicit resource limits and cancellation.</summary>
+    /// <summary>Validates the ADF contract. Null options check the structure without rejecting unknown node or mark types.</summary>
     /// <remarks>Pass <see cref="AdfValidationOptions"/> to select the bundled full-schema contract or a destination policy; plain
     /// limits check the structure.</remarks>
-    public AdfValidationResult Validate(AdfProcessingOptions options, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(options);
+    public AdfValidationResult Validate(AdfProcessingOptions? options = null, CancellationToken cancellationToken = default) {
         AdfProcessingOptions processing = AdfProcessingOptions.Snapshot(options, cancellationToken);
         if (processing is not AdfValidationOptions validation) return AdfValidator.Validate(this, processing);
         if (validation.MaxSchemaEvaluations < 1) throw new ArgumentOutOfRangeException(nameof(options), "MaxSchemaEvaluations must be positive.");

@@ -807,6 +807,27 @@
           "new": "LatexLoadOptions"
         }
       ]
+    },
+    {
+      "id": "rtf-image-options",
+      "title": "RTF image export takes one `RtfImageExportOptions`",
+      "action": "change",
+      "old": [
+        "RtfImageConversionExtensions.ToImages",
+        "RtfImageConversionExtensions.ToImagesAsync",
+        "RtfImageConversionExtensions.SaveAsImages",
+        "RtfImageConversionExtensions.SaveAsImagesAsync"
+      ],
+      "new": [
+        "RtfImageExportOptions",
+        "RtfImageExportOptions.LayoutOptions"
+      ],
+      "replacement": "`ToImages`, `ToImagesAsync`, `SaveAsImages` and `SaveAsImagesAsync` on an `RtfDocument` take one `RtfImageExportOptions` instead of a `PdfImageExportOptions` and an `RtfPdfExportOptions`. The PDF layout settings move to `LayoutOptions`; loss handling stays on the image options, so `LayoutOptions.LossPolicy` must stay at `Report`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.SaveAsImages(\"pages\", new PdfImageExportOptions { Scale = 2 }, new RtfPdfExportOptions { Title = \"Report\" });",
+        "after": "document.SaveAsImages(\"pages\", new RtfImageExportOptions {\n    Scale = 2,\n    LayoutOptions = new RtfPdfExportOptions { Title = \"Report\" }\n});"
+      }
     }
   ]
 }

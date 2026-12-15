@@ -1,6 +1,7 @@
 using System.Text.Json;
 using OfficeIMO.Adf;
 using OfficeIMO.DocBook;
+using OfficeIMO.Markdown;
 
 if (args.Length != 1) throw new ArgumentException("Supply an explicit output directory.");
 string output = Path.GetFullPath(args[0]);
@@ -19,9 +20,9 @@ void DocBookCase(string name, DocBookDocument document, bool valid) {
     cases.Add(new { file, format = "docbook", expectedValid = valid, boundedValid = document.Validate().IsValid });
 }
 
-AdfCase("markdown-basic", AdfConverter.FromMarkdown("# Heading\n\n**strong** and *emphasis*\n\n- One\n- Two").Value, true);
-AdfCase("markdown-image", AdfConverter.FromMarkdown("![Diagram](https://example.com/a.png)").Value, true);
-AdfCase("markdown-nested-tasks", AdfConverter.FromMarkdown("- [x] outer\n  - [ ] inner\n  - [x] done\n- [ ] next").Value, true);
+AdfCase("markdown-basic", MarkdownDocument.Parse("# Heading\n\n**strong** and *emphasis*\n\n- One\n- Two").ToAdf(), true);
+AdfCase("markdown-image", MarkdownDocument.Parse("![Diagram](https://example.com/a.png)").ToAdf(), true);
+AdfCase("markdown-nested-tasks", MarkdownDocument.Parse("- [x] outer\n  - [ ] inner\n  - [x] done\n- [ ] next").ToAdf(), true);
 NativeAdf("native-empty-row", "[{\"type\":\"table\",\"content\":[{\"type\":\"tableRow\",\"content\":[]}]}]", true);
 NativeAdf("native-alignment", "[{\"type\":\"paragraph\",\"marks\":[{\"type\":\"alignment\",\"attrs\":{\"align\":\"center\"}}],\"content\":[{\"type\":\"text\",\"text\":\"Visible\"}]}]", true);
 NativeAdf("native-media-link", "[{\"type\":\"mediaSingle\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"https://example.com\"}}],\"content\":[{\"type\":\"media\",\"attrs\":{\"type\":\"external\",\"url\":\"https://example.com/a.png\"}}]}]", true);

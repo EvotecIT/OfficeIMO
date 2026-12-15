@@ -35,50 +35,50 @@ public static class OfficeMarkupExcelConverterExtensions {
 
     /// <summary>Writes converted Excel output and returns its report.</summary>
     public static OfficeConversionReport SaveAsExcel(
-        this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionReport saved = report;
-        OfficeConversionFailures.Run(report, () => saved = value.Save(path, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken));
+        OfficeConversionFailures.Run(report, () => saved = value.Save(path, options?.Save ?? CreateDefaultSaveOptions(options), cancellationToken));
         report = report.WithAddedDiagnostics(saved.Diagnostics);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
     /// <summary>Writes converted Excel output and returns its report.</summary>
     public static OfficeConversionReport SaveAsExcel(
-        this OfficeMarkupDocument document, Stream stream, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, Stream stream, MarkupExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionReport saved = report;
-        OfficeConversionFailures.Run(report, () => saved = value.Save(stream, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken));
+        OfficeConversionFailures.Run(report, () => saved = value.Save(stream, options?.Save ?? CreateDefaultSaveOptions(options), cancellationToken));
         report = report.WithAddedDiagnostics(saved.Diagnostics);
         return report;
     }
 
     /// <summary>Asynchronously writes converted Excel output and returns its report.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(
-        this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, string path, MarkupExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ExcelDocument.RequireDestination(path);
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionReport saved = report;
-        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(path, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(path, options?.Save ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
         report = report.WithAddedDiagnostics(saved.Diagnostics);
         return OfficeConversionOutput.WithPath(report, Path.GetFullPath(path));
     }
 
     /// <summary>Asynchronously writes converted Excel output and returns its report.</summary>
     public static async Task<OfficeConversionReport> SaveAsExcelAsync(
-        this OfficeMarkupDocument document, Stream stream, MarkupExcelExportOptions? options = null, ExcelSaveOptions? saveOptions = null,
+        this OfficeMarkupDocument document, Stream stream, MarkupExcelExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         using ExcelDocument value = document.ToExcel(options, out OfficeConversionReport report, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         OfficeConversionReport saved = report;
-        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(stream, saveOptions ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+        await OfficeConversionFailures.RunAsync(report, async () => saved = await value.SaveAsync(stream, options?.Save ?? CreateDefaultSaveOptions(options), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
         report = report.WithAddedDiagnostics(saved.Diagnostics);
         return report;
     }

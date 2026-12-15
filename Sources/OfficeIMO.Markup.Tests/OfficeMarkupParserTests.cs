@@ -2335,10 +2335,12 @@ Q4,320,150
         try {
             var result = OfficeMarkupParser.Parse(markup);
 
-            result.Document.SaveAsExcel(path, saveOptions: new ExcelSaveOptions {
-                SafePreflight = true,
-                ValidatePackage = true,
-                SafeRepairDefinedNames = true
+            result.Document.SaveAsExcel(path, new MarkupExcelExportOptions {
+                Save = new ExcelSaveOptions {
+                    SafePreflight = true,
+                    ValidatePackage = true,
+                    SafeRepairDefinedNames = true
+                }
             });
 
             Assert.True(File.Exists(path));

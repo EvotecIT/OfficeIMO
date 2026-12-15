@@ -9,10 +9,10 @@ public sealed class AdfVisibleContentTests {
     [InlineData("> > Nested quote")]
     [InlineData("> ---")]
     public void QuotedBlocksUseSchemaValidVisibleFallbacks(string markdown) {
-        var result = AdfConverter.FromMarkdown(markdown);
+        var result = AdfCapture.FromMarkdown(markdown);
         Assert.True(result.Value.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema }).IsValid);
         Assert.Contains(result.Report.Diagnostics, issue => issue.Code == "MARKDOWN_CONTEXT_FALLBACK");
-        Assert.NotEmpty(AdfConverter.ToMarkdown(result.Value).Value);
+        Assert.NotEmpty(AdfCapture.ToMarkdown(result.Value).Value);
     }
     [Fact]
     public void NativeInlineMetadataHasVisibleContentAndExplicitLoss() {
@@ -24,7 +24,7 @@ public sealed class AdfVisibleContentTests {
         paragraph.Content.Add(new AdfNode("inlineCard").SetAttribute("url", "https://example.test/item"));
         var document = new AdfDocument(new[] { paragraph });
         string native = document.ToJson();
-        var result = AdfConverter.ToMarkdown(document);
+        var result = AdfCapture.ToMarkdown(document);
         Assert.Contains("@Jane", result.Value);
         Assert.Contains("🙂", result.Value);
         Assert.Contains("Approved", result.Value);
@@ -46,7 +46,7 @@ public sealed class AdfVisibleContentTests {
         var richCell = new AdfNode("tableHeader") { Content = { cellList } };
         richCell.SetAttribute("localId", "retained");
         var table = new AdfNode("table") { Content = { new AdfNode("tableRow") { Content = { richCell } }.SetAttribute("localId", "row") } };
-        var result = AdfConverter.ToMarkdown(new AdfDocument(new[] { tasks, image, table }));
+        var result = AdfCapture.ToMarkdown(new AdfDocument(new[] { tasks, image, table }));
         Assert.Contains("- [x] Parent", result.Value);
         Assert.Contains("  - [x] Child", result.Value);
         Assert.Contains("![Image](https://example.test/image.png)", result.Value);
@@ -58,13 +58,13 @@ public sealed class AdfVisibleContentTests {
     [Fact]
     public void TaskIdentityIsDeterministicAndCallerCanSupplyIdentityPolicy() {
         const string markdown = "- [ ] First\n- [x] Second";
-        Assert.Equal(AdfConverter.FromMarkdown(markdown).Value.ToJson(), AdfConverter.FromMarkdown(markdown).Value.ToJson());
-        var options = new AdfConversionOptions { LocalIdFactory = path => "custom:" + path };
-        AdfDocument document = AdfConverter.FromMarkdown(markdown, options).Value;
+        Assert.Equal(AdfCapture.FromMarkdown(markdown).Value.ToJson(), AdfCapture.FromMarkdown(markdown).Value.ToJson());
+        var options = new MarkdownAdfExportOptions { LocalIdFactory = path => "custom:" + path };
+        AdfDocument document = AdfCapture.FromMarkdown(markdown, options).Value;
         Assert.Equal("custom:$.blocks[0]", document.Content.Single().GetStringAttribute("localId"));
         Assert.Equal(3, document.Content.Single().Content.Select(node => node.GetStringAttribute("localId")).Append(document.Content.Single().GetStringAttribute("localId")).Distinct().Count());
         options.LocalIdFactory = _ => "duplicate";
-        Assert.Throws<InvalidOperationException>(() => AdfConverter.FromMarkdown(markdown, options));
+        Assert.Throws<InvalidOperationException>(() => MarkdownDocument.Parse(markdown).ToAdf(options));
         Assert.True(document.Validate(new AdfValidationOptions { Profile = AdfValidationProfile.FullSchema }).IsValid);
     }
 
@@ -73,8 +73,8 @@ public sealed class AdfVisibleContentTests {
         var node = new AdfNode("extension").SetAttribute("extensionType", "application.test").SetAttribute("extensionKey", "widget").SetAttribute("parameters", new { value = 42 });
         var document = new AdfDocument(new[] { node });
         string native = document.ToJson();
-        var options = new AdfConversionOptions { ExtensionResolver = source => source.GetStringAttribute("extensionKey") == "widget" ? MarkdownDocument.Parse("Resolved widget") : null };
-        var result = AdfConverter.ToMarkdown(document, options);
+        var options = new AdfMarkdownExportOptions { ExtensionResolver = source => source.GetStringAttribute("extensionKey") == "widget" ? MarkdownDocument.Parse("Resolved widget") : null };
+        var result = AdfCapture.ToMarkdown(document, options);
         Assert.Contains("Resolved widget", result.Value);
         Assert.Contains(result.Report.Diagnostics, issue => issue.Code == "ADF_EXTENSION_RESOLVED");
         Assert.Equal(native, document.ToJson());
@@ -86,12 +86,12 @@ public sealed class AdfVisibleContentTests {
         var paragraph = new AdfNode("paragraph") { Content = { AdfNode.TextNode("Before "), inline, AdfNode.TextNode(" after") } };
         var document = new AdfDocument(new[] { paragraph, new AdfNode("vendorFuture") });
         int calls = 0;
-        var options = new AdfConversionOptions { ExtensionResolver = node => { calls++; return MarkdownDocument.Parse("*Resolved*"); } };
-        var result = AdfConverter.ToMarkdown(document, options);
+        var options = new AdfMarkdownExportOptions { ExtensionResolver = node => { calls++; return MarkdownDocument.Parse("*Resolved*"); } };
+        var result = AdfCapture.ToMarkdown(document, options);
         Assert.Contains("Before *Resolved* after", result.Value);
         Assert.Equal(1, calls);
         Assert.Contains(result.Report.NativeDiagnostics, issue => issue.Code == "ADF_EXTENSION_RESOLVED" && issue.Path == "$.content[0].content[1]");
         options.ExtensionResolver = _ => MarkdownDocument.Parse("# Block");
-        Assert.Throws<InvalidOperationException>(() => AdfConverter.ToMarkdown(document, options));
+        Assert.Throws<InvalidOperationException>(() => document.ToMarkdown(options));
     }
 }
