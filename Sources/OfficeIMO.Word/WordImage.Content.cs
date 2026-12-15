@@ -77,6 +77,37 @@ namespace OfficeIMO.Word {
         public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
             ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
 
+        /// <summary>Saves the image to a file.</summary>
+        /// <param name="path">Target file path.</param>
+        public void Save(string path) {
+            if (ResolveImagePart() == null) {
+                throw new InvalidOperationException("Image is linked externally and cannot be saved.");
+            }
+            try {
+                OfficeFileCommit.WriteAllBytes(path, ToBytes());
+            } catch (UnauthorizedAccessException ex) {
+                throw new IOException($"Failed to save to '{path}'. Access denied or path is read-only.", ex);
+            }
+        }
+
+        /// <summary>Saves the image to a caller-owned stream.</summary>
+        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
+
+        /// <summary>Saves the image to a file asynchronously.</summary>
+        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Saves the image to a caller-owned stream asynchronously.</summary>
+        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Remove image from a Word Document
         /// </summary>

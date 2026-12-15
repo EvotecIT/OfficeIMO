@@ -32,6 +32,10 @@ public sealed class WordVbaProject {
         return WordDocument.ReadVbaPart(EnsureAttached(), maxBytes);
     }
 
+    /// <summary>Saves the attached project bytes to a file, subject to the specified maximum size.</summary>
+    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) =>
+        OfficeFileCommit.WriteAllBytes(path, ToBytes(maxBytes));
+
     /// <summary>Removes this project from its document.</summary>
     public void Remove() {
         EnsureAttached();

@@ -1582,7 +1582,6 @@
         "WordDocument.RemoveMacros()",
         "WordMacro",
         "WordMacroProject",
-        "WordMacroProject.Save",
         "WordDocument.InspectVbaProject(bool)",
         "WordDocument.InspectVbaProject(bool, long)"
       ],
@@ -1593,10 +1592,11 @@
         "WordDocument.RemoveVbaProject()",
         "WordVbaProject",
         "WordVbaProject.Modules",
+        "WordVbaProject.ToBytes(long maxBytes) / Save(path, long maxBytes)",
         "WordDocument.ReadVbaProject",
         "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0)"
       ],
-      "replacement": "`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `WordVbaProject.Modules` lists module names. To remove one module, read the project with `ReadVbaProject()`, call `DeleteModule` and apply it with `document.VbaProject(project)`; `RemoveVbaProject()` removes the whole project.",
+      "replacement": "`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. The `WordVbaProject` returned by `AddVbaProject` keeps `ToBytes` and `Save`. `WordVbaProject.Modules` lists module names. To remove one module, read the project with `ReadVbaProject()`, call `DeleteModule` and apply it with `document.VbaProject(project)`; `RemoveVbaProject()` removes the whole project.",
       "example": {
         "language": "csharp",
         "before": "if (document.HasMacros) document.SaveMacros(\"vbaProject.bin\");",

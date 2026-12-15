@@ -54,6 +54,27 @@ namespace OfficeIMO.Word {
             return OfficeStreamReader.ReadAllBytes(stream);
         }
 
+        /// <summary>Saves the embedded document to a file.</summary>
+        /// <param name="path">Target file path.</param>
+        public void Save(string path) => OfficeFileCommit.WriteAllBytes(path, ToBytes());
+
+        /// <summary>Saves the embedded document to a caller-owned stream.</summary>
+        public void Save(Stream stream) => OfficeStreamWriter.WriteAllBytes(stream, ToBytes());
+
+        /// <summary>Saves the embedded document to a file asynchronously.</summary>
+        public async Task SaveAsync(string path, CancellationToken cancellationToken = default) {
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeFileCommit.WriteAllBytesAsync(path, bytes, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>Saves the embedded document to a caller-owned stream asynchronously.</summary>
+        public async Task SaveAsync(Stream stream, CancellationToken cancellationToken = default) {
+            using Stream source = OpenRead();
+            byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(source, cancellationToken).ConfigureAwait(false);
+            await OfficeStreamWriter.WriteAllBytesAsync(stream, bytes, cancellationToken).ConfigureAwait(false);
+        }
+
 
         /// <summary>
         /// Removes the embedded document from the parent <see cref="WordDocument"/>.

@@ -432,10 +432,6 @@
 *REMOVED*OfficeIMO.Word.WordDrawingWrapKind.Tight = 3 -> OfficeIMO.Word.WordDrawingWrapKind
 *REMOVED*OfficeIMO.Word.WordDrawingWrapKind.TopAndBottom = 5 -> OfficeIMO.Word.WordDrawingWrapKind
 *REMOVED*OfficeIMO.Word.WordDrawingWrapKind.Unsupported = 6 -> OfficeIMO.Word.WordDrawingWrapKind
-*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.Save(System.IO.Stream! stream) -> void
-*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.Save(string! path) -> void
-*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-*REMOVED*OfficeIMO.Word.WordEmbeddedDocument.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Word.WordEmbeddedDocument.ToStream() -> System.IO.MemoryStream!
 *REMOVED*OfficeIMO.Word.WordEmbeddedDocument.WordEmbeddedDocument(OfficeIMO.Word.WordDocument! wordDocument, string! fileNameOrContent, OfficeIMO.Word.WordAlternativeFormatImportPartType? alternativeFormatImportPartType, bool htmlFragment) -> void
 *REMOVED*OfficeIMO.Word.WordEmbeddedObject.WordEmbeddedObject(OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordDocument! wordDocument, string! fileName, string! fileImage, string! description, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> void
@@ -528,10 +524,6 @@
 *REMOVED*OfficeIMO.Word.WordImage.FixedOpacity.get -> int?
 *REMOVED*OfficeIMO.Word.WordImage.FixedOpacity.set -> void
 *REMOVED*OfficeIMO.Word.WordImage.Rotation.get -> int?
-*REMOVED*OfficeIMO.Word.WordImage.Save(System.IO.Stream! stream) -> void
-*REMOVED*OfficeIMO.Word.WordImage.Save(string! path) -> void
-*REMOVED*OfficeIMO.Word.WordImage.SaveAsync(System.IO.Stream! stream, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-*REMOVED*OfficeIMO.Word.WordImage.SaveAsync(string! path, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Word.WordImage.Shape.get -> OfficeIMO.Drawing.OfficePresetShapeType?
 *REMOVED*OfficeIMO.Word.WordImage.Shape.set -> void
 *REMOVED*OfficeIMO.Word.WordImage.Title.get -> string?
@@ -2350,6 +2342,7 @@ OfficeIMO.Word.WordVbaProject.Document.get -> OfficeIMO.Word.WordDocument!
 OfficeIMO.Word.WordVbaProject.Modules.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Word.WordVbaProject.PartUri.get -> string!
 OfficeIMO.Word.WordVbaProject.Remove() -> void
+OfficeIMO.Word.WordVbaProject.Save(string! path, long maxBytes = 67108864) -> void
 OfficeIMO.Word.WordVbaProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordWatermark.Rotation.get -> double?
 OfficeIMO.Word.WordWatermarkOptions

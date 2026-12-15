@@ -726,7 +726,7 @@ public class HtmlTextFormattingConversionTests {
         using WordDocument word = HtmlConversionDocument.Parse(
             "<p><span data-officeimo-word-underline=\"999\">Word</span></p>")
             .ConvertToWordWithEvidence().RequireValue();
-        Assert.Null(Assert.Single(word.Paragraphs).Underline);
+        Assert.False(Assert.Single(word.Paragraphs).Underline);
 
         using ExcelDocument excelSource = ExcelDocument.Create();
         excelSource.AddSheet("Text").Cell(1, 1).RichText(
