@@ -2169,10 +2169,16 @@ namespace OfficeIMO.Word.Html {
 
             // A text box's paragraphs, lists and tables convert as the body's do, inside a frame drawn from the box.
             // Its lists are its own, so a box in a list item does not close or continue the item's list.
+            int wordArtCount = 0;
             IElement CreateTextBoxElement(WordTextBox textBox) {
                 var container = CreateOutputElement(htmlDoc, "div");
                 SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
                 SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                if (HasTextWarp(textBox) &&
+                    CreateWordArtDrawing(htmlDoc, textBox, "officeimo-wordart-" + (++wordArtCount).ToString(CultureInfo.InvariantCulture), options) is { } wordArt) {
+                    container.AppendChild(wordArt);
+                    return container;
+                }
                 AppendStoryElements(container, textBox.Elements);
                 return container;
             }
