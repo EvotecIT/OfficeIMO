@@ -17,19 +17,19 @@ public static class MhtmlImageConversionExtensions {
         OfficeImageReportDelivery.Images(options, "MHTML", () =>
             CreateOperation(document, options).Export(cancellationToken));
 
-    /// <summary>Streams selected pages without retaining earlier encoded payloads.</summary>
-    public static void ToImages(this MhtmlDocument document, OfficeImageExportConsumer consumer,
+    /// <summary>Asynchronously renders selected pages and returns the images with their combined fidelity report.</summary>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this MhtmlDocument document,
         MhtmlImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "MHTML", consumer, each =>
-            CreateOperation(document, options).ExportEach(each, cancellationToken));
-
-    /// <summary>Renders selected pages asynchronously under the shared deadline and cancellation policy.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this MhtmlDocument document,
-        MhtmlImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "MHTML", () =>
-            CreateOperation(document, options).ExportAsync(cancellationToken));
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        MhtmlImageExportOptions effective = options?.Clone() ?? new MhtmlImageExportOptions();
+        IReadOnlyList<OfficeImageExportResult> images = await CreateOperation(document, effective)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("MHTML", effective.Format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected pages using shared atomic image files, limits, and loss rejection.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

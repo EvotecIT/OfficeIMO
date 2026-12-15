@@ -21,17 +21,17 @@ public static partial class EmailImageExportExtensions {
         return result;
     }
 
-    /// <summary>Renders the selected page with cancellation and returns the encoded image and its diagnostics.</summary>
-    public static Task<OfficeImageExportResult> ToImageAsync(this EmailDocument document,
-        EmailImageExportOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImageAsync(options, "Email", async () => {
-            cancellationToken.ThrowIfCancellationRequested();
-            var timer = Stopwatch.StartNew();
-            EmailImageExportOptions resolved = SnapshotEmailDocumentImageOptions(options);
-            OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
-                .ExportAsync(cancellationToken).ConfigureAwait(false);
-            return result;
-        });
+    /// <summary>Asynchronously renders the selected page and returns the encoded image with its fidelity report.</summary>
+    public static async Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(this EmailDocument document,
+        EmailImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        EmailImageExportOptions resolved = SnapshotEmailDocumentImageOptions(options);
+        OfficeImageExportResult result = await CreateImageExportOperation(document, resolved)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<OfficeImageExportResult>(result,
+            OfficeImageExportEvidence.CreateReport("Email", result, timer.Elapsed));
+    }
 
     /// <summary>Writes the selected page to a file and returns its fidelity report.</summary>
     public static OfficeConversionReport SaveAsImage(this EmailDocument document, string path, EmailImageExportOptions? options = null,

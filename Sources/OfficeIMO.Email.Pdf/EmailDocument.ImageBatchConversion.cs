@@ -13,31 +13,18 @@ public static partial class EmailImageExportExtensions {
             return CreateEmailDocumentImageBatchOperation(document, resolved).Export(cancellationToken);
         });
 
-    /// <summary>Renders a batch asynchronously using the same options and evidence contract.</summary>
-    public static Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this EmailDocument document, EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Email", () => {
-            EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
-            return CreateEmailDocumentImageBatchOperation(document, resolved).ExportAsync(cancellationToken);
-        });
-
-    /// <summary>Streams selected images to a consumer so each payload can be released before the next one is encoded.</summary>
-    public static void ToImages(this EmailDocument document, OfficeImageExportConsumer consumer, EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.Images(options, "Email", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
-            CreateEmailDocumentImageBatchOperation(document, resolved).ExportEach(each, cancellationToken);
-        });
-
-    /// <summary>Asynchronously streams selected images to a consumer and resolves external resources through the configured resolver.</summary>
-    public static Task ToImagesAsync(this EmailDocument document, OfficeImageExportAsyncConsumer consumer, EmailImageExportOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeImageReportDelivery.ImagesAsync(options, "Email", consumer, each => {
-            ArgumentNullException.ThrowIfNull(consumer);
-            EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
-            return CreateEmailDocumentImageBatchOperation(document, resolved).ExportEachAsync(each, cancellationToken);
-        });
+    /// <summary>Asynchronously renders a batch and returns the images with their combined fidelity report.</summary>
+    public static async Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(this EmailDocument document,
+        EmailImageExportOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        var timer = Stopwatch.StartNew();
+        EmailImageExportOptions resolved = options?.Clone() ?? new EmailImageExportOptions();
+        IReadOnlyList<OfficeImageExportResult> images = await CreateEmailDocumentImageBatchOperation(document, resolved)
+            .ExportAsync(cancellationToken).ConfigureAwait(false);
+        return new OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>(images,
+            OfficeImageExportEvidence.CreateReport("Email", resolved.Format,
+                images.SelectMany(image => image.Diagnostics), images.Count, timer.Elapsed));
+    }
 
     /// <summary>Saves selected images without retaining payloads and returns aggregate conversion evidence.</summary>
     /// <remarks>Images are written one at a time. When the save fails or is canceled, the images already written stay and the exception names them; <see cref="OfficeConversionReport.OutputFiles"/> lists every image of a completed save.</remarks>

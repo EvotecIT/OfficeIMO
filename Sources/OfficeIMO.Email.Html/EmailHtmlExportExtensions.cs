@@ -28,17 +28,17 @@ public static class EmailHtmlExportExtensions {
     /// <summary>Writes the message as self-contained HTML to a caller-owned stream, which stays open.</summary>
     /// <remarks>Embedded body resources become <c>data:</c> URIs. A stream that can seek holds only this HTML afterwards and is rewound.
     /// A stream has no folder for attachment files, so <see cref="EmailHtmlExportOptions.IncludeAttachments"/> must stay off.</remarks>
-    public static OfficeConversionReport SaveAsHtml(this EmailDocument document, Stream stream, EmailHtmlExportOptions? options = null,
+    public static EmailHtmlExportReport SaveAsHtml(this EmailDocument document, Stream stream, EmailHtmlExportOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EmailHtmlExportOptions effective = CreateStreamOptions(options);
         string html = document.ToHtml(effective, out OfficeConversionReport report, cancellationToken);
-        return OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(html), effective, cancellationToken);
+        return (EmailHtmlExportReport)OfficeConversionOutput.Save(report, stream, OfficeConversionOutput.Text(html), effective, cancellationToken);
     }
 
     /// <summary>Asynchronously writes the message as self-contained HTML to a caller-owned stream, which stays open.</summary>
     /// <remarks>Conversion is CPU-bound and runs on the thread pool; the output is written asynchronously.</remarks>
-    public static async Task<OfficeConversionReport> SaveAsHtmlAsync(this EmailDocument document, Stream stream,
+    public static async Task<EmailHtmlExportReport> SaveAsHtmlAsync(this EmailDocument document, Stream stream,
         EmailHtmlExportOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         EmailHtmlExportOptions effective = CreateStreamOptions(options);
@@ -46,7 +46,7 @@ public static class EmailHtmlExportExtensions {
             string html = document.ToHtml(effective, out OfficeConversionReport converted, cancellationToken);
             return (OfficeConversionOutput.Text(html), converted);
         }, cancellationToken).ConfigureAwait(false);
-        return await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
+        return (EmailHtmlExportReport)await OfficeConversionOutput.SaveAsync(report, stream, bytes, effective, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Writes sanitized HTML and its embedded resources next to it, and returns the report with the resource folder.</summary>
@@ -70,22 +70,6 @@ public static class EmailHtmlExportExtensions {
         return Task.Run(() => SaveToPath(document, path, effective, cancellationToken), cancellationToken);
     }
 
-    /// <summary>Writes a message read from a store or message file as HTML, with an operation-scoped full read.</summary>
-    /// <inheritdoc cref="SaveAsHtml(EmailDocument, string, EmailHtmlExportOptions?, CancellationToken)" path="/remarks"/>
-    public static EmailHtmlExportReport SaveAsHtml(this EmailMessage message, string path, EmailHtmlExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(message);
-        return message.UseDocument(document => document.SaveAsHtml(path, options, cancellationToken), cancellationToken);
-    }
-
-    /// <summary>Converts a message read from a store or message file to self-contained HTML, with an operation-scoped full read.</summary>
-    /// <remarks>The page does not keep the source open, so the source file can be changed or deleted afterwards.</remarks>
-    public static string ToHtml(this EmailMessage message, EmailHtmlExportOptions? options = null,
-        CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(message);
-        return message.UseDocument(document => document.ToHtml(options, cancellationToken), cancellationToken);
-    }
-
     private static EmailHtmlExportOptions CreateStreamOptions(EmailHtmlExportOptions? options) {
         EmailHtmlExportOptions effective = EmailHtmlExportOptions.CreateEffective(options);
         if (effective.IncludeAttachments) {
@@ -105,7 +89,7 @@ public static class EmailHtmlExportExtensions {
         var diagnostics = projection.Diagnostics.ToList();
         var selected = new HashSet<int>();
         foreach (EmailBodyResource resource in projection.Resources) {
-            int index = document.Attachments.IndexOf(resource.SourceAttachment);
+            int index = document.AttachmentList.IndexOf(resource.SourceAttachment);
             if (index >= 0) selected.Add(index);
         }
         if (options.IncludeAttachments) for (int i = 0; i < document.Attachments.Count; i++) selected.Add(i);
@@ -116,7 +100,7 @@ public static class EmailHtmlExportExtensions {
             assets = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(output)!,
                 System.IO.Path.GetFileNameWithoutExtension(output) + ".assets-" + Guid.NewGuid().ToString("N"));
             extraction = EmailAttachmentExtractor.Extract(document, assets,
-                new EmailAttachmentExtractionOptions(includeHidden: true, selectedAttachmentIndexes: selected), cancellationToken);
+                new EmailAttachmentExtractionOptions { IncludeHidden = true, SelectedAttachmentIndexes = selected.ToArray() }, cancellationToken);
             diagnostics.AddRange(extraction.Diagnostics);
             foreach (EmailAttachmentExtractionEntry entry in extraction.Entries) {
                 diagnostics.AddRange(entry.Diagnostics);
@@ -128,7 +112,7 @@ public static class EmailHtmlExportExtensions {
                 throw new InvalidDataException("HTML resources could not all be exported. Earlier resource files remain; inspect the source's content availability and extraction limits.");
         }
         string body = CreateSafeBody(projection, diagnostics, _ => {
-            paths.TryGetValue(document.Attachments.IndexOf(_.SourceAttachment), out string? local);
+            paths.TryGetValue(document.AttachmentList.IndexOf(_.SourceAttachment), out string? local);
             return local;
         }, cancellationToken);
         var links = new StringBuilder();

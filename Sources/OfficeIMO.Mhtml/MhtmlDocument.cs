@@ -143,7 +143,7 @@ public sealed partial class MhtmlDocument {
     public static MhtmlDocument Load(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Default)
+        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(path, cancellationToken);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
     });
@@ -151,7 +151,7 @@ public sealed partial class MhtmlDocument {
     /// <summary>Loads an MHTML archive from a caller-owned stream.</summary>
     public static MhtmlDocument Load(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.Mhtml, () => {
-        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Default)
+        EmailReadResult result = new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocument(stream, cancellationToken);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
     });
@@ -160,7 +160,7 @@ public sealed partial class MhtmlDocument {
     public static Task<MhtmlDocument> LoadAsync(string path, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, CreateFileBaseUri(path), options?.HtmlOptions) { FilePath = Path.GetFullPath(path) };
     });
@@ -168,7 +168,7 @@ public sealed partial class MhtmlDocument {
     /// <summary>Asynchronously loads an MHTML archive from a caller-owned stream.</summary>
     public static Task<MhtmlDocument> LoadAsync(Stream stream, MhtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Mhtml, async () => {
-        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Default)
+        EmailReadResult result = await new EmailDocumentReader(options?.MimeOptions ?? EmailLoadOptions.Defaults)
             .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
         return new MhtmlDocument(result, null, options?.HtmlOptions);
     });
@@ -290,7 +290,7 @@ public sealed partial class MhtmlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public OfficeConversionReport Save(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public OfficeConversionReport Save(MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Save(FilePath ?? throw new InvalidOperationException("The archive has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Saves the archive to a file, which becomes the associated file.</summary>
@@ -298,7 +298,7 @@ public sealed partial class MhtmlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public OfficeConversionReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public OfficeConversionReport Save(string path, MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailSaveReport written = _mimeDocument.Save(path, MimeOptions(options), cancellationToken);
@@ -311,14 +311,14 @@ public sealed partial class MhtmlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public OfficeConversionReport Save(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public OfficeConversionReport Save(Stream stream, MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Describe(_mimeDocument.Save(stream, MimeOptions(options), cancellationToken));
 
     /// <summary>Asynchronously saves the archive back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public Task<OfficeConversionReport> SaveAsync(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public Task<OfficeConversionReport> SaveAsync(MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         SaveAsync(FilePath ?? throw new InvalidOperationException("The archive has no associated file. Pass a path or a stream."), options, cancellationToken);
 
     /// <summary>Asynchronously saves the archive to a file, which becomes the associated file.</summary>
@@ -326,7 +326,7 @@ public sealed partial class MhtmlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<OfficeConversionReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public async Task<OfficeConversionReport> SaveAsync(string path, MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "MHTML", new[] { ".mht", ".mhtml" }, FilePath);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         EmailSaveReport written = await _mimeDocument.SaveAsync(path, MimeOptions(options), cancellationToken).ConfigureAwait(false);
@@ -339,28 +339,20 @@ public sealed partial class MhtmlDocument {
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the save before the destination changes.</param>
     /// <returns>What was written and what could not be kept.</returns>
-    public async Task<OfficeConversionReport> SaveAsync(Stream stream, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    public async Task<OfficeConversionReport> SaveAsync(Stream stream, MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) =>
         Describe(await _mimeDocument.SaveAsync(stream, MimeOptions(options), cancellationToken).ConfigureAwait(false));
 
     /// <summary>Returns the archive as deterministic MHTML bytes.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
     /// <param name="cancellationToken">Cancels the encoding.</param>
-    public byte[] ToBytes(EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
+    public byte[] ToBytes(MhtmlSaveOptions? options = null, CancellationToken cancellationToken = default) {
         // The callback gets the MHTML report Save returns, not the report of the MIME message inside.
         if (options?.OnReport is { } onReport)
             return OfficeIMO.Core.Internal.OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         return _mimeDocument.ToBytes(MimeOptions(options), cancellationToken);
     }
 
-    // An archive is always one MIME message, whatever the file extension says.
-    private static EmailSaveOptions MimeOptions(EmailSaveOptions? options) {
-        EmailSaveOptions effective = options?.Clone() ?? new EmailSaveOptions();
-        if (effective.Format is not null and not EmailFileFormat.Eml)
-            throw new ArgumentException("An MHTML archive is saved as MIME, so Format must stay null.", nameof(options));
-        effective.Format = EmailFileFormat.Eml;
-        effective.OnReport = null;
-        return effective;
-    }
+    private static EmailSaveOptions MimeOptions(MhtmlSaveOptions? options) => (options ?? new MhtmlSaveOptions()).ToMimeOptions();
 
     private static OfficeConversionReport Describe(EmailSaveReport written) =>
         new("MHTML", "MHTML", written.OutputPath, 1, written.Elapsed, written.Diagnostics);
@@ -425,9 +417,9 @@ public sealed partial class MhtmlDocument {
         document.Body.HtmlContentLocation = contentLocation;
         document.Body.IsHtmlRelatedRoot = true;
         if (!string.IsNullOrWhiteSpace(contentLocation)) {
-            document.Headers.Add(new EmailHeader("Snapshot-Content-Location", contentLocation!));
+            document.AddHeader(new EmailHeader("Snapshot-Content-Location", contentLocation!));
         }
-        foreach (MhtmlResource resource in resources) document.Attachments.Add(resource.ToEmailAttachment());
+        foreach (MhtmlResource resource in resources) document.AddAttachment(resource.ToEmailAttachment());
         return document;
     }
 
