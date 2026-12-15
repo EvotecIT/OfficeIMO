@@ -216,7 +216,7 @@ public sealed class HtmlCoreTests {
         byte[] html = Encoding.ASCII.GetBytes("<p>caf").Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes(" bar</p>")).ToArray();
 
         HtmlConversionDocument conversion = HtmlConversionDocument.Load(new MemoryStream(html, writable: false),
-            new HtmlConversionDocumentOptions { InputEncodingProvider = new Utf8OnlyEncodingProvider() });
+            new HtmlLoadOptions { EncodingProvider = new Utf8OnlyEncodingProvider() });
 
         Assert.Contains(conversion.SemanticDocument.Sections.SelectMany(section => section.Blocks), block => block.Text == "caf\uFFFD bar");
     }
@@ -268,7 +268,7 @@ public sealed class HtmlCoreTests {
             .Concat(Encoding.ASCII.GetBytes("<p>caf"))
             .ToArray();
         byte[] html = prefix.Concat(new byte[] { 0xE9 }).Concat(Encoding.ASCII.GetBytes("</p>")).ToArray();
-        var options = new HtmlConversionDocumentOptions { InputEncoding = Encoding.GetEncoding("iso-8859-1") };
+        var options = new HtmlLoadOptions { Encoding = Encoding.GetEncoding("iso-8859-1") };
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".html");
         File.WriteAllBytes(path, html);
         try {

@@ -243,7 +243,7 @@ public partial class HtmlOfficeAdapters {
         Assert.Equal("180", chartFrame.GetAttribute("data-officeimo-height"));
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(
             html,
-            HtmlConversionDocumentOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
+            HtmlLoadOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
         using ExcelDocument imported = result.Value;
         ExcelSheet importedSheet = imported.Sheets.Single(importedSheet => importedSheet.Name == "Roundtrip");
 
@@ -602,7 +602,7 @@ public partial class HtmlOfficeAdapters {
 
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(
             html,
-            HtmlConversionDocumentOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
+            HtmlLoadOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
         using ExcelDocument imported = result.Value;
         ExcelSheet importedSheet = Assert.Single(imported.Sheets);
 
@@ -630,7 +630,7 @@ public partial class HtmlOfficeAdapters {
 
         HtmlToExcelResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(
             html,
-            HtmlConversionDocumentOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
+            HtmlLoadOptions.CreateTrustedProfile()).ConvertToExcelWithEvidence();
         using ExcelDocument imported = result.Value;
         ExcelSheet importedSheet = Assert.Single(imported.Sheets);
 

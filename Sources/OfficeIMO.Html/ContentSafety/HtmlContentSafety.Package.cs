@@ -470,7 +470,7 @@ public static partial class HtmlContentSafety {
         OfficeContentSafetyOptions safetyOptions,
         CancellationToken cancellationToken) {
         if (!part.SerializeAsXhtml) {
-            HtmlConversionDocument conversion = HtmlConversionDocument.Parse(part.Html, new HtmlConversionDocumentOptions {
+            HtmlConversionDocument conversion = HtmlConversionDocument.Parse(part.Html, new HtmlLoadOptions {
                 BaseUri = baseUri,
                 Limits = limits.Clone()
             });

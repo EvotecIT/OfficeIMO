@@ -5,7 +5,7 @@ namespace OfficeIMO.Html;
 
 public sealed partial class HtmlSiteBundle {
     private static async Task<HtmlSiteBundle> ReadArchiveAsync(byte[] bytes, HtmlSiteBundleOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, bool asynchronous, CancellationToken cancellationToken) {
+        HtmlLoadOptions? htmlOptions, bool asynchronous, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         OfficeArchiveSafety.ZipCentralDirectoryScanResult scan = OfficeArchiveSafety.ScanZipCentralDirectory(bytes, options.MaxEntryCount);
         if (!scan.IsValid) throw new InvalidDataException(scan.Error ?? "The ZIP site bundle is malformed.");
@@ -50,7 +50,7 @@ public sealed partial class HtmlSiteBundle {
 
         string entryPath = SelectEntry(entries, options.EntryPath);
         Uri baseUri = CreateEntryUri(options.ArchiveBaseUri, entryPath);
-        HtmlConversionDocumentOptions parsing = (htmlOptions ?? new HtmlConversionDocumentOptions()).Clone();
+        HtmlLoadOptions parsing = (htmlOptions ?? new HtmlLoadOptions()).Clone();
         if (parsing.BaseUri != null && parsing.BaseUri != baseUri) {
             throw new ArgumentException("Use ArchiveBaseUri to select the bundle's virtual root; HTML BaseUri must match the selected entry.", nameof(htmlOptions));
         }

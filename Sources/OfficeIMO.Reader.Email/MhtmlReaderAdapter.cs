@@ -113,8 +113,8 @@ internal static class MhtmlReaderAdapter {
         return result;
     }
 
-    private static EmailLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
-        return new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options));
+    private static MhtmlLoadOptions CreateMhtmlReaderOptions(ReaderOptions options) {
+        return new MhtmlLoadOptions { MimeOptions = new EmailLoadOptions(maxInputBytes: GetMaxInputBytes(options)) };
     }
 
     private static long GetMaxInputBytes(ReaderOptions options) =>
@@ -129,7 +129,7 @@ internal static class MhtmlReaderAdapter {
             projection.UrlPolicy.AllowedUrlSchemes.Add(archive.BaseUri.Scheme);
         }
         options.HtmlToMarkdownOptions = projection;
-        var conversion = options.ConversionOptions?.Clone() ?? OfficeIMO.Html.HtmlConversionDocumentOptions.UntrustedDefaults;
+        var conversion = options.ConversionOptions?.Clone() ?? OfficeIMO.Html.HtmlLoadOptions.UntrustedDefaults;
         conversion.BaseUri ??= archive.BaseUri;
         if (conversion.ResourceUrlPolicy.RestrictUrlSchemes) {
             conversion.ResourceUrlPolicy.AllowedUrlSchemes.Add("cid");

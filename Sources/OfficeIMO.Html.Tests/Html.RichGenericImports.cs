@@ -53,7 +53,7 @@ public class HtmlRichGenericImports {
             </style>
             <p>Screen target</p>
             """;
-        HtmlConversionDocument source = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Profile = HtmlConversionProfile.HighFidelityPrint
         });
 

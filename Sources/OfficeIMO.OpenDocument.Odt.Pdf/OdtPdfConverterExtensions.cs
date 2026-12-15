@@ -7,7 +7,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Odt.Pdf;
 
 /// <summary>Direct, loss-aware ODT to PDF conversion through the Word semantic and PDF engines.</summary>
-public static partial class OdtPdfConversionExtensions {
+public static partial class OdtPdfConverterExtensions {
     /// <summary>Converts an ODT document to PDF and preserves diagnostics from both conversion stages.</summary>
     private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(
         this OdtDocument source,

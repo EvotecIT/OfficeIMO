@@ -356,7 +356,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         limits.MaxSelectorEvaluations = 4;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.missing * *{color:red}</style><main><section><p>target</p></section></main>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlComputedStyleEngine.Compute(document));
@@ -370,7 +370,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         string comments = string.Concat(Enumerable.Repeat("<!-- retained -->", 12));
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>section[data-kind]:empty{color:red}</style><section data-kind='evidence'>" + comments + "</section>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlComputedStyleEngine.Compute(document));
@@ -386,7 +386,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
             "<article data-index='" + index + "'></article>"));
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>article:nth-child(odd){color:red}</style><main>" + siblings + "</main>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         IReadOnlyDictionary<OfficeIMO.Html.Dom.HtmlElement, HtmlComputedStyle> styles = HtmlComputedStyleEngine.Compute(document);
 
@@ -401,7 +401,7 @@ public sealed class HtmlCssTypedValuesAndSelectorsTests {
         string comments = string.Concat(Enumerable.Repeat("<!-- retained -->", 20));
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>p:last-child{color:red}</style><main><p>target</p>" + comments + "</main>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => HtmlComputedStyleEngine.Compute(document));
         Assert.Equal(nameof(HtmlConversionLimits.MaxSelectorEvaluations), exception.LimitName);

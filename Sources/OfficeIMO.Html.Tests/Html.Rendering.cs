@@ -261,7 +261,7 @@ public sealed partial class HtmlRenderingTests {
             "<link rel='stylesheet' href='https://assets.example.test/first.css'>" +
             "<link rel='stylesheet' href='https://assets.example.test/second.css'>" +
             "<p class='first'>First</p><p class='second'>Second</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => Task.FromResult<HtmlResolvedResource?>(
                 new HtmlResolvedResource(
@@ -289,7 +289,7 @@ public sealed partial class HtmlRenderingTests {
         limits.MaxTotalCssBytes = 128;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/utf16.css'><p class='target'>Text</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => Task.FromResult<HtmlResolvedResource?>(
                 new HtmlResolvedResource(encodedCss, "text/css; charset=utf-16"))
@@ -313,7 +313,7 @@ public sealed partial class HtmlRenderingTests {
         limits.MaxTotalCssBytes = 128;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/top.css'><p class='oversized'>Text</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => {
                 requested.Add(request.Uri.AbsoluteUri);
@@ -340,7 +340,7 @@ public sealed partial class HtmlRenderingTests {
         limits.MaxTotalCssBytes = 64;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/top.css'><p class='base'>Base</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         var options = new HtmlRenderOptions {
             ResourceResolver = (request, cancellationToken) => Task.FromResult<HtmlResolvedResource?>(
                 new HtmlResolvedResource(
@@ -725,7 +725,7 @@ public sealed partial class HtmlRenderingTests {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() }
         };
 
-        var documentOptions = new HtmlConversionDocumentOptions {
+        var documentOptions = new HtmlLoadOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
             ResourceUrlPolicy = HtmlUrlPolicy.CreateOfficeIMOProfile()
         };

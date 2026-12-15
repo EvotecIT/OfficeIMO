@@ -5,7 +5,7 @@ using OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Odg.Pdf;
 
 /// <summary>Converts loaded Draw documents through the Draw-owned Drawing projection and PDF engine.</summary>
-public static class OdgPdfConversionExtensions {
+public static class OdgPdfConverterExtensions {
     private const string Source = "Odg";
 
     internal static PdfDocumentConversionResult ConvertToPdfWithEvidence(this OdgDocument document, OdgPdfExportOptions? options,

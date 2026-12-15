@@ -489,7 +489,7 @@ Each options type must be able to grow later without breaking callers.
   - OpenDocument: `OdfDocument.Serialize`, which duplicates `ToBytes`.
   - The public `Profile`/`SharedProfile` bridges on the HTML exporters.
   - The trivial `Create*Profile` factories.
-  - `HtmlConversionDocumentOptions.UntrustedDefaults`.
+  - `HtmlLoadOptions.UntrustedDefaults`.
   - Duplicate pairs: `CsvSaveOptions.DelimiterText`, `CslRenderOptions.RequireNoDataLoss`
     and `OfficeMathRenderOptions.Dpi`.
 - OPML and DocBook keep their own save options and document-model limits. OPML
@@ -499,10 +499,10 @@ Each options type must be able to grow later without breaking callers.
 
 Each item below comes with the exact code location in the review notes.
 
-- **HTML.** `HtmlConversionDocumentOptions.NormalizationOptions` shrinks to the
+- **HTML.** `HtmlLoadOptions.NormalizationOptions` shrinks to the
   four switches that are actually read. HTML importers stop repeating base URI,
   URL policies and limits that the source `HtmlConversionDocument` already owns.
-  The HTML reader adapter stops overriding `InputEncoding`, `UseBodyContentsOnly`
+  The HTML reader adapter stops overriding `Encoding`, `UseBodyContentsOnly`
   and `IncludeNormalizedHtml`. Word HTML resolves the document theme through the
   shared shell, as Excel and PowerPoint do. `OfficeDiffHtmlOptions` and
   OneNote's visual HTML use the shared document group instead of writing their

@@ -184,7 +184,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
         HtmlImportLimits limits = new HtmlImportLimits();
         limits.MaxAnnotations = 1;
 
-        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence(new HtmlExcelExportOptions { Limits = limits });
         using ExcelDocument workbook = result.Value;
 
@@ -335,7 +335,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
             </main>
             """;
 
-        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence();
         using ExcelDocument workbook = result.Value;
 
@@ -352,7 +352,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
             + new string('1', 8_193)
             + "'>visible</td></tr></table></section></main>";
 
-        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlConversionDocumentOptions.CreateTrustedProfile())
+        HtmlToExcelResult result = HtmlConversionDocument.Parse(html, HtmlLoadOptions.CreateTrustedProfile())
             .ConvertToExcelWithEvidence();
         using ExcelDocument workbook = result.Value;
 
@@ -584,7 +584,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
         hyperlinkPolicy.AllowedUrlSchemes.Add(Uri.UriSchemeHttps);
         HtmlConversionDocument source = HtmlConversionDocument.Parse(
             "<p><a href='http://example.test/plain'>Plain link</a></p><img src='data:image/png;base64," + image + "' alt='Blocked image'>",
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 Trust = HtmlInputTrust.Trusted,
                 UrlPolicy = hyperlinkPolicy,
                 ResourceUrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
@@ -626,7 +626,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
                 break;
         }
 
-        HtmlConversionDocument source = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument source = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Trust = HtmlInputTrust.Trusted,
             Limits = limits
         });

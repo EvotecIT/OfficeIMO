@@ -49,7 +49,7 @@ internal static class BookCorpus {
             }
             book.AddChapter("chapter-" + chapter, "EPUB/text/chapter-" + chapter + ".xhtml", label, body.ToString(), ["book-style"]);
         }
-        return book.Write().Bytes;
+        return book.ToBytes();
     }
 
     internal static string ChapterLabel(int chapter) => "Field notes " + chapter.ToString("D4", CultureInfo.InvariantCulture);

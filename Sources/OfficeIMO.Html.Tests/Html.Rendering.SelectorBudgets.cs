@@ -18,7 +18,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionLimits limits = HtmlConversionLimits.UntrustedDefaults;
         limits.MaxSelectorEvaluations = 3;
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html,
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(source);
         HtmlRenderText[] text = Assert.Single(rendered.Pages).Visuals.OfType<HtmlRenderText>().ToArray();
@@ -40,7 +40,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlConversionLimits limits = HtmlConversionLimits.UntrustedDefaults;
         limits.MaxSelectorEvaluations = 1;
         HtmlConversionDocument source = HtmlConversionDocument.Parse(html,
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(
             () => HtmlRenderTestDriver.Render(source));

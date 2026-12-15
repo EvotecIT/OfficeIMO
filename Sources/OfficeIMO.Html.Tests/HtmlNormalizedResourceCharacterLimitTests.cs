@@ -99,7 +99,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         HtmlConversionDocument unlimited = HtmlConversionDocument.FromDocument(authored);
         int maximum = control == "input" ? 80 : unlimited.SourceHtml.Length;
         Assert.True(unlimited.SourceHtml.Length <= maximum);
-        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });
 
@@ -128,7 +128,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
             (scenario == "region-image" ? image : "Region") + "</div>";
         HtmlConversionDocument unlimited = HtmlConversionDocument.Parse(html);
         int maximum = unlimited.CreateDocumentForConversion().DocumentElement!.OuterHtml.Length;
-        HtmlConversionDocument bounded = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument bounded = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });
 
@@ -156,7 +156,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         authored.QuerySelector("input")!.FormState = new HtmlFormControlState(HtmlFormControlStateKind.Input, "live");
         HtmlConversionDocument unlimited = HtmlConversionDocument.FromDocument(authored);
         int maximum = unlimited.SourceHtml.Length;
-        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });
 
@@ -166,7 +166,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         Assert.Equal("region", converted.GetAttribute(region));
         Assert.Equal("image", converted.GetAttribute(image));
         Assert.Equal("live", converted.FormState!.Value);
-        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(authored, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum - 1 }
         }));
     }
@@ -194,7 +194,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         };
         string normalized = HtmlNormalizer.Normalize(native, normalization);
         int maximum = Math.Max(baseline.SourceHtml.Length, normalized.Length);
-        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });
 
@@ -227,7 +227,7 @@ public sealed class HtmlNormalizationElementCorrelationTests {
         int maximum = HtmlConversionDocument.FromDocument(authored).SourceHtml.Length;
         HtmlUrlPolicy policy = HtmlUrlPolicy.CreateOfficeIMOProfile();
         policy.ResolvedUrlTransform = _ => "https://example.test/" + new string('x', maximum);
-        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlConversionDocumentOptions {
+        HtmlConversionDocument bounded = HtmlConversionDocument.FromDocument(authored, new HtmlLoadOptions {
             BaseUri = new Uri("https://example.test/"), UrlPolicy = policy,
             Limits = new HtmlConversionLimits { MaxInputCharacters = maximum }
         });

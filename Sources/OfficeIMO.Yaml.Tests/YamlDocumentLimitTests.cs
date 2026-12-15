@@ -30,26 +30,26 @@ public class YamlDocumentLimitTests {
     [Fact]
     public void PartialLayoutOverridesAreCheckedAgainstTheInferredLayout() {
         using YamlDocument document = YamlDocument.Parse("key:\n  - item\n");
-        string output = document.ToString(new YamlSaveOptions { Reformat = true, SequenceDashOffset = 2 });
+        string output = document.ToYaml(new YamlSaveOptions { Reformat = true, SequenceDashOffset = 2 });
         Assert.Equal("key:\n  - item\n", output.Replace("\r\n", "\n"));
-        Assert.Throws<ArgumentException>(() => document.ToString(new YamlSaveOptions { Reformat = true, SequenceIndent = 2, SequenceDashOffset = 2 }));
+        Assert.Throws<ArgumentException>(() => document.ToYaml(new YamlSaveOptions { Reformat = true, SequenceIndent = 2, SequenceDashOffset = 2 }));
     }
 
     [Fact]
     public void ReformatRefusesToDropAFlowCommentUnlessLossIsAllowed() {
         const string yaml = "# header\n\nkept: 1 # note\nflow: [a, # after a\n  b]\n";
         using YamlDocument document = YamlDocument.Parse(yaml);
-        Assert.Equal(yaml, document.ToString(new YamlSaveOptions()));
-        Assert.Throws<OfficeConversionException>(() => document.ToString(new YamlSaveOptions { Reformat = true }));
+        Assert.Equal(yaml, document.ToYaml(new YamlSaveOptions()));
+        Assert.Throws<OfficeConversionException>(() => document.ToYaml(new YamlSaveOptions { Reformat = true }));
         OfficeConversionReport? report = null;
-        string output = document.ToString(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
+        string output = document.ToYaml(new YamlSaveOptions { Reformat = true, LossPolicy = OfficeLossPolicy.Report, OnReport = value => report = value });
         Assert.Equal("Comments", Assert.Single(report!.Diagnostics).Location);
         Assert.Contains("# note", output);
         Assert.DoesNotContain("after a", output);
 
         // Removing the collection removes its comment on purpose, so nothing is lost.
         ((YamlMapping)document.Root!).Remove("flow");
-        Assert.Contains("# note", document.ToString(new YamlSaveOptions { Reformat = true }));
+        Assert.Contains("# note", document.ToYaml(new YamlSaveOptions { Reformat = true }));
     }
 
     [Fact]

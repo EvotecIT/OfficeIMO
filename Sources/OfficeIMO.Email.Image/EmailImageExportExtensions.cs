@@ -133,7 +133,7 @@ public static partial class EmailImageExportExtensions {
         if (layout.IncludeInlineResources) ConfigureInlineResources(bodyProjection, render);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             html,
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = render.BaseUri,
                 UrlPolicy = render.UrlPolicy.Clone(),
                 ResourceUrlPolicy = render.GetResourceUrlPolicy().Clone(),

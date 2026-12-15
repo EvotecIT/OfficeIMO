@@ -75,7 +75,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
 
     [Fact]
     public void DocumentResourcePolicyStillLimitsTrustedHost() {
-        var documentOptions = new HtmlConversionDocumentOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() };
+        var documentOptions = new HtmlLoadOptions { ResourceUrlPolicy = HtmlUrlPolicy.CreateWebResourceProfile() };
         var options = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() } };
 
         byte[] pdf = HtmlConversionDocument.Load(_page, documentOptions).ToPdf(options, out OfficeConversionReport report).ToBytes();
@@ -86,7 +86,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
 
     [Fact]
     public void TrustedDocumentKeepsItsOwnFileAccess() {
-        var documentOptions = HtmlConversionDocumentOptions.CreateTrustedProfile();
+        var documentOptions = HtmlLoadOptions.CreateTrustedProfile();
         var options = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() } };
 
         byte[] pdf = HtmlConversionDocument.Load(_page, documentOptions).ToPdf(options).ToBytes();
@@ -97,7 +97,7 @@ public sealed class HtmlPdfLocalResourceTests : IDisposable {
     [Fact]
     public void ExplicitBaseUriDoesNotMoveTheLocalFileBoundary() {
         File.WriteAllText(_page, "<html><body><img src='outside.png' width='20' height='20' alt='outside'></body></html>");
-        var documentOptions = new HtmlConversionDocumentOptions { BaseUri = new Uri(Path.Combine(_root, "anchor.html")) };
+        var documentOptions = new HtmlLoadOptions { BaseUri = new Uri(Path.Combine(_root, "anchor.html")) };
         var options = new HtmlPdfExportOptions { PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreateTrustedHost() } };
 
         byte[] pdf = HtmlConversionDocument.Load(_page, documentOptions).ToPdf(options).ToBytes();

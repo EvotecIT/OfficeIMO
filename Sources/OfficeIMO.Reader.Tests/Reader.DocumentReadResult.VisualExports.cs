@@ -49,7 +49,7 @@ public sealed class ReaderDocumentReadResultVisualExportTests {
 
             IReadOnlyList<ReaderVisualMaterializedExport> skipped = exports.WriteVisualExportsToDirectory(
                 directory,
-                new ReaderVisualExportMaterializationOptions { Overwrite = false });
+                new ReaderVisualExportMaterializationOptions { FileConflict = OfficeFileConflictPolicy.Fail });
             Assert.Equal(2, skipped.Count);
             Assert.All(skipped, item => {
                 Assert.False(item.Written);

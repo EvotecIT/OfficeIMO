@@ -108,16 +108,19 @@ public static class ChmEpubConverterExtensions {
         ChmEpubExportOptions effective, CancellationToken cancellationToken) {
         EpubManuscriptResult imported = await document.ConvertToEpubWithEvidenceAsync(effective, cancellationToken).ConfigureAwait(false);
         EpubPublication publication = RequireImportedPublication(imported);
-        EpubWriteResult written;
+        byte[] bytes;
+        EpubSaveReport written;
         try {
-            written = publication.Write(effective.Output, cancellationToken);
+            using var output = new MemoryStream();
+            written = publication.Save(output, effective.Output, cancellationToken);
+            bytes = output.ToArray();
         } catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
             throw OfficeConversionFailures.Output(imported.Report, error);
         }
         var report = new ChmConversionReport(document.SelectTopics(effective.ConversionOptions).Select(topic => topic.Path),
-            imported.Report.Diagnostics.Concat(written.Report.Diagnostics));
+            imported.Report.Diagnostics.Concat(written.Diagnostics));
         if (effective.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
-        return (written.Value, report);
+        return (bytes, report);
     }
 
     private static EpubPublication RequireImportedPublication(EpubManuscriptResult imported) {

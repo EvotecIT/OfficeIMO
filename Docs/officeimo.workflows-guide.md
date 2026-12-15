@@ -399,7 +399,7 @@ project.RenameChapter(0, "Opening chapter");
 project.Stylesheet(EpubTypography.CreateStylesheet(EpubTypographyProfile.Prose));
 await File.WriteAllBytesAsync("book.oibook", project.ToProjectBytes());
 BookProject reopened = BookProject.LoadProject(await File.ReadAllBytesAsync("book.oibook"));
-await File.WriteAllBytesAsync("book.epub", reopened.Export().Bytes);
+await File.WriteAllBytesAsync("book.epub", reopened.ToEpubBytes());
 ```
 
 The file route allows at most 64 MiB of manuscript input and resolves assets only
@@ -489,8 +489,8 @@ exported; named revisions and review records stay in the source project. Each st
 EPUB is reopened and checked by its owner before publication. This native check does
 not replace EPUBCheck, accessibility review or independent-reader qualification.
 
-For an individual in-memory project, `Export(EpubSaveOptions, cancellationToken)`
-applies explicit writer limits while enforcing the same import-review gate.
+For an individual in-memory project, `SaveAsEpub(path or stream, EpubSaveOptions, cancellationToken)`
+and `ToEpubBytes` apply explicit writer limits while enforcing the same import-review gate.
 
 ## EPUB to HTML and DOCX
 
@@ -2032,7 +2032,7 @@ OfficeConversionReport saved = view.SaveAsImages("project-pages", imageOptions);
 
 The presets are `Preview` (96 DPI), `Screen` (192 DPI), and `Print` (300 DPI). `ToImages` returns encoded bytes, pixel dimensions, density, and diagnostics; its consumer overload streams results under shared batch limits. Supply `ProjectImageExportOptions` to select fonts, explicit density, pixel limits, or a rendering deadline. Oversized Project images are reduced in scale with a diagnostic by default; choose `RasterOverflowBehavior.Throw` to reject them instead. Use SVG for zoomable vector text and geometry. Enlarging an existing PNG beyond its pixel dimensions still magnifies its pixels.
 
-For consistent typography, register both regular and bold TrueType faces in the rendering profile used for measurement and output. A regular face alone requires synthesized bold text; font substitution can change line wrapping. `ProjectOfficeExportOptions` selects chart images, data tables, and chart image quality for Word and PowerPoint. Set `IncludeCharts = false` for editable-table reports. A Table view always retains its primary editable content, including when only charts are selected.
+For consistent typography, register both regular and bold TrueType faces in the rendering profile used for measurement and output. A regular face alone requires synthesized bold text; font substitution can change line wrapping. `ProjectWordExportOptions` and `ProjectPowerPointExportOptions` select chart images, data tables, and chart image quality for Word and PowerPoint. Set `IncludeCharts = false` for editable-table reports. A Table view always retains its primary editable content, including when only charts are selected.
 
 Word tables repeat their headers and flow across pages. PowerPoint uses measured row heights to keep complete rows on each slide. Excel retains numeric and date cells, freezes the header row, and prints narrow reports in portrait and wider usage tables in landscape, with a report title and page numbers. Tables wider than eight columns print at full scale across pages; usage sheets repeat UID and name columns on horizontal continuations. Native Office exports retain fixed page dimensions; portable drawing exports can trim unused page height through `ProjectViewOptions.FitPageHeightToContent`.
 

@@ -7,7 +7,7 @@ namespace OfficeIMO.Workflows.Tests;
 public sealed class RoutedEpubSaveTests {
     [Fact]
     public void EpubSaveSettingsReachTheWriterUnderTheConversionsOwnLimit() {
-        byte[] source = BookProject.Create("Weather", "en-GB").Export().Bytes;
+        byte[] source = BookProject.Create("Weather", "en-GB").ToEpubBytes();
         byte[] Convert(OfficeConversionOptions? options) {
             using var input = new MemoryStream(source, writable: false);
             using var output = new MemoryStream();

@@ -5,7 +5,7 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="path">HTML file to read.</param>
     /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
-    public static HtmlConversionDocument Load(string path, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
+    public static HtmlConversionDocument Load(string path, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         return Load(stream, WithPathBaseUri(path, options), cancellationToken);
@@ -15,11 +15,11 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="stream">Readable stream with the HTML bytes. It is left open.</param>
     /// <param name="options">Parsing, trust and input encoding options. <see langword="null"/> uses the untrusted defaults.</param>
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
-    public static HtmlConversionDocument Load(Stream stream, HtmlConversionDocumentOptions? options = null, CancellationToken cancellationToken = default) {
-        HtmlConversionDocumentOptions resolved = (options ?? new HtmlConversionDocumentOptions()).Clone();
+    public static HtmlConversionDocument Load(Stream stream, HtmlLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        HtmlLoadOptions resolved = (options ?? new HtmlLoadOptions()).Clone();
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
-        string html = ReadText(stream, resolved.InputEncoding, resolved.Limits, resolved.InputEncodingProvider);
+        string html = ReadText(stream, resolved.Encoding, resolved.Limits, resolved.EncodingProvider);
         return Parse(html, resolved, cancellationToken);
     }
 
@@ -29,7 +29,7 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         string path,
-        HtmlConversionDocumentOptions? options = null,
+        HtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, true);
@@ -42,11 +42,11 @@ public sealed partial class HtmlConversionDocument {
     /// <param name="cancellationToken">Token that cancels reading and parsing.</param>
     public static async Task<HtmlConversionDocument> LoadAsync(
         Stream stream,
-        HtmlConversionDocumentOptions? options = null,
+        HtmlLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        HtmlConversionDocumentOptions resolved = (options ?? new HtmlConversionDocumentOptions()).Clone();
+        HtmlLoadOptions resolved = (options ?? new HtmlLoadOptions()).Clone();
         resolved.Validate();
-        string html = await ReadTextAsync(stream, resolved.InputEncoding, resolved.Limits, resolved.InputEncodingProvider, cancellationToken).ConfigureAwait(false);
+        string html = await ReadTextAsync(stream, resolved.Encoding, resolved.Limits, resolved.EncodingProvider, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return Parse(html, resolved, cancellationToken);
     }
@@ -113,8 +113,8 @@ public sealed partial class HtmlConversionDocument {
             limits.MaxInputCharacters.Value);
     }
 
-    private static HtmlConversionDocumentOptions WithPathBaseUri(string path, HtmlConversionDocumentOptions? options) {
-        HtmlConversionDocumentOptions resolved = options?.Clone() ?? new HtmlConversionDocumentOptions();
+    private static HtmlLoadOptions WithPathBaseUri(string path, HtmlLoadOptions? options) {
+        HtmlLoadOptions resolved = options?.Clone() ?? new HtmlLoadOptions();
         Uri source = CreateFileUri(Path.GetFullPath(path));
         resolved.BaseUri ??= source;
         resolved.SourceFileUri = source;

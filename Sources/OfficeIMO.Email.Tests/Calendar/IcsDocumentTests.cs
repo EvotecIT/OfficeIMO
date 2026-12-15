@@ -36,7 +36,7 @@ public sealed class IcsDocumentTests {
         ContentLineComponent appointment = document.GetComponents("VEVENT").Single();
         appointment.SetProperty("SUMMARY", "Updated meeting");
 
-        IcsDocument reparsed = IcsDocument.Parse(document.Serialize());
+        IcsDocument reparsed = IcsDocument.Parse(document.ToIcs());
         ContentLineComponent reparsedAppointment = reparsed.GetComponents("VEVENT").Single();
 
         Assert.Equal(2, reparsed.Calendars.Count);
@@ -113,7 +113,7 @@ public sealed class IcsDocumentTests {
         task.SetTemporalValue("DUE", IcsTemporalValue.Date(new DateTime(2026, 7, 20)));
         task.SetTemporalValue("DTSTART", IcsTemporalValue.Floating(new DateTime(2026, 7, 18, 8, 0, 0)));
 
-        IcsDocument reparsed = IcsDocument.Parse(document.Serialize());
+        IcsDocument reparsed = IcsDocument.Parse(document.ToIcs());
         ContentLineComponent reparsedAppointment = reparsed.GetComponents("VEVENT").Single();
         ContentLineComponent reparsedTask = reparsed.GetComponents("VTODO").Single();
 
@@ -137,7 +137,7 @@ public sealed class IcsDocumentTests {
         appointment.AddProperty("DTSTAMP", "20260717T090000Z");
         appointment.AddRecurrenceRule(rule);
 
-        IcsRecurrenceRule reparsed = IcsDocument.Parse(document.Serialize()).GetComponents("VEVENT")
+        IcsRecurrenceRule reparsed = IcsDocument.Parse(document.ToIcs()).GetComponents("VEVENT")
             .Single().GetRecurrenceRules().Single();
         ContentLineValidationIssue issue = Assert.Single(document.Validate(), finding =>
             finding.Code == "ICAL_RRULE_COUNT_UNTIL_CONFLICT");
@@ -365,8 +365,8 @@ public sealed class IcsDocumentTests {
         appointment.Properties.Add(property);
 
         Assert.DoesNotContain(document.Validate(), issue => issue.Code == "ICAL_TEMPORAL_VALUE_INVALID");
-        Assert.Contains("DTSTART", document.Serialize(), StringComparison.Ordinal);
-        Assert.Contains(text, document.Serialize(), StringComparison.Ordinal);
+        Assert.Contains("DTSTART", document.ToIcs(), StringComparison.Ordinal);
+        Assert.Contains(text, document.ToIcs(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -426,7 +426,7 @@ public sealed class IcsDocumentTests {
         Assert.Equal(2, issues.Length);
         Assert.Contains(issues, issue => issue.Message.Contains("FREQ", StringComparison.Ordinal));
         Assert.Contains(issues, issue => issue.Message.Contains("COUNT", StringComparison.Ordinal));
-        Assert.Contains("FREQ=DAILY;FREQ=WEEKLY;COUNT=2;COUNT=3", document.Serialize(),
+        Assert.Contains("FREQ=DAILY;FREQ=WEEKLY;COUNT=2;COUNT=3", document.ToIcs(),
             StringComparison.Ordinal);
     }
 
@@ -1478,7 +1478,7 @@ public sealed class IcsDocumentTests {
         document.Calendars.Single().AddProperty("X-INJECTED",
             "safe\r\nEND:VCALENDAR\r\nBEGIN:VCALENDAR");
 
-        Assert.Throws<InvalidDataException>(() => document.Serialize());
+        Assert.Throws<InvalidDataException>(() => document.ToIcs());
     }
 
     [Theory]
@@ -1490,7 +1490,7 @@ public sealed class IcsDocumentTests {
         var document = new IcsDocument();
         document.Calendars.Single().AddProperty("X-CONTROL", "left" + control + "right");
 
-        Assert.Throws<InvalidDataException>(() => document.Serialize());
+        Assert.Throws<InvalidDataException>(() => document.ToIcs());
     }
 
     [Fact]
@@ -1498,7 +1498,7 @@ public sealed class IcsDocumentTests {
         var document = new IcsDocument();
         document.Calendars.Single().AddProperty("X-TAB", "left\tright");
 
-        Assert.Contains("X-TAB:left\tright", document.Serialize(), StringComparison.Ordinal);
+        Assert.Contains("X-TAB:left\tright", document.ToIcs(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1565,7 +1565,7 @@ public sealed class IcsDocumentTests {
         IcsDocument document = IcsDocument.Parse(source);
         string value = document.GetComponents("VEVENT").Single().GetFirstProperty("ATTENDEE")!
             .GetParameter("X-LITERAL")!.Values.Single();
-        string serialized = document.Serialize();
+        string serialized = document.ToIcs();
 
         Assert.Equal("alpha^nbeta", value);
         Assert.Contains("X-LITERAL=alpha^nbeta", serialized, StringComparison.Ordinal);

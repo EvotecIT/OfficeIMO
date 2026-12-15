@@ -32,7 +32,7 @@ public sealed class BookOnixCollectionTests {
         Assert.Equal("eng", (string?)collections[0].Descendants(Ns + "Subtitle").Single().Attribute("language"));
         Assert.Equal("Series & studies", collections[0].Descendants(Ns + "TitleText").Single().Value);
         Assert.Equal("Book & title", xml.Descendants(Ns + "DescriptiveDetail").Single().Elements(Ns + "TitleDetail").Single().Descendants(Ns + "TitleText").Single().Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

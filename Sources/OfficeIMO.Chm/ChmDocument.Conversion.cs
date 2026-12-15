@@ -28,7 +28,7 @@ public sealed partial class ChmDocument {
         if (length > options.MaxOutputBytes) throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The serialized CHM conversion exceeds MaxOutputBytes.", options.MaxOutputBytes, length);
     }
 
-    internal static void LimitHtmlNodes(HtmlConversionDocumentOptions parsing, int usedNodes, ChmConversionOptions options) {
+    internal static void LimitHtmlNodes(HtmlLoadOptions parsing, int usedNodes, ChmConversionOptions options) {
         int remaining = options.MaxHtmlNodes - usedNodes;
         if (remaining < 1) throw ChmBinary.Limit("CONVERSION_LIMIT", nameof(ChmConversionOptions.MaxHtmlNodes), options.MaxHtmlNodes, "The selected HTML exceeds MaxHtmlNodes.");
         parsing.Limits.MaxHtmlNodes = Math.Min(parsing.Limits.MaxHtmlNodes ?? int.MaxValue, remaining);
@@ -40,7 +40,7 @@ public sealed partial class ChmDocument {
     }
 
     internal HtmlConversionDocument ParseConversionTopic(string html, string path, ChmConversionOptions options, ref int nodes, CancellationToken token) {
-        HtmlConversionDocumentOptions parsing = CreateHtmlOptions(path);
+        HtmlLoadOptions parsing = CreateHtmlOptions(path);
         LimitHtmlNodes(parsing, nodes, options);
         HtmlConversionDocument result = HtmlConversionDocument.Parse(html, parsing, token);
         ReserveHtmlNodes(ref nodes, result.CountSourceNodes(token), options);

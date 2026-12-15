@@ -81,8 +81,8 @@ public sealed partial class BibliographyDocument {
                     _ => OfficeDiagnosticSeverity.Information
                 }, diagnostic.Message, format: "Bibliography")));
 
-    /// <summary>Writes or converts the document.</summary>
-    public BibliographyWriteResult Write(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
+    // Writes or converts the document, keeping the text, bytes and report together.
+    internal BibliographyWriteResult Write(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
         BibliographyWriter.Write(this, options, cancellationToken);
 
     /// <summary>Writes or converts the document to bytes.</summary>
@@ -91,7 +91,17 @@ public sealed partial class BibliographyDocument {
         return Write(options, cancellationToken).Bytes;
     }
 
-    /// <summary>Writes text in preserve mode using the source format.</summary>
+    /// <summary>Writes or converts the document to text in the format the options select.</summary>
+    /// <param name="options">Format, writer mode and output settings, or null to preserve the source format.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToText(BibliographySaveOptions? options = null, CancellationToken cancellationToken = default) =>
+        OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
+            BibliographyWriteResult written = Write(options, cancellationToken);
+            report = written.Report;
+            return written.Content;
+        });
+
+    /// <summary>Writes text in preserve mode using the source format; see <see cref="ToText"/>.</summary>
     public override string ToString() => Write().Content;
 
     private static void ValidateFormat(BibliographyFormat format) {

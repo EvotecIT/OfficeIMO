@@ -453,7 +453,7 @@ public static partial class OfficeConversionCapabilityCatalog {
         Route("xlsx-pdf", "XLSX", "PDF", OfficeConversionInputKind.File, new[] { ".xlsx", ".xlsm", ".xltx", ".xltm", ".xlam" }, ".pdf", "OfficeIMO.Excel.Pdf", "ExcelDocument.Load(stream).SaveAsPdf(output, options)", "Render workbook sheets with layout and conversion diagnostics.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
         Route("pptx-pdf", "PPTX", "PDF", OfficeConversionInputKind.File, new[] { ".pptx", ".pptm", ".potx", ".potm", ".ppsx", ".ppsm", ".ppam" }, ".pdf", "OfficeIMO.PowerPoint.Pdf", "PowerPointDocument.Load(stream).SaveAsPdf(output, options)", "Render presentation slides into a fixed-layout PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
         Route("html-pdf", "HTML", "PDF", OfficeConversionInputKind.Text, new[] { ".html", ".htm", ".txt" }, ".pdf", "OfficeIMO.Html.Pdf", "HtmlConversionDocument.Parse(html).SaveAsPdf(output, options)", "Render bounded HTML and CSS into a tagged PDF.", OfficeConversionFidelityKind.FixedLayout, "OfficeConversionReport", browser: true),
-        Route("book-project-epub", "Book project", "EPUB", OfficeConversionInputKind.File, new[] { ".oibook" }, ".epub", "OfficeIMO.Workflows", "BookProject.LoadProject(bytes).Export(options)", "Export a reviewed book project through the EPUB owner, retaining its publication and fidelity evidence.", OfficeConversionFidelityKind.Semantic, "EpubWriteResult"),
+        Route("book-project-epub", "Book project", "EPUB", OfficeConversionInputKind.File, new[] { ".oibook" }, ".epub", "OfficeIMO.Workflows", "BookProject.LoadProject(bytes).SaveAsEpub(output, options)", "Export a reviewed book project through the EPUB owner, retaining its publication and fidelity evidence.", OfficeConversionFidelityKind.Semantic, "EpubSaveReport"),
         Route("html-epub", "HTML", "EPUB", OfficeConversionInputKind.File, new[] { ".html", ".htm" }, ".epub", "OfficeIMO.Workflows", "OfficeWorkflow.RegisterConversions(); OfficeConverter.Convert(source, destination, options)", "Package a static HTML manuscript and its bounded assets into a reflowable EPUB with chapter navigation.", OfficeConversionFidelityKind.Semantic, "OfficeConversionReport"),
         new OfficeConversionCapability(
             "web-articles-epub", "Web article list", "EPUB", OfficeConversionInputKind.File,
@@ -632,9 +632,9 @@ public static partial class OfficeConversionCapabilityCatalog {
         AddImageRoutes(routes, "visio", "Visio", OfficeConversionInputKind.File, new[] { ".vsdx" }, "OfficeIMO.Visio", "VisioDocument.Load(stream).ToImages(new VisioImageExportOptions { Format = format })");
         AddImageRoutes(routes, "email", "Email", OfficeConversionInputKind.File, new[] { ".eml" }, "OfficeIMO.Email.Image", "EmailDocument.Load(stream).ToImages(new EmailImageExportOptions { Format = format })");
         AddImageRoutes(routes, "epub", "EPUB", OfficeConversionInputKind.File, new[] { ".epub" }, "OfficeIMO.Epub.Image", "EpubDocument.Load(stream, readOptions).ToImages(new EpubImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "odt", "ODT", OfficeConversionInputKind.File, new[] { ".odt" }, "OfficeIMO.OpenDocument.Odt.Pdf", "OdtDocument.Load(stream).ToImages(new WordImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "ods", "ODS", OfficeConversionInputKind.File, new[] { ".ods" }, "OfficeIMO.Excel.OpenDocument", "OdsDocument.Load(stream).ToImages(new ExcelImageExportOptions { Format = format })");
-        AddImageRoutes(routes, "odp", "ODP", OfficeConversionInputKind.File, new[] { ".odp" }, "OfficeIMO.PowerPoint.OpenDocument", "OdpPresentation.Load(stream).ToImages(new PowerPointImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "odt", "ODT", OfficeConversionInputKind.File, new[] { ".odt" }, "OfficeIMO.OpenDocument.Odt.Pdf", "OdtDocument.Load(stream).ToImages(new OdtImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "ods", "ODS", OfficeConversionInputKind.File, new[] { ".ods" }, "OfficeIMO.Excel.OpenDocument", "OdsDocument.Load(stream).ToImages(new OdsImageExportOptions { Format = format })");
+        AddImageRoutes(routes, "odp", "ODP", OfficeConversionInputKind.File, new[] { ".odp" }, "OfficeIMO.PowerPoint.OpenDocument", "OdpPresentation.Load(stream).ToImages(new OdpImageExportOptions { Format = format })");
         AddImageRoutes(routes, "rtf", "RTF", OfficeConversionInputKind.File, new[] { ".rtf" }, "OfficeIMO.Rtf.Pdf", "RtfDocument.Load(stream).ToImages(new RtfImageExportOptions { Format = format })");
         AddImageRoutes(routes, "mhtml", "MHTML", OfficeConversionInputKind.File, new[] { ".mhtml", ".mht" }, "OfficeIMO.Mhtml.Pdf", "MhtmlDocument.Load(stream).ToImages(new MhtmlImageExportOptions { Format = format })");
         AddImageRoutes(routes, "odg", "ODG/FODG", OfficeConversionInputKind.File, new[] { ".odg" }, "OfficeIMO.OpenDocument", "OdgDocument.Load(stream).ToImages(new OfficeImageExportOptions { Format = format })");
@@ -695,7 +695,7 @@ public static partial class OfficeConversionCapabilityCatalog {
                     "BibliographyDocument.Load(path, new BibliographyLoadOptions { Format = BibliographyFormat." + source.EnumValue + " }).Save(outputPath, new BibliographySaveOptions { Format = BibliographyFormat." + target.EnumValue + " })",
                     "Convert " + source.Label + " citation data to " + target.Label + " with a deterministic fidelity report.",
                     OfficeConversionFidelityKind.Editable,
-                    "BibliographyWriteResult"));
+                    "BibliographyConversionReport"));
             }
         }
     }

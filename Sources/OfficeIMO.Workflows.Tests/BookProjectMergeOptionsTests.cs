@@ -8,27 +8,27 @@ public sealed class BookProjectMergeOptionsTests {
 
     [Fact]
     public void ScopedMergeOptionsParticipateInUndoRedoAndProjectReopen() {
-        var project = Project();byte[] before = project.Export().Bytes;
+        var project = Project();byte[] before = project.ToEpubBytes();
         project.MergeChapters("one", "two", "start", Options());
-        var merged = project.Export().Bytes;
+        var merged = project.ToEpubBytes();
         Assert.Single(project.Publication.Spine);
         Assert.Equal(new[] { "body", "second-body" }, project.Publication.GetContentXml("one").Root!.Element(Html + "body")!
             .Elements(Html + "div").Select(e => (string?)e.Attribute("id")));
         Assert.Contains("#second-body", project.Publication.GetContentXml("one").ToString());
-        project.Undo();Assert.Equal(before, project.Export().Bytes);
-        project.Redo();Assert.Equal(merged, project.Export().Bytes);
+        project.Undo();Assert.Equal(before, project.ToEpubBytes());
+        project.Redo();Assert.Equal(merged, project.ToEpubBytes());
         var reopened = BookProject.LoadProject(project.ToProjectBytes());
-        Assert.Equal(merged, reopened.Export().Bytes);
+        Assert.Equal(merged, reopened.ToEpubBytes());
         Assert.Equal("start", reopened.Publication.Read().TableOfContents[1].Fragment);
     }
 
     [Fact]
     public void FailedReconciliationDoesNotConsumeTheRedoTransaction() {
         var project = Project();project.MergeChapters("one", "two", "start", Options());
-        byte[] merged = project.Export().Bytes;project.Undo();byte[] before = project.ToProjectBytes();
+        byte[] merged = project.ToEpubBytes();project.Undo();byte[] before = project.ToProjectBytes();
         Assert.Throws<InvalidDataException>(() => project.MergeChapters("one", "two", "start", new EpubChapterMergeOptions { PreserveBodyScopes = true }));
         Assert.Equal(before, project.ToProjectBytes());
-        project.Redo();Assert.Equal(merged, project.Export().Bytes);
+        project.Redo();Assert.Equal(merged, project.ToEpubBytes());
     }
 
     private static EpubChapterMergeOptions Options() => new() {

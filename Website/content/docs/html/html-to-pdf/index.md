@@ -169,7 +169,7 @@ File.WriteAllText(Path.Combine("site", "site.css"), "h1 { color: navy }");
 File.WriteAllText(Path.Combine("site", "index.html"),
     "<link rel=\"stylesheet\" href=\"site.css\"><h1>Team handbook</h1>");
 
-HtmlConversionDocument page = HtmlConversionDocument.Load(Path.Combine("site", "index.html"), new HtmlConversionDocumentOptions {
+HtmlConversionDocument page = HtmlConversionDocument.Load(Path.Combine("site", "index.html"), new HtmlLoadOptions {
     Trust = HtmlInputTrust.Trusted,
     BaseUri = new Uri(Path.GetFullPath("site") + Path.DirectorySeparatorChar)
 });

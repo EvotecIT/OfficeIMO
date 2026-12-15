@@ -7,8 +7,8 @@ namespace OfficeIMO.Tests;
 public sealed class HtmlConversionLimitTests {
     [Fact]
     public void HtmlConversionOptions_TrustSelectsOneConsistentDefaultProfile() {
-        var untrusted = new HtmlConversionDocumentOptions();
-        var trusted = new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted };
+        var untrusted = new HtmlLoadOptions();
+        var trusted = new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted };
 
         Assert.True(untrusted.UrlPolicy.DisallowFileUrls);
         Assert.False(untrusted.UrlPolicy.AllowDataUrls);
@@ -31,7 +31,7 @@ public sealed class HtmlConversionLimitTests {
     public void HtmlConversionOptions_ExplicitPolicyAndLimitsSurviveTrustChanges() {
         var explicitPolicy = HtmlUrlPolicy.CreateHyperlinkProfile();
         var explicitLimits = new HtmlConversionLimits { MaxHtmlNodes = 17 };
-        var options = new HtmlConversionDocumentOptions {
+        var options = new HtmlLoadOptions {
             UrlPolicy = explicitPolicy,
             Limits = explicitLimits,
             Trust = HtmlInputTrust.Trusted
@@ -45,11 +45,11 @@ public sealed class HtmlConversionLimitTests {
 
     [Fact]
     public void HtmlConversionOptions_ResourcePolicyDoesNotDependOnInitializerOrder() {
-        var trustFirst = new HtmlConversionDocumentOptions {
+        var trustFirst = new HtmlLoadOptions {
             Trust = HtmlInputTrust.Trusted,
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile()
         };
-        var policyFirst = new HtmlConversionDocumentOptions {
+        var policyFirst = new HtmlLoadOptions {
             UrlPolicy = HtmlUrlPolicy.CreateWebOnlyProfile(),
             Trust = HtmlInputTrust.Trusted
         };
@@ -66,10 +66,10 @@ public sealed class HtmlConversionLimitTests {
     public void HtmlConversionOptions_RejectUnknownTrustAndProfileValues() {
         Assert.Throws<ArgumentOutOfRangeException>(() => HtmlConversionDocument.Parse(
             "<p>x</p>",
-            new HtmlConversionDocumentOptions { Trust = (HtmlInputTrust)999 }));
+            new HtmlLoadOptions { Trust = (HtmlInputTrust)999 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => HtmlConversionDocument.Parse(
             "<p>x</p>",
-            new HtmlConversionDocumentOptions { Profile = (HtmlConversionProfile)999 }));
+            new HtmlLoadOptions { Profile = (HtmlConversionProfile)999 }));
     }
 
     [Fact]
@@ -129,7 +129,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxTotalCssBytes = 16;
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlConversionDocument.Parse("<style>.a{color:red}</style><p class='a'>x</p>", new HtmlConversionDocumentOptions { Limits = limits }));
+            HtmlConversionDocument.Parse("<style>.a{color:red}</style><p class='a'>x</p>", new HtmlLoadOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSizeLimitExceeded, exception.Code);
         Assert.Equal(nameof(HtmlConversionLimits.MaxCssBytes), exception.LimitName);
@@ -142,7 +142,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxTotalCssBytes = 8;
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlConversionDocument.Parse("<style>.a{color:red}</style>", new HtmlConversionDocumentOptions { Limits = limits }));
+            HtmlConversionDocument.Parse("<style>.a{color:red}</style>", new HtmlLoadOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.CssTotalSizeLimitExceeded, exception.Code);
         Assert.Equal(nameof(HtmlConversionLimits.MaxTotalCssBytes), exception.LimitName);
@@ -159,7 +159,7 @@ public sealed class HtmlConversionLimitTests {
         cssLimits.MaxCssBytes = 8;
         cssLimits.MaxTotalCssBytes = 16;
         OfficeLimitExceededException cssException = Assert.Throws<OfficeLimitExceededException>(() =>
-            HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions { Limits = cssLimits }));
+            HtmlConversionDocument.Parse(html, new HtmlLoadOptions { Limits = cssLimits }));
 
         Assert.Equal(HtmlRenderDiagnosticCodes.NodeLimitExceeded, nodeException.Code);
         Assert.Equal(HtmlConversionDiagnosticCodes.CssSizeLimitExceeded, cssException.Code);
@@ -187,7 +187,7 @@ public sealed class HtmlConversionLimitTests {
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlConversionDocument.Parse(
                 "<main data-officeimo-profile='oversized'></main>",
-                new HtmlConversionDocumentOptions { Limits = limits }));
+                new HtmlLoadOptions { Limits = limits }));
 
         Assert.Equal(HtmlConversionDiagnosticCodes.SemanticMetadataLimitExceeded, exception.Code);
         Assert.Equal(nameof(HtmlConversionLimits.MaxSemanticMetadataCharacters), exception.LimitName);
@@ -199,7 +199,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxResponsiveImageCandidates = 1;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<img srcset='https://example.test/first.png 1x, https://example.test/second.png 2x'>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         Assert.Contains("first.png", document.HtmlForConversion, StringComparison.Ordinal);
         Assert.DoesNotContain("second.png", document.HtmlForConversion, StringComparison.Ordinal);
@@ -227,7 +227,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssRules = 1;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.a{color:red}.b{color:blue}</style><p class='a b'>x</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         Assert.Contains("class='a b'", document.SourceHtml);
         Assert.NotNull(document.LogicalDocument);
@@ -242,7 +242,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssRuleCandidates = 3;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.absent{color:red}p{color:blue}</style><p>Text</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         _ = document.StyleSummary;
         Assert.Equal("rgba(0, 0, 255, 1)", HtmlComputedStyleEngine.Compute(document)[document.Document.QuerySelector("p")!].GetValue("color"));
@@ -254,7 +254,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssRules = 1;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.a{x-officeimo-unknown-a:1}.b{x-officeimo-unknown-b:2}</style><p class='a b'>x</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
@@ -267,7 +267,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssSelectorCharacters = 24;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.alpha,.beta{& .one,& .two{color:red}}</style><p class='alpha'><span class='one'>x</span></p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
@@ -281,7 +281,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssRules = 1;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>.target{string-set:chapter content()}</style><p class='target'>x</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         _ = document.StyleSummary;
     }
@@ -295,7 +295,7 @@ public sealed class HtmlConversionLimitTests {
             + new string('}', 1024);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>" + css + "</style><p class='target'>x</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() => _ = document.StyleSummary);
 
@@ -326,7 +326,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssNestingDepth = 4;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<p>Body</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
         var options = new HtmlRenderOptions();
         options.AdditionalStylesheets.Add(
             string.Concat(Enumerable.Repeat("@supports(display:block){", 1024))
@@ -346,7 +346,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxCssNestingDepth = 72;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<link rel='stylesheet' href='https://assets.example.test/deep.css'><p class='target'>Body</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
         string css = string.Concat(Enumerable.Repeat("@media all{", 70))
             + ".target{color:red}"
             + new string('}', 70);
@@ -469,7 +469,7 @@ public sealed class HtmlConversionLimitTests {
         limits.MaxSelectorEvaluations = 8;
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>" + irrelevantRules + "#target{color:rgb(1, 2, 3)}</style><p id='target'>indexed</p>",
-            new HtmlConversionDocumentOptions { Limits = limits, IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { Limits = limits, IncludeNormalizedHtml = false });
 
         Assert.Contains("rgba(1, 2, 3, 1)", document.StyleSummary.ColorValues);
     }
@@ -478,7 +478,7 @@ public sealed class HtmlConversionLimitTests {
     public void HtmlComputedStyles_KeepEscapedIdentifiersOnTheConservativeSelectorPath() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>#escaped\\:id{color:rgb(4, 5, 6)}</style><p id='escaped:id'>escaped</p>",
-            new HtmlConversionDocumentOptions { IncludeNormalizedHtml = false });
+            new HtmlLoadOptions { IncludeNormalizedHtml = false });
 
         Assert.Contains("rgba(4, 5, 6, 1)", document.StyleSummary.ColorValues);
         Assert.Contains(
@@ -511,9 +511,9 @@ public sealed class HtmlConversionLimitTests {
         Assert.All(HtmlConversionDiagnosticCodes.All, code => Assert.True(HtmlDiagnosticCatalog.TryGet(code, out _), code));
     }
 
-    private static HtmlConversionDocumentOptions Options(Action<HtmlConversionLimits> configure) {
+    private static HtmlLoadOptions Options(Action<HtmlConversionLimits> configure) {
         HtmlConversionLimits limits = HtmlConversionLimits.UntrustedDefaults;
         configure(limits);
-        return new HtmlConversionDocumentOptions { Limits = limits };
+        return new HtmlLoadOptions { Limits = limits };
     }
 }

@@ -404,6 +404,29 @@
         "New-OfficeProjectViewOptions -MaximumRows"
       ],
       "replacement": "- `Get-OfficeProjectTable` no longer needs `-AllowLoss`. It returns the tables and writes a warning for each kind of data they leave out. Use `-Kind Tasks` to get one table as objects.\n- `New-OfficeProjectViewOptions` uses `-MaxRows`, `-MaxBuckets`, `-MaxCells`, `-MaxIntervalVisits` and `-MaxPages`.\n- `Import-OfficeProjectTable -ReportVariable` returns a result whose findings are in `Report.Diagnostics`."
+    },
+    {
+      "id": "project-word-powerpoint-options",
+      "title": "Project report options for Word and PowerPoint",
+      "action": "rename",
+      "old": [
+        "ProjectOfficeExportOptions"
+      ],
+      "new": [
+        "ProjectWordExportOptions",
+        "ProjectPowerPointExportOptions"
+      ],
+      "replacement": "`ToWord` and `SaveAsWord` take `ProjectWordExportOptions`; `ToPowerPoint` and `SaveAsPowerPoint` take `ProjectPowerPointExportOptions`. Both have the same `IncludeCharts`, `IncludeDataTables` and `Images` settings.",
+      "renames": [
+        {
+          "old": "view.SaveAsWord(path, new ProjectOfficeExportOptions())",
+          "new": "view.SaveAsWord(path, new ProjectWordExportOptions())"
+        },
+        {
+          "old": "view.SaveAsPowerPoint(path, new ProjectOfficeExportOptions())",
+          "new": "view.SaveAsPowerPoint(path, new ProjectPowerPointExportOptions())"
+        }
+      ]
     }
   ]
 }

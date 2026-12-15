@@ -42,7 +42,7 @@ public sealed class VisioPdfExportOptions : OfficeOutputOptions {
 
     /// <summary>
     /// Page, asset, link and form handling of the semantic report, used only by <see cref="VisioPdfProjectionMode.SemanticReport"/>.
-    /// PDF writer settings come from <see cref="PdfOptions"/>, so <see cref="ReaderPdfExportOptions.PdfOptions"/> must stay null.
+    /// PDF writer settings come from <see cref="PdfOptions"/>; <see cref="ReaderPdfExportOptions.PdfOptions"/> is not read.
     /// </summary>
     public ReaderPdfExportOptions ProjectionOptions {
         get => _projectionOptions;

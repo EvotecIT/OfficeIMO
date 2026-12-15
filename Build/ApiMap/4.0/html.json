@@ -726,6 +726,62 @@
         "before": "archive.ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg }, layout);",
         "after": "archive.ToImages(new MhtmlImageExportOptions { Format = OfficeImageExportFormat.Svg, LayoutOptions = layout });"
       }
+    },
+    {
+      "id": "html-load-options",
+      "title": "`HtmlConversionDocumentOptions` is `HtmlLoadOptions`",
+      "action": "rename",
+      "old": [
+        "HtmlConversionDocumentOptions",
+        "HtmlConversionDocumentOptions.InputEncoding",
+        "HtmlConversionDocumentOptions.InputEncodingProvider",
+        "ReaderHtmlOptions.InputEncoding"
+      ],
+      "new": [
+        "HtmlLoadOptions",
+        "HtmlLoadOptions.Encoding",
+        "HtmlLoadOptions.EncodingProvider",
+        "ReaderHtmlOptions.Encoding"
+      ],
+      "replacement": "The options passed to `HtmlConversionDocument.Load` and `Parse` are named `HtmlLoadOptions`, like the load options of the other formats. The source encoding properties are `Encoding` and `EncodingProvider`, as on `ChmLoadOptions`.",
+      "renames": [
+        {
+          "old": "HtmlConversionDocumentOptions",
+          "new": "HtmlLoadOptions"
+        },
+        {
+          "old": "InputEncoding",
+          "new": "Encoding"
+        },
+        {
+          "old": "InputEncodingProvider",
+          "new": "EncodingProvider"
+        }
+      ]
+    },
+    {
+      "id": "mhtml-and-site-bundle-load-options",
+      "title": "MHTML and site bundle load options",
+      "action": "change",
+      "old": [
+        "MhtmlDocument.Load(path, EmailLoadOptions, HtmlConversionDocumentOptions)",
+        "HtmlSiteBundle.Load(path, HtmlSiteBundleOptions, HtmlConversionDocumentOptions)"
+      ],
+      "new": [
+        "MhtmlLoadOptions",
+        "HtmlSiteBundleOptions.HtmlOptions"
+      ],
+      "replacement": "`MhtmlDocument.Load` and `LoadAsync` take one `MhtmlLoadOptions` with `MimeOptions` and `HtmlOptions`. `HtmlSiteBundle.Load` and `LoadAsync` take only `HtmlSiteBundleOptions`; the HTML settings are its `HtmlOptions`.",
+      "renames": [
+        {
+          "old": "MhtmlDocument.Load(path, mimeOptions, htmlOptions)",
+          "new": "MhtmlDocument.Load(path, new MhtmlLoadOptions { MimeOptions = mimeOptions, HtmlOptions = htmlOptions })"
+        },
+        {
+          "old": "HtmlSiteBundle.Load(path, options, htmlOptions)",
+          "new": "HtmlSiteBundle.Load(path, new HtmlSiteBundleOptions { HtmlOptions = htmlOptions })"
+        }
+      ]
     }
   ]
 }

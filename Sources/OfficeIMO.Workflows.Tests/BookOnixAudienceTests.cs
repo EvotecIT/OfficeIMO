@@ -23,7 +23,7 @@ public sealed class BookOnixAudienceTests {
         Assert.Equal(new[] { "eng", "pol" }, descriptions.Select(e => (string?)e.Attribute("language")));
         Assert.All(descriptions, e => Assert.Equal("06", (string?)e.Attribute("textformat")));
         Assert.Equal("Readers of adventure & exploration", descriptions[0].Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

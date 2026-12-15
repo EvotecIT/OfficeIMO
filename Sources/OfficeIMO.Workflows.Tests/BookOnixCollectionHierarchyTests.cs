@@ -41,7 +41,7 @@ public sealed class BookOnixCollectionHierarchyTests {
         Assert.Equal(new[] { "02", "03" }, ids.Select(e => e.Elements().First().Value));
         Assert.Equal(new[] { "03178471", "1092003X" }, ids.Select(e => e.Element(Ns + "IDValue")!.Value));
         Assert.Equal("Book & title", document.Descendants(Ns + "DescriptiveDetail").Single().Elements(Ns + "TitleDetail").Single().Descendants(Ns + "TitleText").Single().Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
     }
 

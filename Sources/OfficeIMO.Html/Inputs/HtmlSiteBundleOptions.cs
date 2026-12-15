@@ -22,6 +22,14 @@ public sealed class HtmlSiteBundleOptions {
     /// <summary>Maximum declared expansion ratio for any nonempty entry.</summary>
     public double MaxCompressionRatio { get; set; } = 200D;
 
+    private HtmlLoadOptions _htmlOptions = new HtmlLoadOptions();
+
+    /// <summary>Parser, trust and URL settings for the selected HTML entry. The archive base URI and resources are applied on top.</summary>
+    public HtmlLoadOptions HtmlOptions {
+        get => _htmlOptions;
+        set => _htmlOptions = value ?? throw new ArgumentNullException(nameof(value));
+    }
+
     internal HtmlSiteBundleOptions Snapshot() {
         if (MaxArchiveBytes < 1 || MaxArchiveBytes > int.MaxValue)
             throw new ArgumentOutOfRangeException(nameof(MaxArchiveBytes));
@@ -44,7 +52,8 @@ public sealed class HtmlSiteBundleOptions {
             MaxEntryCount = MaxEntryCount,
             MaxEntryBytes = MaxEntryBytes,
             MaxTotalDecodedBytes = MaxTotalDecodedBytes,
-            MaxCompressionRatio = MaxCompressionRatio
+            MaxCompressionRatio = MaxCompressionRatio,
+            HtmlOptions = HtmlOptions.Clone()
         };
     }
 }

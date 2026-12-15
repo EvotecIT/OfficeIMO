@@ -31,7 +31,7 @@ public sealed class ConversionTests {
         Assert.Equal("chm-topic-1-column", projection.Value.Document.QuerySelector("td")!.GetAttribute("headers"));
         Assert.Equal("chm-topic-1-description", projection.Value.Document.QuerySelector("table")!.GetAttribute("aria-describedby"));
         var epub = book.ConvertToEpubWithEvidence(); Assert.True(epub.Succeeded);
-        Assert.NotEmpty(epub.Publication.Write().Value);
+        Assert.NotEmpty(epub.Publication.ToBytes());
     }
 
     [Fact]

@@ -26,9 +26,11 @@ public sealed class ReaderTableExportMaterializationOptions {
     public bool CreateDirectory { get; set; } = true;
 
     /// <summary>
-    /// Overwrites existing files with the same deterministic filename. Defaults to true.
+    /// What happens when a file with the same deterministic filename exists. <see cref="OfficeFileConflictPolicy.Replace"/>,
+    /// the default, replaces it; <see cref="OfficeFileConflictPolicy.Fail"/> leaves it and records the item as skipped.
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> is not supported, because the filenames are deterministic.
     /// </summary>
-    public bool Overwrite { get; set; } = true;
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
 
     /// <summary>
     /// Writes CSV payloads. Defaults to true.
@@ -108,6 +110,8 @@ public static class ReaderTableExportMaterializer {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
 
         ReaderTableExportMaterializationOptions effectiveOptions = options ?? new ReaderTableExportMaterializationOptions();
+
+        RequireSupportedConflict(effectiveOptions.FileConflict);
         List<ReaderTableExportBundle> selectedExports = ReaderMaterializationPreflight.ToList(
             SelectExports(exports, effectiveOptions),
             cancellationToken);
@@ -131,12 +135,12 @@ public static class ReaderTableExportMaterializer {
                 string outputPath = System.IO.Path.Combine(directoryPath, fileName);
                 string payload = GetPayload(export, format);
 
-                if (!effectiveOptions.Overwrite && File.Exists(outputPath)) {
+                if (effectiveOptions.FileConflict != OfficeFileConflictPolicy.Replace && File.Exists(outputPath)) {
                     results.Add(Skipped(export, format, fileName, outputPath, "Destination file already exists."));
                     continue;
                 }
 
-                if (!ReaderFileCommit.WriteAllBytes(outputPath, Utf8NoBom.GetBytes(payload), effectiveOptions.Overwrite)) {
+                if (!ReaderFileCommit.WriteAllBytes(outputPath, Utf8NoBom.GetBytes(payload), effectiveOptions.FileConflict == OfficeFileConflictPolicy.Replace)) {
                     results.Add(Skipped(export, format, fileName, outputPath, "Destination file exists or is being committed."));
                     continue;
                 }
@@ -169,6 +173,8 @@ public static class ReaderTableExportMaterializer {
         ArgumentNullException.ThrowIfNull(writeExport);
 
         ReaderTableExportMaterializationOptions effectiveOptions = options ?? new ReaderTableExportMaterializationOptions();
+
+        RequireSupportedConflict(effectiveOptions.FileConflict);
         var results = new List<ReaderTableMaterializedExport>();
         foreach (ReaderTableExportBundle export in SelectExports(exports, effectiveOptions)) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -273,5 +279,10 @@ public static class ReaderTableExportMaterializer {
             Written = false,
             SkippedReason = reason
         };
+    }
+
+    private static void RequireSupportedConflict(OfficeFileConflictPolicy conflict) {
+        if (conflict != OfficeFileConflictPolicy.Replace && conflict != OfficeFileConflictPolicy.Fail)
+            throw new ArgumentOutOfRangeException(nameof(conflict), conflict, "Materialized files have deterministic names, so FileConflict must be Replace or Fail.");
     }
 }

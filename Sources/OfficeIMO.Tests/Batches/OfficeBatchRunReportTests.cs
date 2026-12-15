@@ -272,7 +272,7 @@ public sealed class OfficeBatchRunReportTests {
                 ResumeFrom = checkpointed ? Path.Combine(Root, "state", "plan.json") : null };
             SaveJob();
         }
-        internal void SaveJob() { Job.Save(JobPath, overwrite: File.Exists(JobPath)); Job = OfficeBatchOptions.Load(JobPath); Job.ReportPath = ReportPath; }
+        internal void SaveJob() { Job.Save(JobPath, File.Exists(JobPath) ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail); Job = OfficeBatchOptions.Load(JobPath); Job.ReportPath = ReportPath; }
         internal string Source(string name, string content) { string path = Path.Combine(Input, name); File.WriteAllText(path, content); return path; }
         internal OfficeBatchReport Report() => new() {
             Summary = new(0, 0, 0, 0, false), RunId = Guid.NewGuid().ToString("N"), StartedUtc = DateTimeOffset.UtcNow, JobPath = JobPath,

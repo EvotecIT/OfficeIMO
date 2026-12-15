@@ -518,6 +518,24 @@
         "before": "officeimo pdf split report.pdf --output-directory parts --maximum-pages 50",
         "after": "officeimo pdf split report.pdf --output-directory parts --max-pages 50"
       }
+    },
+    {
+      "id": "batch-options-save-file-conflict",
+      "title": "Saving a batch definition",
+      "action": "change",
+      "old": [
+        "OfficeBatchOptions.Save(string, bool)"
+      ],
+      "new": [
+        "OfficeBatchOptions.Save(string, OfficeFileConflictPolicy)"
+      ],
+      "replacement": "`Save(path, overwrite: true)` is `Save(path, OfficeFileConflictPolicy.Replace)`. The default, `Fail`, still refuses an existing file.",
+      "renames": [
+        {
+          "old": "job.Save(path, overwrite: true)",
+          "new": "job.Save(path, OfficeFileConflictPolicy.Replace)"
+        }
+      ]
     }
   ]
 }

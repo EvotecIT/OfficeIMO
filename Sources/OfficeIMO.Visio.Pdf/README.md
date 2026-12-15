@@ -82,14 +82,14 @@ resources and generation policy. Explicit PDF font families take precedence
 when overlaid with drawing fonts. Both options are copied for the operation.
 Text-clipping diagnostics use the effective PDF font and shaping resources,
 including those overrides.
-`VisioOptions` and `ProjectionOptions` belong to `SemanticReport`; combining
-them with `DiagramPages`, or supplying diagram settings in semantic mode,
-throws instead of ignoring settings.
+`VisioOptions` and `ProjectionOptions` belong to `SemanticReport` and
+`DrawingOptions` to `DiagramPages`; the other mode does not read them. PDF writer
+settings always come from `PdfOptions`, so `ProjectionOptions.PdfOptions` is not read.
 
 The report carries the page-qualified diagnostics of the
-`VisioDrawingConversionReport` and of PDF composition. `LossPolicy` on the
-drawing options rejects reported loss before PDF composition; `LossPolicy =
-OfficeLossPolicy.Fail` on the conversion options rejects it before the destination is written. A strict
+`VisioDrawingConversionReport` and of PDF composition. `LossPolicy =
+OfficeLossPolicy.Fail` on `VisioPdfExportOptions` is the one loss switch and rejects reported loss
+before the destination is written; setting it on the nested drawing or projection options throws. A strict
 failure throws `OfficeConversionException`, whose `Report` keeps the source
 report and its page-qualified diagnostics, and leaves the destination unchanged.
 These checks also reject the declared text-layout approximations. Stencil

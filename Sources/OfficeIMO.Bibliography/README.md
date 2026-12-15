@@ -40,10 +40,9 @@ Preserve mode is the default. An unchanged document loaded from bytes returns th
 After an edit, the writer produces deterministic canonical syntax for the selected format. It retains unknown native fields when the destination is the same format and the field can be written safely. This is source-backed round-trip editing, but it does not promise to retain whitespace and comments inside a modified record at their original positions.
 
 ```csharp
-BibliographyWriteResult exact = read.Write();
-bool reusedOriginalBytes = exact.UsedOriginalSource;
+byte[] exact = read.ToBytes();
 
-BibliographyWriteResult normalized = read.Write(
+string normalized = read.ToText(
     new BibliographySaveOptions {
         Mode = BibliographyWriterMode.Canonical,
         NewLine = "\n"
@@ -52,12 +51,12 @@ BibliographyWriteResult normalized = read.Write(
 
 ## Convert with explicit fidelity evidence
 
-Every write returns a `BibliographyConversionReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
+Every save returns a `BibliographyConversionReport`; `ToText` and `ToBytes` hand it to `OnReport`. Native fields that cannot be represented by another format are reported as `Approximated` or `Omitted`; they are never silently discarded.
 
 ```csharp
 using OfficeIMO;
 
-BibliographyWriteResult csl = read.Write(
+BibliographyConversionReport csl = read.Save("references.json",
     new BibliographySaveOptions {
         Format = BibliographyFormat.CslJson,
         Mode = BibliographyWriterMode.Canonical,
@@ -65,7 +64,7 @@ BibliographyWriteResult csl = read.Write(
     });
 ```
 
-`ThrowIfLoss` throws `BibliographyConversionLossException` when the destination would approximate, omit, or fail to preserve data. For permissive conversion, keep the default `Report` and inspect `csl.Report.Diagnostics`. The report also implements `OfficeConversionReport`; use `Diagnostics` when composing bibliography output with another OfficeIMO conversion stage and the policy must retain the exact `None`, `Approximation`, `Omission`, or `Failure` category.
+`ThrowIfLoss` throws `BibliographyConversionLossException` when the destination would approximate, omit, or fail to preserve data. For permissive conversion, keep the default `Report` and inspect `csl.Diagnostics`. The report also implements `OfficeConversionReport`; use `Diagnostics` when composing bibliography output with another OfficeIMO conversion stage and the policy must retain the exact `None`, `Approximation`, `Omission`, or `Failure` category.
 
 ## File, stream, text, and async APIs
 
@@ -73,7 +72,7 @@ BibliographyWriteResult csl = read.Write(
 
 - `Parse` from text, with explicit format or bounded content detection
 - `Load` and `LoadAsync` from paths and streams
-- `Write` to text and bytes
+- `ToText` and `ToBytes` for text and bytes
 - `Save` and `SaveAsync` to paths and caller-owned streams
 
 Path loading recognizes `.bib`, `.json`, `.ris`, `.nbib`, `.medline`, and `.xml`. Unknown extensions use bounded content detection. Parsing observes item, value, input-size, nesting, and cancellation limits through `BibliographyLoadOptions`.

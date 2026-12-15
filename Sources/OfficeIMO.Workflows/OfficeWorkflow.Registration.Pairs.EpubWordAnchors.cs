@@ -8,7 +8,7 @@ public static partial class OfficeWorkflow {
         // Word's structural HTML bookmarks use a tag-prefixed name. Explicit named
         // anchors keep the already-resolved EPUB hyperlink targets addressable.
         private static HtmlConversionDocument PrepareEpubWordAnchors(string html, List<OfficeDiagnostic> diagnostics,
-            HtmlConversionDocumentOptions parseOptions, CancellationToken token) {
+            HtmlLoadOptions parseOptions, CancellationToken token) {
             HtmlConversionDocument document = HtmlConversionDocument.Parse(html, parseOptions, token);
             var dom = document.CreateSourceDocumentForConversion(token);
             const string noteSelector = "[role~='doc-footnote'][id], [role~='doc-endnote'][id]";

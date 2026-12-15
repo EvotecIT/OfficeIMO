@@ -39,7 +39,7 @@ internal static partial class PdfEpubConversion {
         var anchors = new string[snapshot.Pages.Count];
         var firstOccurrence = new Dictionary<int, string>();
         HtmlConversionDocument manuscript = HtmlConversionDocument.Parse(html.Value,
-            new HtmlConversionDocumentOptions { IncludeNormalizedHtml = false }, token)
+            new HtmlLoadOptions { IncludeNormalizedHtml = false }, token)
             .Edit(document => {
                 document.QuerySelector("section.pdf-metadata")?.Remove();
                 HtmlElement[] pages = PreparePageSections(document, snapshot, unresolved, anchors, firstOccurrence, token);

@@ -14,7 +14,7 @@ public sealed class HtmlEditableLayoutReviewWave17Tests {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<div style='position:absolute;width:120px;height:30px'>Projected</div>" +
             "<p>One</p><p>Two</p><p>Three</p>",
-            new HtmlConversionDocumentOptions { Limits = limits });
+            new HtmlLoadOptions { Limits = limits });
 
         OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             HtmlEditableLayoutProjector.Project(

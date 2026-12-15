@@ -148,10 +148,13 @@ public sealed partial class YamlDocument {
     /// document returns its source text: the string passed to <see cref="Parse"/>, or the decoded file or stream without
     /// its byte-order mark.
     /// </summary>
-    public override string ToString() => ToString(null);
+    public override string ToString() => PreservedText();
 
     /// <summary>Returns the document as YAML text with save settings; see <see cref="ToString()"/>.</summary>
-    public string ToString(YamlSaveOptions? options) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToYaml(YamlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         if (options is null) return PreservedText();
         YamlSaveOptions effective = YamlSaveOptions.Snapshot(options);
         return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {

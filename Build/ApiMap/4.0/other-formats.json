@@ -1909,6 +1909,195 @@
         "before": "var document = XpsDocument.Create(XpsFormat.Xps);",
         "after": "var document = XpsDocument.Create(new XpsCreateOptions { Format = XpsFormat.Xps });"
       }
+    },
+    {
+      "id": "comic-and-mobi-writer-options",
+      "title": "Comic and AZW3 writer options",
+      "action": "change",
+      "old": [
+        "ComicWriter.ExportCbz(Stream, Stream, long, long, OfficeLossPolicy, string?)",
+        "ComicWriter.ExportRar5VolumesAsCbz",
+        "MobiWriter.WriteAzw3(Stream, Stream, long, long, OfficeLossPolicy)"
+      ],
+      "new": [
+        "ComicCbzExportOptions",
+        "EpubAzw3ExportOptions"
+      ],
+      "replacement": "`ComicWriter.ExportCbz` and `ExportRar5VolumesAsCbz` take `(source, destination, ComicCbzExportOptions? options, cancellationToken)`, and `MobiWriter.WriteAzw3` takes `(source, destination, EpubAzw3ExportOptions? options, cancellationToken)`. The limits, loss policy, source name and password are properties of the options object.",
+      "example": {
+        "language": "csharp",
+        "before": "ComicWriter.ExportCbz(source, destination, maxInputBytes, maxOutputBytes, OfficeLossPolicy.Fail);",
+        "after": "ComicWriter.ExportCbz(source, destination, new ComicCbzExportOptions {\n    MaxInputBytes = maxInputBytes,\n    MaxOutputBytes = maxOutputBytes,\n    LossPolicy = OfficeLossPolicy.Fail\n});"
+      }
+    },
+    {
+      "id": "epub-write-result",
+      "title": "`EpubPublication.Write` and `EpubWriteResult`",
+      "action": "remove",
+      "old": [
+        "EpubPublication.Write",
+        "EpubWriteResult"
+      ],
+      "new": [
+        "EpubPublication.ToBytes",
+        "EpubPublication.Save"
+      ],
+      "replacement": "Use `ToBytes(options)` for the bytes and `Save(path or stream, options)` for the `EpubSaveReport`; `ToBytes` hands the report to `OnReport`.",
+      "renames": [
+        {
+          "old": "publication.Write(options).Bytes",
+          "new": "publication.ToBytes(options)"
+        },
+        {
+          "old": "publication.Write(options).Report",
+          "new": "publication.Save(stream, options)"
+        }
+      ]
+    },
+    {
+      "id": "book-project-epub-output",
+      "title": "Book project EPUB output",
+      "action": "change",
+      "old": [
+        "BookProject.Export",
+        "BookOnixExportResult.Publication"
+      ],
+      "new": [
+        "BookProject.SaveAsEpub",
+        "BookProject.ToEpubBytes",
+        "BookOnixExportResult.PublicationBytes",
+        "BookOnixExportResult.PublicationReport"
+      ],
+      "replacement": "`BookProject.Export()` returned an `EpubWriteResult`. Use `ToEpubBytes(options)` for the bytes or `SaveAsEpub(path or stream, options)` for the `EpubSaveReport`. `BookOnixExportResult` exposes `PublicationBytes` and `PublicationReport`.",
+      "renames": [
+        {
+          "old": "book.Export().Bytes",
+          "new": "book.ToEpubBytes()"
+        },
+        {
+          "old": "book.Export().Report",
+          "new": "book.SaveAsEpub(stream)"
+        },
+        {
+          "old": "result.Publication.Bytes",
+          "new": "result.PublicationBytes"
+        },
+        {
+          "old": "result.Publication.Report",
+          "new": "result.PublicationReport"
+        }
+      ]
+    },
+    {
+      "id": "opendocument-image-export-options",
+      "title": "OpenDocument image export options",
+      "action": "change",
+      "old": [
+        "OdtImageExportExtensions.ToImages(WordImageExportOptions, OdtWordExportOptions)",
+        "OdsImageExportExtensions.ToImages(ExcelImageExportOptions, OdsExcelExportOptions)",
+        "OdpImageExportExtensions.ToImages(PowerPointImageExportOptions, OdpPowerPointExportOptions)"
+      ],
+      "new": [
+        "OdtImageExportOptions",
+        "OdsImageExportOptions",
+        "OdpImageExportOptions"
+      ],
+      "replacement": "The ODT, ODS and ODP image exports take one options object, like the RTF and MHTML image exports. Image settings are set on it directly; the conversion settings are its `OdtWordOptions`, `OdsExcelOptions` or `OdpPowerPointOptions`, and the target renderer settings its `WordImageOptions`, `ExcelImageOptions` or `PowerPointImageOptions`.",
+      "renames": [
+        {
+          "old": "document.ToImages(new WordImageExportOptions { Format = format }, conversionOptions)",
+          "new": "document.ToImages(new OdtImageExportOptions { Format = format, OdtWordOptions = conversionOptions })"
+        }
+      ]
+    },
+    {
+      "id": "opendocument-pdf-converter-extensions",
+      "title": "OpenDocument PDF extension classes",
+      "action": "rename",
+      "old": [
+        "OdtPdfConversionExtensions",
+        "OdsPdfConversionExtensions",
+        "OdpPdfConversionExtensions",
+        "OdgPdfConversionExtensions"
+      ],
+      "new": [
+        "OdtPdfConverterExtensions",
+        "OdsPdfConverterExtensions",
+        "OdpPdfConverterExtensions",
+        "OdgPdfConverterExtensions"
+      ],
+      "replacement": "The static classes are named like the other `…PdfConverterExtensions`. Extension-method calls compile unchanged; only static calls through the class name change.",
+      "renames": [
+        {
+          "old": "OdtPdfConversionExtensions",
+          "new": "OdtPdfConverterExtensions"
+        },
+        {
+          "old": "OdsPdfConversionExtensions",
+          "new": "OdsPdfConverterExtensions"
+        },
+        {
+          "old": "OdpPdfConversionExtensions",
+          "new": "OdpPdfConverterExtensions"
+        },
+        {
+          "old": "OdgPdfConversionExtensions",
+          "new": "OdgPdfConverterExtensions"
+        }
+      ]
+    },
+    {
+      "id": "odf-serialize",
+      "title": "`OdfDocument.Serialize` and `OdfSaveResult`",
+      "action": "remove",
+      "old": [
+        "OdfDocument.Serialize",
+        "OdfSaveResult"
+      ],
+      "new": [
+        "OdfDocument.ToBytes",
+        "OdfDocument.Save"
+      ],
+      "replacement": "Use `ToBytes(options)` for the bytes, with the `OdfSaveReport` delivered through `OnReport`, or `Save(stream, options)`, which returns the report.",
+      "renames": [
+        {
+          "old": "document.Serialize(options).RequireValue()",
+          "new": "document.ToBytes(options)"
+        },
+        {
+          "old": "document.Serialize(options).Report",
+          "new": "document.Save(stream, options)"
+        }
+      ]
+    },
+    {
+      "id": "bibliography-text",
+      "title": "Bibliography text and `Write`",
+      "action": "change",
+      "old": [
+        "BibliographyDocument.Write",
+        "BibliographyWriteResult"
+      ],
+      "new": [
+        "BibliographyDocument.ToText",
+        "BibliographyDocument.ToBytes",
+        "BibliographyDocument.Save"
+      ],
+      "replacement": "`Write(options)` returned text, bytes and report together. Use `ToText(options, cancellationToken)` for the text, `ToBytes` for the bytes and `Save` for the `BibliographyConversionReport`; `ToText` and `ToBytes` hand the report to `OnReport`. `ToString()` still returns the text in the source format.",
+      "renames": [
+        {
+          "old": "document.Write(options).Content",
+          "new": "document.ToText(options)"
+        },
+        {
+          "old": "document.Write(options).Bytes",
+          "new": "document.ToBytes(options)"
+        },
+        {
+          "old": "document.Write(options).Report",
+          "new": "document.Save(stream, options)"
+        }
+      ]
     }
   ]
 }

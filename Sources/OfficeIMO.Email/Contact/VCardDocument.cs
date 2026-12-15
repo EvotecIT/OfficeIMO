@@ -80,16 +80,19 @@ public sealed partial class VCardDocument {
             decodeRfc6868Parameters: false));
 
     /// <summary>Loads a vCard stream from memory.</summary>
-    public static VCardDocument Load(byte[] bytes, ContentLineLoadOptions? options = null) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+    public static VCardDocument Load(byte[] bytes, ContentLineLoadOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
             decodeRfc6868Parameters: false)));
+    }
 
     /// <summary>Loads a vCard file.</summary>
-    public static VCardDocument Load(string filePath, ContentLineLoadOptions? options = null,
+    public static VCardDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
-        VCardDocument document = Load(ContentLineDocumentIO.Read(filePath, effective, cancellationToken), effective);
-        document.FilePath = Path.GetFullPath(filePath);
+        VCardDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
+        document.FilePath = Path.GetFullPath(path);
         return document;
     }
 
@@ -101,12 +104,12 @@ public sealed partial class VCardDocument {
     }
 
     /// <summary>Asynchronously loads a vCard file.</summary>
-    public static async Task<VCardDocument> LoadAsync(string filePath, ContentLineLoadOptions? options = null,
+    public static async Task<VCardDocument> LoadAsync(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
-        VCardDocument document = Load(await ContentLineDocumentIO.ReadAsync(filePath, effective, cancellationToken)
+        VCardDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
             .ConfigureAwait(false), effective);
-        document.FilePath = Path.GetFullPath(filePath);
+        document.FilePath = Path.GetFullPath(path);
         return document;
     }
 
@@ -119,7 +122,10 @@ public sealed partial class VCardDocument {
     }
 
     /// <summary>Serializes this document to text using the configured output encoding.</summary>
-    public string Serialize(ContentLineSaveOptions? options = null) {
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToVCard(ContentLineSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
         ContentLineSaveOptions effective = ContentLineSaveOptions.Snapshot(options);
         return OfficeReportDelivery.Run(options, (out OfficeConversionReport report) => {
             var saved = new OfficeSaveReport("vCard");

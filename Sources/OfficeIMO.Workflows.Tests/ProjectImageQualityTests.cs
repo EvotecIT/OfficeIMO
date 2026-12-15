@@ -10,9 +10,8 @@ public sealed class ProjectImageQualityTests {
         project.Settings.StartDate = new DateTime(2026, 10, 5, 8, 0, 0);
         project.Tasks.Add("Editable task").Duration = ProjectDuration.WorkingHours(8);
         var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.Table }, project.CalculateSchedule());
-        var options = new ProjectOfficeExportOptions { IncludeDataTables = false };
-        using var word = view.ToWord(options);
-        using var slides = view.ToPowerPoint(options);
+        using var word = view.ToWord(new ProjectWordExportOptions { IncludeDataTables = false });
+        using var slides = view.ToPowerPoint(new ProjectPowerPointExportOptions { IncludeDataTables = false });
         Assert.NotEmpty(word.Tables);
         Assert.Contains(slides.Slides.SelectMany(slide => slide.Shapes), shape => shape is OfficeIMO.PowerPoint.PowerPointTable);
     }
@@ -52,13 +51,13 @@ public sealed class ProjectImageQualityTests {
         var image = Assert.Single(view.ToImages(options: options));
         Assert.Equal((int)Math.Ceiling(view.PageWidth.ToPoints() * 96 / 72), image.Width);
         Assert.Equal(1, options.Scale);
-        using var word = view.ToWord(new ProjectOfficeExportOptions { Images = options });
+        using var word = view.ToWord(new ProjectWordExportOptions { Images = options });
         Assert.NotEmpty(word.Images); Assert.NotEmpty(word.Tables); Assert.Empty(word.ValidateDocument());
-        using var slides = view.ToPowerPoint(new ProjectOfficeExportOptions { Images = options });
+        using var slides = view.ToPowerPoint(new ProjectPowerPointExportOptions { Images = options });
         Assert.Contains(slides.Slides.SelectMany(slide => slide.Shapes), shape => shape is OfficeIMO.PowerPoint.PowerPointImage);
         Assert.Contains(slides.Slides.SelectMany(slide => slide.Shapes), shape => shape is OfficeIMO.PowerPoint.PowerPointTable);
         Assert.Empty(slides.ValidateDocument());
-        using var tables = view.ToWord(new ProjectOfficeExportOptions { IncludeCharts = false });
+        using var tables = view.ToWord(new ProjectWordExportOptions { IncludeCharts = false });
         Assert.Empty(tables.Images); Assert.NotEmpty(tables.Tables);
     }
 }

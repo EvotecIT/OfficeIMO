@@ -52,7 +52,7 @@ public sealed class BookOnixMessageTests {
     [InlineData(false)]
     public void MutatedXmlOrEpubCannotRetainTheOriginalAssociation(bool xml) {
         var product = Export("one", "9780306406157");
-        byte[] bytes = xml ? product.Bytes : product.Publication.Bytes;
+        byte[] bytes = xml ? product.Bytes : product.PublicationBytes;
         bytes[bytes.Length / 2] ^= 1;
         Assert.Throws<InvalidDataException>(() => BookOnixMessage.Create([product], BookOnixTests.TestSchema()));
     }

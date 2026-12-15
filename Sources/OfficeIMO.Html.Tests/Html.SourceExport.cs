@@ -13,11 +13,11 @@ public sealed class HtmlSourceExportTests {
         string html = "<!DOCTYPE html><!--source--><html><head>" + baseTag +
             "<link rel=\"stylesheet\" href=\"report.css\"><style>p { color: red; }</style></head>" +
             "<body><img src=\"marker.png\"><a href=\"details.html\">Details</a><p>Report</p></body></html>";
-        var source = HtmlConversionDocument.Parse(html, new HtmlConversionDocumentOptions {
+        var source = HtmlConversionDocument.Parse(html, new HtmlLoadOptions {
             BaseUri = new Uri("file:///reports/input%20folder/report.html")
         });
         string exported = source.ExportSourceHtml();
-        var relocated = HtmlConversionDocument.Parse(exported, new HtmlConversionDocumentOptions {
+        var relocated = HtmlConversionDocument.Parse(exported, new HtmlLoadOptions {
             BaseUri = new Uri("file:///unrelated/output/copied.html")
         });
         Assert.Equal(source.BaseUri, relocated.BaseUri);
@@ -39,7 +39,7 @@ public sealed class HtmlSourceExportTests {
 
     [Fact]
     public void ExportEscapesTheBaseAttributeAndPreservesAFragment() {
-        var source = HtmlConversionDocument.Parse("<p id='report'>Report</p>", new HtmlConversionDocumentOptions {
+        var source = HtmlConversionDocument.Parse("<p id='report'>Report</p>", new HtmlLoadOptions {
             BaseUri = new Uri("https://example.test/report?x=1&y=two")
         });
         string exported = source.ExportSourceHtml();

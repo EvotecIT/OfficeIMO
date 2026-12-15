@@ -143,7 +143,7 @@ public sealed class StudioConversionRunHistoryTests {
             else if (condition == "oversized") File.WriteAllText(path, new string('x', OfficeBatchOptionsSerializer.MaximumJobBytes + 1));
             else {
                 var changed = OfficeBatchOptions.Load(path); changed.MaxFiles = 20;
-                (changed).Save(path, overwrite: true);
+                (changed).Save(path, OfficeFileConflictPolicy.Replace);
             }
             model.ShowJobsCommand.Execute(null);
             await model.Jobs.ReviewJobCommand.ExecuteAsync(attempt);

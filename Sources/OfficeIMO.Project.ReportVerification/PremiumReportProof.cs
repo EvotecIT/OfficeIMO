@@ -38,9 +38,8 @@ internal static class PremiumReportProof {
             view.SaveAsPdf(Path.Combine(output, kind + ".pdf"), new ProjectPdfExportOptions { Typography = typography });
             evidence.Add(new { kind = kind.ToString(), pages = images.Count, width = images[0].Width, height = images[0].Height, dpi = images[0].DpiX });
             if (kind == ProjectViewKind.Gantt) {
-                var native = new ProjectOfficeExportOptions { Images = options };
-                using var word = view.ToWord(native); word.Save(Path.Combine(output, "report.docx"));
-                using var presentation = view.ToPowerPoint(native); presentation.Save(Path.Combine(output, "report.pptx"));
+                using var word = view.ToWord(new ProjectWordExportOptions { Images = options }); word.Save(Path.Combine(output, "report.docx"));
+                using var presentation = view.ToPowerPoint(new ProjectPowerPointExportOptions { Images = options }); presentation.Save(Path.Combine(output, "report.pptx"));
                 using var excel = view.ToExcel(); excel.Save(Path.Combine(output, "report.xlsx"));
                 var errors = word.ValidateDocument().Select(error => "Word: " + error.Description)
                     .Concat(presentation.ValidateDocument().Select(error => "PowerPoint: " + error.Description))

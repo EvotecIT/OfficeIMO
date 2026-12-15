@@ -81,11 +81,11 @@ internal static partial class EmailArtifactReaderAdapter {
         ReaderInputKind kind;
         string capability;
         if (IsVCard(extension)) {
-            text = VCardDocument.Load(stream, contentOptions, cancellationToken).Serialize();
+            text = VCardDocument.Load(stream, contentOptions, cancellationToken).ToVCard();
             kind = ReaderInputKind.VCard;
             capability = OfficeDocumentReaderBuilderEmailExtensions.VCardHandlerId;
         } else {
-            text = IcsDocument.Load(stream, contentOptions, cancellationToken).Serialize();
+            text = IcsDocument.Load(stream, contentOptions, cancellationToken).ToIcs();
             kind = ReaderInputKind.Calendar;
             capability = OfficeDocumentReaderBuilderEmailExtensions.CalendarHandlerId;
         }

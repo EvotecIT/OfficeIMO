@@ -24,7 +24,7 @@ public sealed class HtmlThemeApplicationTests {
             "<h1>Authored heading</h1><h2>Theme heading</h2><p><strong>Meaning</strong> <a href='details'>Link</a></p>" +
             "<table><thead><tr><th>Declared header</th></tr></thead><tbody><tr><td>Body</td></tr></tbody></table>" +
             "<table><tr><td id='plain'>Ordinary first row</td></tr></table>";
-        var source = HtmlConversionDocument.Parse(input, new HtmlConversionDocumentOptions {
+        var source = HtmlConversionDocument.Parse(input, new HtmlLoadOptions {
             BaseUri = new Uri("https://example.test/reports/input.html"),
             Limits = new HtmlConversionLimits { MaxInputCharacters = 20000, MaxHtmlNodes = 100 }
         });

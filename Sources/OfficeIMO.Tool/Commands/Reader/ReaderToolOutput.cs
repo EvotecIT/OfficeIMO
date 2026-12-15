@@ -206,7 +206,7 @@ internal static class ReaderToolOutput {
                 assetsPath,
                 new OfficeDocumentAssetMaterializationOptions {
                     CreateDirectory = true,
-                    Overwrite = overwrite,
+                    FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
                     ValidatePayloadHash = true
                 },
                 cancellationToken);

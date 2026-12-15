@@ -2,11 +2,11 @@ using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Workflows;
 
-/// <summary>Controls a Project report written to Word or PowerPoint.</summary>
+/// <summary>Controls a Project report written to Word.</summary>
 /// <remarks>Page size and margins come from the report view. The report writes invariant values and reports no progress,
 /// so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class ProjectOfficeExportOptions : OfficeOutputOptions {
+public sealed class ProjectWordExportOptions : OfficeOutputOptions, IProjectOfficeReportOptions {
     private ProjectImageExportOptions _images = new();
 
     /// <summary>Include a picture of each chart page. Table reports have no charts.</summary>
@@ -23,11 +23,11 @@ public sealed class ProjectOfficeExportOptions : OfficeOutputOptions {
     }
 
     /// <summary>Creates an independent copy of these settings, including the picture settings.</summary>
-    public ProjectOfficeExportOptions Clone() => (ProjectOfficeExportOptions)CloneCore();
+    public ProjectWordExportOptions Clone() => (ProjectWordExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        var copy = new ProjectOfficeExportOptions { IncludeCharts = IncludeCharts, IncludeDataTables = IncludeDataTables, Images = Images.Clone() };
+        var copy = new ProjectWordExportOptions { IncludeCharts = IncludeCharts, IncludeDataTables = IncludeDataTables, Images = Images.Clone() };
         CopyOutputOptionsTo(copy);
         return copy;
     }

@@ -162,8 +162,8 @@ public static partial class OfficeWorkflow {
             }
         }
 
-        private HtmlConversionDocumentOptions ProjectionHtmlOptions(int maximumCharacters) {
-            HtmlConversionDocumentOptions options = HtmlConversionDocumentOptions.UntrustedDefaults;
+        private HtmlLoadOptions ProjectionHtmlOptions(int maximumCharacters) {
+            HtmlLoadOptions options = HtmlLoadOptions.UntrustedDefaults;
             options.Limits.MaxInputCharacters = maximumCharacters;
             // Count the complete projection, including generated navigation and anchors.
             if (maximumHtmlNodes.HasValue) options.Limits.MaxHtmlNodes = maximumHtmlNodes;

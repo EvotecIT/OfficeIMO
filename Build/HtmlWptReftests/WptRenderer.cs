@@ -29,7 +29,7 @@ internal sealed class WptRenderer(string root) {
             throw new UnsupportedReftest("Requires a generated variant instead of its manifest source.");
         }
 
-        var sourceOptions = new HtmlConversionDocumentOptions { BaseUri = blank ? Origin : uri };
+        var sourceOptions = new HtmlLoadOptions { BaseUri = blank ? Origin : uri };
         HtmlConversionDocument source = blank
             ? HtmlConversionDocument.Parse("<!doctype html>", sourceOptions)
             : HtmlConversionDocument.Load(RequireFile(path, uri.AbsolutePath), sourceOptions);

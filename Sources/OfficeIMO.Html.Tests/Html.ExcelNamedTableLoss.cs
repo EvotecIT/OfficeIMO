@@ -136,7 +136,7 @@ public sealed class HtmlExcelNamedTableLossTests {
         AddTableSheet(source, "Orders", "OrderItems");
         var exported = source.ConvertToHtmlWithEvidence();
         Assert.True(exported.Report.HasLoss);
-        var imported = HtmlConversionDocument.Parse(exported.Value, new HtmlConversionDocumentOptions { Trust = HtmlInputTrust.Trusted }).ConvertToExcelWithEvidence();
+        var imported = HtmlConversionDocument.Parse(exported.Value, new HtmlLoadOptions { Trust = HtmlInputTrust.Trusted }).ConvertToExcelWithEvidence();
         using var restored = imported.RequireValue();
         using var bytes = new MemoryStream();
         restored.Save(bytes);

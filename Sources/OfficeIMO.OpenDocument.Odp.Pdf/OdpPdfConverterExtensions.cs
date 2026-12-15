@@ -7,7 +7,7 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.OpenDocument.Odp.Pdf;
 
 /// <summary>Direct, loss-aware ODP to PDF conversion through the PowerPoint semantic and PDF engines.</summary>
-public static partial class OdpPdfConversionExtensions {
+public static partial class OdpPdfConverterExtensions {
     /// <summary>Converts an ODP presentation to PDF and preserves diagnostics from both conversion stages.</summary>
     private static PdfCore.PdfDocumentConversionResult ConvertToPdfCore(this OdpPresentation source, OdpPowerPointExportOptions? conversionOptions = null, PowerPointPdf.PowerPointPdfExportOptions? pdfOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

@@ -64,7 +64,7 @@ public sealed class EmailBodyProjectionOptions {
     /// <summary>Optional base URI used for content-location resolution.</summary>
     public Uri? BaseUri { get; set; }
     /// <summary>Optional shared HTML policy. An untrusted profile is used when null.</summary>
-    public HtmlConversionDocumentOptions? HtmlOptions { get; set; }
+    public HtmlLoadOptions? HtmlOptions { get; set; }
 
     internal EmailBodyProjectionOptions CloneAndValidate() {
         if (!Enum.IsDefined(typeof(EmailConcealedTextPolicy), ConcealedTextPolicy)) {
@@ -204,8 +204,8 @@ public static class EmailBodyProjection {
             .ToArray();
         var resourceIdentity = new EmailBodyResourceIdentityIndex(projectedResources);
         Uri? baseUri = effective.BaseUri ?? ResolveBaseUri(source.Body.HtmlContentLocation);
-        HtmlConversionDocumentOptions htmlOptions = effective.HtmlOptions?.Clone() ??
-            HtmlConversionDocumentOptions.UntrustedDefaults;
+        HtmlLoadOptions htmlOptions = effective.HtmlOptions?.Clone() ??
+            HtmlLoadOptions.UntrustedDefaults;
         htmlOptions.BaseUri ??= baseUri;
         baseUri = htmlOptions.BaseUri;
         htmlOptions.UseBodyContentsOnly = true;

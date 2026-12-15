@@ -31,7 +31,7 @@ public sealed class ChmLoadOptions {
     /// <summary>Inert parser used for sitemap and topic analysis. No scripts or resources are executed.</summary>
     public IHtmlParserProvider ParserProvider { get; set; } = HtmlDocumentEngine.Default.ParserProvider;
     /// <summary>Charset provider used to resolve legacy HTML and help-book encodings.</summary>
-    public IHtmlEncodingProvider EncodingProvider { get; set; } = new HtmlConversionDocumentOptions().InputEncodingProvider;
+    public IHtmlEncodingProvider EncodingProvider { get; set; } = new HtmlLoadOptions().EncodingProvider;
 
     /// <summary>Returns a detached settings snapshot.</summary>
     public ChmLoadOptions Clone() {

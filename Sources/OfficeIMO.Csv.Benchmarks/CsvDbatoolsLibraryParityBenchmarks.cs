@@ -6,7 +6,7 @@ using CsvHelper.Configuration;
 using nietras.SeparatedValues;
 using CsvHelperReader = CsvHelper.CsvReader;
 using DataplatCsvDataReader = Dataplat.Dbatools.Csv.Reader.CsvDataReader;
-using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvLoadOptions;
+using DataplatCsvReaderOptions = Dataplat.Dbatools.Csv.Reader.CsvReaderOptions;
 using LumenWorksCsvReader = CsvReader.CsvReader;
 using SepLib = nietras.SeparatedValues.Sep;
 using SylvanCsvDataReader = Sylvan.Data.Csv.CsvDataReader;

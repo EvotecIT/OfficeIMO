@@ -84,7 +84,7 @@ public sealed class ArchiveExtractionResult {
     public IReadOnlyList<ExtractedArchiveFile> Files { get; }
     /// <summary>Aggregate complete length of published files.</summary>
     public long TotalBytes { get; }
-    /// <summary>Relative paths of archived files that a merging <see cref="ArchiveExtractionOptions.Overwrite"/> policy left
+    /// <summary>Relative paths of archived files that a merging <see cref="ArchiveExtractionOptions.FileConflict"/> policy left
     /// in place because the destination already held them.</summary>
     public IReadOnlyList<string> SkippedFiles { get; }
     /// <summary>Relative paths of the symbolic and hard links created under

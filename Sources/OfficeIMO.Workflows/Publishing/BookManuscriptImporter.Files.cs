@@ -24,7 +24,7 @@ public static partial class BookManuscriptImporter {
             throw new NotSupportedException("Manuscript import supports DOCX, Markdown, HTML, TXT, RTF and ODT files.");
         var operation = (options ?? new EpubManuscriptOptions()).Snapshot();
         operation.ResourceResolver ??= OfficeHtmlResourceResolver.CreateResolver(fullPath, operation.MaxResourceBytes);
-        var htmlOptions = new HtmlConversionDocumentOptions {
+        var htmlOptions = new HtmlLoadOptions {
             BaseUri = new Uri(fullPath), ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
         };
         byte[] bytes = OfficeWorkflowInputReader.ReadAllBytes(fullPath, maxInputBytes, cancellationToken);
@@ -34,12 +34,12 @@ public static partial class BookManuscriptImporter {
 
     /// <summary>Imports an application-owned DOCX, Markdown, HTML, TXT, RTF or ODT snapshot without opening files or resolving assets implicitly.</summary>
     public static Task<EpubManuscriptResult> ImportBytesAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
+        HtmlLoadOptions? htmlOptions = null, CancellationToken cancellationToken = default) {
         return ImportBytesCoreAsync(bytes, extension, options, htmlOptions, null, cancellationToken);
     }
 
     private static async Task<EpubManuscriptResult> ImportBytesCoreAsync(byte[] bytes, string extension, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
+        HtmlLoadOptions? htmlOptions, string? fallbackTitle, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.LongLength > MaximumManuscriptBytes) throw new InvalidDataException("The manuscript snapshot exceeds 64 MiB.");
         using var stream = new MemoryStream(bytes, false);
@@ -49,7 +49,7 @@ public static partial class BookManuscriptImporter {
     private const long MaximumManuscriptBytes = 64L * 1024 * 1024;
 
     internal static async Task<EpubManuscriptResult> ImportStreamAsync(Stream stream, string extension, EpubManuscriptOptions options,
-        HtmlConversionDocumentOptions? htmlOptions, string? fallbackTitle, bool forWrite, CancellationToken cancellationToken,
+        HtmlLoadOptions? htmlOptions, string? fallbackTitle, bool forWrite, CancellationToken cancellationToken,
         long maximumXmlCharactersInPart = 16L * 1024 * 1024,
         OfficeWorkflowRouteOptions? routeSettings = null, string? sourcePassword = null, bool includeWordShellStyles = true) {
         ArgumentNullException.ThrowIfNull(stream);

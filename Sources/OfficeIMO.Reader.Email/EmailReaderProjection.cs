@@ -5,7 +5,7 @@ namespace OfficeIMO.Reader.Email;
 
 internal static partial class EmailReaderProjection {
     private static readonly OfficeDocumentReader DefaultHtmlBodyReader = new OfficeDocumentReaderBuilder()
-        .AddHtmlHandler(new ReaderHtmlOptions { InputEncoding = Encoding.UTF8 })
+        .AddHtmlHandler(new ReaderHtmlOptions { Encoding = Encoding.UTF8 })
         .Build();
     internal static IReadOnlyList<ReaderChunk> ProjectEmailDocumentToChunks(
         EmailDocument document, string logicalPath, IReadOnlyList<EmailDiagnostic> diagnostics,

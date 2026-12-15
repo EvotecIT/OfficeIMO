@@ -285,7 +285,7 @@ public sealed class ReaderHtmlModularTests {
     public void PreparedNoscriptImageRespectsDocumentResourceHostPolicy(string host, bool allowed) {
         var projection = HtmlMarkdownExportOptions.CreateOfficeIMOProfile();
         projection.ExcludeSelectors.Add(".remove");
-        var conversion = HtmlConversionDocumentOptions.UntrustedDefaults;
+        var conversion = HtmlLoadOptions.UntrustedDefaults;
         HtmlUrlPolicy resourcePolicy = HtmlUrlPolicy.CreateWebOnlyProfile();
         resourcePolicy.ResolvedUrlTransform = url => new Uri(url).Host == "allowed.example" ? url : null;
         conversion.ResourceUrlPolicy = resourcePolicy;
@@ -533,7 +533,7 @@ public sealed class ReaderHtmlModularTests {
         using var explicitStream = new MemoryStream(html);
         ReaderChunk explicitResult = Assert.Single(HtmlReaderAdapter.Read(
             explicitStream,
-            htmlOptions: new ReaderHtmlOptions { InputEncoding = Encoding.GetEncoding("iso-8859-1") }));
+            htmlOptions: new ReaderHtmlOptions { Encoding = Encoding.GetEncoding("iso-8859-1") }));
 
         Assert.Contains("café", detected.Text, StringComparison.Ordinal);
         Assert.Contains("café", explicitResult.Text, StringComparison.Ordinal);
@@ -543,7 +543,7 @@ public sealed class ReaderHtmlModularTests {
     public void ReaderHtmlOptions_CloneCopiesNestedOptionsIndependently() {
         var options = ReaderHtmlOptions.CreateUntrustedHtmlProfile(64);
         options.HtmlToMarkdownOptions!.BaseUri = new Uri("https://example.com/docs/");
-        options.InputEncoding = Encoding.GetEncoding("iso-8859-1");
+        options.Encoding = Encoding.GetEncoding("iso-8859-1");
 
         var clone = options.Clone();
 
@@ -552,7 +552,7 @@ public sealed class ReaderHtmlModularTests {
         Assert.NotSame(options.HtmlToMarkdownOptions, clone.HtmlToMarkdownOptions);
         Assert.Equal(options.HtmlToMarkdownOptions.BaseUri, clone.HtmlToMarkdownOptions.BaseUri);
         Assert.Equal(options.HtmlToMarkdownOptions.MaxInputCharacters, clone.HtmlToMarkdownOptions.MaxInputCharacters);
-        Assert.Same(options.InputEncoding, clone.InputEncoding);
+        Assert.Same(options.Encoding, clone.Encoding);
         Assert.NotNull(clone.HtmlToMarkdownOptions.Output);
         Assert.NotSame(options.HtmlToMarkdownOptions.Output, clone.HtmlToMarkdownOptions.Output);
         Assert.NotNull(clone.ConversionOptions);

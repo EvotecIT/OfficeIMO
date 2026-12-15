@@ -237,7 +237,7 @@ public static partial class OfficeConverter {
             case "html-docx":
             case "html-markdown":
             case "html-pdf": {
-                HtmlConversionDocumentOptions sourceOptions = settings.HtmlLoad ?? new();
+                HtmlLoadOptions sourceOptions = settings.HtmlLoad ?? new();
                 if (sourceOptions.BaseUri == null && settings.ResourceDirectory != null)
                     sourceOptions.BaseUri = new Uri(settings.ResourceSourcePath ?? Path.Combine(settings.ResourceDirectory, settings.SourceName!));
                 if (settings.ResourceDirectory != null && settings.HtmlLoad == null) sourceOptions.ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy();

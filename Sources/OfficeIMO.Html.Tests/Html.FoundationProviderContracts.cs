@@ -108,7 +108,7 @@ public sealed class HtmlFoundationProviderContractTests {
     [InlineData("<div><span>x</span></div>", null, 3)]
     [InlineData("<template><span>x</span></template>", 5, null)]
     public void AlternateParserReportsTheSameSharedNodeAndDepthFailures(string html, int? nodes, int? depth) {
-        var options = new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = nodes, MaxHtmlDepth = depth } };
+        var options = new HtmlLoadOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = nodes, MaxHtmlDepth = depth } };
         OfficeLimitExceededException expected = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(html, options));
         options.ParserProvider = new ForwardingParser();
         OfficeLimitExceededException actual = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(html, options));
@@ -121,7 +121,7 @@ public sealed class HtmlFoundationProviderContractTests {
     [Fact]
     public void ProviderInputFailuresRetainDetailsAndUnknownBudgetsRemainProviderSpecific() {
         var failure = HtmlParseLimit.Exceeded(nameof(HtmlParseOptions.MaxInputCharacters), 12, 10);
-        var options = new HtmlConversionDocumentOptions { ParserProvider = new FailingParser(failure) };
+        var options = new HtmlLoadOptions { ParserProvider = new FailingParser(failure) };
         OfficeLimitExceededException translated = Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse("x", options));
         Assert.Equal(HtmlRenderDiagnosticCodes.InputCharacterLimitExceeded, translated.Code);
         Assert.Equal("MaxInputCharacters", translated.LimitName);

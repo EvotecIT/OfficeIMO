@@ -16,7 +16,7 @@ public sealed class HtmlXmlBoundaryTests {
     public void XmlSvgHyperlinksUseNamespaceAwarePolicy(string prefix, string extraAttributes) {
         string source = "\n" + Start + "<body><svg xmlns='http://www.w3.org/2000/svg' xmlns:" + prefix +
             "='http://www.w3.org/1999/xlink'><a " + extraAttributes + " " + prefix + ":href='javascript:alert(1)'><text>Open</text></a></svg></body></html>\n";
-        var document = HtmlConversionDocument.ParseXhtml(source, new HtmlConversionDocumentOptions());
+        var document = HtmlConversionDocument.ParseXhtml(source, new HtmlLoadOptions());
         var link = Assert.Single(document.ResourceManifest.Resources);
         Assert.Equal(HtmlResourceKind.Hyperlink, link.Kind);
         Assert.False(link.IsAllowed);
@@ -25,7 +25,7 @@ public sealed class HtmlXmlBoundaryTests {
     [Fact]
     public void XmlEmptyElementsStaySiblingsWithoutChangingHtmlParsing() {
         string source = Start + "<body><div id='a'/><div id='b'/></body></html>";
-        var xml = HtmlConversionDocument.ParseXhtml(source, new HtmlConversionDocumentOptions());
+        var xml = HtmlConversionDocument.ParseXhtml(source, new HtmlLoadOptions());
         Assert.Equal(2, xml.Document.QuerySelectorAll("body > div").Count);
         Assert.Single(HtmlConversionDocument.Parse(source).Document.QuerySelectorAll("body > div"));
         Assert.Equal(2, xml.Edit(_ => { }).Document.QuerySelectorAll("body > div").Count);
@@ -39,7 +39,7 @@ public sealed class HtmlXmlBoundaryTests {
             "<linearGradient id='g'/><use xlink:href='#g'/></svg>" +
             "<math xmlns='http://www.w3.org/1998/Math/MathML'><mi>x</mi></math>" +
             "<script><![CDATA[if (a < b && c) {}]]></script></body></html>";
-        var document = HtmlConversionDocument.ParseXhtml(source, new HtmlConversionDocumentOptions());
+        var document = HtmlConversionDocument.ParseXhtml(source, new HtmlLoadOptions());
         Assert.Contains("a=1&b=2", document.Document.QuerySelector("style")!.TextContent);
         Assert.Equal("if (a < b && c) {}", document.Document.QuerySelector("script")!.TextContent);
         var gradient = document.Document.QuerySelector("svg")!.ChildNodes.OfType<HtmlElement>().First();
@@ -53,7 +53,7 @@ public sealed class HtmlXmlBoundaryTests {
     [Fact]
     public void XmlLimitsCountActualElementDepthAndAllNodes() {
         string source = Start + "<body><div/><div/></body></html>";
-        var options = new HtmlConversionDocumentOptions();
+        var options = new HtmlLoadOptions();
         options.Limits.MaxHtmlDepth = 3;
         Assert.Equal(2, HtmlConversionDocument.ParseXhtml(source, options).Document.QuerySelectorAll("div").Count);
         options.Limits.MaxHtmlDepth = 2;
@@ -64,7 +64,7 @@ public sealed class HtmlXmlBoundaryTests {
         options.Limits.MaxInputCharacters = 1;
         Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.ParseXhtml(source, options));
         Assert.Throws<OperationCanceledException>(() => HtmlConversionDocument.ParseXhtml(source,
-            new HtmlConversionDocumentOptions(), new CancellationToken(true)));
+            new HtmlLoadOptions(), new CancellationToken(true)));
     }
 
     [Theory]
@@ -72,7 +72,7 @@ public sealed class HtmlXmlBoundaryTests {
     [InlineData("<!DOCTYPE html [<!ENTITY injected SYSTEM 'file:///unavailable-epub-test'>]>")]
     public void XmlDoesNotExpandDtdEntities(string declaration) {
         Assert.Throws<XmlException>(() => HtmlConversionDocument.ParseXhtml(
-            declaration + Start + "<body>&injected;</body></html>", new HtmlConversionDocumentOptions()));
+            declaration + Start + "<body>&injected;</body></html>", new HtmlLoadOptions()));
     }
 
     [Fact]

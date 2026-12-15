@@ -35,7 +35,7 @@ public sealed class BookOnixResourceContributorTests {
         var feature = xml.Descendants(Ns + "ResourceFeature").Single();
         Assert.Equal(featureType, feature.Element(Ns + "ResourceFeatureType")!.Value);
         Assert.Equal(identity.Value, feature.Element(Ns + "FeatureValue")!.Value);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }
 

@@ -118,7 +118,7 @@ public partial class HtmlOfficeAdapters {
 
     [Fact]
     public void PowerPointOrdinaryLinksApplyDocumentAndAdapterTransformsOnceEach() {
-        var documentOptions = new HtmlConversionDocumentOptions();
+        var documentOptions = new HtmlLoadOptions();
         documentOptions.UrlPolicy.ResolvedUrlTransform = value => value + "?document=1";
         var adapterOptions = new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic };
         adapterOptions.HyperlinkUrlPolicy.ResolvedUrlTransform = value => value + "&adapter=1";
@@ -135,7 +135,7 @@ public partial class HtmlOfficeAdapters {
 
     [Fact]
     public void PowerPointTableLinksApplyDocumentAndAdapterTransformsOnceEach() {
-        var documentOptions = new HtmlConversionDocumentOptions();
+        var documentOptions = new HtmlLoadOptions();
         documentOptions.UrlPolicy.ResolvedUrlTransform = value => value + "?document=1";
         var adapterOptions = new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic };
         adapterOptions.HyperlinkUrlPolicy.ResolvedUrlTransform = value => value + "&adapter=1";

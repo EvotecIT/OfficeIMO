@@ -30,7 +30,7 @@ public sealed class BookOnixComplexityTests {
         Assert.Equal(code, entry.Element(Ns + "ComplexitySchemeIdentifier")!.Value);
         Assert.Equal(value, entry.Element(Ns + "ComplexityCode")!.Value);
         Assert.Empty(xml.Descendants(Ns + "Audience"));
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }

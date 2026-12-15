@@ -985,7 +985,7 @@ IReadOnlyList<string> rewritten = result.RewrittenEntries;
 IReadOnlyList<string> lossy = result.LossyEntries;
 ```
 
-`Serialize`, `ToBytes`, `SaveCopy`, and `SaveCopyAsync` produce independent outputs without accepting pending edits or changing the source version, signatures, path, or encryption state. Stream saves also remain independent when a source path is attached. Use `Save` or `SaveAsync` with a path to accept changes and associate the document with that destination.
+`ToBytes`, `SaveCopy`, and `SaveCopyAsync` produce independent outputs without accepting pending edits or changing the source version, signatures, path, or encryption state. Stream saves also remain independent when a source path is attached. Use `Save` or `SaveAsync` with a path to accept changes and associate the document with that destination.
 
 A failed or canceled write keeps pending edits, the source version, and signature and encryption state intact. Existing typed wrappers remain usable after a successful save.
 

@@ -51,7 +51,7 @@ public class ManuscriptToEpubBenchmarks {
             OfficeDocumentFormat.Markdown => ".md",
             _ => ".html"
         }, options).GetAwaiter().GetResult();
-        return imported.RequireValue().Write().Bytes;
+        return imported.RequireValue().ToBytes();
     }
 
     private void Prepare() {

@@ -50,7 +50,7 @@ public sealed class BookOnixLicenseTests {
         Assert.Equal(new[] { "20260101", "20261231", "20270101", "20271231" }, licenses.SelectMany(e => e.Descendants(Ns + "Date")).Select(e => e.Value));
         Assert.Equal("TextSourceLink", licenses[0].ElementsBeforeSelf().Last().Name.LocalName);
         Assert.Equal("ContentDate", licenses[1].ElementsAfterSelf().First().Name.LocalName);
-        Assert.Equal(baseline.Publication.Bytes, result.Publication.Bytes);
+        Assert.Equal(baseline.PublicationBytes, result.PublicationBytes);
         Assert.Equal(before, project.ToProjectBytes());
         Assert.Equal(result.Bytes, BookOnixMessage.Create([result], BookOnixTests.TestSchema()).Bytes);
     }

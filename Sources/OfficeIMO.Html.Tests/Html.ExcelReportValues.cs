@@ -219,7 +219,7 @@ public class HtmlExcelReportValues {
             </tr></table>
             """;
         HtmlToExcelResult result = HtmlConversionDocument.Parse(html,
-            new HtmlConversionDocumentOptions { Trust = trust }).ConvertToExcelWithEvidence(
+            new HtmlLoadOptions { Trust = trust }).ConvertToExcelWithEvidence(
             new HtmlExcelExportOptions {
                 Mode = HtmlImportMode.Generic,
                 ImportTypedCellValues = true,

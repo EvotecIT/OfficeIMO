@@ -156,7 +156,7 @@ public sealed partial class ConvertOfficeDocumentCommand {
         if (savedPath != null) {
             if (reportPath != null) throw new PSArgumentException("SaveJob saves a definition; ReportPath records an executed attempt.");
             if (ShouldProcess(savedPath, "Save conversion job")) {
-                batch.Save(savedPath, overwrite: File.Exists(savedPath) && !NoClobber.IsPresent);
+                batch.Save(savedPath, fileConflict: File.Exists(savedPath) && !NoClobber.IsPresent ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail);
                 WriteObject(new FileInfo(savedPath));
             }
             return;

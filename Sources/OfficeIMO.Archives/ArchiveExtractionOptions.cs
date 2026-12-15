@@ -20,5 +20,5 @@ public sealed class ArchiveExtractionOptions : ArchiveReaderOptions {
     /// <summary>What to do when the destination already holds files. Defaults to <see cref="ArchiveExtractionOverwrite.Fail"/>.
     /// The merging policies verify and stage the whole archive first, then move each file into place; a file and a folder
     /// with the same path are never replaced by one another.</summary>
-    public ArchiveExtractionOverwrite Overwrite { get; set; }
+    public ArchiveExtractionOverwrite FileConflict { get; set; }
 }

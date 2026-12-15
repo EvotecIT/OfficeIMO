@@ -23,8 +23,8 @@ public sealed class ContentLineCodecTests {
         var reports = new List<OfficeConversionReport>();
         var ascii = new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report, OnReport = reports.Add };
 
-        Assert.Contains("FN:Za????", card.Serialize(ascii));
-        Assert.Contains("Za????", calendar.Serialize(ascii));
+        Assert.Contains("FN:Za????", card.ToVCard(ascii));
+        Assert.Contains("Za????", calendar.ToIcs(ascii));
         reports.Add(card.Save(new MemoryStream(), new ContentLineSaveOptions { Encoding = Encoding.ASCII, LossPolicy = OfficeLossPolicy.Report }));
 
         Assert.Equal(3, reports.Count);
@@ -57,7 +57,7 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         ContentLineProperty property = document.Cards.Single().AddProperty("EMAIL", "a@example.test");
         property.Group = "grøup";
-        Assert.Throws<ArgumentException>(() => document.Serialize());
+        Assert.Throws<ArgumentException>(() => document.ToVCard());
     }
 
     [Fact]
@@ -154,7 +154,7 @@ public sealed class ContentLineCodecTests {
         Assert.Equal(new[] { "mailto:a@example.com", "mailto:b@example.com" },
             attendee.GetParameter("MEMBER")!.Values);
 
-        IcsDocument reparsed = IcsDocument.Parse(document.Serialize());
+        IcsDocument reparsed = IcsDocument.Parse(document.ToIcs());
         ContentLineProperty reparsedAttendee = reparsed.GetComponents("VEVENT").Single()
             .GetFirstProperty("ATTENDEE")!;
         Assert.Equal(attendee.GetParameter("CN")!.Values, reparsedAttendee.GetParameter("CN")!.Values);
@@ -175,8 +175,8 @@ public sealed class ContentLineCodecTests {
         contact.Cards.Single().AddProperty("FN", "Control test")
             .SetParameter("X-PARAM", "left" + control + "right");
 
-        Assert.Throws<InvalidDataException>(() => calendar.Serialize());
-        Assert.Throws<InvalidDataException>(() => contact.Serialize());
+        Assert.Throws<InvalidDataException>(() => calendar.ToIcs());
+        Assert.Throws<InvalidDataException>(() => contact.ToVCard());
     }
 
     [Fact]
@@ -189,8 +189,8 @@ public sealed class ContentLineCodecTests {
         contact.Cards.Single().AddProperty("FN", "Tab test")
             .SetParameter("X-PARAM", "left\tright");
 
-        Assert.Contains("X-PARAM=left\tright", calendar.Serialize(), StringComparison.Ordinal);
-        Assert.Contains("X-PARAM=left\tright", contact.Serialize(), StringComparison.Ordinal);
+        Assert.Contains("X-PARAM=left\tright", calendar.ToIcs(), StringComparison.Ordinal);
+        Assert.Contains("X-PARAM=left\tright", contact.ToVCard(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -201,7 +201,7 @@ public sealed class ContentLineCodecTests {
         appointment.AddProperty("UID", "folding@example.com");
         appointment.AddProperty("SUMMARY", string.Concat(Enumerable.Repeat("Meeting 😀 zażółć ", 12)));
 
-        string serialized = document.Serialize();
+        string serialized = document.ToIcs();
         string[] physicalLines = serialized.Split(new[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Contains(physicalLines, line => line.StartsWith(" ", StringComparison.Ordinal));
@@ -251,7 +251,7 @@ public sealed class ContentLineCodecTests {
         Assert.Equal("C:\\Temp", attendee.GetParameter("X-PATH")!.Values.Single());
         Assert.Equal("mailto:john@example.com", attendee.Value);
 
-        ContentLineProperty reparsed = IcsDocument.Parse(IcsDocument.Parse(source).Serialize())
+        ContentLineProperty reparsed = IcsDocument.Parse(IcsDocument.Parse(source).ToIcs())
             .GetComponents("VEVENT").Single().GetFirstProperty("ATTENDEE")!;
         Assert.Equal("C:\\Temp", reparsed.GetParameter("X-PATH")!.Values.Single());
     }
@@ -284,7 +284,7 @@ public sealed class ContentLineCodecTests {
 
         Assert.Equal("C:\\\\Temp", attendee.GetParameter("X-DOUBLE")!.Values.Single());
         Assert.Equal("C:\\", attendee.GetParameter("X-TRAIL")!.Values.Single());
-        ContentLineProperty reparsed = IcsDocument.Parse(IcsDocument.Parse(source).Serialize())
+        ContentLineProperty reparsed = IcsDocument.Parse(IcsDocument.Parse(source).ToIcs())
             .GetComponents("VEVENT").Single().GetFirstProperty("ATTENDEE")!;
         Assert.Equal(attendee.GetParameter("X-DOUBLE")!.Values,
             reparsed.GetParameter("X-DOUBLE")!.Values);
@@ -311,7 +311,7 @@ public sealed class ContentLineCodecTests {
         var document = new VCardDocument();
         document.Cards.Single().AddProperty("FN", "😀");
 
-        Assert.Throws<InvalidDataException>(() => document.Serialize(
+        Assert.Throws<InvalidDataException>(() => document.ToVCard(
             new ContentLineSaveOptions { FoldAtOctets = 4 }));
     }
 }

@@ -119,14 +119,14 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
                 OfficeDocumentReadResult document = await _reader.ReadDocumentAsync(path, _configuration.Common, token).ConfigureAwait(false);
                 if (_types.Contains(OfficeDocumentAssetType.Media)) {
                     WriteObject(document.WriteAssetsToDirectory(_directory, new OfficeDocumentAssetMaterializationOptions {
-                        Overwrite = !NoClobber, ValidatePayloadHash = ValidatePayloadHash,
+                        FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, ValidatePayloadHash = ValidatePayloadHash,
                         Predicate = asset => Matches(_kinds, asset.Kind) && Matches(_mediaTypes, asset.MediaType) && Matches(_extensions, asset.Extension)
                     }, token), true);
                 }
                 if (_types.Contains(OfficeDocumentAssetType.Table)) {
                     WriteObject(document.ExportTables(Indented, token)
                         .WriteTableExportsToDirectory(_directory, new ReaderTableExportMaterializationOptions {
-                            Overwrite = !NoClobber,
+                            FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace,
                             IncludeCsv = _formats.Contains(OfficeTableExportFormat.Csv),
                             IncludeMarkdown = _formats.Contains(OfficeTableExportFormat.Markdown),
                             IncludeJson = _formats.Contains(OfficeTableExportFormat.Json)
@@ -135,7 +135,7 @@ public sealed class ExportOfficeDocumentAssetCommand : OfficeInputCmdlet {
                 if (_types.Contains(OfficeDocumentAssetType.Visual)) {
                     WriteObject(document.ExportVisuals(Indented, token)
                         .WriteVisualExportsToDirectory(_directory, new ReaderVisualExportMaterializationOptions {
-                            Overwrite = !NoClobber, IncludePayload = !NoPayload, IncludeJson = !NoMetadata
+                            FileConflict = NoClobber ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace, IncludePayload = !NoPayload, IncludeJson = !NoMetadata
                         }, token), true);
                 }
                 return null;

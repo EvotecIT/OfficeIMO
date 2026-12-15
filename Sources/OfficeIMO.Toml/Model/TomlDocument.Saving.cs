@@ -134,6 +134,16 @@ public sealed partial class TomlDocument {
         return text.ToString();
     }
 
+    /// <summary>Returns the document as TOML text with save settings; see <see cref="ToString()"/>.</summary>
+    /// <param name="options">Save settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    public string ToToml(TomlSaveOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (options is null) return ToString();
+        TomlSaveOptions effective = TomlSaveOptions.Snapshot(options);
+        return OfficeReportDelivery.Complete(options, "TOML", () => OfficeOutputBytes.Check(ToString(), null, effective));
+    }
+
     private void Write(Stream stream, List<TomlTextSegment> segments) {
         Encoder encoder = StrictUtf8.GetEncoder();
         char[] chars = ArrayPool<char>.Shared.Rent(EncodeChunk);

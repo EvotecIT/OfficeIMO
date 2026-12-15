@@ -132,7 +132,7 @@ public sealed class HtmlFoundationTests {
         detached.AppendChild(child);
         if (frozen) document.Freeze();
 
-        var converted = HtmlConversionDocument.FromDocument(document, new HtmlConversionDocumentOptions {
+        var converted = HtmlConversionDocument.FromDocument(document, new HtmlLoadOptions {
             Limits = new HtmlConversionLimits { MaxHtmlNodes = 5 }
         });
         Assert.Contains("Attached", converted.ToMarkdown().ToMarkdown());
@@ -226,14 +226,14 @@ public sealed class HtmlFoundationTests {
         Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<template><p>A</p><p>B</p></template>", new HtmlParseOptions { MaxNodes = 5 }));
         Assert.Throws<HtmlLimitExceededException>(() => parser.ParseDocument("<div><div><div>x</div></div></div>", new HtmlParseOptions { MaxDepth = 3 }));
         Assert.Throws<OperationCanceledException>(() => parser.ParseDocument("<p>x</p>", new HtmlParseOptions(), new CancellationToken(true)));
-        var options = new HtmlConversionDocumentOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 5 } };
+        var options = new HtmlLoadOptions { Limits = new HtmlConversionLimits { MaxHtmlNodes = 5 } };
         Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.FromDocument(Parse("<template><p>A</p><p>B</p></template>"), options));
     }
 
     [Fact]
     public void AlternativeParserSuppliesOwnedNodesWithoutNativeTypes() {
         var provider = new AuthoredParser();
-        var converted = HtmlConversionDocument.Parse("input", new HtmlConversionDocumentOptions { ParserProvider = provider });
+        var converted = HtmlConversionDocument.Parse("input", new HtmlLoadOptions { ParserProvider = provider });
         Assert.Equal(1, provider.Calls);
         Assert.Equal("authored", converted.Document.ProviderId);
         Assert.True(converted.Document.IsReadOnly);
@@ -248,7 +248,7 @@ public sealed class HtmlFoundationTests {
         byte[] bytes = Encoding.UTF8.GetBytes("<meta charset='custom-test'><p>Zażółć €</p>");
         using var stream = new MemoryStream(bytes);
         stream.Position = 7;
-        var options = new HtmlConversionDocumentOptions { InputEncodingProvider = provider };
+        var options = new HtmlLoadOptions { EncodingProvider = provider };
         var document = HtmlConversionDocument.Load(stream, options);
         Assert.Equal(7, stream.Position);
         Assert.Contains("Zażółć €", document.Document.Body!.TextContent);

@@ -22,7 +22,7 @@ internal static class MergeMetadataFixture {
             new XElement(opf + "meta", new XAttribute("property", "dcterms:description"), new XAttribute("refines", "#second-position"), "Reading-position description"),
             new XElement(opf + "link", new XAttribute("rel", "dcterms:description"), new XAttribute("href", "https://example.org/description.html"), new XAttribute("media-type", "text/html"), new XAttribute("refines", "#two")));
         using var stream = new MemoryStream();
-        stream.Write(source.Write().Bytes);
+        stream.Write(source.ToBytes());
         using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, true)) {
             zip.GetEntry(source.PackagePath)!.Delete();
             using var output = zip.CreateEntry(source.PackagePath).Open();

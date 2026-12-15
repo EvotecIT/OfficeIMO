@@ -146,7 +146,7 @@ public sealed class EpubSaveReport : OfficeConversionReport {
 }
 
 /// <summary>Serialized EPUB bytes and their operation-level preservation report.</summary>
-public sealed class EpubWriteResult : OfficeConversionResult<byte[]> {
+internal sealed class EpubWriteResult : OfficeConversionResult<byte[]> {
     /// <summary>Gets the typed conversion report.</summary>
     public new EpubSaveReport Report => (EpubSaveReport)base.Report;
 

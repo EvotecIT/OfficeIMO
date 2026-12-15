@@ -64,14 +64,14 @@ internal static class HtmlMhtmlEvidenceRunner {
         MhtmlDocument? document = null;
         try {
             using var source = new MemoryStream(archive, writable: false);
-            HtmlConversionDocumentOptions? htmlOptions = null;
+            HtmlLoadOptions? htmlOptions = null;
             if (maxCssRules.HasValue) {
-                htmlOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+                htmlOptions = HtmlLoadOptions.UntrustedDefaults;
                 HtmlConversionLimits limits = htmlOptions.Limits.Clone();
                 limits.MaxCssRules = maxCssRules.Value;
                 htmlOptions.Limits = limits;
             }
-            document = MhtmlDocument.Load(source, htmlOptions: htmlOptions);
+            document = MhtmlDocument.Load(source, new MhtmlLoadOptions { HtmlOptions = htmlOptions });
         } catch (Exception exception) {
             failures.Add("OfficeIMO MHTML load: " + exception);
         }

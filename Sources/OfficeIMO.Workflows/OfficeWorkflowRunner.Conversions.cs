@@ -291,7 +291,7 @@ public sealed partial class OfficeWorkflowRunner {
         using var source = new MemoryStream(input, writable: false);
         return HtmlConversionDocument.LoadAsync(
             source,
-            new HtmlConversionDocumentOptions {
+            new HtmlLoadOptions {
                 BaseUri = new Uri(Path.GetFullPath(inputPath)),
                 ResourceUrlPolicy = OfficeHtmlResourceResolver.CreateResourcePolicy()
             },

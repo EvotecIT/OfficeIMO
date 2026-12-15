@@ -100,10 +100,10 @@ internal static class EditableEvidenceRunner {
             long allocationStart = GC.GetTotalAllocatedBytes(precise: true);
             TargetEvidence evidence;
             try {
-                HtmlConversionDocumentOptions htmlOptions = HtmlConversionDocumentOptions.UntrustedDefaults;
+                HtmlLoadOptions htmlOptions = HtmlLoadOptions.UntrustedDefaults;
                 htmlOptions.Limits.MaxCssRules = maxCssRules;
                 using var archiveStream = new MemoryStream(archiveBytes, writable: false);
-                MhtmlDocument archive = MhtmlDocument.Load(archiveStream, htmlOptions: htmlOptions);
+                MhtmlDocument archive = MhtmlDocument.Load(archiveStream, new MhtmlLoadOptions { HtmlOptions = htmlOptions });
                 MhtmlImageEmbeddingResult prepared = archive.CreateEmbeddedImageDocumentResult();
                 HtmlRenderOptions visualOptions = new() {
                     Mode = target == "word" ? HtmlRenderMode.Paged : HtmlRenderMode.Continuous,

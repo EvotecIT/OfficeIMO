@@ -351,7 +351,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlConversionLimits limits = HtmlConversionLimits.UntrustedDefaults;
         limits.MaxHtmlNodes = Math.Min(limits.MaxHtmlNodes ?? int.MaxValue, _options.MaxSvgForeignObjectHtmlNodes);
         limits.MaxHtmlDepth = Math.Min(limits.MaxHtmlDepth ?? int.MaxValue, _options.MaxLayoutDepth);
-        var conversionOptions = new HtmlConversionDocumentOptions {
+        var conversionOptions = new HtmlLoadOptions {
             BaseUri = _baseUri,
             UrlPolicy = _options.UrlPolicy.Clone(),
             ResourceUrlPolicy = _options.GetResourceUrlPolicy().Clone(),

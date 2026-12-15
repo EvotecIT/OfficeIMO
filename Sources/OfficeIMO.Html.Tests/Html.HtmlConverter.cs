@@ -119,7 +119,7 @@ public partial class Html {
         string uri = new Uri(assetPath).AbsoluteUri;
         string html = $"<p><img src=\"{uri}\" /></p>";
         
-        var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, OfficeIMO.Html.HtmlConversionDocumentOptions.CreateTrustedProfile())
+        var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, OfficeIMO.Html.HtmlLoadOptions.CreateTrustedProfile())
             .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
         string roundTrip = doc.ToHtml(new WordHtmlExportOptions());
 
@@ -328,7 +328,7 @@ public partial class Html {
         string uri = new Uri(assetPath).AbsoluteUri;
         string html = $"<p><img src=\"{uri}\" /></p>";
 
-        var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, OfficeIMO.Html.HtmlConversionDocumentOptions.CreateTrustedProfile())
+        var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html, OfficeIMO.Html.HtmlLoadOptions.CreateTrustedProfile())
             .ToWord(HtmlWordExportOptions.CreateTrustedDocumentProfile());
 
         Assert.Single(doc.Images);

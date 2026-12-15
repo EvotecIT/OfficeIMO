@@ -10,22 +10,23 @@ public static partial class ComicWriter {
     /// original image bytes and valid root ComicInfo metadata. The report identifies excluded files, including dot-prefixed
     /// names and files under __MACOSX. Both streams remain open. A seekable destination is replaced and rewound on success.
     /// CBT, CB7 and RAR-backed CBR export stage on disk and support explicitly raised limits. CBZ and ZIP-backed CBR retain the 128 MiB staging cap.</summary>
+    /// <param name="source">The comic archive, read from its current position.</param>
+    /// <param name="destination">Receives the CBZ.</param>
+    /// <param name="options">The source name that selects the container, limits, password and loss policy.</param>
+    /// <param name="cancellationToken">Cancels the export.</param>
     /// <exception cref="InvalidDataException">The input has an invalid page.</exception>
     /// <exception cref="OfficeLimitExceededException">The staged output exceeds the byte limit.</exception>
     /// <exception cref="OfficeInvalidFileException">The source archive is damaged or contains a member that cannot be a page, such as a link.</exception>
-    /// <exception cref="OfficeConversionException">A reported omission is disallowed by <paramref name="lossPolicy"/>.</exception>
-    public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
-        long maxInputBytes = ComicDocument.MaxInputBytes, long maxOutputBytes = ComicDocument.MaxInputBytes,
-        OfficeLossPolicy lossPolicy = OfficeLossPolicy.Report, CancellationToken cancellationToken = default) =>
-        ExportCbz(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy,
-            sourcePassword: null, cancellationToken);
-
-    /// <summary>Exports a verified CBZ from comic input, using the supplied source password for supported encryption.</summary>
-    public static OfficeConversionReport ExportCbz(Stream source, string sourceName, Stream destination,
-        long maxInputBytes, long maxOutputBytes, OfficeLossPolicy lossPolicy, string? sourcePassword, CancellationToken cancellationToken) {
+    /// <exception cref="OfficeConversionException">A reported omission is refused by <see cref="OfficeOutputOptions.LossPolicy"/>.</exception>
+    public static OfficeConversionReport ExportCbz(Stream source, Stream destination, ComicCbzExportOptions? options = null,
+        CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable CBZ destination is required.", nameof(destination));
-        if (maxOutputBytes <= 0) throw new ArgumentOutOfRangeException(nameof(maxOutputBytes));
+        ComicCbzExportOptions effective = ComicCbzExportOptions.Snapshot(options);
+        string sourceName = effective.SourceName ?? "comic.cbz";
+        long maxInputBytes = effective.MaxInputBytes, maxOutputBytes = effective.MaxOutputBytes;
+        OfficeLossPolicy lossPolicy = effective.LossPolicy;
+        string? sourcePassword = effective.Password;
         if (ComicReader.IsCbt(sourceName))
             return ExportCbt(source, sourceName, destination, maxInputBytes, maxOutputBytes, lossPolicy, cancellationToken);
         if (ComicReader.IsCbr(sourceName) || ComicReader.IsSevenZip(sourceName))
