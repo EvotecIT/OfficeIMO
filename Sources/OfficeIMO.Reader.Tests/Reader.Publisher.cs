@@ -106,7 +106,7 @@ public sealed class ReaderPublisherTests {
     public void SemanticPdfProjectionRetainsStoryTextAndSourceLosses() {
         OfficeDocumentReadResult source = CreateReader().ReadDocument(Fixture("Sample.pub"), "source.pub");
         Assert.Equal(OfficeDocumentFormat.Publisher, OfficeDocumentReadResultPdfExtensions.MapFormat(source.Kind));
-        PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new PdfProjectionOptions {
+        PdfDocumentConversionResult conversion = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
             PagePolicy = PdfProjectionPagePolicy.ContinuousFlow
         });
         string text = PdfReadDocument.Open(conversion.ToBytes()).ExtractText();

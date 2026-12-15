@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Equal(48, source.Assets[0].Width);
             Assert.Equal(96, source.Assets[0].Height);
 
-            PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+            PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
                 RasterDecodeOptions = new OfficeRasterDecodeOptions { ApplyExifOrientation = applyOrientation }
             });
             OfficeRasterImage expected = applyOrientation ? OfficeRasterTransforms.AutoOrient(stored, 6) : stored;
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests.Pdf {
             var selected = new OfficeRasterImage(128, 64, OfficeColor.Blue);
             OfficeDocumentModel source = Source(OfficeTiffCodec.EncodePages(new[] { first, selected }));
 
-            PdfDocumentConversionResult result = source.ToPdfDocumentResult(new PdfProjectionOptions {
+            PdfDocumentConversionResult result = source.ToPdfDocumentResult(new ReaderPdfExportOptions {
                 RasterDecodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1 }
             });
 
@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests.Pdf {
             var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 50_000_000L };
 
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
-                new PdfProjectionOptions { RasterDecodeOptions = decodeOptions });
+                new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions });
 
             Assert.Equal(50_000_000L, decodeOptions.MaxDecodedPixels);
             if (firstPageIsLarge) {
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests.Pdf {
             var decodeOptions = new OfficeRasterDecodeOptions { FrameIndex = 1, MaxDecodedPixels = 4607 };
 
             PdfDocumentConversionResult result = Source(encoded).ToPdfDocumentResult(
-                new PdfProjectionOptions { RasterDecodeOptions = decodeOptions });
+                new ReaderPdfExportOptions { RasterDecodeOptions = decodeOptions });
 
             Assert.Empty(result.Value.Images.Placements());
             Assert.Contains(result.Warnings, warning => warning.Code == "pdf-projection-asset-listed-not-embedded");

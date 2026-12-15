@@ -171,7 +171,7 @@ OfficeDocumentReader largePdfReader = new OfficeDocumentReaderBuilder()
 ```
 
 `ReaderPdfOptions.LoadOptions` is the canonical PDF semantic configuration. Use
-it for `Profile`, `PageSelection`, `LayoutOptions`, custom stages, and semantic
+it for `Profile`, `PageSelector`, `LayoutOptions`, custom stages, and semantic
 work limits; the Reader adapter does not maintain a second set of PDF parsing
 options.
 
@@ -213,7 +213,7 @@ using OfficeIMO.Reader;
 OfficeDocumentReadResult normalized = reader.ReadDocument("manual.pdf");
 OfficeConversionReport report = null!;
 using PdfDocument conversion = normalized.ToPdf(
-    new PdfProjectionOptions {
+    new ReaderPdfExportOptions {
         PagePolicy = PdfProjectionPagePolicy.PreserveSourcePages,
         AssetPolicy = PdfProjectionAssetPolicy.EmbedSupportedImages,
         RasterDecodeOptions = new OfficeRasterDecodeOptions {
