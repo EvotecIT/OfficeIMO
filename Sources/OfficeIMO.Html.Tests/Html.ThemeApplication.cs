@@ -129,7 +129,8 @@ public sealed class HtmlThemeApplicationTests {
             .RunProperties!.Italic!.Val!.Value);
         TableCell snapshotHeader = Assert.Single(snapshotPackage.MainDocumentPart.Document.Descendants<TableCell>(), cell => cell.InnerText == "Snapshot header");
         Assert.Equal("112233", snapshotHeader.TableCellProperties!.Shading!.Fill!.Value);
-        Assert.Equal("288", snapshotHeader.GetFirstChild<Paragraph>()!.ParagraphProperties!.SpacingBetweenLines!.Line!.Value);
+        // CSS line-height 1.2em over a single line of 1.2847em in Aptos, the new document's font.
+        Assert.Equal("224", snapshotHeader.GetFirstChild<Paragraph>()!.ParagraphProperties!.SpacingBetweenLines!.Line!.Value);
         Assert.Equal(BorderValues.None, snapshotHeader.TableCellProperties.TableCellBorders!.TopBorder!.Val!.Value);
         Assert.Equal((BorderValues.Single, 16U, "A12345"),
             (snapshotHeader.TableCellProperties.TableCellBorders!.BottomBorder!.Val!.Value,
