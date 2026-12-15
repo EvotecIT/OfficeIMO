@@ -8,7 +8,7 @@ namespace OfficeIMO.Visio.Stencils {
     /// <summary>
     /// Reads and writes dependency-free OfficeIMO-native stencil catalog manifests.
     /// </summary>
-    public static class VisioStencilCatalogManifest {
+    internal static class VisioStencilCatalogManifest {
         private const string FormatVersion = "1";
         private static readonly XNamespace Ns = "urn:officeimo:visio:stencils";
         private const long MaxManifestXmlCharacters = 10_000_000;
@@ -23,7 +23,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Saves a stencil catalog manifest to a file.
         /// </summary>
-        public static void Save(VisioStencilCatalog catalog, string path) {
+        internal static void Save(VisioStencilCatalog catalog, string path) {
             ArgumentNullException.ThrowIfNull(catalog);
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             OfficeFileCommit.WriteAllBytes(path, ToBytes(catalog));
@@ -32,13 +32,13 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Saves a stencil catalog manifest to a stream.
         /// </summary>
-        public static void Save(VisioStencilCatalog catalog, Stream stream) {
+        internal static void Save(VisioStencilCatalog catalog, Stream stream) {
             ArgumentNullException.ThrowIfNull(catalog);
             OfficeStreamWriter.WriteAllBytes(stream, ToBytes(catalog));
         }
 
         /// <summary>Saves a stencil catalog manifest to a file asynchronously.</summary>
-        public static Task SaveAsync(
+        internal static Task SaveAsync(
             VisioStencilCatalog catalog,
             string path,
             CancellationToken cancellationToken = default) {
@@ -49,7 +49,7 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>Saves a stencil catalog manifest to a caller-owned stream asynchronously.</summary>
-        public static Task SaveAsync(
+        internal static Task SaveAsync(
             VisioStencilCatalog catalog,
             Stream stream,
             CancellationToken cancellationToken = default) {
@@ -59,7 +59,7 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>Serializes a stencil catalog manifest to bytes.</summary>
-        public static byte[] ToBytes(VisioStencilCatalog catalog) {
+        internal static byte[] ToBytes(VisioStencilCatalog catalog) {
             ArgumentNullException.ThrowIfNull(catalog);
             using var stream = new MemoryStream();
             ToXml(catalog).Save(stream, SaveOptions.DisableFormatting);
@@ -69,7 +69,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Loads a stencil catalog manifest from a file with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(string path, VisioStencilCatalogManifestLoadOptions? options = null) {
+        internal static VisioStencilCatalog Load(string path, VisioStencilCatalogLoadOptions? options = null) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using FileStream stream = File.OpenRead(path);
             return Load(stream, CreateOptionsForPath(path, options));
@@ -78,7 +78,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Loads a stencil catalog manifest from a stream with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogManifestLoadOptions? options = null) {
+        internal static VisioStencilCatalog Load(Stream stream, VisioStencilCatalogLoadOptions? options = null) {
             ArgumentNullException.ThrowIfNull(stream);
             if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
 
@@ -89,9 +89,9 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>Loads a stencil catalog manifest from a file asynchronously.</summary>
-        public static async Task<VisioStencilCatalog> LoadAsync(
+        internal static async Task<VisioStencilCatalog> LoadAsync(
             string path,
-            VisioStencilCatalogManifestLoadOptions? options = null,
+            VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(path);
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 8192, FileOptions.Asynchronous);
@@ -99,9 +99,9 @@ namespace OfficeIMO.Visio.Stencils {
         }
 
         /// <summary>Loads a stencil catalog manifest from a caller-owned stream asynchronously.</summary>
-        public static async Task<VisioStencilCatalog> LoadAsync(
+        internal static async Task<VisioStencilCatalog> LoadAsync(
             Stream stream,
-            VisioStencilCatalogManifestLoadOptions? options = null,
+            VisioStencilCatalogLoadOptions? options = null,
             CancellationToken cancellationToken = default) {
             byte[] bytes = await OfficeStreamReader.ReadAllBytesAsync(stream, cancellationToken).ConfigureAwait(false);
             using var input = new MemoryStream(bytes, writable: false);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Converts a stencil catalog to an XML manifest document.
         /// </summary>
-        public static XDocument ToXml(VisioStencilCatalog catalog) {
+        internal static XDocument ToXml(VisioStencilCatalog catalog) {
             ArgumentNullException.ThrowIfNull(catalog);
 
             XElement root = new(Ns + "StencilCatalog",
@@ -143,14 +143,14 @@ namespace OfficeIMO.Visio.Stencils {
         /// <summary>
         /// Converts an XML manifest document to a stencil catalog.
         /// </summary>
-        public static VisioStencilCatalog FromXml(XDocument document) {
+        internal static VisioStencilCatalog FromXml(XDocument document) {
             return FromXml(document, null);
         }
 
         /// <summary>
         /// Converts an XML manifest document to a stencil catalog with explicit source-package trust options.
         /// </summary>
-        public static VisioStencilCatalog FromXml(XDocument document, VisioStencilCatalogManifestLoadOptions? options) {
+        internal static VisioStencilCatalog FromXml(XDocument document, VisioStencilCatalogLoadOptions? options) {
             ArgumentNullException.ThrowIfNull(document);
             XElement root = document.Root ?? throw new InvalidDataException("Stencil manifest does not contain a root element.");
             if (root.Name != Ns + "StencilCatalog") {
@@ -188,26 +188,26 @@ namespace OfficeIMO.Visio.Stencils {
             return builder.Build();
         }
 
-        private static VisioStencilCatalogManifestLoadOptions? CreateOptionsForPath(string path, VisioStencilCatalogManifestLoadOptions? options) {
+        private static VisioStencilCatalogLoadOptions? CreateOptionsForPath(string path, VisioStencilCatalogLoadOptions? options) {
             string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
             if (string.IsNullOrWhiteSpace(directory)) {
                 return options;
             }
 
             if (options == null) {
-                return new VisioStencilCatalogManifestLoadOptions {
+                return new VisioStencilCatalogLoadOptions {
                     BaseDirectory = directory
                 };
             }
 
-            return new VisioStencilCatalogManifestLoadOptions {
+            return new VisioStencilCatalogLoadOptions {
                 AllowSourcePackagePaths = options.AllowSourcePackagePaths,
                 AllowExternalSourcePackagePaths = options.AllowExternalSourcePackagePaths,
                 BaseDirectory = string.IsNullOrWhiteSpace(options.BaseDirectory) ? directory : options.BaseDirectory
             };
         }
 
-        private static string? ResolveSourcePackagePath(string? sourcePackagePath, VisioStencilCatalogManifestLoadOptions? options) {
+        private static string? ResolveSourcePackagePath(string? sourcePackagePath, VisioStencilCatalogLoadOptions? options) {
             if (string.IsNullOrWhiteSpace(sourcePackagePath) ||
                 options?.AllowSourcePackagePaths != true) {
                 return null;

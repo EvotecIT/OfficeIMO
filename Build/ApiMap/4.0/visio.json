@@ -434,6 +434,50 @@
           "new": "path:"
         }
       ]
+    },
+    {
+      "id": "visio-stencil-catalog-save",
+      "title": "Stencil catalogs load and save through `VisioStencilCatalog`",
+      "action": "change",
+      "old": [
+        "VisioStencilCatalogManifest",
+        "VisioStencilCatalogManifestLoadOptions",
+        "VisioStencilCatalog.Save",
+        "VisioStencilCatalog.SaveAsync",
+        "VisioStencilCatalog.ToBytes"
+      ],
+      "new": [
+        "VisioStencilCatalog.Load",
+        "VisioStencilCatalog.Save",
+        "VisioStencilCatalog.SaveAsync",
+        "VisioStencilCatalog.ToBytes",
+        "VisioStencilCatalogLoadOptions",
+        "VisioStencilCatalogSaveOptions"
+      ],
+      "replacement": "`VisioStencilCatalog` is the one entry point for catalog manifests; the static `VisioStencilCatalogManifest` class is internal. `Save` and `SaveAsync` take `VisioStencilCatalogSaveOptions` and a cancellation token and return the `OfficeConversionReport`, `ToBytes` takes the same options, and `Load` takes a token. The load options are renamed `VisioStencilCatalogLoadOptions`.",
+      "renames": [
+        {
+          "old": "VisioStencilCatalogManifest.Load(path, options)",
+          "new": "VisioStencilCatalog.Load(path, options)"
+        },
+        {
+          "old": "VisioStencilCatalogManifest.Save(catalog, path)",
+          "new": "catalog.Save(path)"
+        },
+        {
+          "old": "VisioStencilCatalogManifest.ToBytes(catalog)",
+          "new": "catalog.ToBytes()"
+        },
+        {
+          "old": "VisioStencilCatalogManifestLoadOptions",
+          "new": "VisioStencilCatalogLoadOptions"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "VisioStencilCatalogManifest.Save(catalog, \"shapes.xml\");",
+        "after": "catalog.Save(\"shapes.xml\");"
+      }
     }
   ]
 }

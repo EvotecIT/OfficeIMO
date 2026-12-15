@@ -62,7 +62,7 @@ public partial class VisioForeignImageRenderingTests {
         OfficeDocumentModel model = document.ToOfficeDocumentModel("opaque.vdx", options);
         OfficeDocumentModelDiagnostic diagnostic = Assert.Single(model.Diagnostics,
             item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-        var reader = document.ToOfficeDocumentReadResult("opaque.vdx", visioOptions: new ReaderVisioOptions {
+        var reader = document.ReadDocument("opaque.vdx", formatOptions: new ReaderVisioOptions {
             IncludeSvgPreviewAssets = svg, IncludePngPreviewAssets = !svg,
             PreviewImageOptions = options.PreviewImageOptions
         });

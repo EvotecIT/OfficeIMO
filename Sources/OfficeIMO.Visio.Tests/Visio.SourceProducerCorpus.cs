@@ -53,7 +53,7 @@ public sealed class VisioSourceProducerCorpusTests {
                 firstStep.GetShapeDataValue("Owner"));
             Assert.Equal("Healthy", firstStep.GetUserCellValue("Status"));
 
-            Assert.Single(loaded.ToOfficeDocumentReadResult().Pages);
+            Assert.Single(loaded.ReadDocument().Pages);
             OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                 .AddVisioHandler().Build();
             Assert.Single(reader.ReadDocument(source).Pages);

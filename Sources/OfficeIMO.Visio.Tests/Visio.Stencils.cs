@@ -657,10 +657,10 @@ namespace OfficeIMO.Tests {
                         sourcePackagePath: externalPackagePath));
                 source.Save(manifestPath);
 
-                VisioStencilCatalog bounded = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+                VisioStencilCatalog bounded = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                     AllowSourcePackagePaths = true
                 });
-                VisioStencilCatalog trustedExternal = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+                VisioStencilCatalog trustedExternal = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                     AllowSourcePackagePaths = true,
                     AllowExternalSourcePackagePaths = true
                 });
@@ -1468,7 +1468,7 @@ namespace OfficeIMO.Tests {
             string manifestPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xml");
             catalog.Save(manifestPath);
             VisioStencilCatalog untrustedCatalog = VisioStencilCatalog.Load(manifestPath);
-            VisioStencilCatalog reloadedCatalog = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogManifestLoadOptions {
+            VisioStencilCatalog reloadedCatalog = VisioStencilCatalog.Load(manifestPath, new VisioStencilCatalogLoadOptions {
                 AllowSourcePackagePaths = true
             });
             Assert.Null(untrustedCatalog.Get("fancy-cloud").SourcePackagePath);

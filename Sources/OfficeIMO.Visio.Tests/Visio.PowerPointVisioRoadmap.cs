@@ -31,7 +31,7 @@ namespace OfficeIMO.Tests {
                 VisioDocument loaded = VisioDocument.Load(source);
                 Assert.Equal(type, loaded.PackageType);
                 Assert.Equal(type.ToString(), loaded.Pages.Single().Shapes.Single().Text);
-                Assert.Single(loaded.ToOfficeDocumentReadResult().Pages);
+                Assert.Single(loaded.ReadDocument().Pages);
                 OfficeDocumentReader reader = new OfficeDocumentReaderBuilder()
                     .AddVisioHandler().Build();
                 Assert.Single(reader.ReadDocument(source).Pages);
@@ -133,7 +133,7 @@ namespace OfficeIMO.Tests {
                 VisioDocument loaded = VisioDocument.Load(source);
                 Assert.Equal(VisioPackageType.Stencil, loaded.PackageType);
                 Assert.Empty(loaded.Pages);
-                Assert.Empty(loaded.ToOfficeDocumentReadResult().Pages);
+                Assert.Empty(loaded.ReadDocument().Pages);
                 loaded.Save();
                 VisioDocument roundTripped = VisioDocument.Load(source);
                 Assert.Empty(roundTripped.Pages);
