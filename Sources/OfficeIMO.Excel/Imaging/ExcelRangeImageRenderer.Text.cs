@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
             IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (string.IsNullOrEmpty(cell.Text)) {
                 return;
             }
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyDictionary<string, ExcelVisualCell> cellsByAddress,
             IReadOnlyDictionary<string, ExcelVisualConditionalDataBar> dataBars,
             IReadOnlyDictionary<string, ExcelVisualConditionalIcon> conditionalIcons,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (string.IsNullOrEmpty(cell.Text)) {
                 return;
             }
@@ -895,7 +895,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualCell cell,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || cell.RichTextRuns.Count == 0) {
                 return;
             }
@@ -911,7 +911,7 @@ namespace OfficeIMO.Excel {
                 OfficeFontStyle style =
                     ((run.BoldSpecified ? run.Bold : cell.Style.Bold) ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                     ((run.ItalicSpecified ? run.Italic : cell.Style.Italic) ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-                OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
+                OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
                     run.Text,
                     fontName,
                     style,
@@ -924,12 +924,12 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualCell cell,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic>? diagnostics) {
+            List<OfficeDiagnostic>? diagnostics) {
             if (diagnostics == null || string.IsNullOrWhiteSpace(cell.Style.FontName)) return;
             OfficeFontStyle style =
                 (cell.Style.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                 (cell.Style.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-            OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
+            OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
                 cell.Text,
                 cell.Style.FontName,
                 style,
@@ -956,7 +956,7 @@ namespace OfficeIMO.Excel {
         private static bool ShouldUseHyperlinkHint(ExcelVisualCell cell, ExcelImageExportOptions options) =>
             options.Includes(ExcelImageExportContent.HyperlinkHints) && cell.Hyperlink != null && !cell.Style.Underline;
 
-        private static double ResolveExcelTextRotationDegrees(int? textRotation, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static double ResolveExcelTextRotationDegrees(int? textRotation, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!textRotation.HasValue || textRotation.Value == 0) {
                 return 0D;
             }
@@ -968,7 +968,7 @@ namespace OfficeIMO.Excel {
 
             if (value < 0 || value > 180) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.CellTextRotationUnsupported,
                     "The cell uses an unsupported text rotation value and is rendered without rotation.",
                     GetCellDiagnosticSource(snapshot, cell)));
@@ -978,9 +978,9 @@ namespace OfficeIMO.Excel {
             return value <= 90 ? -value : value - 90D;
         }
 
-        private static void AddRotatedTextApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddRotatedTextApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextRotationApproximation,
                 "Cell text rotation was rendered using the shared drawing engine, but Excel baseline, anchoring, and stacked text behavior are still approximate.",
                 GetCellDiagnosticSource(snapshot, cell)));
@@ -988,41 +988,41 @@ namespace OfficeIMO.Excel {
 
         private static bool IsStackedTextRotation(int? textRotation) => textRotation == 255;
 
-        private static void AddTextClippingDiagnosticIfNeeded(OfficeTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextClippingDiagnosticIfNeeded(OfficeTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!layout.Clipped) {
                 return;
             }
 
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextClipped,
                 "Cell text was clipped or ellipsized during image export because it does not fit the rendered cell bounds.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddTextClippingDiagnosticIfNeeded(OfficeRichTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddTextClippingDiagnosticIfNeeded(OfficeRichTextBlockLayout layout, ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             if (!layout.Clipped) {
                 return;
             }
 
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextClipped,
                 "Cell rich text was clipped or ellipsized during image export because it does not fit the rendered cell bounds.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddCellTextOccludedByDrawingDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddCellTextOccludedByDrawingDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing,
                 "Cell text was suppressed because its text anchor is covered by a later drawing layer in the exported range.",
                 GetCellDiagnosticSource(snapshot, cell)));
         }
 
-        private static void AddRichTextLayoutApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeImageExportDiagnostic>? diagnostics) {
+        private static void AddRichTextLayoutApproximationDiagnostic(ExcelRangeVisualInfo snapshot, ExcelVisualCell cell, List<OfficeDiagnostic>? diagnostics) {
             diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation,
                 "Cell rich text runs were detected, but this layout path cannot render the runs exactly yet; the cell was rendered as plain styled text.",
                 GetCellDiagnosticSource(snapshot, cell)));

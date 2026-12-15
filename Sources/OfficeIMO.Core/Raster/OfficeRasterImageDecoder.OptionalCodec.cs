@@ -30,7 +30,7 @@ public static partial class OfficeRasterImageDecoder {
         options.CancellationToken.ThrowIfCancellationRequested();
         bool decoded;
         try {
-            decoded = codec.TryDecode(codecBytes, OfficeImageInfo.GetMimeType(container.Format), out image);
+            decoded = codec.TryDecode(codecBytes, OfficeImageInfo.GetContentType(container.Format), out image);
         } catch (System.Exception exception) when (exception is System.ArgumentException || exception is System.FormatException ||
             exception is System.NotSupportedException || exception is System.IO.IOException ||
             exception is System.InvalidOperationException || exception is System.OverflowException) {

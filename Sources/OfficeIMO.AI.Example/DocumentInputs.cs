@@ -46,7 +46,7 @@ internal static class DocumentInputs {
                 if (!OfficeImageReader.TryValidateContent(page, ".png", out OfficeImageInfo info))
                     throw new InvalidDataException("The exported PDF page has no valid raster metadata.");
                 int number = pages.Count == 0 ? index + 1 : pages[index];
-                images.Add(new("image-page-" + number, number, info.MimeType, page, info.Width, info.Height));
+                images.Add(new("image-page-" + number, number, info.ContentType, page, info.Width, info.Height));
             }
             result.Diagnostics = result.Diagnostics.Concat(renderReport.Diagnostics.Select(diagnostic => new OfficeDocumentDiagnostic {
                 Code = diagnostic.Code, Message = diagnostic.Message, Source = diagnostic.Format,

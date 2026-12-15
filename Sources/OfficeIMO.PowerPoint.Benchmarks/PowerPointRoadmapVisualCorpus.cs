@@ -104,22 +104,22 @@ internal static class PowerPointRoadmapVisualCorpus {
         }
         for (int index = 0; index < images.Count; index++) {
             OfficeImageExportResult image = images[index];
-            OfficeImageExportDiagnostic[] failures = image.Diagnostics
+            OfficeDiagnostic[] failures = image.Diagnostics
                 .Concat(vectors[index].Diagnostics)
                 .Where(diagnostic =>
-                    diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
-                    || (diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    || (diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                         && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted))
                 .ToArray();
             if (failures.Length > 0) {
                 int withoutCharts = reopened.Slides[index].ToImage(
                     new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Charts })
                     .Diagnostics.Count(diagnostic =>
-                        diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
+                        diagnostic.Severity != OfficeDiagnosticSeverity.Information);
                 int withoutTables = reopened.Slides[index].ToImage(
                     new PowerPointImageExportOptions { Content = PowerPointSlideImageContent.Visible & ~PowerPointSlideImageContent.Tables })
                     .Diagnostics.Count(diagnostic =>
-                        diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Info);
+                        diagnostic.Severity != OfficeDiagnosticSeverity.Information);
                 throw new InvalidOperationException(
                     $"Visual corpus slide {index + 1} image export reported: " +
                     string.Join(" | ", failures.Select(failure => failure.Message)) +

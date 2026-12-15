@@ -687,7 +687,7 @@ namespace OfficeIMO.Word {
             OfficeIMO.OfficeImageFormat format = OfficeIMO.OfficeImageReader.FromExtension(fileName);
             return format == OfficeIMO.OfficeImageFormat.Unknown
                 ? null
-                : OfficeIMO.OfficeImageInfo.GetMimeType(format);
+                : OfficeIMO.OfficeImageInfo.GetContentType(format);
         }
 
         private static bool? ResolveOrderedList(WordParagraph paragraph) {

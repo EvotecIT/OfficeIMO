@@ -207,9 +207,17 @@ public abstract class OfficeDocumentImageCmdlet : AsyncPSCmdlet {
                     stem + "-" + Suffix(source, request, images, index) + request.Encoding.GetFileExtension()));
             for (int index = 0; index < images.Count; index++) {
                 token.ThrowIfCancellationRequested();
-                WriteObject(paths == null ? images[index] : images[index].Save(paths[index], request.Conflict));
+                WriteObject(paths == null ? images[index] : WithOutputPath(images[index],
+                    images[index].Save(paths[index], new OfficeImageExportOptions { FileConflict = request.Conflict }, token)));
             }
         } finally { (owned as IDisposable)?.Dispose(); }
+    }
+
+    /// <summary>Returns the image with an OutputPath property naming the file the save wrote.</summary>
+    private static PSObject WithOutputPath(OfficeImageExportResult image, OfficeConversionReport report) {
+        var item = PSObject.AsPSObject(image);
+        item.Properties.Add(new PSNoteProperty("OutputPath", report.OutputPath));
+        return item;
     }
 
     private static string Suffix(Source source, RenderRequest request, IReadOnlyList<OfficeImageExportResult> images, int index) {

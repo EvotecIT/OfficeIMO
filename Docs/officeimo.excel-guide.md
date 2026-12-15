@@ -210,7 +210,7 @@ int number = 0;
 foreach (ExcelChart chart in book.Sheets.SelectMany(sheet => sheet.Charts)) {
     OfficeImageExportResult png = chart.ToImage(new OfficeChartImageExportOptions { Scale = 2 });
     File.WriteAllBytes($"chart-{++number}.png", png.Bytes);
-    foreach (OfficeImageExportDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Message);
+    foreach (OfficeDiagnostic diagnostic in png.Diagnostics) Console.WriteLine(diagnostic.Message);
 }
 ```
 

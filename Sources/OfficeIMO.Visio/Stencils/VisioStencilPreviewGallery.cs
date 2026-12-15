@@ -310,7 +310,7 @@ namespace OfficeIMO.Visio.Stencils {
             string path = Path.Combine(thumbnailDirectory, fileName);
             string displayName = string.IsNullOrWhiteSpace(image.MasterName) ? image.MasterNameU : image.MasterName!;
             string contentType = string.IsNullOrWhiteSpace(image.PreviewImage.ContentType)
-                ? OfficeImageInfo.GetMimeTypeFromExtension(image.PreviewImage.Extension)
+                ? OfficeImageInfo.GetContentTypeFromExtension(image.PreviewImage.Extension)
                 : image.PreviewImage.ContentType!;
             string dataUri = OfficeSvgImageRenderer.CreateDataUri(contentType, image.ToBytes());
             string width = options.ThumbnailWidth.ToString(CultureInfo.InvariantCulture);

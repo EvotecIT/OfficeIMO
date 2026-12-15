@@ -11,7 +11,7 @@ internal static class PdfImageExportEngine {
     // Await each consumer in page order. Pages render in windows of MaxDegreeOfParallelism, as in synchronous export,
     // under the same aggregate encoding budget, diagnostic policy and timeout.
     internal static async Task ExportEachAsync(PdfReadDocument document, PdfImageExportOptions options,
-        OfficeImageExportAsyncConsumer consumer, IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
+        OfficeImageExportAsyncConsumer consumer, IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(options, nameof(options));
@@ -32,8 +32,8 @@ internal static class PdfImageExportEngine {
     internal static IReadOnlyList<OfficeImageExportResult> Export(
         Func<CancellationToken, PdfReadDocument> documentFactory,
         PdfImageExportOptions options,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
-        Func<IReadOnlyList<OfficeImageExportDiagnostic>>? diagnosticsFactory = null,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
+        Func<IReadOnlyList<OfficeDiagnostic>>? diagnosticsFactory = null,
         CancellationToken cancellationToken = default) {
         var results = new List<OfficeImageExportResult>();
         ExportEach(documentFactory, options, results.Add, initialDiagnostics, diagnosticsFactory, cancellationToken);
@@ -44,8 +44,8 @@ internal static class PdfImageExportEngine {
         Func<CancellationToken, PdfReadDocument> documentFactory,
         PdfImageExportOptions options,
         OfficeImageExportConsumer consumer,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
-        Func<IReadOnlyList<OfficeImageExportDiagnostic>>? diagnosticsFactory = null,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
+        Func<IReadOnlyList<OfficeDiagnostic>>? diagnosticsFactory = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(documentFactory, nameof(documentFactory));
         Guard.NotNull(options, nameof(options));
@@ -57,9 +57,9 @@ internal static class PdfImageExportEngine {
         try {
             PdfReadDocument document = documentFactory(execution.Token);
             execution.ThrowIfCancellationRequested();
-            IReadOnlyList<OfficeImageExportDiagnostic>? diagnostics = initialDiagnostics;
+            IReadOnlyList<OfficeDiagnostic>? diagnostics = initialDiagnostics;
             if (diagnosticsFactory != null) {
-                var combined = new List<OfficeImageExportDiagnostic>();
+                var combined = new List<OfficeDiagnostic>();
                 if (initialDiagnostics != null) combined.AddRange(initialDiagnostics);
                 combined.AddRange(diagnosticsFactory());
                 diagnostics = combined.AsReadOnly();
@@ -74,7 +74,7 @@ internal static class PdfImageExportEngine {
     internal static IReadOnlyList<OfficeImageExportResult> Export(
         PdfReadDocument document,
         PdfImageExportOptions options,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
         CancellationToken cancellationToken = default) {
         var results = new List<OfficeImageExportResult>();
         ExportEach(document, options, results.Add, initialDiagnostics, cancellationToken);
@@ -85,7 +85,7 @@ internal static class PdfImageExportEngine {
         PdfReadDocument document,
         PdfImageExportOptions options,
         OfficeImageExportConsumer consumer,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics = null,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(options, nameof(options));
@@ -203,7 +203,6 @@ internal static class PdfImageExportEngine {
                 new OfficeImageExportEncodingBudget(effective.MaxOutputBytes), execution.Token, keepRaster: true);
             timer.Stop();
             execution.ThrowIfCancellationRequested();
-            effective.Policy.EnsureAccepted(render.Diagnostics);
             if (effective.LossPolicy == OfficeLossPolicy.Fail) {
                 OfficeImageExportEvidence.CreateReport(render.Source, effective.Format, render.Diagnostics, 1, timer.Elapsed).ThrowIfLoss();
             }
@@ -260,7 +259,7 @@ internal static class PdfImageExportEngine {
         PdfReadDocument document,
         int pageNumber,
         PdfImageExportOptions options,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics,
         OfficeImageExportEncodingBudget encodingBudget,
         CancellationToken cancellationToken) {
         PdfPageRender render = RenderCore(document, pageNumber, options, initialDiagnostics, encodingBudget, cancellationToken);
@@ -313,7 +312,7 @@ internal static class PdfImageExportEngine {
     // Export warnings such as an omitted image or a reduced scale, ahead of the capability diagnostics the result lists itself.
     private static string[]? ExportMessages(PdfPageRender render) {
         List<string>? messages = null;
-        foreach (OfficeImageExportDiagnostic diagnostic in render.Diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in render.Diagnostics) {
             bool capability = false;
             foreach (PdfRenderCapabilityDiagnostic item in render.CapabilityDiagnostics) {
                 if (string.Equals(item.Code, diagnostic.Code, StringComparison.Ordinal)) {
@@ -339,7 +338,7 @@ internal static class PdfImageExportEngine {
         PdfReadDocument document,
         int pageNumber,
         PdfImageExportOptions options,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics,
         OfficeImageExportEncodingBudget encodingBudget,
         CancellationToken cancellationToken,
         bool keepRaster = false,
@@ -351,7 +350,7 @@ internal static class PdfImageExportEngine {
         PdfReadPage page,
         int? pageNumber,
         PdfImageExportOptions options,
-        IReadOnlyList<OfficeImageExportDiagnostic>? initialDiagnostics,
+        IReadOnlyList<OfficeDiagnostic>? initialDiagnostics,
         OfficeImageExportEncodingBudget encodingBudget,
         CancellationToken cancellationToken,
         bool keepRaster = false,
@@ -387,7 +386,7 @@ internal static class PdfImageExportEngine {
                 reportRenderDegradations: ReportRenderDegradations)
             : page.ToDrawing(cancellationToken, Configure, functionScale, options.MaxRasterPixels, ReportRenderDegradations, printing);
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>((initialDiagnostics?.Count ?? 0) + capabilityDiagnostics.Count);
+        var diagnostics = new List<OfficeDiagnostic>((initialDiagnostics?.Count ?? 0) + capabilityDiagnostics.Count);
         if (initialDiagnostics != null) diagnostics.AddRange(initialDiagnostics);
         int pageDiagnosticsStart = diagnostics.Count;
         drawing.AppendFontDiagnostics(diagnostics, source);
@@ -484,24 +483,24 @@ internal static class PdfImageExportEngine {
         return merged;
     }
 
-    private static List<OfficeImageExportDiagnostic> MapDiagnostics(
+    private static List<OfficeDiagnostic> MapDiagnostics(
         IReadOnlyList<PdfRenderCapabilityDiagnostic> source,
         string diagnosticSource,
         PdfImageExportOptions options) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>(source.Count);
+        var diagnostics = new List<OfficeDiagnostic>(source.Count);
         for (int index = 0; index < source.Count; index++) {
             PdfRenderCapabilityDiagnostic diagnostic = source[index];
             if (options.GetStandardFontFaces(diagnostic.StandardFont) is { } faces) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Info,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information,
                     diagnostic.Code, "Rendered standard PDF text with the supplied " + faces + " faces.",
                     diagnosticSource, OfficeConversionLossKind.None));
                 continue;
             }
-            OfficeImageExportDiagnosticSeverity severity =
+            OfficeDiagnosticSeverity severity =
                 diagnostic.SupportLevel == PdfRenderSupportLevel.Supported
-                    ? OfficeImageExportDiagnosticSeverity.Info
-                    : OfficeImageExportDiagnosticSeverity.Warning;
-            diagnostics.Add(new OfficeImageExportDiagnostic(
+                    ? OfficeDiagnosticSeverity.Information
+                    : OfficeDiagnosticSeverity.Warning;
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
                 severity,
                 diagnostic.Code,
                 diagnostic.Message,
@@ -511,17 +510,17 @@ internal static class PdfImageExportEngine {
         return diagnostics;
     }
 
-    internal static IReadOnlyList<OfficeImageExportDiagnostic> MapConversionDiagnostics(
+    internal static IReadOnlyList<OfficeDiagnostic> MapConversionDiagnostics(
         PdfDocumentConversionResult conversion) {
         Guard.NotNull(conversion, nameof(conversion));
-        var diagnostics = new List<OfficeImageExportDiagnostic>(conversion.Warnings.Count);
+        var diagnostics = new List<OfficeDiagnostic>(conversion.Warnings.Count);
         for (int index = 0; index < conversion.Warnings.Count; index++) {
             PdfConversionWarning warning = conversion.Warnings[index];
-            diagnostics.Add(new OfficeImageExportDiagnostic(
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
                 warning.Severity switch {
-                    PdfConversionWarningSeverity.Error => OfficeImageExportDiagnosticSeverity.Error,
-                    PdfConversionWarningSeverity.Warning => OfficeImageExportDiagnosticSeverity.Warning,
-                    _ => OfficeImageExportDiagnosticSeverity.Info
+                    PdfConversionWarningSeverity.Error => OfficeDiagnosticSeverity.Error,
+                    PdfConversionWarningSeverity.Warning => OfficeDiagnosticSeverity.Warning,
+                    _ => OfficeDiagnosticSeverity.Information
                 },
                 warning.Code,
                 warning.Message,
@@ -532,11 +531,11 @@ internal static class PdfImageExportEngine {
             bool hasTypedLoss = false;
             foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
                 hasTypedLoss |= diagnostic.LossKind != OfficeConversionLossKind.None;
-                diagnostics.Add(OfficeImageExportEvidence.MapSourceDiagnostic(diagnostic));
+                diagnostics.Add(diagnostic);
             }
             if (report.HasLoss && !hasTypedLoss) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(
-                    OfficeImageExportDiagnosticSeverity.Error,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                    OfficeDiagnosticSeverity.Error,
                     "source-conversion-diagnostic-contract-mismatch",
                     "An upstream conversion stage reported aggregate loss without a typed fidelity diagnostic.",
                     "source-conversion-report",
@@ -642,7 +641,7 @@ internal static class PdfImageExportEngine {
 
     private sealed class PdfPageRender {
         internal PdfPageRender(byte[] bytes, OfficeRasterImage? raster, int width, int height, string name, string source,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics, IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilityDiagnostics) {
+            IReadOnlyList<OfficeDiagnostic> diagnostics, IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilityDiagnostics) {
             Bytes = bytes;
             Raster = raster;
             Width = width;
@@ -659,7 +658,7 @@ internal static class PdfImageExportEngine {
         internal int Height { get; }
         internal string Name { get; }
         internal string Source { get; }
-        internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        internal IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
         internal IReadOnlyList<PdfRenderCapabilityDiagnostic> CapabilityDiagnostics { get; }
 
         internal OfficeImageExportResult ToResult(OfficeImageExportFormat format) =>

@@ -101,7 +101,7 @@ internal static partial class ComicReader {
             string label = annotation.Bookmark ?? "Page " + number;
             string imageId = "image-" + number;
             string imageName = imageId + OfficeImageInfo.GetDefaultExtension(image.Format);
-            book.AddResource(imageId, "EPUB/" + imageName, image.MimeType, entry.Data);
+            book.AddResource(imageId, "EPUB/" + imageName, image.ContentType, entry.Data);
             string pageId = "page-" + number;
             var markup = new XElement("div",
                 new XElement("img", new XAttribute("src", imageName), new XAttribute("alt", label),

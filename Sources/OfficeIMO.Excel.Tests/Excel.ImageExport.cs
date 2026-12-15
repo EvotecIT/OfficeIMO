@@ -146,9 +146,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Fonts!A1", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Fonts!A1", diagnostic.Location);
             Assert.Contains("OfficeIMO Missing Cell Font", diagnostic.Message);
         }
 
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("(1,234)", svg, StringComparison.Ordinal);
             Assert.Contains("6/24/2026", svg, StringComparison.Ordinal);
             Assert.Contains("36:00:00", svg, StringComparison.Ordinal);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             foreach (ExcelVisualCell cell in snapshot.Cells) {
@@ -389,8 +389,8 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult svgResult = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
-            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "Clip!A1");
-            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "Clip!A1");
+            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "Clip!A1");
+            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "Clip!A1");
             Assert.Contains("...", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("SECRET-SUFFIX-MUST-NOT-LEAK", svg, StringComparison.Ordinal);
             Assert.Contains("clip-path=\"url(#xl-text-1-1)\"", svg, StringComparison.Ordinal);
@@ -419,8 +419,8 @@ namespace OfficeIMO.Tests {
             ExcelVisualCell blankNeighbor = snapshot.Cells.Single(cell => cell.Column == 2);
             double expectedWidth = first.Width + blankNeighbor.Width;
             Assert.Equal(expectedWidth, ExtractSvgClipWidth(svg, "xl-text-1-1"), precision: 2);
-            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "Spill!A1");
-            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "Spill!A1");
+            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "Spill!A1");
+            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "Spill!A1");
             Assert.Contains("Plain text spills", svg, StringComparison.Ordinal);
             Assert.Contains("Stop", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("...", svg, StringComparison.Ordinal);
@@ -451,8 +451,8 @@ namespace OfficeIMO.Tests {
             double expectedWidth = blankNeighbor.Width + source.Width;
             Assert.Equal(blankNeighbor.X, ExtractSvgClipX(svg, "xl-text-1-2"), precision: 2);
             Assert.Equal(expectedWidth, ExtractSvgClipWidth(svg, "xl-text-1-2"), precision: 2);
-            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "RightSpill!B1");
-            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "RightSpill!B1");
+            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "RightSpill!B1");
+            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "RightSpill!B1");
             Assert.Contains("Right aligned text spills left", svg, StringComparison.Ordinal);
         }
 
@@ -483,8 +483,8 @@ namespace OfficeIMO.Tests {
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
             Assert.Single(snapshot.Images);
             Assert.Equal(first.Width, ExtractSvgClipWidth(svg, "xl-text-1-1"), precision: 2);
-            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "OverlaySpill!A1");
-            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "OverlaySpill!A1");
+            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "OverlaySpill!A1");
+            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "OverlaySpill!A1");
             Assert.Contains("data:image/png;base64,", svg, StringComparison.Ordinal);
         }
 
@@ -517,8 +517,8 @@ namespace OfficeIMO.Tests {
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1 && cell.Row == 1);
             Assert.Single(snapshot.Charts);
             Assert.True(ExtractSvgClipWidth(svg, "xl-text-1-1") > first.Width);
-            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Source == "ChartSpill!A1");
-            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Source == "ChartSpill!A1");
+            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Location == "ChartSpill!A1");
+            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Location == "ChartSpill!A1");
             Assert.Contains("Overlay", svg, StringComparison.Ordinal);
         }
 
@@ -548,8 +548,8 @@ namespace OfficeIMO.Tests {
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
             Assert.Single(snapshot.Images);
             Assert.Equal(first.Width, ExtractSvgClipWidth(svg, "xl-text-1-1"), precision: 2);
-            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "SourceOverlay!A1");
-            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "SourceOverlay!A1");
+            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "SourceOverlay!A1");
+            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "SourceOverlay!A1");
         }
 
         [Fact]
@@ -574,10 +574,10 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(svgResult.Bytes);
 
             Assert.DoesNotContain("Covered anchor text", svg, StringComparison.Ordinal);
-            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Source == "AnchorOverlay!A1");
-            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Source == "AnchorOverlay!A1");
-            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "AnchorOverlay!A1");
-            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "AnchorOverlay!A1");
+            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Location == "AnchorOverlay!A1");
+            Assert.Contains(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && diagnostic.Location == "AnchorOverlay!A1");
+            Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "AnchorOverlay!A1");
+            Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "AnchorOverlay!A1");
         }
 
         [Fact]
@@ -625,7 +625,7 @@ namespace OfficeIMO.Tests {
             ExcelVisualCell first = snapshot.Cells.Single(cell => cell.Column == 1);
             Assert.Equal(ExcelVisualCellValueKind.Number, first.ValueKind);
             Assert.Equal(first.Width, ExtractSvgClipWidth(svg, "xl-text-1-1"), precision: 2);
-            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Source == "NoNumberSpill!A1");
+            Assert.Contains(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && diagnostic.Location == "NoNumberSpill!A1");
             Assert.Contains("text-anchor=\"end\">", svg, StringComparison.Ordinal);
             Assert.Contains("...</text>", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">123456789</text>", svg, StringComparison.Ordinal);
@@ -750,9 +750,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 2 && icon.Column == 3 && icon.Kind == OfficeConditionalIconKind.YellowCircle);
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 3 && icon.Column == 3 && icon.Kind == OfficeConditionalIconKind.GreenCircle);
             Assert.All(snapshot.ConditionalIcons, icon => Assert.True(icon.ShowValue));
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-            Assert.Equal("Conditional!C1:C3", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal("Conditional!C1:C3", diagnostic.Location);
             Assert.Contains("#FF0000", svg, StringComparison.Ordinal);
             Assert.Contains("#0000FF", svg, StringComparison.Ordinal);
             Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
@@ -852,12 +852,12 @@ namespace OfficeIMO.Tests {
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
 
             Assert.Null(Assert.Single(snapshot.Cells).Style.FillColorArgb);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 snapshot.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-            Assert.Equal("OversizedConditional!A1:A100001", diagnostic.Source);
+            Assert.Equal("OversizedConditional!A1:A100001", diagnostic.Location);
         }
 
         [Fact]
@@ -870,12 +870,12 @@ namespace OfficeIMO.Tests {
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 snapshot.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-            Assert.Equal("AggregateConditional!A1:A60000", diagnostic.Source);
+            Assert.Equal("AggregateConditional!A1:A60000", diagnostic.Location);
             Assert.Contains("aggregate", diagnostic.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -899,11 +899,11 @@ namespace OfficeIMO.Tests {
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 snapshot.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
             Assert.Contains("4096-rule", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("RuleCount!A1:A1", diagnostic.Source);
+            Assert.Equal("RuleCount!A1:A1", diagnostic.Location);
         }
 
         [Fact]
@@ -1024,11 +1024,11 @@ namespace OfficeIMO.Tests {
 
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1000").CreateVisualSnapshot();
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 snapshot.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded);
             Assert.Contains("200-rule", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("RuleCellWork!A1:A1000", diagnostic.Source);
+            Assert.Equal("RuleCellWork!A1:A1000", diagnostic.Location);
         }
 
         [Fact]
@@ -1037,7 +1037,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("OversizedRuleCellWork");
             sheet.Range("A1").ConditionalFormat().Formula("=A1>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             var cells = new CountingVisualCellList(1_000_001);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
 
             ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
                 sheet,
@@ -1048,10 +1048,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(ExcelConditionalVisualState.Empty, state);
             Assert.Equal(0, cells.ReadCount);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
             Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
             Assert.Contains("1000000 rule-cell", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("OversizedRuleCellWork!A1:XFD1048576", diagnostic.Source);
+            Assert.Equal("OversizedRuleCellWork!A1:XFD1048576", diagnostic.Location);
         }
 
         [Fact]
@@ -1070,7 +1070,7 @@ namespace OfficeIMO.Tests {
                 worksheet.InsertAfter(conditional, worksheet.GetFirstChild<SheetData>()));
             sheet = edited.Sheets[0];
             var cells = new CountingVisualCellList(200_001);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
 
             ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
                 sheet,
@@ -1081,9 +1081,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(ExcelConditionalVisualState.Empty, state);
             Assert.Equal(0, cells.ReadCount);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
             Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
-            Assert.Equal("SkippedRuleDiscovery!A1:XFD1048576", diagnostic.Source);
+            Assert.Equal("SkippedRuleDiscovery!A1:XFD1048576", diagnostic.Location);
         }
 
         [Fact]
@@ -1092,7 +1092,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("MultiPassRuleCellWork");
             sheet.Range("A1").ConditionalFormat().Formula("=A1>0", stopIfTrue: true, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             var cells = new CountingVisualCellList(1_000_000);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
 
             ExcelConditionalVisualState state = ExcelConditionalVisualEvaluator.Evaluate(
                 sheet,
@@ -1103,10 +1103,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Same(ExcelConditionalVisualState.Empty, state);
             Assert.Equal(0, cells.ReadCount);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
             Assert.Equal(ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded, diagnostic.Code);
             Assert.Contains("all evaluator passes", diagnostic.Message, StringComparison.Ordinal);
-            Assert.Equal("MultiPassRuleCellWork!A1:XFD1048576", diagnostic.Source);
+            Assert.Equal("MultiPassRuleCellWork!A1:XFD1048576", diagnostic.Location);
         }
 
         [Fact]
@@ -1280,8 +1280,8 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(">2<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(">3<", svg, StringComparison.Ordinal);
             Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             ExcelVisualConditionalIcon finalIcon = snapshot.ConditionalIcons.Single(icon => icon.Row == 3 && icon.Column == 1);
             Assert.True(CountGreenIconPixels(rendered!, finalIcon) > 4, "Expected visible green conditional-formatting icon pixels.");
@@ -1551,9 +1551,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 5 && icon.Kind == OfficeConditionalIconKind.GreenUpArrow);
             Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-            Assert.Equal("FiveIcons!A1:A5", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal("FiveIcons!A1:A5", diagnostic.Location);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             ExcelVisualConditionalIcon finalIcon = snapshot.ConditionalIcons.Single(icon => icon.Row == 5 && icon.Column == 1);
             Assert.True(CountGreenIconPixels(rendered!, finalIcon) > 4, "Expected visible green conditional-formatting arrow pixels.");
@@ -1583,9 +1583,9 @@ namespace OfficeIMO.Tests {
             Assert.Contains(snapshot.ConditionalIcons, icon => icon.Row == 3 && icon.Kind == OfficeConditionalIconKind.GreenFlag);
             Assert.Contains("#16A34A", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-            Assert.Equal("FlagIcons!A1:A3", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal("FlagIcons!A1:A3", diagnostic.Location);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             ExcelVisualConditionalIcon finalIcon = snapshot.ConditionalIcons.Single(icon => icon.Row == 3 && icon.Column == 1);
             Assert.True(CountGreenIconPixels(rendered!, finalIcon) > 4, "Expected visible green conditional-formatting flag pixels.");
@@ -1631,7 +1631,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FF00FF00", snapshot.Cells.Single(cell => cell.Row == 3 && cell.Column == 2).Style.FillColorArgb);
             Assert.Contains("#C6EFCE", svg, StringComparison.Ordinal);
             Assert.Contains("#FEE2E2", svg, StringComparison.Ordinal);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             ExcelVisualCell cellIsRendered = snapshot.Cells.Single(cell => cell.Row == 2 && cell.Column == 1);
@@ -1699,7 +1699,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("font-size=\"18\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("text-decoration=\"underline\"", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalDifferentialFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1737,7 +1737,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FFFF0000", matched.Style.Border.Top.ColorArgb);
             Assert.Contains("#FF0000", svg, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalDifferentialFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             Assert.True(
@@ -1824,16 +1824,16 @@ namespace OfficeIMO.Tests {
 
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 1).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 1 && cell.Column == 2).Style.FillColorArgb);
-            OfficeImageExportDiagnostic cellIs = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported);
-            OfficeImageExportDiagnostic formula = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported);
-            OfficeImageExportDiagnostic timePeriod = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalTimePeriodUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, cellIs.Severity);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, formula.Severity);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, timePeriod.Severity);
-            Assert.Equal("Unsupported!A1:A2", cellIs.Source);
-            Assert.Equal("Unsupported!B1:B2", formula.Source);
-            Assert.Equal("Unsupported!B1:B2", timePeriod.Source);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            OfficeDiagnostic cellIs = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported);
+            OfficeDiagnostic formula = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported);
+            OfficeDiagnostic timePeriod = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ConditionalTimePeriodUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, cellIs.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, formula.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, timePeriod.Severity);
+            Assert.Equal("Unsupported!A1:A2", cellIs.Location);
+            Assert.Equal("Unsupported!B1:B2", formula.Location);
+            Assert.Equal("Unsupported!B1:B2", timePeriod.Location);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1954,9 +1954,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FFDBEAFE", snapshot.Cells.Single(cell => cell.Row == 3 && cell.Column == 2).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 4 && cell.Column == 2).Style.FillColorArgb);
             Assert.Null(snapshot.Cells.Single(cell => cell.Row == 5 && cell.Column == 3).Style.FillColorArgb);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalAboveAverageUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Averages!C1:C5", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalAboveAverageUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Averages!C1:C5", diagnostic.Location);
             Assert.Contains("#C6EFCE", svg, StringComparison.Ordinal);
             Assert.Contains("#DBEAFE", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("#FCE4D6", svg, StringComparison.Ordinal);
@@ -2227,7 +2227,7 @@ namespace OfficeIMO.Tests {
             string svg = System.Text.Encoding.UTF8.GetString(range.ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg }).Bytes);
 
             Assert.Single(snapshot.Images);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             OfficeColor imagePixel = rendered!.GetPixel(65, 21);
@@ -2333,7 +2333,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(96D, image.SourceWidth);
             Assert.Equal(24D, image.SourceHeight);
             Assert.True(image.X < 0D, "The overlapping image should keep its true negative X position relative to the exported range.");
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("clip-path=\"url(#xl-image-clip-", svg, StringComparison.Ordinal);
             Assert.Contains("x=\"-", svg, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -2445,7 +2445,7 @@ namespace OfficeIMO.Tests {
             Assert.True(image.Width > 150D, $"Expected two-cell anchor width, got {image.Width}.");
             Assert.True(image.Height > 40D, $"Expected two-cell anchor height, got {image.Height}.");
             Assert.Contains("data:image/png;base64,", svg, StringComparison.Ordinal);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             AssertPixelNear(rendered!, Math.Min(rendered!.Width - 1, 120), Math.Min(rendered.Height - 1, 40), OfficeColor.FromRgb(37, 99, 235), tolerance: 3);
@@ -2530,7 +2530,7 @@ namespace OfficeIMO.Tests {
             Assert.True(image.HasCrop);
             Assert.Contains("clip-path=\"url(#xl-image-clip-", svg, StringComparison.Ordinal);
             Assert.Contains("x=\"-", svg, StringComparison.Ordinal);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             AssertPixelNear(rendered!, 8, 8, OfficeColor.FromRgb(37, 99, 235), tolerance: 8);
@@ -2572,7 +2572,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(30D, image.RotationDegrees, precision: 3);
             Assert.True(image.HasRotation);
             Assert.Contains("transform=\"rotate(30", svg, StringComparison.Ordinal);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             Assert.True(
@@ -2624,7 +2624,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(30D, image.RotationDegrees, precision: 3);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == "ExcelImageFlipUnsupported");
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == "ExcelImageCropRotationCombinationUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("rotate(30", svg, StringComparison.Ordinal);
             Assert.Contains("scale(-1 1)", svg, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -2662,9 +2662,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeImageFormat.Jpeg, image.DetectedFormat);
             Assert.Contains("data:image/jpeg;base64,", svgText, StringComparison.Ordinal);
             Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Jpeg!PhotoJpeg", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Jpeg!PhotoJpeg", diagnostic.Location);
         }
 
         [Fact]
@@ -2836,8 +2836,8 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = sheet.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
             Assert.Equal("WorksheetPng!A1:E10", png.Source);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-            Assert.Equal("WorksheetPng!TruncatedPngOutsideUsedCell", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+            Assert.Equal("WorksheetPng!TruncatedPngOutsideUsedCell", diagnostic.Location);
         }
 
         [Fact]
@@ -2862,16 +2862,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeImageFormat.Unknown, image.DetectedFormat);
             Assert.Equal("image/bmp", image.ContentType);
 
-            OfficeImageExportDiagnostic snapshotDiagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ImageFormatUnknown);
-            Assert.Equal("UnknownImage!MysteryBitmap", snapshotDiagnostic.Source);
+            OfficeDiagnostic snapshotDiagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ImageFormatUnknown);
+            Assert.Equal("UnknownImage!MysteryBitmap", snapshotDiagnostic.Location);
             Assert.Contains("image/bmp", snapshotDiagnostic.Message, StringComparison.Ordinal);
 
-            OfficeImageExportDiagnostic pngDiagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-            Assert.Equal("UnknownImage!MysteryBitmap", pngDiagnostic.Source);
+            OfficeDiagnostic pngDiagnostic = Assert.Single(png.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+            Assert.Equal("UnknownImage!MysteryBitmap", pngDiagnostic.Location);
             Assert.Contains("image/bmp", pngDiagnostic.Message, StringComparison.Ordinal);
 
-            OfficeImageExportDiagnostic svgDiagnostic = Assert.Single(svg.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-            Assert.Equal("UnknownImage!MysteryBitmap", svgDiagnostic.Source);
+            OfficeDiagnostic svgDiagnostic = Assert.Single(svg.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+            Assert.Equal("UnknownImage!MysteryBitmap", svgDiagnostic.Location);
             Assert.Contains("image/bmp", svgDiagnostic.Message, StringComparison.Ordinal);
         }
 
@@ -2902,7 +2902,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(
                 result.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec &&
-                              diagnostic.Source == "CallerCodec!CustomOutsideUsedCell");
+                              diagnostic.Location == "CallerCodec!CustomOutsideUsedCell");
             Assert.DoesNotContain(
                 result.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
@@ -3006,7 +3006,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeFontStyle.Bold, visualChart.Snapshot.Layout.AxisTitleFontStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#F2F2F2", svg, StringComparison.Ordinal);
             Assert.Contains("#00B0F0", svg, StringComparison.Ordinal);
             Assert.Contains("font-family=\"Aptos Legend\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -3068,7 +3068,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeStrokeDashStyle.DashDot, visualChart.Snapshot.Style.ChartBorderDashStyle);
             Assert.Equal(OfficeStrokeDashStyle.Dot, visualChart.Snapshot.Style.PlotAreaBorderDashStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAreaStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#404040\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke=\"#00B0F0\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"3\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -3115,7 +3115,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.Equal(OfficeColor.FromRgb(190, 18, 60), visualChart.Snapshot.Style!.TitleColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#BE123C", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -3160,7 +3160,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(16D, visualChart.Snapshot.Style.TitleFontSize);
             Assert.Equal(OfficeFontStyle.Italic, visualChart.Snapshot.Style.TitleFontStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("font-family=\"Aptos Display\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-size=\"16\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-style=\"italic\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -3185,10 +3185,10 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartTitleStyle!" + chart.Name, diagnostic.Source);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartTitleStyle!" + chart.Name, diagnostic.Location);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -3222,7 +3222,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("22C55E", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
             Assert.Equal("F97316", visualChart.Snapshot.Data.Series[1].Color?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#22C55E", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#F97316", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3276,7 +3276,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColors);
             Assert.Equal("A855F7", visualChart.Snapshot.Data.Series[0].PointColors![1]?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#A855F7", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -3320,7 +3320,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Data.Series[0].PointColors);
             Assert.All(visualChart.Snapshot.Data.Series[0].PointColors!, color => Assert.Equal("F97316", color?.ToRgbHex()));
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#F97316", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -3565,7 +3565,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(12, visualChart.Snapshot.Data.Series[0].MarkerSize?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("rx=\"6\" ry=\"6\"", svg, StringComparison.Ordinal);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -3607,7 +3607,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeChartMarkerShape.Diamond, visualChart.Snapshot.Data.Series[0].MarkerShape);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("<polygon", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#F97316", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3652,7 +3652,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("7C3AED", visualChart.Snapshot.Data.Series[0].MarkerOutlineColor?.ToRgbHex());
             Assert.Equal(2D, visualChart.Snapshot.Data.Series[0].MarkerOutlineWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("<line", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke=\"#7C3AED\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3712,7 +3712,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("059669", visualChart.Snapshot.Data.Series[1].PointColors![0]?.ToRgbHex());
             Assert.Equal("F59E0B", visualChart.Snapshot.Data.Series[2].PointColors![0]?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("<line", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<ellipse", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("<polygon", svg, StringComparison.OrdinalIgnoreCase);
@@ -3780,7 +3780,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("7C2D12", visualChart.Snapshot.Data.Series[0].MarkerOutlineColor?.ToRgbHex());
             Assert.Equal(3D, visualChart.Snapshot.Data.Series[0].MarkerOutlineWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#7C2D12\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"3\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3823,7 +3823,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("2563EB", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
             Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].StrokeWidth?.ToPoints());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#2563EB\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"4\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3868,7 +3868,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(4D, visualChart.Snapshot.Data.Series[0].StrokeWidth?.ToPoints());
             Assert.Equal(OfficeStrokeDashStyle.Dash, visualChart.Snapshot.Data.Series[0].StrokeDashStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#2563EB\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"4\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-dasharray=\"16 8\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -3917,7 +3917,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style.CategoryGridLineColor);
             Assert.Equal(OfficeColor.FromRgb(168, 85, 247), visualChart.Snapshot.Style.ValueGridLineColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#DC2626", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#A855F7", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -3991,7 +3991,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(20, 184, 166), visualChart.Snapshot.Style.ValueMinorGridLineColor);
             Assert.Equal(1.5D, visualChart.Snapshot.Style.ValueMinorGridLineWidth);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#14B8A6\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"1.5\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4036,7 +4036,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(168, 85, 247), visualChart.Snapshot.Style.ValueGridLineColor);
             Assert.Equal(2D, visualChart.Snapshot.Style.ValueGridLineWidth);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#A855F7\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"2\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4083,7 +4083,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2D, visualChart.Snapshot.Style.ValueGridLineWidth);
             Assert.Equal(OfficeStrokeDashStyle.Dash, visualChart.Snapshot.Style.ValueGridLineDashStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#A855F7\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-dasharray=\"8 4\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4125,7 +4125,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Style);
             Assert.False(visualChart.Snapshot.Style!.ShowGridLines);
             Assert.DoesNotContain("#E2E8F0", svg, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -4156,7 +4156,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style!.CategoryAxisColor);
             Assert.Equal(OfficeColor.FromRgb(37, 99, 235), visualChart.Snapshot.Style.ValueAxisColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#DC2626", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#2563EB", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4222,7 +4222,7 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(visualChart.Snapshot.Layout);
             Assert.False(visualChart.Snapshot.Layout!.ShowCategoryAxisLine);
             Assert.False(visualChart.Snapshot.Layout.ShowValueAxisLine);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -4252,7 +4252,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style!.ValueAxisColor);
             Assert.Equal(2D, visualChart.Snapshot.Style.ValueAxisLineWidth);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#DC2626\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-width=\"2\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4298,7 +4298,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(2D, visualChart.Snapshot.Style.ValueAxisLineWidth);
             Assert.Equal(OfficeStrokeDashStyle.Dot, visualChart.Snapshot.Style.ValueAxisLineDashStyle);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#DC2626\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("stroke-dasharray=\"2 4\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -4339,7 +4339,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("stroke=\"#FF0000\"", markup, StringComparison.OrdinalIgnoreCase);
             Assert.True(ExportedSvgContainsText(markup, "y = 20x + 113.3"), "The trendline equation is drawn.");
             Assert.True(ExportedSvgContainsText(markup, "0.4286"), "The R squared value is drawn.");
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         // Exported SVG text may be split into positioned runs; compare the characters only.
@@ -4505,9 +4505,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Clip!A1", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Clip!A1", diagnostic.Location);
         }
 
         [Fact]
@@ -4594,8 +4594,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("font-weight=\"700\"", svg, StringComparison.Ordinal);
             Assert.Contains("font-style=\"italic\"", svg, StringComparison.Ordinal);
             Assert.Contains("text-decoration=\"underline\"", svg, StringComparison.Ordinal);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation);
-            Assert.Equal("Rotate!A1", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation);
+            Assert.Equal("Rotate!A1", diagnostic.Location);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
             (int MinY, int MaxY) yExtent = DarkPixelYExtent(rendered!, snapshot.Cells[0]);
@@ -4646,9 +4646,9 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(255, snapshot.Cells[0].Style.TextRotation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellStackedTextRotationUnsupported);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Stacked!A1", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Stacked!A1", diagnostic.Location);
             Assert.DoesNotContain("rotate(", svg, StringComparison.Ordinal);
             Assert.Contains("fill=\"#010203\"", svg, StringComparison.Ordinal);
             Assert.Contains("font-weight=\"700\"", svg, StringComparison.Ordinal);

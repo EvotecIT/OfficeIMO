@@ -37,10 +37,10 @@ public static partial class ExcelHtmlConverterExtensions {
         }
     }
 
-    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeImageExportDiagnostic diagnostic, int occurrenceCount) {
+    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeDiagnostic diagnostic, int occurrenceCount) {
         HtmlDiagnosticSeverity severity = diagnostic.Severity switch {
-            OfficeImageExportDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
-            OfficeImageExportDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
             _ => HtmlDiagnosticSeverity.Info
         };
         return new HtmlDiagnostic(
@@ -48,11 +48,11 @@ public static partial class ExcelHtmlConverterExtensions {
             diagnostic.Code,
             FormatDiagnosticMessage(diagnostic.Message, occurrenceCount),
             severity,
-            diagnostic.Source,
+            diagnostic.Location,
             lossKind: diagnostic.LossKind);
     }
 
-    private static string CreateDiagnosticGroupKey(OfficeImageExportDiagnostic diagnostic) {
+    private static string CreateDiagnosticGroupKey(OfficeDiagnostic diagnostic) {
         return diagnostic.Severity.ToString() + "|" + diagnostic.Code + "|" + diagnostic.Message;
     }
 

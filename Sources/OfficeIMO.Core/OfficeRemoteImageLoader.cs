@@ -72,7 +72,7 @@ internal static class OfficeRemoteImageLoader {
             byte[] bytes = await ReadBoundedAsync(input, snapshot.MaxBytes, timeout.Token).ConfigureAwait(false);
             string fileName = Path.GetFileName(current.LocalPath);
             if (string.IsNullOrWhiteSpace(fileName)) {
-                fileName = "image" + OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(contentType));
+                fileName = "image" + OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromContentType(contentType));
             }
 
             return new OfficeRemoteImage(current, bytes, fileName, contentType);

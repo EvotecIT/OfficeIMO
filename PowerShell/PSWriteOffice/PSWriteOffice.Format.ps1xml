@@ -98,14 +98,14 @@
           <TableColumnHeader><Label>Format</Label></TableColumnHeader>
           <TableColumnHeader><Label>Width</Label></TableColumnHeader>
           <TableColumnHeader><Label>Height</Label></TableColumnHeader>
-          <TableColumnHeader><Label>SavedPath</Label></TableColumnHeader>
+          <TableColumnHeader><Label>OutputPath</Label></TableColumnHeader>
         </TableHeaders>
         <TableRowEntries><TableRowEntry><TableColumnItems>
           <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Format</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Width</PropertyName></TableColumnItem>
           <TableColumnItem><PropertyName>Height</PropertyName></TableColumnItem>
-          <TableColumnItem><PropertyName>SavedPath</PropertyName></TableColumnItem>
+          <TableColumnItem><PropertyName>OutputPath</PropertyName></TableColumnItem>
         </TableColumnItems></TableRowEntry></TableRowEntries>
       </TableControl>
     </View>

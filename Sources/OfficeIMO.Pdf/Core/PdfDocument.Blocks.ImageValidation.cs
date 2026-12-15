@@ -407,13 +407,13 @@ public sealed partial class PdfDocument {
                 new OfficeRasterDecodeOptions { ApplyExifOrientation = false, CancellationToken = cancellationToken },
                 out normalizedPng, out _)) {
             throw new NotSupportedException(
-                $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.MimeType}), but it could not be normalized.");
+                $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.");
         }
 
         if (!PdfWriter.TryGetPngImageData(normalizedPng, cancellationToken, out PdfWriter.PdfImageStream normalizedImage, out string? normalizedReason)) {
             string suffix = string.IsNullOrWhiteSpace(normalizedReason) ? string.Empty : " " + normalizedReason;
             throw new NotSupportedException(
-                $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.MimeType}), but it could not be normalized.{suffix}");
+                $"{SupportedImageMessage} Detected {sourceInfo.Format} ({sourceInfo.ContentType}), but it could not be normalized.{suffix}");
         }
 
         OfficeImageInfo normalizedInfo = OfficeImageReader.TryIdentify(

@@ -22,15 +22,15 @@ public static partial class OfficeChartDrawingRenderer {
 
     /// <summary>Renders a chart and reports unsupported point appearance to the caller's diagnostic sink.</summary>
     public static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics) =>
+        ICollection<OfficeDiagnostic>? diagnostics) =>
         Render(snapshot, useMinimumCanvas, diagnostics, pointRendered: null);
 
     /// <summary>Reports the painted locations of scatter and bar values for data inspection.</summary>
     internal static OfficeDrawing Render(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
+        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
         List<ChartLabelBounds>? previousLabels = _renderPassLabels;
         HashSet<(int Series, int Point)>? previousHiddenLabels = _renderPassHiddenLabels;
-        ICollection<OfficeImageExportDiagnostic>? previousDiagnostics = _renderPassDiagnostics;
+        ICollection<OfficeDiagnostic>? previousDiagnostics = _renderPassDiagnostics;
         _renderPassLabels = new List<ChartLabelBounds>();
         _renderPassHiddenLabels = null;
         _renderPassDiagnostics = diagnostics;
@@ -44,7 +44,7 @@ public static partial class OfficeChartDrawingRenderer {
     }
 
     private static OfficeDrawing RenderCore(OfficeChartSnapshot snapshot, bool useMinimumCanvas,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
+        ICollection<OfficeDiagnostic>? diagnostics, Action<OfficeChartPointPlacement>? pointRendered) {
         ArgumentNullException.ThrowIfNull(snapshot);
         HashSet<(int Series, int Point)>? missingAreaPoints = GetMissingAreaPoints(snapshot);
         snapshot = ApplyBlankDisplay(snapshot);
@@ -58,8 +58,8 @@ public static partial class OfficeChartDrawingRenderer {
         if (!IsPieChart(snapshot.ChartKind) && !IsDoughnutChart(snapshot.ChartKind) &&
             snapshot.Data.Series.Any(series => series.PointExplosions != null))
             throw new NotSupportedException("Point explosions require a pie or doughnut chart.");
-        if (HasUnsupportedAreaPointStyles(snapshot)) diagnostics?.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning, "ChartPointStylesUnsupported", AreaPointStyleWarning,
+        if (HasUnsupportedAreaPointStyles(snapshot)) diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning, "ChartPointStylesUnsupported", AreaPointStyleWarning,
             snapshot.Name, OfficeConversionLossKind.Approximation));
 
         double width = useMinimumCanvas ? Math.Max(MinimumChartCanvasWidth, snapshot.Width.ToPoints()) : Math.Max(1D, snapshot.Width.ToPoints());

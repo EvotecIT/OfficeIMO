@@ -83213,7 +83213,7 @@ Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The resul
     </command:details>
     <maml:description>
       <maml:para>Inputs that would share image names in OutputDirectory, such as report.docx and report.xlsx, are refused before anything
-is written unless AutoRename numbers them. SavedPath on each result is the file that was written.</maml:para>
+is written unless AutoRename numbers them. OutputPath on each result is the file that was written.</maml:para>
     </maml:description>
     <command:syntax>
       <command:syntaxItem parameterSetName="Path">

@@ -305,7 +305,7 @@ internal static partial class PdfWriter {
             var imageStyle = new PdfImageStyle {
                 Fit = OfficeImageFit.Stretch,
                 RotationAngle = -projection.RotationDegrees,
-                AltText = image.AlternativeText
+                AltText = image.AltText
             };
             if (projection.HasCrop) {
                 imageStyle.SourceCrop = new PdfImageSourceCrop(
@@ -356,7 +356,7 @@ internal static partial class PdfWriter {
             for (int i = 0; i < drawing.Elements.Count; i++) {
                 OfficeDrawingElement element = drawing.Elements[i];
                 if (element is OfficeDrawingImage image) {
-                    if (string.IsNullOrWhiteSpace(image.AlternativeText)) return false;
+                    if (string.IsNullOrWhiteSpace(image.AltText)) return false;
                 } else if (element is OfficeDrawingGroup group) {
                     if (!ChildImagesOwnDrawingAccessibility(group.InnerDrawing, style)) return false;
                 } else if (element is OfficeDrawingEffectGroup effectGroup) {

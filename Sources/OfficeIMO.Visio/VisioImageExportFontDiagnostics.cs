@@ -6,7 +6,7 @@ internal static class VisioImageExportFontDiagnostics {
     internal static void Append(
         VisioPage page,
         OfficeFontFaceCollection fonts,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         string source,
         bool renderText,
         bool renderConnectorLabels,
@@ -33,7 +33,7 @@ internal static class VisioImageExportFontDiagnostics {
         VisioPage page,
         VisioShape shape,
         OfficeFontFaceCollection fonts,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         HashSet<string> seen,
         string source,
         System.Threading.CancellationToken cancellationToken, VisioNativeTextStyleResolver textStyles, VisioRenderLayerVisibility layerVisibility) {
@@ -46,10 +46,10 @@ internal static class VisioImageExportFontDiagnostics {
     }
 
     private static bool AppendRuns(VisioRichTextProjection? projection, OfficeFontFaceCollection fonts,
-        ICollection<OfficeImageExportDiagnostic> diagnostics, HashSet<string> seen, string source) {
+        ICollection<OfficeDiagnostic> diagnostics, HashSet<string> seen, string source) {
         if (projection == null) return false;
         foreach (OfficeRichTextRun run in projection.Runs) {
-            OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(run.Text, run.FontFamily,
+            OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(run.Text, run.FontFamily,
                 (run.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                 (run.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular), source);
             if (diagnostic != null && seen.Add(diagnostic.Code + "\n" + diagnostic.Message)) diagnostics.Add(diagnostic);
@@ -61,7 +61,7 @@ internal static class VisioImageExportFontDiagnostics {
         string? text,
         VisioTextStyle? style,
         OfficeFontFaceCollection fonts,
-        ICollection<OfficeImageExportDiagnostic> diagnostics,
+        ICollection<OfficeDiagnostic> diagnostics,
         HashSet<string> seen,
         string source) {
         if (string.IsNullOrEmpty(text)) return;
@@ -71,7 +71,7 @@ internal static class VisioImageExportFontDiagnostics {
         OfficeFontStyle fontStyle =
             (style?.Bold == true ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
             (style?.Italic == true ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-        OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
+        OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic(
             text,
             family,
             fontStyle,

@@ -13,7 +13,7 @@ internal static partial class VisioForeignImage {
         .Select(entry => entry.RawElement).FirstOrDefault(element => element?.Name == Ns + "ForeignData");
 
     internal static OfficeRasterImage Decode(VisioShape shape, IOfficeRasterImageCodec? codec,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source, CancellationToken cancellationToken) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         VisioShape owner = shape;
         XElement? foreign = ForeignData(owner);
@@ -26,7 +26,7 @@ internal static partial class VisioForeignImage {
         if (image) {
             byte[] bytes = PrepareBitmap(resource!.Bytes);
             if (!ReferenceEquals(bytes, resource.Bytes))
-                diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Info,
+                diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Information,
                     "VISIO_BITMAP_SIZE_NORMALIZED", "A zero BMP file-size field was supplied for decoding; the original embedded bytes remain unchanged.", location));
             var options = new OfficeRasterDecodeOptions {
                 MaxEncodedBytes = 64 * 1024 * 1024, MaxDecodedPixels = 32_000_000,
@@ -36,7 +36,7 @@ internal static partial class VisioForeignImage {
                 if (info.UsedCallerCodec)
                     new OfficeRasterImageFallbackCodec(null, diagnostics, location).AddCallerCodecDiagnostic(resource.ContentType);
                 if (info.FramesOrPagesDiscarded || info.AnimationDiscarded)
-                    diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                    diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                         OfficeImageExportDiagnosticCodes.SourceImageStaticFrameSelected,
                         info.Diagnostic ?? "Only the first image frame or page is rendered.", location, OfficeConversionLossKind.Omission));
                 return raster;

@@ -248,9 +248,9 @@ namespace OfficeIMO.Excel {
                 var bubble = ReadBubbleImageSettings(plot, data);
                 OfficeChartStyle? style = CreateImageExportStyle(data.Categories.Count);
                 OfficeChartLayout? layout = CreateImageExportLayout();
-                IReadOnlyList<OfficeImageExportDiagnostic> diagnostics = CreateImageExportDiagnostics().Concat(bubble.Diagnostics)
-                    .Concat(scope.Approximations.Select(approximation => new OfficeImageExportDiagnostic(
-                        OfficeImageExportDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,
+                IReadOnlyList<OfficeDiagnostic> diagnostics = CreateImageExportDiagnostics().Concat(bubble.Diagnostics)
+                    .Concat(scope.Approximations.Select(approximation => OfficeImageExportDiagnostics.Create(
+                        OfficeDiagnosticSeverity.Warning, OfficeDiagnosticCodes.ChartApproximation, approximation,
                         GetImageExportSource(), OfficeConversionLossKind.Approximation))).ToArray();
                 snapshot = new ExcelChartInfo(
                     Name,

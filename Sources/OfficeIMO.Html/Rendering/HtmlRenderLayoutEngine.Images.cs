@@ -526,7 +526,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (_resources.TryGet(source, resolvedSource, out HtmlResolvedResource resolvedResource)) {
             bytes = resolvedResource.EncodedBytes;
             contentType = NormalizeImageContentType(resolvedResource.ContentType);
-            extension = OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromMimeType(contentType));
+            extension = OfficeImageInfo.GetDefaultExtension(OfficeImageInfo.FromContentType(contentType));
             imageInfo = resolvedResource.GetImageInfo(extension);
             return bytes.Length != 0;
         } else if (resolvedSource.StartsWith("data:", StringComparison.OrdinalIgnoreCase)

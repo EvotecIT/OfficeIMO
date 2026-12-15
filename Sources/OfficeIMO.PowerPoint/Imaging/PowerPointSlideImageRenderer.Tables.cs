@@ -22,16 +22,16 @@ namespace OfficeIMO.PowerPoint {
             }
             try {
                 drawing = new OfficeDrawing(width, height);
-                var diagnostics = new List<OfficeImageExportDiagnostic>();
+                var diagnostics = new List<OfficeDiagnostic>();
                 var mapping = new PowerPointShapeBoundsMapping(-left, -top,
                     1D, 1D);
                 OfficeXmlNode colorScheme = table.OwnerSlide == null
                     ? default
                     : GetSlideColorScheme(table.OwnerSlide);
                 AddTable(drawing, table, diagnostics, mapping, colorScheme);
-                OfficeImageExportDiagnostic? failure = diagnostics
+                OfficeDiagnostic? failure = diagnostics
                     .FirstOrDefault(diagnostic => diagnostic.Severity
-                        != OfficeImageExportDiagnosticSeverity.Info);
+                        != OfficeDiagnosticSeverity.Information);
                 if (failure != null || drawing.Elements.Count == 0) {
                     reason = failure?.Message
                         ?? "The table renderer produced no visible drawing content.";

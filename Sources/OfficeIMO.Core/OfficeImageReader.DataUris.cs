@@ -29,7 +29,7 @@ public static partial class OfficeImageReader {
         }
         if (bytes.LongLength > maxImageBytes
             || !TryValidateContent(bytes, null, out info)
-            || !string.Equals(info.MimeType, mime, StringComparison.OrdinalIgnoreCase)) {
+            || !string.Equals(info.ContentType, mime, StringComparison.OrdinalIgnoreCase)) {
             bytes = Array.Empty<byte>();
             return false;
         }

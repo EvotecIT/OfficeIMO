@@ -19,7 +19,7 @@ internal static partial class PowerPointSlideImageRenderer {
         double tableTop,
         double tableWidth,
         double tableHeight,
-        List<OfficeImageExportDiagnostic> diagnostics,
+        List<OfficeDiagnostic> diagnostics,
         PowerPointShapeBoundsMapping mapping,
         OfficeXmlNode colorScheme) {
         string text = ResolvePowerPointDisplayText(cell);
@@ -201,13 +201,13 @@ internal static partial class PowerPointSlideImageRenderer {
     private static void AddSmallCapsApproximationDiagnosticIfNeeded(
         PowerPointTable table,
         PowerPointTableCell cell,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
             ResolvePowerPointCapitalization(node.Run, paragraph) == PowerPointCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)));
         if (!hasSmallCaps) return;
 
-        diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             PowerPointImageExportDiagnosticCodes.SmallCapsApproximated,
             "Rendered native PowerPoint table-cell small caps as uppercase glyphs; reduced small-cap glyph sizing is approximated.",
             DescribeShape(table),
@@ -217,14 +217,14 @@ internal static partial class PowerPointSlideImageRenderer {
     private static void AddBaselineApproximationDiagnosticIfNeeded(
         PowerPointTable table,
         PowerPointTableCell cell,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         if (!cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
                 IsPowerPointBaselineApproximated(ResolvePowerPointBaselinePercent(node.Run, paragraph))))) {
             return;
         }
 
-        diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             PowerPointImageExportDiagnosticCodes.BaselinePercentApproximated,
             "Rendered a native PowerPoint table-cell baseline percentage using the shared superscript or subscript geometry; the exact authored percentage is not representable.",
             DescribeShape(table),
@@ -234,14 +234,14 @@ internal static partial class PowerPointSlideImageRenderer {
     private static void AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(
         PowerPointTable table,
         PowerPointTableCell cell,
-        List<OfficeImageExportDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> diagnostics) {
         bool hasWavyDoubleUnderline = cell.Paragraphs
             .SelectMany(paragraph => paragraph.InlineNodes)
             .Any(node => node.Run?.UnderlineStyle == PowerPointUnderlineStyle.WavyDouble && !string.IsNullOrEmpty(node.Text));
         if (!hasWavyDoubleUnderline) return;
 
-        diagnostics.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        diagnostics.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             PowerPointImageExportDiagnosticCodes.WavyDoubleUnderlineApproximated,
             "Rendered native PowerPoint table-cell double-wavy underline as a double solid underline because the shared Drawing model cannot represent the compound pattern.",
             DescribeShape(table),

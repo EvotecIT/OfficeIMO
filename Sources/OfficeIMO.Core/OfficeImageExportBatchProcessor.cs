@@ -265,7 +265,6 @@ internal static class OfficeImageExportBatchProcessor {
             lock (gate) {
                 cancellationToken.ThrowIfCancellationRequested();
                 ArgumentNullException.ThrowIfNull(result);
-                result.Require(options.Policy);
                 int sequenceIndex = tracker.Count;
                 tracker.Add(result);
                 consumer(result.WithSequence(sequenceIndex, expectedOutputCount));
@@ -335,7 +334,6 @@ internal static class OfficeImageExportBatchProcessor {
             cancellationToken.ThrowIfCancellationRequested();
             invocationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(result);
-            result.Require(options.Policy);
             int sequenceIndex = tracker.Count;
             tracker.Add(result);
             var scope = new AsyncConsumerReentryScope(Environment.CurrentManagedThreadId);

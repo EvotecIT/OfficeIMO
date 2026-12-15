@@ -35,7 +35,7 @@ public static class OfficeImageExportFormatExtensions {
     };
 
     /// <summary>Returns the Internet media type for the encoded image.</summary>
-    public static string GetMimeType(this OfficeImageExportFormat format) => format switch {
+    public static string GetContentType(this OfficeImageExportFormat format) => format switch {
         OfficeImageExportFormat.Png => "image/png",
         OfficeImageExportFormat.Svg => "image/svg+xml",
         OfficeImageExportFormat.Jpeg => "image/jpeg",

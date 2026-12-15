@@ -1,14 +1,17 @@
 namespace OfficeIMO.Drawing;
 
-/// <summary>Shared dependency-free conversion helpers for raster formats supported by OfficeIMO.Drawing.</summary>
-public static class OfficeImagePngConverter {
+/// <summary>
+/// Converts any raster payload the Drawing decoders read to PNG for engines that store PNG. Public callers decode with
+/// <see cref="OfficeRasterImageDecoder"/> and encode with <see cref="OfficeRasterImageEncoder"/> or <see cref="OfficePngWriter"/>.
+/// </summary>
+internal static class OfficeImagePngConverter {
     /// <summary>Attempts to convert a Drawing-supported raster payload to PNG bytes.</summary>
-    public static bool TryConvertToPng(byte[]? imageBytes, out byte[] pngBytes) {
+    internal static bool TryConvertToPng(byte[]? imageBytes, out byte[] pngBytes) {
         return TryConvertToPng(imageBytes, options: null, out pngBytes, out _);
     }
 
     /// <summary>Attempts to convert a selected static raster frame to PNG with typed loss evidence.</summary>
-    public static bool TryConvertToPng(byte[]? imageBytes, OfficeRasterDecodeOptions? options, out byte[] pngBytes, out OfficeRasterDecodeInfo decodeInfo) {
+    internal static bool TryConvertToPng(byte[]? imageBytes, OfficeRasterDecodeOptions? options, out byte[] pngBytes, out OfficeRasterDecodeInfo decodeInfo) {
         pngBytes = System.Array.Empty<byte>();
         var effective = options ?? new OfficeRasterDecodeOptions();
         effective.Validate();
@@ -96,7 +99,7 @@ public static class OfficeImagePngConverter {
     }
 
     /// <summary>Attempts to convert an RTF-style raw DIB payload to PNG bytes.</summary>
-    public static bool TryConvertDibToPng(byte[]? dibBytes, out byte[] pngBytes) {
+    internal static bool TryConvertDibToPng(byte[]? dibBytes, out byte[] pngBytes) {
         pngBytes = System.Array.Empty<byte>();
         if (!OfficeDibReader.TryDecode(dibBytes, out OfficeRasterImage? image)) return false;
         pngBytes = OfficePngWriter.Encode(image!);

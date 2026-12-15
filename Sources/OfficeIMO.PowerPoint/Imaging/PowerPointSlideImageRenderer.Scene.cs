@@ -6,7 +6,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
-    private static OfficeDrawing CreateDrawing(PowerPointSlide slide, PowerPointImageExportOptions options, List<OfficeImageExportDiagnostic> diagnostics, CancellationToken token = default, PowerPointEmbeddedImageReadBudget? sharedImageBudget = null) {
+    private static OfficeDrawing CreateDrawing(PowerPointSlide slide, PowerPointImageExportOptions options, List<OfficeDiagnostic> diagnostics, CancellationToken token = default, PowerPointEmbeddedImageReadBudget? sharedImageBudget = null) {
         token.ThrowIfCancellationRequested();
         (double width, double height) = GetSlideSizePoints(slide);
         OfficeDrawing drawing = new OfficeDrawing(width, height).ApplyImageExportOptions(options);
@@ -33,7 +33,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static void AddSlide(PowerPointSlide slide, OfficeDrawing drawing, PowerPointImageExportOptions options,
-        List<OfficeImageExportDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
+        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget, CancellationToken token) {
         if (options.Includes(PowerPointSlideImageContent.Background)) {
             AddResolvedBackground(slide, drawing, diagnostics, imageBudget);
         }
@@ -49,7 +49,7 @@ internal static partial class PowerPointSlideImageRenderer {
     }
 
     private static void AddSlideContent(IEnumerable<PowerPointShape> shapes, OfficeDrawing drawing,
-        List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
+        List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping,
         OfficeXmlNode colorScheme, PowerPointImageExportOptions options,
         PowerPointEmbeddedImageReadBudget imageBudget, int groupDepth, CancellationToken token = default) {
         foreach (PowerPointShape shape in shapes) {
@@ -71,7 +71,7 @@ internal static partial class PowerPointSlideImageRenderer {
                     if (!mapping.HasTransformedAncestor && shape is not PowerPointGroupShape &&
                         !HasUnsupportedTransform(shape) &&
                         (x >= drawing.Width || y >= drawing.Height || x + width <= 0D || y + height <= 0D)) {
-                        diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                        diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                             OfficeDiagnosticCodes.InvalidShapeBounds,
                             "PowerPoint shape content lies entirely outside the visible slide bounds.",
                             DescribeShape(shape), OfficeConversionLossKind.Omission));

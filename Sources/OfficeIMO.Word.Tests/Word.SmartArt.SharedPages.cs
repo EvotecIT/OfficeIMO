@@ -63,8 +63,7 @@ public sealed class WordSmartArtSharedPageTests {
         string[] labels = SetNodeLabels(smartArt);
         OfficeImageExportResult image = document.ToImage(
             new WordImageExportOptions {
-                Format = OfficeImageExportFormat.Svg,
-                Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+                Format = OfficeImageExportFormat.Svg
             });
         Assert.Contains(image.Diagnostics, diagnostic => diagnostic.Code == "native-smart-art-layout-approximated" &&
             diagnostic.LossKind == OfficeConversionLossKind.Approximation);

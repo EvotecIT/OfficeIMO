@@ -142,7 +142,7 @@ public sealed partial class DocBookDocument {
                     string? alternateText = alternateTextElement == null ? null : textBudget.GetElementValue(alternateTextElement, path);
                     string? fileName = GetReferenceFileName(fileReference!);
                     string? extension = GetReferenceExtension(fileName);
-                    string mediaType = OfficeImageInfo.GetMimeTypeFromExtension(extension);
+                    string mediaType = OfficeImageInfo.GetContentTypeFromExtension(extension);
                     assets.Add(new OfficeDocumentModelAsset {
                         Id = "docbook-image-" + nodeIndex,
                         Kind = "image",

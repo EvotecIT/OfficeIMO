@@ -7,8 +7,8 @@ public sealed class DrawingPublicContractSnapshotTests {
     [Fact]
     public void ImageExportResultSnapshotsCallerOwnedBuffersAndDiagnostics() {
         byte[] source = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.CornflowerBlue));
-        var diagnostics = new List<OfficeImageExportDiagnostic> {
-            new(OfficeImageExportDiagnosticSeverity.Warning, "Sample", "Sample diagnostic")
+        var diagnostics = new List<OfficeDiagnostic> {
+            new("Sample", OfficeDiagnosticSeverity.Warning, "Sample diagnostic")
         };
         var result = new OfficeImageExportResult(
             OfficeImageExportFormat.Png,
@@ -25,7 +25,7 @@ public sealed class DrawingPublicContractSnapshotTests {
 
         Assert.Equal(expected, result.Bytes);
         Assert.Single(result.Diagnostics);
-        Assert.Equal("image/png", result.MimeType);
+        Assert.Equal("image/png", result.ContentType);
         Assert.Equal(".png", result.FileExtension);
     }
 

@@ -157,7 +157,7 @@ namespace OfficeIMO.PowerPoint {
 
             if (textBox.Width.ToPoints() <= 0D || textBox.Height.ToPoints() <= 0D) return;
             double authoredFontSize = ResolveFontSize(textBox, options.DefaultFontSize.ToPoints());
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             // Inspect the same paragraph flow, native fitting and mixed-run metrics used
             // by image/PDF export instead of a second plain-text wrapping approximation.
             // With PDF text measurement selected, the fonts are the ones PDF export measures with.
@@ -293,10 +293,10 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot();
                 bool spacingReported = false;
                 for (int index = 0; index < snapshot.Diagnostics.Count; index++) {
-                    OfficeImageExportDiagnostic diagnostic = snapshot.Diagnostics[index];
+                    OfficeDiagnostic diagnostic = snapshot.Diagnostics[index];
                     PowerPointDeckPreflightSeverity severity = diagnostic.Severity switch {
-                        OfficeImageExportDiagnosticSeverity.Error => PowerPointDeckPreflightSeverity.Error,
-                        OfficeImageExportDiagnosticSeverity.Warning => PowerPointDeckPreflightSeverity.Warning,
+                        OfficeDiagnosticSeverity.Error => PowerPointDeckPreflightSeverity.Error,
+                        OfficeDiagnosticSeverity.Warning => PowerPointDeckPreflightSeverity.Warning,
                         _ => PowerPointDeckPreflightSeverity.Info
                     };
                     // Tracking is kept in the file; only the preview approximates it. That says nothing about the
@@ -308,7 +308,7 @@ namespace OfficeIMO.PowerPoint {
                     }
                     findings.Add(new PowerPointDeckPreflightFinding(severity,
                         "VisualSnapshot." + diagnostic.Code, diagnostic.Message, slideIndex,
-                        shapeName: diagnostic.Source));
+                        shapeName: diagnostic.Location));
                 }
             } catch (Exception exception) when (exception is ArgumentException ||
                                                 exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } ||

@@ -14,7 +14,7 @@ public sealed partial class PdfRenderStageWorkload {
         WriteResolutionMetadata = false,
         Png = new OfficePngEncodeOptions { WritePhysicalResolution = false }
     };
-    private readonly List<OfficeImageExportDiagnostic> _rasterDiagnostics = new();
+    private readonly List<OfficeDiagnostic> _rasterDiagnostics = new();
     private readonly OfficeDrawingRasterRenderOptions _rasterOptions;
     private readonly PdfImageExportOptions _controlOptions;
     private PdfDocument? _reader;

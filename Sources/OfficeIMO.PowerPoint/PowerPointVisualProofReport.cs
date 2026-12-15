@@ -58,7 +58,7 @@ namespace OfficeIMO.PowerPoint {
             ExtractedTextSha256 = PowerPointVisualProofReport.ComputeHash(Encoding.UTF8.GetBytes(extractedText));
             SnapshotDiagnosticCount = snapshot.Diagnostics.Count;
             SnapshotErrorCount = snapshot.Diagnostics.Count(diagnostic =>
-                diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             SnapshotDiagnosticCodes = new ReadOnlyCollection<string>(snapshot.Diagnostics
                 .Select(diagnostic => diagnostic.Code).ToList());
             Png = new PowerPointVisualProofArtifact("slide-" + slideNumber + ".png", "image/png", png,

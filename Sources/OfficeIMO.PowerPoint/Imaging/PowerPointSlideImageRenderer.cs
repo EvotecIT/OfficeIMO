@@ -38,7 +38,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Projects the existing shared shape appearance for preset and text-frame export.</summary>
         internal static void ApplyShapeAppearanceForExport(OfficeShape target, PowerPointShape source,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             bool transformedAncestor = false;
             for (OfficeXmlNode ancestor = source.XmlElement.Parent; !ancestor.IsNone; ancestor = ancestor.Parent) {
                 if (!ancestor.Is(Pml, "grpSp")) continue;
@@ -59,7 +59,7 @@ namespace OfficeIMO.PowerPoint {
 
         private static void ApplyShapeStyle(OfficeShape target, PowerPointShape source,
             OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             ShapeFillGradientProjection gradientProjection = ApplyShapeFillGradient(
                 target, source, colorScheme, mapping.HasTransformedAncestor);
             if (gradientProjection == ShapeFillGradientProjection.Unsupported) {
@@ -119,7 +119,7 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Converts DrawingML dash percentages to exact lengths in the authored stroke width.</summary>
         private static void ApplyStrokeDash(OfficeShape target, PowerPointShape source,
-            OfficeXmlNode localOutline, OfficeXmlNode themeOutline, List<OfficeImageExportDiagnostic> diagnostics) {
+            OfficeXmlNode localOutline, OfficeXmlNode themeOutline, List<OfficeDiagnostic> diagnostics) {
             OfficeXmlNode outline = !localOutline.Child(D, "prstDash").IsNone
                 || !localOutline.Child(D, "custDash").IsNone ? localOutline : themeOutline;
             target.StrokeDashStyle = MapDash(outline.Child(D, "prstDash").Attribute("val"));
@@ -348,14 +348,14 @@ namespace OfficeIMO.PowerPoint {
 
         private static void AddSmallCapsApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
                     ResolvePowerPointCapitalization(node.Run, paragraph) == PowerPointCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)))) {
                 return;
             }
 
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 PowerPointImageExportDiagnosticCodes.SmallCapsApproximated,
                 "Rendered native PowerPoint small caps as uppercase glyphs; reduced small-cap glyph sizing is approximated.",
                 DescribeShape(textBox),
@@ -364,14 +364,14 @@ namespace OfficeIMO.PowerPoint {
 
         private static void AddBaselineApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
                     IsPowerPointBaselineApproximated(ResolvePowerPointBaselinePercent(node.Run, paragraph))))) {
                 return;
             }
 
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 PowerPointImageExportDiagnosticCodes.BaselinePercentApproximated,
                 "Rendered a native PowerPoint baseline percentage using the shared superscript or subscript geometry; the exact authored percentage is not representable.",
                 DescribeShape(textBox),
@@ -385,14 +385,14 @@ namespace OfficeIMO.PowerPoint {
 
         private static void AddWavyDoubleUnderlineApproximationDiagnosticIfNeeded(
             PowerPointTextBox textBox,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (!textBox.Paragraphs.SelectMany(paragraph => paragraph.InlineNodes)
                 .Any(node => node.Run?.UnderlineStyle == PowerPointUnderlineStyle.WavyDouble && !string.IsNullOrEmpty(node.Text))) {
                 return;
             }
 
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 PowerPointImageExportDiagnosticCodes.WavyDoubleUnderlineApproximated,
                 "Rendered native PowerPoint double-wavy underline as a double solid underline because the shared Drawing model cannot represent the compound pattern.",
                 DescribeShape(textBox),
@@ -506,12 +506,12 @@ namespace OfficeIMO.PowerPoint {
             string.IsNullOrWhiteSpace(shape.Name) ? "PowerPoint shape" : "PowerPoint shape '" + shape.Name + "'";
 
         private static void AddUnsupportedShapeDiagnostic(
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             PowerPointShape shape,
             string message,
             OfficeConversionLossKind lossKind = OfficeConversionLossKind.Omission, string? diagnosticCode = null) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 diagnosticCode ?? PowerPointImageExportDiagnosticCodes.UnsupportedShape,
                 message,
                 DescribeShape(shape),

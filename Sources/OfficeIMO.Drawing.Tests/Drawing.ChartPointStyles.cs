@@ -251,7 +251,7 @@ public sealed class DrawingChartPointStylesTests {
             new OfficeChartData(new[] { "A", "B", "C" }, new[] { series }), global::OfficeIMO.OfficeLength.Points(640), global::OfficeIMO.OfficeLength.Points(360));
         OfficeChartRenderingResult result = OfficeChartDrawingRenderer.RenderWithQuality(snapshot);
         Assert.Contains(result.QualityReport.Issues, issue => issue.Kind == OfficeDrawingQualityIssueKind.UnsupportedAppearance);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, false, diagnostics);
         Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "ChartPointStylesUnsupported");
         Assert.NotEmpty(drawing.Shapes);

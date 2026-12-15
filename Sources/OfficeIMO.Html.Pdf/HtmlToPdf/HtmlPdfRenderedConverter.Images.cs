@@ -119,7 +119,7 @@ internal static partial class HtmlPdfRenderedConverter {
 
         private bool TryPrepare(byte[] bytes, string contentType, out byte[] pdfBytes, out string? frameLoss) {
             frameLoss = null;
-            OfficeImageFormat format = OfficeImageInfo.FromMimeType(contentType);
+            OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
             string extension = OfficeImageInfo.GetDefaultExtension(format);
             if (OfficeImageReader.TryIdentify(bytes, extension, _decodeOptions.CancellationToken, out OfficeImageInfo identified))
                 format = identified.Format;

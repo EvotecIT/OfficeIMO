@@ -279,7 +279,7 @@ public sealed class DrawingChartErrorBarsAndForecastsTests {
             new OfficeChartData(new[] { "North", "South", "East", "West" }, new[] { new OfficeSeries("Sales", new[] { 80D, 1D, 1D, 18D }) }),
             global::OfficeIMO.OfficeLength.Points(150), global::OfficeIMO.OfficeLength.Points(150), null,
             new OfficeChartLayout(showLegend: false, showDataLabels: true, showDataLabelCategoryNames: true));
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, useMinimumCanvas: false, diagnostics);
 

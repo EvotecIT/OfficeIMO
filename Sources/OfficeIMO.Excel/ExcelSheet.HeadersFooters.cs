@@ -79,7 +79,7 @@ namespace OfficeIMO.Excel {
         }
 
         internal static string NormalizeImageContentType(string? contentType, string parameterName) {
-            if (string.IsNullOrWhiteSpace(contentType)) return OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+            if (string.IsNullOrWhiteSpace(contentType)) return OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
 
             if (!OfficeImageInfo.TryNormalizeImageContentType(contentType, out var normalizedContentType)) {
                 throw new ArgumentException("Content type must start with 'image/'", parameterName);

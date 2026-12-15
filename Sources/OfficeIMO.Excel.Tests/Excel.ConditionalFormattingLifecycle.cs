@@ -140,9 +140,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, feature.Count);
 
                 OfficeImageExportResult rendered = sheet.Range("B1:B3").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
-                OfficeImageExportDiagnostic approximation = Assert.Single(rendered.Diagnostics, item =>
+                OfficeDiagnostic approximation = Assert.Single(rendered.Diagnostics, item =>
                     item.Code == ExcelImageExportDiagnosticCodes.ConditionalExtensionApproximation);
-                Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, approximation.Severity);
+                Assert.Equal(OfficeDiagnosticSeverity.Information, approximation.Severity);
                 Assert.Equal(OfficeConversionLossKind.Approximation, approximation.LossKind);
 
                 sheet.RemoveConditionalFormattingRule(standard);

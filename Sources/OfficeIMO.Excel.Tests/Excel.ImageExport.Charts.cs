@@ -1020,7 +1020,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(15, 118, 110), visualChart.Snapshot.Style!.LegendTextColor);
             Assert.Equal(OfficeColor.FromRgb(234, 88, 12), visualChart.Snapshot.Style.DataLabelTextColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#0F766E", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#EA580C", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -1086,7 +1086,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(124, 45, 18), visualChart.Snapshot.Style.DataLabelTextColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#FDE68A", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#B45309", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#7C2D12", svg, StringComparison.OrdinalIgnoreCase);
@@ -1139,7 +1139,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal("DC7536", visualChart.Snapshot.Data.Series[0].Color?.ToRgbHex());
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#DC7536", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
             Assert.NotNull(rendered);
@@ -1187,7 +1187,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.FromRgb(124, 58, 237), visualChart.Snapshot.Style!.MutedTextColor);
             Assert.Equal(OfficeColor.FromRgb(220, 38, 38), visualChart.Snapshot.Style.AxisTitleColor);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#7C3AED", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#DC2626", svg, StringComparison.OrdinalIgnoreCase);
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? rendered));
@@ -1259,7 +1259,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(8D, visualChart.Snapshot.Layout.AxisLabelFontSize, 3);
             Assert.Equal(10D, visualChart.Snapshot.Layout.AxisTitleFontSize!.Value, 3);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("font-size=\"9\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-size=\"11\"", svg, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("font-size=\"8\"", svg, StringComparison.OrdinalIgnoreCase);
@@ -1284,19 +1284,19 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(
+            OfficeDiagnostic diagnostic = Assert.Single(
                 png.Diagnostics,
                 item => item.Code ==
                         OfficeImageExportDiagnosticCodes.FontSubstituted &&
-                        item.Source == "ChartFont!" + chart.Name &&
+                        item.Location == "ChartFont!" + chart.Name &&
                         item.Message.Contains(
                             "OfficeIMO Missing Chart Font",
                             StringComparison.Ordinal));
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartFont!" + chart.Name, diagnostic.Source);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartFont!" + chart.Name, diagnostic.Location);
             Assert.Contains("OfficeIMO Missing Chart Font", diagnostic.Message);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1341,7 +1341,7 @@ namespace OfficeIMO.Tests {
                 svg.Diagnostics,
                 item => item.Code ==
                         OfficeImageExportDiagnosticCodes.FontSubstituted &&
-                        item.Source == "ChartFont!" + chart.Name &&
+                        item.Location == "ChartFont!" + chart.Name &&
                         item.Message.Contains(
                             "OfficeIMO Scoped Chart Font",
                             StringComparison.Ordinal));
@@ -1378,7 +1378,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(visualChart.Snapshot.Layout.HorizontalAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("2,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("1,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("0.0", svg, StringComparison.Ordinal);
@@ -1412,7 +1412,7 @@ namespace OfficeIMO.Tests {
             Assert.Null(visualChart.Snapshot.Layout.VerticalAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("2,000.0", svg, StringComparison.Ordinal);
             Assert.Contains("0.0", svg, StringComparison.Ordinal);
         }
@@ -1442,7 +1442,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartAxisGroup.Secondary, margin.AxisGroup);
             Assert.DoesNotContain(png.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ChartSecondaryAxisUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1463,11 +1463,11 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartAxisFormatDiag!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartAxisFormatDiag!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1496,7 +1496,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("0.0", visualChart.Snapshot.Layout!.CategoryAxisNumberFormat);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("1.0", svg, StringComparison.Ordinal);
             Assert.Contains("2.0", svg, StringComparison.Ordinal);
             Assert.Contains("3.0", svg, StringComparison.Ordinal);
@@ -1520,11 +1520,11 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartCategoryFormatDiag!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartCategoryFormatDiag!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1556,7 +1556,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("Feb", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("Mar", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1593,7 +1593,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("180.0", svgText);
             Assert.DoesNotContain("0.0", svgText);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1701,7 +1701,7 @@ namespace OfficeIMO.Tests {
                 text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1752,7 +1752,7 @@ namespace OfficeIMO.Tests {
                     Math.Abs(shape.Shape.Points[0].Y - shape.Shape.Points[1].Y) < 0.001D) >= 5,
                 "Expected the shared chart renderer to draw vertical value-axis major tick marks.");
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisTickMarkUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("<line", svg, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -1802,11 +1802,11 @@ namespace OfficeIMO.Tests {
                     Math.Abs(Math.Abs(shape.Shape.Points[1].X - shape.Shape.Points[0].X) - 4D) < 0.001D &&
                     Math.Abs(shape.Shape.Points[0].Y - shape.Shape.Points[1].Y) < 0.001D) >= 4,
                 "Expected the shared chart renderer to draw vertical value-axis minor tick marks.");
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("ChartMinorTicks!" + chart.Name, diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("ChartMinorTicks!" + chart.Name, diagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisTickMarkUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1852,7 +1852,7 @@ namespace OfficeIMO.Tests {
                 text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1898,7 +1898,7 @@ namespace OfficeIMO.Tests {
                 text => text.Text == "Jan" && text.Y < chartDrawing.Height / 2D);
             Assert.Contains(">Jan<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -1954,7 +1954,7 @@ namespace OfficeIMO.Tests {
                 "Expected the shared chart renderer to draw value-axis minor gridlines at 120, 160, and 200.");
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">100<", svg, StringComparison.Ordinal);
             Assert.Contains(">140<", svg, StringComparison.Ordinal);
             Assert.Contains(">180<", svg, StringComparison.Ordinal);
@@ -1978,9 +1978,9 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics,
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics,
                 item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         }
 
@@ -2011,7 +2011,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1000D, visualChart.Snapshot.Layout!.VerticalAxisDisplayUnitDivisor);
             Assert.Equal("Thousands", visualChart.Snapshot.Layout.VerticalAxisDisplayUnitLabel);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelChartAxisDisplayUnitsUnsupported");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.Contains("Thousands", svg, StringComparison.Ordinal);
         }
@@ -2059,7 +2059,7 @@ namespace OfficeIMO.Tests {
             Assert.True(janLabel.X > marLabel.X, "Expected the shared renderer to place the first source category on the right when the category axis is reversed.");
             Assert.Contains(">Jan<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         [Fact]
@@ -2152,7 +2152,7 @@ namespace OfficeIMO.Tests {
             OfficeImageExportResult png = sheet.Range("A1:H9").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null, Scale = 2D });
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
         }
 
         private static void SetFirstChartValueAxisMajorTickMark(ExcelDocument document, TickMarkValues value) {

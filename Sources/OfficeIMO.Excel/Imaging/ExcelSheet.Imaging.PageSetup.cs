@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
                 return content;
             }
 
-            var diagnostics = new List<OfficeImageExportDiagnostic>(content.Diagnostics.Count + 2);
+            var diagnostics = new List<OfficeDiagnostic>(content.Diagnostics.Count + 2);
             diagnostics.AddRange(content.Diagnostics);
             if (contentScaleRatio < 1D && plan?.Diagnostic != null) {
                 diagnostics.Add(plan.Value.Diagnostic);
@@ -150,10 +150,10 @@ namespace OfficeIMO.Excel {
 
         private void AddPageSetupPaperSizeDiagnostic(
             ExcelSheetPageSetup pageSetup,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (!pageSetup.PaperSizeCode.HasValue) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     ExcelImageExportDiagnosticCodes.PageSetupPaperSizeDefaulted,
                     "Worksheet image page output used default Letter paper size because no worksheet paper size is configured.",
                     Name + "!pageSetup"));
@@ -162,7 +162,7 @@ namespace OfficeIMO.Excel {
 
             if (!ExcelPageSetupGeometry.TryResolvePageSize(pageSetup.PaperSize, out _)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.PageSetupPaperSizeUnsupported,
                     "Worksheet image page output used default Letter paper size because paper size code " + pageSetup.PaperSizeCode.Value + " is not supported yet.",
                     Name + "!pageSetup"));

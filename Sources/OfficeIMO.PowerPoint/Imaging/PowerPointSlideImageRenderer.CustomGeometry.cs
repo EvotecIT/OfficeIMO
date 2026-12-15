@@ -17,7 +17,7 @@ namespace OfficeIMO.PowerPoint {
                 return false;
             }
             var candidate = new OfficeDrawing(width, height);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             OfficeXmlNode colorScheme = shape.OwnerSlide == null
                 ? default
                 : GetSlideColorScheme(shape.OwnerSlide);
@@ -27,9 +27,9 @@ namespace OfficeIMO.PowerPoint {
                 reason = "The PowerPoint shape has no custom geometry.";
                 return false;
             }
-            OfficeImageExportDiagnostic? failure = diagnostics.FirstOrDefault(
+            OfficeDiagnostic? failure = diagnostics.FirstOrDefault(
                 diagnostic => diagnostic.Severity
-                        != OfficeImageExportDiagnosticSeverity.Info
+                        != OfficeDiagnosticSeverity.Information
                     || diagnostic.LossKind != OfficeConversionLossKind.None);
             if (failure != null || candidate.Elements.Count == 0) {
                 reason = failure?.Message
@@ -47,7 +47,7 @@ namespace OfficeIMO.PowerPoint {
             double top,
             double width,
             double height,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             PowerPointShapeBoundsMapping mapping,
             OfficeXmlNode colorScheme) {
             OfficeXmlNode customGeometry = GetShapePropertiesElement(shape).Child(D, "custGeom");

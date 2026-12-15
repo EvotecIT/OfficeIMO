@@ -355,7 +355,7 @@ Describe 'Expanded OfficeIMO support' {
         }
         $webp = $results | Where-Object Format -EQ Webp | Select-Object -First 1
         $webp | Should -Not -BeNullOrEmpty
-        Test-Path -LiteralPath $webp.SavedPath | Should -BeTrue
+        Test-Path -LiteralPath $webp.OutputPath | Should -BeTrue
 
         $htmlLines = @('<html><body>', '<h1>Pipeline heading</h1><p>Pipeline body</p>', '</body></html>')
         $pipelineHtmlPath = Join-Path $TestDrive 'pipeline-html.svg'
@@ -382,8 +382,8 @@ Describe 'Expanded OfficeIMO support' {
 
             foreach ($result in $wordResult, $htmlResult) {
                 $result.Format.ToString() | Should -Be $format
-                Test-Path -LiteralPath $result.SavedPath | Should -BeTrue
-                $bytes = [System.IO.File]::ReadAllBytes($result.SavedPath)
+                Test-Path -LiteralPath $result.OutputPath | Should -BeTrue
+                $bytes = [System.IO.File]::ReadAllBytes($result.OutputPath)
                 switch ($format) {
                     Jpeg {
                         ($bytes[0..2] -join ',') | Should -Be '255,216,255'
@@ -408,7 +408,7 @@ Describe 'Expanded OfficeIMO support' {
         $batch[1].SequenceIndex | Should -Be 1
         $batch[0].SequenceCount | Should -Be 2
         $batch[1].SequenceCount | Should -Be 2
-        $batch | ForEach-Object { Test-Path -LiteralPath $_.SavedPath | Should -BeTrue }
+        $batch | ForEach-Object { Test-Path -LiteralPath $_.OutputPath | Should -BeTrue }
     }
 
     It 'releases path-loaded PowerPoint presentations after image export' {

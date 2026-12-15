@@ -22,7 +22,7 @@ public class DrawingSvgFontResourceTests {
         } else {
             Assert.Equal(0, unsupported);
             Assert.Equal(OfficeFontContainerFormat.Woff2, Assert.Single(drawing!.Fonts.Faces).ContainerFormat);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             drawing.AppendFontDiagnostics(diagnostics);
             Assert.DoesNotContain(diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
             Assert.Contains(OfficeDrawingRasterRenderer.Render(drawing).GetPixels(), value => value != 0);
@@ -112,7 +112,7 @@ public class DrawingSvgFontResourceTests {
         Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), options, out OfficeDrawing? drawing, out int unsupported));
         Assert.True(unsupported == 0, "Unsupported content: " + content);
         Assert.NotNull(drawing);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         drawing!.AppendFontDiagnostics(diagnostics);
         Assert.DoesNotContain(diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
@@ -139,7 +139,7 @@ public class DrawingSvgFontResourceTests {
         Assert.Equal(0, unsupported);
         Assert.Equal("FixtureFont", Assert.Single(drawing!.Fonts.Faces).FamilyName);
 
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         drawing.AppendFontDiagnostics(diagnostics);
         Assert.DoesNotContain(diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         Assert.Contains("@font-face", OfficeDrawingSvgExporter.ToSvg(drawing), StringComparison.Ordinal);

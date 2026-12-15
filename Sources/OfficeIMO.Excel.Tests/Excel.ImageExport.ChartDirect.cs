@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Summary!TicketStatus", result.Source);
             Assert.True(result.Width > 0);
             Assert.True(result.Height > 0);
-            Assert.True(result.EncodedLength > 0);
+            Assert.True(result.Length > 0);
         }
 
         [Fact]

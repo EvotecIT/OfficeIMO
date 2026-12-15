@@ -6,9 +6,9 @@ using static OfficeIMO.Excel.OpenXml.ExcelChartXml;
 namespace OfficeIMO.Excel;
 
 public sealed partial class ExcelChart {
-    private (double Scale, OfficeChartBubbleSizeMode Mode, bool ShowNegative, IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics)
+    private (double Scale, OfficeChartBubbleSizeMode Mode, bool ShowNegative, IReadOnlyList<OfficeDiagnostic> Diagnostics)
         ReadBubbleImageSettings(OfficeXmlNode plot, ExcelChartData data) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         OfficeXmlNode bubble = plot.Child(C, "bubbleChart");
         double scale = 100D;
         var mode = OfficeChartBubbleSizeMode.Area;
@@ -35,7 +35,7 @@ public sealed partial class ExcelChart {
         return (scale, mode, showNegative, diagnostics);
 
         void Warn(string code, string message) => diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-            OfficeImageExportDiagnosticSeverity.Warning, code, message, GetImageExportSource()));
+            OfficeDiagnosticSeverity.Warning, code, message, GetImageExportSource()));
     }
 
     // The val attribute of a bubble setting; an element without one throws KeyNotFoundException rather than reading null.

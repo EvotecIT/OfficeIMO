@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint.Html;
 internal sealed class PowerPointToHtmlResult : HtmlConversionResult<string> {
     internal PowerPointToHtmlResult(
         string value,
-        IEnumerable<OfficeImageExportDiagnostic> imageDiagnostics,
+        IEnumerable<OfficeDiagnostic> imageDiagnostics,
         IEnumerable<HtmlDiagnostic> conversionDiagnostics)
         : base(value) {
         ArgumentNullException.ThrowIfNull(imageDiagnostics);
@@ -18,22 +18,22 @@ internal sealed class PowerPointToHtmlResult : HtmlConversionResult<string> {
     }
 
     /// <summary>Visual snapshot diagnostics captured while rendering positioned review HTML.</summary>
-    public IReadOnlyList<OfficeImageExportDiagnostic> ImageDiagnostics { get; }
+    public IReadOnlyList<OfficeDiagnostic> ImageDiagnostics { get; }
 
     /// <summary>True when the visual snapshot reported an approximation or unsupported feature.</summary>
     public bool HasImageDiagnostics => ImageDiagnostics.Count > 0;
 
-    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeImageExportDiagnostic diagnostic) {
+    private static HtmlDiagnostic ToHtmlDiagnostic(OfficeDiagnostic diagnostic) {
         HtmlDiagnosticSeverity severity = diagnostic.Severity switch {
-            OfficeImageExportDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
-            OfficeImageExportDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
+            OfficeDiagnosticSeverity.Error => HtmlDiagnosticSeverity.Error,
+            OfficeDiagnosticSeverity.Warning => HtmlDiagnosticSeverity.Warning,
             _ => HtmlDiagnosticSeverity.Info
         };
         OfficeConversionLossKind lossKind = diagnostic.LossKind != OfficeConversionLossKind.None
             ? diagnostic.LossKind
             : diagnostic.Severity switch {
-                OfficeImageExportDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
-                OfficeImageExportDiagnosticSeverity.Warning => OfficeConversionLossKind.Approximation,
+                OfficeDiagnosticSeverity.Error => OfficeConversionLossKind.Failure,
+                OfficeDiagnosticSeverity.Warning => OfficeConversionLossKind.Approximation,
                 _ => OfficeConversionLossKind.None
             };
         return new HtmlDiagnostic(
@@ -41,7 +41,7 @@ internal sealed class PowerPointToHtmlResult : HtmlConversionResult<string> {
             diagnostic.Code,
             diagnostic.Message,
             severity,
-            diagnostic.Source,
+            diagnostic.Location,
             lossKind: lossKind);
     }
 }

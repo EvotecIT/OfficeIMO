@@ -1415,7 +1415,7 @@ public class DrawingSvgReaderTests {
         Assert.Equal(0, unsupported);
         OfficeDrawingLink link = Assert.Single(drawing!.Elements.OfType<OfficeDrawingLink>());
         Assert.Equal("https://example.test/details", link.Uri);
-        Assert.Equal("Details", link.AlternativeText);
+        Assert.Equal("Details", link.AltText);
         Assert.Equal(5D, link.X, 3);
         Assert.Equal(4D, link.Y, 3);
         Assert.Equal(20D, link.Width, 3);

@@ -29,12 +29,12 @@ namespace OfficeIMO.Tests
             ExcelVisualSparkline visual = Assert.Single(snapshot.Sparklines);
             Assert.Equal("Sparklines!E2", visual.Source);
             Assert.Equal(new[] { 10D, 18D, 14D }, visual.Values);
-            Assert.Contains(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation && diagnostic.Source == "Sparklines!E2");
-            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation && diagnostic.Source == "Sparklines!E2");
+            Assert.Contains(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation && diagnostic.Location == "Sparklines!E2");
+            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation && diagnostic.Location == "Sparklines!E2");
             Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Code == "ExcelSparklineUnsupported");
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == "ExcelSparklineUnsupported");
-            Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Source == "Sparklines!H2");
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Source == "Sparklines!H2");
+            Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Location == "Sparklines!H2");
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Location == "Sparklines!H2");
             Assert.Contains("<polyline", svg, StringComparison.Ordinal);
             Assert.Contains("<circle", svg, StringComparison.Ordinal);
             Assert.Contains("#2563EB", svg, StringComparison.Ordinal);
@@ -150,10 +150,10 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png });
 
             Assert.Empty(snapshot.Sparklines);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Summary!A1", diagnostic.Source);
-            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported && item.Source == "Summary!A1");
+            OfficeDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Summary!A1", diagnostic.Location);
+            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.SparklineExternalRangeUnsupported && item.Location == "Summary!A1");
         }
 
         [Fact]
@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests
             ExcelRangeVisualInfo snapshot = sheet.Range("A1:A1").CreateVisualSnapshot();
 
             Assert.Empty(snapshot.Sparklines);
-            Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Source == "Sparklines!Z1000");
+            Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Location == "Sparklines!Z1000");
         }
 
         [Fact]
@@ -184,7 +184,7 @@ namespace OfficeIMO.Tests
             Assert.Contains(
                 snapshot.Diagnostics,
                 diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.SparklineRangeUnsupported &&
-                    diagnostic.Source == "Sparklines!B1");
+                    diagnostic.Location == "Sparklines!B1");
         }
 
         private static int CountBluePixels(OfficeRasterImage image) {

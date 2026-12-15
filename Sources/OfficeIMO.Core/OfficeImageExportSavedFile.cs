@@ -4,7 +4,7 @@ namespace OfficeIMO.Drawing;
 
 /// <summary>Metadata for an image result that was committed without retaining its payload.</summary>
 internal sealed class OfficeImageExportSavedFile {
-    private readonly ReadOnlyCollection<OfficeImageExportDiagnostic> _diagnostics;
+    private readonly ReadOnlyCollection<OfficeDiagnostic> _diagnostics;
 
     internal OfficeImageExportSavedFile(OfficeImageExportResult result, string path) {
         ArgumentNullException.ThrowIfNull(result);
@@ -14,12 +14,12 @@ internal sealed class OfficeImageExportSavedFile {
         Height = result.Height;
         DpiX = result.DpiX;
         DpiY = result.DpiY;
-        EncodedLength = result.EncodedLength;
+        Length = result.Length;
         Name = result.Name;
         Source = result.Source;
         SequenceIndex = result.SequenceIndex;
         SequenceCount = result.SequenceCount;
-        _diagnostics = Array.AsReadOnly(new List<OfficeImageExportDiagnostic>(result.Diagnostics.Select(diagnostic => OfficeImageExportEvidence.CaptureOrigin(diagnostic, result.Source))).ToArray());
+        _diagnostics = Array.AsReadOnly(new List<OfficeDiagnostic>(result.Diagnostics.Select(diagnostic => OfficeImageExportEvidence.CaptureOrigin(diagnostic, result.Source))).ToArray());
     }
 
     private OfficeImageExportSavedFile(OfficeImageExportSavedFile source, int sequenceIndex, int sequenceCount) {
@@ -29,7 +29,7 @@ internal sealed class OfficeImageExportSavedFile {
         Height = source.Height;
         DpiX = source.DpiX;
         DpiY = source.DpiY;
-        EncodedLength = source.EncodedLength;
+        Length = source.Length;
         Name = source.Name;
         Source = source.Source;
         SequenceIndex = sequenceIndex;
@@ -56,7 +56,7 @@ internal sealed class OfficeImageExportSavedFile {
     public double DpiY { get; }
 
     /// <summary>Encoded byte count written to disk.</summary>
-    public long EncodedLength { get; }
+    public long Length { get; }
 
     /// <summary>Optional result name.</summary>
     public string? Name { get; }
@@ -71,7 +71,7 @@ internal sealed class OfficeImageExportSavedFile {
     public int? SequenceCount { get; }
 
     /// <summary>Diagnostics emitted while rendering this file.</summary>
-    public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics => _diagnostics;
+    public IReadOnlyList<OfficeDiagnostic> Diagnostics => _diagnostics;
 
     internal OfficeImageExportSavedFile WithSequence(int sequenceIndex, int sequenceCount) =>
         new OfficeImageExportSavedFile(this, sequenceIndex, sequenceCount);

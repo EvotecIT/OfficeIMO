@@ -40,7 +40,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         ArgumentNullException.ThrowIfNull(presentation);
         cancellationToken.ThrowIfCancellationRequested();
         PowerPointHtmlExportOptions operation = PowerPointHtmlExportOptions.CreateEffective(options);
-        var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var imageDiagnostics = new List<OfficeDiagnostic>();
         var conversionDiagnostics = new List<HtmlDiagnostic>();
         string html = operation.ExportProfile == PowerPointHtmlExportProfile.VisualReview
             ? ConvertVisual(presentation, operation, imageDiagnostics, conversionDiagnostics, cancellationToken)
@@ -75,7 +75,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static string ConvertVisual(PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions options,
-        IList<OfficeImageExportDiagnostic> imageDiagnostics, IList<HtmlDiagnostic> diagnostics, CancellationToken cancellationToken) {
+        IList<OfficeDiagnostic> imageDiagnostics, IList<HtmlDiagnostic> diagnostics, CancellationToken cancellationToken) {
         IReadOnlyList<string> extractionProof = GetExtractionProof(presentation, options);
         var body = new StringBuilder();
         body.Append("<main class=\"officeimo-document\"");
@@ -116,7 +116,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendVisualSlide(StringBuilder body, PptCore.PowerPointDocument presentation, PptCore.PowerPointSlide slide, int slideNumber, string? extractionProof, PowerPointHtmlExportOptions options,
-        IList<OfficeImageExportDiagnostic> imageDiagnostics, IList<HtmlDiagnostic> diagnostics) {
+        IList<OfficeDiagnostic> imageDiagnostics, IList<HtmlDiagnostic> diagnostics) {
         double width = Math.Max(1D, presentation.SlideSize.Width.ToPoints());
         double height = Math.Max(1D, presentation.SlideSize.Height.ToPoints());
         body.Append("<section class=\"officeimo-slide\" data-officeimo-slide=\"")
@@ -138,13 +138,13 @@ public static partial class PowerPointHtmlConverterExtensions {
         var snapshotOptions = new PptCore.PowerPointImageExportOptions { Content = content };
         if (options.Fonts != null) snapshotOptions.Fonts = options.Fonts;
         PptCore.PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(snapshotOptions);
-        IReadOnlyList<OfficeImageExportDiagnostic> slideDiagnostics = snapshot.Diagnostics;
+        IReadOnlyList<OfficeDiagnostic> slideDiagnostics = snapshot.Diagnostics;
         body.Append("<div class=\"officeimo-shared-slide-snapshot\" data-officeimo-visual-owner=\"OfficeIMO.Core\" data-officeimo-snapshot-diagnostics=\"")
             .Append(snapshot.Diagnostics.Count.ToString(CultureInfo.InvariantCulture))
             .Append("\">")
             .Append(OfficeDrawingSvgExporter.ToSvg(snapshot.Drawing))
             .Append("</div>");
-        foreach (OfficeImageExportDiagnostic diagnostic in snapshot.Diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in snapshot.Diagnostics) {
             imageDiagnostics.Add(diagnostic);
         }
 
@@ -170,11 +170,11 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendSnapshotDiagnostics(StringBuilder body,
-        IEnumerable<OfficeImageExportDiagnostic> diagnostics) {
-        List<OfficeImageExportDiagnostic> slideDiagnostics = diagnostics.ToList();
+        IEnumerable<OfficeDiagnostic> diagnostics) {
+        List<OfficeDiagnostic> slideDiagnostics = diagnostics.ToList();
         if (slideDiagnostics.Count == 0) return;
         body.Append("<ul class=\"officeimo-snapshot-diagnostics\">");
-        foreach (OfficeImageExportDiagnostic diagnostic in slideDiagnostics) {
+        foreach (OfficeDiagnostic diagnostic in slideDiagnostics) {
             body.Append("<li data-officeimo-diagnostic-code=\"")
                 .Append(OfficeHtmlText.EscapeAttribute(diagnostic.Code))
                 .Append("\">")

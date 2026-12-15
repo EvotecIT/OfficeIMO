@@ -45,9 +45,8 @@ public partial class DrawingSvgTileSourcePixelTests {
         control.AddShape(background, 0, 0);
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 3; column++) {
-                control.AddClippedImageWithInterpolation(png, "image/png",
-                    new OfficeImageProjection(new OfficeImagePlacement(8 + column * 8, 8 + row * 4, 8, 4)),
-                    interpolate, 8, 8, OfficeClipPath.Rectangle(20, 10));
+                control.AddImage(png, "image/png",
+                    new OfficeImageProjection(new OfficeImagePlacement(8 + column * 8, 8 + row * 4, 8, 4)), new OfficeDrawingImageOptions { Interpolate = interpolate, ClipX = 8, ClipY = 8, ClipPath = OfficeClipPath.Rectangle(20, 10) });
             }
         }
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(imported!);

@@ -21,7 +21,7 @@ namespace OfficeIMO.PowerPoint {
             double tableHeight,
             PowerPointShapeBoundsMapping mapping,
             OfficeXmlNode colorScheme,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             List<PowerPointParagraph> paragraphs = cell.Paragraphs.ToList();
             if (!ShouldRenderTableCellParagraphFlow(paragraphs)) {
                 return false;

@@ -42,7 +42,6 @@ public static class OfficeImageExportOptionsExtensions {
             }
         }
 
-        options.Policy = profile.PolicySnapshot.Clone();
         return options;
     }
 }

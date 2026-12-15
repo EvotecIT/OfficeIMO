@@ -63,10 +63,10 @@ public sealed partial class HtmlRenderingTests {
     public void HtmlImageExport_NoOmissionsRejectsUnloadedSourceResources(string html, string code) {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(html);
         var options = new HtmlRenderOptions();
-        options.Policy.RequireNoOmissions = true;
-        OfficeImageExportPolicyException error = Assert.Throws<OfficeImageExportPolicyException>(() =>
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        OfficeConversionException error = Assert.ThrowsAny<OfficeConversionException>(() =>
             document.ToImage(options.WithFormat(OfficeImageExportFormat.Svg)));
-        Assert.Contains(error.Diagnostics, diagnostic => diagnostic.Code == code
+        Assert.Contains(error.Report.Diagnostics, diagnostic => diagnostic.Code == code
             && diagnostic.LossKind == OfficeConversionLossKind.Omission);
     }
 }

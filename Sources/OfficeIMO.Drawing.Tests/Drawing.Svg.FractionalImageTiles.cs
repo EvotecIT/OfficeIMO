@@ -8,8 +8,8 @@ public partial class DrawingSvgTileSourcePixelTests {
     [Fact]
     public void FractionalImagePatternDecodesOneSourceWithinTheSharedBudget() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(16, 16, OfficeColor.Red));
-        var tile = new OfficeDrawing(7.5, 4).AddImageWithInterpolation(png, "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 7.5, 4)), false);
+        var tile = new OfficeDrawing(7.5, 4).AddImage(png, "image/png",
+            new OfficeImageProjection(new OfficeImagePlacement(0, 0, 7.5, 4)), new OfficeDrawingImageOptions { Interpolate = false });
         var drawing = new OfficeDrawing(30, 4).AddTilingPattern(tile,
             new OfficeImagePlacement(0, 0, 30, 4), 7.5, 4);
         // One 256-pixel source fits; decoding/charging it per placement does not.
@@ -46,9 +46,8 @@ public partial class DrawingSvgTileSourcePixelTests {
         background.StrokeColor = null;
         control.AddShape(background, 0, 0);
         for (int column = 0; column < 4; column++) {
-            control.AddClippedImageWithInterpolation(png, "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(8 + column * 7.5, 8, 7.5, 4)),
-                false, 8, 8, OfficeClipPath.Rectangle(clipWidth, 4));
+            control.AddImage(png, "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(8 + column * 7.5, 8, 7.5, 4)), new OfficeDrawingImageOptions { Interpolate = false, ClipX = 8, ClipY = 8, ClipPath = OfficeClipPath.Rectangle(clipWidth, 4) });
         }
         OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(imported!);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(control).GetPixels(), actual.GetPixels());

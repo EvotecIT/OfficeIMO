@@ -67,7 +67,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Contains("#AABBCC", System.Text.Encoding.UTF8.GetString(images[3].Bytes), StringComparison.OrdinalIgnoreCase);
             Assert.Contains("#445566", System.Text.Encoding.UTF8.GetString(images[4].Bytes), StringComparison.OrdinalIgnoreCase);
             Assert.Equal(images[4].Bytes, images[5].Bytes);
-            Assert.Equal(outputPath, images[3].SavedPath);
+            Assert.Equal(outputPath, result[3].Properties["OutputPath"].Value);
             Assert.Equal("2", options.PageSelector?.Expression);
             Assert.Equal(1.5D, options.Scale);
             Assert.Equal(saved, File.ReadAllBytes(source));
@@ -115,7 +115,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Equal(sheet.ToImage(new ExcelImageExportOptions {
                 Format = OfficeImageExportFormat.Svg, Scope = ExcelImageExportScope.Range, Range = "A1:B3", Gridlines = null }).Bytes, range.Bytes);
             Assert.Equal(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, Scale = 1.5D }).Bytes, actualChart.Bytes);
-            Assert.Equal(outputPath, actualChart.SavedPath);
+            Assert.Equal(outputPath, result[1].Properties["OutputPath"].Value);
             Assert.False(Directory.Exists(Path.GetDirectoryName(invalidPath)));
             Assert.Equal("East", sheet.Cell(2, 1).GetValue<string>());
         } finally { Directory.Delete(root, true); }

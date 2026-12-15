@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FFFFE5E5", cell.Style.FillPatternBackgroundColorArgb);
             Assert.Contains("xl-fill-1-1", svg, StringComparison.Ordinal);
             Assert.Contains("stroke=\"#C00000\"", svg, StringComparison.Ordinal);
-            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillPatternApproximation && diagnostic.Source == "Patterns!A1");
+            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillPatternApproximation && diagnostic.Location == "Patterns!A1");
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             Assert.NotNull(image);
             Assert.True(CountRedPixels(image!) > 20);
@@ -52,7 +52,7 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("fill=\"#00A000\"", svg, StringComparison.Ordinal);
             Assert.DoesNotContain("stroke=\"#00A000\"", svg, StringComparison.Ordinal);
-            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillPatternApproximation && diagnostic.Source == "Patterns!A1");
+            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillPatternApproximation && diagnostic.Location == "Patterns!A1");
             Assert.True(OfficePngReader.TryDecode(png.Bytes, out OfficeRasterImage? image));
             Assert.NotNull(image);
             Assert.True(CountGreenPixels(image!) > 20);
@@ -158,7 +158,7 @@ namespace OfficeIMO.Tests {
 
             OfficeImageExportResult png = sheet.Range("A1:A1").ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Scale = 2, Gridlines = null });
 
-            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillGradientUnsupported && diagnostic.Source == "Gradients!A1");
+            Assert.Contains(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.FillGradientUnsupported && diagnostic.Location == "Gradients!A1");
         }
 
         private static int CountRedPixels(OfficeRasterImage image) {

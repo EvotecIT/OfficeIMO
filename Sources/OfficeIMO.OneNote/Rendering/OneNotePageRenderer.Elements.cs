@@ -23,7 +23,7 @@ internal static partial class OneNotePageRenderer {
         private const double DefaultParagraphHeight = 20D;
         private readonly OfficeDrawing _drawing;
         private readonly OneNotePageRenderingOptions _options;
-        private readonly IList<OfficeImageExportDiagnostic> _diagnostics;
+        private readonly IList<OfficeDiagnostic> _diagnostics;
         private readonly IDictionary<OneNoteImage, ImageRenderData> _imageCache;
         private readonly OfficeTextMeasurer _measurer;
         private readonly bool _pageRightToLeft;
@@ -32,7 +32,7 @@ internal static partial class OneNotePageRenderer {
         internal RenderContext(
             OfficeDrawing drawing,
             OneNotePageRenderingOptions options,
-            IList<OfficeImageExportDiagnostic> diagnostics,
+            IList<OfficeDiagnostic> diagnostics,
             bool pageRightToLeft,
             IDictionary<OneNoteImage, ImageRenderData> imageCache) {
             _drawing = drawing;
@@ -457,13 +457,13 @@ internal static partial class OneNotePageRenderer {
             if (renderWidth <= 0D || renderHeight <= 0D) return 0D;
             try {
                 var projection = new OfficeImageProjection(new OfficeImagePlacement(x, y, renderWidth, renderHeight));
-                string? contentType = image.MediaType ?? info?.MimeType;
+                string? contentType = image.MediaType ?? info?.ContentType;
                 if (_options.ImageSubstitution != null &&
                     _options.ImageSubstitution(bytes, contentType, out byte[] substitute, out string substituteContentType)) {
                     bytes = substitute;
                     contentType = substituteContentType;
                 }
-                _drawing.AddImage(bytes, contentType, projection, image.AltText);
+                _drawing.AddImage(bytes, contentType, projection, new OfficeDrawingImageOptions { AltText = image.AltText });
             } catch (Exception exception) when (exception is ArgumentException || exception is NotSupportedException || exception is InvalidOperationException || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 AddDiagnostic("ONENOTE_RENDER_IMAGE_UNSUPPORTED", exception.Message, image.FileName);
                 return RenderImagePlaceholder(image, x, y, renderWidth);
@@ -773,6 +773,6 @@ internal static partial class OneNotePageRenderer {
         }
 
         private void AddDiagnostic(string code, string message, string? source) =>
-            _diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning, code, message, source));
+            _diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, code, message, source));
     }
 }

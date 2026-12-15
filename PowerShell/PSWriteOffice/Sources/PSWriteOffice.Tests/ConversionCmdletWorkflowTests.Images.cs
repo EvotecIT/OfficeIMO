@@ -37,7 +37,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             var file = Assert.IsType<OfficeImageExportResult>(output[1].BaseObject);
             Assert.Equal(format, live.Format);
             Assert.Equal(live.Bytes, file.Bytes);
-            Assert.Null(live.SavedPath);
+            Assert.Null(output[0].Properties["OutputPath"]);
             Assert.NotNull(live.Name);
             Assert.True(live.Width > 0 && live.Height > 0);
             Assert.Equal(saved, File.ReadAllBytes(path));
@@ -70,7 +70,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             Assert.Empty(shell.Streams.Error);
             var image = Assert.IsType<OfficeImageExportResult>(Assert.Single(result).BaseObject);
             Assert.Equal(OfficeImageExportFormat.Svg, image.Format);
-            Assert.Equal(outputPath, image.SavedPath);
+            Assert.Equal(outputPath, Assert.Single(result).Properties["OutputPath"].Value);
             Assert.Equal(image.Bytes, File.ReadAllBytes(outputPath));
         } finally { Directory.Delete(root, true); }
     }

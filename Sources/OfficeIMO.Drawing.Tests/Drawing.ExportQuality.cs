@@ -146,7 +146,7 @@ public sealed class DrawingExportQualityTests {
         Assert.Equal(dpi, image.Width); Assert.Equal(dpi / 2, image.Height);
         // PNG stores integer pixels per metre, with up to 0.0127 DPI rounding.
         Assert.InRange(image.DpiX, dpi - .013, dpi + .013);
-        Assert.InRange(image.PhysicalWidthInches, .999, 1.001);
+        Assert.InRange(image.PhysicalWidth.ToInches(), .999, 1.001);
         Assert.Equal(dpi / 96D, options.Scale);
         Assert.NotEmpty(image.Bytes);
     }

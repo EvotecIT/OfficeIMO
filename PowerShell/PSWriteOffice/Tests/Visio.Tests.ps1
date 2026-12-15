@@ -64,9 +64,9 @@ Describe 'Visio cmdlets' {
 
         $svgBasePath = Join-Path $TestDrive 'extensionless-svg'
         $pngBasePath = Join-Path $TestDrive 'extensionless-png'
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).SavedPath |
+        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Svg -OutputPath $svgBasePath).OutputPath |
             Should -Be ($svgBasePath + '.svg')
-        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).SavedPath |
+        (Export-OfficeDocumentImage -Path $path -Page 1 -Format Png -OutputPath $pngBasePath).OutputPath |
             Should -Be ($pngBasePath + '.png')
     }
 
@@ -109,7 +109,7 @@ Describe 'Visio cmdlets' {
         $results | Should -HaveCount 2
         $results | ForEach-Object {
             $_.GetType().FullName | Should -Be 'OfficeIMO.OfficeImageExportResult'
-            Test-Path -LiteralPath $_.SavedPath | Should -BeTrue
+            Test-Path -LiteralPath $_.OutputPath | Should -BeTrue
         }
 
         $movedPath = Join-Path $TestDrive 'generic-export-moved.vsdx'

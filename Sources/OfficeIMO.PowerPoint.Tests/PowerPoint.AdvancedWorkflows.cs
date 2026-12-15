@@ -458,8 +458,8 @@ namespace OfficeIMO.Tests {
             AssertSmartArtNativeLayoutContract(type, layout);
             OfficeImageExportResult png = reopened.Slides[0].ToImage();
             Assert.DoesNotContain(png.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
-                    || (diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                    || (diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                         && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted));
             Assert.True(OfficePngReader.TryDecode(png.Bytes,
                 out OfficeRasterImage? raster));

@@ -234,7 +234,7 @@ internal static partial class MobiReader {
             string id = "image-" + Number(index);
             string extension = OfficeImageInfo.GetDefaultExtension(image.Format);
             string path = "EPUB/" + id + (extension.StartsWith(".", StringComparison.Ordinal) ? extension : "." + extension);
-            _images.Add(index, book.AddResource(id, path, image.MimeType, bytes));
+            _images.Add(index, book.AddResource(id, path, image.ContentType, bytes));
         }
 
         private List<(byte[] Bytes, OfficeImageInfo Image)>? FindStandaloneRasterRange(int count, int end) {

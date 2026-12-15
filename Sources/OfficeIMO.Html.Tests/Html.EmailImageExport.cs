@@ -251,7 +251,8 @@ public sealed class HtmlEmailImageExportTests {
             email.ToImageAsync(
                 new EmailImageExportOptions {
                     MaxResourceBytes = PixelPng.LongLength,
-                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L
+                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L,
+                    LossPolicy = OfficeLossPolicy.Fail
                 }));
 
         Assert.Equal("EmailBodyProjectionOptions.MaxTotalResourceBytes", exception.LimitName);
@@ -286,21 +287,23 @@ public sealed class HtmlEmailImageExportTests {
             email.Attachments.Add(attachment);
         }
 
-        OfficeImageExportPolicyException exception = await Assert.ThrowsAsync<OfficeImageExportPolicyException>(() =>
+        OfficeConversionException exception = await Assert.ThrowsAsync<OfficeConversionException>(() =>
             email.ToImageAsync(
                 new EmailImageExportOptions {
                     MaxResourceBytes = PixelPng.LongLength,
-                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L
+                    MaxTotalResourceBytes = PixelPng.LongLength * 2L - 1L,
+                    LossPolicy = OfficeLossPolicy.Fail
                 }));
 
         Assert.Contains(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic => diagnostic.Code ==
                           HtmlRenderDiagnosticCodes.TotalResourceByteLimitExceeded);
         Assert.DoesNotContain(
-            exception.Diagnostics,
+            exception.Report.Diagnostics,
             diagnostic => diagnostic.Code ==
-                          HtmlRenderDiagnosticCodes.ResourceByteLimitExceeded);
+                          HtmlRenderDiagnosticCodes.ResourceByteLimitExceeded &&
+                          diagnostic.LossKind == OfficeConversionLossKind.Failure);
     }
 
     [Fact]
@@ -477,7 +480,7 @@ public sealed class HtmlEmailImageExportTests {
             Assert.All(paths, path => {
                 byte[] bytes = File.ReadAllBytes(path);
                 Assert.NotEmpty(bytes);
-                Assert.Equal("image/png", OfficeImageReader.Identify(bytes).MimeType);
+                Assert.Equal("image/png", OfficeImageReader.Identify(bytes).ContentType);
             });
         } finally {
             if (Directory.Exists(folder)) {

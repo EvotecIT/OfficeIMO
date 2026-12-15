@@ -85,7 +85,7 @@ public partial class WordDocument {
                 if (!OfficeImageReader.TryValidateContent(bytes, null, out _))
                     throw new InvalidDataException("The optimized image candidate failed content validation.");
                 if (apply) staged.Add(new WordImagePartReplacement(media.Part, original, bytes,
-                    candidate.Final.Format == info.Format ? media.Part.ContentType ?? candidate.Final.MimeType : candidate.Final.MimeType));
+                    candidate.Final.Format == info.Format ? media.Part.ContentType ?? candidate.Final.ContentType : candidate.Final.ContentType));
             }
         }
         token.ThrowIfCancellationRequested();

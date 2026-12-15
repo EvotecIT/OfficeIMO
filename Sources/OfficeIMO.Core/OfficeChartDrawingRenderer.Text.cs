@@ -976,10 +976,10 @@ public static partial class OfficeChartDrawingRenderer {
     [ThreadStatic] private static HashSet<(int Series, int Point)>? _renderPassHiddenLabels;
 
     // The caller's diagnostic sink for this render pass, for approximations the renderer itself has to make.
-    [ThreadStatic] private static ICollection<OfficeImageExportDiagnostic>? _renderPassDiagnostics;
+    [ThreadStatic] private static ICollection<OfficeDiagnostic>? _renderPassDiagnostics;
 
     private static void ReportRenderApproximation(string source, string approximation) =>
-        _renderPassDiagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+        _renderPassDiagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
             OfficeDiagnosticCodes.ChartApproximation, approximation, source, OfficeConversionLossKind.Approximation));
 
     private readonly struct ChartLabelBounds {

@@ -25,8 +25,8 @@ Describe 'Word and PowerPoint chart image export' {
         $result = Export-OfficeDocumentImage -Path $path -Chart 'Revenue chart' -OutputDirectory (Join-Path $TestDrive 'word')
 
         $result.Name | Should -Be 'Revenue chart'
-        Test-Path -LiteralPath $result.SavedPath | Should -BeTrue
-        [System.IO.Path]::GetFileName($result.SavedPath) | Should -Be 'report-Revenue chart.png'
+        Test-Path -LiteralPath $result.OutputPath | Should -BeTrue
+        [System.IO.Path]::GetFileName($result.OutputPath) | Should -Be 'report-Revenue chart.png'
     }
 
     It 'keeps a numbered file for each Word chart that shares a long name' {
@@ -44,8 +44,8 @@ Describe 'Word and PowerPoint chart image export' {
         $results = @(Export-OfficeDocumentImage -Path $path -Chart $name -OutputDirectory (Join-Path $TestDrive 'long'))
 
         $results.Count | Should -Be 2
-        @($results.SavedPath | Select-Object -Unique).Count | Should -Be 2
-        [System.IO.Path]::GetFileNameWithoutExtension($results[1].SavedPath) | Should -BeLike '*-2'
+        @($results.OutputPath | Select-Object -Unique).Count | Should -Be 2
+        [System.IO.Path]::GetFileNameWithoutExtension($results[1].OutputPath) | Should -BeLike '*-2'
     }
 
     It 'returns a named PowerPoint chart as an SVG image and rejects an unknown chart name' {

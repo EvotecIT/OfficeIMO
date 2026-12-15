@@ -259,13 +259,13 @@ claim conformance without passing external validator evidence.
             await standardError.WriteLineAsync(
                 diagnostic.Severity + " " + diagnostic.Code + " [" + diagnostic.Component + "]: " + diagnostic.Message).ConfigureAwait(false);
         }
-        foreach (OfficeImageExportDiagnostic diagnostic in archive.Manifest.Pages.SelectMany(page => page.EncodingDiagnostics)) {
+        foreach (OfficeDiagnostic diagnostic in archive.Manifest.Pages.SelectMany(page => page.EncodingDiagnostics)) {
             await standardError.WriteLineAsync(
                 diagnostic.Severity + " " + diagnostic.Code + " [OfficeIMO.Html.Image]: " + diagnostic.Message).ConfigureAwait(false);
         }
         return retained.Diagnostics.Any(diagnostic => diagnostic.Severity == HtmlDiagnosticSeverity.Error)
                || archive.Manifest.Pages.SelectMany(page => page.EncodingDiagnostics)
-                   .Any(diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error)
+                   .Any(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error)
             ? (int)OfficeImoToolExitCode.OutputFailed
             : (int)OfficeImoToolExitCode.Success;
     }

@@ -366,41 +366,50 @@ public sealed partial class OfficeDrawing {
         return this;
     }
 
-    /// <summary>Adds an image using a shared placement/crop/transform projection and returns this drawing.</summary>
-    public OfficeDrawing AddImage(byte[] bytes, string? contentType, OfficeImageProjection projection, string? alternativeText = null, double opacity = 1D) {
-        return AddImageCore(bytes, contentType, projection, alternativeText, opacity, interpolate: true, allowOverflow: false);
+    /// <summary>
+    /// Adds an image using a shared placement/crop/transform projection and returns this drawing. <paramref name="options"/>
+    /// sets the accessibility text, opacity, interpolation, an optional clip and whether the image goes behind existing content.
+    /// </summary>
+    /// <param name="bytes">Encoded source image.</param>
+    /// <param name="contentType">Content type (MIME type) of <paramref name="bytes"/>, or null to detect it.</param>
+    /// <param name="projection">Destination placement, crop, rotation and flip.</param>
+    /// <param name="options">Optional placement and accessibility settings.</param>
+    /// <returns>This drawing.</returns>
+    public OfficeDrawing AddImage(byte[] bytes, string? contentType, OfficeImageProjection projection, OfficeDrawingImageOptions? options = null) {
+        options ??= DefaultImageOptions;
+        if (options.ClipPath != null) {
+            if (options.BehindContent) {
+                throw new ArgumentException("An image can be clipped or placed behind content, not both.", nameof(options));
+            }
+            return AddClippedImageCore(bytes, contentType, projection, options.Interpolate, options.ClipX, options.ClipY,
+                options.ClipPath, options.EffectiveAltText, options.Opacity, useDataSnapshot: false, options.AltTextTitle, options.Decorative);
+        }
+        if (options.BehindContent) {
+            return AddImageBehindContentCore(bytes, contentType, projection, options, allowOverflow: false);
+        }
+        return AddImageCore(bytes, contentType, projection, options.EffectiveAltText, options.Opacity, options.Interpolate,
+            allowOverflow: false, useDataSnapshot: false, options.AltTextTitle, options.Decorative);
     }
 
-    /// <summary>Adds an image using explicit scaling interpolation behavior.</summary>
-    public OfficeDrawing AddImageWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, string? alternativeText = null, double opacity = 1D) {
-        return AddImageCore(bytes, contentType, projection, alternativeText, opacity, interpolate, allowOverflow: false);
-    }
+    private static readonly OfficeDrawingImageOptions DefaultImageOptions = new OfficeDrawingImageOptions();
 
     internal OfficeDrawing AddImageShared(byte[] bytes, string? contentType, OfficeImageProjection projection,
-        string? alternativeText = null, double opacity = 1D) {
-        return AddImageCore(bytes, contentType, projection, alternativeText, opacity, interpolate: true,
+        string? altText = null, double opacity = 1D) {
+        return AddImageCore(bytes, contentType, projection, altText, opacity, interpolate: true,
             allowOverflow: false, useDataSnapshot: true);
     }
 
     internal OfficeDrawing AddImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection,
-        bool interpolate, string? alternativeText = null, double opacity = 1D) {
-        return AddImageCore(bytes, contentType, projection, alternativeText, opacity, interpolate,
+        bool interpolate, string? altText = null, double opacity = 1D) {
+        return AddImageCore(bytes, contentType, projection, altText, opacity, interpolate,
             allowOverflow: false, useDataSnapshot: true);
     }
 
-    /// <summary>Adds an image clipped by a drawing-local clipping path.</summary>
-    public OfficeDrawing AddClippedImage(byte[] bytes, string? contentType, OfficeImageProjection projection, double clipX, double clipY, OfficeClipPath clipPath, string? alternativeText = null, double opacity = 1D) {
-        return AddClippedImageWithInterpolation(bytes, contentType, projection, true, clipX, clipY, clipPath, alternativeText, opacity);
-    }
+    internal OfficeDrawing AddClippedImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? altText = null, double opacity = 1D) =>
+        AddClippedImageCore(bytes, contentType, projection, interpolate, clipX, clipY, clipPath, altText, opacity, useDataSnapshot: true);
 
-    /// <summary>Adds an image with explicit scaling interpolation behavior, clipped by a drawing-local path.</summary>
-    public OfficeDrawing AddClippedImageWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? alternativeText = null, double opacity = 1D) =>
-        AddClippedImageCore(bytes, contentType, projection, interpolate, clipX, clipY, clipPath, alternativeText, opacity, useDataSnapshot: false);
-
-    internal OfficeDrawing AddClippedImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? alternativeText = null, double opacity = 1D) =>
-        AddClippedImageCore(bytes, contentType, projection, interpolate, clipX, clipY, clipPath, alternativeText, opacity, useDataSnapshot: true);
-
-    private OfficeDrawing AddClippedImageCore(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? alternativeText, double opacity, bool useDataSnapshot) {
+    private OfficeDrawing AddClippedImageCore(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? altText, double opacity, bool useDataSnapshot,
+        string? altTextTitle = null, bool decorative = false) {
         ArgumentNullException.ThrowIfNull(clipPath);
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
@@ -410,7 +419,8 @@ public sealed partial class OfficeDrawing {
         }
 
         var clipped = new OfficeDrawing(Math.Max(0.01D, clipPath.Width), Math.Max(0.01D, clipPath.Height));
-        clipped.AddImageCore(bytes, contentType, projection.Translate(-clipX, -clipY), alternativeText, opacity, interpolate, allowOverflow: true, useDataSnapshot: useDataSnapshot);
+        clipped.AddImageCore(bytes, contentType, projection.Translate(-clipX, -clipY), altText, opacity, interpolate, allowOverflow: true, useDataSnapshot: useDataSnapshot,
+            altTextTitle, decorative);
         return AddClippedDrawing(clipped, clipX, clipY, clipPath);
     }
 
@@ -527,9 +537,10 @@ public sealed partial class OfficeDrawing {
     }
 
     private OfficeDrawing AddImageCore(byte[] bytes, string? contentType, OfficeImageProjection projection,
-        string? alternativeText, double opacity, bool interpolate, bool allowOverflow, bool useDataSnapshot = false) {
-        var item = new OfficeDrawingImage(bytes, contentType, projection, alternativeText, opacity,
-            interpolate, useDataSnapshot);
+        string? altText, double opacity, bool interpolate, bool allowOverflow, bool useDataSnapshot = false,
+        string? altTextTitle = null, bool decorative = false) {
+        var item = new OfficeDrawingImage(bytes, contentType, projection, altText, opacity,
+            interpolate, useDataSnapshot, altTextTitle, decorative);
         (double left, double top, double right, double bottom) = item.Projection.GetDestinationBounds();
         if (!allowOverflow && (left < 0D || top < 0D || right > Width || bottom > Height)) {
             throw new ArgumentOutOfRangeException(nameof(projection), "Drawing images must fit inside the drawing bounds.");
@@ -540,13 +551,9 @@ public sealed partial class OfficeDrawing {
         return this;
     }
 
-    /// <summary>Adds an image behind existing foreground content while keeping an initial page background underneath it.</summary>
-    public OfficeDrawing AddImageBehindContent(byte[] bytes, string? contentType, OfficeImageProjection projection, string? alternativeText = null, double opacity = 1D) {
-        return AddImageBehindContentCore(bytes, contentType, projection, alternativeText, opacity, allowOverflow: false);
-    }
-
-    private OfficeDrawing AddImageBehindContentCore(byte[] bytes, string? contentType, OfficeImageProjection projection, string? alternativeText, double opacity, bool allowOverflow) {
-        var item = new OfficeDrawingImage(bytes, contentType, projection, alternativeText, opacity);
+    private OfficeDrawing AddImageBehindContentCore(byte[] bytes, string? contentType, OfficeImageProjection projection, OfficeDrawingImageOptions options, bool allowOverflow) {
+        var item = new OfficeDrawingImage(bytes, contentType, projection, options.EffectiveAltText, options.Opacity,
+            options.Interpolate, useDataSnapshot: false, options.AltTextTitle, options.Decorative);
         (double left, double top, double right, double bottom) = item.Projection.GetDestinationBounds();
         if (!allowOverflow && (left < 0D || top < 0D || right > Width || bottom > Height)) {
             throw new ArgumentOutOfRangeException(nameof(projection), "Drawing images must fit inside the drawing bounds.");
@@ -594,8 +601,15 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds a non-painting interactive link rectangle to the drawing scene.</summary>
-    public OfficeDrawing AddLink(string uri, double x, double y, double width, double height, string? alternativeText = null) {
-        var item = new OfficeDrawingLink(uri, x, y, width, height, alternativeText);
+    /// <param name="uri">Web, mail, telephone or local fragment target.</param>
+    /// <param name="x">Left coordinate in drawing units.</param>
+    /// <param name="y">Top coordinate in drawing units.</param>
+    /// <param name="width">Interactive width in drawing units.</param>
+    /// <param name="height">Interactive height in drawing units.</param>
+    /// <param name="altText">Optional text that describes the link target for assistive technology.</param>
+    /// <param name="altTextTitle">Optional short accessible title.</param>
+    public OfficeDrawing AddLink(string uri, double x, double y, double width, double height, string? altText = null, string? altTextTitle = null) {
+        var item = new OfficeDrawingLink(uri, x, y, width, height, altText, altTextTitle);
         if (x < 0D || y < 0D || x + width > Width || y + height > Height) {
             throw new ArgumentOutOfRangeException(nameof(width), "Drawing links must fit inside the drawing bounds.");
         }
@@ -715,7 +729,7 @@ public sealed partial class OfficeDrawing {
                 if (!allowOverflow && (linkX < 0D || linkY < 0D || linkX + link.Width > Width || linkY + link.Height > Height)) {
                     throw new ArgumentOutOfRangeException(nameof(drawing), "Nested drawing links must fit inside the drawing bounds.");
                 }
-                _elements.Add(new OfficeDrawingLink(link.Uri, linkX, linkY, link.Width, link.Height, link.AlternativeText));
+                _elements.Add(new OfficeDrawingLink(link.Uri, linkX, linkY, link.Width, link.Height, link.AltText, link.AltTextTitle));
             } else if (element is OfficeDrawingGroup group) {
                 AddNestedGroup(group, x, y, frameTransform, allowOverflow);
             }
@@ -867,11 +881,12 @@ public sealed partial class OfficeDrawing {
         }
 
         if (allowOverflow) {
-            var item = new OfficeDrawingImage(image.EncodedBytes, image.ContentType, projection, image.AlternativeText, image.Opacity, image.Interpolate, useDataSnapshot: true);
+            var item = image.WithProjection(projection);
             _images.Add(item);
             _elements.Add(item);
         } else {
-            AddImageWithInterpolation(image.EncodedBytes, image.ContentType, projection, image.Interpolate, image.AlternativeText, image.Opacity);
+            AddImageCore(image.EncodedBytes, image.ContentType, projection, image.AltText, image.Opacity, image.Interpolate,
+                allowOverflow: false, useDataSnapshot: false, image.AltTextTitle, image.Decorative);
         }
     }
 

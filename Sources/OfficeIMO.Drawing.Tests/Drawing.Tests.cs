@@ -259,19 +259,18 @@ public partial class DrawingTests {
 
         drawing.AddImage(OnePixelPng, "image/png", projection, default);
 
-        Assert.Null(image.AlternativeText);
+        Assert.Null(image.AltText);
         Assert.True(image.Interpolate);
-        Assert.Null(Assert.Single(drawing.Images).AlternativeText);
+        Assert.Null(Assert.Single(drawing.Images).AltText);
     }
 
     [Fact]
     public void OfficeDrawingPreservesNestedImageInterpolation() {
         var child = new OfficeDrawing(20D, 20D);
-        child.AddImageWithInterpolation(
+        child.AddImage(
             OnePixelPng,
             "image/png",
-            new OfficeImageProjection(new OfficeImagePlacement(2D, 3D, 4D, 5D)),
-            interpolate: false);
+            new OfficeImageProjection(new OfficeImagePlacement(2D, 3D, 4D, 5D)), new OfficeDrawingImageOptions { Interpolate = false });
 
         var target = new OfficeDrawing(40D, 40D);
         target.AddDrawing(child, 6D, 7D);
@@ -663,7 +662,7 @@ public partial class DrawingTests {
     [InlineData("image/webp", OfficeImageFormat.Webp)]
     [InlineData("application/octet-stream", OfficeImageFormat.Unknown)]
     public void OfficeImageInfoMapsMimeTypesToSharedFormats(string contentType, OfficeImageFormat expected) {
-        Assert.Equal(expected, OfficeImageInfo.FromMimeType(contentType));
+        Assert.Equal(expected, OfficeImageInfo.FromContentType(contentType));
     }
 
     [Theory]
@@ -782,7 +781,7 @@ public partial class DrawingTests {
     [InlineData("legacy.emf", false, "image/x-emf")]
     [InlineData("payload.bin", false, "application/octet-stream")]
     public void OfficeImageInfoOwnsSafeBrowserPreviewImageExtensionPolicy(string fileName, bool expectedRenderable, string expectedContentType) {
-        Assert.Equal(expectedContentType, OfficeImageInfo.GetMimeTypeFromExtension(fileName));
+        Assert.Equal(expectedContentType, OfficeImageInfo.GetContentTypeFromExtension(fileName));
         Assert.Equal(expectedRenderable, OfficeImageInfo.IsBrowserPreviewSafeExtension(fileName));
     }
 
@@ -3588,11 +3587,11 @@ public partial class DrawingTests {
             .Add("Emoji Demo", CreateMinimalTrueTypeFont(CreateFormat12Cmap(0x1F600)));
 
         Assert.Null(fonts.CreateSubstitutionDiagnostic(emoji, "Emoji Demo"));
-        OfficeImageExportDiagnostic diagnostic = Assert.IsType<OfficeImageExportDiagnostic>(
+        OfficeDiagnostic diagnostic = Assert.IsType<OfficeDiagnostic>(
             fonts.CreateSubstitutionDiagnostic(emoji, "Missing Demo, Emoji Demo", source: "test"));
         Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Equal("test", diagnostic.Source);
+        Assert.Equal("test", diagnostic.Location);
         Assert.Contains("Emoji Demo", diagnostic.Message, StringComparison.Ordinal);
 
         var nested = new OfficeDrawing(30D, 20D);
@@ -3605,12 +3604,12 @@ public partial class DrawingTests {
             20D,
             new OfficeFontInfo("Missing Demo, Emoji Demo", 12D));
         var drawing = new OfficeDrawing(40D, 30D).AddDrawing(nested, 0D, 0D);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
 
         drawing.AppendFontDiagnostics(diagnostics, "nested");
 
-        OfficeImageExportDiagnostic nestedDiagnostic = Assert.Single(diagnostics);
-        Assert.Equal("nested", nestedDiagnostic.Source);
+        OfficeDiagnostic nestedDiagnostic = Assert.Single(diagnostics);
+        Assert.Equal("nested", nestedDiagnostic.Location);
     }
 
     [Fact]
@@ -3618,7 +3617,7 @@ public partial class DrawingTests {
         string familyNames = "Missing " + new string('x', 100_000) + ",Arial";
         var fonts = new OfficeFontFaceCollection();
 
-        OfficeImageExportDiagnostic diagnostic = Assert.IsType<OfficeImageExportDiagnostic>(
+        OfficeDiagnostic diagnostic = Assert.IsType<OfficeDiagnostic>(
             fonts.CreateSubstitutionDiagnostic("bounded", familyNames));
 
         Assert.True(diagnostic.Message.Length < 1024);
@@ -3925,7 +3924,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Png, image.Format);
         Assert.Equal(1, image.Width);
         Assert.Equal(1, image.Height);
-        Assert.Equal("image/png", image.MimeType);
+        Assert.Equal("image/png", image.ContentType);
     }
 
     [Fact]
@@ -4052,7 +4051,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Icon, image.Format);
         Assert.Equal(16, image.Width);
         Assert.Equal(32, image.Height);
-        Assert.Equal("image/x-icon", image.MimeType);
+        Assert.Equal("image/x-icon", image.ContentType);
     }
 
     [Theory]
@@ -4158,7 +4157,7 @@ public partial class DrawingTests {
         Assert.Equal(50, image.Height);
         Assert.Equal(96, image.DpiX);
         Assert.Equal(96, image.DpiY);
-        Assert.Equal("image/x-pcx", image.MimeType);
+        Assert.Equal("image/x-pcx", image.ContentType);
     }
 
     [Theory]
@@ -4199,7 +4198,7 @@ public partial class DrawingTests {
         Assert.Equal(96, image.Height);
         Assert.Equal(96, Math.Round(image.DpiX));
         Assert.Equal(96, Math.Round(image.DpiY));
-        Assert.Equal("image/x-emf", image.MimeType);
+        Assert.Equal("image/x-emf", image.ContentType);
     }
 
     [Fact]
@@ -4231,7 +4230,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Wmf, image.Format);
         Assert.Equal(192, image.Width);
         Assert.Equal(96, image.Height);
-        Assert.Equal("image/x-wmf", image.MimeType);
+        Assert.Equal("image/x-wmf", image.ContentType);
     }
 
     [Fact]
@@ -4260,7 +4259,7 @@ public partial class DrawingTests {
         Assert.Equal(OfficeImageFormat.Svg, image.Format);
         Assert.Equal(320, image.Width);
         Assert.Equal(180, image.Height);
-        Assert.Equal("image/svg+xml", image.MimeType);
+        Assert.Equal("image/svg+xml", image.ContentType);
     }
 
     [Fact]
@@ -4544,7 +4543,7 @@ public partial class DrawingTests {
             png,
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(4, 5, 8, 6)),
-            "Logo");
+            new OfficeDrawingImageOptions { AltText = "Logo" });
 
         OfficeDrawing clone = drawing.Clone();
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(clone);

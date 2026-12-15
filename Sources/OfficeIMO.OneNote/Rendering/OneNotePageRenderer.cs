@@ -13,7 +13,7 @@ internal static partial class OneNotePageRenderer {
         OneNotePageRenderingOptions effective = options?.Clone() ?? new OneNotePageRenderingOptions();
         effective.Validate();
         effective.Math = effective.CreateMathOptions();
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var imageCache = new Dictionary<OneNoteImage, ImageRenderData>();
         (double width, double height) = ResolveCanvasSize(page, effective, imageCache);
         var drawing = new OfficeDrawing(width, height).ApplyImageExportOptions(effective);
@@ -116,7 +116,7 @@ internal static partial class OneNotePageRenderer {
         var estimator = new RenderContext(
             new OfficeDrawing(Math.Max(1D, canvasWidth), 1D).ApplyImageExportOptions(options),
             options,
-            new List<OfficeImageExportDiagnostic>(),
+            new List<OfficeDiagnostic>(),
             page.RightToLeft == true,
             imageCache);
         double marginLeft = ResolveMargin(page.Margins.OriginXHalfInches, page.Margins.LeftHalfInches, 1D) * PointsPerHalfInch;

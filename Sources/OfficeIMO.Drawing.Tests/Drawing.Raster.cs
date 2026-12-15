@@ -189,7 +189,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP marker");
+                new OfficeDrawingImageOptions { AltText = "BMP marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing);
 
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP alpha marker");
+                new OfficeDrawingImageOptions { AltText = "BMP alpha marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(drawing, background: OfficeColor.White);
             OfficeColor blended = rendered.GetPixel(7, 5);
@@ -221,7 +221,7 @@ namespace OfficeIMO.Tests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
                 "<rect x=\"0\" y=\"0\" width=\"10\" height=\"10\" fill=\"#D7263D\"/>" +
                 "</svg>");
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var fallback = new OfficeRasterImageFallbackCodec(
                 diagnostics: diagnostics,
                 source: "SVG media");
@@ -230,7 +230,7 @@ namespace OfficeIMO.Tests {
                 svg,
                 "image/svg+xml",
                 new OfficeImageProjection(new OfficeImagePlacement(10, 10, 40, 30)),
-                "SVG marker");
+                new OfficeDrawingImageOptions { AltText = "SVG marker" });
 
             OfficeRasterImage rendered = OfficeDrawingRasterRenderer.Render(
                 drawing,
@@ -248,7 +248,7 @@ namespace OfficeIMO.Tests {
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\">" +
                 "<foreignObject x=\"0\" y=\"0\" width=\"10\" height=\"10\"/>" +
                 "</svg>");
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var fallback = new OfficeRasterImageFallbackCodec(
                 diagnostics: diagnostics,
                 source: "SVG media");
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
                 svg,
                 "image/svg+xml",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 4, 32, 32)),
-                "Unsupported SVG marker");
+                new OfficeDrawingImageOptions { AltText = "Unsupported SVG marker" });
 
             OfficeDrawingRasterRenderer.Render(
                 drawing,
@@ -265,7 +265,7 @@ namespace OfficeIMO.Tests {
                     ImageCodec = fallback
                 });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
             Assert.Equal(OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback, diagnostic.Code);
             Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
         }
@@ -293,7 +293,7 @@ namespace OfficeIMO.Tests {
                 bmp,
                 "image/bmp",
                 new OfficeImageProjection(new OfficeImagePlacement(4, 3, 8, 6)),
-                "BMP marker");
+                new OfficeDrawingImageOptions { AltText = "BMP marker" });
 
             string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
 

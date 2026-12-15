@@ -2143,7 +2143,7 @@ public sealed partial class HtmlRenderingTests {
             Assert.True(ContainsColor(svgRaster, pixel => pixel == color));
             Assert.True(ContainsColor(pngRaster!, pixel => pixel == color));
         }
-        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -2204,7 +2204,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(first.Height, second.Height);
         Assert.InRange(first.DpiX, targetDpi - 0.1D, targetDpi + 0.1D);
         Assert.InRange(first.DpiY, targetDpi - 0.1D, targetDpi + 0.1D);
-        Assert.DoesNotContain(first.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(first.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

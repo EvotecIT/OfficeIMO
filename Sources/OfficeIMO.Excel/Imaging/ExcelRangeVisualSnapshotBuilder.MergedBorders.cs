@@ -8,7 +8,7 @@ internal static partial class ExcelRangeVisualSnapshotBuilder {
         ISet<string> boundedMergeGeometry, int firstRow, int firstColumn, int lastRow, int lastColumn,
         ExcelSheet sheet, IReadOnlyDictionary<int, ExcelVisualRow> rowsByIndex,
         IReadOnlyDictionary<int, ExcelVisualColumn> columnsByIndex,
-        IList<OfficeImageExportDiagnostic> diagnostics, Func<int, int, ExcelCellStyleInfo> readStyle, CancellationToken cancellationToken) {
+        IList<OfficeDiagnostic> diagnostics, Func<int, int, ExcelCellStyleInfo> readStyle, CancellationToken cancellationToken) {
         if (merges.Count == 0) return;
         var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
         for (int index = 0; index < cells.Count; index++) indexes[Key(cells[index].Row, cells[index].Column)] = index;

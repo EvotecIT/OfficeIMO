@@ -13,17 +13,14 @@ public static class OfficeHarfBuzzRenderingProfile {
     /// <param name="fonts">Optional embedded font collection and fallback order.</param>
     /// <param name="language">Optional BCP 47 shaping language.</param>
     /// <param name="imageCodec">Optional shared image codec.</param>
-    /// <param name="policy">Optional diagnostic acceptance policy.</param>
     public static OfficeRenderingProfile Create(
         OfficeFontFaceCollection? fonts = null,
         string? language = null,
-        IOfficeRasterImageCodec? imageCodec = null,
-        OfficeImageExportPolicy? policy = null) =>
+        IOfficeRasterImageCodec? imageCodec = null) =>
         new OfficeRenderingProfile(
             "officeimo-harfbuzz",
             fonts,
             OfficeHarfBuzzTextShapingProvider.Instance,
             language,
-            imageCodec,
-            policy);
+            imageCodec);
 }

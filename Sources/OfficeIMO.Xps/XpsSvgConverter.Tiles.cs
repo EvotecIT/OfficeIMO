@@ -34,7 +34,7 @@ internal sealed partial class XpsSvgConverter {
         string name = XpsPackage.Resolve(part, reference.Image), type = _page.Document.ContentType(name);
         if (type != "image/png" && type != "image/jpeg" && type != "image/tiff" && type != "image/jxr" && type != "image/vnd.ms-photo") { Loss("Image codec: " + type); return; }
         byte[] bytes = _page.Document.Part(name);
-        var imageFormat = OfficeIMO.OfficeImageInfo.FromMimeType(type);
+        var imageFormat = OfficeIMO.OfficeImageInfo.FromContentType(type);
         if (imageFormat == OfficeIMO.OfficeImageFormat.JpegXr && OfficeIMO.Drawing.OfficeJpegXrDecoder.HasSignature(bytes) &&
             !OfficeIMO.Drawing.OfficeJpegXrDecoder.TryIdentify(bytes, _token, out _)) {
             Loss("Unsupported JPEG-XR encoding"); return;

@@ -173,7 +173,7 @@ namespace OfficeIMO.Excel {
 
         private static string NormalizeContentType(string? contentType) {
             if (string.IsNullOrWhiteSpace(contentType)) {
-                return OfficeImageInfo.GetMimeType(OfficeImageFormat.Png);
+                return OfficeImageInfo.GetContentType(OfficeImageFormat.Png);
             }
 
             return OfficeImageInfo.TryNormalizeImageContentType(contentType, out string normalizedContentType)

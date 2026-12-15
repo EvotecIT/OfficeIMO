@@ -150,9 +150,9 @@ public sealed class WordSharedPageLayoutTests {
         var conversion = document.ConvertToPdfWithEvidence();
         Assert.Contains(conversion.Warnings, warning => warning.Code == "native-body-chart-unsupported"
             && warning.LossKind == OfficeConversionLossKind.Omission);
-        var options = new WordImageExportOptions { Policy = new OfficeImageExportPolicy { RequireNoOmissions = true } };
-        Assert.Throws<OfficeImageExportPolicyException>(() => document.ToImage(options));
-        Assert.Throws<OfficeImageExportPolicyException>(() => conversion.ToImages(new PdfImageExportOptions { Policy = options.Policy }));
+        var options = new WordImageExportOptions { LossPolicy = OfficeLossPolicy.Fail };
+        Assert.Throws<OfficeConversionException>(() => document.ToImage(options));
+        Assert.Throws<OfficeConversionException>(() => conversion.ToImages(new PdfImageExportOptions { LossPolicy = options.LossPolicy }));
     }
 
     [Fact]

@@ -44,8 +44,8 @@ public sealed partial class OneNoteRenderingTests {
         Assert.True((long)firstPng.Width * firstPng.Height <= options.MaxRasterPixels);
         Assert.Equal(new byte[] { 137, 80, 78, 71 }, firstPng.Bytes.Take(4));
         Assert.Contains("<svg", Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
-        Assert.DoesNotContain(firstPng.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
-        Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(firstPng.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+        Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public sealed partial class OneNoteRenderingTests {
         Assert.Contains(snapshot.Drawing.Elements, element => element is OfficeDrawingImage);
         Assert.Contains(snapshot.Drawing.Elements, element => element is OfficeDrawingShape);
         Assert.Contains(snapshot.Drawing.Elements, element => element is OfficeDrawingText || element is OfficeDrawingRichText);
-        Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     [Fact]

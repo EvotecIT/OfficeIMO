@@ -14,7 +14,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelVisualCell> cells,
             string range,
             DateTime conditionalFormattingDate,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (cells.Count == 0) {
                 return ExcelConditionalVisualState.Empty;
             }
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
             if (maximumRulesForWork == 0) {
                 if (sheet.HasConditionalFormatting) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
                         $"Conditional formatting was omitted because the rendered range cannot fit one rule within the {MaxConditionalRuleCellEvaluations.ToString(CultureInfo.InvariantCulture)} rule-cell image-export work limit after reserving all evaluator passes.",
                         sheet.Name + "!" + range));
@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
                 out bool rulesTruncated);
             if (rulesTruncated) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
                     $"Conditional formatting rules beyond the {maximumRules.ToString(CultureInfo.InvariantCulture)}-rule image-export work limit were omitted.",
                     sheet.Name + "!" + range));
@@ -70,7 +70,7 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<ExcelConditionalFormattingInfo> ExcludeOversizedConditionalRules(
             ExcelSheet sheet,
             IReadOnlyList<ExcelConditionalFormattingInfo> rules,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var retained = new List<ExcelConditionalFormattingInfo>(rules.Count);
             int remainingReferenceCells = MaxConditionalReferenceCells;
             foreach (ExcelConditionalFormattingInfo rule in rules) {
@@ -82,7 +82,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalReferenceLimitExceeded,
                     $"Conditional formatting rule was omitted because its reference exceeds the remaining aggregate {MaxConditionalReferenceCells.ToString(CultureInfo.InvariantCulture)}-cell image-export limit.",
                     sheet.Name + "!" + rule.Range));
@@ -176,12 +176,12 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelVisualCell> cells,
             IReadOnlyList<ExcelConditionalFormattingInfo> rules,
             DateTime conditionalFormattingDate,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             foreach (ExcelConditionalFormattingInfo rule in rules) {
                 string source = sheet.Name + "!" + rule.Range;
                 if (rule.Source == ExcelConditionalFormattingSource.Office2010Extension) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Info,
+                        OfficeDiagnosticSeverity.Information,
                         ExcelImageExportDiagnosticCodes.ConditionalExtensionApproximation,
                         "Office extension conditional formatting is projected through the dependency-free renderer; Excel-specific extension details such as advanced data-bar geometry, custom icons, and inline extension styling may be approximated.",
                         source));
@@ -189,13 +189,13 @@ namespace OfficeIMO.Excel {
                 if (string.Equals(rule.Type, "IconSet", StringComparison.OrdinalIgnoreCase)) {
                     if (CanRenderIconSet(rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Info,
+                            OfficeDiagnosticSeverity.Information,
                             ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation,
                             "Conditional formatting icon set is rendered as a deterministic dependency-free approximation; Excel-specific icon artwork and threshold semantics may differ.",
                             source));
                     } else {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported,
                             "Conditional formatting icon set could not be rendered because this icon-set family is not supported yet.",
                             source));
@@ -209,7 +209,7 @@ namespace OfficeIMO.Excel {
                         !TryNormalizeArgb(rule.ColorScaleColors[0], out _) ||
                         !TryNormalizeArgb(rule.ColorScaleColors[rule.ColorScaleColors.Count - 1], out _)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalColorScaleUnsupported,
                             "Conditional formatting color scale could not be rendered because its color stops are missing or unsupported.",
                             source));
@@ -217,7 +217,7 @@ namespace OfficeIMO.Excel {
 
                     if (ExcelConditionalFormatThresholds.HasUnsupportedFormulaThresholds(rule.ColorScaleThresholds)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaThresholdApproximation,
                             "Conditional formatting color-scale formula thresholds are not evaluated by image export; threshold fallback positions were used.",
                             source));
@@ -229,7 +229,7 @@ namespace OfficeIMO.Excel {
                 if (string.Equals(rule.Type, "DataBar", StringComparison.OrdinalIgnoreCase)) {
                     if (!TryNormalizeArgb(rule.DataBarColor, out _)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalDataBarUnsupported,
                             "Conditional formatting data bar could not be rendered because its fill color is missing or unsupported.",
                             source));
@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel {
 
                     if (ExcelConditionalFormatThresholds.HasUnsupportedFormulaThresholds(rule.DataBarThresholds)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaThresholdApproximation,
                             "Conditional formatting data-bar formula thresholds are not evaluated by image export; threshold fallback positions were used.",
                             source));
@@ -254,7 +254,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateAnyCellIsRule(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalCellIsUnsupported,
                             "Conditional formatting cell-is rule was not rendered because only bounded numeric comparisons are supported.",
                             source));
@@ -271,7 +271,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateAnyExpressionRule(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalFormulaUnsupported,
                             "Conditional formatting formula rule was not rendered because only simple numeric comparison expressions are supported.",
                             source));
@@ -288,7 +288,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateTopBottomRule(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalTopBottomUnsupported,
                             "Conditional formatting top/bottom rule was not rendered because it has no valid numeric candidates or rank.",
                             source));
@@ -314,7 +314,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateAboveAverageRule(sheet, cells, rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalAboveAverageUnsupported,
                             "Conditional formatting above/below-average rule was not rendered because only numeric average rules without standard-deviation thresholds are supported.",
                             source));
@@ -331,7 +331,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateTextRule(rule)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalTextRuleUnsupported,
                             "Conditional formatting text rule was not rendered because its comparison text is missing.",
                             source));
@@ -348,7 +348,7 @@ namespace OfficeIMO.Excel {
                     if (HasSupportedDifferentialFormat(rule) &&
                         !CanEvaluateTimePeriodRule(sheet, cells, rule, conditionalFormattingDate)) {
                         diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                            OfficeImageExportDiagnosticSeverity.Warning,
+                            OfficeDiagnosticSeverity.Warning,
                             ExcelImageExportDiagnosticCodes.ConditionalTimePeriodUnsupported,
                             "Conditional formatting time-period rule was not rendered because its time period is missing, unsupported, or no valid date cells were found.",
                             source));
@@ -358,7 +358,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ConditionalRuleUnsupported,
                     "Conditional formatting rule type is not rendered by Excel image export yet.",
                     source));
@@ -367,14 +367,14 @@ namespace OfficeIMO.Excel {
 
         private static bool ReportUnsupportedDifferentialFormat(
             ExcelConditionalFormattingInfo rule,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             string source) {
             if (!rule.DifferentialFormatId.HasValue || HasSupportedDifferentialFormat(rule)) {
                 return false;
             }
 
             diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                OfficeImageExportDiagnosticSeverity.Warning,
+                OfficeDiagnosticSeverity.Warning,
                 ExcelImageExportDiagnosticCodes.ConditionalDifferentialFormatUnsupported,
                 "Conditional formatting differential format does not contain a supported solid fill, font effect, or border; number-format and other differential effects are not rendered yet.",
                 source));

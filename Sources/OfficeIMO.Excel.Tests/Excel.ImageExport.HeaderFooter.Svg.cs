@@ -53,7 +53,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         OfficeImageExportResult result = ExportPersisted(Encoding.UTF8.GetBytes(UnsupportedSvg), "image/svg+xml");
 
         string[] sources = result.Diagnostics.Where(d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback)
-            .Select(d => d.Source!).ToArray();
+            .Select(d => d.Location!).ToArray();
         Assert.Equal(new[] { "Report!headerFooter:header-left-image", "Report!headerFooter:footer-center-image" }, sources);
         Assert.All(result.Diagnostics.Where(d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback),
             d => Assert.Equal(OfficeConversionLossKind.Omission, d.LossKind));
@@ -102,12 +102,12 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
 
         OfficeImageExportResult result = sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png))[0];
 
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics,
+        OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics,
             d => d.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted);
-        Assert.Equal("Report!headerFooter:header-left-image", diagnostic.Source);
+        Assert.Equal("Report!headerFooter:header-left-image", diagnostic.Location);
         Assert.Equal(OfficeConversionLossKind.Omission, diagnostic.LossKind);
-        options.Policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
-        Assert.Throws<OfficeImageExportPolicyException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
+        options.LossPolicy = OfficeLossPolicy.Fail;
+        Assert.Throws<OfficeConversionException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
 
     [Theory]

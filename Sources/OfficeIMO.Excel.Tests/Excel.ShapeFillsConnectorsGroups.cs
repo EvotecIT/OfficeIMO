@@ -252,10 +252,10 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         Assert.Equal(("bentConnector3", OfficeLineMarkerKind.Triangle), (connector.ShapePresetName, connector.EndArrow));
         // Grouped drawings keep their own places: the second shape starts at column F.
         Assert.True(snapshot.DrawingObjects[1].X > gradient.X + gradient.Width);
-        OfficeImageExportDiagnostic unsupported = Assert.Single(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
+        OfficeDiagnostic unsupported = Assert.Single(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
         Assert.Contains("pattern fills", unsupported.Message, StringComparison.Ordinal);
 
         OfficeImageExportResult png = range.ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png, Gridlines = null });
-        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 }

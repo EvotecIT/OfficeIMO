@@ -92,12 +92,12 @@ public static class HtmlRenderCapabilityGalleryExtensions {
                 WriteBytes(imagePath, image.Bytes);
                 HtmlDiagnostic[] imageDiagnostics = image.Diagnostics.Select(diagnostic => new HtmlDiagnostic(
                     "OfficeIMO.Html.Image", diagnostic.Code, diagnostic.Message,
-                    diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error ? HtmlDiagnosticSeverity.Error :
-                        diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
-                    diagnostic.Source, lossKind: diagnostic.LossKind)).ToArray();
+                    diagnostic.Severity == OfficeDiagnosticSeverity.Error ? HtmlDiagnosticSeverity.Error :
+                        diagnostic.Severity == OfficeDiagnosticSeverity.Warning ? HtmlDiagnosticSeverity.Warning : HtmlDiagnosticSeverity.Info,
+                    diagnostic.Location, lossKind: diagnostic.LossKind)).ToArray();
                 artifacts.Add(HtmlCapabilityGalleryArtifact.FromFile(
                     (options.PreviewAllPages ? "page-" + (pageIndex + 1) + "-" : "preview-") + extension,
-                    format == OfficeImageExportFormat.Svg ? "searchable-vector-preview" : "page-preview", imagePath, format.GetMimeType())
+                    format == OfficeImageExportFormat.Svg ? "searchable-vector-preview" : "page-preview", imagePath, format.GetContentType())
                     .WithEvidence(new HtmlCapabilityGalleryArtifactEvidence(
                         rendered.Pages.Count, pageIndex + 1, image.Width, image.Height, "px", imageDiagnostics,
                         new[] { new HtmlCapabilityGalleryCheck("image-content", true, "Encoded format and dimensions validated by OfficeImageExportResult.") })));

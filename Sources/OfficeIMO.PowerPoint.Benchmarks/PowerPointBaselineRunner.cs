@@ -239,15 +239,15 @@ internal static class PowerPointBaselineRunner {
                 throw new InvalidOperationException(
                     $"Image export produced {result.Images.Count} images; expected {fixture.SlideCount}.");
             }
-            if (result.Images.Any(image => image.EncodedLength <= 0 || image.Width <= 0 || image.Height <= 0)) {
+            if (result.Images.Any(image => image.Length <= 0 || image.Width <= 0 || image.Height <= 0)) {
                 throw new InvalidOperationException("Image export produced an empty or dimensionless image.");
             }
             for (int index = 0; index < result.Images.Count; index++) {
                 OfficeImageExportResult image = result.Images[index];
-                OfficeImageExportDiagnostic[] failures = image.Diagnostics
+                OfficeDiagnostic[] failures = image.Diagnostics
                     .Where(diagnostic =>
-                        diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
-                        || (diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Warning
+                        diagnostic.Severity == OfficeDiagnosticSeverity.Error
+                        || (diagnostic.Severity == OfficeDiagnosticSeverity.Warning
                             && diagnostic.Code != OfficeImageExportDiagnosticCodes.FontSubstituted))
                     .ToArray();
                 if (failures.Length > 0) {
@@ -498,7 +498,7 @@ internal sealed class PowerPointOperationResult {
     internal static PowerPointOperationResult ImageSet(
         IReadOnlyList<OfficeImageExportResult> images, int shapeCount) => new() {
         Images = images,
-        OutputBytes = images.Sum(image => image.EncodedLength),
+        OutputBytes = images.Sum(image => image.Length),
         ShapeCount = shapeCount
     };
 

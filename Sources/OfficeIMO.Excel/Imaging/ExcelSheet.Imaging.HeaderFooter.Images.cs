@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
         private static void AddHeaderFooterImageDiagnostics(
             HeaderFooterTextChrome chrome,
             string source,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             if (chrome.HeaderLeftImage != null ||
                 chrome.HeaderCenterImage != null ||
                 chrome.HeaderRightImage != null ||
@@ -27,7 +27,7 @@ namespace OfficeIMO.Excel {
                 chrome.FooterCenterImage != null ||
                 chrome.FooterRightImage != null) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     ExcelImageExportDiagnosticCodes.HeaderFooterImageApproximation,
                     "Worksheet header/footer images were rendered through the dependency-free image approximation path.",
                     source));
@@ -43,7 +43,7 @@ namespace OfficeIMO.Excel {
             OfficeTextZoneLayout zones,
             double scale,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             string diagnosticSource,
             CancellationToken cancellationToken) {
             string section = diagnosticSource + (isHeader ? ":header-" : ":footer-");
@@ -61,7 +61,7 @@ namespace OfficeIMO.Excel {
             double scale,
             OfficeTextAlignment alignment,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             string diagnosticSource,
             CancellationToken cancellationToken) {
             if (image == null) {

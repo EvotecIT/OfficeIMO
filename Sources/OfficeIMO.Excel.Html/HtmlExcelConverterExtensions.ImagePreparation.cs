@@ -66,7 +66,7 @@ public static partial class HtmlExcelConverterExtensions {
         if (ExcelSheet.IsSupportedImageContentType(contentType)) return true;
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, out OfficeImageInfo info)
             || info.Format is not (OfficeImageFormat.Webp or OfficeImageFormat.Avif)
-            || !string.Equals(info.MimeType, contentType, StringComparison.OrdinalIgnoreCase)) {
+            || !string.Equals(info.ContentType, contentType, StringComparison.OrdinalIgnoreCase)) {
             AddImageDecodeDiagnostic(result, source, "The declared raster type did not match identifiable image content.");
             return false;
         }

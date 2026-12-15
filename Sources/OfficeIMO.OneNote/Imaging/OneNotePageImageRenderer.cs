@@ -30,7 +30,7 @@ internal static class OneNotePageImageRenderer {
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, effective);
         cancellationToken.ThrowIfCancellationRequested();
         if (format == OfficeImageExportFormat.Svg) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            var diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             var fallbackCodec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source ?? "OneNote page");
             double scale = effective.GetEffectiveScale(snapshot.Drawing.Width, snapshot.Drawing.Height);
             byte[] bytes = encodingBudget == null
@@ -63,7 +63,7 @@ internal static class OneNotePageImageRenderer {
         }
         if (format == OfficeImageExportFormat.Png || format == OfficeImageExportFormat.Jpeg ||
             format == OfficeImageExportFormat.Tiff || format == OfficeImageExportFormat.Webp) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            var diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
                 snapshot.Drawing.Width,
                 snapshot.Drawing.Height,

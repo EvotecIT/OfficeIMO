@@ -429,9 +429,9 @@ namespace OfficeIMO.Tests {
                 Gridlines = null
             });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(results[1].Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted && item.Source == "Report!headerFooter");
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Report!headerFooter", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(results[1].Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.FontSubstituted && item.Location == "Report!headerFooter");
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Report!headerFooter", diagnostic.Location);
             Assert.Contains("OfficeIMO Missing Header Font", diagnostic.Message);
             Assert.Contains(results[1].Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterFormattingApproximation);
             Assert.Contains("font-family=\"OfficeIMO Missing Header Font\"", Encoding.UTF8.GetString(results[1].Bytes));
@@ -464,7 +464,7 @@ namespace OfficeIMO.Tests {
                 results[1].Diagnostics,
                 item => item.Code ==
                         OfficeImageExportDiagnosticCodes.FontSubstituted &&
-                        item.Source == "Report!headerFooter" &&
+                        item.Location == "Report!headerFooter" &&
                         item.Message.Contains(
                             "OfficeIMO Scoped Header Font",
                             StringComparison.Ordinal));
@@ -623,7 +623,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(
                 result.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.RasterScaleReduced &&
-                    diagnostic.Source == "Report!headerFooter");
+                    diagnostic.Location == "Report!headerFooter");
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
             Assert.NotNull(image);
             int footerHeight = Math.Max(
@@ -815,9 +815,9 @@ namespace OfficeIMO.Tests {
                 Gridlines = null
             })[1];
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Report!headerFooter:header-center-image", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Report!headerFooter:header-center-image", diagnostic.Location);
             Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
             Assert.True(OfficeImageReader.Identify(result.Bytes).Width > 0);
         }

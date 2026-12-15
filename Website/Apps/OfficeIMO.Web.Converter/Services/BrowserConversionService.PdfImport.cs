@@ -207,7 +207,7 @@ public sealed partial class BrowserConversionService {
             return new PdfImportPayload(
                 image.Bytes,
                 ".png",
-                image.MimeType,
+                image.ContentType,
                 warnings,
                 HasMaterialImageLoss(warnings),
                 1,
@@ -302,8 +302,8 @@ public sealed partial class BrowserConversionService {
             $"page {pageNumber}",
             diagnostic.Message,
             diagnostic.Severity switch {
-                OfficeImageExportDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
-                OfficeImageExportDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
+                OfficeDiagnosticSeverity.Error => PdfConversionWarningSeverity.Error,
+                OfficeDiagnosticSeverity.Warning => PdfConversionWarningSeverity.Warning,
                 _ => PdfConversionWarningSeverity.Information
             })).ToArray();
 

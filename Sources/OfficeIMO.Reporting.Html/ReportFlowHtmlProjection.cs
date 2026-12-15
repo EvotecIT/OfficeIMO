@@ -101,7 +101,7 @@ internal sealed class ReportFlowHtmlProjection {
             throw new ReportException("REPORT_FLOW_IMAGE", location,
                 "The report contains an invalid picture or a picture format without a qualified inline browser representation.");
         }
-        _imageTypes.Add(image.Bytes, info.MimeType);
+        _imageTypes.Add(image.Bytes, info.ContentType);
     }
 
     private void AddDiagnostics(FlowChanges changes, string location) {

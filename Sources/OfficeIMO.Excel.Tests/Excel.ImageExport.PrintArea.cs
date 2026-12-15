@@ -85,9 +85,9 @@ namespace OfficeIMO.Tests {
                 Scope = ExcelImageExportScope.PrintArea
             });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMissing);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-            Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMissing);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Location);
         }
 
         [Fact]
@@ -109,9 +109,9 @@ namespace OfficeIMO.Tests {
                 Scope = ExcelImageExportScope.PrintArea
             });
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(snapshot.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Location);
             Assert.Contains(snapshot.Cells, cell => cell.Text == "First");
             Assert.Contains(snapshot.Cells, cell => cell.Text == "Second");
         }
@@ -142,9 +142,9 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Report!B2:B2", results[0].Source);
             Assert.Equal("Report!D2:D2", results[1].Source);
             Assert.All(results, result => {
-                OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasSplit);
-                Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-                Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Source);
+                OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasSplit);
+                Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+                Assert.Equal("Report!_xlnm.Print_Area", diagnostic.Location);
                 Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMultipleAreasUnsupported);
                 Assert.True(OfficeImageReader.Identify(result.Bytes).Width > 0);
             });
@@ -225,8 +225,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Summary!A1:A1", results[0].Source);
             Assert.DoesNotContain(results[0].Diagnostics, diagnostic => diagnostic.Code.StartsWith("excel-print-area-", StringComparison.Ordinal));
             Assert.Equal("Details!A1:A1", results[1].Source);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(results[1].Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMissing);
-            Assert.Equal("Details!_xlnm.Print_Area", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(results[1].Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PrintAreaMissing);
+            Assert.Equal("Details!_xlnm.Print_Area", diagnostic.Location);
         }
 
         [Fact]
@@ -303,9 +303,9 @@ namespace OfficeIMO.Tests {
                 "Report!C3:D4"
             }, results.Select(result => result.Source).ToArray());
             Assert.All(results, result => {
-                OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ManualPageBreaksSplit);
-                Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-                Assert.Equal("Report!A1:D4", diagnostic.Source);
+                OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ManualPageBreaksSplit);
+                Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+                Assert.Equal("Report!A1:D4", diagnostic.Location);
                 Assert.True(OfficeImageReader.Identify(result.Bytes).Width > 0);
             });
         }
@@ -326,9 +326,9 @@ namespace OfficeIMO.Tests {
             });
 
             Assert.Equal("Report!A1:D4", result.Source);
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ManualPageBreaksSingleImageUnsupported);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal("Report!A1:D4", diagnostic.Source);
+            OfficeDiagnostic diagnostic = Assert.Single(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ManualPageBreaksSingleImageUnsupported);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal("Report!A1:D4", diagnostic.Location);
         }
 
         [Fact]
@@ -383,12 +383,12 @@ namespace OfficeIMO.Tests {
                     item.Code == ExcelImageExportDiagnosticCodes.PrintTitlesUnsupported);
                 Assert.Contains(result.Diagnostics, item =>
                     item.Code == ExcelImageExportDiagnosticCodes.PageSetupUnsupported &&
-                    item.Source == "Report!pageSetup");
+                    item.Location == "Report!pageSetup");
                 Assert.DoesNotContain(result.Diagnostics, item =>
                     item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterUnsupported);
                 Assert.Contains(result.Diagnostics, item =>
                     item.Code == ExcelImageExportDiagnosticCodes.HeaderFooterFormattingApproximation &&
-                    item.Source == "Report!headerFooter");
+                    item.Location == "Report!headerFooter");
                 Assert.Contains(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ManualPageBreaksSplit);
                 Assert.True(OfficeImageReader.Identify(result.Bytes).Width > 0);
             });
@@ -418,7 +418,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PageSetupUnsupported);
             Assert.Contains(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.PageSetupPaperSizeDefaulted &&
-                item.Source == "Report!pageSetup");
+                item.Location == "Report!pageSetup");
             Assert.True(OfficePngReader.TryDecode(result.Bytes, out OfficeRasterImage? image));
             Assert.NotNull(image);
             (int x, int y) = FindFirstNonWhitePixel(image!);
@@ -635,7 +635,7 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain(result.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.PageSetupPaperSizeDefaulted);
             Assert.Contains(result.Diagnostics, item =>
                 item.Code == ExcelImageExportDiagnosticCodes.PageSetupPaperSizeUnsupported &&
-                item.Source == "Report!pageSetup");
+                item.Location == "Report!pageSetup");
         }
 
         [Fact]

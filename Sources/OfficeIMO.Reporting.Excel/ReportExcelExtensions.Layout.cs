@@ -250,7 +250,7 @@ public static partial class ReportExcelExtensions {
             var picture = sheet.AddImage(OfficeLength.Points(bounds.Left), OfficeLength.Points(bounds.Top), image.Bytes, new ExcelImageOptions {
                 Width = OfficeLength.Points(bounds.Width),
                 Height = OfficeLength.Points(bounds.Height),
-                ContentType = info.MimeType,
+                ContentType = info.ContentType,
                 Deduplicate = true
             });
             if (image.Hyperlink is { } target) picture.Hyperlink(new Uri(target, UriKind.Absolute), image.ToolTip);

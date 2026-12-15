@@ -708,7 +708,7 @@ viewports or symbol references whose viewport context cannot be resolved by that
 using OfficeIMO.Drawing;
 
 OfficeImageInfo info = OfficeImageReader.Identify("logo.png");
-Console.WriteLine($"{info.Width}x{info.Height} {info.MimeType}");
+Console.WriteLine($"{info.Width}x{info.Height} {info.ContentType}");
 
 // Use content verification when an extension must not identify invalid bytes.
 byte[] bytes = File.ReadAllBytes("upload.svg");

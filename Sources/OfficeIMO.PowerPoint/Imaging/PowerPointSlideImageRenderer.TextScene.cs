@@ -4,7 +4,7 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.PowerPoint {
     internal static partial class PowerPointSlideImageRenderer {
         internal static OfficeDrawing CreateTextBoxDrawing(PowerPointTextBox textBox,
-            double width, double height, List<OfficeImageExportDiagnostic> diagnostics,
+            double width, double height, List<OfficeDiagnostic> diagnostics,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily = null,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -20,7 +20,7 @@ namespace OfficeIMO.PowerPoint {
         private static string ResolveTextBoxFallbackFont(PowerPointTextBox textBox, string? defaultFontFamily) =>
             defaultFontFamily ?? PowerPointTextDefaults.ResolveBodyLatinFont(textBox.OwnerSlide) ?? "Calibri";
 
-        private static void ReportCharacterSpacing(PowerPointTextBox textBox, List<OfficeImageExportDiagnostic> diagnostics,
+        private static void ReportCharacterSpacing(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics,
             CancellationToken cancellationToken) {
             var inheritedSpacingByLevel = new Dictionary<int, int?>();
             if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => {
@@ -29,7 +29,7 @@ namespace OfficeIMO.PowerPoint {
                     && PowerPointEffectiveRunStyleResolver.ResolveCharacterSpacingPoints(run, paragraph, textBox,
                         inheritedSpacingByLevel).GetValueOrDefault() != 0;
             }))) return;
-            diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 "powerpoint-character-spacing-approximated",
                 "Shared text rendering uses default character spacing; authored spacing is retained in the presentation.",
                 DescribeShape(textBox), OfficeConversionLossKind.Approximation));

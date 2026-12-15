@@ -223,7 +223,7 @@ public static class OfficeVisualConversionExtensions {
             png,
             "image/png",
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, width, height)),
-            alternativeText);
+            new OfficeDrawingImageOptions { AltText = alternativeText });
         return drawing;
     }
 

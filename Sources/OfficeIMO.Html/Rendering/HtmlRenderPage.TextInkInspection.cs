@@ -7,7 +7,7 @@ public sealed partial class HtmlRenderPage {
     internal IReadOnlyList<HtmlDiagnostic> InspectTextInk(double width, double height, CancellationToken token,
         IOfficeTextShapingProvider? shapingProvider = null, string? shapingLanguage = null, bool isRegion = false) {
         var diagnostics = new List<HtmlDiagnostic>();
-        var measurementDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var measurementDiagnostics = new List<OfficeDiagnostic>();
         var measurement = new OfficeRasterCanvas(new OfficeRasterImage(1, 1), font: null, fonts: _fonts,
             textShapingProvider: shapingProvider, textShapingLanguage: shapingLanguage,
             diagnosticSink: measurementDiagnostics, cancellationToken: token);
@@ -16,7 +16,7 @@ public sealed partial class HtmlRenderPage {
         Visit(_scene.Where(v => v.Source != "render-surface"), OfficeTransform.Identity);
         foreach (var diagnostic in measurementDiagnostics) diagnostics.Add(new HtmlDiagnostic("OfficeIMO.Html",
             HtmlRenderDiagnosticCodes.TextInkNotInspected, "Text measurement used a diagnosed shaping fallback: " + diagnostic.Message,
-            HtmlDiagnosticSeverity.Warning, diagnostic.Source, diagnostic.Code));
+            HtmlDiagnosticSeverity.Warning, diagnostic.Location, diagnostic.Code));
         return diagnostics.AsReadOnly();
 
         void Visit(IEnumerable<HtmlRenderVisual> visuals, OfficeTransform transform) {

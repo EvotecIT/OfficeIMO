@@ -40,7 +40,7 @@ public static partial class OfficeDrawingSvgExporter {
         string? resourceIdPrefix,
         CancellationToken cancellationToken,
         int? maximumCharacters, long? maximumRasterPixels = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
+        ICollection<OfficeDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentNullException.ThrowIfNull(drawing);
         cancellationToken.ThrowIfCancellationRequested();
         if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0D) {
@@ -125,7 +125,7 @@ public static partial class OfficeDrawingSvgExporter {
         long maximumUtf8Bytes,
         CancellationToken cancellationToken,
         long? maximumRasterPixels = null,
-        ICollection<OfficeImageExportDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
+        ICollection<OfficeDiagnostic>? diagnosticSink = null, string? diagnosticSource = null) {
         ArgumentOutOfRangeException.ThrowIfLessThan(maximumUtf8Bytes, 1L);
         ArgumentNullException.ThrowIfNull(drawing);
         if (double.IsNaN(scale) || double.IsInfinity(scale) || scale <= 0D) {

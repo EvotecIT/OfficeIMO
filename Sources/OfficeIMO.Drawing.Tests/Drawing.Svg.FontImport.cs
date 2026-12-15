@@ -54,7 +54,7 @@ public partial class DrawingSvgFontImportTests {
         byte[] pixels = OfficeDrawingRasterRenderer.Render(reopened).GetPixels();
         Assert.Contains(pixels, channel => channel != 0);
         Assert.Equal(OfficeDrawingRasterRenderer.Render(control!).GetPixels(), pixels);
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         reopened.AppendFontDiagnostics(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         Assert.Contains("@font-face", OfficeDrawingSvgExporter.ToSvg(reopened));
@@ -75,7 +75,7 @@ public partial class DrawingSvgFontImportTests {
         Assert.Single(options.Fonts.Faces);
         Assert.Equal("CallerFont", options.Fonts.Faces[0].FamilyName);
         Assert.Contains(drawing!.Fonts.Faces, face => face.FamilyName == "FixtureFont");
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         drawing.AppendFontDiagnostics(diagnostics);
         Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.FontSubstituted);
         Assert.Contains(OfficeDrawingRasterRenderer.Render(drawing).GetPixels(), channel => channel != 0);

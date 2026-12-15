@@ -75,7 +75,8 @@ namespace OfficeIMO.Tests {
                     Scale = 1D,
                     Supersampling = 1,
                     MaxRasterPixels = 10_000L
-                }).Save(output);
+                });
+            result.Save(output);
 
             Assert.True((long)result.Width * result.Height <= 10_000L);
             Assert.Contains(

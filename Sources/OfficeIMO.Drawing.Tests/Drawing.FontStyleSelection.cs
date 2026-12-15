@@ -95,7 +95,7 @@ public sealed class DrawingFontStyleSelectionTests {
             .Add("Fallback", ManagedTextShapingTestAssets.CreateFont('B'), new OfficeFontFaceDescriptor(fallbackWeight, 100D))
             .AddFallbackFamily("Fallback");
 
-        OfficeImageExportDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic("B", "Requested, Fallback");
+        OfficeDiagnostic? diagnostic = fonts.CreateSubstitutionDiagnostic("B", "Requested, Fallback");
 
         Assert.NotNull(diagnostic);
         Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic!.Code);

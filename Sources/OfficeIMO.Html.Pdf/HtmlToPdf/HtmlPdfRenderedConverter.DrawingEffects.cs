@@ -15,7 +15,7 @@ internal static partial class HtmlPdfRenderedConverter {
         bool suppressLink) {
         if (!TryGetRasterizedDrawingEffectReason(source, out string effectReason)) return false;
 
-        var imageDiagnostics = new List<OfficeImageExportDiagnostic>();
+        var imageDiagnostics = new List<OfficeDiagnostic>();
         byte[] png = OfficeDrawingRasterRenderer.ToPng(source, new OfficeDrawingRasterRenderOptions {
             Scale = rasterScale,
             ImageCodec = imageResources.ImageCodec,
@@ -32,7 +32,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     ? HtmlPdfDiagnosticCodes.ImageStaticFrameSelected
                     : diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted
                         ? HtmlPdfDiagnosticCodes.ImagePayloadOmitted : diagnostic.Code,
-                diagnostic.Source ?? "html-drawing-image", diagnostic.Message,
+                diagnostic.Location ?? "html-drawing-image", diagnostic.Message,
                 PdfCore.PdfConversionWarningSeverity.Warning, diagnostic.LossKind));
         }
         PdfCore.PdfCanvasImageResource? effectImage = imageResources.GetOrCreate(png, "image/png");

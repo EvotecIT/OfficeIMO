@@ -18,7 +18,7 @@ namespace OfficeIMO.Drawing {
         /// <summary>Optional language passed to the shaping provider.</summary>
         public string? TextShapingLanguage { get; set; }
         /// <summary>Optional collection receiving canvas fidelity diagnostics.</summary>
-        public ICollection<OfficeImageExportDiagnostic>? DiagnosticSink { get; set; }
+        public ICollection<OfficeDiagnostic>? DiagnosticSink { get; set; }
         /// <summary>Optional source identifier attached to diagnostics.</summary>
         public string? DiagnosticSource { get; set; }
         /// <summary>Horizontal alignment in the drawing rectangle.</summary>

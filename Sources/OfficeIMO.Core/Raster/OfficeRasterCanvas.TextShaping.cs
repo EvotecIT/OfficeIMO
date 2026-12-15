@@ -401,8 +401,8 @@ internal sealed partial class OfficeRasterCanvas {
         if (incomplete) {
             if (_reportedIncompleteTextShapingFallback) return;
             _reportedIncompleteTextShapingFallback = true;
-            _diagnosticSink.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            _diagnosticSink.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 OfficeImageExportDiagnosticCodes.TextShapingFallback,
                 "Rendered complex text with a bounded fallback that cannot provide complete OpenType shaping or Unicode bidi behavior. Supply TextShapingProvider for premium script fidelity.",
                 _diagnosticSource,
@@ -412,8 +412,8 @@ internal sealed partial class OfficeRasterCanvas {
 
         if (_reportedBoundedTextShapingFallback) return;
         _reportedBoundedTextShapingFallback = true;
-        _diagnosticSink.Add(new OfficeImageExportDiagnostic(
-            OfficeImageExportDiagnosticSeverity.Warning,
+        _diagnosticSink.Add(OfficeImageExportDiagnostics.Create(
+            OfficeDiagnosticSeverity.Warning,
             OfficeImageExportDiagnosticCodes.TextShapingFallback,
             "Rendered complex text with the dependency-free Arabic-script and bidirectional fallback. Supply TextShapingProvider for full OpenType shaping.",
             _diagnosticSource,
@@ -422,9 +422,9 @@ internal sealed partial class OfficeRasterCanvas {
 
     private bool HasTextShapingFallbackDiagnostic() {
         if (_diagnosticSink == null) return false;
-        foreach (OfficeImageExportDiagnostic diagnostic in _diagnosticSink) {
+        foreach (OfficeDiagnostic diagnostic in _diagnosticSink) {
             if (diagnostic.Code == OfficeImageExportDiagnosticCodes.TextShapingFallback &&
-                string.Equals(diagnostic.Source, _diagnosticSource, StringComparison.Ordinal)) {
+                string.Equals(diagnostic.Location, _diagnosticSource, StringComparison.Ordinal)) {
                 return true;
             }
         }

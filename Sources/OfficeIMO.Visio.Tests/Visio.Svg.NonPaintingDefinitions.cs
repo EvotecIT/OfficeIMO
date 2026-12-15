@@ -58,7 +58,7 @@ public sealed class VisioSvgNonPaintingDefinitionTests {
     }
 
     private static OfficeRasterImage Rasterize(string svg) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         Assert.True(VisioSvgPreviewRasterizer.TryRasterize(
             Encoding.UTF8.GetBytes(svg), null, null, null, null, null,
             diagnostics, "inline-definitions.svg", default, out OfficeRasterImage? image));

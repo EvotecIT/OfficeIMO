@@ -25,17 +25,17 @@ public sealed class DrawingRasterGlyphFallbackTests {
     [InlineData("\U0001F469\u200D\U0001F4BB")]
     [InlineData("\u0915\u093F")]
     public void UncoveredComplexTextReportsOneIncompleteFallback(string text) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var canvas = new OfficeRasterCanvas(new OfficeRasterImage(120, 70),
             font: OfficeTrueTypeFont.TryLoad(ManagedTextShapingTestAssets.CreateFont('A')),
             fonts: null, diagnosticSink: diagnostics, diagnosticSource: "uncovered shaping test");
         canvas.MeasureText(text, 18D);
         canvas.DrawTextLine(text, 20D, 20D, 18D, OfficeColor.Black);
-        OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics);
+        OfficeDiagnostic diagnostic = Assert.Single(diagnostics);
         Assert.Equal(OfficeImageExportDiagnosticCodes.TextShapingFallback, diagnostic.Code);
         Assert.Contains("cannot provide complete", diagnostic.Message, StringComparison.Ordinal);
         Assert.Equal(OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-        Assert.Equal("uncovered shaping test", diagnostic.Source);
+        Assert.Equal("uncovered shaping test", diagnostic.Location);
     }
 
     [Theory]

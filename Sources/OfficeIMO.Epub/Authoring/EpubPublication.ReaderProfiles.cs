@@ -108,7 +108,7 @@ public sealed partial class EpubPublication {
         int maxHeight, bool grayscale, List<OfficeDiagnostic> diagnostics, CancellationToken token) {
         if (!OfficeImageReader.TryIdentifyByContent(original, path, out OfficeImageInfo info) ||
             info.Format is not (OfficeImageFormat.Jpeg or OfficeImageFormat.Png or OfficeImageFormat.Webp) ||
-            !HasMediaType(item.MediaType, info.MimeType) || info.Width < 1 || info.Height < 1) {
+            !HasMediaType(item.MediaType, info.ContentType) || info.Width < 1 || info.Height < 1) {
             ReaderProfileInfo(diagnostics, "EPUB_READER_IMAGE_SKIPPED", "Image cannot be optimized as a supported raster format.", path, warning: true);
             return null;
         }

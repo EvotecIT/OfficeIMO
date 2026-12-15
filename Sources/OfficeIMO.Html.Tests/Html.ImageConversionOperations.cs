@@ -25,7 +25,7 @@ public sealed partial class HtmlRenderingTests {
         using var stream = new MemoryStream();
         OfficeConversionReport saved = await document.SaveAsImageAsync(stream, options);
 
-        Assert.Equal(format.GetMimeType(), OfficeImageReader.Identify(bytes).MimeType);
+        Assert.Equal(format.GetContentType(), OfficeImageReader.Identify(bytes).ContentType);
         Assert.Equal(bytes, asynchronous.Bytes);
         Assert.Equal(bytes, stream.ToArray());
         Assert.Equal("HTML", report.Source);

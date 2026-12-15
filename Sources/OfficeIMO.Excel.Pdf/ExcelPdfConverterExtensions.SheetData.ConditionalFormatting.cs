@@ -161,7 +161,7 @@ namespace OfficeIMO.Excel.Pdf {
             ExcelConditionalVisualState state;
             try {
                 ExcelRangeVisualInfo snapshot = ExcelRangeVisualSnapshotBuilder.Build(sheet, range, options);
-                state = ExcelConditionalVisualEvaluator.Evaluate(sheet, snapshot.Cells, range, DateTime.Today, new List<OfficeImageExportDiagnostic>());
+                state = ExcelConditionalVisualEvaluator.Evaluate(sheet, snapshot.Cells, range, DateTime.Today, new List<OfficeDiagnostic>());
             } catch (Exception exception) when (exception is InvalidOperationException or ArgumentException or NotSupportedException) {
                 return;
             }

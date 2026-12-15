@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests
                 var vmlPart = sheetPart.VmlDrawingParts.FirstOrDefault();
                 Assert.NotNull(vmlPart);
                 var imagePart = Assert.Single(vmlPart!.ImageParts);
-                Assert.Equal(OfficeImageInfo.GetMimeType(OfficeImageFormat.Jpeg), imagePart.ContentType);
+                Assert.Equal(OfficeImageInfo.GetContentType(OfficeImageFormat.Jpeg), imagePart.ContentType);
             }
 
             using (var document = ExcelDocument.Load(filePath, new OfficeIMO.Excel.ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {

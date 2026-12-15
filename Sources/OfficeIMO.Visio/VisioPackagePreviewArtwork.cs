@@ -5,7 +5,7 @@ namespace OfficeIMO.Visio {
         internal static bool TryGetBrowserImage(
             VisioShape shape,
             IOfficeRasterImageCodec? imageCodec,
-            ICollection<OfficeImageExportDiagnostic>? diagnostics,
+            ICollection<OfficeDiagnostic>? diagnostics,
             string? diagnosticSource,
             out VisioPreviewImage image) {
             image = default;
@@ -48,7 +48,7 @@ namespace OfficeIMO.Visio {
             OfficeFontFaceCollection? fonts,
             IOfficeTextShapingProvider? textShapingProvider,
             string? textShapingLanguage,
-            ICollection<OfficeImageExportDiagnostic>? diagnostics,
+            ICollection<OfficeDiagnostic>? diagnostics,
             string? diagnosticSource,
             System.Threading.CancellationToken cancellationToken,
             out OfficeRasterImage? image) {
@@ -146,15 +146,15 @@ namespace OfficeIMO.Visio {
             byte[] bytes,
             string? contentType,
             IOfficeRasterImageCodec? imageCodec,
-            ICollection<OfficeImageExportDiagnostic>? diagnostics,
+            ICollection<OfficeDiagnostic>? diagnostics,
             string source,
             out OfficeRasterImage? image) {
             image = null;
             if (imageCodec == null) return false;
-            var attemptDiagnostics = new List<OfficeImageExportDiagnostic>(1);
+            var attemptDiagnostics = new List<OfficeDiagnostic>(1);
             var codec = new OfficeRasterImageFallbackCodec(imageCodec, attemptDiagnostics, source);
             codec.TryDecode(bytes, contentType, out image);
-            OfficeImageExportDiagnostic? success = attemptDiagnostics.FirstOrDefault(
+            OfficeDiagnostic? success = attemptDiagnostics.FirstOrDefault(
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodedByCallerCodec);
             if (success == null || image == null) {
                 image = null;
@@ -168,13 +168,13 @@ namespace OfficeIMO.Visio {
         private static void AddDecodeFallbackDiagnostic(
             VisioShape shape,
             VisioAssets.MasterRelationshipContent relationship,
-            ICollection<OfficeImageExportDiagnostic>? diagnostics,
+            ICollection<OfficeDiagnostic>? diagnostics,
             string? diagnosticSource) {
             string contentType = string.IsNullOrWhiteSpace(relationship.ContentType)
                 ? "unknown image data"
                 : relationship.ContentType;
-            diagnostics?.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics?.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 OfficeImageExportDiagnosticCodes.SourceImageDecodeFallback,
                 "Visio could not decode " + contentType + "; the stencil artwork fallback was rendered.",
                 ResolveDiagnosticSource(shape, diagnosticSource)));
@@ -195,7 +195,7 @@ namespace OfficeIMO.Visio {
                 GetRelationshipImageName(relationship),
                 out string contentType)
                 ? contentType
-                : OfficeImageInfo.GetMimeType(OfficeImageFormat.Unknown);
+                : OfficeImageInfo.GetContentType(OfficeImageFormat.Unknown);
         }
 
         private static bool IsBrowserRenderable(string contentType, string? extension) {
@@ -207,7 +207,7 @@ namespace OfficeIMO.Visio {
         }
 
         private static bool IsSvgRelationship(VisioAssets.MasterRelationshipContent relationship) =>
-            OfficeImageInfo.FromMimeType(relationship.ContentType) == OfficeImageFormat.Svg ||
+            OfficeImageInfo.FromContentType(relationship.ContentType) == OfficeImageFormat.Svg ||
             OfficeImageReader.FromExtension(GetRelationshipImageName(relationship)) == OfficeImageFormat.Svg;
 
         private static byte[]? TryResolveRelatedImage(VisioShape shape, VisioAssets.MasterRelationshipContent svgRelationship, string href) {

@@ -17,7 +17,7 @@ public sealed partial class OfficeDrawing {
             OfficeRasterImage raster = OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
                 token.ThrowIfCancellationRequested();
                 var drawing = Clone().ApplyImageExportOptions(effective);
-                var diagnostics = new List<OfficeImageExportDiagnostic>();
+                var diagnostics = new List<OfficeDiagnostic>();
                 const string source = "Drawing";
                 // The same planner as encoded output applies RasterOverflowBehavior, so an oversized drawing is reduced or refused alike.
                 var plan = OfficeRasterExportPlanner.Resolve(Width, Height, OfficeImageExportFormat.Png, effective, source);
@@ -54,7 +54,7 @@ public sealed partial class OfficeDrawing {
         return OfficeImageExportExecutionScope.Run(effective, cancellationToken, token => {
             token.ThrowIfCancellationRequested();
             var drawing = Clone().ApplyImageExportOptions(effective);
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             const string source = "Drawing";
             var codec = new OfficeRasterImageFallbackCodec(effective.ImageCodec, diagnostics, source);
             if (format == OfficeImageExportFormat.Svg) {

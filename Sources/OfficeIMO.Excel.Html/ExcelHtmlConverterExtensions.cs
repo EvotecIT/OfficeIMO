@@ -797,8 +797,8 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.Core\">");
         body.Append(svg);
         body.Append("</div>");
-        foreach (IGrouping<string, OfficeImageExportDiagnostic> group in result.Diagnostics.GroupBy(CreateDiagnosticGroupKey)) {
-            OfficeImageExportDiagnostic diagnostic = group.First();
+        foreach (IGrouping<string, OfficeDiagnostic> group in result.Diagnostics.GroupBy(CreateDiagnosticGroupKey)) {
+            OfficeDiagnostic diagnostic = group.First();
             int count = group.Count();
             diagnostics.Add(ToHtmlDiagnostic(diagnostic, count));
             body.Append("<p class=\"officeimo-diagnostic\">")

@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelVisualDrawingObject> drawingObjects,
             IReadOnlyList<ExcelVisualImage> images,
             IReadOnlyList<ExcelVisualChart> charts,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            IReadOnlyList<OfficeDiagnostic> diagnostics) {
             SheetName = sheetName;
             Range = range;
             FirstRow = firstRow;
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
         public IReadOnlyList<ExcelVisualChart> Charts { get; }
 
         /// <summary>Snapshot diagnostics.</summary>
-        public IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        public IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
 
         /// <summary>Total snapshot width in CSS pixels before export scaling.</summary>
         public double Width => Columns.Sum(column => column.Width);

@@ -23,7 +23,7 @@ internal sealed partial class PublisherPageProjector {
 
     private byte[] ProjectImage(PublisherImage image, uint objectId, OfficeArtPictureEffectProjector effects, out string contentType) {
         contentType = image.ContentType;
-        OfficeImageFormat format = OfficeImageInfo.FromMimeType(contentType);
+        OfficeImageFormat format = OfficeImageInfo.FromContentType(contentType);
         bool metafile = format is OfficeImageFormat.Wmf or OfficeImageFormat.Emf;
         if (!effects.HasProjection && !metafile) return image.Bytes;
         _context.AccountImageProcessing(image.ByteCount);
@@ -113,7 +113,7 @@ internal sealed partial class PublisherPageProjector {
     }
 
     private OfficeRasterImage DecodeMetafile(PublisherImage image, uint objectId, long maximumPixels, PixelLimit pixelLimit) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         var codec = new OfficeRasterImageFallbackCodec(_context.Options.ImageCodec, diagnostics, PublisherEscherReader.ShapeLocation(objectId));
         _context.Token.ThrowIfCancellationRequested();
         codec.TryDecode(image.Bytes, image.ContentType, out OfficeRasterImage? raster);
@@ -122,7 +122,7 @@ internal sealed partial class PublisherPageProjector {
             throw new InvalidDataException("Publisher application image codec exceeded the pixel limit or returned no image.");
         if ((long)raster.Width * raster.Height > maximumPixels)
             throw pixelLimit.Exception("Publisher application image codec exceeded the pixel limit or returned no image.");
-        foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) _context.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Source);
+        foreach (OfficeDiagnostic diagnostic in diagnostics) _context.Add(diagnostic.Code, diagnostic.Message, diagnostic.LossKind, diagnostic.Location);
         if (!diagnostics.Any(item => item.LossKind == OfficeConversionLossKind.Omission))
             _context.Add("PUB_METAFILE_RASTERIZED", "A WMF/EMF picture was rasterized by the application codec. Images retains the original native payload.",
                 OfficeConversionLossKind.Approximation, PublisherEscherReader.ShapeLocation(objectId));

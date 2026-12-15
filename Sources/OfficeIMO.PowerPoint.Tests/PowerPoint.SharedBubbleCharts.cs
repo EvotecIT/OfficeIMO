@@ -775,9 +775,9 @@ namespace OfficeIMO.Tests {
                     element.Attribute("fill")!.Value, color, StringComparison.OrdinalIgnoreCase));
             }
             Assert.DoesNotContain(png.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(svg.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
             string htmlResult = presentation.ToHtml(new PowerPointHtmlExportOptions {
                 ExportProfile = PowerPointHtmlExportProfile.VisualReview

@@ -5,7 +5,7 @@ namespace OfficeIMO.Visio;
 
 internal static partial class VisioForeignImage {
     internal static bool TryGetProjection(VisioShape shape, VisioPage page, double scale,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source, out OfficeImageProjection projection) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source, out OfficeImageProjection projection) {
         projection = default;
         try {
             double x = ReadCell(shape, "ImgOffsetX", 0, diagnostics, source), y = ReadCell(shape, "ImgOffsetY", 0, diagnostics, source);
@@ -29,20 +29,20 @@ internal static partial class VisioForeignImage {
                 crop, angle, center.X * scale, center.Y * scale, flipVertical: mirrored);
             return true;
         } catch (Exception exception) when (exception is ArgumentException || exception is InvalidDataException || exception is OverflowException) {
-            diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 "VISIO_FOREIGN_PLACEMENT", exception.Message, Location(shape, source), OfficeConversionLossKind.Omission));
             return false;
         }
     }
 
     private static OfficeTransform PageTransform(VisioShape shape, double pageHeight,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source) {
         OfficeTransform transform = VisioNativeShapeTransform.Create(shape, diagnostics, source).Matrix;
         return transform.Then(OfficeTransform.Scale(1, -1)).Then(OfficeTransform.Translate(0, pageHeight));
     }
 
     private static double ReadCell(VisioShape shape, string name, double fallback,
-        ICollection<OfficeImageExportDiagnostic>? diagnostics, string? source) {
+        ICollection<OfficeDiagnostic>? diagnostics, string? source) {
         XElement? Find(VisioShape owner) => owner.PreservedCellElements.FirstOrDefault(cell => (string?)cell.Attribute("N") == name);
         XElement? cell = Find(shape);
         if (cell == null || (string?)cell.Attribute("F") == "Inh")
@@ -51,7 +51,7 @@ internal static partial class VisioForeignImage {
         string? formula = (string?)cell.Attribute("F");
         if (!string.IsNullOrWhiteSpace(formula) && formula != "Inh") {
             if (VisioShapeGeometry.TryParseCellLiteral(formula, shape, out double evaluated)) return evaluated;
-            diagnostics?.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                 "VISIO_FOREIGN_CACHED_FORMULA", "Image placement uses a cached value for unsupported formula in " + name + ".",
                 Location(shape, source), OfficeConversionLossKind.Approximation));
         }

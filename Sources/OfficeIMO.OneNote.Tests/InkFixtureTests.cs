@@ -39,7 +39,7 @@ public sealed class InkFixtureTests {
         OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(inkPage);
         Assert.True(snapshot.Drawing.Height > 1500D);
         Assert.Contains(snapshot.Drawing.Elements, element => element is OfficeDrawingShape);
-        Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+        Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
     }
 
     private static OfficeInkStroke[] Strokes(OneNoteSection section) => section.Pages

@@ -79,7 +79,7 @@ IReadOnlyList<OfficeImageExportResult> previews = document.ToImages(new VisioIma
 });
 
 foreach (OfficeImageExportResult preview in previews) {
-    Console.WriteLine($"{preview.Width}x{preview.Height}, {preview.EncodedLength} bytes");
+    Console.WriteLine($"{preview.Width}x{preview.Height}, {preview.Length} bytes");
 }
 ```
 

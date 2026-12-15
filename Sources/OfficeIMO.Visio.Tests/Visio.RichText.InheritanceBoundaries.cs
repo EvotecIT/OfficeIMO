@@ -64,7 +64,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 .Select(id => $"<StyleSheet ID='{id}' TextStyle='{id + 1}'/>")) : ""));
         string source = Encoding.UTF8.GetString(document.ToVdx().Value);
         foreach (VisioDocument candidate in Candidates(document)) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var resolver = new VisioNativeTextStyleResolver(candidate, default, diagnostics, "test");
             VisioRichTextProjection projection = VisioRichTextProjection.Create(candidate.Pages[0], candidate.Pages[0].Shapes[0], 72, default, resolver)!;
             Assert.Equal(12, Assert.Single(projection.Runs).FontSize, 8);
@@ -185,7 +185,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
             new XElement(Native + "Cell", new XAttribute("N", "Size"), new XAttribute("F", "UNSUPPORTED()")))));
         string source = style.ToString();
         foreach (VisioDocument candidate in new[] { document, VisioDocument.Load(new MemoryStream(document.ToBytes())) }) {
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             var resolver = new VisioNativeTextStyleResolver(candidate, default, diagnostics);
             OfficeRichTextRun run = Assert.Single(VisioRichTextProjection.Create(candidate.Pages[0], candidate.Pages[0].Shapes[0], 72, default, resolver)!.Runs);
             Assert.Equal(18, run.FontSize, 8);

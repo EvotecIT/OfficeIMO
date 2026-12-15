@@ -435,9 +435,9 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static void ApplyShapeAppearance(PptCore.PowerPointShape source, OfficeShape target,
         int slideNumber, PowerPointPdfExportOptions options) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         PptCore.PowerPointSlideImageRenderer.ApplyShapeAppearanceForExport(target, source, diagnostics);
-        foreach (OfficeImageExportDiagnostic diagnostic in diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in diagnostics) {
             AddWarning(options, slideNumber, diagnostic.Code, diagnostic.Message, lossKind: diagnostic.LossKind);
         }
     }

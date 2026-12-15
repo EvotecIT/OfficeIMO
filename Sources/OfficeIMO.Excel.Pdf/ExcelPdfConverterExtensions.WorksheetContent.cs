@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel.Pdf {
                 byte[] bytes = image.ToBytes();
                 byte[]? vectorBytes = null;
                 // An SVG picture is drawn as vectors; one the PDF writer cannot draw exports its raster fallback.
-                if (OfficeImageInfo.FromMimeType(contentType) == OfficeImageFormat.Svg) {
+                if (OfficeImageInfo.FromContentType(contentType) == OfficeImageFormat.Svg) {
                     string? svgReason = "the SVG part is empty.";
                     if (bytes.Length > 0 && PdfCore.PdfDocument.TryPrepareImageKeepingSvg(bytes, default, out byte[] svg, out _, out svgReason)) {
                         vectorBytes = svg;

@@ -7,7 +7,7 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<ExcelVisualCell> cells,
             IReadOnlyList<ExcelConditionalFormattingInfo> rules,
             IReadOnlyDictionary<string, int> firstStoppingPriorityByCell,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var icons = new List<ExcelVisualConditionalIcon>();
             var resolvedCells = new HashSet<string>(StringComparer.Ordinal);
             foreach (ExcelConditionalFormattingInfo rule in rules
@@ -24,7 +24,7 @@ namespace OfficeIMO.Excel {
                     .ToList();
                 if (candidates.Count == 0) {
                     diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                        OfficeImageExportDiagnosticSeverity.Warning,
+                        OfficeDiagnosticSeverity.Warning,
                         ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported,
                         "Conditional formatting icon set could not be rendered because no numeric cells were found in the formatted range.",
                         sheet.Name + "!" + rule.Range));

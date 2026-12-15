@@ -247,7 +247,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains(
                 png.Diagnostics,
                 diagnostic => diagnostic.Code == OfficeImageExportDiagnosticCodes.SourceImageDecodeOmitted
-                    && diagnostic.Source == "unsupported-image!JpegOutside");
+                    && diagnostic.Location == "unsupported-image!JpegOutside");
             Assert.Contains(snapshot.Images, image => image.Name == "JpegOutside" && image.DetectedFormat == OfficeImageFormat.Jpeg);
         }
 
@@ -266,16 +266,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FFC6EFCE", origin.Style.FillColorArgb);
         }
 
-        private static void AssertDiagnostic(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics, string code, string source) {
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == code);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.Equal(source, diagnostic.Source);
+        private static void AssertDiagnostic(IReadOnlyList<OfficeDiagnostic> diagnostics, string code, string source) {
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == code);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.Equal(source, diagnostic.Location);
         }
 
-        private static void AssertDiagnosticSourcePrefix(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics, string code, string sourcePrefix) {
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == code);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, diagnostic.Severity);
-            Assert.StartsWith(sourcePrefix, diagnostic.Source, StringComparison.Ordinal);
+        private static void AssertDiagnosticSourcePrefix(IReadOnlyList<OfficeDiagnostic> diagnostics, string code, string sourcePrefix) {
+            OfficeDiagnostic diagnostic = Assert.Single(diagnostics, item => item.Code == code);
+            Assert.Equal(OfficeDiagnosticSeverity.Warning, diagnostic.Severity);
+            Assert.StartsWith(sourcePrefix, diagnostic.Location, StringComparison.Ordinal);
         }
 
         private static byte[] CreateSolidPng(int width, int height, OfficeColor color) {

@@ -5,12 +5,12 @@ namespace OfficeIMO.Excel {
     /// Creates Excel image-export diagnostics with an explicit fidelity-loss classification.
     /// </summary>
     internal static class ExcelImageExportDiagnosticClassifier {
-        internal static OfficeImageExportDiagnostic Create(
-            OfficeImageExportDiagnosticSeverity severity,
+        internal static OfficeDiagnostic Create(
+            OfficeDiagnosticSeverity severity,
             string code,
             string message,
             string? source = null) =>
-            new OfficeImageExportDiagnostic(
+            OfficeImageExportDiagnostics.Create(
                 severity,
                 code,
                 message,

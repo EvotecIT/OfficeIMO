@@ -39,7 +39,7 @@ internal static partial class DocumentFeatureShowcase {
 
     private static void SaveExcelExample(ExcelDocument document, ExcelSheet sheet, string folder, string range) {
         sheet.Range(range).ToImage(new ExcelImageExportOptions { Format = OfficeImageExportFormat.Png })
-            .Save(Path.Combine(folder, "preview.png"), OfficeFileConflictPolicy.Replace);
+            .Save(Path.Combine(folder, "preview.png"));
         document.Save();
         if (document.ValidateDocument().Count > 0) {
             throw new InvalidOperationException("Showcase workbook failed validation: " + folder);

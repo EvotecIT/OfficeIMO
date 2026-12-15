@@ -116,14 +116,6 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// <summary>Optional BCP 47 language hint passed to <see cref="TextShapingProvider"/>.</summary>
     public string? TextShapingLanguage { get; set; }
 
-    private OfficeImageExportPolicy _policy = new OfficeImageExportPolicy();
-
-    /// <summary>Diagnostic acceptance policy applied before an export is returned or committed.</summary>
-    public OfficeImageExportPolicy Policy {
-        get => _policy;
-        set => _policy = value ?? throw new ArgumentNullException(nameof(value));
-    }
-
     /// <summary>Maximum number of images accepted from one batch export.</summary>
     public int MaxOutputs { get => _maxOutputs ?? DefaultMaxOutputs; set => _maxOutputs = value; }
 
@@ -171,17 +163,15 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         }
     }
 
-    /// <summary>Throws when an exported result violates the acceptance policy or, under <see cref="OfficeLossPolicy.Fail"/>, reports loss.</summary>
+    /// <summary>Throws when an exported result reports loss under <see cref="OfficeLossPolicy.Fail"/>.</summary>
     internal OfficeImageExportResult EnsureAccepted(OfficeImageExportResult result) {
         ArgumentNullException.ThrowIfNull(result);
-        Policy.EnsureAccepted(result.Diagnostics);
         if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(result.Source ?? "Image", result).ThrowIfLoss();
         return result;
     }
 
     /// <summary>Applies the same acceptance checks to output that has no encoded result, such as raw pixels.</summary>
-    internal void EnsureAccepted(string source, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
-        Policy.EnsureAccepted(diagnostics);
+    internal void EnsureAccepted(string source, IReadOnlyList<OfficeDiagnostic> diagnostics) {
         if (LossPolicy == OfficeLossPolicy.Fail) OfficeImageExportEvidence.CreateReport(source, OfficeImageExportFormat.Png, diagnostics, 1).ThrowIfLoss();
     }
 
@@ -204,7 +194,6 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         target.Fonts = Fonts.Clone();
         target.TextShapingProvider = TextShapingProvider;
         target.TextShapingLanguage = TextShapingLanguage;
-        target.Policy = Policy.Clone();
         target._maxOutputs = _maxOutputs;
         target.MaxTotalRasterPixels = MaxTotalRasterPixels;
         target.RenderTimeout = RenderTimeout;

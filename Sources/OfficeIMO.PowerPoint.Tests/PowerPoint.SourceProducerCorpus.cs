@@ -87,7 +87,7 @@ namespace OfficeIMO.Tests {
                 }
                 OfficeImageExportResult firstSlide = reopened.Slides[0].ToImage();
                 Assert.DoesNotContain(firstSlide.Diagnostics,
-                    diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                    diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
                 Assert.True(OfficePngReader.TryDecode(firstSlide.Bytes,
                     out OfficeRasterImage? raster));
                 Assert.True(raster!.Width > 0 && raster.Height > 0);

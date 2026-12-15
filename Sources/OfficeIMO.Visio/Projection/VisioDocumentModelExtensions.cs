@@ -260,22 +260,22 @@ public static class VisioDocumentModelExtensions {
         int pageIndex,
         string kind,
         ICollection<OfficeDocumentModelDiagnostic> diagnostics) {
-        foreach (OfficeImageExportDiagnostic diagnostic in result.Diagnostics) {
+        foreach (OfficeDiagnostic diagnostic in result.Diagnostics) {
             diagnostics.Add(new OfficeDocumentModelDiagnostic {
-                Severity = diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error
+                Severity = diagnostic.Severity == OfficeDiagnosticSeverity.Error
                     ? OfficeDocumentModelDiagnosticSeverity.Error
-                    : diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Info
+                    : diagnostic.Severity == OfficeDiagnosticSeverity.Information
                         ? OfficeDocumentModelDiagnosticSeverity.Information
                         : OfficeDocumentModelDiagnosticSeverity.Warning,
                 Category = OfficeDocumentModelDiagnosticCategory.Content,
                 Code = diagnostic.Code,
                 Message = diagnostic.Message,
                 Source = "OfficeIMO.Visio",
-                IsRecoverable = diagnostic.Severity != OfficeImageExportDiagnosticSeverity.Error,
+                IsRecoverable = diagnostic.Severity != OfficeDiagnosticSeverity.Error,
                 Location = BuildLocation(sourceName, pageIndex, kind, "page-" + (pageIndex + 1).ToString(CultureInfo.InvariantCulture) + "-" + kind),
                 Attributes = new Dictionary<string, string>(StringComparer.Ordinal) {
                     ["lossKind"] = diagnostic.LossKind.ToString(),
-                    ["imageSource"] = diagnostic.Source ?? result.Source ?? string.Empty,
+                    ["imageSource"] = diagnostic.Location ?? result.Source ?? string.Empty,
                     ["sourcePath"] = sourceName,
                     ["sourcePage"] = (pageIndex + 1).ToString(CultureInfo.InvariantCulture),
                     ["previewKind"] = kind

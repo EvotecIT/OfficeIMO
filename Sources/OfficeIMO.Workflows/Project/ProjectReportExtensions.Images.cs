@@ -77,7 +77,7 @@ public static partial class ProjectReportExtensions {
         // Project report text is shaped by the managed shaper unless the caller supplies another provider.
         effective.TextShapingProvider ??= OfficeManagedTextShapingProvider.Instance;
         var typography = new OfficeRenderingProfile("project-images", effective.Fonts, effective.TextShapingProvider,
-            effective.TextShapingLanguage, effective.ImageCodec, effective.Policy);
+            effective.TextShapingLanguage, effective.ImageCodec);
         var pages = view.Render(typography, token);
         IReadOnlyList<int> selected = effective.PageSelector?.Resolve(pages.Count, effective.MaxOutputs)
             ?? Enumerable.Range(1, pages.Count).ToArray();

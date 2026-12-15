@@ -227,7 +227,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void TaggedDrawingAlternativeTextOwnsNestedImageSemantics() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .TaggedPdfCatalogMarkers()
@@ -244,7 +244,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void TaggedEffectDrawing_AssignsNestedImageMarkedContentToItsFormXObject() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing source = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
         OfficeDrawing drawing = new OfficeDrawing(48D, 24D)
             .AddEffectDrawing(source, OfficeTransform.Scale(2D, 2D));
 
@@ -267,7 +267,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void ImageOnlyDrawingUsesChildAlternativeTextForCompliance() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
         PdfDocument[] documents = {
             PdfDocument.Create().Drawing(drawing),
             PdfDocument.Create().Canvas(canvas => canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(10D), global::OfficeIMO.OfficeLength.Points(24D), global::OfficeIMO.OfficeLength.Points(12D)))
@@ -286,7 +286,7 @@ public partial class PdfDocumentComplianceAssessmentTests {
     public void DecorativeDrawingSuppressesNestedImageSemanticsWithoutTaggedStructure() {
         var projection = new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 24D, 12D));
         OfficeDrawing drawing = new OfficeDrawing(24D, 12D)
-            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, "Nested image alternative text");
+            .AddImage(PdfPngTestImages.CreateRgbPng(1, 1), "image/png", projection, new OfficeDrawingImageOptions { AltText = "Nested image alternative text" });
 
         byte[] pdf = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
             .Drawing(drawing, style: new PdfDrawingStyle { Decorative = true })

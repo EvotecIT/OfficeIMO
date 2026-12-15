@@ -833,13 +833,13 @@ namespace OfficeIMO.Excel {
                 : null;
         }
 
-        private IReadOnlyList<OfficeImageExportDiagnostic> CreateImageExportDiagnostics() {
+        private IReadOnlyList<OfficeDiagnostic> CreateImageExportDiagnostics() {
             OfficeXmlNode chartSpace = ChartSpaceNode();
             if (chartSpace.IsNone) {
-                return Array.Empty<OfficeImageExportDiagnostic>();
+                return Array.Empty<OfficeDiagnostic>();
             }
 
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             string source = GetImageExportSource();
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(_document);
             // Every trendline type, its forecasts and its legend entry are drawn; only the first trendline
@@ -847,7 +847,7 @@ namespace OfficeIMO.Excel {
             if (chartSpace.Descendants(C, "trendline").Any(trendline => IsImageExportSchemaPlaced(trendline) &&
                 trendline.Parent.Children(C, "trendline").Count > 1)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartTrendlineUnsupported,
                     "Worksheet chart trendlines after the first on a series are not rendered by the shared image renderer.",
                     source));
@@ -855,7 +855,7 @@ namespace OfficeIMO.Excel {
 
             if (chartSpace.Descendants(C, "dLbl").Any(IsImageExportSchemaPlaced)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartDataLabelPointOverridesApproximated,
                     "Worksheet chart point-level data-label overrides are approximated as chart-level data labels in image export.",
                     source));
@@ -864,7 +864,7 @@ namespace OfficeIMO.Excel {
             // Outside-end and best-fit pie labels draw their leader lines in the default line style.
             if (chartSpace.Descendants(C, "leaderLines").Any(lines => IsImageExportSchemaPlaced(lines) && HasUnsupportedImageExportLeaderLines(lines))) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartDataLabelLeaderLinesUnsupported,
                     "Worksheet chart data-label leader lines are not rendered by the shared image renderer yet.",
                     source));
@@ -872,7 +872,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportGridlineStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartGridlineStyleApproximation,
                     "Worksheet chart gridline styling is only partially represented by the shared image renderer.",
                     source));
@@ -880,7 +880,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisStyleApproximation,
                     "Worksheet chart axis line styling is only partially represented by the shared image renderer.",
                     source));
@@ -888,7 +888,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisTickLabelPosition(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation,
                     "Worksheet chart axis tick-label positions outside next-to, high, low, or none are approximated by the shared image renderer.",
                     source));
@@ -896,7 +896,7 @@ namespace OfficeIMO.Excel {
 
             if (HasApproximatedImageExportAxisMinorTickMarks(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisMinorTickMarkPlacementApproximation,
                     "Worksheet chart minor axis tick mark placement is approximated by the shared image renderer.",
                     source));
@@ -904,7 +904,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisCrossing(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation,
                     "Worksheet chart custom axis crossing is only partially positioned by the shared image renderer.",
                     source));
@@ -912,7 +912,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisScale(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisScaleApproximation,
                     "Worksheet chart custom axis scale, units, or reverse-order settings are not applied by the shared image renderer yet.",
                     source));
@@ -920,7 +920,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportAxisNumberFormat(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisNumberFormatApproximation,
                     "Worksheet chart axis number formatting is only partially represented by the shared image renderer.",
                     source));
@@ -928,7 +928,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportCategoryAxisNumberFormat(chartSpace)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartCategoryAxisNumberFormatUnsupported,
                     "Worksheet chart category or date axis number formats are not rendered by the shared image renderer yet.",
                     source));
@@ -936,7 +936,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportTextStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartTextStyleApproximation,
                     "Worksheet chart text styling is only partially represented by the shared image renderer.",
                     source));
@@ -944,7 +944,7 @@ namespace OfficeIMO.Excel {
 
             if (HasUnsupportedImageExportChartAreaStyle(chartSpace, workbookPart)) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAreaStyleApproximation,
                     "Worksheet chart or plot area styling is only partially represented by the shared image renderer.",
                     source));
@@ -953,7 +953,7 @@ namespace OfficeIMO.Excel {
             if (chartSpace.Descendants(C, "spPr").Any(properties => IsImageExportSchemaPlaced(properties) &&
                 IsUnsupportedImageExportSeriesOrMarkerShapeProperties(properties, workbookPart))) {
                 diagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartSeriesStyleApproximation,
                     "Worksheet chart series, marker, or data-label shape styling is only partially represented by the shared image renderer.",
                     source));

@@ -553,17 +553,17 @@ namespace OfficeIMO.Tests {
                 Assert.True(png.Bytes.Length > 100);
                 Assert.Contains("<svg", System.Text.Encoding.UTF8.GetString(svg.Bytes),
                     StringComparison.Ordinal);
-                Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
-                Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+                Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             }
             PowerPointSlide comboSlide = presentation.AddSlide();
             comboSlide.AddChart(OfficeChartType.ColumnClustered, CreateComboData(), new OfficeIMO.PowerPoint.PowerPointChartOptions { Left = global::OfficeIMO.OfficeLength.Points(30), Top = global::OfficeIMO.OfficeLength.Points(20), Width = global::OfficeIMO.OfficeLength.Points(300), Height = global::OfficeIMO.OfficeLength.Points(170), Accessibility = new PowerPointChartAccessibilityOptions { AlternativeText = "Combo export proof" } });
             OfficeImageExportResult comboPng = comboSlide.ToImage();
             OfficeImageExportResult comboSvg = comboSlide.ToImage(new PowerPointImageExportOptions { Format = OfficeImageExportFormat.Svg });
             Assert.DoesNotContain(comboPng.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(comboSvg.Diagnostics,
-                diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
             string html = presentation.ToHtml(new PowerPointHtmlExportOptions {
                 ExportProfile = PowerPointHtmlExportProfile.SemanticSlides

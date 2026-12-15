@@ -1184,7 +1184,7 @@ public sealed partial class DrawingRasterEncodingTests {
         string mimeType,
         bool raster) {
         Assert.Equal(extension, format.GetFileExtension());
-        Assert.Equal(mimeType, format.GetMimeType());
+        Assert.Equal(mimeType, format.GetContentType());
         Assert.Equal(raster, format.IsRaster());
     }
 

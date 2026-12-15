@@ -33,7 +33,7 @@ internal static partial class PowerPointSlideImageRenderer {
         OfficeDrawing drawing = snapshot.Drawing;
 
         if (format == OfficeImageExportFormat.Svg) {
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             var fallbackCodec = new OfficeRasterImageFallbackCodec(options.ImageCodec, diagnostics, "PowerPoint slide");
             double scale = options.GetEffectiveScale(drawing.Width, drawing.Height);
             byte[] svg = encodingBudget == null
@@ -59,7 +59,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         if (format.IsRaster()) {
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             const string source = "PowerPoint slide";
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
                 drawing.Width,
@@ -108,7 +108,7 @@ internal static partial class PowerPointSlideImageRenderer {
         return OfficeImageExportExecutionScope.Run(options, cancellationToken, token => {
             token.ThrowIfCancellationRequested();
             options.Validate();
-            var diagnostics = new List<OfficeImageExportDiagnostic>();
+            var diagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = CreateDrawing(slide, options, diagnostics, token, imageBudget);
             drawing.AppendFontDiagnostics(diagnostics, "PowerPoint slide");
             token.ThrowIfCancellationRequested();

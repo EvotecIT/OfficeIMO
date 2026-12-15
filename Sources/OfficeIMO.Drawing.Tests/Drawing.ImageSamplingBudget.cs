@@ -104,7 +104,7 @@ public sealed class DrawingImageSamplingBudgetTests {
         var drawing = new OfficeDrawing(8, 8).AddImage(encoded, "image/png", projection);
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(drawing,
             new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256 }));
-        var nearest = new OfficeDrawing(8, 8).AddImageWithInterpolation(encoded, "image/png", projection, interpolate: false);
+        var nearest = new OfficeDrawing(8, 8).AddImage(encoded, "image/png", projection, new OfficeDrawingImageOptions { Interpolate = false });
         OfficeRasterImage result = OfficeDrawingRasterRenderer.Render(nearest,
             new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 256 });
         Assert.Equal(OfficeColor.Red, result.GetPixel(4, 4));

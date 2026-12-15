@@ -34,7 +34,7 @@ namespace OfficeIMO.PowerPoint {
         /// paragraphs; shape fitting grows only the exported frame, without editing the deck.
         /// </summary>
         private static OfficeDrawing CreateFittedTextBoxDrawing(PowerPointTextBox textBox, double width, double height,
-            List<OfficeImageExportDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colors,
+            List<OfficeDiagnostic> diagnostics, PowerPointShapeBoundsMapping mapping, OfficeXmlNode colors,
             Func<string?, double, string?, OfficeFontStyle, double> measure, string? defaultFontFamily,
             CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -54,7 +54,7 @@ namespace OfficeIMO.PowerPoint {
                 double verticalScale = Math.Min(1D, height * 0.99D / Math.Max(0.01D, marginTop + marginBottom));
                 marginLeft *= horizontalScale; marginRight *= horizontalScale;
                 marginTop *= verticalScale; marginBottom *= verticalScale;
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-padding", "Reduced PowerPoint text box margins because they leave no renderable text area.",
                     DescribeShape(textBox), OfficeConversionLossKind.Approximation));
             }
@@ -69,7 +69,7 @@ namespace OfficeIMO.PowerPoint {
             // Drawing fonts must remain positive, including an authored zero scale.
             if (fontScale <= 0D) {
                 fontScale = 0.001D;
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-scale-approximated", "Approximated a zero text font scale with a positive rendering size.",
                     DescribeShape(textBox), OfficeConversionLossKind.Approximation));
             }
@@ -104,12 +104,12 @@ namespace OfficeIMO.PowerPoint {
             bool exceedsFrame = paintedBottom > textHeight + 0.001D ||
                 measured.Any(paragraph => paragraph.HasContent && paragraph.MeasuredWidth > textWidth + 0.001D);
             if (exceedsFrame) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-overflow", "PowerPoint text exceeds the text frame and is rendered beyond its boundary without truncation.",
                     DescribeShape(textBox), OfficeConversionLossKind.None));
             }
             if (measured.Any(paragraph => paragraph.Clipped)) {
-                diagnostics.Add(new OfficeImageExportDiagnostic(OfficeImageExportDiagnosticSeverity.Warning,
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,
                     "powerpoint-text-layout-limit", "PowerPoint text exceeded the shared text layout safety limits; some content could not be laid out.",
                     DescribeShape(textBox), OfficeConversionLossKind.Omission));
             }

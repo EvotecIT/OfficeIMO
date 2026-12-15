@@ -11,8 +11,7 @@ public sealed class DrawingRenderingProfileTests {
         var originalProvider = new DecliningTextShapingProvider();
         var options = new OfficeImageExportOptions {
             TextShapingProvider = originalProvider,
-            TextShapingLanguage = "pl",
-            Policy = new OfficeImageExportPolicy { RequireNoOmissions = true }
+            TextShapingLanguage = "pl"
         };
 
         OfficeImageExportOptions returned = options.RenderingProfile(OfficeRenderingProfile.Managed);
@@ -20,7 +19,6 @@ public sealed class DrawingRenderingProfileTests {
         Assert.Same(options, returned);
         Assert.Same(OfficeManagedTextShapingProvider.Instance, options.TextShapingProvider);
         Assert.Null(options.TextShapingLanguage);
-        Assert.False(options.Policy.RequireNoOmissions);
         Assert.NotSame(OfficeRenderingProfile.Managed.Fonts, options.Fonts);
     }
 
@@ -33,16 +31,13 @@ public sealed class DrawingRenderingProfileTests {
             TextShapingLanguage = "pl",
             ImageCodec = codec
         };
-        var profile = new OfficeRenderingProfile(
-            "strict",
-            policy: new OfficeImageExportPolicy { RequireNoOmissions = true });
+        var profile = new OfficeRenderingProfile("strict");
 
         options.RenderingProfile(profile, OfficeRenderingProfileApplyMode.Overlay);
 
         Assert.Same(provider, options.TextShapingProvider);
         Assert.Equal("pl", options.TextShapingLanguage);
         Assert.Same(codec, options.ImageCodec);
-        Assert.True(options.Policy.RequireNoOmissions);
     }
 
     [Fact]
@@ -94,16 +89,10 @@ public sealed class DrawingRenderingProfileTests {
     }
 
     [Fact]
-    public void ProfileOwnsDefensiveFontAndPolicySnapshots() {
-        var policy = new OfficeImageExportPolicy { RequireNoOmissions = true };
-        var profile = new OfficeRenderingProfile(" deterministic ", policy: policy);
-
-        policy.RequireNoOmissions = false;
-        OfficeImageExportPolicy first = profile.Policy;
-        first.RequireNoOmissions = false;
+    public void ProfileOwnsDefensiveFontSnapshots() {
+        var profile = new OfficeRenderingProfile(" deterministic ");
 
         Assert.Equal("deterministic", profile.Name);
-        Assert.True(profile.Policy.RequireNoOmissions);
         Assert.NotSame(profile.Fonts, profile.Fonts);
     }
 

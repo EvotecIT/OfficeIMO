@@ -159,24 +159,23 @@ public static partial class EpubImageExportExtensions {
         EpubImageExportOptions effective = options.Clone();
         // The shared selector was consumed as chapter selection, before per-chapter pagination.
         effective.PageSelector = null;
-        // Acceptance policy, loss policy and progress apply once, to the results with the package and chapter diagnostics.
-        effective.Policy = new OfficeImageExportPolicy();
+        // Loss policy and progress apply once, to the results with the package and chapter diagnostics.
         effective.LossPolicy = OfficeLossPolicy.Report;
         effective.Progress = null;
         // Chapters already render side by side; their pages encode one at a time so the total stays within the limit.
         if (parallelChapters) effective.MaxDegreeOfParallelism = 1;
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         if (string.IsNullOrWhiteSpace(chapter.Html)) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 "EPUB_IMAGE_RAW_HTML_UNAVAILABLE",
                 "Raw chapter HTML was not retained; the extracted chapter text was rendered instead.",
                 chapter.Path,
                 OfficeConversionLossKind.Approximation));
         }
         if (chapter.Encryption?.RequiresDecryption == true) {
-            diagnostics.Add(new OfficeImageExportDiagnostic(
-                OfficeImageExportDiagnosticSeverity.Warning,
+            diagnostics.Add(OfficeImageExportDiagnostics.Create(
+                OfficeDiagnosticSeverity.Warning,
                 "EPUB_IMAGE_CHAPTER_ENCRYPTED",
                 "The chapter declares unsupported encryption and may be incomplete.",
                 chapter.Path,
@@ -190,28 +189,28 @@ public static partial class EpubImageExportExtensions {
         OfficeImageExportResult result,
         EpubDocument source,
         EpubChapter chapter,
-        IReadOnlyList<OfficeImageExportDiagnostic> chapterDiagnostics,
+        IReadOnlyList<OfficeDiagnostic> chapterDiagnostics,
         EpubImageExportOptions options) {
-        var diagnostics = new List<OfficeImageExportDiagnostic>();
+        var diagnostics = new List<OfficeDiagnostic>();
         if (options.IncludePackageDiagnostics) {
             foreach (EpubDiagnostic diagnostic in source.Diagnostics) {
-                OfficeImageExportDiagnosticSeverity severity =
+                OfficeDiagnosticSeverity severity =
                     diagnostic.Severity == EpubDiagnosticSeverity.Error
-                        ? OfficeImageExportDiagnosticSeverity.Error
+                        ? OfficeDiagnosticSeverity.Error
                         : diagnostic.Severity == EpubDiagnosticSeverity.Warning
-                            ? OfficeImageExportDiagnosticSeverity.Warning
-                            : OfficeImageExportDiagnosticSeverity.Info;
-                diagnostics.Add(new OfficeImageExportDiagnostic(
+                            ? OfficeDiagnosticSeverity.Warning
+                            : OfficeDiagnosticSeverity.Information;
+                diagnostics.Add(OfficeImageExportDiagnostics.Create(
                     severity,
                     "EPUB_IMAGE_" + NormalizeCode(diagnostic.Code),
                     diagnostic.Message,
                     diagnostic.Path,
-                    severity == OfficeImageExportDiagnosticSeverity.Error
+                    severity == OfficeDiagnosticSeverity.Error
                         ? OfficeConversionLossKind.Failure
-                        : severity == OfficeImageExportDiagnosticSeverity.Warning &&
+                        : severity == OfficeDiagnosticSeverity.Warning &&
                           IsPackageOmissionDiagnostic(diagnostic.Code)
                             ? OfficeConversionLossKind.Omission
-                            : severity == OfficeImageExportDiagnosticSeverity.Warning
+                            : severity == OfficeDiagnosticSeverity.Warning
                                 ? OfficeConversionLossKind.Approximation
                                 : OfficeConversionLossKind.None));
             }
@@ -258,7 +257,7 @@ public static partial class EpubImageExportExtensions {
         internal EpubChapterRenderPreparation(
             HtmlConversionDocument document,
             EpubImageExportOptions options,
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+            IReadOnlyList<OfficeDiagnostic> diagnostics) {
             Document = document;
             Options = options;
             Diagnostics = diagnostics;
@@ -266,6 +265,6 @@ public static partial class EpubImageExportExtensions {
 
         internal HtmlConversionDocument Document { get; }
         internal EpubImageExportOptions Options { get; }
-        internal IReadOnlyList<OfficeImageExportDiagnostic> Diagnostics { get; }
+        internal IReadOnlyList<OfficeDiagnostic> Diagnostics { get; }
     }
 }

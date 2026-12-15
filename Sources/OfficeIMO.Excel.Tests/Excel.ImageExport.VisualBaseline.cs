@@ -40,11 +40,11 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
 
-            OfficeImageExportDiagnostic commentDiagnostic = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellCommentBodyApproximation);
-            Assert.Equal("Premium!D7", commentDiagnostic.Source);
+            OfficeDiagnostic commentDiagnostic = Assert.Single(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellCommentBodyApproximation);
+            Assert.Equal("Premium!D7", commentDiagnostic.Location);
             Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellCommentUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
             AssertDiagnosticsBaseline(BaselineName + ".diagnostics.txt", png.Diagnostics);
             AssertRasterBaseline(BaselineName + ".png", png.Bytes);
             AssertTextBaseline(BaselineName + ".svg", System.Text.Encoding.UTF8.GetString(svg.Bytes));
@@ -59,11 +59,11 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult png = range.ToImage(options.WithFormat(OfficeImageExportFormat.Png));
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
 
-            OfficeImageExportDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
-            Assert.Equal(OfficeImageExportDiagnosticSeverity.Info, diagnostic.Severity);
-            Assert.Equal("Signals!F3:F7", diagnostic.Source);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            OfficeDiagnostic diagnostic = Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation);
+            Assert.Equal(OfficeDiagnosticSeverity.Information, diagnostic.Severity);
+            Assert.Equal("Signals!F3:F7", diagnostic.Location);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#63B3ED", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
             Assert.Contains("#7C3AED", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
             Assert.Contains("#16A34A", System.Text.Encoding.UTF8.GetString(svg.Bytes), StringComparison.Ordinal);
@@ -84,8 +84,8 @@ namespace OfficeIMO.Tests
 
             Assert.Equal(4, png.Diagnostics.Count(item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetApproximation));
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ConditionalIconSetUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("#16A34A", svgText, StringComparison.Ordinal);
             Assert.Contains("#F59E0B", svgText, StringComparison.Ordinal);
             Assert.Contains("#F97316", svgText, StringComparison.Ordinal);
@@ -104,8 +104,8 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
 
             Assert.Equal(3, png.Diagnostics.Count(item => item.Code == ExcelImageExportDiagnosticCodes.SparklineRenderingApproximation));
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
             Assert.Contains("<polyline", svgText, StringComparison.Ordinal);
             Assert.Contains("<circle", svgText, StringComparison.Ordinal);
@@ -128,10 +128,10 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && item.Source == "ImageClip!B2");
-            Assert.Contains(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && item.Source == "ImageClip!B2");
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && item.Location == "ImageClip!B2");
+            Assert.Contains(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing && item.Location == "ImageClip!B2");
             Assert.Contains("clip-path=\"url(#xl-image-clip-", svgText, StringComparison.Ordinal);
             Assert.Contains("x=\"-", svgText, StringComparison.Ordinal);
             AssertDiagnosticsBaseline(ImageClippingBaselineName + ".diagnostics.txt", png.Diagnostics);
@@ -149,8 +149,8 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("data:image/png;base64,", svgText, StringComparison.Ordinal);
             AssertRasterBaseline(TwoCellImageBaselineName + ".png", png.Bytes);
             AssertTextBaseline(TwoCellImageBaselineName + ".svg", svgText);
@@ -166,8 +166,8 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("clip-path=\"url(#xl-image-clip-", svgText, StringComparison.Ordinal);
             Assert.Contains("x=\"-", svgText, StringComparison.Ordinal);
             AssertRasterBaseline(CroppedImageBaselineName + ".png", png.Bytes);
@@ -184,8 +184,8 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("transform=\"rotate(30", svgText, StringComparison.Ordinal);
             AssertRasterBaseline(RotatedImageBaselineName + ".png", png.Bytes);
             AssertTextBaseline(RotatedImageBaselineName + ".svg", svgText);
@@ -201,8 +201,8 @@ namespace OfficeIMO.Tests
             OfficeImageExportResult svg = range.ToImage(options.WithFormat(OfficeImageExportFormat.Svg));
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelImageFlipUnsupported");
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == "ExcelImageCropRotationCombinationUnsupported");
             Assert.Contains("rotate(30", svgText, StringComparison.Ordinal);
@@ -223,8 +223,8 @@ namespace OfficeIMO.Tests
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
             Assert.DoesNotContain(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("Premium shape", svgText, StringComparison.Ordinal);
             Assert.Contains("#E0F2FE", svgText, StringComparison.Ordinal);
             Assert.Contains("#0284C7", svgText, StringComparison.Ordinal);
@@ -246,8 +246,8 @@ namespace OfficeIMO.Tests
             Assert.Single(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellCommentBodyApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellCommentUnsupported);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextOccludedByDrawing);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("Ready for leadership review", svgText, StringComparison.Ordinal);
             Assert.Contains("#FFFBE6", svgText, StringComparison.Ordinal);
             Assert.Contains("#FFF2CC", svgText, StringComparison.Ordinal);
@@ -269,11 +269,11 @@ namespace OfficeIMO.Tests
 
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
             Assert.DoesNotContain(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
-            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && item.Source == "RichText!B6");
-            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation && item.Source == "RichText!B7");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && item.Source == "RichText!B8");
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && item.Location == "RichText!B6");
+            Assert.Contains(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextRotationApproximation && item.Location == "RichText!B7");
+            Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellTextClipped && item.Location == "RichText!B8");
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("Single", svgText, StringComparison.Ordinal);
             Assert.Contains("Hard", svgText, StringComparison.Ordinal);
             Assert.Contains("Wrapped", svgText, StringComparison.Ordinal);
@@ -308,8 +308,8 @@ namespace OfficeIMO.Tests
             Assert.DoesNotContain(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellStackedTextRotationUnsupported);
             Assert.DoesNotContain(svg.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.CellStackedTextRotationUnsupported);
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains(">S</text>", svgText, StringComparison.Ordinal);
             Assert.Contains(">K</text>", svgText, StringComparison.Ordinal);
             Assert.Contains(">R</text>", svgText, StringComparison.Ordinal);
@@ -333,8 +333,8 @@ namespace OfficeIMO.Tests
             string svgText = System.Text.Encoding.UTF8.GetString(svg.Bytes);
 
             Assert.Equal(7, png.Diagnostics.Count(item => item.Code == ExcelImageExportDiagnosticCodes.FillPatternApproximation));
-            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
-            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeImageExportDiagnosticSeverity.Error);
+            Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
+            Assert.DoesNotContain(svg.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
             Assert.Contains("stroke=\"#C00000\"", svgText, StringComparison.Ordinal);
             Assert.Contains("stroke=\"#1F4E79\"", svgText, StringComparison.Ordinal);
             Assert.Contains("fill=\"#70AD47\"", svgText, StringComparison.Ordinal);
@@ -1977,7 +1977,7 @@ namespace OfficeIMO.Tests
             throw new Xunit.Sdk.XunitException("Excel image SVG baseline changed for '" + baselineName + "'. Artifacts: " + artifactDirectory + ".");
         }
 
-        private static void AssertDiagnosticsBaseline(string baselineName, IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        private static void AssertDiagnosticsBaseline(string baselineName, IReadOnlyList<OfficeDiagnostic> diagnostics) {
             string expectedPath = Path.Combine(BaselineDirectory, baselineName);
             string normalizedActual = CreateDiagnosticsBaselineText(diagnostics);
             if (UpdateBaselines) {
@@ -1998,7 +1998,7 @@ namespace OfficeIMO.Tests
             }
 
             if (!ShouldCompareApprovedBaselinesExactly) {
-                Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == OfficeImageExportDiagnosticSeverity.Error);
+                Assert.DoesNotContain(diagnostics, diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
                 return;
             }
 
@@ -2008,10 +2008,10 @@ namespace OfficeIMO.Tests
             throw new Xunit.Sdk.XunitException("Excel image diagnostics baseline changed for '" + baselineName + "'. Artifacts: " + artifactDirectory + ".");
         }
 
-        private static string CreateDiagnosticsBaselineText(IReadOnlyList<OfficeImageExportDiagnostic> diagnostics) {
+        private static string CreateDiagnosticsBaselineText(IReadOnlyList<OfficeDiagnostic> diagnostics) {
             var builder = new System.Text.StringBuilder();
-            foreach (OfficeImageExportDiagnostic diagnostic in diagnostics
-                         .OrderBy(item => item.Source ?? string.Empty, StringComparer.Ordinal)
+            foreach (OfficeDiagnostic diagnostic in diagnostics
+                         .OrderBy(item => item.Location ?? string.Empty, StringComparer.Ordinal)
                          .ThenBy(item => item.Code, StringComparer.Ordinal)
                          .ThenBy(item => item.Message, StringComparer.Ordinal)) {
                 builder
@@ -2019,7 +2019,7 @@ namespace OfficeIMO.Tests
                     .Append('|')
                     .Append(diagnostic.Code)
                     .Append('|')
-                    .Append(diagnostic.Source ?? string.Empty)
+                    .Append(diagnostic.Location ?? string.Empty)
                     .Append('|')
                     .Append(VisualBaselineTestSupport.NormalizeText(diagnostic.Message).Replace("\n", "\\n"))
                     .Append('\n');

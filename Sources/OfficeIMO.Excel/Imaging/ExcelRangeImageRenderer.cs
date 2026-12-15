@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel {
             OfficeImageExportEncodingBudget? encodingBudget,
             long? maximumSvgUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
-            List<OfficeImageExportDiagnostic> diagnostics = new List<OfficeImageExportDiagnostic>(snapshot.Diagnostics);
+            List<OfficeDiagnostic> diagnostics = new List<OfficeDiagnostic>(snapshot.Diagnostics);
             if (format == OfficeImageExportFormat.Svg) {
                 ExcelImageExportOptions svgOptions = options.Clone();
                 svgOptions.Scale = options.GetEffectiveScale(snapshot.Width, snapshot.Height);
@@ -144,7 +144,7 @@ namespace OfficeIMO.Excel {
         internal static OfficeRasterImage RenderRaster(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics = null,
+            List<OfficeDiagnostic>? diagnostics = null,
             CancellationToken cancellationToken = default) {
             int width = ScaledWidth(snapshot, options);
             int height = ScaledHeight(snapshot, options);
@@ -205,7 +205,7 @@ namespace OfficeIMO.Excel {
         internal static string RenderSvg(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics = null,
+            List<OfficeDiagnostic>? diagnostics = null,
             CancellationToken cancellationToken = default,
             long? maximumUtf8Bytes = null) {
             try {
@@ -221,7 +221,7 @@ namespace OfficeIMO.Excel {
         private static string RenderSvgCore(
             ExcelRangeVisualInfo snapshot,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken,
             long? maximumUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -381,7 +381,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualChart chart,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
@@ -392,7 +392,7 @@ namespace OfficeIMO.Excel {
             if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, out OfficeDrawing drawing)) return;
             drawing.Fonts.AddRange(options.Fonts);
             drawing.AppendFontDiagnostics(
-                diagnostics ?? new List<OfficeImageExportDiagnostic>(),
+                diagnostics ?? new List<OfficeDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             OfficeColor chartBackground = officeSnapshot.Style?.ShowBackground == false ? OfficeColor.Transparent : OfficeColor.White;
             OfficeRasterExportPlan plan = OfficeRasterExportPlanner.Resolve(
@@ -421,7 +421,7 @@ namespace OfficeIMO.Excel {
             ExcelRangeVisualInfo snapshot,
             ExcelVisualChart chart,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic>? diagnostics,
+            List<OfficeDiagnostic>? diagnostics,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             double scale = options.Scale;
@@ -433,7 +433,7 @@ namespace OfficeIMO.Excel {
             drawing.Fonts.AddRange(options.Fonts);
             drawing.SvgTextAsPaths = options.SvgTextAsPaths;
             drawing.AppendFontDiagnostics(
-                diagnostics ?? new List<OfficeImageExportDiagnostic>(),
+                diagnostics ?? new List<OfficeDiagnostic>(),
                 snapshot.SheetName + "!" + chart.Snapshot.Name);
             string chartSvg = OfficeDrawingSvgExporter.ToSvg(
                 drawing,
@@ -453,14 +453,14 @@ namespace OfficeIMO.Excel {
         }
 
         // The renderer rejects charts it cannot draw as Office does; the range keeps its other content.
-        private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeImageExportDiagnostic>? diagnostics, string source,
+        private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,
             out OfficeDrawing drawing) {
             try {
                 drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, useMinimumCanvas: true, diagnostics);
                 return true;
             } catch (NotSupportedException error) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
                     "Worksheet chart cannot be drawn by the shared image renderer: " + error.Message,
                     source));
@@ -469,11 +469,11 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        internal static bool TryCreateOfficeChartSnapshot(ExcelChartInfo snapshot, double width, double height, List<OfficeImageExportDiagnostic>? diagnostics, string sheetName, out OfficeChartSnapshot? officeSnapshot) {
+        internal static bool TryCreateOfficeChartSnapshot(ExcelChartInfo snapshot, double width, double height, List<OfficeDiagnostic>? diagnostics, string sheetName, out OfficeChartSnapshot? officeSnapshot) {
             officeSnapshot = null;
             if (!TryMapChartKind(snapshot.ChartType, out OfficeChartType kind, out string? approximation)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
                     "Worksheet chart type is not supported by the shared image renderer yet.",
                     sheetName + "!" + snapshot.Name));
@@ -482,7 +482,7 @@ namespace OfficeIMO.Excel {
 
             if (approximation != null) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     IsFlatChartProjection(snapshot.ChartType) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
                     approximation,
                     sheetName + "!" + snapshot.Name));
@@ -500,7 +500,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartKindUnsupported,
                     "Excel combo-chart series '" + series.Name + "' cannot be rendered: " + unsupportedReason,
                     sheetName + "!" + snapshot.Name));
@@ -510,7 +510,7 @@ namespace OfficeIMO.Excel {
             foreach (ExcelChartSeries series in snapshot.SourceData.Series.Where(series => series.ChartType.HasValue && series.ChartType.Value != snapshot.ChartType)) {
                 if (!TryMapSeriesRenderKind(series.ChartType!.Value, out _, out string? seriesApproximation) || seriesApproximation == null) continue;
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     IsFlatChartProjection(series.ChartType.Value) ? OfficeDiagnosticCodes.ChartFlattened : ExcelImageExportDiagnosticCodes.ChartKindApproximated,
                     "Excel combo series '" + series.Name + "': " + seriesApproximation,
                     sheetName + "!" + snapshot.Name));
@@ -542,7 +542,7 @@ namespace OfficeIMO.Excel {
             officeSnapshot = new OfficeChartSnapshot(snapshot.Name, snapshot.Title, kind, data, global::OfficeIMO.OfficeLength.Points(Math.Max(1D, width)), global::OfficeIMO.OfficeLength.Points(Math.Max(1D, height)), snapshot.Style, snapshot.Layout, snapshot.BubbleScalePercent, snapshot.BubbleSizeMode, snapshot.RadialLayout);
             if (OfficeChartDrawingRenderer.HasUnsupportedAxisUnitBudget(officeSnapshot)) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Warning,
+                    OfficeDiagnosticSeverity.Warning,
                     ExcelImageExportDiagnosticCodes.ChartAxisUnitUnsupported,
                     "Chart axis units exceed the shared renderer tick budget.",
                     sheetName + "!" + snapshot.Name));

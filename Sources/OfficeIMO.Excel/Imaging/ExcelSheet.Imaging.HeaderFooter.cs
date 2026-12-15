@@ -36,11 +36,11 @@ namespace OfficeIMO.Excel {
             }
 
             string headerFooterSource = Name + "!headerFooter";
-            var combinedDiagnostics = new List<OfficeImageExportDiagnostic>(content.Diagnostics.Count + 2);
+            var combinedDiagnostics = new List<OfficeDiagnostic>(content.Diagnostics.Count + 2);
             combinedDiagnostics.AddRange(content.Diagnostics);
             if (chrome.HasFormatting) {
                 combinedDiagnostics.Add(ExcelImageExportDiagnosticClassifier.Create(
-                    OfficeImageExportDiagnosticSeverity.Info,
+                    OfficeDiagnosticSeverity.Information,
                     ExcelImageExportDiagnosticCodes.HeaderFooterFormattingApproximation,
                     "Worksheet header/footer text formatting was rendered through the dependency-free image approximation path.",
                     headerFooterSource));
@@ -85,7 +85,7 @@ namespace OfficeIMO.Excel {
             }
 
             var fallbackCodec = new OfficeRasterImageFallbackCodec(options.ImageCodec, combinedDiagnostics, headerFooterSource);
-            IReadOnlyList<OfficeImageExportDiagnostic> diagnostics = combinedDiagnostics.Count == content.Diagnostics.Count
+            IReadOnlyList<OfficeDiagnostic> diagnostics = combinedDiagnostics.Count == content.Diagnostics.Count
                 ? content.Diagnostics
                 : combinedDiagnostics.AsReadOnly();
             int contentY = pageSetupCanvasApplied ? 0 : headerHeight;
@@ -265,7 +265,7 @@ namespace OfficeIMO.Excel {
             HeaderFooterTextChrome chrome,
             string source,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic> diagnostics) {
+            List<OfficeDiagnostic> diagnostics) {
             var reported = new HashSet<string>(StringComparer.Ordinal);
             AddHeaderFooterFontDiagnostics(chrome.HeaderLeft, source, fonts, diagnostics, reported);
             AddHeaderFooterFontDiagnostics(chrome.HeaderCenter, source, fonts, diagnostics, reported);
@@ -279,14 +279,14 @@ namespace OfficeIMO.Excel {
             HeaderFooterTextSection section,
             string source,
             OfficeFontFaceCollection fonts,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             HashSet<string> reported) {
             for (int index = 0; index < section.Runs.Count; index++) {
                 HeaderFooterTextRun run = section.Runs[index];
                 OfficeFontStyle style =
                     (run.Bold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular) |
                     (run.Italic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
-                OfficeImageExportDiagnostic? diagnostic =
+                OfficeDiagnostic? diagnostic =
                     fonts.CreateSubstitutionDiagnostic(
                         run.Text,
                         run.FontFamily,
@@ -412,7 +412,7 @@ namespace OfficeIMO.Excel {
             int footerHeight,
             double scale,
             ExcelImageExportOptions options,
-            List<OfficeImageExportDiagnostic> diagnostics,
+            List<OfficeDiagnostic> diagnostics,
             string diagnosticSource,
             CancellationToken cancellationToken) {
             double fontSize = HeaderFooterFontSize * scale;

@@ -34,15 +34,12 @@ namespace OfficeIMO.Tests {
                 "/System/Library/Fonts/Supplemental/Arial Unicode.ttf");
             if (reference == null || !((IOfficeFontProgram)reference).HasGlyphs(text)) return;
 
-            OfficeImageExportDiagnostic? diagnostic = new OfficeFontFaceCollection()
+            OfficeDiagnostic? diagnostic = new OfficeFontFaceCollection()
                 .CreateSubstitutionDiagnostic(text, family);
 
             Assert.NotNull(diagnostic);
             Assert.Equal(OfficeImageExportDiagnosticCodes.FontSubstituted, diagnostic!.Code);
             Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, diagnostic.LossKind);
-            Assert.Throws<OfficeImageExportPolicyException>(() =>
-                new OfficeImageExportPolicy { FailOnDiagnosticCodes = new[] { diagnostic.Code } }
-                    .EnsureAccepted(new[] { diagnostic }));
         }
 
         [Theory]

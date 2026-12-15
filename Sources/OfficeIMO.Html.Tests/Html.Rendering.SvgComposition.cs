@@ -113,10 +113,10 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(OfficeRasterImageDecoder.TryDecode(png.Bytes, out OfficeRasterImage? reference));
         Assert.Equal(400, reference!.Width);
         Assert.Equal(240, reference.Height);
-        OfficeImageExportDiagnostic approximation = Assert.Single(png.Diagnostics);
+        OfficeDiagnostic approximation = Assert.Single(png.Diagnostics);
         Assert.Equal("HtmlPdfDrawingEffectRasterized", approximation.Code);
         Assert.Equal(OfficeConversionLossKind.Approximation, approximation.LossKind);
-        Assert.Equal(OfficeImageExportDiagnosticSeverity.Warning, approximation.Severity);
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, approximation.Severity);
         HtmlRenderOptions strict = options.Clone();
         strict.LossPolicy = OfficeLossPolicy.Fail;
         OfficeConversionException strictFailure = Assert.ThrowsAny<OfficeConversionException>(() =>

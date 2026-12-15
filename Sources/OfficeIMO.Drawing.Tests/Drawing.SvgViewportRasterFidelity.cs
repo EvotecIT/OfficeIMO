@@ -80,13 +80,13 @@ namespace OfficeIMO.Tests {
             }
             byte[] png = OfficePngWriter.Encode(source);
             OfficeDrawing inner = new OfficeDrawing(3D, 3D);
-            inner.AddImageWithInterpolation(png, "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), interpolate: false);
+            inner.AddImage(png, "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), new OfficeDrawingImageOptions { Interpolate = false });
             OfficeDrawing grouped = new OfficeDrawing(4D, 3D);
             grouped.AddEffectDrawing(inner, OfficeTransform.Scale(1.1D, 0.9D), blend);
             OfficeDrawing direct = new OfficeDrawing(4D, 3D);
-            direct.AddImageWithInterpolation(png, "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), interpolate: false);
+            direct.AddImage(png, "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), new OfficeDrawingImageOptions { Interpolate = false });
 
             OfficeRasterImage actual = OfficeDrawingRasterRenderer.Render(grouped);
             OfficeRasterImage expected = OfficeDrawingRasterRenderer.Render(direct);
@@ -108,16 +108,16 @@ namespace OfficeIMO.Tests {
                 }
             }
             OfficeDrawing maskDrawing = new OfficeDrawing(3D, 3D);
-            maskDrawing.AddImageWithInterpolation(OfficePngWriter.Encode(maskPixels), "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), interpolate: false);
+            maskDrawing.AddImage(OfficePngWriter.Encode(maskPixels), "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), new OfficeDrawingImageOptions { Interpolate = false });
             OfficeDrawing source = new OfficeDrawing(3D, 3D);
             AddRectangle(source, 0D, 3D, 3D, OfficeColor.Red);
             OfficeDrawing grouped = new OfficeDrawing(4D, 3D);
             grouped.AddEffectDrawing(source, OfficeTransform.Scale(1.1D, 0.9D), blend,
                 new OfficeDrawingSoftMask(maskDrawing, OfficeSoftMaskMode.Luminosity));
             OfficeDrawing direct = new OfficeDrawing(4D, 3D);
-            direct.AddImageWithInterpolation(OfficePngWriter.Encode(expectedPixels), "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), interpolate: false);
+            direct.AddImage(OfficePngWriter.Encode(expectedPixels), "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), new OfficeDrawingImageOptions { Interpolate = false });
 
             Assert.Equal(OfficeDrawingRasterRenderer.Render(direct).GetPixels(),
                 OfficeDrawingRasterRenderer.Render(grouped).GetPixels());
@@ -169,8 +169,8 @@ namespace OfficeIMO.Tests {
             }
             byte[] png = OfficePngWriter.Encode(pixels);
             OfficeDrawing nearest = CreateHiddenNearestPatternScene(png, 3D, 3D);
-            nearest.AddImageWithInterpolation(png, "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), interpolate: false);
+            nearest.AddImage(png, "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3D, 3D)), new OfficeDrawingImageOptions { Interpolate = false });
             OfficeDrawing grouped = new OfficeDrawing(4D, 3D);
             if (useMask) {
                 OfficeDrawing source = new OfficeDrawing(3D, 3D);
@@ -184,8 +184,8 @@ namespace OfficeIMO.Tests {
                 grouped.AddEffectDrawing(nearest, OfficeTransform.Scale(1.1D, 0.9D), blend);
             }
             OfficeDrawing direct = new OfficeDrawing(4D, 3D);
-            direct.AddImageWithInterpolation(OfficePngWriter.Encode(expectedPixels), "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), interpolate: false);
+            direct.AddImage(OfficePngWriter.Encode(expectedPixels), "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 3.3D, 2.7D)), new OfficeDrawingImageOptions { Interpolate = false });
 
             Assert.Equal(OfficeDrawingRasterRenderer.Render(direct).GetPixels(),
                 OfficeDrawingRasterRenderer.Render(grouped).GetPixels());
@@ -193,8 +193,8 @@ namespace OfficeIMO.Tests {
 
         private static OfficeDrawing CreateHiddenNearestPatternScene(byte[] png, double width, double height) {
             OfficeDrawing clipped = new OfficeDrawing(2D, 1D);
-            clipped.AddImageWithInterpolation(png, "image/png",
-                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), interpolate: false);
+            clipped.AddImage(png, "image/png",
+                new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, 2D, 1D)), new OfficeDrawingImageOptions { Interpolate = false });
             OfficeDrawing hiddenTile = new OfficeDrawing(2D, 1D);
             hiddenTile.AddClippedDrawing(clipped, 0D, 0D, OfficeClipPath.Rectangle(2D, 1D), 3D, 0D);
             OfficeTransform minified = OfficeTransform.Scale(1D / 1024D, 1D);

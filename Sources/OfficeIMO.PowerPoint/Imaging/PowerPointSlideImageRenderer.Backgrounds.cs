@@ -7,7 +7,7 @@ namespace OfficeIMO.PowerPoint;
 
 internal static partial class PowerPointSlideImageRenderer {
     private static void AddResolvedBackground(PowerPointSlide slide, OfficeDrawing drawing,
-        List<OfficeImageExportDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget) {
+        List<OfficeDiagnostic> diagnostics, PowerPointEmbeddedImageReadBudget imageBudget) {
         PowerPointSlideBackground background;
         try {
             int readLimit = imageBudget.GetBackgroundReadLimit();
@@ -61,7 +61,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
     }
 
-    private static void AddBackgroundImage(OfficeDrawing drawing, PowerPointSlideBackground background, List<OfficeImageExportDiagnostic> diagnostics) {
+    private static void AddBackgroundImage(OfficeDrawing drawing, PowerPointSlideBackground background, List<OfficeDiagnostic> diagnostics) {
         byte[]? bytes = background.ImageBytes;
         if (bytes == null || bytes.Length == 0) {
             AddDiagnostic(

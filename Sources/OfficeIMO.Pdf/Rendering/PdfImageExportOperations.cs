@@ -49,8 +49,8 @@ public static partial class PdfImageExportExtensions {
 
     private sealed class PdfImageExportDocumentSource {
         private readonly Func<CancellationToken, PdfReadDocument>? _factory;
-        private readonly Func<IReadOnlyList<OfficeImageExportDiagnostic>>? _diagnosticsFactory;
-        private IReadOnlyList<OfficeImageExportDiagnostic> _diagnostics = Array.Empty<OfficeImageExportDiagnostic>();
+        private readonly Func<IReadOnlyList<OfficeDiagnostic>>? _diagnosticsFactory;
+        private IReadOnlyList<OfficeDiagnostic> _diagnostics = Array.Empty<OfficeDiagnostic>();
         private readonly object _sync = new();
         private PdfReadDocument? _document;
 
@@ -59,7 +59,7 @@ public static partial class PdfImageExportExtensions {
         }
 
         private PdfImageExportDocumentSource(Func<CancellationToken, PdfReadDocument> factory,
-            Func<IReadOnlyList<OfficeImageExportDiagnostic>>? diagnosticsFactory) {
+            Func<IReadOnlyList<OfficeDiagnostic>>? diagnosticsFactory) {
             _factory = factory;
             _diagnosticsFactory = diagnosticsFactory;
         }
@@ -70,12 +70,12 @@ public static partial class PdfImageExportExtensions {
         }
 
         internal static PdfImageExportDocumentSource FromDeferred(Func<CancellationToken, PdfReadDocument> factory,
-            Func<IReadOnlyList<OfficeImageExportDiagnostic>>? diagnosticsFactory = null) {
+            Func<IReadOnlyList<OfficeDiagnostic>>? diagnosticsFactory = null) {
             Guard.NotNull(factory, nameof(factory));
             return new PdfImageExportDocumentSource(factory, diagnosticsFactory);
         }
 
-        internal IReadOnlyList<OfficeImageExportDiagnostic> GetDiagnostics() {
+        internal IReadOnlyList<OfficeDiagnostic> GetDiagnostics() {
             lock (_sync) return _diagnostics;
         }
 
@@ -85,8 +85,8 @@ public static partial class PdfImageExportExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (_document != null) return _document;
                 PdfReadDocument document = _factory!(cancellationToken);
-                IReadOnlyList<OfficeImageExportDiagnostic> diagnostics = _diagnosticsFactory?.Invoke()
-                    ?? Array.Empty<OfficeImageExportDiagnostic>();
+                IReadOnlyList<OfficeDiagnostic> diagnostics = _diagnosticsFactory?.Invoke()
+                    ?? Array.Empty<OfficeDiagnostic>();
                 cancellationToken.ThrowIfCancellationRequested();
                 _diagnostics = diagnostics;
                 _document = document;

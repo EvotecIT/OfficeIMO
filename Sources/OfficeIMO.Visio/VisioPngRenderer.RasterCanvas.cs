@@ -19,7 +19,7 @@ namespace OfficeIMO.Visio {
                 OfficeFontFaceCollection? fonts,
                 IOfficeTextShapingProvider? textShapingProvider,
                 string? textShapingLanguage,
-                ICollection<OfficeImageExportDiagnostic>? diagnosticSink,
+                ICollection<OfficeDiagnostic>? diagnosticSink,
                 string? diagnosticSource,
                 System.Threading.CancellationToken cancellationToken) {
                 Supersampling = supersampling;
