@@ -56,7 +56,7 @@ public static class EmailComposer {
                 string? normalized = Smtp(address);
                 if (normalized == null) {
                     diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_UNRESOLVED_ADDRESS", "A reply address is missing or requires external address resolution."));
-                } else if (!own.Contains(normalized) && seen.Add(normalized)) draft.Recipients.Add(new EmailRecipient(kind, CopyAddress(address!, normalized)));
+                } else if (!own.Contains(normalized) && seen.Add(normalized)) draft.RecipientList.Add(new EmailRecipient(kind, CopyAddress(address!, normalized)));
             }
         }
         if (effective.QuoteOriginal) {

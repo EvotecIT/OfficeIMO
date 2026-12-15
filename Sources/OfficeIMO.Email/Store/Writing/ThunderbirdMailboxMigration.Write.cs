@@ -3,8 +3,8 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class ThunderbirdMailboxMigration {
-    private static readonly EmailStoreItemReadOptions _itemReadOptions = new EmailStoreItemReadOptions(
-        preferStreamingAttachmentContent: true) {
+    private static readonly EmailStoreItemReadOptions _itemReadOptions = new EmailStoreItemReadOptions {
+        PreferStreamingAttachmentContent = true,
         UsePerItemAttachmentBudget = true
     };
     private int _nextCatalogDiagnostic;
@@ -18,7 +18,7 @@ internal sealed partial class ThunderbirdMailboxMigration {
                 ? OfficeSignatureMutationPolicy.BlockSave
                 : OfficeSignatureMutationPolicy.RemoveInvalidatedSignatures,
             IncludeBccHeader = true,
-            MaxOutputBytes = EmailLoadOptions.Default.MaxInputBytes,
+            MaxOutputBytes = EmailLoadOptions.Defaults.MaxInputBytes,
             RequirePortableMailboxAddresses = true
         };
         var writer = new EmailMailboxWriter(new EmailMailboxSaveOptions {

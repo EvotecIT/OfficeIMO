@@ -76,12 +76,13 @@ internal sealed class EmailConversationGraphBuilder {
 
     private List<EmailStoreItemReference> EnumerateReferences(out bool itemLimitReached) {
         int probeLimit = _options.MaxItems == int.MaxValue ? int.MaxValue : _options.MaxItems + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            _options.FolderId?.Value,
-            _options.IncludeDescendants,
-            _options.IncludeAssociatedItems,
-            _options.IncludeOrphanedItems,
-            probeLimit);
+        var enumeration = new EmailStoreEnumerationOptions {
+            FolderId = _options.FolderId?.Value,
+            IncludeDescendants = _options.IncludeDescendants,
+            IncludeAssociatedItems = _options.IncludeAssociatedItems,
+            IncludeOrphanedItems = _options.IncludeOrphanedItems,
+            MaxItems = probeLimit
+        };
         List<EmailStoreItemReference> references = _session
             .EnumerateItems(enumeration, _cancellationToken)
             .Take(probeLimit)
@@ -104,9 +105,10 @@ internal sealed class EmailConversationGraphBuilder {
 
         EmailStoreItemSummary summary = fallback;
         try {
-            var readOptions = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.Metadata,
-                _options.MaxDecodedPropertyBytesPerItem);
+            var readOptions = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.Metadata,
+                MaxDecodedPropertyBytes = _options.MaxDecodedPropertyBytesPerItem
+            };
             EmailStoreItem item = _session.ReadItem(reference, readOptions, _cancellationToken);
             _metadataReads++;
             summary = EmailStoreItemSummary.FromMetadata(item.Document, fallback);

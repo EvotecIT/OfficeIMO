@@ -26,7 +26,7 @@ internal static class MimePgpExtractor {
         if (signed.Count > maximumBytes) throw new InvalidDataException("The signed MIME part exceeds the configured input limit.");
         signedEntity = new byte[signed.Count];
         Buffer.BlockCopy(signed.Array!, signed.Offset, signedEntity, 0, signed.Count);
-        signature = MimeSmimeExtractor.DecodePart(parts[1], source!, EmailLoadOptions.Default, diagnostics,
+        signature = MimeSmimeExtractor.DecodePart(parts[1], source!, EmailLoadOptions.Defaults, diagnostics,
             "message/protection/signature", maximumBytes);
         return true;
     }
@@ -38,9 +38,9 @@ internal static class MimePgpExtractor {
         payload = null;
         if (!TrySplit(document, "multipart/encrypted", "pgp-encrypted", maximumBytes, diagnostics,
                 out byte[]? source, out List<ArraySegment<byte>>? parts, out _)) return false;
-        control = MimeSmimeExtractor.DecodePart(parts![0], source!, EmailLoadOptions.Default, diagnostics,
+        control = MimeSmimeExtractor.DecodePart(parts![0], source!, EmailLoadOptions.Defaults, diagnostics,
             "message/protection/control", maximumBytes);
-        payload = MimeSmimeExtractor.DecodePart(parts[1], source!, EmailLoadOptions.Default, diagnostics,
+        payload = MimeSmimeExtractor.DecodePart(parts[1], source!, EmailLoadOptions.Defaults, diagnostics,
             "message/protection/payload", maximumBytes);
         return true;
     }
@@ -72,7 +72,7 @@ internal static class MimePgpExtractor {
 
         if (source.LongLength > maximumBytes) throw new InvalidDataException("The message exceeds the configured input limit.");
         var headers = new List<EmailHeader>();
-        int bodyOffset = MimeHeaderParser.Parse(source, 0, source.Length, EmailLoadOptions.Default, headers, diagnostics, "message");
+        int bodyOffset = MimeHeaderParser.Parse(source, 0, source.Length, EmailLoadOptions.Defaults, headers, diagnostics, "message");
         contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"), "text/plain", diagnostics, "message");
         string protocol = contentType.GetParameter("protocol") ?? string.Empty;
         string? boundary = contentType.GetParameter("boundary");
@@ -84,7 +84,7 @@ internal static class MimePgpExtractor {
             return false;
         }
 
-        var state = new MimeParserState(EmailLoadOptions.Default, diagnostics, CancellationToken.None);
+        var state = new MimeParserState(EmailLoadOptions.Defaults, diagnostics, CancellationToken.None);
         parts = MimeParser.SplitMultipart(source, bodyOffset, source.Length - bodyOffset, boundary, state, "message");
         if (parts.Count != 2) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_PGP_MULTIPART_INVALID",

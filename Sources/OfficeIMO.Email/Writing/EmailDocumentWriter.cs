@@ -2,7 +2,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>Serializes <see cref="EmailDocument"/> instances into deterministic email artifacts.</summary>
-public sealed class EmailDocumentWriter {
+internal sealed class EmailDocumentWriter {
     private readonly EmailSaveOptions _options;
     private readonly bool _preservesAppleMailMetadata;
 
@@ -223,6 +223,10 @@ public sealed class EmailDocumentWriter {
     /// <summary>Analyzes known fidelity implications without producing output.</summary>
     public EmailConversionReport AnalyzeConversion(EmailDocument document,
         EmailFileFormat format = EmailFileFormat.Eml) {
+        // The EMLX envelope wraps an EML message, so the message decides what is kept.
+        if (format == EmailFileFormat.Emlx) {
+            return EmailConversionAnalyzer.Analyze(document, EmailFileFormat.Eml, _options, preservesAppleMailMetadata: true);
+        }
         if (format != EmailFileFormat.Eml && format != EmailFileFormat.OutlookMsg &&
             format != EmailFileFormat.OutlookTemplate && format != EmailFileFormat.Tnef) {
             throw new NotSupportedException("The requested email artifact format cannot be serialized.");

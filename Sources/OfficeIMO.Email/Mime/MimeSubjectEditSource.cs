@@ -25,7 +25,7 @@ internal sealed class MimeSubjectEditSource {
         if (document.Protection.IsProtected || document.Headers.Any(header =>
                 EmailTransportIntegrity.IsSignatureChain(header.Name) || EmailTransportIntegrity.IsPayloadDependent(header.Name)))
             return null;
-        if (!TryFindSubjectRange(source, document.Headers, out int start, out int end)) return null;
+        if (!TryFindSubjectRange(source, document.HeaderList, out int start, out int end)) return null;
         byte[]? modelFingerprint = EmailDocumentStateFingerprint.TryCompute(document, ignoreRootSubject: true);
         if (modelFingerprint == null) return null;
         return new MimeSubjectEditSource(document.Subject, start, end, RequiresIncludingBcc(document),

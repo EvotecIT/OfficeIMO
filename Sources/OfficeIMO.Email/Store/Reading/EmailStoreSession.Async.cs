@@ -9,7 +9,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreEnumerationOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        EmailStoreEnumerationOptions effective = options ?? new EmailStoreEnumerationOptions();
+        EmailStoreEnumerationOptions effective = (options ?? new EmailStoreEnumerationOptions()).Validated();
         return new EmailStoreAsyncEnumerable<EmailStoreItemReference>(
             token => EnumerateItems(effective, token).GetEnumerator(),
             cancellationToken);

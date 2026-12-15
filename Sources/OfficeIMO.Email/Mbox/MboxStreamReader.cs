@@ -23,9 +23,9 @@ internal static class MboxStreamReader {
                        envelope != null, options, out byte[] line, out byte[] ending)) {
                 long lineBytes = checked(line.LongLength + ending.LongLength);
                 totalBytes = checked(totalBytes + lineBytes);
-                if (totalBytes > options.MaxMailboxBytes) {
-                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
-                        totalBytes, options.MaxMailboxBytes);
+                if (totalBytes > options.MaxInputBytes) {
+                    throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes),
+                        totalBytes, options.MaxInputBytes);
                 }
 
                 byte[] envelopeLine = envelope == null && messageCount == 0 && totalBytes == lineBytes && HasUtf8Bom(line)
@@ -157,9 +157,9 @@ internal static class MboxStreamReader {
     private static void EnsureLineWithinLimits(long lineBytes, bool couldBeEnvelope, long totalBytes,
         long messageBytes, bool hasEnvelope, EmailMailboxLoadOptions options) {
         long aggregateLength = checked(totalBytes + lineBytes);
-        if (aggregateLength > options.MaxMailboxBytes) {
-            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
-                aggregateLength, options.MaxMailboxBytes);
+        if (aggregateLength > options.MaxInputBytes) {
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes),
+                aggregateLength, options.MaxInputBytes);
         }
         if (couldBeEnvelope) {
             if (lineBytes > options.MessageOptions.MaxInputBytes) {

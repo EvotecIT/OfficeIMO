@@ -40,7 +40,7 @@ internal sealed class ThunderbirdMigrationContentEvidence {
                 attachment.IsMimeBodyPart || attachment.Content == null && attachment.ContentSource == null) continue;
             using Stream payload = attachment.OpenContentStream();
             byte[] fingerprint = EmailSemanticValueDigest.ComputeStream(payload, key: null,
-                EmailLoadOptions.Default.MaxAttachmentBytes, cancellationToken, out _);
+                EmailLoadOptions.Defaults.MaxAttachmentBytes, cancellationToken, out _);
             payloads.Add(EmailHashing.ToHexLower(fingerprint));
         }
         // MIME reorders inline resources relative to ordinary attachments. Preserve multiplicity without

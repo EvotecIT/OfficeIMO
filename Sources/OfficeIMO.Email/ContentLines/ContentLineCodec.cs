@@ -12,6 +12,7 @@ internal static class ContentLineCodec {
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(bytes);
         ArgumentNullException.ThrowIfNull(options);
+        options.Validated();
         if (bytes.LongLength > options.MaxInputBytes)
             throw new InvalidDataException("The content-line document exceeds the configured byte limit.");
         return Parse(options.Encoding.GetString(bytes), options, decodeRfc6868Parameters);
@@ -21,6 +22,7 @@ internal static class ContentLineCodec {
         bool decodeRfc6868Parameters = true) {
         ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(options);
+        options.Validated();
         if (options.Encoding.GetByteCount(text) > options.MaxInputBytes)
             throw new InvalidDataException("The content-line document exceeds the configured byte limit.");
 

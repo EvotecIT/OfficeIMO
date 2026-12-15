@@ -45,7 +45,7 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string sourcePath = EmailStorePathIdentity.ResolvePhysicalPath(path);
         if (!File.Exists(sourcePath)) throw new FileNotFoundException("The PST does not exist.", sourcePath);
-        var effective = options ?? new EmailStorePstMutationOptions();
+        var effective = (options ?? new EmailStorePstMutationOptions()).Validated();
         if (effective.BackupPath != null && EmailStorePathIdentity.AreEquivalent(
             sourcePath, effective.BackupPath)) {
             throw new ArgumentException("The backup path must differ from the source PST.", nameof(options));
@@ -54,15 +54,16 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
             !effective.OverwriteBackup) {
             throw new IOException("The backup path already exists and overwriteBackup is false.");
         }
-        var readerOptions = new EmailStoreReaderOptions(
-            maxFolderCount: effective.MaxFolderCount,
-            maxItemCount: effective.MaxItemCount,
-            retainAttachmentContent: false,
-            pstPassword: effective.PstPassword,
-            pstPasswordEncoding: effective.PstPasswordEncoding,
-            includeAssociatedItems: true,
-            includeOrphanedItems: true,
-            maxNestedMessageDepth: effective.MaxNestedMessageDepth);
+        var readerOptions = new EmailStoreReaderOptions {
+            MaxFolderCount = effective.MaxFolderCount,
+            MaxItemCount = effective.MaxItemCount,
+            RetainAttachmentContent = false,
+            PstPassword = effective.PstPassword,
+            PstPasswordEncoding = effective.PstPasswordEncoding,
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            MaxNestedMessageDepth = effective.MaxNestedMessageDepth
+        };
         EmailStoreSession? source = null;
         FileStream? input = null;
         PstMutationTransactionLock? transactionLock = null;
@@ -203,10 +204,11 @@ public sealed partial class EmailStorePstMutationTransaction : IDisposable {
         int maximum = _options.MaxItemCount == int.MaxValue
             ? int.MaxValue
             : _options.MaxItemCount + 1;
-        var enumeration = new EmailStoreEnumerationOptions(
-            includeAssociatedItems: true,
-            includeOrphanedItems: true,
-            maxItems: maximum);
+        var enumeration = new EmailStoreEnumerationOptions {
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            MaxItems = maximum
+        };
         foreach (EmailStoreItemReference reference in _source!.EnumerateItems(
             enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();

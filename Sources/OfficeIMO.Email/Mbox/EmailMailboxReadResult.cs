@@ -1,7 +1,7 @@
 namespace OfficeIMO.Email;
 
 /// <summary>Result of bounded mailbox ingestion.</summary>
-public sealed class EmailMailboxReadResult {
+internal sealed class EmailMailboxReadResult {
     internal EmailMailboxReadResult(EmailMailbox mailbox, IReadOnlyList<EmailDiagnostic> diagnostics, long bytesRead) {
         Mailbox = mailbox;
         Diagnostics = diagnostics;

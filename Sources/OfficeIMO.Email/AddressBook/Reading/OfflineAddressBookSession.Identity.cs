@@ -11,8 +11,8 @@ public sealed partial class OfflineAddressBookSession {
         OfflineAddressBookIdentityIndexOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        OfflineAddressBookIdentityIndexOptions effective = options ??
-            new OfflineAddressBookIdentityIndexOptions();
+        OfflineAddressBookIdentityIndexOptions effective = (options ??
+            new OfflineAddressBookIdentityIndexOptions()).Validated();
         var matches = new Dictionary<string, List<OfflineAddressBookIdentityCandidate>>(
             StringComparer.OrdinalIgnoreCase);
         var diagnostics = new List<EmailDiagnostic>();
@@ -20,8 +20,11 @@ public sealed partial class OfflineAddressBookSession {
         int entriesScanned = 0;
         int distinctIdentityCount = 0;
         bool identitiesTruncated = false;
-        var enumeration = new OfflineAddressBookEnumerationOptions(
-            effective.AddressListId, effective.MaxEntries, effective.ContinueOnEntryError);
+        var enumeration = new OfflineAddressBookEnumerationOptions {
+            AddressListId = effective.AddressListId,
+            MaxEntries = effective.MaxEntries,
+            ContinueOnEntryError = effective.ContinueOnEntryError
+        };
         foreach (OfflineAddressBookEntry entry in EnumerateEntries(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             entriesScanned++;

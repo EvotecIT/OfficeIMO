@@ -1,33 +1,33 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Reads mboxo and mboxrd mailbox aggregates.</summary>
+/// <summary>Reads mboxo and mboxrd mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
 public sealed class EmailMailboxReader {
     private readonly EmailMailboxLoadOptions _options;
 
-    /// <summary>Creates a reader with the default policy.</summary>
-    public EmailMailboxReader() : this(EmailMailboxLoadOptions.Default) { }
+    /// <summary>Creates a reader with the default limits.</summary>
+    public EmailMailboxReader() : this(new EmailMailboxLoadOptions()) { }
 
-    /// <summary>Creates a reader with an immutable policy.</summary>
+    /// <summary>Creates a reader with the given limits. Later changes to the options do not affect the reader.</summary>
     public EmailMailboxReader(EmailMailboxLoadOptions options) {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _options = (options ?? throw new ArgumentNullException(nameof(options))).Clone().Validated();
     }
 
-    /// <summary>Reader policy used by this instance.</summary>
-    public EmailMailboxLoadOptions Options => _options;
+    /// <summary>Limits used by this reader.</summary>
+    public EmailMailboxLoadOptions Options => _options.Clone();
 
     /// <summary>Reads a mailbox file.</summary>
-    public EmailMailboxReadResult Read(string filePath, CancellationToken cancellationToken = default) {
+    internal EmailMailboxReadResult Read(string filePath, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         using (FileStream stream = File.OpenRead(filePath)) return Read(stream, cancellationToken);
     }
 
     /// <summary>Reads mailbox bytes.</summary>
-    public EmailMailboxReadResult Read(byte[] data, CancellationToken cancellationToken = default) {
+    internal EmailMailboxReadResult Read(byte[] data, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(data);
         cancellationToken.ThrowIfCancellationRequested();
-        if (data.LongLength > _options.MaxMailboxBytes) {
-            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), data.LongLength,
-                _options.MaxMailboxBytes);
+        if (data.LongLength > _options.MaxInputBytes) {
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes), data.LongLength,
+                _options.MaxInputBytes);
         }
         return Parse(data, cancellationToken);
     }
@@ -36,10 +36,10 @@ public sealed class EmailMailboxReader {
     /// Reads without closing the stream. Seekable streams are read from the beginning and restored to their
     /// original position; non-seekable streams are read forward from their current position.
     /// </summary>
-    public EmailMailboxReadResult Read(Stream stream, CancellationToken cancellationToken = default) {
+    internal EmailMailboxReadResult Read(Stream stream, CancellationToken cancellationToken = default) {
         byte[] data;
         try {
-            data = EmailByteReader.ReadAll(stream, _options.MaxMailboxBytes, cancellationToken);
+            data = EmailByteReader.ReadAll(stream, _options.MaxInputBytes, cancellationToken);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
         }
@@ -47,7 +47,7 @@ public sealed class EmailMailboxReader {
     }
 
     /// <summary>Asynchronously reads a mailbox file.</summary>
-    public async Task<EmailMailboxReadResult> ReadAsync(string filePath, CancellationToken cancellationToken = default) {
+    internal async Task<EmailMailboxReadResult> ReadAsync(string filePath, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         using (FileStream stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read,
             81920, FileOptions.Asynchronous | FileOptions.SequentialScan)) {
@@ -59,10 +59,10 @@ public sealed class EmailMailboxReader {
     /// Asynchronously reads without closing the stream. Seekable streams are read from the beginning and restored
     /// to their original position; non-seekable streams are read forward.
     /// </summary>
-    public async Task<EmailMailboxReadResult> ReadAsync(Stream stream, CancellationToken cancellationToken = default) {
+    internal async Task<EmailMailboxReadResult> ReadAsync(Stream stream, CancellationToken cancellationToken = default) {
         byte[] data;
         try {
-            data = await EmailByteReader.ReadAllAsync(stream, _options.MaxMailboxBytes, cancellationToken)
+            data = await EmailByteReader.ReadAllAsync(stream, _options.MaxInputBytes, cancellationToken)
                 .ConfigureAwait(false);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email && exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)) {
             throw CreateMailboxLimitException(exception);
@@ -92,7 +92,7 @@ public sealed class EmailMailboxReader {
     }
 
     private static OfficeLimitExceededException CreateMailboxLimitException(OfficeLimitExceededException exception) =>
-        EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes),
+        EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes),
             exception.Actual, exception.Limit);
 
     private EmailMailboxReadResult Parse(byte[] data, CancellationToken cancellationToken) {
@@ -119,7 +119,7 @@ public sealed class EmailMailboxReader {
                 EnvelopeDate = envelope.Date,
                 RawFromLine = envelope.RawLine
             };
-            mailbox.Messages.Add(entry);
+            mailbox.AddMessage(entry);
             foreach (EmailDiagnostic diagnostic in message.Diagnostics) {
                 diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
                     string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",

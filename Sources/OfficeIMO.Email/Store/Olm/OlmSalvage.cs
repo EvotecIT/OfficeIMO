@@ -837,13 +837,13 @@ internal sealed class OlmSalvage {
             // Attachment content is staged inside the destination, in files that live only while this item is written.
             workspace = new EmailReadWorkspace(Path.Combine(_output.Root, ".officeimo-read-" + Guid.NewGuid().ToString("N")));
             EmailStoreItem item = reader.ReadSelected(entry.Path, index, entry.Kind, reference.Id, reference.FolderId,
-                new EmailStoreItemReadOptions(preferStreamingAttachmentContent: true), workspace, _cancellationToken);
+                new EmailStoreItemReadOptions { PreferStreamingAttachmentContent = true }, workspace, _cancellationToken);
             kind = item.Document.OutlookItemKind;
             subject = item.Document.Subject;
             foreach (EmailAttachment attachment in item.Document.Attachments.ToArray()) {
                 if (attachment.Content != null || attachment.ContentSource != null) continue;
                 // The artifact omits an attachment whose bytes were lost instead of writing an empty placeholder.
-                item.Document.Attachments.Remove(attachment);
+                item.Document.AttachmentList.Remove(attachment);
                 if (string.IsNullOrWhiteSpace(attachment.ContentLocation)) {
                     damageCode ??= "EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING";
                     diagnostics.Add(new EmailStoreDiagnostic("EMAIL_STORE_OLM_SALVAGE_ATTACHMENT_MISSING",

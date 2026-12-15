@@ -75,22 +75,30 @@ public sealed partial class VCardDocument {
     }
 
     /// <summary>Parses a vCard stream from text.</summary>
-    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(text, options ?? ContentLineLoadOptions.Default,
+    /// <param name="text">The vCard text.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the parse.</param>
+    public static VCardDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false));
+    }
 
     /// <summary>Loads a vCard stream from memory.</summary>
-    public static VCardDocument Load(byte[] bytes, ContentLineLoadOptions? options = null,
+    /// <param name="bytes">The encoded vCard bytes.</param>
+    /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static VCardDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false)));
     }
 
     /// <summary>Loads a vCard file.</summary>
     public static VCardDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         VCardDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
         document.FilePath = Path.GetFullPath(path);
         return document;
@@ -99,14 +107,14 @@ public sealed partial class VCardDocument {
     /// <summary>Loads from a caller-owned stream without closing it.</summary>
     public static VCardDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
     }
 
     /// <summary>Asynchronously loads a vCard file.</summary>
     public static async Task<VCardDocument> LoadAsync(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         VCardDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
             .ConfigureAwait(false), effective);
         document.FilePath = Path.GetFullPath(path);
@@ -116,7 +124,7 @@ public sealed partial class VCardDocument {
     /// <summary>Asynchronously loads from a caller-owned stream without closing it.</summary>
     public static async Task<VCardDocument> LoadAsync(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
             .ConfigureAwait(false), effective);
     }

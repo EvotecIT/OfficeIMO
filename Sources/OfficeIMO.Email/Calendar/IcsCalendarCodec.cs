@@ -424,7 +424,7 @@ internal static partial class IcsCalendarCodec {
             EmailRecipient? existing = document.Recipients.FirstOrDefault(recipient =>
                 string.Equals(recipient.Address.Address, address, StringComparison.OrdinalIgnoreCase));
             if (existing == null) {
-                document.Recipients.Add(new EmailRecipient(kind, new EmailAddress(address!, name)));
+                document.RecipientList.Add(new EmailRecipient(kind, new EmailAddress(address!, name)));
             } else {
                 // Calendar projection must never promote an envelope Bcc address into a
                 // visible To/Cc header during later MIME serialization.

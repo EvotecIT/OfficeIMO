@@ -1,32 +1,43 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Immutable policy for bounded mbox reading.</summary>
+/// <summary>Limits and decoding settings for loading an mbox mailbox.</summary>
 public sealed class EmailMailboxLoadOptions {
-    /// <summary>Default mailbox reader policy.</summary>
-    public static EmailMailboxLoadOptions Default { get; } = new EmailMailboxLoadOptions();
+    internal static EmailMailboxLoadOptions Defaults { get; } = new EmailMailboxLoadOptions();
 
-    /// <summary>Creates mailbox reader options.</summary>
-    public EmailMailboxLoadOptions(EmailLoadOptions? messageOptions = null, MboxVariant variant = MboxVariant.Auto,
-        int maxMessageCount = 100000)
-        : this(512L * 1024L * 1024L, messageOptions, variant, maxMessageCount) { }
+    private EmailLoadOptions _messageOptions = new EmailLoadOptions();
 
-    /// <summary>Creates mailbox reader options with an explicit aggregate byte limit.</summary>
-    public EmailMailboxLoadOptions(long maxMailboxBytes, EmailLoadOptions? messageOptions = null,
-        MboxVariant variant = MboxVariant.Auto, int maxMessageCount = 100000) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMessageCount);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxMailboxBytes);
-        MessageOptions = messageOptions ?? EmailLoadOptions.Default;
-        Variant = variant;
-        MaxMessageCount = maxMessageCount;
-        MaxMailboxBytes = maxMailboxBytes;
+    /// <summary>Limits applied independently to each message.</summary>
+    public EmailLoadOptions MessageOptions {
+        get => _messageOptions;
+        set => _messageOptions = value ?? throw new ArgumentNullException(nameof(value));
     }
 
-    /// <summary>Bounded policy applied independently to each message.</summary>
-    public EmailLoadOptions MessageOptions { get; }
-    /// <summary>Escaping convention to decode.</summary>
-    public MboxVariant Variant { get; }
-    /// <summary>Maximum messages in one mailbox.</summary>
-    public int MaxMessageCount { get; }
-    /// <summary>Maximum aggregate source bytes consumed from one mailbox.</summary>
-    public long MaxMailboxBytes { get; }
+    /// <summary>Escaping convention to decode. Detected by default.</summary>
+    public MboxVariant Variant { get; set; } = MboxVariant.Auto;
+
+    /// <summary>Maximum messages in one mailbox. Defaults to 100,000.</summary>
+    public int MaxMessageCount { get; set; } = 100000;
+
+    /// <summary>Maximum source bytes consumed from one mailbox. Defaults to 512 MiB.</summary>
+    public long MaxInputBytes { get; set; } = 512L * 1024L * 1024L;
+
+    /// <summary>
+    /// Receives the load report: the findings of every message and the number of bytes read. It runs once for each load, also
+    /// when nothing was found, and before a load that failed throws.
+    /// </summary>
+    public Action<OfficeConversionReport>? OnReport { get; set; }
+
+    /// <summary>Creates an independent copy, including the message options.</summary>
+    public EmailMailboxLoadOptions Clone() {
+        var copy = (EmailMailboxLoadOptions)MemberwiseClone();
+        copy._messageOptions = _messageOptions.Clone();
+        return copy;
+    }
+
+    internal EmailMailboxLoadOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxMessageCount);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
+        _messageOptions.Validated();
+        return this;
+    }
 }

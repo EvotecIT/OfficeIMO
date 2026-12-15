@@ -37,22 +37,30 @@ public sealed partial class IcsDocument {
     }
 
     /// <summary>Parses an iCalendar stream from text.</summary>
-    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null) =>
-        FromComponents(ContentLineCodec.Parse(text, options ?? ContentLineLoadOptions.Default,
+    /// <param name="text">The iCalendar text.</param>
+    /// <param name="options">Limits, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the parse.</param>
+    public static IcsDocument Parse(string text, ContentLineLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return FromComponents(ContentLineCodec.Parse(text, (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false));
+    }
 
     /// <summary>Loads an iCalendar stream from memory.</summary>
-    public static IcsDocument Load(byte[] bytes, ContentLineLoadOptions? options = null,
+    /// <param name="bytes">The encoded iCalendar bytes.</param>
+    /// <param name="options">Limits and the source encoding, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static IcsDocument Load(ReadOnlyMemory<byte> bytes, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
-        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(bytes, options ?? ContentLineLoadOptions.Default,
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => FromComponents(ContentLineCodec.Parse(EmailBytes.AsArray(bytes), (options ?? ContentLineLoadOptions.Defaults).Validated(),
             decodeRfc6868Parameters: false)));
     }
 
     /// <summary>Loads an iCalendar file.</summary>
     public static IcsDocument Load(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         IcsDocument document = Load(ContentLineDocumentIO.Read(path, effective, cancellationToken), effective);
         document.FilePath = Path.GetFullPath(path);
         return document;
@@ -61,14 +69,14 @@ public sealed partial class IcsDocument {
     /// <summary>Loads from a caller-owned stream without closing it.</summary>
     public static IcsDocument Load(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(ContentLineDocumentIO.Read(stream, effective, cancellationToken), effective);
     }
 
     /// <summary>Asynchronously loads an iCalendar file.</summary>
     public static async Task<IcsDocument> LoadAsync(string path, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         IcsDocument document = Load(await ContentLineDocumentIO.ReadAsync(path, effective, cancellationToken)
             .ConfigureAwait(false), effective);
         document.FilePath = Path.GetFullPath(path);
@@ -78,7 +86,7 @@ public sealed partial class IcsDocument {
     /// <summary>Asynchronously loads from a caller-owned stream without closing it.</summary>
     public static async Task<IcsDocument> LoadAsync(Stream stream, ContentLineLoadOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ContentLineLoadOptions effective = options ?? ContentLineLoadOptions.Default;
+        ContentLineLoadOptions effective = (options ?? ContentLineLoadOptions.Defaults).Validated();
         return Load(await ContentLineDocumentIO.ReadAsync(stream, effective, cancellationToken)
             .ConfigureAwait(false), effective);
     }

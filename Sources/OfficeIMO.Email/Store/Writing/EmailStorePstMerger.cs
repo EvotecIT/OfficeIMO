@@ -8,6 +8,7 @@ internal sealed class EmailStorePstMerger {
     private readonly EmailStoreMergeSource[] _sources;
     private readonly string _destination;
     private readonly EmailStorePstMergeOptions _options;
+    private readonly EmailSemanticComparisonOptions _deduplicationOptions;
     private readonly CancellationToken _cancellationToken;
     private readonly List<EmailStoreDiagnostic> _diagnostics = new List<EmailStoreDiagnostic>();
     private readonly List<EmailStoreMergeSourceReport> _sourceReports = new List<EmailStoreMergeSourceReport>();
@@ -31,6 +32,7 @@ internal sealed class EmailStorePstMerger {
         if (_sources.Any(source => source == null)) throw new ArgumentException("A merge source cannot be null.", nameof(sources));
         _destination = Path.GetFullPath(destinationPath);
         _options = options;
+        _deduplicationOptions = options.ResolveDeduplicationOptions();
         _cancellationToken = cancellationToken;
         foreach (EmailStoreMergeSource source in _sources) {
             if (EmailStorePathIdentity.AreEquivalent(source.Path, _destination)) {
@@ -103,7 +105,7 @@ internal sealed class EmailStorePstMerger {
         EmailStorePstVerificationReport verification = EmailStoreSession.VerifyStagedPst(writeReport,
             mappings, verificationOptions, _options.MaxDiagnostics, verificationDiagnostics, _cancellationToken,
             expectedFolderRoles: expectedFolderRoles,
-            sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Default));
+            sourceReadBounds: _sources.Select(source => source.ReaderOptions ?? EmailStoreReaderOptions.Defaults));
         foreach (EmailStoreDiagnostic diagnostic in verificationDiagnostics) AddDiagnostic(diagnostic);
         // Readable semantic differences are reported as fidelity loss. Publication requires readable items and folder roles.
         if (verification.FailedItems != 0 || verification.FailedFolderRoles != 0)
@@ -139,12 +141,15 @@ internal sealed class EmailStorePstMerger {
             CollectFolderRoleCandidates(session, folderMap);
             ReportProgress(EmailStoreMergeStage.WritingItems, sourceIndex);
             int remaining = _options.MaxItems - _inspected;
-            var enumeration = new EmailStoreEnumerationOptions(
-                includeAssociatedItems: _options.IncludeAssociatedItems,
-                includeOrphanedItems: _options.IncludeOrphanedItems,
-                maxItems: remaining == int.MaxValue ? int.MaxValue : remaining + 1);
-            var readOptions = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+            var enumeration = new EmailStoreEnumerationOptions {
+                IncludeAssociatedItems = _options.IncludeAssociatedItems,
+                IncludeOrphanedItems = _options.IncludeOrphanedItems,
+                MaxItems = remaining == int.MaxValue ? int.MaxValue : remaining + 1
+            };
+            var readOptions = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.All,
+                PreferStreamingAttachmentContent = true
+            };
             foreach (EmailStoreItemReference reference in session.EnumerateItems(
                 enumeration, _cancellationToken)) {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -392,7 +397,7 @@ internal sealed class EmailStorePstMerger {
 
     private byte[] CreateDeduplicationDigest(EmailDocument document, bool associated) {
         byte[] semantic = EmailSemanticComparer.CreateFingerprint(
-            document, _options.DeduplicationOptions, _cancellationToken).Digest;
+            document, _deduplicationOptions, _cancellationToken).Digest;
         using (SHA256 sha = SHA256.Create()) {
             var domain = new byte[semantic.Length + 1];
             domain[0] = associated ? (byte)1 : (byte)0;

@@ -3,17 +3,17 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 /// <summary>Reads bounded email and Outlook artifacts into the shared <see cref="EmailDocument"/> model.</summary>
-public sealed partial class EmailDocumentReader {
+internal sealed partial class EmailDocumentReader {
     private static readonly byte[] CompoundSignature = { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 };
     private static readonly byte[] TnefSignature = { 0x78, 0x9F, 0x3E, 0x22 };
     private readonly EmailLoadOptions _options;
 
     /// <summary>Creates a reader with the default bounded policy.</summary>
-    public EmailDocumentReader() : this(EmailLoadOptions.Default) { }
+    public EmailDocumentReader() : this(new EmailLoadOptions()) { }
 
     /// <summary>Creates a reader with an immutable bounded policy.</summary>
     public EmailDocumentReader(EmailLoadOptions options) {
-        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _options = (options ?? throw new ArgumentNullException(nameof(options))).Validated();
     }
 
     /// <summary>Reader policy used by this instance.</summary>
@@ -195,7 +195,7 @@ public sealed partial class EmailDocumentReader {
     public static EmailFileFormat DetectFormat(Stream stream, EmailLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("Stream must be readable.", nameof(stream));
-        EmailLoadOptions effectiveOptions = options ?? EmailLoadOptions.Default;
+        EmailLoadOptions effectiveOptions = options ?? new EmailLoadOptions();
         if (!stream.CanSeek) {
             return DetectFormat(EmailByteReader.ReadAll(stream, effectiveOptions.MaxInputBytes,
                 CancellationToken.None));
@@ -257,7 +257,7 @@ public sealed partial class EmailDocumentReader {
                 break;
             case EmailFileFormat.Mbox:
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_REQUIRES_MAILBOX_READER",
-                    "Use EmailMailboxReader to read all messages from an mbox aggregate.", OfficeDiagnosticSeverity.Error));
+                    "Use EmailMailbox.Load to read all messages from an mbox aggregate.", OfficeDiagnosticSeverity.Error));
                 document = new EmailDocument { Format = EmailFileFormat.Mbox, OutlookItemKind = OutlookItemKind.Unknown };
                 break;
             case EmailFileFormat.OutlookMsg:

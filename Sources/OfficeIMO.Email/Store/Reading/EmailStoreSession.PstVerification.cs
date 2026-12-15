@@ -35,9 +35,9 @@ public sealed partial class EmailStoreSession {
         int destinationEnumerationLimit = mappings.Count == int.MaxValue
             ? int.MaxValue
             : Math.Max(1, mappings.Count + 1);
-        var readBounds = new[] { EmailStoreReaderOptions.Default }
+        var readBounds = new[] { EmailStoreReaderOptions.Defaults }
             .Concat(sourceReadBounds ?? Enumerable.Empty<EmailStoreReaderOptions>()).ToArray();
-        int nestedDepth = Math.Max(EmailStoreReaderOptions.Default.MaxNestedMessageDepth,
+        int nestedDepth = Math.Max(EmailStoreReaderOptions.Defaults.MaxNestedMessageDepth,
             semanticOptions.MaxEmbeddedMessageDepth);
         // Each stored payload is hashed once. The reader can also charge embedded
         // projections to each ancestor, so allow that bounded repeat accounting.
@@ -45,20 +45,21 @@ public sealed partial class EmailStoreSession {
         long stagedAttachmentAllowance =
             Math.Min(writeReport.BytesWritten, long.MaxValue / depthAllowance) * depthAllowance;
         using EmailStoreSession destination = EmailStoreSession.Open(destinationPath,
-            new EmailStoreReaderOptions(
-                maxInputBytes: writeReport.BytesWritten,
-                maxFolderCount: (int)Math.Min(int.MaxValue - 1L,
-                    Math.Max(EmailStoreReaderOptions.Default.MaxFolderCount, writeReport.FolderCount + 8L)),
-                maxItemCount: destinationEnumerationLimit,
-                maxPropertiesPerItem: readBounds.Max(bound => bound.MaxPropertiesPerItem),
-                maxDecodedPropertyBytesPerItem: readBounds.Max(bound => bound.MaxDecodedPropertyBytesPerItem),
-                maxAttachmentsPerItem: readBounds.Max(bound => bound.MaxAttachmentsPerItem),
-                maxAttachmentBytes: readBounds.Max(bound => bound.MaxAttachmentBytes),
-                maxTotalAttachmentBytes: Math.Max(stagedAttachmentAllowance, EmailStoreReaderOptions.Default.MaxTotalAttachmentBytes),
-                retainAttachmentContent: false,
-                includeAssociatedItems: true,
-                includeOrphanedItems: true,
-                maxNestedMessageDepth: nestedDepth), cancellationToken);
+            new EmailStoreReaderOptions {
+                MaxInputBytes = writeReport.BytesWritten,
+                MaxFolderCount = (int)Math.Min(int.MaxValue - 1L,
+                    Math.Max(EmailStoreReaderOptions.Defaults.MaxFolderCount, writeReport.FolderCount + 8L)),
+                MaxItemCount = destinationEnumerationLimit,
+                MaxPropertiesPerItem = readBounds.Max(bound => bound.MaxPropertiesPerItem),
+                MaxDecodedPropertyBytesPerItem = readBounds.Max(bound => bound.MaxDecodedPropertyBytesPerItem),
+                MaxAttachmentsPerItem = readBounds.Max(bound => bound.MaxAttachmentsPerItem),
+                MaxAttachmentBytes = readBounds.Max(bound => bound.MaxAttachmentBytes),
+                MaxTotalAttachmentBytes = Math.Max(stagedAttachmentAllowance, EmailStoreReaderOptions.Defaults.MaxTotalAttachmentBytes),
+                RetainAttachmentContent = false,
+                IncludeAssociatedItems = true,
+                IncludeOrphanedItems = true,
+                MaxNestedMessageDepth = nestedDepth
+            }, cancellationToken);
         int failedFolderRoles = 0;
         if (expectedFolderRoles != null) {
             foreach (KeyValuePair<EmailStoreSpecialFolderKind, string> expected in expectedFolderRoles) {
@@ -72,8 +73,10 @@ public sealed partial class EmailStoreSession {
             }
         }
         VerifyStagedCatalog(destination, mappings.Count, destinationEnumerationLimit, cancellationToken);
-        var readOptions = new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+        var readOptions = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.All,
+            PreferStreamingAttachmentContent = true
+        };
 
         foreach (PstConversionItemMap mapping in mappings.ReadAll()) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -153,8 +156,11 @@ public sealed partial class EmailStoreSession {
         if (destination._backend is not PstStoreSessionBackend pst)
             throw new InvalidDataException("The staged destination is not a PST store.");
         int count = 0;
-        var options = new EmailStoreEnumerationOptions(includeAssociatedItems: true,
-            includeOrphanedItems: true, maxItems: enumerationLimit);
+        var options = new EmailStoreEnumerationOptions {
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            MaxItems = enumerationLimit
+        };
         foreach (EmailStoreItemReference reference in pst.EnumerateVerificationItems(options, cancellationToken)) {
             if (reference.IsOrphaned)
                 throw new InvalidDataException("A staged PST item is missing from its folder's contents table.");
@@ -176,9 +182,11 @@ public sealed partial class EmailStoreSession {
         byte[] key = new byte[32];
         using (RandomNumberGenerator generator = RandomNumberGenerator.Create()) generator.GetBytes(key);
         try {
-            return new EmailSemanticComparisonOptions(
-                EmailSemanticComparisonProfile.Migration, key,
-                maxEmbeddedMessageDepth: maximumDepth);
+            return new EmailSemanticComparisonOptions {
+                Profile = EmailSemanticComparisonProfile.Migration,
+                DigestKey = key,
+                MaxEmbeddedMessageDepth = maximumDepth
+            };
         } finally {
             Array.Clear(key, 0, key.Length);
         }

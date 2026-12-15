@@ -62,7 +62,7 @@ internal static class MsgReader {
             compound, prefix, kind, names, state, inheritedEncoding, out MapiStringEncodingContext encoding);
         document.OutlookCodePage = encoding.PrimaryCodePage;
         foreach (MapiProperty property in messageProperties) {
-            document.MapiProperties.Add(property);
+            document.MapiPropertyList.Add(property);
         }
         MsgProjection.Apply(document, state, string.IsNullOrEmpty(prefix) ? "msg" : prefix, encoding);
 
@@ -104,7 +104,7 @@ internal static class MsgReader {
             MapiDisplayTypeEx = mapi.GetNullableValue(MapiKnownProperties.PidTag.DisplayTypeEx)
         };
         foreach (MapiProperty property in properties) recipient.MapiProperties.Add(property);
-        document.Recipients.Add(recipient);
+        document.RecipientList.Add(recipient);
     }
 
     private static void ReadAttachment(OfficeCompoundFile compound, string path, MsgNamedPropertyMap names,
@@ -137,7 +137,7 @@ internal static class MsgReader {
             Length = externalSource?.Length ?? content?.LongLength ??
                 Math.Max(0, mapi.GetNullableValue(MapiKnownProperties.PidTag.AttachSize) ?? 0)
         };
-        foreach (MapiProperty property in properties) attachment.MapiProperties.Add(property);
+        foreach (MapiProperty property in properties) attachment.MapiPropertyList.Add(property);
         if (externalSource != null) {
             foreach (MapiProperty property in attachment.MapiProperties.Where(
                 MapiKnownProperties.PidTag.AttachData.MatchesIdentity)) {
@@ -208,7 +208,7 @@ internal static class MsgReader {
                 property.RawData = null;
             }
         }
-        document.Attachments.Add(attachment);
+        document.AttachmentList.Add(attachment);
     }
 
     private static void RetainStorageStreams(OfficeCompoundFile compound, string storagePath,

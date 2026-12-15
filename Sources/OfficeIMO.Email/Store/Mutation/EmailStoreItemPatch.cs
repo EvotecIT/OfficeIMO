@@ -151,13 +151,13 @@ public sealed class EmailStoreItemPatch {
         }
         if (_reminder != null) Copy(_reminder, SelectReminder(document));
         if (!Properties.IsEmpty) document.MapiWritePatch.Append(Properties);
-        if (!Attachments.IsEmpty) Attachments.Apply(document.Attachments);
+        if (!Attachments.IsEmpty) Attachments.Apply(document.AttachmentList);
         return checked(ChangeCount + Properties.Changes.Count + Attachments.Changes.Count);
     }
 
     internal void Validate(EmailDocument document) {
         ArgumentNullException.ThrowIfNull(document);
-        if (!Attachments.IsEmpty) Attachments.Validate(document.Attachments);
+        if (!Attachments.IsEmpty) Attachments.Validate(document.AttachmentList);
     }
 
     private static OutlookReminder SelectReminder(EmailDocument document) =>

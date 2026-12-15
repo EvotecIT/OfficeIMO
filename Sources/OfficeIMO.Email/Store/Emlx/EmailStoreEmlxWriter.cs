@@ -5,7 +5,7 @@ using System.Xml;
 namespace OfficeIMO.Email.Store;
 
 /// <summary>Writes Apple Mail EMLX envelopes over the OfficeIMO.Email EML engine.</summary>
-public sealed class EmailStoreEmlxWriter {
+internal sealed class EmailStoreEmlxWriter {
     private const string MetadataPropertyPrefix = "Emlx:Metadata:";
     private static readonly HashSet<string> DerivedMetadataKeys = new HashSet<string>(
         new[] { "flags", "date-received", "date-sent", "subject", "message-id" },

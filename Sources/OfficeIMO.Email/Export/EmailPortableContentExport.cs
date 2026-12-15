@@ -149,7 +149,7 @@ public static class EmailPortableContentExport {
     }
 
     private static ContentLineLoadOptions ReaderOptions(EmailPortableContentExportOptions policy, bool generated = false) =>
-        new ContentLineLoadOptions(maxInputBytes: generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3));
+        new ContentLineLoadOptions { MaxInputBytes = generated ? policy.MaxOutputBytes : checked(policy.MaxSourceBytes * 3) };
 
     private static IEnumerable<(EmailAttachmentTextResult Text, EmailAttachment Attachment)> ReadSemanticSources(EmailDocument document, bool calendar,
         EmailPortableContentExportOptions policy, CancellationToken cancellationToken) {

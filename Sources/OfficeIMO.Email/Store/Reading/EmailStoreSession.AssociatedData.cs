@@ -11,7 +11,7 @@ public sealed partial class EmailStoreSession {
         EmailStoreAssociatedDataOptions? options = null,
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
-        EmailStoreAssociatedDataOptions effective = options ?? new EmailStoreAssociatedDataOptions();
+        EmailStoreAssociatedDataOptions effective = (options ?? new EmailStoreAssociatedDataOptions()).Validated();
         IReadOnlyList<EmailStoreFolderInfo> folders = ResolveAssociatedFolders(effective);
         var items = new List<EmailStoreAssociatedItem>();
         var diagnostics = new List<EmailStoreDiagnostic>();
@@ -20,9 +20,10 @@ public sealed partial class EmailStoreSession {
         int enumerationLimit = effective.MaxItems == int.MaxValue ? int.MaxValue : effective.MaxItems + 1;
         var enumeration = EmailStoreEnumerationOptions.ForAssociated(
             effective.FolderId, effective.IncludeDescendants, enumerationLimit);
-        var readOptions = new EmailStoreItemReadOptions(
-            EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
-            effective.MaxDecodedPropertyBytesPerItem);
+        var readOptions = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.ExtendedMapiProperties,
+            MaxDecodedPropertyBytes = effective.MaxDecodedPropertyBytesPerItem
+        };
 
         foreach (EmailStoreItemReference reference in EnumerateItems(enumeration, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();

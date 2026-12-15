@@ -243,7 +243,7 @@ internal sealed partial class OlmStoreReader {
             IsInline = !string.IsNullOrWhiteSpace(contentId),
             IsMimeRelated = !string.IsNullOrWhiteSpace(contentId)
         };
-        document.Attachments.Add(attachment);
+        document.AttachmentList.Add(attachment);
         if (sourcePath == null || sourcePath.Trim().Length == 0) {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 "EMAIL_STORE_OLM_ATTACHMENT_PATH_MISSING",
@@ -328,7 +328,7 @@ internal sealed partial class OlmStoreReader {
     private static void AddRecipients(EmailDocument document, XElement item,
         string containerName, EmailRecipientKind kind) {
         foreach (EmailAddress address in Addresses(item, containerName)) {
-            document.Recipients.Add(new EmailRecipient(kind, address));
+            document.RecipientList.Add(new EmailRecipient(kind, address));
         }
     }
 
@@ -347,7 +347,7 @@ internal sealed partial class OlmStoreReader {
             EmailRecipientKind kind = attendeeType == 2 ? EmailRecipientKind.Cc
                 : attendeeType == 3 ? EmailRecipientKind.Resource
                 : EmailRecipientKind.To;
-            document.Recipients.Add(new EmailRecipient(kind, new EmailAddress(address, name)));
+            document.RecipientList.Add(new EmailRecipient(kind, new EmailAddress(address, name)));
             string display = name ?? address ?? string.Empty;
             all.Add(display);
             if (kind == EmailRecipientKind.Cc) optional.Add(display);

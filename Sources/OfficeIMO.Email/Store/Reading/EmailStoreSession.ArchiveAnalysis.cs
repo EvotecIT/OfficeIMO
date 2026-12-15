@@ -7,21 +7,28 @@ public sealed partial class EmailStoreSession {
     /// </summary>
     public EmailArchiveAnalysisReport AnalyzeArchive(EmailArchiveAnalysisOptions? options = null,
         CancellationToken cancellationToken = default) {
-        ThrowIfDisposed(); var policy = options ?? new EmailArchiveAnalysisOptions();
+        ThrowIfDisposed(); var policy = (options ?? new EmailArchiveAnalysisOptions()).Validated();
         string fingerprint = GetDurableSourceFingerprint(cancellationToken);
         var folders = new Dictionary<string, int>(StringComparer.Ordinal);
         var months = new Dictionary<string, int>(StringComparer.Ordinal);
         var candidates = new Dictionary<string, ArchiveCandidateAccumulator>(StringComparer.Ordinal);
         var large = new List<EmailArchiveLargeAttachment>(); var diagnostics = new List<EmailStoreDiagnostic>();
-        var semanticPolicy = new EmailSemanticComparisonOptions(EmailSemanticComparisonProfile.Deduplication,
-            includeAttachmentContent: false, maxEmbeddedMessageDepth: 0, includeEmbeddedMessageContent: false);
-        var readPolicy = new EmailStoreItemReadOptions(EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
+        var semanticPolicy = new EmailSemanticComparisonOptions {
+            Profile = EmailSemanticComparisonProfile.Deduplication,
+            IncludeAttachmentContent = false,
+            MaxEmbeddedMessageDepth = 0,
+            IncludeEmbeddedMessageContent = false
+        };
+        var readPolicy = new EmailStoreItemReadOptions {
+            Parts = EmailStoreItemReadParts.Metadata | EmailStoreItemReadParts.Bodies |
             EmailStoreItemReadParts.Recipients | EmailStoreItemReadParts.AttachmentMetadata,
-            policy.MaxDecodedPropertyBytesPerItem, preferStreamingAttachmentContent: true);
+            MaxDecodedPropertyBytes = policy.MaxDecodedPropertyBytesPerItem,
+            PreferStreamingAttachmentContent = true
+        };
         int scanned = 0, projected = 0, failed = 0, partial = 0, otherFolders = 0, otherMonths = 0,
             unknownDates = 0, largeCount = 0, unknownSizes = 0, diagnosticCount = 0;
         bool scanLimit = false;
-        foreach (EmailStoreItemReference reference in EnumerateItems(new EmailStoreEnumerationOptions(maxItems: policy.MaxItems + 1), cancellationToken)) {
+        foreach (EmailStoreItemReference reference in EnumerateItems(new EmailStoreEnumerationOptions { MaxItems = policy.MaxItems + 1 }, cancellationToken)) {
             cancellationToken.ThrowIfCancellationRequested();
             if (scanned == policy.MaxItems) { scanLimit = true; break; }
             scanned++;

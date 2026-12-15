@@ -42,8 +42,10 @@ public sealed partial class EmailStorePstMutationTransaction {
                 }
                 BuildFolderMap(writer, folderMap, folderParentMap, cancellationToken);
                 FailOnFidelityDiagnostics();
-                var readOptions = new EmailStoreItemReadOptions(
-                    EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+                var readOptions = new EmailStoreItemReadOptions {
+                    Parts = EmailStoreItemReadParts.All,
+                    PreferStreamingAttachmentContent = true
+                };
                 foreach (ItemState item in _items!.Values.OrderBy(value => value.Id, StringComparer.Ordinal)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (item.Deleted) continue;
@@ -402,13 +404,14 @@ public sealed partial class EmailStorePstMutationTransaction {
         int failedItems = 0;
         bool issuesTruncated = false;
         var issues = new List<EmailStorePstMutationVerificationIssue>();
-        var readerOptions = new EmailStoreReaderOptions(
-            maxFolderCount: _options.MaxFolderCount,
-            maxItemCount: _options.MaxItemCount,
-            retainAttachmentContent: false,
-            includeAssociatedItems: true,
-            includeOrphanedItems: true,
-            maxNestedMessageDepth: _options.MaxNestedMessageDepth);
+        var readerOptions = new EmailStoreReaderOptions {
+            MaxFolderCount = _options.MaxFolderCount,
+            MaxItemCount = _options.MaxItemCount,
+            RetainAttachmentContent = false,
+            IncludeAssociatedItems = true,
+            IncludeOrphanedItems = true,
+            MaxNestedMessageDepth = _options.MaxNestedMessageDepth
+        };
         using (EmailStoreSession destination = EmailStoreSession.Open(
             stagingPath, readerOptions, cancellationToken)) {
             var destinationFolders = destination.Folders.ToDictionary(
@@ -464,11 +467,14 @@ public sealed partial class EmailStorePstMutationTransaction {
                 }
             }
 
-            var readOptions = new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.All, preferStreamingAttachmentContent: true);
+            var readOptions = new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.All,
+                PreferStreamingAttachmentContent = true
+            };
             EmailSemanticComparisonOptions comparisonOptions = _options.VerificationOptions ??
-                new EmailSemanticComparisonOptions(
-                    maxEmbeddedMessageDepth: _options.MaxNestedMessageDepth);
+                new EmailSemanticComparisonOptions {
+                    MaxEmbeddedMessageDepth = _options.MaxNestedMessageDepth
+                };
             foreach (VerificationMapping mapping in mappings) {
                 cancellationToken.ThrowIfCancellationRequested();
                 try {

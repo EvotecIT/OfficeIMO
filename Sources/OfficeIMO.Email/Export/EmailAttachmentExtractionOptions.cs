@@ -1,50 +1,43 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Bounds attachment export without following linked attachment paths.</summary>
+/// <summary>Bounds attachment export without following linked attachment paths. Embedded messages are exported as EML.</summary>
 public sealed class EmailAttachmentExtractionOptions {
-    /// <summary>Creates an export policy. Embedded messages are exported as EML; nested attachments are optional.</summary>
-    public EmailAttachmentExtractionOptions(int maxAttachments = 1000, long maxAttachmentBytes = 64L * 1024 * 1024,
-        long maxTotalBytes = 256L * 1024 * 1024, int maxDepth = 4, bool recurseEmbeddedMessages = false,
-        bool includeInline = true, bool includeHidden = false)
-        : this(null, null, maxAttachments, maxAttachmentBytes, maxTotalBytes, maxDepth,
-            recurseEmbeddedMessages, includeInline, includeHidden) { }
+    private IReadOnlyList<int>? _selectedAttachmentIndexes;
 
-    /// <summary>Creates a bounded policy for selected top-level attachments, with an optional source-specific filename prefix.</summary>
-    public EmailAttachmentExtractionOptions(IEnumerable<int>? selectedAttachmentIndexes, string? fileNamePrefix = null,
-        int maxAttachments = 1000, long maxAttachmentBytes = 64L * 1024 * 1024,
-        long maxTotalBytes = 256L * 1024 * 1024, int maxDepth = 4, bool recurseEmbeddedMessages = false,
-        bool includeInline = true, bool includeHidden = false) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttachments);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAttachmentBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxTotalBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxDepth);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(maxDepth, 32);
-        MaxAttachments = maxAttachments; MaxAttachmentBytes = maxAttachmentBytes; MaxTotalBytes = maxTotalBytes;
-        MaxDepth = maxDepth; RecurseEmbeddedMessages = recurseEmbeddedMessages;
-        IncludeInline = includeInline; IncludeHidden = includeHidden;
-        int[]? selected = selectedAttachmentIndexes?.Distinct().ToArray();
-        if (selected != null && selected.Any(i => i < 0)) throw new ArgumentOutOfRangeException(nameof(selectedAttachmentIndexes));
-        SelectedAttachmentIndexes = selected == null ? null : Array.AsReadOnly(selected);
-        FileNamePrefix = fileNamePrefix;
-    }
     /// <summary>Maximum operation-wide attachment visits, including skipped entries and embedded-message serialization.</summary>
-    public int MaxAttachments { get; }
+    public int MaxAttachments { get; set; } = 1000;
     /// <summary>Maximum decoded or serialized bytes for one exported attachment.</summary>
-    public long MaxAttachmentBytes { get; }
+    public long MaxAttachmentBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum bytes consumed across attachments, including failed attempts.</summary>
-    public long MaxTotalBytes { get; }
-    /// <summary>Maximum embedded-message nesting depth; direct attachments have depth zero.</summary>
-    public int MaxDepth { get; }
+    public long MaxTotalBytes { get; set; } = 256L * 1024 * 1024;
+    /// <summary>Maximum embedded-message nesting depth, up to 32; direct attachments have depth zero.</summary>
+    public int MaxDepth { get; set; } = 4;
     /// <summary>Whether to visit attachments inside embedded messages as well as exporting their EML.</summary>
-    public bool RecurseEmbeddedMessages { get; }
+    public bool RecurseEmbeddedMessages { get; set; }
     /// <summary>Whether to export inline resources.</summary>
-    public bool IncludeInline { get; }
+    public bool IncludeInline { get; set; } = true;
     /// <summary>Whether to export attachments marked hidden.</summary>
-    public bool IncludeHidden { get; }
-    /// <summary>Optional top-level zero-based indexes. Null selects all; an empty collection selects none.</summary>
-    public IReadOnlyList<int>? SelectedAttachmentIndexes { get; }
+    public bool IncludeHidden { get; set; }
+    /// <summary>Optional top-level zero-based indexes. Null selects all; an empty collection selects none. Duplicates are ignored.</summary>
+    public IReadOnlyList<int>? SelectedAttachmentIndexes {
+        get => _selectedAttachmentIndexes;
+        set {
+            int[]? selected = value?.Distinct().ToArray();
+            if (selected != null && selected.Any(static index => index < 0)) throw new ArgumentOutOfRangeException(nameof(value));
+            _selectedAttachmentIndexes = selected == null ? null : Array.AsReadOnly(selected);
+        }
+    }
     /// <summary>Optional portable prefix for saving several messages into one directory.</summary>
-    public string? FileNamePrefix { get; }
+    public string? FileNamePrefix { get; set; }
+
+    internal EmailAttachmentExtractionOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachments);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAttachmentBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTotalBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxDepth);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(MaxDepth, 32);
+        return this;
+    }
 }
 
 /// <summary>Outcome for one logical attachment path in the source model.</summary>

@@ -5,7 +5,7 @@ public static partial class EmailStoreConverter {
     public static EmailStoreMailboxMigrationPlan PlanMailboxMigration(string sourcePath, string destinationDirectory,
         EmailStoreMailboxMigrationOptions? options = null, CancellationToken cancellationToken = default) =>
         new ThunderbirdMailboxMigration(sourcePath, destinationDirectory,
-            options ?? new EmailStoreMailboxMigrationOptions()).Plan(cancellationToken);
+            (options ?? new EmailStoreMailboxMigrationOptions()).Validated()).Plan(cancellationToken);
 
     /// <summary>
     /// Exports an Outlook PST into a verified Thunderbird Local Folders bundle. Cancellation retains the
@@ -15,7 +15,7 @@ public static partial class EmailStoreConverter {
         EmailStoreMailboxMigrationOptions? options = null, IProgress<EmailStoreMailboxMigrationProgress>? progress = null,
         CancellationToken cancellationToken = default) =>
         new ThunderbirdMailboxMigration(sourcePath, destinationDirectory,
-            options ?? new EmailStoreMailboxMigrationOptions()).Run(progress, cancellationToken);
+            (options ?? new EmailStoreMailboxMigrationOptions()).Validated()).Run(progress, cancellationToken);
 
     /// <summary>Reopens a published Thunderbird bundle and checks each mailbox against its migration manifest.</summary>
     public static EmailStoreMailboxMigrationVerification VerifyMailboxMigration(string destinationDirectory,

@@ -24,23 +24,23 @@ public sealed class EmailContactSource {
 
 /// <summary>Bounded offline contact review policy.</summary>
 public sealed class EmailContactReviewOptions {
-    /// <summary>Creates limits for input count, aggregate serialized contact bytes and properties per card.</summary>
-    public EmailContactReviewOptions(int maxContacts = 1000, long maxTotalBytes = 64L * 1024 * 1024,
-        long maxContactBytes = 1024 * 1024, int maxPropertiesPerCard = 1024) {
-        if (maxContacts <= 0 || maxContacts > 10000) throw new ArgumentOutOfRangeException(nameof(maxContacts));
-        if (maxTotalBytes <= 0 || maxTotalBytes > 256L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maxTotalBytes));
-        if (maxContactBytes <= 0 || maxContactBytes > maxTotalBytes) throw new ArgumentOutOfRangeException(nameof(maxContactBytes));
-        if (maxPropertiesPerCard <= 0 || maxPropertiesPerCard > 10000) throw new ArgumentOutOfRangeException(nameof(maxPropertiesPerCard));
-        MaxContacts = maxContacts; MaxTotalBytes = maxTotalBytes; MaxContactBytes = maxContactBytes; MaxPropertiesPerCard = maxPropertiesPerCard;
-    }
     /// <summary>Maximum contact sources; exceeding this fails instead of returning an incomplete review.</summary>
-    public int MaxContacts { get; }
+    public int MaxContacts { get; set; } = 1000;
     /// <summary>Maximum sum of serialized source cards.</summary>
-    public long MaxTotalBytes { get; }
+    public long MaxTotalBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum serialized bytes of each source and consolidated output.</summary>
-    public long MaxContactBytes { get; }
+    public long MaxContactBytes { get; set; } = 1024 * 1024;
     /// <summary>Maximum properties in each retained card.</summary>
-    public int MaxPropertiesPerCard { get; }
+    public int MaxPropertiesPerCard { get; set; } = 1024;
+
+    internal EmailContactReviewOptions Validated() {
+        if (MaxContacts <= 0 || MaxContacts > 10000) throw new ArgumentOutOfRangeException(nameof(MaxContacts));
+        if (MaxTotalBytes <= 0 || MaxTotalBytes > 256L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxTotalBytes));
+        if (MaxContactBytes <= 0 || MaxContactBytes > MaxTotalBytes) throw new ArgumentOutOfRangeException(nameof(MaxContactBytes));
+        if (MaxPropertiesPerCard <= 0 || MaxPropertiesPerCard > 10000) throw new ArgumentOutOfRangeException(nameof(MaxPropertiesPerCard));
+        return this;
+    }
+
 }
 
 /// <summary>A portable field variant with source provenance.</summary>

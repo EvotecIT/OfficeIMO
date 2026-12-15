@@ -24,7 +24,7 @@ public static class EmailMapiProjection {
         ArgumentNullException.ThrowIfNull(document);
 
         var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(options ?? EmailLoadOptions.Default, diagnostics, cancellationToken);
+        var state = new MsgParserState(options ?? EmailLoadOptions.Defaults, diagnostics, cancellationToken);
         Apply(document, state, codePage, location);
         return new EmailReadResult(document, diagnostics, 0);
     }

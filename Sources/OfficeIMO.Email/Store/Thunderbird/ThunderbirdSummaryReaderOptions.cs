@@ -2,47 +2,39 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Bounds applied while reading a Thunderbird summary (<c>.msf</c>) file.</summary>
 public sealed class ThunderbirdSummaryReaderOptions {
-    /// <summary>Default bounds.</summary>
-    public static ThunderbirdSummaryReaderOptions Default { get; } = new ThunderbirdSummaryReaderOptions();
+    internal static ThunderbirdSummaryReaderOptions Defaults { get; } = new ThunderbirdSummaryReaderOptions();
 
-    /// <summary>Creates summary reader bounds.</summary>
-    public ThunderbirdSummaryReaderOptions(long maxInputBytes = 512L * 1024 * 1024, int maxAtoms = 4_000_000,
-        int maxRows = 2_000_000, int maxTables = 10_000, int maxCellsPerRow = 512,
-        int maxValueBytes = 1024 * 1024, int maxDiagnostics = 1_000) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInputBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxAtoms);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxRows);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxTables);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxCellsPerRow);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxValueBytes);
-        ArgumentOutOfRangeException.ThrowIfNegative(maxDiagnostics);
-        MaxInputBytes = maxInputBytes;
-        MaxAtoms = maxAtoms;
-        MaxRows = maxRows;
-        MaxTables = maxTables;
-        MaxCellsPerRow = maxCellsPerRow;
-        MaxValueBytes = maxValueBytes;
-        MaxDiagnostics = maxDiagnostics;
-    }
 
     /// <summary>Maximum size of the summary file.</summary>
-    public long MaxInputBytes { get; }
+    public long MaxInputBytes { get; set; } = 512L * 1024 * 1024;
 
     /// <summary>Maximum number of dictionary entries (column names and values).</summary>
-    public int MaxAtoms { get; }
+    public int MaxAtoms { get; set; } = 4_000_000;
 
     /// <summary>Maximum number of distinct rows.</summary>
-    public int MaxRows { get; }
+    public int MaxRows { get; set; } = 2_000_000;
 
     /// <summary>Maximum number of distinct tables.</summary>
-    public int MaxTables { get; }
+    public int MaxTables { get; set; } = 10_000;
 
     /// <summary>Maximum number of cells in one row.</summary>
-    public int MaxCellsPerRow { get; }
+    public int MaxCellsPerRow { get; set; } = 512;
 
     /// <summary>Maximum decoded size of one value.</summary>
-    public int MaxValueBytes { get; }
+    public int MaxValueBytes { get; set; } = 1024 * 1024;
 
     /// <summary>Maximum number of diagnostics kept.</summary>
-    public int MaxDiagnostics { get; }
+    public int MaxDiagnostics { get; set; } = 1_000;
+
+    internal ThunderbirdSummaryReaderOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxAtoms);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxRows);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxTables);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxCellsPerRow);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxValueBytes);
+        ArgumentOutOfRangeException.ThrowIfNegative(MaxDiagnostics);
+        return this;
+    }
+
 }

@@ -50,7 +50,7 @@ public static partial class EmailStoreConverter {
         CancellationToken cancellationToken = default) {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
         return new EmailStorePstMerger(sources, destinationPath,
-            options ?? new EmailStorePstMergeOptions(), cancellationToken).Run();
+            (options ?? new EmailStorePstMergeOptions()).Validated(), cancellationToken).Run();
     }
 
     /// <summary>

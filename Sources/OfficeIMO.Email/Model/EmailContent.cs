@@ -147,8 +147,31 @@ public sealed class EmailAttachment {
     /// <summary>MSG attachment method, such as 1 for by-value or 5 for embedded message.</summary>
     public int? MapiAttachMethod { get; set; }
 
-    /// <summary>Attachment-level MAPI properties.</summary>
-    public IList<MapiProperty> MapiProperties => _mapiProperties;
+    /// <summary>Attachment-level MAPI properties. Use <see cref="Mapi"/>, <see cref="AddMapiProperty"/> or <see cref="RemoveMapiProperty"/> to change them.</summary>
+    public IReadOnlyList<MapiProperty> MapiProperties => _mapiProperties;
+
+    internal List<MapiProperty> MapiPropertyList => _mapiProperties;
+    internal List<TnefAttribute> TnefAttributeList => _tnefAttributes;
+
+    /// <summary>Appends an attachment-level MAPI property and returns it.</summary>
+    public MapiProperty AddMapiProperty(MapiProperty property) {
+        ArgumentNullException.ThrowIfNull(property);
+        _mapiProperties.Add(property);
+        return property;
+    }
+
+    /// <summary>Removes an attachment-level MAPI property. Returns false when it is not on this attachment.</summary>
+    public bool RemoveMapiProperty(MapiProperty property) => _mapiProperties.Remove(property);
+
+    /// <summary>Appends a raw attachment-level TNEF attribute and returns it.</summary>
+    public TnefAttribute AddTnefAttribute(TnefAttribute attribute) {
+        ArgumentNullException.ThrowIfNull(attribute);
+        _tnefAttributes.Add(attribute);
+        return attribute;
+    }
+
+    /// <summary>Removes a raw attachment-level TNEF attribute. Returns false when it is not on this attachment.</summary>
+    public bool RemoveTnefAttribute(TnefAttribute attribute) => _tnefAttributes.Remove(attribute);
 
     /// <summary>Typed MAPI access backed by the exact <see cref="MapiProperties"/> collection.</summary>
     public MapiPropertyBag Mapi => _mapi ?? (_mapi = new MapiPropertyBag(_mapiProperties));
@@ -157,5 +180,5 @@ public sealed class EmailAttachment {
     public IDictionary<string, byte[]> StructuredStorageStreams => _structuredStorageStreams;
 
     /// <summary>Ordered raw attachment-level TNEF attributes.</summary>
-    public IList<TnefAttribute> TnefAttributes => _tnefAttributes;
+    public IReadOnlyList<TnefAttribute> TnefAttributes => _tnefAttributes;
 }

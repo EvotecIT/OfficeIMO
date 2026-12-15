@@ -83,7 +83,7 @@ internal static class EmailConversionAnalyzer {
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
                          preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
-            IList<EmailAttachment> attachments = targetFormat == EmailFileFormat.Eml ? item.Document.Attachments :
+            IList<EmailAttachment> attachments = targetFormat == EmailFileFormat.Eml ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
             for (int index = 0; index < attachments.Count; index++) {
                 EmailAttachment attachment = attachments[index];

@@ -72,7 +72,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
         ArgumentNullException.ThrowIfNull(path);
         if (Directory.Exists(path)) {
-            EmailStoreReaderOptions effective = options ?? EmailStoreReaderOptions.Default;
+            EmailStoreReaderOptions effective = (options ?? EmailStoreReaderOptions.Defaults).Validated();
             var backend = new MailboxDirectoryStoreSessionBackend(path, effective, cancellationToken);
             return new EmailStoreSession(
                 Stream.Null, leaveOpen: true, originalPosition: 0, effective, backend);
@@ -80,7 +80,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
             64 * 1024, FileOptions.RandomAccess);
         try {
-            return OpenCore(stream, Path.GetFileName(path), options ?? EmailStoreReaderOptions.Default,
+            return OpenCore(stream, Path.GetFileName(path), (options ?? EmailStoreReaderOptions.Defaults).Validated(),
                 leaveOpen: false, originalPosition: 0, cancellationToken, sourcePath: path);
         } catch {
             stream.Dispose();
@@ -89,9 +89,17 @@ public sealed partial class EmailStoreSession : IDisposable {
     });
 
     /// <summary>
-    /// Opens a readable, seekable caller stream. Its original position is restored when the session is disposed.
+    /// Opens a readable, seekable caller stream, which stays open. Its original position is restored when the session is
+    /// disposed. Set <see cref="EmailStoreReaderOptions.SourceName"/> when the format follows from the file name.
     /// </summary>
-    public static EmailStoreSession Open(Stream stream, string? sourceName = null,
+    /// <param name="stream">Readable, seekable source stream.</param>
+    /// <param name="options">Limits and the logical source name, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels opening the store.</param>
+    public static EmailStoreSession Open(Stream stream, EmailStoreReaderOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        Open(stream, options?.SourceName, options, leaveOpen: true, cancellationToken);
+
+    internal static EmailStoreSession Open(Stream stream, string? sourceName,
         EmailStoreReaderOptions? options = null, bool leaveOpen = true,
         CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.EmailStore, () => {
         ArgumentNullException.ThrowIfNull(stream);
@@ -99,7 +107,7 @@ public sealed partial class EmailStoreSession : IDisposable {
             throw new ArgumentException("Email-store streams must be readable and seekable.", nameof(stream));
         }
         long originalPosition = stream.Position;
-        return OpenCore(stream, sourceName, options ?? EmailStoreReaderOptions.Default,
+        return OpenCore(stream, sourceName, (options ?? EmailStoreReaderOptions.Defaults).Validated(),
             leaveOpen, originalPosition, cancellationToken);
     });
 
@@ -109,7 +117,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         CancellationToken cancellationToken = default) {
         ThrowIfDisposed();
         foreach (EmailStoreItemReference reference in _backend.EnumerateItems(
-            options ?? new EmailStoreEnumerationOptions(), cancellationToken)) {
+            (options ?? new EmailStoreEnumerationOptions()).Validated(), cancellationToken)) {
             ThrowIfDisposed();
             yield return reference;
         }
@@ -133,7 +141,7 @@ public sealed partial class EmailStoreSession : IDisposable {
     /// <summary>Reads and projects one explicitly selected item.</summary>
     public EmailStoreItem ReadItem(EmailStoreItemReference reference,
         CancellationToken cancellationToken = default) {
-        return ReadItem(reference, EmailStoreItemReadOptions.Default, cancellationToken);
+        return ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
     }
 
     /// <summary>Reads only the requested parts of one explicitly selected item when the backend supports it.</summary>
@@ -143,7 +151,7 @@ public sealed partial class EmailStoreSession : IDisposable {
         ArgumentNullException.ThrowIfNull(reference);
         ArgumentNullException.ThrowIfNull(options);
         ThrowIfDisposed();
-        return _backend.ReadItem(reference, options, cancellationToken);
+        return _backend.ReadItem(reference, options.Validated(), cancellationToken);
     }
 
     /// <summary>
@@ -177,14 +185,16 @@ public sealed partial class EmailStoreSession : IDisposable {
             store.MutableFolders.Add(folder);
         }
 
-        var enumerationOptions = new EmailStoreEnumerationOptions(
-            includeAssociatedItems: _options.IncludeAssociatedItems,
-            includeOrphanedItems: _options.IncludeOrphanedItems,
-            maxItems: _options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1);
+        var enumerationOptions = new EmailStoreEnumerationOptions {
+            IncludeAssociatedItems = _options.IncludeAssociatedItems,
+            IncludeOrphanedItems = _options.IncludeOrphanedItems,
+            MaxItems = _options.MaxItemCount == int.MaxValue ? int.MaxValue : _options.MaxItemCount + 1
+        };
         EmailStoreItemReadOptions materializationOptions = _options.RetainAttachmentContent
-            ? EmailStoreItemReadOptions.Default
-            : new EmailStoreItemReadOptions(
-                EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent);
+            ? EmailStoreItemReadOptions.Defaults
+            : new EmailStoreItemReadOptions {
+                Parts = EmailStoreItemReadParts.All & ~EmailStoreItemReadParts.AttachmentContent
+            };
         int itemCount = 0;
         long totalAttachmentBytes = 0;
         foreach (EmailStoreItemReference reference in EnumerateItems(

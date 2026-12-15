@@ -58,17 +58,20 @@ public sealed partial class EmailDocument {
     /// <summary>Protected-message classification and cryptographic payload handoff.</summary>
     public EmailProtectionInfo Protection { get; } = new EmailProtectionInfo();
 
-    /// <summary>Ordered, duplicate-preserving headers.</summary>
-    public IList<EmailHeader> Headers => _headers;
+    /// <summary>Ordered, duplicate-preserving headers. Use <see cref="AddHeader(EmailHeader)"/> and <see cref="RemoveHeader"/> to change them.</summary>
+    public IReadOnlyList<EmailHeader> Headers => _headers;
 
-    /// <summary>Typed recipient collection.</summary>
-    public IList<EmailRecipient> Recipients => _recipients;
+    /// <summary>Typed recipients. Use <see cref="AddRecipient(EmailRecipient)"/> and <see cref="RemoveRecipient"/> to change them.</summary>
+    public IReadOnlyList<EmailRecipient> Recipients => _recipients;
 
-    /// <summary>Attachment and embedded-item collection.</summary>
-    public IList<EmailAttachment> Attachments => _attachments;
+    /// <summary>Attachments and embedded items. Use <c>AddAttachment</c> and <see cref="RemoveAttachment"/> to change them.</summary>
+    public IReadOnlyList<EmailAttachment> Attachments => _attachments;
 
-    /// <summary>Root MAPI properties, including properties not projected onto common fields.</summary>
-    public IList<MapiProperty> MapiProperties => _mapiProperties;
+    /// <summary>
+    /// Root MAPI properties, including properties not projected onto common fields. Use <see cref="Mapi"/>,
+    /// <see cref="AddMapiProperty"/> or <see cref="RemoveMapiProperty"/> to change them.
+    /// </summary>
+    public IReadOnlyList<MapiProperty> MapiProperties => _mapiProperties;
 
     /// <summary>Typed MAPI access backed by the exact <see cref="MapiProperties"/> collection.</summary>
     public MapiPropertyBag Mapi => _mapi ?? (_mapi = new MapiPropertyBag(_mapiProperties));
@@ -84,7 +87,13 @@ public sealed partial class EmailDocument {
         _userProperties ?? (_userProperties = new OutlookUserPropertyCollection(this));
 
     /// <summary>Ordered raw TNEF attributes when the source format is TNEF.</summary>
-    public IList<TnefAttribute> TnefAttributes => _tnefAttributes;
+    public IReadOnlyList<TnefAttribute> TnefAttributes => _tnefAttributes;
+
+    internal List<EmailHeader> HeaderList => _headers;
+    internal List<EmailRecipient> RecipientList => _recipients;
+    internal List<EmailAttachment> AttachmentList => _attachments;
+    internal List<MapiProperty> MapiPropertyList => _mapiProperties;
+    internal List<TnefAttribute> TnefAttributeList => _tnefAttributes;
 
     /// <summary>Typed appointment projection when <see cref="OutlookItemKind"/> is Appointment.</summary>
     public OutlookAppointment? Appointment { get; set; }

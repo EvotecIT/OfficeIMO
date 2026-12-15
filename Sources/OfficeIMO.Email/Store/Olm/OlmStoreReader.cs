@@ -273,8 +273,8 @@ internal sealed partial class OlmStoreReader {
         if (_catalogItem != null || (_readOptions == null && !_options.RetainAttachmentContent))
             parts &= ~EmailStoreItemReadParts.AttachmentContent;
         if ((parts & EmailStoreItemReadParts.Bodies) == 0) { document.Body.Text = null; document.Body.Html = null; document.Body.Rtf = null; }
-        if ((parts & EmailStoreItemReadParts.Recipients) == 0) document.Recipients.Clear();
-        if ((parts & EmailStoreItemReadParts.AttachmentMetadata) == 0) document.Attachments.Clear();
+        if ((parts & EmailStoreItemReadParts.Recipients) == 0) document.RecipientList.Clear();
+        if ((parts & EmailStoreItemReadParts.AttachmentMetadata) == 0) document.AttachmentList.Clear();
         return new EmailStoreItem(id, folderId, document, loadedParts: parts, format: EmailStoreFormat.Olm) {
             DecodedPropertyBytes = decodedPropertyBytes
         };

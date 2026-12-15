@@ -10,7 +10,7 @@ public static class EmailSemanticComparer {
         EmailSemanticComparisonOptions? options = null,
         CancellationToken cancellationToken = default) {
         EmailSemanticSnapshot snapshot = new EmailSemanticSnapshotBuilder(
-            options ?? EmailSemanticComparisonOptions.Default).Build(document, cancellationToken);
+            (options ?? EmailSemanticComparisonOptions.Defaults).Validated()).Build(document, cancellationToken);
         return snapshot.Fingerprint;
     }
 
@@ -19,7 +19,7 @@ public static class EmailSemanticComparer {
         EmailSemanticComparisonOptions? options = null,
         CancellationToken cancellationToken = default) {
         EmailSemanticSnapshot snapshot = await new EmailSemanticSnapshotBuilder(
-            options ?? EmailSemanticComparisonOptions.Default).BuildAsync(document, cancellationToken)
+            (options ?? EmailSemanticComparisonOptions.Defaults).Validated()).BuildAsync(document, cancellationToken)
             .ConfigureAwait(false);
         return snapshot.Fingerprint;
     }
@@ -34,7 +34,7 @@ public static class EmailSemanticComparer {
     internal static EmailSemanticComparisonReport Compare(EmailDocument source, EmailDocument destination,
         EmailSemanticComparisonOptions? options, Func<ISet<string>>? findAcceptedPaths,
         CancellationToken cancellationToken) {
-        var effective = options ?? EmailSemanticComparisonOptions.Default;
+        var effective = (options ?? EmailSemanticComparisonOptions.Defaults).Validated();
         EmailSemanticSnapshot sourceSnapshot = new EmailSemanticSnapshotBuilder(effective)
             .Build(source, cancellationToken);
         EmailSemanticSnapshot destinationSnapshot = new EmailSemanticSnapshotBuilder(effective)
@@ -46,7 +46,7 @@ public static class EmailSemanticComparer {
     public static async Task<EmailSemanticComparisonReport> CompareAsync(EmailDocument source,
         EmailDocument destination, EmailSemanticComparisonOptions? options = null,
         CancellationToken cancellationToken = default) {
-        var effective = options ?? EmailSemanticComparisonOptions.Default;
+        var effective = (options ?? EmailSemanticComparisonOptions.Defaults).Validated();
         EmailSemanticSnapshot sourceSnapshot = await new EmailSemanticSnapshotBuilder(effective)
             .BuildAsync(source, cancellationToken).ConfigureAwait(false);
         EmailSemanticSnapshot destinationSnapshot = await new EmailSemanticSnapshotBuilder(effective)

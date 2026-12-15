@@ -2,40 +2,35 @@ namespace OfficeIMO.Email.Store;
 
 /// <summary>Limits for a read-only analysis of regular items in an open archive.</summary>
 public sealed class EmailArchiveAnalysisOptions {
-    /// <summary>Creates finite scan, projection and result bounds. No attachment payload is requested.</summary>
-    public EmailArchiveAnalysisOptions(int maxItems = 10000, long maxDecodedPropertyBytesPerItem = 8L * 1024 * 1024,
-        int maxDuplicateGroups = 100, int maxItemsPerDuplicateGroup = 100,
-        int maxLargeAttachments = 50, long largeAttachmentThresholdBytes = 1024 * 1024,
-        int maxDistributionBuckets = 1000, int maxDiagnostics = 100) {
-        if (maxItems <= 0 || maxItems > 100000) throw new ArgumentOutOfRangeException(nameof(maxItems));
-        if (maxDecodedPropertyBytesPerItem <= 0 || maxDecodedPropertyBytesPerItem > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(maxDecodedPropertyBytesPerItem));
-        if (maxDuplicateGroups <= 0 || maxDuplicateGroups > 1000) throw new ArgumentOutOfRangeException(nameof(maxDuplicateGroups));
-        if (maxItemsPerDuplicateGroup <= 0 || maxItemsPerDuplicateGroup > 1000) throw new ArgumentOutOfRangeException(nameof(maxItemsPerDuplicateGroup));
-        if (maxLargeAttachments <= 0 || maxLargeAttachments > 1000) throw new ArgumentOutOfRangeException(nameof(maxLargeAttachments));
-        ArgumentOutOfRangeException.ThrowIfNegative(largeAttachmentThresholdBytes);
-        if (maxDistributionBuckets <= 0 || maxDistributionBuckets > 10000) throw new ArgumentOutOfRangeException(nameof(maxDistributionBuckets));
-        if (maxDiagnostics <= 0 || maxDiagnostics > 1000) throw new ArgumentOutOfRangeException(nameof(maxDiagnostics));
-        MaxItems = maxItems; MaxDecodedPropertyBytesPerItem = maxDecodedPropertyBytesPerItem;
-        MaxDuplicateGroups = maxDuplicateGroups; MaxItemsPerDuplicateGroup = maxItemsPerDuplicateGroup;
-        MaxLargeAttachments = maxLargeAttachments; LargeAttachmentThresholdBytes = largeAttachmentThresholdBytes;
-        MaxDistributionBuckets = maxDistributionBuckets; MaxDiagnostics = maxDiagnostics;
-    }
     /// <summary>Maximum regular references projected across all folders.</summary>
-    public int MaxItems { get; }
+    public int MaxItems { get; set; } = 10000;
     /// <summary>Maximum decoded properties for one selected item; the session policy can narrow it.</summary>
-    public long MaxDecodedPropertyBytesPerItem { get; }
+    public long MaxDecodedPropertyBytesPerItem { get; set; } = 8L * 1024 * 1024;
     /// <summary>Maximum candidate groups retained in the report.</summary>
-    public int MaxDuplicateGroups { get; }
+    public int MaxDuplicateGroups { get; set; } = 100;
     /// <summary>Maximum source IDs retained per candidate group.</summary>
-    public int MaxItemsPerDuplicateGroup { get; }
+    public int MaxItemsPerDuplicateGroup { get; set; } = 100;
     /// <summary>Maximum large-attachment rows retained.</summary>
-    public int MaxLargeAttachments { get; }
+    public int MaxLargeAttachments { get; set; } = 50;
     /// <summary>Inclusive declared attachment-size threshold.</summary>
-    public long LargeAttachmentThresholdBytes { get; }
+    public long LargeAttachmentThresholdBytes { get; set; } = 1024 * 1024;
     /// <summary>Maximum distinct buckets retained in each folder/month distribution.</summary>
-    public int MaxDistributionBuckets { get; }
+    public int MaxDistributionBuckets { get; set; } = 1000;
     /// <summary>Maximum diagnostic samples retained; total counts remain explicit.</summary>
-    public int MaxDiagnostics { get; }
+    public int MaxDiagnostics { get; set; } = 100;
+
+    internal EmailArchiveAnalysisOptions Validated() {
+        if (MaxItems <= 0 || MaxItems > 100000) throw new ArgumentOutOfRangeException(nameof(MaxItems));
+        if (MaxDecodedPropertyBytesPerItem <= 0 || MaxDecodedPropertyBytesPerItem > 64L * 1024 * 1024) throw new ArgumentOutOfRangeException(nameof(MaxDecodedPropertyBytesPerItem));
+        if (MaxDuplicateGroups <= 0 || MaxDuplicateGroups > 1000) throw new ArgumentOutOfRangeException(nameof(MaxDuplicateGroups));
+        if (MaxItemsPerDuplicateGroup <= 0 || MaxItemsPerDuplicateGroup > 1000) throw new ArgumentOutOfRangeException(nameof(MaxItemsPerDuplicateGroup));
+        if (MaxLargeAttachments <= 0 || MaxLargeAttachments > 1000) throw new ArgumentOutOfRangeException(nameof(MaxLargeAttachments));
+        ArgumentOutOfRangeException.ThrowIfNegative(LargeAttachmentThresholdBytes);
+        if (MaxDistributionBuckets <= 0 || MaxDistributionBuckets > 10000) throw new ArgumentOutOfRangeException(nameof(MaxDistributionBuckets));
+        if (MaxDiagnostics <= 0 || MaxDiagnostics > 1000) throw new ArgumentOutOfRangeException(nameof(MaxDiagnostics));
+        return this;
+    }
+
 }
 
 /// <summary>One bounded distribution bucket.</summary>

@@ -1,40 +1,35 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Bounded parser policy shared by first-class iCalendar and vCard readers.</summary>
+/// <summary>Limits and decoding settings shared by the iCalendar and vCard readers.</summary>
 public sealed class ContentLineLoadOptions {
-    /// <summary>Default bounded reader policy.</summary>
-    public static ContentLineLoadOptions Default { get; } = new ContentLineLoadOptions();
+    internal static ContentLineLoadOptions Defaults { get; } = new ContentLineLoadOptions();
 
-    /// <summary>Creates a bounded content-line reader policy.</summary>
-    public ContentLineLoadOptions(long maxInputBytes = 16L * 1024L * 1024L,
-        int maxUnfoldedLineBytes = 1024 * 1024, int maxComponents = 100000,
-        int maxProperties = 1000000, int maxNestingDepth = 32, Encoding? encoding = null) {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxInputBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxUnfoldedLineBytes);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxComponents);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxProperties);
-        if (maxNestingDepth <= 0 || maxNestingDepth > ContentLineComponent.MaxTraversalDepth)
-            throw new ArgumentOutOfRangeException(nameof(maxNestingDepth));
-        MaxInputBytes = maxInputBytes;
-        MaxUnfoldedLineBytes = maxUnfoldedLineBytes;
-        MaxComponents = maxComponents;
-        MaxProperties = maxProperties;
-        MaxNestingDepth = maxNestingDepth;
-        Encoding = encoding ?? new UTF8Encoding(false, true);
-    }
-
-    /// <summary>Maximum source bytes accepted.</summary>
-    public long MaxInputBytes { get; }
-    /// <summary>Maximum UTF-8 byte length of one unfolded logical line.</summary>
-    public int MaxUnfoldedLineBytes { get; }
+    /// <summary>Maximum source bytes accepted. Defaults to 16 MiB.</summary>
+    public long MaxInputBytes { get; set; } = 16L * 1024L * 1024L;
+    /// <summary>Maximum UTF-8 byte length of one unfolded logical line. Defaults to 1 MiB.</summary>
+    public int MaxUnfoldedLineBytes { get; set; } = 1024 * 1024;
     /// <summary>Maximum components accepted across the document.</summary>
-    public int MaxComponents { get; }
+    public int MaxComponents { get; set; } = 100000;
     /// <summary>Maximum properties accepted across the document.</summary>
-    public int MaxProperties { get; }
-    /// <summary>Maximum component nesting depth, up to the model traversal limit of 256.</summary>
-    public int MaxNestingDepth { get; }
+    public int MaxProperties { get; set; } = 1000000;
+    /// <summary>Maximum component nesting depth, up to the model traversal limit of 256. Defaults to 32.</summary>
+    public int MaxNestingDepth { get; set; } = 32;
     /// <summary>Encoding used to decode the source. UTF-8 without replacement fallback is the default.</summary>
-    public Encoding Encoding { get; }
+    public Encoding Encoding { get; set; } = new UTF8Encoding(false, true);
+
+    /// <summary>Creates an independent copy.</summary>
+    public ContentLineLoadOptions Clone() => (ContentLineLoadOptions)MemberwiseClone();
+
+    internal ContentLineLoadOptions Validated() {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxInputBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxUnfoldedLineBytes);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxComponents);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxProperties);
+        if (MaxNestingDepth <= 0 || MaxNestingDepth > ContentLineComponent.MaxTraversalDepth)
+            throw new ArgumentOutOfRangeException(nameof(MaxNestingDepth));
+        ArgumentNullException.ThrowIfNull(Encoding, nameof(Encoding));
+        return this;
+    }
 }
 
 /// <summary>Settings for writing iCalendar and vCard documents.</summary>

@@ -1,10 +1,10 @@
 using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
-/// <summary>Writes deterministic mboxo or mboxrd mailbox aggregates.</summary>
+/// <summary>Writes mboxo or mboxrd mailboxes one entry at a time. Use <see cref="EmailMailbox.Save(string, EmailMailboxSaveOptions?, CancellationToken)"/> to save a whole mailbox.</summary>
 public sealed class EmailMailboxWriter {
     private static readonly EmailMailboxReader _thunderbirdFrameReader = new EmailMailboxReader(
-        new EmailMailboxLoadOptions(variant: MboxVariant.Mboxrd, maxMessageCount: 1));
+        new EmailMailboxLoadOptions { Variant = MboxVariant.Mboxrd, MaxMessageCount = 1 });
     private readonly EmailMailboxSaveOptions _options;
 
     /// <summary>Creates a writer with the default mboxrd policy.</summary>
@@ -20,7 +20,7 @@ public sealed class EmailMailboxWriter {
     public EmailMailboxSaveOptions Options => _options.Clone();
 
     /// <summary>Writes a mailbox to a file.</summary>
-    public EmailSaveReport Write(EmailMailbox mailbox, string filePath) {
+    internal EmailSaveReport Write(EmailMailbox mailbox, string filePath) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
         byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
@@ -30,7 +30,7 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Writes a mailbox to a stream without closing it.</summary>
-    public EmailSaveReport Write(EmailMailbox mailbox, Stream stream) {
+    internal EmailSaveReport Write(EmailMailbox mailbox, Stream stream) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
         byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
@@ -40,7 +40,7 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Writes a mailbox to memory.</summary>
-    public byte[] ToBytes(EmailMailbox mailbox) {
+    internal byte[] ToBytes(EmailMailbox mailbox) {
         return OfficeReportDelivery.Run(_options, (out OfficeConversionReport report) => {
             byte[] bytes = ToBytes(mailbox, out EmailSaveReport result, CancellationToken.None);
             result.ThrowIfFailed("The mailbox could not be serialized");
@@ -122,7 +122,7 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Asynchronously writes a mailbox file.</summary>
-    public async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, string filePath,
+    internal async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, string filePath,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(filePath);
         OfficeFileCommit.ConflictPolicy conflict = OfficeFileCommit.ForSave(_options.FileConflict, nameof(_options.FileConflict), filePath);
@@ -135,7 +135,7 @@ public sealed class EmailMailboxWriter {
     }
 
     /// <summary>Asynchronously writes a mailbox without closing the stream.</summary>
-    public async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, Stream stream,
+    internal async Task<EmailSaveReport> WriteAsync(EmailMailbox mailbox, Stream stream,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanWrite) throw new ArgumentException("The stream must be writable.", nameof(stream));
@@ -227,7 +227,7 @@ public sealed class EmailMailboxWriter {
         bool needsLineEnding = escaped.Length == 0 || escaped[escaped.Length - 1] != '\n';
         if (leadingHeaders != null) {
             long decodedFrameBytes = escaped.LongLength + leadingHeaders.Length + (needsLineEnding ? 2 : 1);
-            long maximum = EmailLoadOptions.Default.MaxInputBytes;
+            long maximum = EmailLoadOptions.Defaults.MaxInputBytes;
             if (decodedFrameBytes > maximum) throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxInputBytes), decodedFrameBytes, maximum);
         }
         using (var output = new MemoryStream(checked(fromBytes.Length + escaped.Length + 2 +

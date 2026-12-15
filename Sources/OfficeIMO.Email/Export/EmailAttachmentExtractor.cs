@@ -6,25 +6,25 @@ using System.Security.Cryptography;
 namespace OfficeIMO.Email;
 
 /// <summary>Exports attachment bytes to a caller-controlled directory with portable names and atomic commits.</summary>
-public static class EmailAttachmentExtractor {
+internal static class EmailAttachmentExtractor {
     /// <summary>
     /// Extracts attachments without overwriting existing files, opening linked paths, or modifying the model.
     /// Keep the destination under the caller's control while extraction runs. The returned manifest contains
     /// source names and paths; treat it as mail data. Earlier completed files survive cancellation or later failures.
     /// Source operations run on a worker so asynchronous content providers cannot capture a blocked UI context.
     /// </summary>
-    public static EmailAttachmentExtractionResult Extract(EmailDocument document, string destinationDirectory,
+    internal static EmailAttachmentExtractionResult Extract(EmailDocument document, string destinationDirectory,
         EmailAttachmentExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
         Task.Run(() => ExtractAsync(document, destinationDirectory, options, cancellationToken), cancellationToken)
             .GetAwaiter().GetResult();
 
     /// <summary>Asynchronously stages source content and exports attachments under the same bounds as <see cref="Extract"/>.</summary>
-    public static async Task<EmailAttachmentExtractionResult> ExtractAsync(EmailDocument document, string destinationDirectory,
+    internal static async Task<EmailAttachmentExtractionResult> ExtractAsync(EmailDocument document, string destinationDirectory,
         EmailAttachmentExtractionOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         ArgumentNullException.ThrowIfNull(destinationDirectory);
         cancellationToken.ThrowIfCancellationRequested();
-        var effective = options ?? new EmailAttachmentExtractionOptions();
+        var effective = (options ?? new EmailAttachmentExtractionOptions()).Validated();
         var selected = effective.SelectedAttachmentIndexes == null ? null : new HashSet<int>(effective.SelectedAttachmentIndexes);
         if (selected != null && selected.Any(i => i >= document.Attachments.Count))
             throw new ArgumentOutOfRangeException(nameof(options), "An attachment index is outside the source collection.");

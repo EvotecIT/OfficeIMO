@@ -31,16 +31,17 @@ internal static class EmailStoreMessageReader {
         bool? includeAttachmentContent = null,
         long? maxDecodedPropertyBytes = null,
         bool includeEmbeddedMessages = true) =>
-        new EmailLoadOptions(
-            maxInputBytes: options.MaxMessageBytes,
-            maxAttachmentBytes: options.MaxAttachmentBytes,
-            maxTotalAttachmentBytes: options.MaxTotalAttachmentBytes,
-            maxNestedMessageDepth: options.MaxNestedMessageDepth,
-            includeAttachmentContent: includeAttachmentContent ?? options.RetainAttachmentContent,
-            maxMapiPropertyCount: options.MaxPropertiesPerItem,
-            maxDecodedPropertyBytes: Math.Min(maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem, options.MaxDecodedPropertyBytesPerItem),
-            maxAttachmentCount: options.MaxAttachmentsPerItem,
-            includeEmbeddedMessages: includeEmbeddedMessages);
+        new EmailLoadOptions {
+            MaxInputBytes = options.MaxMessageBytes,
+            MaxAttachmentBytes = options.MaxAttachmentBytes,
+            MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes,
+            MaxNestedMessageDepth = options.MaxNestedMessageDepth,
+            IncludeAttachmentContent = includeAttachmentContent ?? options.RetainAttachmentContent,
+            MaxMapiPropertyCount = options.MaxPropertiesPerItem,
+            MaxDecodedPropertyBytes = Math.Min(maxDecodedPropertyBytes ?? options.MaxDecodedPropertyBytesPerItem, options.MaxDecodedPropertyBytesPerItem),
+            MaxAttachmentCount = options.MaxAttachmentsPerItem,
+            IncludeEmbeddedMessages = includeEmbeddedMessages
+        };
 
     internal static OfficeLimitExceededException ConvertLimit(OfficeLimitExceededException exception) {
         string name = exception.LimitName == nameof(EmailLoadOptions.MaxInputBytes)

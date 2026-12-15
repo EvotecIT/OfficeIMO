@@ -1,56 +1,177 @@
 using OfficeIMO.Core.Internal;
+using OfficeIMO.Email.Store;
 namespace OfficeIMO.Email;
 
-public sealed partial class EmailDocument {
+public sealed partial class EmailDocument : IDisposable {
+    private IDisposable? _contentResources;
+
     /// <summary>Gets the file this message was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
 
     /// <summary>
-    /// Loads one EML, MSG, OFT, or TNEF artifact with the default bounded policy.
-    /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
+    /// Deletes the temporary files that hold attachment content when the message was loaded with
+    /// <see cref="EmailReadContentStorage.TemporaryFiles"/>; their attachment content can no longer be opened afterwards.
     /// </summary>
+    public void Dispose() {
+        IDisposable? resources = _contentResources;
+        _contentResources = null;
+        resources?.Dispose();
+    }
+
+    /// <summary>
+    /// Loads one EML, EMLX, MSG, OFT or TNEF artifact. An Apple Mail <c>.emlx</c> file must hold exactly one message.
+    /// </summary>
+    /// <param name="path">Source file.</param>
+    /// <param name="options">Limits, content storage and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
     public static EmailDocument Load(string path, EmailLoadOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocument(path, cancellationToken), path));
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        EmailLoadOptions effective = Effective(options);
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => IsEmlx(path)
+            ? LoadEmlx(reader => reader.Read(path, cancellationToken), effective, path)
+            : Complete(effective.ContentStorage == EmailReadContentStorage.Memory
+                ? new EmailDocumentReader(effective).ReadDocument(path, cancellationToken)
+                : new EmailDocumentReader(effective).ReadDocument(path, effective.ContentStorage, cancellationToken), effective, path));
+    }
 
     /// <summary>
-    /// Loads one EML, MSG, or TNEF artifact from memory. Use a source-name reader overload when bytes represent OFT.
-    /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
+    /// Loads one artifact from memory. Set <see cref="EmailLoadOptions.SourceName"/> when the bytes are an Outlook template
+    /// (<c>.oft</c>) or an Apple Mail message (<c>.emlx</c>).
     /// </summary>
-    public static EmailDocument Load(byte[] bytes, EmailLoadOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocument(bytes, cancellationToken)));
+    /// <param name="bytes">Source bytes.</param>
+    /// <param name="options">Limits, content storage and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static EmailDocument Load(ReadOnlyMemory<byte> bytes, EmailLoadOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        EmailLoadOptions effective = Effective(options);
+        byte[] data = EmailBytes.AsArray(bytes);
+        if (IsEmlx(effective.SourceName) || effective.ContentStorage != EmailReadContentStorage.Memory) {
+            using var stream = new MemoryStream(data, writable: false);
+            return Load(stream, effective, cancellationToken);
+        }
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => Complete(
+            new EmailDocumentReader(effective).ReadDocument(data, effective.SourceName, cancellationToken), effective, null));
+    }
 
     /// <summary>
-    /// Loads one EML, MSG, or TNEF artifact without closing the stream. Seekable streams are read from the beginning
-    /// and restored to their original position; non-seekable streams are read forward from their current position.
-    /// Use <see cref="EmailDocumentReader"/> when the caller also needs structured diagnostics.
+    /// Loads one artifact without closing the stream. Seekable streams are read from the beginning and restored to their
+    /// original position; non-seekable streams are read forward from their current position. Set
+    /// <see cref="EmailLoadOptions.SourceName"/> when the stream holds an Outlook template or an Apple Mail message.
     /// </summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Limits, content storage and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
     public static EmailDocument Load(Stream stream, EmailLoadOptions? options = null,
-        CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => GetDocumentOrThrow(new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocument(stream, cancellationToken)));
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        EmailLoadOptions effective = Effective(options);
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => IsEmlx(effective.SourceName)
+            ? LoadEmlx(reader => ReadEmlxStream(reader, stream, effective, cancellationToken), effective, null)
+            : Complete(new EmailDocumentReader(effective).ReadDocument(stream, effective.ContentStorage, effective.SourceName,
+                cancellationToken), effective, null));
+    }
 
-    /// <summary>Asynchronously loads one EML, MSG, or TNEF artifact with the default bounded policy.</summary>
+    /// <summary>Asynchronously loads one EML, EMLX, MSG, OFT or TNEF artifact.</summary>
+    /// <param name="path">Source file.</param>
+    /// <param name="options">Limits, content storage and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
     public static Task<EmailDocument> LoadAsync(string path, EmailLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => {
-        EmailReadResult result = await new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocumentAsync(path, cancellationToken).ConfigureAwait(false);
-        return GetDocumentOrThrow(result, path);
-    });
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        EmailLoadOptions effective = Effective(options);
+        if (IsEmlx(path)) return System.Threading.Tasks.Task.Run(() => Load(path, effective, cancellationToken), cancellationToken);
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => Complete(
+            await new EmailDocumentReader(effective).ReadDocumentAsync(path, effective.ContentStorage, cancellationToken)
+                .ConfigureAwait(false), effective, path));
+    }
 
     /// <summary>
-    /// Asynchronously loads an artifact without closing the stream. Seekable streams are read from the beginning
+    /// Asynchronously loads one artifact without closing the stream. Seekable streams are read from the beginning
     /// and restored to their original position; non-seekable streams are read forward.
     /// </summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Limits, content storage and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
     public static Task<EmailDocument> LoadAsync(Stream stream, EmailLoadOptions? options = null,
-        CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => {
-        EmailReadResult result = await new EmailDocumentReader(options ?? EmailLoadOptions.Default)
-            .ReadDocumentAsync(stream, cancellationToken).ConfigureAwait(false);
-        return GetDocumentOrThrow(result);
-    });
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        EmailLoadOptions effective = Effective(options);
+        if (IsEmlx(effective.SourceName)) return System.Threading.Tasks.Task.Run(() => Load(stream, effective, cancellationToken), cancellationToken);
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => Complete(
+            await new EmailDocumentReader(effective).ReadDocumentAsync(stream, effective.ContentStorage, effective.SourceName,
+                cancellationToken).ConfigureAwait(false), effective, null));
+    }
+
+    /// <summary>Detects the artifact format from content rather than the file name.</summary>
+    /// <param name="bytes">Artifact bytes.</param>
+    public static EmailFileFormat DetectFormat(ReadOnlyMemory<byte> bytes) =>
+        EmailDocumentReader.DetectFormat(EmailBytes.AsArray(bytes));
+
+    /// <summary>
+    /// Detects the artifact format from the beginning of a seekable stream and restores its position.
+    /// Non-seekable streams are inspected forward from their current position.
+    /// </summary>
+    /// <param name="stream">Readable source stream.</param>
+    /// <param name="options">Input limits, or null for the bounded defaults.</param>
+    public static EmailFileFormat DetectFormat(Stream stream, EmailLoadOptions? options = null) =>
+        EmailDocumentReader.DetectFormat(stream, options);
+
+    private static EmailLoadOptions Effective(EmailLoadOptions? options) => (options ?? new EmailLoadOptions()).Validated();
+
+    private static bool IsEmlx(string? name) =>
+        name != null && string.Equals(Path.GetExtension(name), ".emlx", StringComparison.OrdinalIgnoreCase);
+
+    // Hands the read to the caller's report, then either throws for a failed read or returns the document, which takes over
+    // the temporary content files of a file-backed read.
+    private static EmailDocument Complete(EmailReadResult result, EmailLoadOptions options, string? filePath) {
+        try {
+            options.OnReport?.Invoke(new EmailLoadReport(result));
+            EmailDocument document = GetDocumentOrThrow(result, filePath);
+            document._contentResources = result.DetachResources();
+            return document;
+        } finally {
+            result.Dispose();
+        }
+    }
+
+    private static EmailStoreReadResult ReadEmlxStream(EmailStoreReader reader, Stream stream, EmailLoadOptions options,
+        CancellationToken cancellationToken) {
+        if (stream.CanSeek) return reader.Read(stream, options.SourceName, cancellationToken);
+        using var buffered = new MemoryStream(EmailByteReader.ReadAll(stream, options.MaxInputBytes, cancellationToken), writable: false);
+        return reader.Read(buffered, options.SourceName, cancellationToken);
+    }
+
+    // An EMLX file is one Apple Mail message in a store envelope, so it is read through the store reader and must hold
+    // exactly one message.
+    private static EmailDocument LoadEmlx(Func<EmailStoreReader, EmailStoreReadResult> read, EmailLoadOptions options, string? filePath) {
+        EmailStoreReadResult result = read(new EmailStoreReader(new EmailStoreReaderOptions {
+            MaxInputBytes = options.MaxInputBytes,
+            MaxItemCount = 1,
+            MaxPropertiesPerItem = options.MaxMapiPropertyCount,
+            MaxDecodedPropertyBytesPerItem = options.MaxDecodedPropertyBytes,
+            MaxAttachmentsPerItem = options.MaxAttachmentCount,
+            MaxAttachmentBytes = options.MaxAttachmentBytes,
+            MaxTotalAttachmentBytes = options.MaxTotalAttachmentBytes,
+            RetainAttachmentContent = options.IncludeAttachmentContent,
+            MaxNestedMessageDepth = options.MaxNestedMessageDepth,
+            MaxMessageBytes = options.MaxInputBytes
+        }));
+        EmailDocument[] documents = result.Store.Folders.SelectMany(static folder => folder.Items).Select(static item => item.Document).ToArray();
+        var diagnostics = new List<EmailDiagnostic>(result.Diagnostics.Select(static diagnostic => new EmailDiagnostic(
+            diagnostic.Code, diagnostic.Message, diagnostic.Severity, diagnostic.Location, diagnostic.Operation,
+            diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
+            diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable)));
+        if (documents.Length != 1) {
+            diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_MESSAGE_COUNT",
+                $"The EMLX artifact contained {documents.Length} messages; exactly one was expected.", OfficeDiagnosticSeverity.Error));
+        }
+        EmailDocument document = documents.Length == 1
+            ? documents[0]
+            : new EmailDocument { OutlookItemKind = OutlookItemKind.Unknown };
+        document.Format = EmailFileFormat.Emlx;
+        return Complete(new EmailReadResult(document, diagnostics.AsReadOnly(), result.BytesRead), options, filePath);
+    }
 
     /// <summary>Saves the message back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
@@ -69,7 +190,7 @@ public sealed partial class EmailDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public EmailSaveReport Save(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
-        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
+        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".emlx", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
@@ -79,7 +200,7 @@ public sealed partial class EmailDocument {
             EmailSaveReport result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        path, FileOptions.SequentialScan, out stagingPath)) {
-                result = new EmailDocumentWriter(effective).Write(this, staging, format);
+                result = Write(effective, staging, format);
                 result.ThrowIfFailed("The email artifact could not be saved");
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -108,7 +229,7 @@ public sealed partial class EmailDocument {
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp", FileOptions.SequentialScan, out _);
-        EmailSaveReport result = new EmailDocumentWriter(effective).Write(this, staging, format);
+        EmailSaveReport result = Write(effective, staging, format);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
         OfficeStreamWriter.WriteAll(stream, staging, cancellationToken);
@@ -132,7 +253,7 @@ public sealed partial class EmailDocument {
     /// <returns>What was written and what could not be kept.</returns>
     public async Task<EmailSaveReport> SaveAsync(string path, EmailSaveOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
-        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".mht", ".mhtml" }, FilePath);
+        if (options?.Format != null) OfficeIMO.Core.Internal.OfficeDestinationFormat.RequireExtension(path, "email", new[] { ".eml", ".mime", ".msg", ".oft", ".tnef", ".emlx", ".mht", ".mhtml" }, FilePath);
         cancellationToken.ThrowIfCancellationRequested();
         EmailFileFormat format = options?.Format ?? InferOutputFormat(path);
         EmailSaveOptions effective = PrepareSave(options, out IProgress<OfficeProgress>? progress);
@@ -142,8 +263,7 @@ public sealed partial class EmailDocument {
             EmailSaveReport result;
             using (FileStream staging = OfficeFileCommit.CreateTemporaryFile(
                        path, FileOptions.Asynchronous | FileOptions.SequentialScan, out stagingPath)) {
-                result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
-                    .ConfigureAwait(false);
+                result = await WriteAsync(effective, staging, format, cancellationToken).ConfigureAwait(false);
                 result.ThrowIfFailed("The email artifact could not be saved");
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -173,8 +293,7 @@ public sealed partial class EmailDocument {
         using FileStream staging = OfficeTemporaryFile.Create(
             "officeimo-email-write-", ".tmp",
             FileOptions.Asynchronous | FileOptions.SequentialScan, out _);
-        EmailSaveReport result = await new EmailDocumentWriter(effective).WriteAsync(this, staging, format, cancellationToken)
-            .ConfigureAwait(false);
+        EmailSaveReport result = await WriteAsync(effective, staging, format, cancellationToken).ConfigureAwait(false);
         result.ThrowIfFailed("The email artifact could not be saved");
         staging.Position = 0;
         await OfficeStreamWriter.WriteAllAsync(stream, staging, cancellationToken).ConfigureAwait(false);
@@ -188,10 +307,56 @@ public sealed partial class EmailDocument {
         if (options?.OnReport is { } onReport) return OfficeReportDelivery.Bytes(onReport, output => Save(output, options, cancellationToken));
         cancellationToken.ThrowIfCancellationRequested();
         EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);
+        if (effective.Format == EmailFileFormat.Emlx) {
+            using var output = new MemoryStream();
+            Save(output, effective, cancellationToken);
+            return output.ToArray();
+        }
         byte[] data = new EmailDocumentWriter(effective).ToBytes(this, effective.Format ?? EmailFileFormat.Eml, out EmailSaveReport result);
         result.ThrowIfFailed("The email artifact could not be saved");
         return data;
     }
+
+    /// <summary>
+    /// Reports what a save would lose or change, without writing anything. The target is <see cref="EmailSaveOptions.Format"/>,
+    /// or EML when it is not set.
+    /// </summary>
+    /// <param name="options">The save settings to check, or null for the defaults.</param>
+    public EmailConversionReport AnalyzeConversion(EmailSaveOptions? options = null) {
+        EmailSaveOptions effective = EmailSaveOptions.Snapshot(options);
+        return new EmailDocumentWriter(effective).AnalyzeConversion(this, effective.Format ?? EmailFileFormat.Eml);
+    }
+
+    /// <summary>
+    /// Saves the attachments to a directory with portable names, without overwriting existing files, opening linked paths or
+    /// changing the message. Keep the directory under your control while this runs. The result lists source names and paths;
+    /// treat it as mail data. Files completed before a cancellation or a later failure stay.
+    /// </summary>
+    /// <param name="directory">Destination directory, created when missing.</param>
+    /// <param name="options">Which attachments to save and the limits, or null for every visible attachment.</param>
+    /// <param name="cancellationToken">Cancels the extraction between files.</param>
+    public EmailAttachmentExtractionResult ExtractAttachments(string directory, EmailAttachmentExtractionOptions? options = null,
+        CancellationToken cancellationToken = default) =>
+        EmailAttachmentExtractor.Extract(this, directory, options, cancellationToken);
+
+    /// <summary>Asynchronously saves the attachments to a directory, like <see cref="ExtractAttachments"/>.</summary>
+    /// <param name="directory">Destination directory, created when missing.</param>
+    /// <param name="options">Which attachments to save and the limits, or null for every visible attachment.</param>
+    /// <param name="cancellationToken">Cancels the extraction between files.</param>
+    public Task<EmailAttachmentExtractionResult> ExtractAttachmentsAsync(string directory,
+        EmailAttachmentExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
+        EmailAttachmentExtractor.ExtractAsync(this, directory, options, cancellationToken);
+
+    private EmailSaveReport Write(EmailSaveOptions options, Stream staging, EmailFileFormat format) =>
+        format == EmailFileFormat.Emlx
+            ? new EmailStoreEmlxWriter(EmailStoreEmlxWriterOptions.From(options)).Write(this, staging)
+            : new EmailDocumentWriter(options).Write(this, staging, format);
+
+    private Task<EmailSaveReport> WriteAsync(EmailSaveOptions options, Stream staging, EmailFileFormat format,
+        CancellationToken cancellationToken) =>
+        format == EmailFileFormat.Emlx
+            ? new EmailStoreEmlxWriter(EmailStoreEmlxWriterOptions.From(options)).WriteAsync(this, staging, cancellationToken)
+            : new EmailDocumentWriter(options).WriteAsync(this, staging, format, cancellationToken);
 
     // The writer fills a staging file here, so the save reports completion itself once the destination holds the message.
     private static EmailSaveOptions PrepareSave(EmailSaveOptions? options, out IProgress<OfficeProgress>? progress) {
@@ -241,11 +406,12 @@ public sealed partial class EmailDocument {
         }
         if (extension.Equals(".msg", StringComparison.OrdinalIgnoreCase)) return EmailFileFormat.OutlookMsg;
         if (extension.Equals(".oft", StringComparison.OrdinalIgnoreCase)) return EmailFileFormat.OutlookTemplate;
+        if (extension.Equals(".emlx", StringComparison.OrdinalIgnoreCase)) return EmailFileFormat.Emlx;
         if (extension.Equals(".tnef", StringComparison.OrdinalIgnoreCase) ||
             fileName.Equals("winmail.dat", StringComparison.OrdinalIgnoreCase)) {
             return EmailFileFormat.Tnef;
         }
         throw new NotSupportedException(
-            "Cannot infer the email format from the destination filename. Use .eml, .msg, .oft, .tnef, or winmail.dat, or set EmailSaveOptions.Format.");
+            "Cannot infer the email format from the destination filename. Use .eml, .msg, .oft, .tnef, .emlx, or winmail.dat, or set EmailSaveOptions.Format.");
     }
 }

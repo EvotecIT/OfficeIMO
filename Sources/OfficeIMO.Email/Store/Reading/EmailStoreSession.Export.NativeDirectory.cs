@@ -97,7 +97,7 @@ public sealed partial class EmailStoreSession {
         string? maildirFlags = null;
         DateTimeOffset? receivedAt = null;
         try {
-            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Default, cancellationToken);
+            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
             AddOstContentAvailabilityDiagnostic(item, "export-maildir", diagnostics);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Eml, writesManifest,
@@ -200,7 +200,7 @@ public sealed partial class EmailStoreSession {
         string? temporaryPath = null;
         DateTimeOffset? receivedAt = null;
         try {
-            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Default, cancellationToken);
+            EmailStoreItem item = ReadItem(reference, EmailStoreItemReadOptions.Defaults, cancellationToken);
             receivedAt = item.Document.ReceivedDate;
             AddReceivedDateExportDiagnostic(item.Document, EmailFileFormat.Emlx, writesManifest,
                 reference.Id, diagnostics, includeEmlxMetadata: includeMetadata);

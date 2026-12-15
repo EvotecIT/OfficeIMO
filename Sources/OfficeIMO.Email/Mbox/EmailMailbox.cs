@@ -30,34 +30,83 @@ public sealed class EmailMailboxEntry {
 }
 
 /// <summary>Ordered Unix mailbox aggregate.</summary>
-public sealed class EmailMailbox {
+public sealed class EmailMailbox : IDisposable {
     private readonly List<EmailMailboxEntry> _messages = new List<EmailMailboxEntry>();
 
-    /// <summary>Ordered mailbox messages.</summary>
-    public IList<EmailMailboxEntry> Messages => _messages;
+    /// <summary>Ordered mailbox messages. Use <see cref="AddMessage"/> and <see cref="RemoveMessage"/> to change them.</summary>
+    public IReadOnlyList<EmailMailboxEntry> Messages => _messages;
 
     /// <summary>Gets the file this mailbox was loaded from or last saved to, or null.</summary>
     public string? FilePath { get; internal set; }
 
+    /// <summary>Appends a message to the mailbox.</summary>
+    /// <param name="entry">The message with its envelope sender and date.</param>
+    /// <returns>The added entry.</returns>
+    public EmailMailboxEntry AddMessage(EmailMailboxEntry entry) {
+        ArgumentNullException.ThrowIfNull(entry);
+        _messages.Add(entry);
+        return entry;
+    }
+
+    /// <summary>Removes a message from the mailbox.</summary>
+    /// <param name="entry">The entry to remove.</param>
+    /// <returns>True when the entry was part of the mailbox.</returns>
+    public bool RemoveMessage(EmailMailboxEntry entry) {
+        ArgumentNullException.ThrowIfNull(entry);
+        return _messages.Remove(entry);
+    }
+
+    /// <summary>Releases the mailbox. A loaded mailbox holds no files open, so nothing else is released.</summary>
+    public void Dispose() { }
+
     /// <summary>Loads an mbox mailbox from a file.</summary>
-    public static EmailMailbox Load(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(path, cancellationToken), path));
+    /// <param name="path">Source file.</param>
+    /// <param name="options">Limits and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static EmailMailbox Load(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(Reader(options).Read(path, cancellationToken), options, path));
+    }
 
     /// <summary>Loads an mbox mailbox from memory.</summary>
-    public static EmailMailbox Load(byte[] bytes, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(bytes, cancellationToken)));
+    /// <param name="bytes">Mailbox bytes.</param>
+    /// <param name="options">Limits and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static EmailMailbox Load(ReadOnlyMemory<byte> bytes, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        byte[] data = EmailBytes.AsArray(bytes);
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(Reader(options).Read(data, cancellationToken), options));
+    }
 
     /// <summary>Loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
-    public static EmailMailbox Load(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).Read(stream, cancellationToken)));
+    /// <param name="stream">Readable source stream, which stays open.</param>
+    /// <param name="options">Limits and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static EmailMailbox Load(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        return OfficeInvalidFile.Read(OfficeLimitOwners.Email, () => RequireMailbox(Reader(options).Read(stream, cancellationToken), options));
+    }
 
     /// <summary>Asynchronously loads an mbox mailbox from a file.</summary>
-    public static Task<EmailMailbox> LoadAsync(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).ReadAsync(path, cancellationToken).ConfigureAwait(false), path));
+    /// <param name="path">Source file.</param>
+    /// <param name="options">Limits and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<EmailMailbox> LoadAsync(string path, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(path);
+        EmailMailboxReader reader = Reader(options);
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await reader.ReadAsync(path, cancellationToken).ConfigureAwait(false), options, path));
+    }
 
     /// <summary>Asynchronously loads from the beginning of a seekable caller-owned stream and restores its position; non-seekable streams are read forward.</summary>
-    public static Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-        OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await new EmailMailboxReader(options ?? EmailMailboxLoadOptions.Default).ReadAsync(stream, cancellationToken).ConfigureAwait(false)));
+    /// <param name="stream">Readable source stream, which stays open.</param>
+    /// <param name="options">Limits and the report callback, or null for the bounded defaults.</param>
+    /// <param name="cancellationToken">Cancels the load.</param>
+    public static Task<EmailMailbox> LoadAsync(Stream stream, EmailMailboxLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(stream);
+        EmailMailboxReader reader = Reader(options);
+        return OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Email, async () => RequireMailbox(await reader.ReadAsync(stream, cancellationToken).ConfigureAwait(false), options));
+    }
+
+    private static EmailMailboxReader Reader(EmailMailboxLoadOptions? options) => new EmailMailboxReader(options ?? new EmailMailboxLoadOptions());
 
     /// <summary>Saves the mailbox back to the file it was opened from.</summary>
     /// <param name="options">Save settings, or null for the defaults.</param>
@@ -149,7 +198,8 @@ public sealed class EmailMailbox {
         return bytes;
     }
 
-    private static EmailMailbox RequireMailbox(EmailMailboxReadResult result, string? path = null) {
+    private static EmailMailbox RequireMailbox(EmailMailboxReadResult result, EmailMailboxLoadOptions? options, string? path = null) {
+        options?.OnReport?.Invoke(new EmailLoadReport(EmailFileFormat.Mbox, result.Diagnostics, result.BytesRead, result.Mailbox.Messages.Count));
         EmailDiagnostic? error = result.Diagnostics.FirstOrDefault(static diagnostic =>
             diagnostic.Severity == OfficeDiagnosticSeverity.Error);
         if (error != null) {

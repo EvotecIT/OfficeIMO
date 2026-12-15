@@ -6,8 +6,8 @@ namespace OfficeIMO.Email;
 internal static class MboxSelectedMessageReader {
     internal static EmailReadResult Read(Stream input, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken, out EmailMailboxEntry entry) {
-        if (input.Length > options.MaxMailboxBytes)
-            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMailboxBytes), input.Length, options.MaxMailboxBytes);
+        if (input.Length > options.MaxInputBytes)
+            throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxInputBytes), input.Length, options.MaxInputBytes);
         using var buffered = new BufferedStream(input, 64 * 1024);
         buffered.Position = 0;
         string envelope = ReadEnvelope(buffered, options.MessageOptions.MaxHeaderBytes, cancellationToken);

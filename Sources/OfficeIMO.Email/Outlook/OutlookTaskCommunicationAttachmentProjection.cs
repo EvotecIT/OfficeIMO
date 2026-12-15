@@ -57,8 +57,8 @@ internal static class OutlookTaskCommunicationAttachmentProjection {
         if (source == null) return attachment;
         foreach (KeyValuePair<string, string> parameter in source.ContentTypeParameters)
             attachment.ContentTypeParameters[parameter.Key] = parameter.Value;
-        foreach (MapiProperty property in source.MapiProperties) attachment.MapiProperties.Add(cloneProperties ? Clone(property) : property);
-        foreach (TnefAttribute attribute in source.TnefAttributes) attachment.TnefAttributes.Add(attribute);
+        foreach (MapiProperty property in source.MapiProperties) attachment.MapiPropertyList.Add(cloneProperties ? Clone(property) : property);
+        foreach (TnefAttribute attribute in source.TnefAttributes) attachment.TnefAttributeList.Add(attribute);
         return attachment;
     }
 

@@ -30,7 +30,11 @@ public sealed class EmailStoreSelection {
     internal void Validate() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(MaxItems, nameof(MaxItems));
 
     /// <summary>Enumerates one item past the limit, so an export can tell a complete selection from a truncated one.</summary>
-    internal EmailStoreEnumerationOptions ToEnumeration(bool unlimited = false) => new EmailStoreEnumerationOptions(
-        string.IsNullOrWhiteSpace(FolderId) ? null : FolderId, IncludeDescendants, IncludeAssociatedItems, IncludeOrphanedItems,
-        unlimited || MaxItems == int.MaxValue ? int.MaxValue : MaxItems + 1);
+    internal EmailStoreEnumerationOptions ToEnumeration(bool unlimited = false) => new EmailStoreEnumerationOptions {
+        FolderId = string.IsNullOrWhiteSpace(FolderId) ? null : FolderId,
+        IncludeDescendants = IncludeDescendants,
+        IncludeAssociatedItems = IncludeAssociatedItems,
+        IncludeOrphanedItems = IncludeOrphanedItems,
+        MaxItems = unlimited || MaxItems == int.MaxValue ? int.MaxValue : MaxItems + 1
+    };
 }
