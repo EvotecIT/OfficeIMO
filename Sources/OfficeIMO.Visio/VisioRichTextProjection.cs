@@ -164,7 +164,7 @@ internal sealed partial class VisioRichTextProjection {
             double alpha = color.A * (1D - Math.Max(0D, Math.Min(1D, transparency)));
             color = OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Round(alpha));
         }
-        return new OfficeRichTextRun(text, points * scale / 72D, color,
+        return new OfficeRichTextRun(text, OfficeLength.Points(points * scale / 72D), color,
             (bits & 1) != 0, (bits & 2) != 0, underline,
             Font(Cell(row, "Font"), document, fallback?.FontFamily), strike != OfficeTextDecorationStyle.None,
             underlineStyle: underlineStyle, strikethroughStyle: strike, baseline: baseline);

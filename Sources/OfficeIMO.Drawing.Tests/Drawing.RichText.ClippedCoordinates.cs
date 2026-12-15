@@ -10,7 +10,7 @@ public sealed class DrawingRichTextClippedCoordinatesTests {
     [InlineData(-10, -10)]
     public void Clipped_rich_text_keeps_bleed_coordinates_through_master_projection_copy_and_tint(double x, double y) {
         var paragraphs = new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("Bleeding text", 12, OfficeColor.Blue, bold: true)
+            new OfficeRichTextRun("Bleeding text", OfficeLength.Points(12), OfficeColor.Blue, bold: true)
         }, OfficeAlignment.Center) };
         var local = new OfficeDrawing(60, 40).AddRichTextParagraphs(paragraphs, 0, 0, 60, 40);
         var scene = new OfficeDrawing(100, 100).AddDrawingForClippedRendering(local, x, y, null);
@@ -32,7 +32,7 @@ public sealed class DrawingRichTextClippedCoordinatesTests {
 
     [Fact]
     public void Authored_rich_text_and_clipped_intermediates_retain_their_coordinate_validation() {
-        var runs = new[] { new OfficeRichTextRun("Text", 12, OfficeColor.Black) };
+        var runs = new[] { new OfficeRichTextRun("Text", OfficeLength.Points(12), OfficeColor.Black) };
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeDrawingRichText(runs, -1, 0, 40, 20));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeDrawingRichText(runs, 0, -1, 40, 20));
         var local = new OfficeDrawing(40, 20).AddRichText(runs, 0, 0, 40, 20);

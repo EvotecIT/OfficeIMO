@@ -46,9 +46,9 @@ public static partial class PowerPointPdfConverterExtensions {
             // the PDF owner's existing cell fit, rather than inserting breaks.
             bool fittedLabel = false;
             if (!string.IsNullOrWhiteSpace(text) && !text.Any(char.IsWhiteSpace)) {
-                double textWidth = runs.Sum(run => measure(run.Text, run.FontSize, run.FontFamily, run.FontStyle));
+                double textWidth = runs.Sum(run => measure(run.Text, run.FontSize.ToPoints(), run.FontFamily, run.FontStyle));
                 double minimumSize = style.MinimumShrinkFontSize?.ToPoints() ?? 6D;
-                double minimumWidth = runs.Sum(run => measure(run.Text, Math.Min(run.FontSize, minimumSize), run.FontFamily, run.FontStyle));
+                double minimumWidth = runs.Sum(run => measure(run.Text, Math.Min(run.FontSize.ToPoints(), minimumSize), run.FontFamily, run.FontStyle));
                 if (textWidth > innerWidth + .01D && minimumWidth <= innerWidth) {
                     rows[row][cellIndex] = cell.WithShrinkTextToFit();
                     fittedLabel = true;
@@ -72,7 +72,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
     private static OfficeRichTextRun[] CreateTableLayoutRuns(IEnumerable<PdfCore.PdfTextRun> runs,
         double fontSize, bool rowBold, PowerPointPdfExportOptions options) => runs.Select(run => new OfficeRichTextRun(run.Text,
-            (run.FontSize?.ToPoints()) ?? fontSize, OfficeColor.Black, run.Bold || rowBold, run.Italic,
+            OfficeLength.Points((run.FontSize?.ToPoints()) ?? fontSize), OfficeColor.Black, run.Bold || rowBold, run.Italic,
             fontFamily: run.FontFamily ?? options.NativeTextDefaultFontFamily
                 ?? PdfCore.PdfFontNames.ToBaseFontName(run.StandardFont ?? options.PdfOptions?.DefaultFont ?? PdfCore.PdfStandardFont.Helvetica),
             baseline: run.Baseline == PdfCore.PdfTextBaseline.Superscript ? OfficeTextBaseline.Superscript

@@ -10,6 +10,8 @@ internal sealed class PublisherParagraphStyle {
     internal bool HyphenationSuppressionUnassessed { get; set; }
     public double? LineHeight { get; internal set; }
     public double? LineHeightFactor { get; internal set; }
+    internal OfficeLineSpacing? LineSpacing => LineHeight is double height ? OfficeLineSpacing.Exact(OfficeLength.Points(height))
+        : LineHeightFactor is double factor ? OfficeLineSpacing.Multiple(factor) : null;
     public double? Before { get; internal set; }
     public double? After { get; internal set; }
     public double? Left { get; internal set; }

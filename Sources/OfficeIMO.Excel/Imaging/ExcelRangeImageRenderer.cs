@@ -866,10 +866,10 @@ namespace OfficeIMO.Excel {
             OfficeColor color = ResolveArgb(border.ColorArgb) ?? OfficeColor.Black;
             side = new OfficeBorderSide(
                 color,
-                stroke.Width,
+                OfficeLength.Points(stroke.Width),
                 stroke.DashStyle,
                 stroke.DoubleLine ? OfficeBorderLineKind.Double : OfficeBorderLineKind.Single,
-                stroke.DoubleLineOffset);
+                OfficeLength.Points(stroke.DoubleLineOffset));
             return true;
         }
 

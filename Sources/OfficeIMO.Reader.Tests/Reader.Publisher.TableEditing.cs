@@ -89,7 +89,7 @@ public sealed class ReaderPublisherTableEditingTests {
     }
 
     private static OfficeRichTextParagraph Paragraph(string text, bool bold = false) =>
-        new(new[] { new OfficeRichTextRun(text, 10, OfficeColor.FromRgb(0, 90, 170), bold: bold, fontFamily: "Arial") });
+        new(new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.FromRgb(0, 90, 170), bold: bold, fontFamily: "Arial") });
 
     private static string NativePath(string fixture, string name) => Path.Combine(RepositoryTestPaths.Find(),
         "Sources", "OfficeIMO.Publisher.Tests", "Fixtures", "NativeComparison", fixture, name);

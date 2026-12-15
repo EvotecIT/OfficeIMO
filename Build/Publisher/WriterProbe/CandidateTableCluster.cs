@@ -17,7 +17,7 @@ internal static class CandidateTableCluster {
             (columnEmu + (index < remainder ? 1 : 0)) / 12700D).ToArray();
         PublisherTable table = document.AddTable(page, OfficeLength.Points(36), OfficeLength.Points(144), columns.Select(OfficeLength.Points).ToArray(),
             Enumerable.Repeat(OfficeLength.Points(360D / size), size).ToArray());
-        var side = new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 0.5);
+        var side = new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(0.5));
         for (int row = 0; row < size; row++) {
             for (int column = 0; column < size; column++) {
                 document.ReplaceTableCellParagraphs(table.Id, row, column, Paragraphs($"{row + 1:D2}{column + 1:D2}", 8, row == 0, 12));
@@ -34,6 +34,6 @@ internal static class CandidateTableCluster {
     }
 
     private static OfficeRichTextParagraph[] Paragraphs(string text, double size, bool bold, double? lineHeight) => new[] {
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial") }, lineHeight: lineHeight)
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial") }, lineSpacing: lineHeight is double height ? OfficeLineSpacing.Exact(OfficeLength.Points(height)) : null)
     };
 }

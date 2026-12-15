@@ -29,8 +29,8 @@ public sealed class PublisherZeroParagraphWritingTests {
         if (fixture != "native-cleared-text.pub") PublisherNativeWritingTests.AssertPreservedStorage(source, savedBytes, "Quill/QuillSub/CONTENTS");
         Assert.Equal(savedBytes, saved.ToBytes()); Assert.Equal(savedBytes, d.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         if (fixture == "native-cleared-text.pub") { Assert.True(saveReport.IsExactSourceCopy); Assert.Equal(source, savedBytes); }
-        var refill = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Refilled after native clear", 12, OfficeColor.Blue, fontFamily: "Arial") },
-            paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops);
+        var refill = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Refilled after native clear", OfficeLength.Points(12), OfficeColor.Blue, fontFamily: "Arial") },
+            paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops);
         saved.ReplaceStoryParagraphs(id, new[] { refill });
         var reloaded = PublisherDocument.Load(saved.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(PublisherTextComparison.ParagraphEqual(refill, Assert.Single(reloaded.TextStories.Single(s => s.Id == id).Paragraphs)));

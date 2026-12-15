@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
                 if (fontScale != 1D) richRuns = ScaleTextBoxRuns(richRuns, fontScale, cancellationToken);
                 double maxFontSize = richRuns.Count == 0
                     ? ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily).Size * fontScale
-                    : richRuns.Max(run => run.FontSize);
+                    : richRuns.Max(run => run.FontSize.ToPoints());
                 double lineHeight = paragraph.LineSpacing.HasValue
                     ? ResolveParagraphLineHeight(paragraph, maxFontSize, mapping)
                     : Math.Max(1D, maxFontSize * Math.Max(0.01D, (paragraph.LineSpacingMultiplier ?? 1.2D) - lineSpaceReduction));
@@ -32,14 +32,14 @@ namespace OfficeIMO.PowerPoint {
                 if (!wrap || paragraph.LineSpacing.HasValue) {
                     if (richRuns.Count == 0) {
                         OfficeFontInfo font = ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
-                        richRuns.Add(new OfficeRichTextRun(string.Empty, font.Size * fontScale,
+                        richRuns.Add(new OfficeRichTextRun(string.Empty, OfficeLength.Points(font.Size * fontScale),
                             ResolveParagraphTextColor(textBox, paragraph, colorScheme), fontFamily: font.FamilyName));
                     }
                     // Absolute leading must stay independent of run sizes, including
                     // the inherited style of explicit breaks. The paragraph owner also
                     // preserves continuation indentation on hard breaks.
                     var natural = OfficeDrawingTextLayout.CreateParagraphs(
-                        new[] { new OfficeRichTextParagraph(richRuns, lineHeight: lineHeight, indent: indent) },
+                        new[] { new OfficeRichTextParagraph(richRuns, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight)), indent: indent) },
                         wrap ? textWidth : double.MaxValue, double.MaxValue, measure, wrap: wrap, cancellationToken: cancellationToken);
                     results.Add(PowerPointParagraphDrawing.FromRichText(paragraph, richRuns, alignment, indent,
                         lineHeight, Math.Max(lineHeight, natural.Height), OfficeDrawingTextLayout.PaintedHeight(natural),
@@ -51,7 +51,7 @@ namespace OfficeIMO.PowerPoint {
                     results.Add(PowerPointParagraphDrawing.FromRichText(paragraph, richRuns, alignment, indent, lineHeight, height, paintedHeight, mapping, measuredWidth, clipped));
                 } else {
                     string text = richRuns.Count == 1 ? richRuns[0].Text : CreateParagraphPlainText(paragraph, marker);
-                    OfficeFontInfo font = richRuns.Count == 1 ? new OfficeFontInfo(richRuns[0].FontFamily, richRuns[0].FontSize, richRuns[0].FontStyle) : ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
+                    OfficeFontInfo font = richRuns.Count == 1 ? new OfficeFontInfo(richRuns[0].FontFamily, richRuns[0].FontSize.ToPoints(), richRuns[0].FontStyle) : ResolveParagraphFont(textBox, paragraph, mapping, defaultFontFamily);
                     if (richRuns.Count != 1 && fontScale != 1D) font = new OfficeFontInfo(font.FamilyName, font.Size * fontScale, font.Style);
                     height = EstimateParagraphTextHeight(text, font, lineHeight, textWidth, indent, out paintedHeight, out measuredWidth, out clipped, measure, cancellationToken);
                     OfficeColor color = richRuns.Count == 1 ? richRuns[0].Color : ResolveParagraphTextColor(textBox, paragraph, colorScheme);

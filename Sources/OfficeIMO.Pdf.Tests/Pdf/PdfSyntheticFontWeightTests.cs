@@ -68,7 +68,7 @@ public sealed class PdfSyntheticFontWeightTests {
             new PdfEmbeddedFontFamily("Weight proof", Font("Regular")));
         if (tagged) options.TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers;
         var drawing = new OfficeDrawing(240, 100).AddRichText(new[] {
-            new OfficeRichTextRun("BOLD", 24D, OfficeColor.FromRgba(25, 140, 77, alpha),
+            new OfficeRichTextRun("BOLD", OfficeLength.Points(24D), OfficeColor.FromRgba(25, 140, 77, alpha),
                 bold: true, fontFamily: "Weight proof")
         }, 20, 20, 200, 60);
         using PdfDocument document = PdfDocument.Create(options).Compose(composition => composition.Content(content =>

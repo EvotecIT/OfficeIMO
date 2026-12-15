@@ -27,7 +27,7 @@ public sealed class DrawingRichTextTabParagraphAlignmentTests {
     public void OptInMovesTheWholeLineWithoutChangingTabFieldAlignment(OfficeAlignment alignment,
         OfficeTextTabAlignment tabAlignment, string value, double fieldStart, double shift) {
         var settings = new OfficeTextTabStops(new[] { new OfficeTextTabStop(80, tabAlignment) });
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\t" + value, 10, OfficeColor.Black) }, alignment);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\t" + value, OfficeLength.Points(10), OfficeColor.Black) }, alignment);
         var fixedLine = Assert.Single(Layout(paragraph.WithTabStops(settings)).Lines);
         var alignedLine = Assert.Single(Layout(paragraph.WithTabStops(settings.WithParagraphAlignment())).Lines);
         Assert.Equal(0, fixedLine.OffsetX);
@@ -44,7 +44,7 @@ public sealed class DrawingRichTextTabParagraphAlignmentTests {
     public void HardBreakPlainLinesRetainAlignmentWithEitherTabGridPolicy(OfficeAlignment alignment,
         double tabbedOffset, double plainOffset) {
         var settings = new OfficeTextTabStops(new[] { new OfficeTextTabStop(80) });
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB\nplain\nC\tD", 10, OfficeColor.Black) }, alignment);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB\nplain\nC\tD", OfficeLength.Points(10), OfficeColor.Black) }, alignment);
         var fixedLines = Layout(paragraph.WithTabStops(settings)).Lines;
         var alignedLines = Layout(paragraph.WithTabStops(settings.WithParagraphAlignment())).Lines;
         Assert.Equal(new[] { 0D, plainOffset, 0D }, fixedLines.Select(line => line.OffsetX));
@@ -56,7 +56,7 @@ public sealed class DrawingRichTextTabParagraphAlignmentTests {
     [InlineData(false)]
     [InlineData(true)]
     public void TabbedLinesNeverJustifyTheirSpaces(bool alignWithParagraph) {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tone two\nlast", 10, OfficeColor.Black) }, OfficeAlignment.Justify)
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tone two\nlast", OfficeLength.Points(10), OfficeColor.Black) }, OfficeAlignment.Justify)
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(80) }).WithParagraphAlignment(alignWithParagraph));
         var layout = Layout(paragraph);
         Assert.Equal(2, layout.Lines.Count);
@@ -83,7 +83,7 @@ public sealed class DrawingRichTextTabParagraphAlignmentTests {
         Assert.Equal(100, scaled.DefaultInterval);
         Assert.Equal(10, scaled.Origin);
         Assert.Equal(160, Assert.Single(scaled.Stops).Position);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB\tC", 12, OfficeColor.Red) }, OfficeAlignment.Center);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB\tC", OfficeLength.Points(12), OfficeColor.Red) }, OfficeAlignment.Center);
         OfficeDrawing Drawing(OfficeTextTabStops tabs) => new OfficeDrawing(200, 100)
             .AddRichTextParagraphs(new[] { paragraph.WithTabStops(tabs) }, 0, 0, 200, 100);
         var original = Drawing(aligned);
@@ -113,8 +113,8 @@ public sealed class DrawingRichTextTabParagraphAlignmentTests {
     [InlineData(2D)]
     public void RasterScaleRetainsTheSameWholeLineShiftAsSvg(double scale) {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("A\t", 12, OfficeColor.Black, fontFamily: "Tab Proof"),
-            new OfficeRichTextRun("B", 12, OfficeColor.Red, fontFamily: "Tab Proof")
+            new OfficeRichTextRun("A\t", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Tab Proof"),
+            new OfficeRichTextRun("B", OfficeLength.Points(12), OfficeColor.Red, fontFamily: "Tab Proof")
         }, OfficeAlignment.Center);
         var settings = new OfficeTextTabStops(new[] { new OfficeTextTabStop(80) }, origin: 5);
         OfficeDrawing Drawing(OfficeTextTabStops tabs) {

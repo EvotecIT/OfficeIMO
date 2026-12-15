@@ -13,9 +13,9 @@ public sealed class DrawingRichTextFlowTests {
     [InlineData(true)]
     public void RegionEndDropsAfterSpacingWithoutMutatingSourceOrInternalParagraphGaps(bool sameRegion) {
         var paragraphs = new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", 10, OfficeColor.Black) },
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", OfficeLength.Points(10), OfficeColor.Black) },
                 margins: new OfficeTextPadding(0, 2, 0, 6)),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Red) },
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Red) },
                 margins: new OfficeTextPadding(0, 3, 0, 9))
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
@@ -40,9 +40,9 @@ public sealed class DrawingRichTextFlowTests {
     [InlineData(44, true)]
     public void ParagraphAfterSpacingCountsBeforeAssigningTheFollowingParagraph(double regionHeight, bool bothFit) {
         var paragraphs = new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", 10, OfficeColor.Black) },
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", OfficeLength.Points(10), OfficeColor.Black) },
                 margins: new OfficeTextPadding(0, 0, 0, 20)),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Red) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Red) })
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
         IReadOnlyList<OfficeRichTextParagraph> first = flow.Take(100, regionHeight, Measure, default);
@@ -59,8 +59,8 @@ public sealed class DrawingRichTextFlowTests {
     [Fact]
     public void ContinuationUsesCompleteWrappedLinesAndKeepsSourceWhitespaceAndStyles() {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("alpha beta ", 10, OfficeColor.Black),
-            new OfficeRichTextRun("gamma delta", 10, OfficeColor.Red, bold: true)
+            new OfficeRichTextRun("alpha beta ", OfficeLength.Points(10), OfficeColor.Black),
+            new OfficeRichTextRun("gamma delta", OfficeLength.Points(10), OfficeColor.Red, bold: true)
         });
         int measured = 0;
         var flow = new OfficeRichTextFlow(new[] { paragraph }, characters => measured += characters);
@@ -74,8 +74,8 @@ public sealed class DrawingRichTextFlowTests {
 
     [Fact]
     public void ContinuationDoesNotRepeatParagraphIndentLabelOrSpaceBefore() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", 10, OfficeColor.Black) },
-            OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("•", 10, OfficeColor.Black), 0, 5, minimumDistance: 3),
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", OfficeLength.Points(10), OfficeColor.Black) },
+            OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("•", OfficeLength.Points(10), OfficeColor.Black), 0, 5, minimumDistance: 3),
             margins: new OfficeTextPadding(0, 2, 0, 4), indent: new OfficeTextParagraphIndent(5, 0));
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
         var first = flow.Take(50, 14, Measure, default);
@@ -89,7 +89,7 @@ public sealed class DrawingRichTextFlowTests {
     [Fact]
     public void SourceEndpointsSurviveTabsHardBreaksAndGraphemeSplitting() {
         const string source = "a\tb\r\nCafé\u0301🐈xxxxxxxx";
-        var flow = new OfficeRichTextFlow(new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(source, 10, OfficeColor.Black) }) }, _ => { });
+        var flow = new OfficeRichTextFlow(new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(source, OfficeLength.Points(10), OfficeColor.Black) }) }, _ => { });
         string recovered = string.Empty;
         for (int region = 0; region < 20 && flow.HasRemaining; region++) {
             var slice = flow.Take(30, 12, Measure, default);
@@ -105,9 +105,9 @@ public sealed class DrawingRichTextFlowTests {
     [InlineData(false)]
     [InlineData(true)]
     public void SplitCrLfConsumesOneLineAndBothSourceCharactersAcrossRegions(bool includeEmptyRun) {
-        var runs = new List<OfficeRichTextRun> { new("A\r", 10, OfficeColor.Black) };
-        if (includeEmptyRun) runs.Add(new OfficeRichTextRun(string.Empty, 10, OfficeColor.Black));
-        runs.Add(new OfficeRichTextRun("\nB", 10, OfficeColor.Red, bold: true));
+        var runs = new List<OfficeRichTextRun> { new("A\r", OfficeLength.Points(10), OfficeColor.Black) };
+        if (includeEmptyRun) runs.Add(new OfficeRichTextRun(string.Empty, OfficeLength.Points(10), OfficeColor.Black));
+        runs.Add(new OfficeRichTextRun("\nB", OfficeLength.Points(10), OfficeColor.Red, bold: true));
         var paragraph = new OfficeRichTextParagraph(runs);
         OfficeRichTextBlockLayout layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 100, 100, Measure);
         Assert.Equal(2, layout.Lines.Count);
@@ -126,10 +126,10 @@ public sealed class DrawingRichTextFlowTests {
     public void SplitTerminalCrLfRetainsOnePendingEmptyLineAndItsHeight() {
         var paragraphs = new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("A\r", 10, OfficeColor.Black),
-                new OfficeRichTextRun("\n", 20, OfficeColor.Red)
+                new OfficeRichTextRun("A\r", OfficeLength.Points(10), OfficeColor.Black),
+                new OfficeRichTextRun("\n", OfficeLength.Points(20), OfficeColor.Red)
             }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Black) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Black) })
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
         Assert.Equal("A\r\n", Text(flow.Take(100, 12, Measure, default)));
@@ -146,8 +146,8 @@ public sealed class DrawingRichTextFlowTests {
     [Fact]
     public void EmptyParagraphsConsumeLinesAndUnusableRegionsDoNotConsumeText() {
         var paragraphs = new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Empty, 10, OfficeColor.Black) }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("last", 10, OfficeColor.Black) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Empty, OfficeLength.Points(10), OfficeColor.Black) }),
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("last", OfficeLength.Points(10), OfficeColor.Black) })
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
         Assert.Empty(flow.Take(40, 1, Measure, default)); Assert.Equal(0, flow.CharacterPosition);
@@ -158,7 +158,7 @@ public sealed class DrawingRichTextFlowTests {
 
     [Fact]
     public void FlowHonorsCallerCancellationAndMeasurementBudgetBeforeLayout() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("remaining", 10, OfficeColor.Black) });
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("remaining", OfficeLength.Points(10), OfficeColor.Black) });
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => throw new InvalidOperationException("work limit"));
         Assert.Throws<InvalidOperationException>(() => flow.Take(40, 20, Measure, default)); Assert.Equal(0, flow.CharacterPosition);
         using var cancelled = new CancellationTokenSource(); cancelled.Cancel();
@@ -167,7 +167,7 @@ public sealed class DrawingRichTextFlowTests {
 
     [Fact]
     public void JustifiedParagraphContinuesAtTheRegionEdgeIncludingDrawingCopies() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", 10, OfficeColor.Black) }, OfficeAlignment.Justify);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", OfficeLength.Points(10), OfficeColor.Black) }, OfficeAlignment.Justify);
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
         var drawing = new OfficeDrawing(50, 12).AddRichTextParagraphs(flow.Take(50, 12, Measure, default), 0, 0, 50, 12);
         OfficeDrawing tinted = drawing.Clone(); tinted.ApplyColorTint(OfficeColor.Red);
@@ -180,7 +180,7 @@ public sealed class DrawingRichTextFlowTests {
 
     [Fact]
     public void FlowKeepsOversizedGlyphForANextRegionThatCanContainIt() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("W", 10, OfficeColor.Black) });
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("W", OfficeLength.Points(10), OfficeColor.Black) });
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
         Assert.Empty(flow.Take(2, 12, Measure, default)); Assert.Equal(0, flow.CharacterPosition); Assert.True(flow.HasRemaining);
         Assert.Equal("W", Text(flow.Take(10, 12, Measure, default))); Assert.False(flow.HasRemaining);
@@ -192,8 +192,8 @@ public sealed class DrawingRichTextFlowTests {
     [InlineData("\r\n")]
     public void TerminalHardBreakKeepsItsPendingEmptyLineAcrossRegions(string breakText) {
         var paragraphs = new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A" + breakText, 10, OfficeColor.Black) }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Black) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A" + breakText, OfficeLength.Points(10), OfficeColor.Black) }),
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Black) })
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
         Assert.Equal("A" + breakText, Text(flow.Take(100, 12, Measure, default)));
@@ -209,10 +209,10 @@ public sealed class DrawingRichTextFlowTests {
     public void PendingEmptyLineRetainsTheOriginalMixedRunHeight(double firstSize, double breakSize, double firstHeight) {
         var paragraphs = new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("A", firstSize, OfficeColor.Black),
-                new OfficeRichTextRun("\n", breakSize, OfficeColor.Black)
+                new OfficeRichTextRun("A", OfficeLength.Points(firstSize), OfficeColor.Black),
+                new OfficeRichTextRun("\n", OfficeLength.Points(breakSize), OfficeColor.Black)
             }),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Black) })
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Black) })
         };
         var flow = new OfficeRichTextFlow(paragraphs, _ => { });
         Assert.Equal("A\n", Text(flow.Take(100, firstHeight, Measure, default)));

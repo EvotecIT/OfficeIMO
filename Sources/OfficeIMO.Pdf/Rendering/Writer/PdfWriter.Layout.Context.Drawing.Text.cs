@@ -53,7 +53,7 @@ internal static partial class PdfWriter {
                 subscriptOffsetFactor: 0.18D);
             var run = new OfficeRichTextRun(
                 value,
-                priorScript.RenderedFontSize,
+                OfficeLength.Points(priorScript.RenderedFontSize),
                 text.Color ?? OfficeColor.Black,
                 text.Font.IsBold,
                 text.Font.IsItalic,

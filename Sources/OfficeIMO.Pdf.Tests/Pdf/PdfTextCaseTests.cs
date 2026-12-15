@@ -203,11 +203,11 @@ public class PdfTextCaseTests {
             .AddRichText(
                 new[] {
                     new OfficeRichTextRun(
-                        "Styled ", 16D, OfficeColor.DarkBlue,
+                        "Styled ", OfficeLength.Points(16D), OfficeColor.DarkBlue,
                         bold: true, italic: true,
                         underlineStyle: OfficeTextDecorationStyle.Dashed),
                     new OfficeRichTextRun(
-                        "H2O", 16D, OfficeColor.DarkRed,
+                        "H2O", OfficeLength.Points(16D), OfficeColor.DarkRed,
                         strikethroughStyle: OfficeTextDecorationStyle.Double,
                         baseline: OfficeTextBaseline.Subscript)
                 },

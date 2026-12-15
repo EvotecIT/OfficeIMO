@@ -40,7 +40,7 @@ public sealed class PublisherNativeCreationTests {
         OfficeRichTextParagraph paragraph = Assert.Single(Assert.Single(decoded.TextStories).Paragraphs);
         OfficeRichTextRun run = Assert.Single(paragraph.Runs);
         Assert.Equal("A\tB\tC", run.Text);
-        Assert.Equal((12D, OfficeColor.Black, "Arial"), (run.FontSize, run.Color, run.FontFamily));
+        Assert.Equal((12D, OfficeColor.Black, "Arial"), (run.FontSize.ToPoints(), run.Color, run.FontFamily));
         Assert.Equal(18D, paragraph.LineHeight);
         OfficeTextTabStops tabs = Assert.IsType<OfficeTextTabStops>(paragraph.TabStops);
         Assert.Equal(new[] { 36D, 72D }, tabs.Stops.Select(stop => stop.Position));
@@ -218,8 +218,8 @@ public sealed class PublisherNativeCreationTests {
     }
 
     private static OfficeRichTextParagraph Paragraph(string text) => new(new[] {
-        new OfficeRichTextRun(text, 12, OfficeColor.Black, fontFamily: "Arial")
-    }, lineHeight: 18);
+        new OfficeRichTextRun(text, OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial")
+    }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)));
 
     /// <summary>Requests external cancellation during genuine collection access without throwing or changing items.</summary>
     private sealed class CancelingObjects : IReadOnlyList<PublisherNativeCreationObject> {

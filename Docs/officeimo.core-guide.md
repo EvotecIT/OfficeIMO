@@ -1425,23 +1425,23 @@ using OfficeIMO.Drawing;
 
 var drawing = new OfficeDrawing(300, 160).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Invoice ", 16, OfficeColor.Black),
-        new OfficeRichTextRun("approved", 16, OfficeColor.Parse("#167A36"), bold: true)
-    }, OfficeAlignment.Center, lineHeight: 24),
+        new OfficeRichTextRun("Invoice ", OfficeLength.Points(16), OfficeColor.Black),
+        new OfficeRichTextRun("approved", OfficeLength.Points(16), OfficeColor.Parse("#167A36"), bold: true)
+    }, OfficeAlignment.Center, OfficeLineSpacing.Exact(OfficeLength.Points(24))),
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Ready for payment", 12, OfficeColor.Black)
-    }, margins: new OfficeTextPadding(8, 6, 8, 0), lineHeightFactor: 1.4)
+        new OfficeRichTextRun("Ready for payment", OfficeLength.Points(12), OfficeColor.Black)
+    }, lineSpacing: OfficeLineSpacing.Multiple(1.4), margins: new OfficeTextPadding(8, 6, 8, 0))
 }, 10, 10, 280, 140, padding: new OfficeTextPadding(6, 6, 6, 6));
 ```
 
-Absolute `lineHeight` applies to every visual line; `lineHeightFactor` scales each line's text extent. Choose one or leave both unset for the shared default. Hard line breaks continue the paragraph's indentation; a new paragraph restarts it. Adjacent vertical margins are added. The method snapshots caller collections and rejects inputs beyond 100,000 UTF-16 characters or 4,096 runs, counting paragraph separators. Layout omits paragraphs whose horizontal margins consume the frame, then continues with later paragraphs. Lines beyond the frame height are omitted; condensed line spacing can let glyph ink extend outside the line box. It does not infer native document auto-sizing.
+`OfficeLineSpacing.Exact` applies one height to every visual line, `OfficeLineSpacing.AtLeast` sets a minimum height, and `OfficeLineSpacing.Multiple` scales each line's text extent. Leave `lineSpacing` unset for the shared default. Hard line breaks continue the paragraph's indentation; a new paragraph restarts it. Adjacent vertical margins are added. The method snapshots caller collections and rejects inputs beyond 100,000 UTF-16 characters or 4,096 runs, counting paragraph separators. Layout omits paragraphs whose horizontal margins consume the frame, then continues with later paragraphs. Lines beyond the frame height are omitted; condensed line spacing can let glyph ink extend outside the line box. It does not infer native document auto-sizing.
 
 The overload with `OfficeTextAreaAlignment` positions the whole paragraph block independently of paragraph alignment. `FullWidth` preserves the default frame width. `Left`, `Center` and `Right` use the widest measured line, including paragraph margins, and anchor that intrinsic area inside the padded frame. Shorter lines keep their paragraph alignment within it. Wrapping is measured once at the authored frame width; anchoring retains those line breaks. With `wrapText: false`, an oversized centered or right area can extend beyond either side of the frame.
 
 ```csharp
 var anchored = new OfficeDrawing(300, 100).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Longer heading\nShort", 12, OfficeColor.Black)
+        new OfficeRichTextRun("Longer heading\nShort", OfficeLength.Points(12), OfficeColor.Black)
     }, OfficeAlignment.Right)
 }, 10, 10, 280, 80, OfficeTextAreaAlignment.Center, wrapText: false,
     padding: new OfficeTextPadding(12, 4, 9, 4));
@@ -1451,11 +1451,11 @@ Use `OfficeTextParagraphLabel` to style and position a list label independently 
 
 ```csharp
 var label = OfficeTextParagraphLabel.InBox(
-    new OfficeRichTextRun("1.", 12, OfficeColor.Black),
+    new OfficeRichTextRun("1.", OfficeLength.Points(12), OfficeColor.Black),
     position: 0, minimumWidth: 24, alignment: OfficeAlignment.Right,
     minimumDistance: 4);
 var item = new OfficeRichTextParagraph(
-    new[] { new OfficeRichTextRun("A body that can wrap", 12, OfficeColor.Black) },
+    new[] { new OfficeRichTextRun("A body that can wrap", OfficeLength.Points(12), OfficeColor.Black) },
     label, margins: new OfficeTextPadding(24, 0, 0, 0));
 ```
 
@@ -1465,7 +1465,7 @@ Use `WithTabStops` to position tabbed fields with the same measurements in SVG, 
 
 ```csharp
 var prices = new OfficeRichTextParagraph(new[] {
-    new OfficeRichTextRun("Item\t123.45", 12, OfficeColor.Black)
+    new OfficeRichTextRun("Item\t123.45", OfficeLength.Points(12), OfficeColor.Black)
 }).WithTabStops(new OfficeTextTabStops(new[] {
     new OfficeTextTabStop(180, OfficeTextTabAlignment.Character, ".").WithLeader(".")
 }, defaultInterval: 36));

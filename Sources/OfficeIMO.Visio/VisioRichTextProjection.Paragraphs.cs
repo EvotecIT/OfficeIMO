@@ -105,9 +105,11 @@ internal sealed partial class VisioRichTextProjection {
         var margins = new OfficeTextPadding(inset, before, right, after);
         var indent = new OfficeTextParagraphIndent(Math.Max(0D, first), Math.Max(0D, -first));
         if (!TryParagraphLabel(row, runs[0], document, scale, left + first, remainingCharacters, out OfficeTextParagraphLabel? label)) return null;
-        if (label == null) return new OfficeRichTextParagraph(runs, alignment, height, margins, indent, factor);
+        OfficeLineSpacing? lineSpacing = height is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact))
+            : factor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
+        if (label == null) return new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, indent);
         if (runs.Count >= OfficeTextLayoutEngine.MaximumLayoutTextRuns) return null;
-        return new OfficeRichTextParagraph(runs, label, alignment, height, margins, indent, factor);
+        return new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, indent);
     }
 
     private static double ParagraphLength(XElement row, string name, double scale) =>

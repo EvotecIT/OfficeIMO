@@ -77,7 +77,7 @@ public sealed partial class OdgPage {
                 if (listEntry != null) paragraphIndent = OfficeTextParagraphIndent.Empty;
                 else if (indent < 0) { left += indent; paragraphIndent = OfficeTextParagraphIndent.Hanging(-indent); }
                 double paragraphTabOrigin = left;
-                double firstCharacterSize = runs.FirstOrDefault(run => run.Text.Length > 0)?.FontSize ?? runs[0].FontSize;
+                double firstCharacterSize = (runs.FirstOrDefault(run => run.Text.Length > 0) ?? runs[0]).FontSize.ToPoints();
                 OfficeTextParagraphLabel? label = ProjectListLabel(listEntry, source, firstCharacterSize, losses, ref left, ref paragraphIndent, ref paragraphTabOrigin);
                 if (left < 0) throw new NotSupportedException("Hanging paragraph text outside the frame is not projected.");
                 if (label != null) {
@@ -109,8 +109,9 @@ public sealed partial class OdgPage {
                     _ => throw new NotSupportedException("Unsupported native paragraph alignment.")
                 };
                 var margins = new OfficeTextPadding(left, top, right, bottom);
-                var projected = label == null ? new OfficeRichTextParagraph(runs, alignment, lineHeight, margins, paragraphIndent, lineFactor) :
-                    new OfficeRichTextParagraph(runs, label, alignment, lineHeight, margins, paragraphIndent, lineFactor);
+                OfficeLineSpacing? lineSpacing = lineHeight is double exact ? OfficeLineSpacing.Exact(OfficeLength.Points(exact)) : lineFactor is double multiple ? OfficeLineSpacing.Multiple(multiple) : null;
+                var projected = label == null ? new OfficeRichTextParagraph(runs, alignment, lineSpacing, margins, paragraphIndent) :
+                    new OfficeRichTextParagraph(runs, label, alignment, lineSpacing, margins, paragraphIndent);
                 if (runs.Any(r => r.Text.Contains('\t'))) {
                     projected = projected.WithTabStops(ProjectTabStops(source, left, paragraphTabOrigin, losses, report, feature));
                     if (alignment != OfficeAlignment.Left) {

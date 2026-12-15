@@ -729,7 +729,7 @@ namespace OfficeIMO.Tests {
             IReadOnlyList<OfficeTextLine> lines = OfficeTextLayoutEngine.WrapLines("A\tB", 10D, 100D, Measure);
             OfficeTextLine singleLine = OfficeTextLayoutEngine.TrimLineToWidth("A\tB", 10D, 100D, Measure, out bool clipped);
             OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A\tB", 10D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10D), OfficeColor.Black) },
                 100D,
                 30D,
                 lineHeightFactor: 1.2D,
@@ -761,7 +761,7 @@ namespace OfficeIMO.Tests {
                 wrap: true,
                 paragraphIndent: hanging);
             OfficeRichTextBlockLayout rich = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("Alpha Beta Gamma", 1D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun("Alpha Beta Gamma", OfficeLength.Points(1D), OfficeColor.Black) },
                 8D,
                 50D,
                 1.2D,
@@ -1078,9 +1078,9 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OfficeTextLayoutEngine_LayoutsRichTextRunsWithWrappingHardBreaksAndClipping() {
             double Measure(string? value, double size) => (value?.Length ?? 0) * size;
-            OfficeRichTextRun strong = new OfficeRichTextRun("Alpha ", 10D, OfficeColor.Red, bold: true);
-            OfficeRichTextRun accent = new OfficeRichTextRun("Beta Gamma", 10D, OfficeColor.Blue, italic: true);
-            OfficeRichTextRun hardBreak = new OfficeRichTextRun("A\r\nB", 10D, OfficeColor.Black);
+            OfficeRichTextRun strong = new OfficeRichTextRun("Alpha ", OfficeLength.Points(10D), OfficeColor.Red, bold: true);
+            OfficeRichTextRun accent = new OfficeRichTextRun("Beta Gamma", OfficeLength.Points(10D), OfficeColor.Blue, italic: true);
+            OfficeRichTextRun hardBreak = new OfficeRichTextRun("A\r\nB", OfficeLength.Points(10D), OfficeColor.Black);
 
             OfficeRichTextBlockLayout wrapped = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] { strong, accent },
@@ -1098,8 +1098,8 @@ namespace OfficeIMO.Tests {
                 wrap: false);
             OfficeRichTextBlockLayout shrink = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("Wide", 10D, OfficeColor.Red, bold: true),
-                    new OfficeRichTextRun(" Text", 20D, OfficeColor.Blue, italic: true)
+                    new OfficeRichTextRun("Wide", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                    new OfficeRichTextRun(" Text", OfficeLength.Points(20D), OfficeColor.Blue, italic: true)
                 },
                 70D,
                 30D,
@@ -1130,8 +1130,8 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void OfficeTextLayoutEngine_CanKeepOverflowingRichTextForCallerClipping() {
             double Measure(string? value, double size) => (value?.Length ?? 0) * size;
-            OfficeRichTextRun strong = new OfficeRichTextRun("Overflowing", 1D, OfficeColor.Red, bold: true);
-            OfficeRichTextRun accent = new OfficeRichTextRun(" rich", 1D, OfficeColor.Blue, italic: true);
+            OfficeRichTextRun strong = new OfficeRichTextRun("Overflowing", OfficeLength.Points(1D), OfficeColor.Red, bold: true);
+            OfficeRichTextRun accent = new OfficeRichTextRun(" rich", OfficeLength.Points(1D), OfficeColor.Blue, italic: true);
 
             OfficeRichTextBlockLayout ellipsis = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] { strong, accent },
@@ -1168,7 +1168,7 @@ namespace OfficeIMO.Tests {
             string smile = char.ConvertFromUtf32(0x1F600);
 
             OfficeRichTextBlockLayout wrapped = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A" + smile + "B", 1D, OfficeColor.Red, bold: true) },
+                new[] { new OfficeRichTextRun("A" + smile + "B", OfficeLength.Points(1D), OfficeColor.Red, bold: true) },
                 2D,
                 10D,
                 lineHeightFactor: 1D,
@@ -1178,7 +1178,7 @@ namespace OfficeIMO.Tests {
                 minimumFontSize: 1D,
                 overflowBehavior: OfficeTextOverflowBehavior.Clip);
             OfficeRichTextBlockLayout ellipsis = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun("A" + eAcute + smile + "BC", 1D, OfficeColor.Blue, italic: true) },
+                new[] { new OfficeRichTextRun("A" + eAcute + smile + "BC", OfficeLength.Points(1D), OfficeColor.Blue, italic: true) },
                 6D,
                 10D,
                 lineHeightFactor: 1D,
@@ -1203,8 +1203,8 @@ namespace OfficeIMO.Tests {
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("AA", 2D, OfficeColor.Black, fontFamily: "Wide"),
-                    new OfficeRichTextRun("BB", 2D, OfficeColor.Black, fontFamily: "Narrow")
+                    new OfficeRichTextRun("AA", OfficeLength.Points(2D), OfficeColor.Black, fontFamily: "Wide"),
+                    new OfficeRichTextRun("BB", OfficeLength.Points(2D), OfficeColor.Black, fontFamily: "Narrow")
                 },
                 100D,
                 30D,
@@ -1224,8 +1224,8 @@ namespace OfficeIMO.Tests {
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 new[] {
-                    new OfficeRichTextRun("Big ", 20D, OfficeColor.Black),
-                    new OfficeRichTextRun("small", 8D, OfficeColor.Blue)
+                    new OfficeRichTextRun("Big ", OfficeLength.Points(20D), OfficeColor.Black),
+                    new OfficeRichTextRun("small", OfficeLength.Points(8D), OfficeColor.Blue)
                 },
                 75D,
                 34D,
@@ -1253,7 +1253,7 @@ namespace OfficeIMO.Tests {
             Assert.Throws<OperationCanceledException>(() =>
                 OfficeTextLayoutEngine.LayoutRichTextBlock(
                     new[] {
-                        new OfficeRichTextRun("Large rich text", 12D, OfficeColor.Black)
+                        new OfficeRichTextRun("Large rich text", OfficeLength.Points(12D), OfficeColor.Black)
                     },
                     100D,
                     100D,
@@ -1272,7 +1272,7 @@ namespace OfficeIMO.Tests {
             string text = string.Join("\n", Enumerable.Repeat("A", 5_000));
 
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
-                new[] { new OfficeRichTextRun(text, 1D, OfficeColor.Black) },
+                new[] { new OfficeRichTextRun(text, OfficeLength.Points(1D), OfficeColor.Black) },
                 10D,
                 100_000D,
                 lineHeightFactor: 1D,

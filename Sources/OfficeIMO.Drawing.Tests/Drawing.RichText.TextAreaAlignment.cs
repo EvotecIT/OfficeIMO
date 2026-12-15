@@ -11,7 +11,7 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
 
     private static OfficeRichTextParagraph Paragraph(string value, OfficeAlignment alignment = OfficeAlignment.Left,
         OfficeTextPadding? margins = null, OfficeTextParagraphIndent? indent = null) =>
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 10D, OfficeColor.Black) },
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, OfficeLength.Points(10D), OfficeColor.Black) },
             alignment, margins: margins, indent: indent);
 
     private static OfficeDrawingRichText Text(OfficeDrawing drawing) =>
@@ -186,9 +186,9 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
 
     [Fact]
     public void LabelsAndContinuationIndentationRemainInsideTheMovedArea() {
-        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("1.", 10, OfficeColor.Red), 10,
+        var label = OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("1.", OfficeLength.Points(10), OfficeColor.Red), 10,
             followedBy: OfficeTextParagraphLabelFollowedBy.Position, textPosition: 35);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("x\nlong", 10, OfficeColor.Black) }, label,
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("x\nlong", OfficeLength.Points(10), OfficeColor.Black) }, label,
             margins: new OfficeTextPadding(30, 0, 5, 0), indent: OfficeTextParagraphIndent.Hanging(10));
         var drawing = new OfficeDrawing(100, 50).AddRichTextParagraphs(new[] { paragraph }, 0, 0, 100, 50,
             OfficeTextAreaAlignment.Center, wrapText: false);
@@ -204,7 +204,7 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
     [InlineData(1D)]
     [InlineData(2D)]
     public void FontFittingPrecedesAreaPlacementAndPreservesRenderScale(double scale) {
-        var paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("abcdefghij", 20, OfficeColor.Black) }) };
+        var paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("abcdefghij", OfficeLength.Points(20), OfficeColor.Black) }) };
         OfficeDrawing Drawing(OfficeTextAreaAlignment area) => new OfficeDrawing(40, 12).AddRichTextParagraphsCore(
             paragraphs, 0, 0, 40, 12, OfficeTextVerticalAlignment.Top, false, null, true, area);
         var left = Layout(Drawing(OfficeTextAreaAlignment.Left), scale);
@@ -223,7 +223,7 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
     [Fact]
     public void CloneNestingTintAndFrameTransformsRetainAreaPolicy() {
         var original = new OfficeDrawing(100, 50).AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("linked\nx", 10, OfficeColor.Red) { LinkUri = "https://example.invalid/area" } }, OfficeAlignment.Right)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("linked\nx", OfficeLength.Points(10), OfficeColor.Red) { LinkUri = "https://example.invalid/area" } }, OfficeAlignment.Right)
         }, 0, 0, 100, 50, OfficeTextAreaAlignment.Center, wrapText: false);
         var clone = original.Clone();
         clone.ApplyColorTint(OfficeColor.Blue);
@@ -247,8 +247,8 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
     public void SvgAndRasterUseTheSameLateBoundFontMeasurementForBothLines(OfficeTextAreaAlignment area, double scale) {
         OfficeDrawing Drawing(OfficeTextAreaAlignment placement) => new OfficeDrawing(260, 90).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("WWWWiiii\n", 12, OfficeColor.Black, fontFamily: "Area Proof"),
-                new OfficeRichTextRun("I", 12, OfficeColor.Red, fontFamily: "Area Proof")
+                new OfficeRichTextRun("WWWWiiii\n", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Area Proof"),
+                new OfficeRichTextRun("I", OfficeLength.Points(12), OfficeColor.Red, fontFamily: "Area Proof")
             })
         }, 20, 10, 220, 60, placement, wrapText: false, padding: new OfficeTextPadding(10, 0, 14, 0));
         var left = Drawing(OfficeTextAreaAlignment.Left);
@@ -277,8 +277,8 @@ public sealed class DrawingRichTextTextAreaAlignmentTests {
         OfficeDrawing Drawing(OfficeTextAreaAlignment placement) {
             var drawing = new OfficeDrawing(400, 100).AddRichTextParagraphs(new[] {
                 new OfficeRichTextParagraph(new[] {
-                    new OfficeRichTextRun("WWWWWWWW\n", 18, OfficeColor.Black, fontFamily: "Area Proof"),
-                    new OfficeRichTextRun("X", 18, OfficeColor.Red, fontFamily: "Area Proof")
+                    new OfficeRichTextRun("WWWWWWWW\n", OfficeLength.Points(18), OfficeColor.Black, fontFamily: "Area Proof"),
+                    new OfficeRichTextRun("X", OfficeLength.Points(18), OfficeColor.Red, fontFamily: "Area Proof")
                 })
             }, 180, 10, 40, 60, placement, wrapText: false, padding: new OfficeTextPadding(2, 0, 4, 0));
             drawing.Fonts.Add("Area Proof", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "Carlito-Regular.ttf")));

@@ -137,8 +137,8 @@ internal static partial class OfficeDrawingTextLayout {
         var runs = new List<OfficeRichTextRun>(text.Runs.Count);
         double maxFontSize = 0D;
         foreach (OfficeRichTextRun run in text.Runs) {
-            maxFontSize = Math.Max(maxFontSize, run.FontSize * scale);
-            runs.Add(new OfficeRichTextRun(run.Text, run.FontSize * scale, run.Color,
+            maxFontSize = Math.Max(maxFontSize, run.FontSizePoints * scale);
+            runs.Add(new OfficeRichTextRun(run.FontSizePoints * scale, run.Text, run.Color,
                 run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough,
                 run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline,
                 run.ParagraphIndent?.Scale(scale)) {

@@ -78,6 +78,6 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     private static void AssertBorder(OfficeBorderSide? side, string color, double width) {
-        Assert.True(side.HasValue); Assert.Equal(color, side.Value.Color.ToRgbHex()); Assert.Equal(width, side.Value.Width);
+        Assert.True(side.HasValue); Assert.Equal(color, side.Value.Color.ToRgbHex()); Assert.Equal(width, side.Value.Width.ToPoints());
     }
 }

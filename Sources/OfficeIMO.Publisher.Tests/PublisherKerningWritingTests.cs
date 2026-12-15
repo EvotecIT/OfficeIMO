@@ -8,10 +8,10 @@ public sealed class PublisherKerningWritingTests {
     [Fact]
     public void Threshold_metadata_survives_authored_linked_projection_and_run_copy_methods() {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(300), OfficeLength.Points(400));
-        var run = new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Complete threshold metadata. ", 40)), 12,
+        var run = new OfficeRichTextRun(string.Concat(Enumerable.Repeat("Complete threshold metadata. ", 40)), OfficeLength.Points(12),
             OfficeColor.Black, fontFamily: "Arial").WithAutomaticPairKerningThreshold(8).WithLanguageId(1033).WithParagraphIndent(OfficeTextParagraphIndent.Empty);
         PublisherTextFrame first = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(60),
-            new[] { new OfficeRichTextParagraph(new[] { run }, lineHeight: 18) });
+            new[] { new OfficeRichTextParagraph(new[] { run }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))) });
         PublisherPage page = document.AddPage();
         document.AddLinkedTextFrame(first.Id, page.Id, OfficeLength.Points(20), OfficeLength.Points(20), OfficeLength.Points(120), OfficeLength.Points(60));
         Assert.True(document.Pages[1].TextFrames.Single().HasOverflow);
@@ -92,24 +92,24 @@ public sealed class PublisherKerningWritingTests {
         PublisherTextStory story = document.TextStories[0];
         var template = story.Paragraphs[0];
         var original = template.Runs[0];
-        var run = new OfficeRichTextRun(original.Text, 8.2, original.Color, fontFamily: original.FontFamily)
+        var run = new OfficeRichTextRun(original.Text, OfficeLength.Points(8.2), original.Color, fontFamily: original.FontFamily)
             .WithAutomaticPairKerningThreshold(8.2);
         document.ReplaceStoryParagraphs(story.Id, new[] { new OfficeRichTextParagraph(new[] { run }, template.Alignment,
-            template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops) });
+            template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops) });
         document = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         var recovered = Assert.Single(Assert.Single(document.TextStories).Paragraphs).Runs[0];
-        Assert.Equal(8.2, recovered.FontSize);
+        Assert.Equal(8.2, recovered.FontSize.ToPoints());
         Assert.Equal(8.2, recovered.AutomaticPairKerningThreshold);
         // Transfer a decoded value to a fresh source definition, requiring encoding again.
         document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/Text/native-text.pub"));
         document.ReplaceStoryParagraphs(story.Id, new[] { new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun("Transferred native points", recovered.FontSize, recovered.Color, fontFamily: recovered.FontFamily)
                 .WithAutomaticPairKerningThreshold(recovered.AutomaticPairKerningThreshold)
-        }, template.Alignment, template.LineHeight, template.Margins, template.Indent, template.LineHeightFactor).WithTabStops(template.TabStops) });
+        }, template.Alignment, template.LineSpacing, template.Margins, template.Indent).WithTabStops(template.TabStops) });
         var saved = PublisherDocument.Load(document.ToBytes(new PublisherSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.Contains("Transferred native points", Assert.Single(saved.TextStories).Text);
         var transferred = Assert.Single(Assert.Single(saved.TextStories).Paragraphs).Runs[0];
-        Assert.Equal(8.2, transferred.FontSize);
+        Assert.Equal(8.2, transferred.FontSize.ToPoints());
         Assert.Equal(8.2, transferred.AutomaticPairKerningThreshold);
     }
 
@@ -206,7 +206,7 @@ public sealed class PublisherKerningWritingTests {
                 run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent).WithLanguageId(run.LanguageId);
             return copy.WithAutomaticPairKerningThreshold(threshold);
-        }).ToArray(), paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
+        }).ToArray(), paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent)
             .WithTabStops(paragraph.TabStops);
 
     private static string[] OpaqueCharacterFields(byte[] bytes) {

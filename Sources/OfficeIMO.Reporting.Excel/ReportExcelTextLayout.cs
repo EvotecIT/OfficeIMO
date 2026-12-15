@@ -178,7 +178,7 @@ internal sealed partial class ReportExcelTextLayout {
         double width;
         int lineCount;
         if (text.StyledRuns is { } styled) {
-            var runs = styled.Select(part => new OfficeRichTextRun(WorksheetText(part.Text, text.UsesInlineTabs), size,
+            var runs = styled.Select(part => new OfficeRichTextRun(WorksheetText(part.Text, text.UsesInlineTabs), OfficeLength.Points(size),
                 OfficeColor.FromRgb(0, 0, 0), bold: part.Bold, italic: text.Appearance.Italic)).ToArray();
             var layout = OfficeTextLayoutEngine.LayoutStyledRichTextBlock(runs, double.MaxValue, double.MaxValue, 1,
                 (part, _, _, partStyle) => MeasureWidth(part, partStyle), wrap: false, cancellationToken: _token);

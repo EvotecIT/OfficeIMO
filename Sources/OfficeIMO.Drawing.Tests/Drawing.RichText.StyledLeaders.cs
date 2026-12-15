@@ -7,7 +7,7 @@ public sealed class DrawingRichTextStyledLeaderTests {
     private static double Measure(string? text, double size, string? font, OfficeFontStyle style) => (text?.Length ?? 0) * size / 2;
     private static double Start(OfficeRichTextLine line, string text) => line.OffsetX + line.Segments.TakeWhile(s => s.Text != text).Sum(s => s.Width);
     private static OfficeRichTextParagraph Paragraph(OfficeTextTabLeaderStyle style) => new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("A\t", 10, OfficeColor.Red, bold: true), new OfficeRichTextRun("B\tC", 20, OfficeColor.Green)
+        new OfficeRichTextRun("A\t", OfficeLength.Points(10), OfficeColor.Red, bold: true), new OfficeRichTextRun("B\tC", OfficeLength.Points(20), OfficeColor.Green)
     }).WithTabStops(new OfficeTextTabStops(new[] {
         new OfficeTextTabStop(100).WithLeader(".").WithLeaderStyle(style), new OfficeTextTabStop(200).WithLeader(".").WithLeaderStyle(style)
     }));
@@ -42,7 +42,7 @@ public sealed class DrawingRichTextStyledLeaderTests {
 
     [Fact]
     public void AbsoluteLeaderSizesFitTogetherWithBodyFontsWithoutMovingTheStop() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", 10, OfficeColor.Red) })
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.Red) })
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(100).WithLeader(".")
                 .WithLeaderStyle(new OfficeTextTabLeaderStyle(fontSize: OfficeLength.Points(20))) }));
         var layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 400, 12, Measure, shrinkToFit: true);
@@ -54,7 +54,7 @@ public sealed class DrawingRichTextStyledLeaderTests {
     [Fact]
     public void DecorativeTextBudgetAndUnrepresentableRelativeSizesDoNotShrinkOrAbortBodyLayout() {
         foreach (double factor in new[] { .000001D, double.MaxValue }) {
-            var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", 10, OfficeColor.Red) })
+            var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.Red) })
                 .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(100).WithLeader(".")
                     .WithLeaderStyle(new OfficeTextTabLeaderStyle(fontSizeFactor: factor)) }));
             var layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 400, 100, Measure, shrinkToFit: true);
@@ -89,7 +89,7 @@ public sealed class DrawingRichTextStyledLeaderTests {
             Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeTextTabLeaderStyle(fontSizeFactor: value));
         }
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeTextTabLeaderStyle(strikethroughStyle: OfficeTextDecorationStyle.Words));
-        var run = new OfficeRichTextRun("A\tB", 10, OfficeColor.Red, backgroundColor: OfficeColor.Yellow);
+        var run = new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.Red, backgroundColor: OfficeColor.Yellow);
         var paragraph = new OfficeRichTextParagraph(new[] { run }).WithTabStops(new OfficeTextTabStops(new[] {
             new OfficeTextTabStop(100).WithLeader(".").WithLeaderStyle(new OfficeTextTabLeaderStyle(backgroundColor: OfficeColor.Transparent))
         }));
@@ -103,7 +103,7 @@ public sealed class DrawingRichTextStyledLeaderTests {
     [InlineData(true, .25D, 64)]
     [InlineData(false, 0D, 0)]
     public void OpacityOverridesAndInheritanceHaveExplicitPrecedence(bool inherit, double? opacity, byte alpha) {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", 10, OfficeColor.FromRgba(255, 0, 0, 128)) })
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.FromRgba(255, 0, 0, 128)) })
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(100).WithLeader(".").WithLeaderStyle(
                 new OfficeTextTabLeaderStyle(color: OfficeColor.FromRgba(0, 0, 255, 64), inheritOpacity: inherit, opacity: opacity)) }));
         var glyph = Assert.Single(Glyphs(OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 400, 100, Measure)));

@@ -22,7 +22,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         Assert.Equal(OfficeAlignment.Center, text.Paragraphs[0].Alignment); Assert.Equal(1.5, text.Paragraphs[0].LineHeightFactor);
         Assert.Equal(8, text.Paragraphs[0].Margins.Left); Assert.Equal(22, text.Paragraphs[1].LineHeight);
         var small = text.Paragraphs[0].Runs.Single(r => r.Text == "Small");
-        Assert.Equal(12, small.FontSize); Assert.True(small.Bold); Assert.True(small.Italic); Assert.Equal(OfficeColor.Parse("#123456"), small.Color);
+        Assert.Equal(12, small.FontSize.ToPoints()); Assert.True(small.Bold); Assert.True(small.Italic); Assert.Equal(OfficeColor.Parse("#123456"), small.Color);
         Assert.Equal("Liberation Sans", small.FontFamily);
         var linked = text.Paragraphs[0].Runs.Single(r => r.Text == "Help"); Assert.True(linked.Underline);
         Assert.False(result.Report.HasSkippedOrUnsupported);
@@ -119,7 +119,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         child.SetProperty(OdfNamespaces.Style + "text-properties", OdfNamespaces.Style + "text-underline-color", "font-color");
         var result = page.ProjectDrawing().RequireSupported();
         var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
-        Assert.Equal(9, run.FontSize); Assert.True(run.Underline); Assert.False(run.Strikethrough);
+        Assert.Equal(9, run.FontSize.ToPoints()); Assert.True(run.Underline); Assert.False(run.Strikethrough);
         Assert.False(result.Report.HasSkippedOrUnsupported);
     }
 
@@ -140,7 +140,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var result = document.Pages[0].ProjectDrawing();
         var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
-        Assert.Equal("asdf", run.Text); Assert.Equal(66, run.FontSize); Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 64), run.Color);
+        Assert.Equal("asdf", run.Text); Assert.Equal(66, run.FontSize.ToPoints()); Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 64), run.Color);
         Assert.DoesNotContain(result.Report.Mappings, m => m.Feature.EndsWith(":text-opacity", StringComparison.Ordinal));
         Assert.Single(result.Value.Elements.OfType<OfficeDrawingShape>());
         Assert.Contains("asdf", OfficeDrawingSvgExporter.ToSvg(result.Value));

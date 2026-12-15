@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 public sealed class DrawingRichTextTabLeaderTests {
     private static double Measure(string? text, double size, string? family, OfficeFontStyle style) => (text?.Length ?? 0) * size / 2;
     private static OfficeRichTextParagraph Paragraph(string text, params OfficeTextTabStop[] stops) =>
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 10, OfficeColor.Black) })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Black) })
             .WithTabStops(new OfficeTextTabStops(stops));
     private static OfficeRichTextBlockLayout Layout(OfficeRichTextParagraph paragraph,
         Func<string?, double, string?, OfficeFontStyle, double>? measure = null) =>
@@ -30,8 +30,8 @@ public sealed class DrawingRichTextTabLeaderTests {
     [Fact]
     public void PaintUsesTheTabsStyleAndAnOverlapOrDefaultStopAddsNoLeader() {
         var paragraph = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("AA", 10, OfficeColor.Black), new OfficeRichTextRun("\t", 10, OfficeColor.Red, bold: true),
-            new OfficeRichTextRun("1234\tB\tC", 10, OfficeColor.Blue)
+            new OfficeRichTextRun("AA", OfficeLength.Points(10), OfficeColor.Black), new OfficeRichTextRun("\t", OfficeLength.Points(10), OfficeColor.Red, bold: true),
+            new OfficeRichTextRun("1234\tB\tC", OfficeLength.Points(10), OfficeColor.Blue)
         }).WithTabStops(new OfficeTextTabStops(new[] {
             new OfficeTextTabStop(20, OfficeTextTabAlignment.Right).WithLeader("-"), new OfficeTextTabStop(60).WithLeader("_")
         }));
@@ -39,7 +39,7 @@ public sealed class DrawingRichTextTabLeaderTests {
         Assert.DoesNotContain(line.Segments, s => s.Text.Contains('-'));
         Assert.Equal(10, Start(line, "1234")); Assert.Equal(60, Start(line, "B")); Assert.Equal(72, Start(line, "C"));
         Assert.Equal(OfficeColor.Blue, line.Segments.Single(s => s.Text.Contains('_')).Color);
-        var red = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", 10, OfficeColor.Red, bold: true) })
+        var red = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.Red, bold: true) })
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(50).WithLeader("-") }));
         var paint = Assert.Single(Layout(red).Lines).Segments.Single(s => s.Text.Contains('-'));
         Assert.Equal(OfficeColor.Red, paint.Color); Assert.True(paint.Bold);
@@ -82,7 +82,7 @@ public sealed class DrawingRichTextTabLeaderTests {
             var paint = line.Segments.Single(s => s.Text.StartsWith(".", StringComparison.Ordinal));
             Assert.InRange(paint.FontSize, 1, 5); Assert.True(paint.Text.Length > 9);
         });
-        Assert.Equal(10, paragraph.Runs[0].FontSize);
+        Assert.Equal(10, paragraph.Runs[0].FontSize.ToPoints());
     }
 
     [Fact]

@@ -45,8 +45,8 @@ public partial class DrawingRasterTests {
     public void JustifiedScriptWhitespaceBackgroundUsesRenderedBaseline() {
         var drawing = new OfficeDrawing(200D, 70D).AddRichText(
             new[] {
-                new OfficeRichTextRun("left right\n", 20D, OfficeColor.Black, backgroundColor: OfficeColor.Yellow, baseline: OfficeTextBaseline.Superscript),
-                new OfficeRichTextRun("end", 20D, OfficeColor.Black)
+                new OfficeRichTextRun("left right\n", OfficeLength.Points(20D), OfficeColor.Black, backgroundColor: OfficeColor.Yellow, baseline: OfficeTextBaseline.Superscript),
+                new OfficeRichTextRun("end", OfficeLength.Points(20D), OfficeColor.Black)
             },
             4D,
             4D,

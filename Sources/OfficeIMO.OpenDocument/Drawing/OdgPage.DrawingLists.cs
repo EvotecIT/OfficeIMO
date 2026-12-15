@@ -79,7 +79,7 @@ public sealed partial class OdgPage {
             var labelSource = new ListLabelText(source, level, firstCharacterSize, losses);
             OfficeRichTextRun run = CreateDrawingRun(entry.Label, labelSource, losses);
             string? relative = (string?)level.Attribute(OdfNamespaces.Text + "bullet-relative-size");
-            if (relative != null) run = new OfficeRichTextRun(run.Text, ResolveTextLength(OdfLength.Parse(relative), OdfTextStyleResolver.ResolveFontSize(source.Styles, losses)), run.Color,
+            if (relative != null) run = new OfficeRichTextRun(run.Text, OfficeLength.Points(ResolveTextLength(OdfLength.Parse(relative), OdfTextStyleResolver.ResolveFontSize(source.Styles, losses))), run.Color,
                 run.Bold, run.Italic, run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline);
             return mode == "label-width-and-position" ? OfficeTextParagraphLabel.InBox(run, anchor, width, alignment, distance) :
                 OfficeTextParagraphLabel.AtPosition(run, anchor, alignment, followedBy, textPosition);

@@ -24,7 +24,7 @@ public sealed class PowerPointTextFittingRegressionTests {
         var diagnostics = new List<OfficeDiagnostic>();
         var drawing = Draw(box, 220, 140, diagnostics);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
-        Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize));
+        Assert.Equal(new[] { 12D, 12D, 12D, 8D }, text.Runs.Select(run => run.FontSize.ToPoints()));
         var layout = OfficeDrawingTextLayout.Create(text, text.Width, text.Height,
             (value, size, _, _) => (value?.Length ?? 0) * size / 2D);
         Assert.All(layout.Lines, line => Assert.Equal(absoluteLeading ? 30D : 12D, line.LineHeight, 6));
@@ -193,8 +193,8 @@ public sealed class PowerPointTextFittingRegressionTests {
             diagnostics.Any(diagnostic => diagnostic.Code == "powerpoint-text-overflow"));
         if (mode == PowerPointTextAutoFit.Shape) Assert.True(drawing.Width > 80D);
         else Assert.Equal(80D, drawing.Width);
-        if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize, 1D, 23.99D);
-        else Assert.Equal(24D, text.Runs[0].FontSize);
+        if (mode == PowerPointTextAutoFit.Normal) Assert.InRange(text.Runs[0].FontSize.ToPoints(), 1D, 23.99D);
+        else Assert.Equal(24D, text.Runs[0].FontSize.ToPoints());
 
         byte[] bytes = presentation.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report });
         var page = OfficeIMO.Pdf.PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages[0];

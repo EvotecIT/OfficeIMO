@@ -16,10 +16,10 @@ internal static partial class OfficeDrawingTextLayout {
         OfficeTextParagraphLabel? label = paragraph.Label;
         if (label == null) return null;
         OfficeRichTextRun original = label.Run;
-        double size = fontScale == 1D ? original.FontSize * scale : Math.Max(1D, original.FontSize * scale * fontScale);
-        var run = new OfficeRichTextRun(original.Text, size, original.Color, original.Bold, original.Italic,
+        double size = fontScale == 1D ? original.FontSizePoints * scale : Math.Max(1D, original.FontSizePoints * scale * fontScale);
+        var run = new OfficeRichTextRun(size, original.Text, original.Color, original.Bold, original.Italic,
             original.Underline, original.FontFamily, original.Strikethrough, original.BackgroundColor, original.UnderlineStyle,
-            original.StrikethroughStyle, original.Baseline) { AutomaticPairKerningThreshold = original.AutomaticPairKerningThreshold * scale, LanguageId = original.LanguageId, LinkUri = original.LinkUri, LinkDestinationName = original.LinkDestinationName };
+            original.StrikethroughStyle, original.Baseline, null) { AutomaticPairKerningThreshold = original.AutomaticPairKerningThreshold * scale, LanguageId = original.LanguageId, LinkUri = original.LinkUri, LinkDestinationName = original.LinkDestinationName };
         var layout = OfficeTextLayoutEngine.LayoutRichTextBlockWithMetrics(new[] { run }, double.MaxValue, double.MaxValue,
             paragraph.LineHeightFactor ?? 1.2, measure, false, measurePaint: measurePaint, cancellationToken: cancellationToken);
         OfficeRichTextLine line = layout.Lines.Count == 0 ? new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>()) : layout.Lines[0];

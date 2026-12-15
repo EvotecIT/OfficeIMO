@@ -85,7 +85,7 @@ public sealed class DrawingRichTextGrowthTests {
     }
 
     private static OfficeRichTextParagraph Paragraph(string body, OfficeAlignment alignment) =>
-        new(new[] { new OfficeRichTextRun(body, 12, OfficeColor.Black) }, alignment);
+        new(new[] { new OfficeRichTextRun(body, OfficeLength.Points(12), OfficeColor.Black) }, alignment);
 
     private static OfficeDrawingTextMetrics Metrics() => new((text, _, _, _) => (text?.Length ?? 0) * 10D,
         (_, _, _, _) => new OfficeTextPaintBounds(-8, 2),

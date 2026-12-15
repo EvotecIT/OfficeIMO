@@ -70,8 +70,8 @@ internal static partial class OfficeDrawingTextLayout {
             double maximumSize = 1D;
             foreach (OfficeRichTextParagraph paragraph in paragraphs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                foreach (OfficeRichTextRun run in paragraph.Runs) maximumSize = Math.Max(maximumSize, run.FontSize * scale);
-                if (paragraph.Label != null) maximumSize = Math.Max(maximumSize, paragraph.Label.Run.FontSize * scale);
+                foreach (OfficeRichTextRun run in paragraph.Runs) maximumSize = Math.Max(maximumSize, run.FontSizePoints * scale);
+                if (paragraph.Label != null) maximumSize = Math.Max(maximumSize, paragraph.Label.Run.FontSizePoints * scale);
             }
             double minimumScale = Math.Min(maximumSize, Math.Max(1D, minimumFontSize)) / maximumSize;
             bool Fits(double candidate) {
@@ -133,6 +133,7 @@ internal static partial class OfficeDrawingTextLayout {
                 OfficeRichTextLine line = measured.Line(i);
                 double lineHeight = paragraph.LineHeight * scale ?? OfficeTextBlockRenderer.ResolveRichTextRenderLineHeight(line, paragraphLayout.LineHeight);
                 if (i == 0 && label != null && !line.ContentHeight.HasValue && !paragraph.LineHeight.HasValue) lineHeight = Math.Max(lineHeight, label.Height);
+                if (paragraph.MinimumLineHeight is double minimumLineHeight) lineHeight = Math.Max(lineHeight, minimumLineHeight * scale);
                 if (lines.Count >= OfficeTextLayoutEngine.MaximumLayoutLines ||
                     usedHeight + (line.ContentHeight ?? lineHeight) > height + .000001D &&
                     !(allowFirstLineOverflow && !hasText && (paragraph.Label == null || label != null))) {
@@ -187,8 +188,8 @@ internal static partial class OfficeDrawingTextLayout {
         var runs = new List<OfficeRichTextRun>(paragraph.Runs.Count);
         foreach (OfficeRichTextRun run in paragraph.Runs) {
             cancellationToken.ThrowIfCancellationRequested();
-            double size = fontScale == 1D ? run.FontSize * scale : Math.Max(1D, run.FontSize * scale * fontScale);
-            runs.Add(new OfficeRichTextRun(run.Text, size, run.Color, run.Bold, run.Italic,
+            double size = fontScale == 1D ? run.FontSizePoints * scale : Math.Max(1D, run.FontSizePoints * scale * fontScale);
+            runs.Add(new OfficeRichTextRun(size, run.Text, run.Color, run.Bold, run.Italic,
                 run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                 run.StrikethroughStyle, run.Baseline, run.ParagraphIndent?.Scale(scale)) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold * scale, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName });
         }

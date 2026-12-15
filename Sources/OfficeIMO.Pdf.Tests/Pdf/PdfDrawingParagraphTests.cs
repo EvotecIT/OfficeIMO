@@ -11,7 +11,7 @@ public sealed class PdfDrawingParagraphTests {
     public void UnwrappedOverwideParagraphRetainsItsPdfAlignmentAnchor(OfficeAlignment alignment) {
         const string caption = "UnwrappedOverflow";
         var drawing = new OfficeDrawing(200, 100).AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(caption, 10, OfficeColor.Black, fontFamily: "Arial") }, alignment)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(caption, OfficeLength.Points(10), OfficeColor.Black, fontFamily: "Arial") }, alignment)
         }, 40, 20, 40, 40, wrapText: false);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(100)),
@@ -30,10 +30,10 @@ public sealed class PdfDrawingParagraphTests {
     [Fact]
     public void ParagraphOffsetsAndLeadingReachPdfAlongsideMixedRunStyles() {
         var drawing = new OfficeDrawing(200, 150).AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Left", 10, OfficeColor.Black) }, lineHeight: 20,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Left", OfficeLength.Points(10), OfficeColor.Black) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(20)),
                 margins: new OfficeTextPadding(10, 0, 10, 5)),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Right", 10, OfficeColor.Red, bold: true) }, OfficeAlignment.Right,
-                lineHeight: 30, margins: new OfficeTextPadding(10, 5, 15, 0))
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Right", OfficeLength.Points(10), OfficeColor.Red, bold: true) }, OfficeAlignment.Right,
+                lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(30)), margins: new OfficeTextPadding(10, 5, 15, 0))
         }, 20, 10, 160, 100);
         var bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {
             Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(200), global::OfficeIMO.OfficeLength.Points(150)),

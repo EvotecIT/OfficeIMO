@@ -99,7 +99,7 @@ public sealed class PublisherTableClusterWritingTests {
         document.ReplaceTableCellParagraphs(table.Id, 0, 0, new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("0101", run.FontSize, run.Color, run.Bold, run.Italic, run.Underline,
                 run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) },
-                paragraph.Alignment, paragraph.LineHeight, paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor).WithTabStops(paragraph.TabStops)
+                paragraph.Alignment, paragraph.LineSpacing, paragraph.Margins, paragraph.Indent).WithTabStops(paragraph.TabStops)
         });
         byte[] saved = document.ToBytes(Allow());
         Compare(PublisherDocument.Load(Fixture("TableClusterWide")).Pages[0].Tables.Single(), PublisherDocument.Load(saved).Pages[0].Tables.Single());
@@ -118,7 +118,7 @@ public sealed class PublisherTableClusterWritingTests {
         Assert.Equal(source, document.ToBytes());
         foreach (PublisherTableCell cell in expected.Cells.Where(cell => cell.FillColor.HasValue))
             document.SetTableCellFillColor(original.Id, cell.RowIndex, cell.ColumnIndex, cell.FillColor);
-        var side = new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), 0.5);
+        var side = new OfficeBorderSide(OfficeColor.FromRgb(0, 128, 0), OfficeLength.Points(0.5));
         for (int row = 0; row <= 20; row++) document.SetTableBorderStyle(original.Id, row, 0, row, 20, side);
         for (int column = 0; column <= 20; column++) document.SetTableBorderStyle(original.Id, 0, column, 20, column, side);
         byte[] saved = document.ToBytes(Allow());

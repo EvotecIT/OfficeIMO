@@ -53,9 +53,9 @@ public sealed class PublisherStyleProvenanceTests {
             paragraphs = original.Paragraphs.ToArray();
             OfficeRichTextParagraph first = paragraphs[0];
             OfficeAlignment changed = first.Alignment == OfficeAlignment.Left ? OfficeAlignment.Right : OfficeAlignment.Left;
-            paragraphs[0] = new OfficeRichTextParagraph(first.Runs, changed, first.LineHeight, first.Margins,
-                first.Indent, first.LineHeightFactor).WithTabStops(first.TabStops);
-        } else paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Edited", 12, OfficeColor.Black, fontFamily: "Arial") }) };
+            paragraphs[0] = new OfficeRichTextParagraph(first.Runs, changed, first.LineSpacing, first.Margins,
+                first.Indent).WithTabStops(first.TabStops);
+        } else paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Edited", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial") }) };
         document.ReplaceStoryParagraphs(2, paragraphs);
         string edited = document.TextStories.Single(story => story.Id == 2).Text;
         if (formattingOnly) Assert.Equal(original.Text, edited); else Assert.NotEqual(original.Text, edited);

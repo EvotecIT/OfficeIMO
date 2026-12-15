@@ -270,7 +270,7 @@ namespace OfficeIMO.PowerPoint {
             OfficeColor? backgroundColor = ResolveTextRunBackgroundColor(run, textBox, colorScheme, paragraph);
             return new OfficeRichTextRun(
                 ResolvePowerPointDisplayText(text, run, paragraph, markerRun),
-                mapping.MapFontSize(markerRun ? paragraph?.BulletSize?.ToPoints() ?? run?.FontSize?.ToPoints() ?? textBox.FontSize?.ToPoints() ?? 18 : run?.FontSize?.ToPoints() ?? textBox.FontSize?.ToPoints() ?? 18),
+                OfficeLength.Points(mapping.MapFontSize(markerRun ? paragraph?.BulletSize?.ToPoints() ?? run?.FontSize?.ToPoints() ?? textBox.FontSize?.ToPoints() ?? 18 : run?.FontSize?.ToPoints() ?? textBox.FontSize?.ToPoints() ?? 18)),
                 color,
                 run?.Bold == true,
                 run?.Italic == true,

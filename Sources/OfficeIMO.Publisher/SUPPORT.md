@@ -270,8 +270,8 @@ representations refuse output.
 Paragraph saves support left, center, right and justified alignment, spacing
 before/after paragraphs, left/right margins, first-line or hanging indentation,
 and explicit absolute or multiple line spacing. Point values must be exactly
-representable in the admitted native units. Use `lineHeightFactor: 1` for explicit
-single spacing; clearing both line-height settings does not establish a native
+representable in the admitted native units. Use `OfficeLineSpacing.Multiple(1)` for explicit
+single spacing; clearing the line spacing does not establish a native
 default. Simultaneous nonzero first-line and continuation offsets are outside
 the canonical native indent profile.
 

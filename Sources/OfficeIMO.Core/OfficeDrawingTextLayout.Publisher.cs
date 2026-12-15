@@ -41,12 +41,13 @@ internal static partial class OfficeDrawingTextLayout {
         }
         if (includeTypingRuns) {
             foreach (OfficeRichTextRun run in runs)
-                Include(string.Empty, run.FontSize, run.FontFamily,
+                Include(string.Empty, run.FontSizePoints, run.FontFamily,
                     (run.Bold ? OfficeFontStyle.Bold : 0) | (run.Italic ? OfficeFontStyle.Italic : 0), run.Baseline);
         }
         if (!resolved) return line;
         double content = ascent + descent;
         double advance = paragraph.LineHeight * scale ?? content * (paragraph.LineHeightFactor ?? 1.2D);
+        if (paragraph.MinimumLineHeight is double minimumLineHeight) advance = Math.Max(advance, minimumLineHeight * scale);
         if (paragraph.LineHeight.HasValue) {
             double deviceHeight = deviceAscent + deviceDescent;
             if (deviceHeight > 0D) {

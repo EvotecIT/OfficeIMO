@@ -14,7 +14,7 @@ public sealed class PublisherMultiParagraphCreationTests {
         PublisherDocument document = AuthoredDocument();
         OfficeRichTextParagraph[] paragraphs = Paragraphs();
         PublisherTextFrame frame = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(216), OfficeLength.Points(72),
-            replace ? new[] { new OfficeRichTextParagraph(new[] { Run("Placeholder", 12, false) }, lineHeight: 18) } : paragraphs);
+            replace ? new[] { new OfficeRichTextParagraph(new[] { Run("Placeholder", 12, false) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))) } : paragraphs);
         if (replace) document.ReplaceStoryParagraphs(frame.StoryId, paragraphs);
         document.SetStoryAutomaticHyphenation(frame.StoryId, false);
         PublisherTextStory authored = Assert.Single(document.TextStories);
@@ -79,9 +79,9 @@ public sealed class PublisherMultiParagraphCreationTests {
     public void Ordinary_creation_projection_refuses_missing_paragraphs_or_explicit_runs(string missing) {
         PublisherDocument document = AuthoredDocument();
         PublisherTextFrame frame = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(72), OfficeLength.Points(72), OfficeLength.Points(216), OfficeLength.Points(72),
-            new[] { new OfficeRichTextParagraph(new[] { Run("Placeholder", 12, false) }, lineHeight: 18) });
+            new[] { new OfficeRichTextParagraph(new[] { Run("Placeholder", 12, false) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))) });
         OfficeRichTextParagraph[] requested = missing == "paragraphs" ? Array.Empty<OfficeRichTextParagraph>()
-            : new[] { new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), lineHeight: 18) };
+            : new[] { new OfficeRichTextParagraph(Array.Empty<OfficeRichTextRun>(), lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18))) };
         document.ReplaceStoryParagraphs(frame.StoryId, requested);
         PublisherTextStory story = Assert.Single(document.TextStories);
         Assert.Equal(requested.Length, story.Paragraphs.Count);
@@ -98,16 +98,16 @@ public sealed class PublisherMultiParagraphCreationTests {
     }
 
     private static OfficeRichTextParagraph[] Paragraphs() => new[] {
-        new OfficeRichTextParagraph(new[] { Run("Multi-paragraph heading. ", 16, true), Run("Body follows below.", 12, false) }, lineHeight: 22),
-        new OfficeRichTextParagraph(new[] { Run(string.Empty, 14, true) }, lineHeight: 20),
+        new OfficeRichTextParagraph(new[] { Run("Multi-paragraph heading. ", 16, true), Run("Body follows below.", 12, false) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(22))),
+        new OfficeRichTextParagraph(new[] { Run(string.Empty, 14, true) }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(20))),
         new OfficeRichTextParagraph(new[] {
             Run("Final paragraph: ", 12, true),
             Run(string.Concat(Enumerable.Repeat("Complete ordinary stories retain every paragraph and all overflow text. ", 18)).TrimEnd(), 12, false)
-        }, lineHeight: 18)
+        }, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(18)))
     };
 
     private static OfficeRichTextRun Run(string text, double size, bool bold) =>
-        new OfficeRichTextRun(text, size, OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033);
+        new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black, bold, fontFamily: "Arial").WithLanguageId(1033);
 
     private static string CompleteText(IReadOnlyList<OfficeRichTextParagraph> paragraphs) =>
         string.Join("\n", paragraphs.Select(paragraph => string.Concat(paragraph.Runs.Select(run => run.Text))));

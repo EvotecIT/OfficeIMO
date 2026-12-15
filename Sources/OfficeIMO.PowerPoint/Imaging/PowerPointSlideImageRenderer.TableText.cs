@@ -167,7 +167,7 @@ internal static partial class PowerPointSlideImageRenderer {
         Uri? hyperlink = markerRun ? null : run?.Hyperlink;
         return new OfficeRichTextRun(
             ResolvePowerPointDisplayText(text, run, paragraph, markerRun),
-            mapping.MapFontSize(markerRun ? paragraph?.BulletSize?.ToPoints() ?? run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10 : run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10),
+            OfficeLength.Points(mapping.MapFontSize(markerRun ? paragraph?.BulletSize?.ToPoints() ?? run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10 : run?.FontSize?.ToPoints() ?? cell.FontSize?.ToPoints() ?? 10)),
             color,
             run?.Bold == true,
             run?.Italic == true,

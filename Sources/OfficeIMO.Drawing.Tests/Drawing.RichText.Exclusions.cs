@@ -9,7 +9,7 @@ public sealed class DrawingRichTextExclusionFlowTests {
         (_, size, _, _) => new OfficeTextPaintBounds(-size * .8, size * .2),
         (text, size, _, _) => (0D, (text?.Length ?? 0) * size / 2));
     private static OfficeRichTextParagraph Paragraph(string text, double size = 10) =>
-        new(new[] { new OfficeRichTextRun(text, size, OfficeColor.Black) });
+        new(new[] { new OfficeRichTextRun(text, OfficeLength.Points(size), OfficeColor.Black) });
     private static string Text(OfficeRichTextFlowFragment fragment) => string.Concat(fragment.Paragraph.Runs.Select(r => r.Text));
     private static readonly OfficeTextFlowRegion Area = new(0, 0, 100, 100);
     private static readonly OfficeTextFlowRegion[] Center = { new(40, 0, 20, 100) };
@@ -44,10 +44,10 @@ public sealed class DrawingRichTextExclusionFlowTests {
 
     [Fact]
     public void ParagraphSpacingAndLabelsApplyOnceAndDoNotStartTheNextParagraphInTheRightSlot() {
-        var first = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", 10, OfficeColor.Black) },
-            OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("•", 10, OfficeColor.Black), 0, 5),
+        var first = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", OfficeLength.Points(10), OfficeColor.Black) },
+            OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("•", OfficeLength.Points(10), OfficeColor.Black), 0, 5),
             margins: new OfficeTextPadding(0, 2, 0, 6));
-        var second = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", 10, OfficeColor.Red) },
+        var second = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("B", OfficeLength.Points(10), OfficeColor.Red) },
             margins: new OfficeTextPadding(0, 3, 0, 9));
         var flow = new OfficeRichTextFlow(new[] { first, second }, _ => { });
         var fragments = flow.TakeAround(Area, Center, Metrics, () => { }, default);
@@ -72,7 +72,7 @@ public sealed class DrawingRichTextExclusionFlowTests {
     [Fact]
     public void AnUnselectedLargerFontDoesNotActivateAMaskBelowTheActualSmallFontRow() {
         var source = new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("AAAA ", 10, OfficeColor.Black), new OfficeRichTextRun("B", 20, OfficeColor.Red)
+            new OfficeRichTextRun("AAAA ", OfficeLength.Points(10), OfficeColor.Black), new OfficeRichTextRun("B", OfficeLength.Points(20), OfficeColor.Red)
         });
         var flow = new OfficeRichTextFlow(new[] { source }, _ => { });
         var fragments = flow.TakeAround(Area, new[] {

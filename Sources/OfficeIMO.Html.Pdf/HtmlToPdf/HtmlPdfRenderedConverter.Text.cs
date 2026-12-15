@@ -136,7 +136,7 @@ internal static partial class HtmlPdfRenderedConverter {
             frameWidth * PointsPerCssPixel,
             visual.Height * PointsPerCssPixel,
             (visual.Color.A == 0 ? (global::OfficeIMO.OfficeColor?)null : visual.Color),
-            MapAlignment(visual.Alignment),
+            visual.Alignment,
             baselineFontSize.Value * PointsPerCssPixel,
             visual.PaintLineHeight * PointsPerCssPixel,
             (visual.TextPaintWidth ?? visual.TextAdvanceWidth) * PointsPerCssPixel,

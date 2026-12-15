@@ -8,7 +8,7 @@ public sealed class OfficeLanguageMetadataTests {
     [InlineData(false)]
     [InlineData(true)]
     public void Stacked_layout_keeps_language_on_every_measured_text_element(bool shrink) {
-        var runs = new[] { new OfficeRichTextRun("ABC", 20, OfficeColor.Black).WithLanguageId(1033) };
+        var runs = new[] { new OfficeRichTextRun("ABC", OfficeLength.Points(20), OfficeColor.Black).WithLanguageId(1033) };
         var layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(runs, 30, shrink ? 30 : 100, 1.2,
             (value, size) => (value?.Length ?? 0) * size, shrinkToFit: shrink);
         var segments = layout.Lines.SelectMany(line => line.Segments).ToArray();
@@ -19,14 +19,14 @@ public sealed class OfficeLanguageMetadataTests {
 
     [Fact]
     public void Language_survives_fluent_drawing_tint_and_measured_segments_without_merging_languages() {
-        var original = new OfficeRichTextRun("alpha", 12, OfficeColor.Black, fontFamily: "Arial");
+        var original = new OfficeRichTextRun("alpha", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial");
         Assert.Null(original.LanguageId);
         Assert.Throws<ArgumentOutOfRangeException>(() => original.WithLanguageId(65536));
         OfficeRichTextRun english = original.WithLanguageId(1033).WithParagraphIndent(new OfficeTextParagraphIndent(2, 0))
             .WithTextCase(OfficeTextCase.Uppercase, CultureInfo.InvariantCulture);
         Assert.Equal("ALPHA", english.Text);
         Assert.Equal(1033U, english.LanguageId);
-        OfficeRichTextRun french = new OfficeRichTextRun("beta", 12, OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1036);
+        OfficeRichTextRun french = new OfficeRichTextRun("beta", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial").WithLanguageId(1036);
         var drawing = new OfficeDrawing(300, 100).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { english, french })
         }, 0, 0, 300, 100);

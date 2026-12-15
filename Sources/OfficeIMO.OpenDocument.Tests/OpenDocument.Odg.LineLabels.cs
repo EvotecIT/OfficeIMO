@@ -26,7 +26,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             Assert.Equal(2609 * 72D / 2540, Center(label).X, 6);
             Assert.Equal((4241 + 7200) / 2D * 72 / 2540, Center(label).Y, 6);
             Assert.All(label.Text.Paragraphs, p => Assert.Equal(OfficeAlignment.Center, p.Alignment));
-            Assert.All(label.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(10, run.FontSize));
+            Assert.All(label.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(10, run.FontSize.ToPoints()));
             Assert.False(label.Text.WrapText);
             Assert.Equal(OfficeTextVerticalAlignment.Center, label.Text.VerticalAlignment);
         }
@@ -95,7 +95,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             var frame = Assert.Single(Frames(read.Pages[0].ProjectDrawing().RequireSupported().Value));
             Assert.InRange(Center(frame).X, 119.98, 120.02);
             Assert.InRange(Center(frame).Y, 89.98, 90.02);
-            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(12, run.FontSize));
+            Assert.All(frame.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(12, run.FontSize.ToPoints()));
             Assert.Null(read.Pages[0].Shapes[0].Children[0].Transform);
         }
     }

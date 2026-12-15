@@ -132,7 +132,7 @@ public sealed partial class PublisherNativeComparisonTests {
         // both text paragraphs and the empty paragraph's CR at offset 16.
         Assert.All(story.Paragraphs, paragraph => Assert.All(paragraph.Runs, run => {
             Assert.Equal("Arial", run.FontFamily);
-            Assert.Equal(12D, run.FontSize);
+            Assert.Equal(12D, run.FontSize.ToPoints());
         }));
         AssertHash(FilePath(caseId, contract.Files.Reference), contract.Files.Reference.Sha256);
     }

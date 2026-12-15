@@ -100,14 +100,14 @@ var header = newsletter.AddMasterPage("Newsletter header");
 newsletter.AddTextFrame(header.Id, OfficeLength.Points(36), OfficeLength.Points(18),
     OfficeLength.Points(600), OfficeLength.Points(30), new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Weekly publication", 16, OfficeColor.Black, bold: true, fontFamily: "Arial")
+        new OfficeRichTextRun("Weekly publication", OfficeLength.Points(16), OfficeColor.Black, bold: true, fontFamily: "Arial")
     })
 });
 newsletter.SetPageMaster(firstPage.Id, header.Id);
 newsletter.AddTextFrame(firstPage.Id, OfficeLength.Points(36), OfficeLength.Points(84),
     OfficeLength.Points(300), OfficeLength.Points(160), new[] {
     new OfficeRichTextParagraph(new[] {
-        new OfficeRichTextRun("Stories, masters and pictures render to SVG and PDF.", 12, OfficeColor.Black, fontFamily: "Arial")
+        new OfficeRichTextRun("Stories, masters and pictures render to SVG and PDF.", OfficeLength.Points(12), OfficeColor.Black, fontFamily: "Arial")
     })
 });
 File.WriteAllBytes("newsletter-page.svg", newsletter.ToImages(new PublisherImageExportOptions {

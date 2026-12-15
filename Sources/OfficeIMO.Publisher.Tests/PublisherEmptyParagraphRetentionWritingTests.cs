@@ -32,7 +32,7 @@ public sealed class PublisherEmptyParagraphRetentionWritingTests {
         OfficeRichTextParagraph retained = copied ? p.WithTabStops(p.TabStops) : p;
         OfficeRichTextParagraph Text(string text) => new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun(text, p.Runs[0].FontSize, p.Runs[0].Color, p.Runs[0].Bold, p.Runs[0].Italic, fontFamily: p.Runs[0].FontFamily)
-        }, p.Alignment, p.LineHeight, p.Margins, p.Indent, p.LineHeightFactor).WithTabStops(p.TabStops);
+        }, p.Alignment, p.LineSpacing, p.Margins, p.Indent).WithTabStops(p.TabStops);
         var requested = authored == 0 ? new[] { retained } : authored == 1
             ? new[] { Text("First authored paragraph"), Text("Second authored paragraph"), retained }
             : new[] { retained, Text("First authored paragraph"), Text("Second authored paragraph") };
@@ -57,7 +57,7 @@ public sealed class PublisherEmptyParagraphRetentionWritingTests {
     public void Native_western_font_attributes_use_snapshot_defaults_and_remain_distinct_from_RTL_attributes(int page, double points) {
         PublisherDocument document = PublisherDocument.Load(Fixture(false));
         OfficeRichTextRun run = Assert.Single(Assert.Single(document.TextStories[page].Paragraphs).Runs);
-        Assert.Equal("Native style size witness", run.Text); Assert.Equal("Arial", run.FontFamily); Assert.Equal(points, run.FontSize);
+        Assert.Equal("Native style size witness", run.Text); Assert.Equal("Arial", run.FontFamily); Assert.Equal(points, run.FontSize.ToPoints());
         Assert.Equal(page == 14, run.Bold); Assert.Equal(page == 14, run.Italic);
     }
 
@@ -79,9 +79,9 @@ public sealed class PublisherEmptyParagraphRetentionWritingTests {
         PublisherTextStory story = cells ? originals.Single(s => s.Id == table!.StoryId) : originals[page];
         var paragraphs = cells ? table!.Cells[0].Paragraphs : story.Paragraphs;
         if (page == 0) {
-            Assert.Equal("Arial", paragraphs[1].Runs[0].FontFamily); Assert.Equal(12, paragraphs[1].Runs[0].FontSize);
+            Assert.Equal("Arial", paragraphs[1].Runs[0].FontFamily); Assert.Equal(12, paragraphs[1].Runs[0].FontSize.ToPoints());
             Assert.Equal(cells ? "Arial" : "Calibri", paragraphs[3].Runs[0].FontFamily);
-            Assert.Equal(cells ? 12 : 10, paragraphs[3].Runs[0].FontSize);
+            Assert.Equal(cells ? 12 : 10, paragraphs[3].Runs[0].FontSize.ToPoints());
         }
         int[] order = operation switch {
             "drop-first" => new[] { 1, 2, 3 }, "drop-middle" => new[] { 0, 2, 3 }, "drop-final" => new[] { 0, 1, 2 },
@@ -145,7 +145,7 @@ public sealed class PublisherEmptyParagraphRetentionWritingTests {
         Assert.Equal(expected.Count, actual.Count);
         for (int i = 0; i < expected.Count; i++) {
             var a = expected[i]; var b = actual[i];
-            Assert.Equal((a.Alignment, a.Margins, a.Indent, a.LineHeight, a.LineHeightFactor), (b.Alignment, b.Margins, b.Indent, b.LineHeight, b.LineHeightFactor));
+            Assert.Equal((a.Alignment, a.Margins, a.Indent, a.LineSpacing), (b.Alignment, b.Margins, b.Indent, b.LineSpacing));
             Assert.Equal(a.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Color, r.Bold, r.Italic)), b.Runs.Select(r => (r.Text, r.FontFamily, r.FontSize, r.Color, r.Bold, r.Italic)));
         }
     }

@@ -56,7 +56,7 @@ namespace OfficeIMO.PowerPoint {
                 if (paragraph.AbsoluteLineHeight) {
                     var content = new OfficeDrawing(textWidth, visibleHeight);
                     content.AddRichTextParagraphs(new[] { new OfficeRichTextParagraph(paragraph.RichRuns,
-                        paragraph.Alignment, lineHeight: paragraph.LineHeight, indent: paragraph.Indent) },
+                        paragraph.Alignment, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(paragraph.LineHeight)), indent: paragraph.Indent) },
                         0D, 0D, textWidth, visibleHeight);
                     drawing.AddDrawingForClippedRendering(content, cellLeft + marginLeft, currentY,
                         new OfficeImageFrameTransform(rotation, rotationCenterX, rotationCenterY,
@@ -126,12 +126,12 @@ namespace OfficeIMO.PowerPoint {
                 List<OfficeRichTextRun> richRuns = CreateTableCellParagraphRichTextRuns(cell, paragraph, marker, colorScheme, mapping);
                 double maxFontSize = richRuns.Count == 0
                     ? ResolveTableCellParagraphFont(cell, paragraph, mapping).Size
-                    : richRuns.Max(run => run.FontSize);
+                    : richRuns.Max(run => run.FontSize.ToPoints());
                 double lineHeight = ResolveTableCellParagraphLineHeight(paragraph, maxFontSize, mapping);
                 double height, paintedHeight;
                 if (paragraph.LineSpacing.HasValue) {
                     var layout = OfficeDrawingTextLayout.CreateParagraphs(
-                        new[] { new OfficeRichTextParagraph(richRuns, lineHeight: lineHeight, indent: indent) },
+                        new[] { new OfficeRichTextParagraph(richRuns, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(lineHeight)), indent: indent) },
                         textWidth, double.MaxValue, measure);
                     results.Add(new PowerPointParagraphDrawing(string.Empty, richRuns, OfficeFontInfo.Default,
                         OfficeColor.Black, alignment, indent, lineHeight, Math.Max(lineHeight, layout.Height),

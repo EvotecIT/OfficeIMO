@@ -6,7 +6,7 @@ namespace OfficeIMO.Tests;
 public sealed class DrawingRichTextLineLeaderTests {
     private static double Measure(string? value, double size, string? family, OfficeFontStyle style) => (value?.Length ?? 0) * size / 2;
     private static OfficeRichTextParagraph Paragraph(OfficeTextTabLineLeader leader, string text = "A\tB", double position = 100) =>
-        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, 10, OfficeColor.Red) })
+        new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(text, OfficeLength.Points(10), OfficeColor.Red) })
             .WithTabStops(new OfficeTextTabStops(new[] { new OfficeTextTabStop(position).WithLineLeader(leader) }));
     private static OfficeRichTextBlockLayout Layout(OfficeRichTextParagraph paragraph, double scale = 1) =>
         OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 400, 100, Measure, scale: scale);
@@ -55,7 +55,7 @@ public sealed class DrawingRichTextLineLeaderTests {
         var leader = new OfficeTextTabLineLeader(OfficeTextTabLineLeaderStyle.Wave);
         var stop = new OfficeTextTabStop(100).WithLineLeader(leader).WithLeader(" ");
         Assert.Same(leader, stop.LineLeader); Assert.Null(stop.WithLineLeader(null).LineLeader);
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", 10, OfficeColor.Red) })
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A\tB", OfficeLength.Points(10), OfficeColor.Red) })
             .WithTabStops(new OfficeTextTabStops(new[] { stop }));
         Assert.DoesNotContain(Layout(paragraph).Lines[0].Segments, s => s.TabLinePaint != null);
         Assert.Same(leader, stop.WithLeader(null).LineLeader);
@@ -81,7 +81,7 @@ public sealed class DrawingRichTextLineLeaderTests {
     public void TinyWidthPaintIsBoundedAcrossTheFrameWithoutShrinkingBodyOrMovingFields(bool fit) {
         var stops = Enumerable.Range(1, 20).Select(i => new OfficeTextTabStop(i * 100)
             .WithLineLeader(new OfficeTextTabLineLeader(OfficeTextTabLineLeaderStyle.Dotted, width: OfficeLength.Emus(1)))).ToArray();
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("\tB", 20)), 10, OfficeColor.Red) })
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(string.Concat(Enumerable.Repeat("\tB", 20)), OfficeLength.Points(10), OfficeColor.Red) })
             .WithTabStops(new OfficeTextTabStops(stops));
         var layout = OfficeDrawingTextLayout.CreateParagraphs(new[] { paragraph }, 2200, 100, Measure, shrinkToFit: fit, minimumFontSize: 1);
         Assert.True(layout.Clipped);

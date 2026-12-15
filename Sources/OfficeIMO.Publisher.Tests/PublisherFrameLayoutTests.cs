@@ -11,8 +11,8 @@ public sealed class PublisherFrameLayoutTests {
         PublisherDocument document = PublisherDocument.Create(OfficeLength.Points(612), OfficeLength.Points(792));
         string body = string.Concat(Enumerable.Repeat("Column content remains complete. ", 70));
         var paragraphs = new[] { new OfficeRichTextParagraph(new[] {
-            new OfficeRichTextRun("Column heading\n", 14, OfficeColor.Black, bold: true, fontFamily: "Arial"),
-            new OfficeRichTextRun(body, 11, OfficeColor.Blue, italic: true, fontFamily: "Arial")
+            new OfficeRichTextRun("Column heading\n", OfficeLength.Points(14), OfficeColor.Black, bold: true, fontFamily: "Arial"),
+            new OfficeRichTextRun(body, OfficeLength.Points(11), OfficeColor.Blue, italic: true, fontFamily: "Arial")
         }) };
         PublisherTextFrame original = document.AddTextFrame(document.Pages[0].Id, OfficeLength.Points(36), OfficeLength.Points(72), OfficeLength.Points(360), OfficeLength.Points(180), paragraphs);
         PublisherTextStory story = Assert.Single(document.TextStories);

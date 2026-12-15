@@ -490,7 +490,7 @@ namespace OfficeIMO.Excel {
 
                 runs.Add(new OfficeRichTextRun(
                     cell.Text,
-                    ResolveCellFontSize(cell.Style, scale),
+                    OfficeLength.Points(ResolveCellFontSize(cell.Style, scale)),
                     fallbackColor,
                     cell.Style.Bold,
                     cell.Style.Italic,
@@ -529,7 +529,7 @@ namespace OfficeIMO.Excel {
                 OfficeTextBaseline baseline = MapExcelBaseline(run.VerticalTextAlignment ?? cell.Style.VerticalTextAlignment);
                 runs.Add(new OfficeRichTextRun(
                     run.Text,
-                    fontSize,
+                    OfficeLength.Points(fontSize),
                     color,
                     bold,
                     italic,
@@ -859,7 +859,7 @@ namespace OfficeIMO.Excel {
         private static double ResolveMaxRichTextRunFontSize(IReadOnlyList<OfficeRichTextRun> runs) {
             double max = 1D;
             for (int i = 0; i < runs.Count; i++) {
-                max = Math.Max(max, runs[i].FontSize);
+                max = Math.Max(max, runs[i].FontSize.ToPoints());
             }
 
             return max;

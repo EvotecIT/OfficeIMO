@@ -729,8 +729,8 @@ public partial class DrawingTests {
     public void OfficeTextLayoutEngineBuildsStackedRichTextBlocksFromTextElements() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
             new[] {
-                new OfficeRichTextRun("A", 10D, OfficeColor.Red, bold: true),
-                new OfficeRichTextRun("B", 12D, OfficeColor.Blue, italic: true)
+                new OfficeRichTextRun("A", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                new OfficeRichTextRun("B", OfficeLength.Points(12D), OfficeColor.Blue, italic: true)
             },
             20D,
             40D,
@@ -757,7 +757,7 @@ public partial class DrawingTests {
     public void OfficeTextLayoutEngineShrinksStackedRichTextBlocksToFitBounds() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutStackedRichTextBlock(
             new[] {
-                new OfficeRichTextRun("ABCD", 12D, OfficeColor.Purple, bold: true)
+                new OfficeRichTextRun("ABCD", OfficeLength.Points(12D), OfficeColor.Purple, bold: true)
             },
             20D,
             30D,
@@ -918,8 +918,8 @@ public partial class DrawingTests {
             padding: new OfficeTextPadding(8, 6, 12, 4));
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Rich ", 12D, OfficeColor.Red),
-                new OfficeRichTextRun("Inset", 12D, OfficeColor.Blue)
+                new OfficeRichTextRun("Rich ", OfficeLength.Points(12D), OfficeColor.Red),
+                new OfficeRichTextRun("Inset", OfficeLength.Points(12D), OfficeColor.Blue)
             },
             10,
             56,
@@ -1080,8 +1080,8 @@ public partial class DrawingTests {
         var child = new OfficeDrawing(120, 40);
         child.AddRichText(
             new[] {
-                new OfficeRichTextRun("Rich ", 10D, OfficeColor.Red, bold: true),
-                new OfficeRichTextRun("Nested", 10D, OfficeColor.Blue, italic: true)
+                new OfficeRichTextRun("Rich ", OfficeLength.Points(10D), OfficeColor.Red, bold: true),
+                new OfficeRichTextRun("Nested", OfficeLength.Points(10D), OfficeColor.Blue, italic: true)
             },
             8,
             10,
@@ -1258,8 +1258,8 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(160, 80);
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Red ", 12D, OfficeColor.Red, bold: true, fontFamily: "Aptos"),
-                new OfficeRichTextRun("Blue", 14D, OfficeColor.Blue, italic: true, underline: true, fontFamily: "Aptos")
+                new OfficeRichTextRun("Red ", OfficeLength.Points(12D), OfficeColor.Red, bold: true, fontFamily: "Aptos"),
+                new OfficeRichTextRun("Blue", OfficeLength.Points(14D), OfficeColor.Blue, italic: true, underline: true, fontFamily: "Aptos")
             },
             10,
             12,
@@ -1293,8 +1293,8 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(160, 80);
         drawing.AddRichText(
             new[] {
-                new OfficeRichTextRun("Red ", 12D, OfficeColor.Red, bold: true, fontFamily: "Aptos"),
-                new OfficeRichTextRun("Blue", 12D, OfficeColor.Blue, italic: true, fontFamily: "Aptos")
+                new OfficeRichTextRun("Red ", OfficeLength.Points(12D), OfficeColor.Red, bold: true, fontFamily: "Aptos"),
+                new OfficeRichTextRun("Blue", OfficeLength.Points(12D), OfficeColor.Blue, italic: true, fontFamily: "Aptos")
             },
             24,
             20,

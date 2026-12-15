@@ -393,7 +393,7 @@ namespace OfficeIMO.Excel {
                     HeaderFooterTextRun run = Runs[index];
                     runs.Add(new OfficeRichTextRun(
                         run.Text,
-                        ResolveHeaderFooterRunFontSize(fontSize, run.FontSize),
+                        OfficeLength.Points(ResolveHeaderFooterRunFontSize(fontSize, run.FontSize)),
                         run.Color ?? color,
                         run.Bold,
                         run.Italic,

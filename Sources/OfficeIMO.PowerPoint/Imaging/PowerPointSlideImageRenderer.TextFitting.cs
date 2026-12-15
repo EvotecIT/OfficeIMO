@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
             if (paragraphs.Count == 0 || paragraphs.Any(paragraph => paragraph.Clipped)) return null;
 
             PowerPointParagraphDrawing last = paragraphs[paragraphs.Count - 1];
-            double lastFontSize = last.RichRuns.Count == 0 ? last.Font.Size : last.RichRuns.Max(run => run.FontSize);
+            double lastFontSize = last.RichRuns.Count == 0 ? last.Font.Size : last.RichRuns.Max(run => run.FontSize.ToPoints());
             // Tight leading advances consecutive lines. The final line still needs
             // its normal line box when measuring a shape's natural height.
             double naturalLineHeight = lastFontSize * OfficeDrawingTextLayout.ResolveLineHeightFactor(null, lastFontSize);
@@ -84,7 +84,7 @@ namespace OfficeIMO.PowerPoint {
             List<PowerPointParagraphDrawing> measured = Measure(fontScale);
             if (textBox.TextAutoFit == PowerPointTextAutoFit.Normal && options?.FontScalePercent == null) {
                 double maximumFontSize = measured.Max(paragraph => paragraph.RichRuns.Count == 0
-                    ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize));
+                    ? paragraph.Font.Size : paragraph.RichRuns.Max(run => run.FontSize.ToPoints()));
                 fontScale = OfficeTextLayoutEngine.ResolveFrameFitScale(Math.Min(1D, 1D / maximumFontSize),
                     scale => TextBoxFlowFits(Measure(scale), textWidth, textHeight), cancellationToken);
                 measured = Measure(fontScale);
@@ -129,7 +129,7 @@ namespace OfficeIMO.PowerPoint {
                         // Keep fixed point leading exact across every visual line.
                         // Unwrapped text may overhang its authored alignment anchor.
                         content.AddRichTextParagraphs(new[] { new OfficeRichTextParagraph(paragraph.RichRuns,
-                            paragraph.Alignment, lineHeight: paragraph.LineHeight, indent: paragraph.Indent) },
+                            paragraph.Alignment, lineSpacing: OfficeLineSpacing.Exact(OfficeLength.Points(paragraph.LineHeight)), indent: paragraph.Indent) },
                             0D, 0D, renderWidth, renderHeight, wrapText: wrap);
                     } else if (paragraph.RichRuns.Count > 0) {
                         content.AddRichText(paragraph.RichRuns, 0D, 0D, renderWidth, renderHeight, paragraph.Alignment,
@@ -170,7 +170,7 @@ namespace OfficeIMO.PowerPoint {
             var scaled = new List<OfficeRichTextRun>(runs.Count);
             foreach (OfficeRichTextRun run in runs) {
                 cancellationToken.ThrowIfCancellationRequested();
-                scaled.Add(new OfficeRichTextRun(run.Text, run.FontSize * scale, run.Color, run.Bold, run.Italic,
+                scaled.Add(new OfficeRichTextRun(run.Text, OfficeLength.Points(run.FontSize.ToPoints() * scale), run.Color, run.Bold, run.Italic,
                     run.Underline, run.FontFamily, run.Strikethrough, run.BackgroundColor, run.UnderlineStyle,
                     run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) {
                     LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName

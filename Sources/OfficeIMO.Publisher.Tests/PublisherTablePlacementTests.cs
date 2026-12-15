@@ -24,7 +24,7 @@ public sealed class PublisherTablePlacementTests {
             new[] { new PublisherBlock(0x27, 0, 0, 0, 3) }) { Table = grid });
         source.ObjectPages.Add(2, 1);
         var text = new PublisherQuillText();
-        var paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("retained", 10, OfficeColor.Black) }) };
+        var paragraphs = new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("retained", OfficeLength.Points(10), OfficeColor.Black) }) };
         text.Stories.Add(3, new PublisherTextStory(3, "retained", paragraphs));
         text.TableStories.Add(3, new PublisherTableStory(new[] { new PublisherTextStory(3, "retained", paragraphs) }));
         byte[] vertices = PublisherCustomPathTests.Vertices(new[] { (0, 0), (21600, 21600) });

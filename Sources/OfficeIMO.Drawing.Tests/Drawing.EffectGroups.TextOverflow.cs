@@ -9,7 +9,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     private static byte[] Font() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
     private static OfficeDrawing Caption(string value, OfficeAlignment alignment, bool wrap = false, double height = 40) =>
         new OfficeDrawing(20, height).AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 10, OfficeColor.Black, fontFamily: Family) }, alignment)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, OfficeLength.Points(10), OfficeColor.Black, fontFamily: Family) }, alignment)
         }, 0, 0, 20, height, wrapText: wrap);
 
     [Theory]
@@ -216,7 +216,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     public void OnlyActualPlacedLinesSizeAnAncestorEffect(bool mixedLines) {
         var child = new OfficeDrawing(20, 40).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(mixedLines ? "Fit\nOVERWIDE CAPTION TEXT" : "OVERWIDE CAPTION TEXT",
-                10, OfficeColor.Black, fontFamily: Family) }, OfficeAlignment.Center)
+                OfficeLength.Points(10), OfficeColor.Black, fontFamily: Family) }, OfficeAlignment.Center)
         }, 0, 0, 20, 40, verticalAlignment: mixedLines ? OfficeTextVerticalAlignment.Top : OfficeTextVerticalAlignment.Bottom, wrapText: false);
         var inner = new OfficeDrawing(20, 40).AddEffectDrawing(child, OfficeTransform.Translate(0, 30));
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
@@ -238,9 +238,9 @@ public sealed class DrawingEffectParagraphOverflowTests {
     public void VisibleBackgroundsAndDecorationsOutsideTheFrameAreRetained(OfficeTextDecorationStyle decoration) {
         var inner = new OfficeDrawing(20, 40).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] {
-                new OfficeRichTextRun("OVERWIDE CAPTION TEXT", 10, OfficeColor.Black, italic: true, fontFamily: Family,
+                new OfficeRichTextRun("OVERWIDE CAPTION TEXT", OfficeLength.Points(10), OfficeColor.Black, italic: true, fontFamily: Family,
                     underlineStyle: decoration, strikethroughStyle: decoration, backgroundColor: OfficeColor.CornflowerBlue),
-                new OfficeRichTextRun("       ", 10, OfficeColor.Black, fontFamily: Family, underlineStyle: decoration)
+                new OfficeRichTextRun("       ", OfficeLength.Points(10), OfficeColor.Black, fontFamily: Family, underlineStyle: decoration)
             }, OfficeAlignment.Center)
         }, 0, 0, 20, 40, verticalAlignment: OfficeTextVerticalAlignment.Bottom, wrapText: false);
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));

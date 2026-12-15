@@ -295,7 +295,7 @@ internal static partial class OneNotePageRenderer {
             double width,
             double lineHeight,
             OfficeTextParagraphIndent? indent) {
-            double maxFontSize = runs.Count == 0 ? _options.DefaultFont.Size : runs.Max(run => run.FontSize);
+            double maxFontSize = runs.Count == 0 ? _options.DefaultFont.Size : runs.Max(run => run.FontSize.ToPoints());
             OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
                 runs,
                 Math.Max(1D, width),
@@ -336,20 +336,20 @@ internal static partial class OneNotePageRenderer {
             string value = token.ToString();
             token.Clear();
             OfficeRichTextRun richText = CreateRichTextRun(run, value);
-            double height = Math.Max(DefaultParagraphHeight, richText.EffectiveFontSize * 1.3D);
+            double height = Math.Max(DefaultParagraphHeight, richText.EffectiveFontSize.ToPoints() * 1.3D);
             int start = 0;
             while (start < value.Length) {
                 int length = value.Length - start;
                 string part = value.Substring(start, length);
-                double measured = MeasureRichTextPoints(part, richText.EffectiveFontSize, richText.FontFamily);
+                double measured = MeasureRichTextPoints(part, richText.EffectiveFontSize.ToPoints(), richText.FontFamily);
                 while (length > 1 && measured > maximumWidth) {
                     length = Math.Max(1, length / 2);
                     part = value.Substring(start, length);
-                    measured = MeasureRichTextPoints(part, richText.EffectiveFontSize, richText.FontFamily);
+                    measured = MeasureRichTextPoints(part, richText.EffectiveFontSize.ToPoints(), richText.FontFamily);
                 }
                 while (start + length < value.Length) {
                     string candidate = value.Substring(start, length + 1);
-                    double candidateWidth = MeasureRichTextPoints(candidate, richText.EffectiveFontSize, richText.FontFamily);
+                    double candidateWidth = MeasureRichTextPoints(candidate, richText.EffectiveFontSize.ToPoints(), richText.FontFamily);
                     if (candidateWidth > maximumWidth) break;
                     length++;
                     part = candidate;
@@ -690,7 +690,7 @@ internal static partial class OneNotePageRenderer {
 
         private OfficeRichTextRun CreateRichTextRun(OneNoteTextRun run, string text) => new OfficeRichTextRun(
             OneNoteTextNormalizer.Normalize(text),
-            run.Style.FontSizePoints ?? _options.DefaultFont.Size,
+            OfficeLength.Points(run.Style.FontSizePoints ?? _options.DefaultFont.Size),
             ResolveColor(run.Style.ColorArgb),
             run.Style.Bold == true,
             run.Style.Italic == true,

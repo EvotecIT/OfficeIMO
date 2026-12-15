@@ -53,7 +53,7 @@ public sealed class PdfDrawingParagraphOverflowTests {
         var drawing = new OfficeDrawing(200D, 100D);
         drawing.Fonts.Add("Ink Probe", fontBytes);
         drawing.AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", size, OfficeColor.Black,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("A", OfficeLength.Points(size), OfficeColor.Black,
                 italic: true, fontFamily: "Ink Probe") }, OfficeAlignment.Center)
         }, 100D, 20D, 4D, 40D, wrapText: false);
         byte[] bytes = Render(drawing, embedded: true);
@@ -117,7 +117,7 @@ public sealed class PdfDrawingParagraphOverflowTests {
         string family = embedded ? "Proof Sans" : "Helvetica";
         if (embedded) drawing.Fonts.Add(family, File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!));
         drawing.AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(Caption, 10D, OfficeColor.Black,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(Caption, OfficeLength.Points(10D), OfficeColor.Black,
                 italic: true, underline: true, fontFamily: family) { LinkUri = Link } }, alignment)
         }, 130D, 20D, 40D, 40D, wrapText: wrap);
         return Render(drawing, embedded);

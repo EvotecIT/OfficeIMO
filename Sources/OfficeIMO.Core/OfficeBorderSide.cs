@@ -9,13 +9,18 @@ public readonly struct OfficeBorderSide : IEquatable<OfficeBorderSide> {
     /// <summary>
     /// Creates a border side.
     /// </summary>
-    public OfficeBorderSide(OfficeColor color, double width, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid, OfficeBorderLineKind lineKind = OfficeBorderLineKind.Single, double doubleLineSeparation = 0D) {
-        if (double.IsNaN(width) || double.IsInfinity(width) || width < 0D) {
-            throw new ArgumentOutOfRangeException(nameof(width), "Border width must be a finite non-negative number.");
+    /// <param name="color">Border color.</param>
+    /// <param name="width">Non-negative stroke width. Drawings read it in points, which are their units.</param>
+    /// <param name="dashStyle">Border dash style.</param>
+    /// <param name="lineKind">Border line composition.</param>
+    /// <param name="doubleLineSeparation">Non-negative distance between the two stroke centers of a double line; zero uses three times the width.</param>
+    public OfficeBorderSide(OfficeColor color, OfficeLength width, OfficeStrokeDashStyle dashStyle = OfficeStrokeDashStyle.Solid, OfficeBorderLineKind lineKind = OfficeBorderLineKind.Single, OfficeLength doubleLineSeparation = default) {
+        if (width < OfficeLength.Zero) {
+            throw new ArgumentOutOfRangeException(nameof(width), "Border width must not be negative.");
         }
 
-        if (double.IsNaN(doubleLineSeparation) || double.IsInfinity(doubleLineSeparation) || doubleLineSeparation < 0D) {
-            throw new ArgumentOutOfRangeException(nameof(doubleLineSeparation), "Double-line separation must be a finite non-negative number.");
+        if (doubleLineSeparation < OfficeLength.Zero) {
+            throw new ArgumentOutOfRangeException(nameof(doubleLineSeparation), "Double-line separation must not be negative.");
         }
 
         Color = color;
@@ -28,8 +33,8 @@ public readonly struct OfficeBorderSide : IEquatable<OfficeBorderSide> {
     /// <summary>Border color.</summary>
     public OfficeColor Color { get; }
 
-    /// <summary>Border width in the caller's layout unit.</summary>
-    public double Width { get; }
+    /// <summary>Border stroke width.</summary>
+    public OfficeLength Width { get; }
 
     /// <summary>Border dash style.</summary>
     public OfficeStrokeDashStyle DashStyle { get; }
@@ -38,10 +43,10 @@ public readonly struct OfficeBorderSide : IEquatable<OfficeBorderSide> {
     public OfficeBorderLineKind LineKind { get; }
 
     /// <summary>Distance between the two stroke centers when <see cref="LineKind"/> is <see cref="OfficeBorderLineKind.Double"/>.</summary>
-    public double DoubleLineSeparation { get; }
+    public OfficeLength DoubleLineSeparation { get; }
 
     /// <summary>Whether this side should be drawn.</summary>
-    public bool IsVisible => Width > 0D && Color.A > 0;
+    public bool IsVisible => Width > OfficeLength.Zero && Color.A > 0;
 
     /// <inheritdoc />
     public bool Equals(OfficeBorderSide other) =>

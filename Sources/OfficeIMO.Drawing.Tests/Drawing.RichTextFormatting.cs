@@ -10,7 +10,7 @@ public sealed class OfficeRichTextFormattingTests {
     [Fact]
     public void PreTypographyConstructorsRemainBinaryDiscoverable() {
         ConstructorInfo? run = typeof(OfficeRichTextRun).GetConstructor(new[] {
-            typeof(string), typeof(double), typeof(OfficeColor), typeof(bool), typeof(bool),
+            typeof(string), typeof(OfficeLength), typeof(OfficeColor), typeof(bool), typeof(bool),
             typeof(bool), typeof(string), typeof(bool), typeof(OfficeColor?)
         });
         ConstructorInfo? segment = typeof(OfficeRichTextSegment).GetConstructor(new[] {
@@ -61,7 +61,7 @@ public sealed class OfficeRichTextFormattingTests {
     public void RichTextRunKeepsCompatibilityBooleansAndCanonicalStyles() {
         var run = new OfficeRichTextRun(
             "Styled",
-            20D,
+            OfficeLength.Points(20D),
             OfficeColor.Blue,
             underlineStyle: OfficeTextDecorationStyle.Dotted,
             strikethroughStyle: OfficeTextDecorationStyle.Double,
@@ -72,7 +72,7 @@ public sealed class OfficeRichTextFormattingTests {
         Assert.Equal(OfficeTextDecorationStyle.Dotted, run.UnderlineStyle);
         Assert.Equal(OfficeTextDecorationStyle.Double, run.StrikethroughStyle);
         Assert.Equal(OfficeTextBaseline.Superscript, run.Baseline);
-        Assert.Equal(13D, run.EffectiveFontSize);
+        Assert.Equal(13D, run.EffectiveFontSize.ToPoints());
 
         OfficeRichTextRun copy = run.WithTextCase(OfficeTextCase.ToggleCase);
         Assert.Equal("sTYLED", copy.Text);
@@ -84,8 +84,8 @@ public sealed class OfficeRichTextFormattingTests {
     [Fact]
     public void LayoutMeasuresScriptRunsAtTheirRenderedSize() {
         var runs = new[] {
-            new OfficeRichTextRun("A", 20D, OfficeColor.Black),
-            new OfficeRichTextRun("2", 20D, OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
+            new OfficeRichTextRun("A", OfficeLength.Points(20D), OfficeColor.Black),
+            new OfficeRichTextRun("2", OfficeLength.Points(20D), OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
         };
 
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
@@ -105,7 +105,7 @@ public sealed class OfficeRichTextFormattingTests {
     [Fact]
     public void ScriptOnlyLinesUseTheirEffectiveRenderedHeight() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
-            new[] { new OfficeRichTextRun("2", 20D, OfficeColor.Black, baseline: OfficeTextBaseline.Superscript) },
+            new[] { new OfficeRichTextRun("2", OfficeLength.Points(20D), OfficeColor.Black, baseline: OfficeTextBaseline.Superscript) },
             maxWidth: 100D,
             maxHeight: 13D,
             lineHeightFactor: 1D,
@@ -123,8 +123,8 @@ public sealed class OfficeRichTextFormattingTests {
     public void ScriptLineBaselinesStayInsideTheirMeasuredLineBoxes() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
             new[] {
-                new OfficeRichTextRun("H", 20D, OfficeColor.Black),
-                new OfficeRichTextRun("\n2", 20D, OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
+                new OfficeRichTextRun("H", OfficeLength.Points(20D), OfficeColor.Black),
+                new OfficeRichTextRun("\n2", OfficeLength.Points(20D), OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
             },
             maxWidth: 100D,
             maxHeight: 33D,
@@ -146,8 +146,8 @@ public sealed class OfficeRichTextFormattingTests {
     public void MixedNormalAndSubscriptRunsExpandTheSharedVerticalExtent() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
             new[] {
-                new OfficeRichTextRun("H", 20D, OfficeColor.Black),
-                new OfficeRichTextRun("2", 20D, OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
+                new OfficeRichTextRun("H", OfficeLength.Points(20D), OfficeColor.Black),
+                new OfficeRichTextRun("2", OfficeLength.Points(20D), OfficeColor.Black, baseline: OfficeTextBaseline.Subscript)
             },
             maxWidth: 100D,
             maxHeight: 22D,
@@ -164,7 +164,7 @@ public sealed class OfficeRichTextFormattingTests {
     [Fact]
     public void ScriptEllipsisUsesTheRenderedFontSizeWhenNoSourceTextFits() {
         OfficeRichTextBlockLayout layout = OfficeTextLayoutEngine.LayoutRichTextBlock(
-            new[] { new OfficeRichTextRun("WWWW", 10D, OfficeColor.Black, baseline: OfficeTextBaseline.Superscript) },
+            new[] { new OfficeRichTextRun("WWWW", OfficeLength.Points(10D), OfficeColor.Black, baseline: OfficeTextBaseline.Superscript) },
             maxWidth: 19.5D,
             maxHeight: 20D,
             lineHeightFactor: 1D,
@@ -293,12 +293,12 @@ public sealed class OfficeRichTextFormattingTests {
     public void RichTextRejectsUndefinedFormattingValues() {
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeRichTextRun(
             "Invalid",
-            12D,
+            OfficeLength.Points(12D),
             OfficeColor.Black,
             underlineStyle: (OfficeTextDecorationStyle)99));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeRichTextRun(
             "Invalid",
-            12D,
+            OfficeLength.Points(12D),
             OfficeColor.Black,
             baseline: (OfficeTextBaseline)99));
     }

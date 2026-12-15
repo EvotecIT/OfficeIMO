@@ -163,7 +163,7 @@ public sealed class OpenDocumentOdgDrawingFieldTests {
             Assert.Equal("Page 1 of 1 total", text.PlainText);
             Assert.True(text.Paragraphs[0].Runs.Single(run => run.Bold).Bold);
             var linked = text.Paragraphs[0].Runs.Single(run => run.Italic);
-            Assert.Equal("1", linked.Text); Assert.True(linked.Italic); Assert.Equal(14, linked.FontSize);
+            Assert.Equal("1", linked.Text); Assert.True(linked.Italic); Assert.Equal(14, linked.FontSize.ToPoints());
             Assert.Contains("https://example.invalid/count", OfficeDrawingSvgExporter.ToSvg(read.Pages[0].ProjectDrawing().Value)); Assert.Equal(before, Parts(read));
         }
     }

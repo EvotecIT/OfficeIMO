@@ -7,7 +7,7 @@ internal sealed class IWorkBorderDeclaration(OfficeBorderSide? side, bool isSupp
     internal OfficeBorderSide? Side { get; } = side;
     internal bool IsSupported { get; } = isSupported;
     internal static IWorkBorderDeclaration Invalid { get; } = new(null, false);
-    internal static IWorkBorderDeclaration None { get; } = new(new OfficeBorderSide(OfficeColor.Black, 0), true);
+    internal static IWorkBorderDeclaration None { get; } = new(new OfficeBorderSide(OfficeColor.Black, OfficeLength.Points(0)), true);
 }
 
 /// <summary>Decodes solid and empty native table strokes without reinterpreting patterned or transparent strokes.</summary>
@@ -66,7 +66,7 @@ internal static class IWorkStrokeReader {
         valid = IWorkColorReader.TryRead(stroke, 1, out color, ref valid)
             && color is { Alpha: byte.MaxValue }
             && IWorkColorReader.IsSupportedColor(IWorkObjectIndex.TryGetMessage(stroke, 1)!);
-        return valid ? new OfficeBorderSide(OfficeColor.FromRgb(color!.Red, color.Green, color.Blue), width) : null;
+        return valid ? new OfficeBorderSide(OfficeColor.FromRgb(color!.Red, color.Green, color.Blue), OfficeLength.Points(width)) : null;
     }
 
     internal static bool ValidScalar(IWorkWireMessage message, int field, IWorkWireKind wire) =>

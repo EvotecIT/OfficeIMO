@@ -1294,7 +1294,7 @@ public partial class PowerPointSaveAsPdfTests {
 
         var canvas = Assert.IsType<PdfCore.PdfCanvasBlock>(Assert.Single(pdfDocument.Blocks));
         OfficeRichTextRun textRun = Assert.Single(PowerPointPdfTextFormattingTests.GetDrawingTextRuns(canvas));
-        Assert.Equal(18D, textRun.FontSize);
+        Assert.Equal(18D, textRun.FontSize.ToPoints());
 
         string expectedThemeFont = presentation.GetThemeLatinFonts().MinorLatin!;
         Assert.False(string.IsNullOrWhiteSpace(expectedThemeFont));
