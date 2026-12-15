@@ -20,6 +20,17 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_WordToHtml_TextEffectSurvivesAReferenceInTheSameRun() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph run = document.AddParagraph("Noted");
+            run.Shadow = true;
+            var reference = run.RunNode().Append(run.RunNode().CreateElement(WordXml.W, "commentReference"));
+            reference.SetAttribute(WordXml.W, "id", "0");
+
+            Assert.Equal("text-shadow:0.05em 0.05em 0 rgba(0,0,0,0.4)", TextEffectSpan(document)?.GetAttribute("style"));
+        }
+
+        [Fact]
         public void Test_WordToHtml_EmbossLightsTheTextFromTheTopLeft() {
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Raised").Emboss = true;
