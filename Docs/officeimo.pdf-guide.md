@@ -2453,30 +2453,26 @@ Factur-X/ZUGFeRD hybrid containers support only PDF/A-3a, PDF/A-3b and PDF/A-3u,
 
 The XML must be a valid CrossIndustryInvoice payload for its declared MINIMUM, BASIC WL, BASIC, EN 16931 or EXTENDED profile. The formal carrier gate checks the PDF/A-3 attachment, metadata, font, Unicode and profile-specific invoice rules before writing; exact-artifact PDF/A and invoice-validator results are still required before claiming conformance.
 
-#### Load and edit existing invoice XML
+#### Edit existing invoice XML before attaching it
 
-`PdfCiiInvoiceDocument` is part of `OfficeIMO.Pdf`. It reads existing namespace-100 CII invoice XML and lets you replace an existing identifier or format-102 issue date while retaining unfamiliar XML content.
+Header edits to existing CII or UBL invoice XML belong to `InvoiceSourceDocument` in [OfficeIMO.Invoicing](../Sources/OfficeIMO.Invoicing/README.md). It replaces an existing number, date or reference while retaining unfamiliar XML content, and its bytes go to the carrier method above:
 
 ```csharp
+using OfficeIMO.Invoicing;
 using OfficeIMO.Pdf;
 
-var invoice = PdfCiiInvoiceDocument.Load("invoice.xml")
-    .WithDocumentId("INV-2026-0042")
-    .WithIssueDate(new DateTime(2026, 9, 6));
+var invoice = InvoiceSourceDocument.Load("invoice.xml")
+    .With(new InvoiceSourceEdits(number: "INV-2026-0042", issueDate: new DateTime(2026, 9, 6)));
 
 invoice.Save("updated-invoice.xml");
-var options = new PdfCreateOptions().FacturXDocument(invoice);
+var options = new PdfCreateOptions().FacturX(invoice.ToBytes());
 ```
 
-`Load` also accepts a byte array or readable stream. `Save` accepts a path or stream; caller-owned streams remain open. `ToBytes()` returns a defensive copy. An unedited document keeps its original bytes. Edits return a new document with UTF-8 XML, preserving XML content but not its original lexical formatting.
-
-The model exposes `DocumentId`, `IssueDate`, `TypeCode`, `GuidelineId`, and `CurrencyCode`. It rejects DTDs, excessive input size or depth, and edits to signed, missing, ambiguous, or structured fields. Loading is not schema or business-rule validation. This API does not create complete invoices, calculate tax, edit PDF pages, or update payment references.
-
-`FacturXDocument` snapshots the XML through the existing `FacturX(byte[])` carrier configuration. Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML, matching `PdfCiiInvoiceDocument.MaxXmlBytes`. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
+Omit `conformanceLevel` to derive canonical XMP metadata from the XML guideline. An explicit conflicting profile, an unknown guideline, or an ambiguous declaration is rejected. Generation and exact PDF readback also check XML/XMP agreement when metadata and attachments are supplied separately. The low-level Factur-X/ZUGFeRD carrier methods accept at most 16 MiB of invoice XML. File overloads check this limit before buffering. Split or reduce a larger XML payload before attaching it; this limit does not establish schema or business-rule validity. The XMP `version` is `1.0`, not a Factur-X release number. The application must keep visible invoice content and XML consistent and validate the resulting invoice/PDF pair for its declared profile.
 
 ### Generate a visible invoice and its XML from one snapshot
 
-Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps its existing low-level XML carrier and bounded `PdfCiiInvoiceDocument` APIs.
+Use the optional [OfficeIMO.Invoicing.Pdf adapter](../Sources/OfficeIMO.Invoicing.Pdf/README.md) to render a typed invoice and embed its captured CII XML. The adapter owns `PdfInvoiceDocument`; `OfficeIMO.Pdf` depends only on `OfficeIMO.Core` and keeps only the low-level XML carrier.
 
 ## Convert
 

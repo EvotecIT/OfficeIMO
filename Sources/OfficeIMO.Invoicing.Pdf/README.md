@@ -25,10 +25,11 @@ using OfficeIMO.Invoicing.Pdf;
 using OfficeIMO.Pdf;
 
 // invoice is a populated OfficeIMO.Invoicing.Invoice.
-var contract = new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
-    InvoiceSyntax.Cii,
-    InvoiceProfile.En16931);
+var contract = new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+    Syntax = InvoiceSyntax.Cii,
+    Profile = InvoiceProfile.En16931
+};
 var layout = InvoicePdfLayoutOptions.ForCultures("pl-PL", "en-GB");
 var snapshot = PdfInvoiceDocument.Create(invoice, contract, layout);
 byte[] font = File.ReadAllBytes("invoice-font.ttf");
@@ -48,7 +49,7 @@ rebuilding the invoice as low-level PDF primitives:
 var layout = InvoicePdfLayoutOptions.ForCultures("en-GB");
 layout.Theme = InvoicePdfTheme.Modern(OfficeColor.FromRgb(63, 92, 255));
 layout.LogoBytes = File.ReadAllBytes("company-logo.png");
-layout.LogoAlternativeText = "Company logo";
+layout.LogoAltText = "Company logo";
 layout.Approvals.Add(new InvoicePdfApproval(
     "Prepared by", "Marta Nowak", "Finance", invoice.IssueDate));
 layout.Approvals.Add(new InvoicePdfApproval(
@@ -74,7 +75,11 @@ creating a new snapshot after edits:
 ```csharp
 Invoice edited = snapshot.ToInvoice();
 edited.Number = "INV-2026-002";
-var updatedContract = new InvoiceXmlOptions(snapshot.Release, InvoiceSyntax.Cii, snapshot.Profile);
+var updatedContract = new InvoiceXmlOptions {
+    Release = snapshot.Release,
+    Syntax = InvoiceSyntax.Cii,
+    Profile = snapshot.Profile
+};
 var updated = PdfInvoiceDocument.Create(edited, updatedContract, layout);
 ```
 

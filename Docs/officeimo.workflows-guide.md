@@ -1894,10 +1894,11 @@ report without reading paths, fetching invoice links or publishing files:
 using OfficeIMO.Invoicing;
 using OfficeIMO.Workflows;
 
-var target = new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.En16931_1_3_16,
-    InvoiceSyntax.Ubl,
-    InvoiceProfile.En16931);
+var target = new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.En16931_1_3_16,
+    Syntax = InvoiceSyntax.Ubl,
+    Profile = InvoiceProfile.En16931
+};
 var request = new OfficeInvoiceWorkflowRequest(
     File.ReadAllBytes("invoice.xml"),
     OfficeInvoiceWorkflowOperation.Convert,

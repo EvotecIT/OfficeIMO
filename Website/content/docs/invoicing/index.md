@@ -37,7 +37,7 @@ verified: 2026-11-14
 | Peppol BIS Billing 3.0.21 | UBL 2.1 | Peppol BIS |
 | Polish FA(3), schema 1-0E | National XML | VAT, KOR, ZAL, KOR_ZAL, ROZ, KOR_ROZ, UPR |
 
-Document types 380, 381, 326, 384, 386, and 389 are mapped; Peppol BIS rejects self-billed invoices (389). `InvoiceXmlOptions.GetSupportedTargets()` lists every valid release, syntax, and profile combination. XML input and output are limited to 16 MiB and 50,000 collection items.
+Document types 380, 381, 326, 384, 386, and 389 are mapped; Peppol BIS rejects self-billed invoices (389). `InvoiceXmlOptions.GetSupportedTargets()` lists every valid CII and UBL release, syntax, and profile combination. XML input and output are limited to 16 MiB and 50,000 collection items.
 
 ## Create a CII or UBL invoice
 
@@ -70,10 +70,16 @@ invoice.Lines.Add(new InvoiceLine {
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 19m }
 });
 
-byte[] cii = InvoiceSerializer.Write(invoice, new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
-byte[] ubl = InvoiceSerializer.Write(invoice, new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.En16931_1_3_16, InvoiceSyntax.Ubl, InvoiceProfile.En16931));
+byte[] cii = InvoiceSerializer.ToBytes(invoice, new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+    Syntax = InvoiceSyntax.Cii,
+    Profile = InvoiceProfile.En16931
+});
+InvoiceSerializer.Write(invoice, "invoice.ubl.xml", new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.En16931_1_3_16,
+    Syntax = InvoiceSyntax.Ubl,
+    Profile = InvoiceProfile.En16931
+});
 
 File.WriteAllBytes("invoice.cii.xml", cii);
 File.WriteAllBytes("invoice.ubl.xml", ubl);
@@ -88,7 +94,7 @@ Unknown elements and unsupported variations are reported as unmapped data, and r
 ```csharp
 using OfficeIMO.Invoicing;
 
-InvoiceReadResult parsed = InvoiceParser.Read(File.ReadAllBytes("invoice.xml"));
+InvoiceReadResult parsed = InvoiceParser.Read("invoice.xml");
 
 foreach (InvoiceDiagnostic item in parsed.UnmappedData) {
     Console.WriteLine($"{item.Location}: {item.Message}");
@@ -98,13 +104,15 @@ if (parsed.HasCompleteMapping && parsed.Invoice.Lines.Count > 0) {
     parsed.Invoice.Lines[0].Quantity = 2m;
     InvoiceCalculator.UpdateDeclaredAmounts(parsed.Invoice);
 
-    byte[] edited = parsed.Write(new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931));
-    File.WriteAllBytes("edited.xml", edited);
+    InvoiceSerializer.Write(parsed.Invoice, "edited.xml", new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+        Syntax = InvoiceSyntax.Cii,
+        Profile = InvoiceProfile.En16931
+    });
 }
 ```
 
-To change only header fields of a source that has extensions, `InvoiceSourceEditor.Apply` replaces the number, dates, buyer reference, or payment reference in place and keeps everything else. The CLI `edit` command does the same.
+To change only header fields of a source that has extensions, `InvoiceSourceDocument.Load(path).With(edits)` replaces the number, dates, buyer reference, or payment reference in place and keeps everything else. The CLI `edit` command does the same.
 
 ### CLI
 
@@ -124,8 +132,11 @@ using OfficeIMO.Invoicing;
 
 InvoiceConversionResult conversion = InvoiceConverter.Convert(
     File.ReadAllBytes("invoice.xml"),
-    new InvoiceXmlOptions(
-        InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31, InvoiceSyntax.Ubl, InvoiceProfile.XRechnung));
+    new InvoiceXmlOptions {
+        Release = InvoiceSpecificationRelease.XRechnung_3_0_2_2026_08_31,
+        Syntax = InvoiceSyntax.Ubl,
+        Profile = InvoiceProfile.XRechnung
+    });
 
 if (conversion.Succeeded) {
     File.WriteAllBytes("converted.xml", conversion.Xml!);
@@ -140,7 +151,7 @@ officeimo invoice convert invoice.xml --output invoice.ubl.xml --release En16931
 
 ## Create a Polish FA(3) invoice
 
-`Fa3InvoiceWriter` writes FA(3) from the same `Invoice` model with explicit national options. Creation time and annotations are the issuer's declarations; nothing is inferred from names or descriptions. Foreign-currency and correction kinds need explicit national amounts (`Fa3FiscalAmounts`), and exchange rates are never guessed. `Fa3InvoiceReader` reads FA(3) back with national kinds and P_13/P_14 buckets kept.
+Select `InvoiceSyntax.Fa3` to write FA(3) from the same `Invoice` model, with the national declarations in `InvoiceXmlOptions.Fa3`. Creation time and annotations are the issuer's declarations; nothing is inferred from names or descriptions. Foreign-currency and correction kinds need explicit national amounts (`Fa3FiscalAmounts`), and exchange rates are never guessed. `InvoiceParser.Read` recognizes FA(3) and keeps national kinds and P_13/P_14 buckets in `InvoiceReadResult.Fa3`.
 
 ### C#
 
@@ -172,16 +183,19 @@ polish.Lines.Add(new InvoiceLine {
     Tax = new InvoiceTaxCategory { Code = "S", Rate = 23 }
 });
 
-var national = new Fa3InvoiceWriteOptions {
-    Kind = Fa3InvoiceKind.TaxInvoice,
-    CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+var national = new InvoiceXmlOptions {
+    Syntax = InvoiceSyntax.Fa3,
+    Fa3 = {
+        Kind = Fa3InvoiceKind.TaxInvoice,
+        CreatedAt = new DateTimeOffset(2026, 9, 30, 12, 0, 0, TimeSpan.Zero)
+    }
 };
 
-foreach (InvoiceDiagnostic finding in Fa3InvoiceWriter.Inspect(polish, national)) {
+foreach (InvoiceDiagnostic finding in InvoiceSerializer.InspectTarget(polish, national)) {
     Console.WriteLine($"{finding.Code}: {finding.Message}");
 }
 
-File.WriteAllBytes("fa3.xml", Fa3InvoiceWriter.Write(polish, national));
+InvoiceSerializer.Write(polish, "fa3.xml", national);
 ```
 
 ## Render a PDF or a hybrid Factur-X PDF
@@ -197,8 +211,11 @@ using OfficeIMO.Pdf;
 
 Invoice invoice = InvoiceParser.Read(File.ReadAllBytes("invoice.cii.xml")).Invoice;
 
-var contract = new InvoiceXmlOptions(
-    InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2, InvoiceSyntax.Cii, InvoiceProfile.En16931);
+var contract = new InvoiceXmlOptions {
+    Release = InvoiceSpecificationRelease.FacturX_1_09_2_Zugferd_2_5_2,
+    Syntax = InvoiceSyntax.Cii,
+    Profile = InvoiceProfile.En16931
+};
 PdfInvoiceDocument snapshot = PdfInvoiceDocument.Create(invoice, contract,
     InvoicePdfLayoutOptions.ForCultures("pl-PL", "en-GB"));
 
