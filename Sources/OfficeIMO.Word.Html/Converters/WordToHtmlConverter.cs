@@ -13,6 +13,7 @@ namespace OfficeIMO.Word.Html {
         public string Convert(WordDocument document, WordHtmlExportOptions options, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new WordHtmlExportOptions();
+            cancellationToken.ThrowIfCancellationRequested();
             lock (document) {
                 ExportInspection exportInspection = InspectExport(document, options);
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
