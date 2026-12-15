@@ -112,19 +112,19 @@ public sealed class ReaderAllPresetTests {
         AssertOneNotePresetResult(sectionResult);
 
         OneNoteNotebook notebook = CreateOneNoteNotebook();
-        using (var package = new MemoryStream(OneNotePackageWriter.Write(notebook))) {
+        using (var package = new MemoryStream(notebook.ToBytes())) {
             OfficeDocumentReadResult packageResult = reader.ReadDocument(package, "preset.onepkg");
             AssertOneNotePresetResult(packageResult);
         }
         // A OneNote package is a Cabinet file, so the archive handler's .cab registration must not claim it.
-        byte[] cabinetNotebook = OneNotePackageWriter.Write(notebook);
+        byte[] cabinetNotebook = notebook.ToBytes();
         foreach (ReaderDetectionMode mode in new[] { ReaderDetectionMode.ContentWhenUnknown, ReaderDetectionMode.PreferContent }) {
             AssertOneNotePresetResult(reader.ReadDocument(new MemoryStream(cabinetNotebook), "preset.cab", new ReaderOptions { DetectionMode = mode }));
         }
 
         string root = Path.Combine(Path.GetTempPath(), "OfficeIMO-Reader-All-OneNote-" + Guid.NewGuid().ToString("N"));
         try {
-            OneNoteNotebookWriter.Write(notebook, root);
+            notebook.SaveToDirectory(root);
             OfficeDocumentReadResult notebookResult = reader.ReadDocument(
                 Path.Combine(root, "Open Notebook.onetoc2"));
             Assert.Equal(ReaderInputKind.OneNote, notebookResult.Kind);
@@ -307,14 +307,15 @@ public sealed class ReaderAllPresetTests {
     }
 
     private static OneNoteNotebook CreateOneNoteNotebook() {
-        var notebook = new OneNoteNotebook { Name = "Reader All" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Reader All";
         var section = new OneNoteSection { Name = "Preset" };
         var page = new OneNotePage { Title = "OneNote preset" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Reader All OneNote content" });
         page.DirectContent.Add(paragraph);
         section.Pages.Add(page);
-        notebook.Sections.Add(section);
+        notebook.AddSection(section);
         return notebook;
     }
 

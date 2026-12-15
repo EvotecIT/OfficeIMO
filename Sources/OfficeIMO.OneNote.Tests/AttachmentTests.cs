@@ -20,16 +20,16 @@ public sealed class AttachmentTests {
             Assert.Equal(large, File.ReadAllBytes(external));
 
             OneNoteEmbeddedFile[] fromPath = Attachments(OneNoteSection.Load(path));
-            Assert.Equal(large, fromPath[0].Payload!.ToArray(long.MaxValue));
-            Assert.Equal(small, fromPath[1].Payload!.ToArray(long.MaxValue));
+            Assert.Equal(large, fromPath[0].Bytes!.ToArray(long.MaxValue));
+            Assert.Equal(small, fromPath[1].Bytes!.ToArray(long.MaxValue));
 
             using var stream = new MemoryStream(File.ReadAllBytes(path));
             OneNoteSection detached = OneNoteSection.Load(stream);
-            Assert.Null(Attachments(detached)[0].Payload);
+            Assert.Null(Attachments(detached)[0].Bytes);
             Assert.Contains(detached.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_UNAVAILABLE");
             stream.Position = 0;
             OneNoteSection pointed = OneNoteSection.Load(stream, new OneNoteLoadOptions { ExternalFileFolder = Path.Combine(folder, "Files_onefiles") });
-            Assert.Equal(large, Attachments(pointed)[0].Payload!.ToArray(long.MaxValue));
+            Assert.Equal(large, Attachments(pointed)[0].Bytes!.ToArray(long.MaxValue));
         } finally {
             Directory.Delete(folder, true);
         }
@@ -58,7 +58,7 @@ public sealed class AttachmentTests {
 
             OneNoteEmbeddedFile attachment = Attachments(loaded)[0];
             Assert.Equal("large.bin", attachment.FileName);
-            Assert.Null(attachment.Payload);
+            Assert.Null(attachment.Bytes);
             Assert.Contains(loaded.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_REFUSED");
         } finally {
             Directory.Delete(root, true);
@@ -77,7 +77,7 @@ public sealed class AttachmentTests {
             OneNoteSection loaded = OneNoteSection.Load(path, new OneNoteLoadOptions {
                 ExternalFilePathFilter = candidate => !candidate.EndsWith("private.bin", StringComparison.Ordinal)
             });
-            OneNoteBinaryPayload payload = Attachments(loaded)[0].Payload!;
+            OneNoteBinaryPayload payload = Attachments(loaded)[0].Bytes!;
             Assert.Equal(large, payload.ToArray(long.MaxValue));
 
             string target = Path.Combine(Path.GetDirectoryName(external)!, "private.bin");
@@ -108,12 +108,12 @@ public sealed class AttachmentTests {
             Section(original, new byte[] { 1 }).Save(path, options);
             string external = Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles")));
             OneNoteSection loaded = OneNoteSection.Load(path);
-            Attachments(loaded)[0].Payload = OneNoteBinaryPayload.FromBytes(changed);
+            Attachments(loaded)[0].Bytes = OneNoteBinaryPayload.FromBytes(changed);
 
             loaded.Save(path, options);
 
             Assert.Equal(original, File.ReadAllBytes(external));
-            Assert.Equal(changed, Attachments(OneNoteSection.Load(path))[0].Payload!.ToArray(long.MaxValue));
+            Assert.Equal(changed, Attachments(OneNoteSection.Load(path))[0].Bytes!.ToArray(long.MaxValue));
         } finally {
             Directory.Delete(folder, true);
         }
@@ -124,18 +124,17 @@ public sealed class AttachmentTests {
         byte[] first = Enumerable.Range(0, 1500).Select(index => (byte)index).ToArray();
         byte[] second = first.Select(value => (byte)~value).ToArray();
         var notebook = new OneNoteNotebook { Name = "Files" };
-        notebook.Sections.Add(Section(first, second));
-        byte[] package = OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
+        notebook.AddSection(Section(first, second));
+        byte[] package = notebook.ToBytes(new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 });
 
         OneNoteSection perFile = Read(package, new OneNoteLoadOptions { MaxAssetBytes = 1024 });
         OneNoteSection total = Read(package, new OneNoteLoadOptions { MaxAssetBytes = 2000, MaxTotalAssetBytes = 2000 });
 
-        Assert.All(Attachments(perFile), attachment => Assert.Null(attachment.Payload));
+        Assert.All(Attachments(perFile), attachment => Assert.Null(attachment.Bytes));
         Assert.Contains(perFile.Diagnostics, diagnostic => diagnostic.Code == "ONENOTE_EXTERNAL_FILE_UNAVAILABLE");
-        Assert.Single(Attachments(total), attachment => attachment.Payload == null);
+        Assert.Single(Attachments(total), attachment => attachment.Bytes == null);
 
-        static OneNoteSection Read(byte[] bytes, OneNoteLoadOptions options) => Assert.Single(OneNotePackageReader.Read(new MemoryStream(bytes), "Files.onepkg",
-            new OneNoteNotebookReaderOptions { OneNoteOptions = options }).Sections);
+        static OneNoteSection Read(byte[] bytes, OneNoteLoadOptions options) => Assert.Single(OneNoteNotebook.Load(new MemoryStream(bytes), options).Sections);
     }
 
     [Fact]
@@ -154,18 +153,18 @@ public sealed class AttachmentTests {
     public void NotebookFoldersAndPackagesCarryTheOnefilesFolder() {
         byte[] large = Enumerable.Range(0, 4096).Select(index => (byte)(index * 7)).ToArray();
         var notebook = new OneNoteNotebook { Name = "Files" };
-        notebook.Sections.Add(Section(large, new byte[] { 1 }));
+        notebook.AddSection(Section(large, new byte[] { 1 }));
         var options = new OneNoteSaveOptions { ExternalFileMinimumBytes = 1024 };
 
-        OneNoteNotebook package = OneNotePackageReader.Read(new MemoryStream(OneNotePackageWriter.Write(notebook, options)), "Files.onepkg");
-        Assert.Equal(large, Attachments(Assert.Single(package.Sections))[0].Payload!.ToArray(long.MaxValue));
+        OneNoteNotebook package = OneNotePackageReader.Read(new MemoryStream(notebook.ToBytes(options)), "Files.onepkg");
+        Assert.Equal(large, Attachments(Assert.Single(package.Sections))[0].Bytes!.ToArray(long.MaxValue));
 
         string folder = Path.Combine(Path.GetTempPath(), "officeimo-onenote-" + Guid.NewGuid().ToString("N"));
         try {
-            OneNoteNotebookWriter.Write(notebook, folder, options);
+            notebook.SaveToDirectory(folder, options);
             Assert.Single(Directory.GetFiles(Path.Combine(folder, "Files_onefiles"), "*.onebin"));
-            OneNoteNotebook reread = OneNoteNotebookReader.Read(Path.Combine(folder, "Open Notebook.onetoc2"));
-            Assert.Equal(large, Attachments(Assert.Single(reread.Sections))[0].Payload!.ToArray(long.MaxValue));
+            OneNoteNotebook reread = OneNoteNotebook.Load(Path.Combine(folder, "Open Notebook.onetoc2"));
+            Assert.Equal(large, Attachments(Assert.Single(reread.Sections))[0].Bytes!.ToArray(long.MaxValue));
         } finally {
             if (Directory.Exists(folder)) Directory.Delete(folder, true);
         }
@@ -181,7 +180,7 @@ public sealed class AttachmentTests {
 
             Assert.Equal("attachment", file.Kind);
             Assert.Null(file.SkipReason);
-            Assert.Equal(file.Element.Payload!.ToArray(long.MaxValue), written);
+            Assert.Equal(file.Element.Bytes!.ToArray(long.MaxValue), written);
             using (SHA256 sha = SHA256.Create()) Assert.Equal(file.Sha256, BitConverter.ToString(sha.ComputeHash(written)).Replace("-", "").ToLowerInvariant());
             Assert.Equal(file.Sha256 + Path.GetExtension(file.FileName)!.ToLowerInvariant(), file.OutputName);
             Assert.Single(OneNoteFileExtractor.Extract(section, folder));
@@ -200,8 +199,8 @@ public sealed class AttachmentTests {
     private static OneNoteSection Section(byte[] large, byte[] small) {
         var section = new OneNoteSection { Name = "Files" };
         var page = new OneNotePage { Title = "Attachments" };
-        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Payload = OneNoteBinaryPayload.FromBytes(large) });
-        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "small.bin", Payload = OneNoteBinaryPayload.FromBytes(small) });
+        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "large.bin", Bytes = OneNoteBinaryPayload.FromBytes(large) });
+        page.DirectContent.Add(new OneNoteEmbeddedFile { FileName = "small.bin", Bytes = OneNoteBinaryPayload.FromBytes(small) });
         section.Pages.Add(page);
         return section;
     }

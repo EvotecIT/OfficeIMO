@@ -79,7 +79,7 @@ internal static class OneNoteVisualPdfRenderer {
             cancellationToken.ThrowIfCancellationRequested();
             string source = PageSource(reference);
             var diagnostics = new List<OfficeDiagnostic>();
-            OneNotePageRenderingOptions pageRendering = effective.PageRendering.Clone();
+            OneNoteImageExportOptions pageRendering = effective.PageRendering.Clone();
             pageRendering.ImageSubstitution = (byte[] bytes, string? contentType, out byte[] substitute, out string substituteContentType) =>
                 TryEmbedUnsupportedImageAsPng(bytes, contentType, pageRendering, diagnostics, source, cancellationToken, out substitute, out substituteContentType);
             OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(reference.Page, pageRendering);
@@ -95,7 +95,7 @@ internal static class OneNoteVisualPdfRenderer {
     private static bool TryEmbedUnsupportedImageAsPng(
         byte[] bytes,
         string? contentType,
-        OneNotePageRenderingOptions rendering,
+        OneNoteImageExportOptions rendering,
         ICollection<OfficeDiagnostic> diagnostics,
         string source,
         CancellationToken cancellationToken,

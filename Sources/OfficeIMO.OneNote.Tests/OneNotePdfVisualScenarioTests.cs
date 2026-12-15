@@ -20,7 +20,7 @@ public sealed class OneNotePdfVisualScenarioTests {
             FileName = "diagram.png",
             AltText = "Unresolved planning diagram",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         section.Pages.Add(page);
 

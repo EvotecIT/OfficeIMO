@@ -4,10 +4,10 @@ using PSWriteOffice.Foundation;
 
 namespace PSWriteOffice.Cmdlets.OneNote;
 
-/// <summary>Creates native OneNoteNotebookReaderOptions settings for document operations.</summary>
+/// <summary>Creates native OneNoteLoadOptions notebook settings for document operations.</summary>
 /// <example><summary>Create default settings.</summary><code>$options = New-OfficeOneNoteNotebookOptions</code></example>
 [Cmdlet(VerbsCommon.New, "OfficeOneNoteNotebookOptions", DefaultParameterSetName = "Default")]
-[OutputType(typeof(OfficeIMO.OneNote.OneNoteNotebookReaderOptions))]
+[OutputType(typeof(OfficeIMO.OneNote.OneNoteLoadOptions))]
 public sealed class NewOfficeOneNoteNotebookOptionsCommand : OfficeCmdlet {
     /// <summary>NoSectionContent override; omission preserves the native default.</summary>
     [Parameter(ParameterSetName = "Default")] public SwitchParameter NoSectionContent { get; set; }
@@ -23,7 +23,7 @@ public sealed class NewOfficeOneNoteNotebookOptionsCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "Default")] public int? MaxNotebookEntries { get; set; }
     /// <inheritdoc />
     protected override void ProcessRecord() {
-        var options = new OfficeIMO.OneNote.OneNoteNotebookReaderOptions();
+        var options = new OfficeIMO.OneNote.OneNoteLoadOptions();
         if (BoundSwitch(nameof(NoSectionContent)) is bool valueNoSectionContent) options.LoadSectionContent = !valueNoSectionContent;
         if (BoundSwitch(nameof(StopOnSectionError)) is bool valueStopOnSectionError) options.ContinueOnSectionError = !valueStopOnSectionError;
         if (BoundSwitch(nameof(NoSectionGroupRecursion)) is bool valueNoSectionGroupRecursion) options.RecurseSectionGroups = !valueNoSectionGroupRecursion;

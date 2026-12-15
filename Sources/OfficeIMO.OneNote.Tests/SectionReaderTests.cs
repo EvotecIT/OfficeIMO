@@ -7,8 +7,8 @@ public sealed class SectionReaderTests {
         OneNoteTextRun[] runs = section.Pages.SelectMany(page => page.Outlines)
             .SelectMany(Descendants).OfType<OneNoteParagraph>().SelectMany(paragraph => paragraph.Runs).ToArray();
 
-        Assert.Equal(new uint?[] { 0xFFFFC000U }, runs.Select(run => run.Style.HighlightColorArgb).Where(color => color.HasValue).Distinct());
-        Assert.Equal(new uint?[] { 0xFF7F7F7FU }, runs.Select(run => run.Style.ColorArgb).Where(color => color.HasValue).Distinct());
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(0xFF, 0xC0, 0x00) }, runs.Select(run => run.Style.HighlightColor).Where(color => color.HasValue).Distinct());
+        Assert.Equal(new OfficeColor?[] { OfficeColor.FromRgb(0x7F, 0x7F, 0x7F) }, runs.Select(run => run.Style.Color).Where(color => color.HasValue).Distinct());
     }
 
     private static IEnumerable<OneNoteElement> Descendants(OneNoteElement element) {
@@ -29,7 +29,7 @@ public sealed class SectionReaderTests {
         OneNoteSection section = OneNoteSection.Load(FixturePath("testOneNote2016.one"));
 
         OneNotePage page = Assert.Single(section.Pages);
-        Assert.Equal(0xFF8AA8E4U, section.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x8A, 0xA8, 0xE4), section.Color);
         Assert.Equal("So good", page.Title);
         Assert.Contains("This is one note 2016", ExtractText(page));
         Assert.NotEmpty(page.Revisions);
@@ -53,8 +53,8 @@ public sealed class SectionReaderTests {
 
         OneNoteEmbeddedFile embedded = Assert.Single(section.Pages.SelectMany(page => page.DirectContent).OfType<OneNoteEmbeddedFile>());
         Assert.Equal("Dude this is a super cool embedded doc.docx", embedded.FileName);
-        Assert.NotNull(embedded.Payload);
-        byte[] payload = embedded.Payload!.ToArray(OneNoteLoadOptions.DefaultMaxAssetBytes);
+        Assert.NotNull(embedded.Bytes);
+        byte[] payload = embedded.Bytes!.ToArray(OneNoteLoadOptions.DefaultMaxAssetBytes);
         Assert.True(payload.Length > 4);
         Assert.Equal((byte)'P', payload[0]);
         Assert.Equal((byte)'K', payload[1]);

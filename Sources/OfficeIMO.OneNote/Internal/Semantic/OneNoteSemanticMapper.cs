@@ -122,7 +122,7 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteRevisionStoreObject? metadata = sectionSpace.GetRoot(2);
         if (metadata?.Jcid.Value == JcidSectionMetadata) {
             section.Name = ReadString(metadata, SectionDisplayName) ?? string.Empty;
-            section.ColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(metadata, NotebookColor));
+            section.Color = OneNoteColorRef.ToColor(ReadUInt32(metadata, NotebookColor));
         }
         foreach (OneNoteRevisionManifest manifest in materializer.GetRevisionChain(sectionSpace.Revision)) {
             section.Revisions.Add(MapRevision(manifest, manifest == sectionSpace.Revision));
@@ -401,7 +401,7 @@ internal static partial class OneNoteSemanticMapper {
             paragraph.Style.ObjectId = paragraphStyle.Id;
             paragraph.Style.StyleId = ReadString(paragraphStyle, ParagraphStyleId);
             uint? alignment = ReadUInt32(paragraphStyle, ParagraphAlignment);
-            if (alignment.HasValue && alignment.Value <= 3) paragraph.Style.Alignment = (OneNoteParagraphAlignment)alignment.Value;
+            if (alignment.HasValue && alignment.Value <= 3) paragraph.Style.Alignment = (OfficeAlignment)alignment.Value;
             paragraph.Style.SpaceBeforeHalfInches = ReadFloat(paragraphStyle, ParagraphSpaceBefore);
             paragraph.Style.SpaceAfterHalfInches = ReadFloat(paragraphStyle, ParagraphSpaceAfter);
             paragraph.Style.ExactLineSpacingHalfInches = ReadFloat(paragraphStyle, ParagraphLineSpacingExact);
@@ -419,7 +419,7 @@ internal static partial class OneNoteSemanticMapper {
             if (picture != null) {
                 var icon = new OneNoteImage();
                 PopulateBinaryPayload(icon, picture, materializer);
-                if (icon.Payload != null) {
+                if (icon.Bytes != null) {
                     icon.MediaType = ResolveMediaType("icon." + (icon.PayloadFileExtension ?? string.Empty).TrimStart('.'));
                     file.Icon = icon;
                 }
@@ -511,7 +511,7 @@ internal static partial class OneNoteSemanticMapper {
             foreach (OneNoteExtendedGuid cellId in GetReferences(rowObject, ElementChildNodes)) {
                 OneNoteRevisionStoreObject? cellObject = space.GetObject(cellId);
                 if (cellObject?.Jcid.Value != JcidTableCellNode) continue;
-                var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(cellObject, CellShadingColor)) };
+                var cell = new OneNoteTableCell { ObjectId = cellObject.Id, ShadingColor = OneNoteColorRef.ToColor(ReadUInt32(cellObject, CellShadingColor)) };
                 ReadIndentDistances(cellObject, cell.IndentDistancesHalfInches);
                 foreach (OneNoteExtendedGuid contentId in GetReferences(cellObject, ElementChildNodes)) {
                     OneNoteElement? content = BuildElement(space, contentId, materializer, options, depth + 1, path);
@@ -534,7 +534,7 @@ internal static partial class OneNoteSemanticMapper {
         target.PayloadFileExtension = binary.FileExtension;
         if (materializer.TryResolveFileData(binary, out Guid fileDataId, out OneNoteBinaryPayload? payload)) {
             target.PayloadFileDataId = fileDataId;
-            target.Payload = payload;
+            target.Bytes = payload;
         }
     }
 
@@ -550,8 +550,8 @@ internal static partial class OneNoteSemanticMapper {
         target.Style.FontFamily = ReadString(style, Font);
         ushort? fontSize = ReadUInt16(style, FontSize);
         if (fontSize.HasValue) target.Style.FontSizePoints = fontSize.Value / 2.0;
-        target.Style.ColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, FontColor));
-        target.Style.HighlightColorArgb = OneNoteColorRef.ToArgb(ReadUInt32(style, Highlight));
+        target.Style.Color = OneNoteColorRef.ToColor(ReadUInt32(style, FontColor));
+        target.Style.HighlightColor = OneNoteColorRef.ToColor(ReadUInt32(style, Highlight));
         target.Style.LanguageId = ReadUInt32(style, OneNoteSchema.LanguageId);
         target.Style.IsMath = ReadBoolean(style, MathFormatting);
         target.Style.Hidden = ReadBoolean(style, OneNoteSchema.Hidden);

@@ -95,7 +95,7 @@ internal static partial class OneNoteReaderAdapter {
                 string extension = ResolveExtension(binary.FileName, binary.MediaType, kind);
                 string assetId = BuildAssetId(pageIndex, assetIndex);
                 byte[]? bytes = null;
-                OneNoteBinaryPayload? payload = binary.Payload;
+                OneNoteBinaryPayload? payload = binary.Bytes;
                 long? length = payload?.Length;
                 bool canMaterialize = payload != null && (!length.HasValue || length.Value <= context.OneNoteOptions.OneNoteOptions.MaxAssetBytes);
                 long remainingBudget = context.OneNoteOptions.OneNoteOptions.MaxTotalAssetBytes - totalMaterialized;

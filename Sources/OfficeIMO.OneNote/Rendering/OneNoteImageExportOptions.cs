@@ -12,7 +12,7 @@ internal delegate bool OneNoteImageSubstitution(byte[] bytes, string? contentTyp
 /// positions in the flattened page order and page titles.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
-public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
+public sealed class OneNoteImageExportOptions : OfficeImageExportOptions {
     /// <summary>Default maximum logical width or height contributed by one embedded image.</summary>
     public static OfficeLength DefaultMaxImageDimension => OfficeLength.Points(14_400D);
 
@@ -72,11 +72,11 @@ public sealed class OneNotePageRenderingOptions : OfficeImageExportOptions {
     internal bool Includes(OneNotePageContent content) => (Content & content) == content;
 
     /// <summary>Creates an independent copy of these settings. Values are validated when an export uses them.</summary>
-    public new OneNotePageRenderingOptions Clone() => (OneNotePageRenderingOptions)CloneCore();
+    public new OneNoteImageExportOptions Clone() => (OneNoteImageExportOptions)CloneCore();
 
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
-        OneNotePageRenderingOptions clone = CopyImageExportOptionsTo(new OneNotePageRenderingOptions());
+        OneNoteImageExportOptions clone = CopyImageExportOptionsTo(new OneNoteImageExportOptions());
         clone.Content = Content;
         clone.MaxImageBytes = MaxImageBytes;
         clone.MaxImageDimension = MaxImageDimension;

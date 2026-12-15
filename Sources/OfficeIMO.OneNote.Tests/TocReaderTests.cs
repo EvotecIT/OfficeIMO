@@ -29,20 +29,20 @@ public sealed class TocReaderTests {
 
         OneNoteTocData toc = OneNoteTocMapper.Map(Store(root, section, group));
 
-        Assert.Equal(0xFF2E9897U, toc.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x2E, 0x98, 0x97), toc.Color);
         Assert.True(toc.HistoryEnabled);
         Assert.Collection(toc.Entries,
             item => {
                 Assert.Equal("Archive", item.Name);
                 Assert.False(item.IsSection);
-                Assert.Null(item.ColorArgb);
+                Assert.Null(item.Color);
             },
             item => {
                 Assert.Equal("Planning.one", item.Name);
                 Assert.True(item.IsSection);
                 Assert.Equal(expectedSectionId, item.Id);
                 Assert.Equal(1U, item.Order);
-                Assert.Equal(0xFF563412U, item.ColorArgb);
+                Assert.Equal(OfficeColor.FromRgb(0x56, 0x34, 0x12), item.Color);
             });
         Assert.Equal(3, toc.PreservedObjects.Count);
     }

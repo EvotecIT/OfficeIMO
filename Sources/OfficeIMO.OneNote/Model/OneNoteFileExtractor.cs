@@ -88,7 +88,7 @@ public static class OneNoteFileExtractor {
         ArgumentNullException.ThrowIfNull(folder);
         string fullFolder = Path.GetFullPath(folder);
         return element => {
-            if (element.Payload == null) return null;
+            if (element.Bytes == null) return null;
             string? name = TryWrite(element, fullFolder, maxFileBytes, out _, out _, out _);
             return name == null ? null : (uriPrefix ?? string.Empty) + Uri.EscapeDataString(name);
         };
@@ -126,7 +126,7 @@ public static class OneNoteFileExtractor {
                     PageTitle = reference.Page.Title,
                     Element = binary
                 };
-                if (binary.Payload == null) {
+                if (binary.Bytes == null) {
                     result.SkipReason = "The payload is not stored in the section, or its onefiles file is missing, unreadable or refused; the section diagnostics say which.";
                 } else {
                     result.OutputName = TryWrite(binary, fullFolder, effective.MaxFileBytes, out long? length, out string? hash, out string? reason);
@@ -141,7 +141,7 @@ public static class OneNoteFileExtractor {
     }
 
     private static string? TryWrite(OneNoteBinaryElement element, string folder, long maxBytes, out long? length, out string? hash, out string? skipReason) {
-        length = element.Payload!.Length;
+        length = element.Bytes!.Length;
         hash = null;
         skipReason = null;
         if (length.HasValue && length.Value > maxBytes) {
@@ -150,7 +150,7 @@ public static class OneNoteFileExtractor {
         }
         byte[] bytes;
         try {
-            bytes = element.Payload.ToArray(maxBytes);
+            bytes = element.Bytes.ToArray(maxBytes);
         } catch (Exception exception) when (exception is IOException || exception is InvalidDataException || exception is UnauthorizedAccessException) {
             skipReason = "The payload could not be read: " + exception.Message;
             return null;

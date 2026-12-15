@@ -39,10 +39,10 @@ public sealed class PreservationWriterTests {
     private static string[] AssetFingerprints(OneNoteSection section) {
         using SHA256 sha = SHA256.Create();
         var assets = section.Pages.SelectMany(OneNoteElementTraversal.Enumerate)
-            .OfType<OneNoteBinaryElement>().Where(element => element.Payload != null);
+            .OfType<OneNoteBinaryElement>().Where(element => element.Bytes != null);
         var fingerprints = new List<string>();
         foreach (OneNoteBinaryElement asset in assets) {
-            using Stream payload = asset.Payload!.OpenRead();
+            using Stream payload = asset.Bytes!.OpenRead();
             fingerprints.Add(asset.FileName + "/" + BitConverter.ToString(sha.ComputeHash(payload)));
         }
         return fingerprints.ToArray();
@@ -128,9 +128,9 @@ public sealed class PreservationWriterTests {
         AssertNativeSeriesLayout(editedBytes, new[] { 1, 1, 2 });
 
         var notebook = new OneNoteNotebook { Name = "Shared series package" };
-        notebook.Sections.Add(OneNoteSection.Load(new MemoryStream(native)));
+        notebook.AddSection(OneNoteSection.Load(new MemoryStream(native)));
         OneNoteNotebook packageRoundTrip = OneNotePackageReader.Read(
-            new MemoryStream(OneNotePackageWriter.Write(notebook)),
+            new MemoryStream(notebook.ToBytes()),
             "shared-series.onepkg");
         OneNoteSection packagedSection = Assert.Single(packageRoundTrip.Sections);
         Assert.Equal(new[] { "Page 0", "Page 1", "Page 2" }, packagedSection.Pages.Select(page => page.Title));
@@ -221,7 +221,7 @@ public sealed class PreservationWriterTests {
         loadedPage.Title = "Edited while preserving opaque data";
         byte[] rewritten = loaded.ToBytes();
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(rewritten));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(rewritten));
         var materializer = new OneNoteObjectSpaceMaterializer(store);
         OneNoteMaterializedObjectSpace rewrittenPageSpace = Assert.IsType<OneNoteMaterializedObjectSpace>(materializer.TryGetCurrentSpace(loadedPage.Id!));
         OneNoteRevisionStoreObject rewrittenOutline = Assert.IsType<OneNoteRevisionStoreObject>(rewrittenPageSpace.GetObject(outlineId));

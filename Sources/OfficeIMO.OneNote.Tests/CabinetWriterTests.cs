@@ -70,10 +70,10 @@ public sealed class CabinetWriterTests {
         outline.Children.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = string.Concat(Enumerable.Repeat("repeated text ", 2_000)) } } });
         page.Outlines.Add(outline);
         section.Pages.Add(page);
-        notebook.Sections.Add(section);
+        notebook.AddSection(section);
 
-        byte[] stored = OneNotePackageWriter.Write(notebook);
-        byte[] compressed = OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions { PackageCompression = OneNotePackageCompression.MsZip });
+        byte[] stored = notebook.ToBytes();
+        byte[] compressed = notebook.ToBytes(new OneNoteSaveOptions { PackageCompression = OneNotePackageCompression.MsZip });
 
         Assert.True(compressed.Length < stored.Length);
         OneNoteNotebook reopened = OneNotePackageReader.Read(new MemoryStream(compressed), "notebook.onepkg");

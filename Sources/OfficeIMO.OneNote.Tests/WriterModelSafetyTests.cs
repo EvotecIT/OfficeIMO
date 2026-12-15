@@ -40,10 +40,10 @@ public sealed class WriterModelSafetyTests {
     [Fact]
     public void PackageWriterPropagatesRelatedPageDepthLimits() {
         var notebook = new OneNoteNotebook { Name = "Bounded" };
-        notebook.Sections.Add(CreateConflictChain(3));
+        notebook.AddSection(CreateConflictChain(3));
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
-            OneNotePackageWriter.Write(notebook, new OneNoteSaveOptions {
+            notebook.ToBytes(new OneNoteSaveOptions {
                 MaxPageRelationshipDepth = 2,
                 ValidateRoundTrip = false
             }));
@@ -266,11 +266,11 @@ public sealed class WriterModelSafetyTests {
         var retainedId = new OneNoteExtendedGuid(Guid.NewGuid(), 1, 17);
         var first = new OneNoteParagraph();
         first.Style.ObjectId = retainedId;
-        first.Style.Alignment = OneNoteParagraphAlignment.Left;
+        first.Style.Alignment = OfficeAlignment.Left;
         first.Runs.Add(new OneNoteTextRun { Text = "Left" });
         var second = new OneNoteParagraph();
         second.Style.ObjectId = retainedId;
-        second.Style.Alignment = OneNoteParagraphAlignment.Right;
+        second.Style.Alignment = OfficeAlignment.Right;
         second.Runs.Add(new OneNoteTextRun { Text = "Right" });
         page.DirectContent.Add(first);
         page.DirectContent.Add(second);
@@ -280,8 +280,8 @@ public sealed class WriterModelSafetyTests {
 
         OneNoteParagraph[] paragraphs = Assert.Single(Assert.Single(OneNoteSection.Load(new MemoryStream(data)).Pages).Outlines)
             .Children.Cast<OneNoteParagraph>().ToArray();
-        Assert.Equal(OneNoteParagraphAlignment.Left, paragraphs[0].Style.Alignment);
-        Assert.Equal(OneNoteParagraphAlignment.Right, paragraphs[1].Style.Alignment);
+        Assert.Equal(OfficeAlignment.Left, paragraphs[0].Style.Alignment);
+        Assert.Equal(OfficeAlignment.Right, paragraphs[1].Style.Alignment);
         Assert.NotEqual(paragraphs[0].Style.ObjectId, paragraphs[1].Style.ObjectId);
     }
 

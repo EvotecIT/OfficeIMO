@@ -33,9 +33,9 @@ internal static class OneNoteCabinetArchiveReader {
         long maxEntryBytes, int maxEntries) {
         (string Name, long? Value)? limit = exception.Code switch {
             "CAB_INPUT_LIMIT" => (nameof(OneNoteLoadOptions.MaxInputBytes), maxInputBytes),
-            "CAB_ENTRY_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageEntryBytes), maxEntryBytes),
-            "CAB_ENTRY_COUNT_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageEntries), maxEntries),
-            "CAB_EXPANDED_LIMIT" or "CAB_FOLDER_BUFFER_LIMIT" => (nameof(OneNoteNotebookReaderOptions.MaxPackageExpandedBytes), maxExpandedBytes),
+            "CAB_ENTRY_LIMIT" => (nameof(OneNoteLoadOptions.MaxPackageEntryBytes), maxEntryBytes),
+            "CAB_ENTRY_COUNT_LIMIT" => (nameof(OneNoteLoadOptions.MaxPackageEntries), maxEntries),
+            "CAB_EXPANDED_LIMIT" or "CAB_FOLDER_BUFFER_LIMIT" => (nameof(OneNoteLoadOptions.MaxPackageExpandedBytes), maxExpandedBytes),
             _ => null
         };
         string code = "ONENOTE_" + exception.Code;

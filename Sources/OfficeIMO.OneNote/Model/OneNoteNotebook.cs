@@ -4,7 +4,9 @@ namespace OfficeIMO.OneNote;
 /// A OneNote notebook with ordered section groups and sections.
 /// </summary>
 [PowerForge.Fluent.Fluent]
-public sealed class OneNoteNotebook {
+public sealed partial class OneNoteNotebook : IDisposable {
+    internal OneNoteNotebook() { }
+
     internal OneNoteExtendedGuid? TableOfContentsRootObjectId { get; set; }
     internal bool IsRootTableOfContentsComplete { get; private set; } = true;
 
@@ -24,7 +26,7 @@ public sealed class OneNoteNotebook {
     public Guid? Id { get; set; }
 
     /// <summary>Lists the notebook's current pages in native table-of-contents order, with each page's section and display path.</summary>
-    public IReadOnlyList<OneNotePageReference> GetPageReferences(int maxSectionGroupDepth = OneNoteNotebookReaderOptions.DefaultMaxSectionGroupDepth) =>
+    public IReadOnlyList<OneNotePageReference> GetPageReferences(int maxSectionGroupDepth = OneNoteLoadOptions.DefaultMaxSectionGroupDepth) =>
         OneNotePageTraversal.Flatten(this, maxSectionGroupDepth);
 
     /// <summary>Notebook display name.</summary>
@@ -36,23 +38,48 @@ public sealed class OneNoteNotebook {
     /// <summary>Physical encoding of the loaded root <c>.onetoc2</c>, or unknown for a new notebook.</summary>
     public OneNoteStorageFormat TableOfContentsStorageFormat { get; internal set; }
 
-    /// <summary>Notebook color encoded as ARGB, when present.</summary>
-    public uint? ColorArgb { get; set; }
+    /// <summary>Notebook color, when present.</summary>
+    public OfficeColor? Color { get; set; }
 
     /// <summary>Whether the notebook enables version history.</summary>
     public bool? HistoryEnabled { get; set; }
 
-    /// <summary>Top-level section groups in notebook order.</summary>
-    public IList<OneNoteSectionGroup> SectionGroups { get; } = new List<OneNoteSectionGroup>();
+    /// <summary>Top-level section groups in notebook order. Use <see cref="AddSectionGroup"/> and <see cref="RemoveSectionGroup"/> to change them.</summary>
+    public IReadOnlyList<OneNoteSectionGroup> SectionGroups => SectionGroupList;
 
-    /// <summary>Top-level sections in notebook order.</summary>
-    public IList<OneNoteSection> Sections { get; } = new List<OneNoteSection>();
+    /// <summary>Top-level sections in notebook order. Use <see cref="AddSection"/> and <see cref="RemoveSection"/> to change them.</summary>
+    public IReadOnlyList<OneNoteSection> Sections => SectionList;
 
     /// <summary>Opaque notebook objects preserved for loss-aware writing.</summary>
-    public IList<OneNoteOpaqueObject> UnknownObjects { get; } = new List<OneNoteOpaqueObject>();
+    public IReadOnlyList<OneNoteOpaqueObject> UnknownObjects => UnknownObjectList;
 
     /// <summary>Diagnostics produced while loading the notebook.</summary>
-    public IList<OneNoteDiagnostic> Diagnostics { get; } = new List<OneNoteDiagnostic>();
+    public IReadOnlyList<OneNoteDiagnostic> Diagnostics => DiagnosticList;
+
+    internal List<OneNoteSectionGroup> SectionGroupList { get; } = new List<OneNoteSectionGroup>();
+    internal List<OneNoteSection> SectionList { get; } = new List<OneNoteSection>();
+    internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
+    internal List<OneNoteDiagnostic> DiagnosticList { get; } = new List<OneNoteDiagnostic>();
+
+    /// <summary>Appends a top-level section and returns it.</summary>
+    public OneNoteSection AddSection(OneNoteSection section) {
+        ArgumentNullException.ThrowIfNull(section);
+        SectionList.Add(section);
+        return section;
+    }
+
+    /// <summary>Removes a top-level section. Returns false when the section is not in the notebook.</summary>
+    public bool RemoveSection(OneNoteSection section) => SectionList.Remove(section);
+
+    /// <summary>Appends a top-level section group and returns it.</summary>
+    public OneNoteSectionGroup AddSectionGroup(OneNoteSectionGroup group) {
+        ArgumentNullException.ThrowIfNull(group);
+        SectionGroupList.Add(group);
+        return group;
+    }
+
+    /// <summary>Removes a top-level section group. Returns false when the group is not in the notebook.</summary>
+    public bool RemoveSectionGroup(OneNoteSectionGroup group) => SectionGroupList.Remove(group);
 }
 
 /// <summary>
@@ -84,14 +111,38 @@ public sealed class OneNoteSectionGroup {
     /// <summary>Whether this group represents OneNote's recycle bin.</summary>
     public bool IsRecycleBin { get; set; }
 
-    /// <summary>Nested section groups in display order.</summary>
-    public IList<OneNoteSectionGroup> SectionGroups { get; } = new List<OneNoteSectionGroup>();
+    /// <summary>Nested section groups in display order. Use <see cref="AddSectionGroup"/> and <see cref="RemoveSectionGroup"/> to change them.</summary>
+    public IReadOnlyList<OneNoteSectionGroup> SectionGroups => SectionGroupList;
 
-    /// <summary>Sections in display order.</summary>
-    public IList<OneNoteSection> Sections { get; } = new List<OneNoteSection>();
+    /// <summary>Sections in display order. Use <see cref="AddSection"/> and <see cref="RemoveSection"/> to change them.</summary>
+    public IReadOnlyList<OneNoteSection> Sections => SectionList;
 
     /// <summary>Opaque section-group data preserved for loss-aware writing.</summary>
-    public IList<OneNoteOpaqueObject> UnknownObjects { get; } = new List<OneNoteOpaqueObject>();
+    public IReadOnlyList<OneNoteOpaqueObject> UnknownObjects => UnknownObjectList;
+
+    internal List<OneNoteSectionGroup> SectionGroupList { get; } = new List<OneNoteSectionGroup>();
+    internal List<OneNoteSection> SectionList { get; } = new List<OneNoteSection>();
+    internal List<OneNoteOpaqueObject> UnknownObjectList { get; } = new List<OneNoteOpaqueObject>();
+
+    /// <summary>Appends a section to this group and returns it.</summary>
+    public OneNoteSection AddSection(OneNoteSection section) {
+        ArgumentNullException.ThrowIfNull(section);
+        SectionList.Add(section);
+        return section;
+    }
+
+    /// <summary>Removes a section from this group. Returns false when the section is not in the group.</summary>
+    public bool RemoveSection(OneNoteSection section) => SectionList.Remove(section);
+
+    /// <summary>Appends a nested section group and returns it.</summary>
+    public OneNoteSectionGroup AddSectionGroup(OneNoteSectionGroup group) {
+        ArgumentNullException.ThrowIfNull(group);
+        SectionGroupList.Add(group);
+        return group;
+    }
+
+    /// <summary>Removes a nested section group. Returns false when the group is not in this group.</summary>
+    public bool RemoveSectionGroup(OneNoteSectionGroup group) => SectionGroupList.Remove(group);
 }
 
 /// <summary>
@@ -125,8 +176,8 @@ public sealed partial class OneNoteSection : IDisposable {
     /// <summary>Physical encoding of the loaded section, or unknown for a newly created section.</summary>
     public OneNoteStorageFormat StorageFormat { get; internal set; }
 
-    /// <summary>Section color encoded as ARGB, when present.</summary>
-    public uint? ColorArgb { get; set; }
+    /// <summary>Section color, when present.</summary>
+    public OfficeColor? Color { get; set; }
 
     /// <summary>
     /// Sensitivity label metadata (the LabelInfo XML) of a section protected by a label that does not encrypt it, or null.

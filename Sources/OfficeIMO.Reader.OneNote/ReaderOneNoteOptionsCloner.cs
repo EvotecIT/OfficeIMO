@@ -6,15 +6,12 @@ internal static class ReaderOneNoteOptionsCloner {
     internal static ReaderOneNoteOptions CloneOrDefault(ReaderOneNoteOptions? options) {
         options ??= new ReaderOneNoteOptions();
         OneNoteLoadOptions native = CloneNative(options.OneNoteOptions ?? new OneNoteLoadOptions());
-        OneNoteNotebookReaderOptions notebook = CloneNotebook(options.NotebookOptions ?? new OneNoteNotebookReaderOptions());
-        notebook.OneNoteOptions = native;
         return new ReaderOneNoteOptions {
             AllowTableOfContentsSiblingFileReads = options.AllowTableOfContentsSiblingFileReads,
             IncludeAssetPayloads = options.IncludeAssetPayloads,
             IncludeConflictPages = options.IncludeConflictPages,
             IncludeVersionHistory = options.IncludeVersionHistory,
-            OneNoteOptions = native,
-            NotebookOptions = notebook
+            OneNoteOptions = native
         };
     }
 
@@ -40,12 +37,7 @@ internal static class ReaderOneNoteOptionsCloner {
             MaxStreamObjectDepth = options.MaxStreamObjectDepth,
             StrictHeaderValidation = options.StrictHeaderValidation,
             ValidateTransactionChecksums = options.ValidateTransactionChecksums,
-            PreserveUnknownData = options.PreserveUnknownData
-        };
-    }
-
-    private static OneNoteNotebookReaderOptions CloneNotebook(OneNoteNotebookReaderOptions options) {
-        return new OneNoteNotebookReaderOptions {
+            PreserveUnknownData = options.PreserveUnknownData,
             LoadSectionContent = options.LoadSectionContent,
             ContinueOnSectionError = options.ContinueOnSectionError,
             RecurseSectionGroups = options.RecurseSectionGroups,

@@ -184,17 +184,17 @@ On `EpubPublication`, the `Set...` forms drop the prefix and return the publicat
 
 ## OneNote lengths
 
-OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNotePageRenderingOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
+OneNote page sizes, page margins, layout offsets and sizes, paragraph and list spacing, exact line spacing, outline and cell indents, table column widths, original picture sizes and run font sizes are `OfficeLength` values; `ColumnWidths` and `IndentDistances` are lists of `OfficeLength`. The file stores half-inches (and points for font sizes); the model keeps the stored values, so a section read and written back is unchanged, and converts at the public properties. `OneNoteImage.WidthHalfInches` and `HeightHalfInches` are `Width` and `Height`. On `OneNoteImageExportOptions`, `MaxImageDimensionPoints`, `AutomaticPageWidthPoints`, `AutomaticPageHeightPoints` and `AutomaticPagePaddingPoints` are `MaxImageDimension`, `AutomaticPageWidth`, `AutomaticPageHeight` and `AutomaticPagePadding`, and `DefaultMaxImageDimensionPoints` is `DefaultMaxImageDimension`.
 
 | Before | After |
 | --- | --- |
 | `OneNoteImage.WidthHalfInches` | `OneNoteImage.Width` |
 | `OneNoteImage.HeightHalfInches` | `OneNoteImage.Height` |
-| `OneNotePageRenderingOptions.MaxImageDimensionPoints` | `OneNotePageRenderingOptions.MaxImageDimension` |
-| `OneNotePageRenderingOptions.DefaultMaxImageDimensionPoints` | `OneNotePageRenderingOptions.DefaultMaxImageDimension` |
-| `OneNotePageRenderingOptions.AutomaticPageWidthPoints` | `OneNotePageRenderingOptions.AutomaticPageWidth` |
-| `OneNotePageRenderingOptions.AutomaticPageHeightPoints` | `OneNotePageRenderingOptions.AutomaticPageHeight` |
-| `OneNotePageRenderingOptions.AutomaticPagePaddingPoints` | `OneNotePageRenderingOptions.AutomaticPagePadding` |
+| `OneNoteImageExportOptions.MaxImageDimensionPoints` | `OneNoteImageExportOptions.MaxImageDimension` |
+| `OneNoteImageExportOptions.DefaultMaxImageDimensionPoints` | `OneNoteImageExportOptions.DefaultMaxImageDimension` |
+| `OneNoteImageExportOptions.AutomaticPageWidthPoints` | `OneNoteImageExportOptions.AutomaticPageWidth` |
+| `OneNoteImageExportOptions.AutomaticPageHeightPoints` | `OneNoteImageExportOptions.AutomaticPageHeight` |
+| `OneNoteImageExportOptions.AutomaticPagePaddingPoints` | `OneNoteImageExportOptions.AutomaticPagePadding` |
 
 ```csharp
 // Before
@@ -260,7 +260,7 @@ FB2, Mobipocket and Kindle books and comic archives load like every other docume
 
 ## OneNote page image options
 
-- `OneNotePageBatchRenderingOptions` → `OneNotePageRenderingOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.
+- `OneNotePageBatchRenderingOptions` → `OneNoteImageExportOptions`; `PageIndex` and `PageCount` → `PageSelector`, by position or page title.
 - `IncludeTitle`, `Images`, `Ink`, `Math` and `AttachmentPlaceholders` → `Content`, a `OneNotePageContent` flags value; `MaximumImageDimensionPoints` → `MaxImageDimensionPoints`.
 - `Math.Scale` other than 1 throws; use the image `Scale`. More pages than `MaxOutputs` without a selector throws.
 

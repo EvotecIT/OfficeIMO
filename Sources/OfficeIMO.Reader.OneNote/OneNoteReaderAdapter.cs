@@ -100,12 +100,12 @@ internal static partial class OneNoteReaderAdapter {
         cancellationToken.ThrowIfCancellationRequested();
         OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(path, native.OneNoteOptions);
         if (header.FileKind == OneNoteFileKind.NotebookPackage) {
-            OneNoteNotebook package = OneNotePackageReader.Read(path, native.NotebookOptions);
+            OneNoteNotebook package = OneNotePackageReader.Read(path, native.OneNoteOptions);
             return CreateNotebookContext(package, source, reader, native, cancellationToken);
         }
         if (header.FileKind == OneNoteFileKind.TableOfContents) {
             ApplyTableOfContentsFileReadPolicy(native);
-            OneNoteNotebook notebook = OneNoteNotebookReader.Read(path, native.NotebookOptions);
+            OneNoteNotebook notebook = OneNoteNotebookReader.Read(path, native.OneNoteOptions);
             return CreateNotebookContext(notebook, source, reader, native, cancellationToken);
         }
         OneNoteSection section = OneNoteSection.Load(path, native.OneNoteOptions);
@@ -136,12 +136,12 @@ internal static partial class OneNoteReaderAdapter {
             OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(parseStream, native.OneNoteOptions);
             parseStream.Position = 0;
             if (header.FileKind == OneNoteFileKind.NotebookPackage) {
-                OneNoteNotebook package = OneNotePackageReader.Read(parseStream, logicalName, native.NotebookOptions);
+                OneNoteNotebook package = OneNotePackageReader.Read(parseStream, logicalName, native.OneNoteOptions);
                 return CreateNotebookContext(package, source, reader, native, cancellationToken);
             }
             if (header.FileKind == OneNoteFileKind.TableOfContents) {
                 ApplyTableOfContentsFileReadPolicy(native);
-                OneNoteNotebook notebook = OneNoteNotebookReader.Read(parseStream, logicalName, native.NotebookOptions);
+                OneNoteNotebook notebook = OneNoteNotebookReader.Read(parseStream, logicalName, native.OneNoteOptions);
                 return CreateNotebookContext(notebook, source, reader, native, cancellationToken);
             }
             OneNoteSection section = OneNoteSection.Load(parseStream, native.OneNoteOptions);
@@ -158,15 +158,14 @@ internal static partial class OneNoteReaderAdapter {
 
     private static ReaderOneNoteOptions PrepareOptions(ReaderOptions reader, ReaderOneNoteOptions? options) {
         ReaderOneNoteOptions clone = ReaderOneNoteOptionsCloner.CloneOrDefault(options);
-        clone.OneNoteOptions.MaxInputBytes = EffectiveLimit(reader.MaxInputBytes, clone.OneNoteOptions.MaxInputBytes);
-        clone.NotebookOptions.OneNoteOptions = clone.OneNoteOptions;
+        clone.OneNoteOptions.MaxInputBytes = EffectiveLimit(reader.MaxInputBytes, clone.OneNoteOptions.MaxInputBytes) ?? clone.OneNoteOptions.MaxInputBytes;
         return clone;
     }
 
     private static void ApplyTableOfContentsFileReadPolicy(ReaderOneNoteOptions options) {
         if (options.AllowTableOfContentsSiblingFileReads) return;
-        options.NotebookOptions.LoadSectionContent = false;
-        options.NotebookOptions.RecurseSectionGroups = false;
+        options.OneNoteOptions.LoadSectionContent = false;
+        options.OneNoteOptions.RecurseSectionGroups = false;
     }
 
     private static ReadContext CreateSectionContext(
@@ -254,7 +253,7 @@ internal static partial class OneNoteReaderAdapter {
             // Reader metadata counts all related pages even when their chunk projection is disabled.
             IncludeConflictPages = true,
             IncludeVersionHistory = true,
-            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.NotebookOptions.MaxSectionGroupDepth),
+            MaxSectionGroupDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxSectionGroupDepth),
             MaxPageRelationshipDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPageRelationshipDepth),
             MaxContentDepth = Math.Min(OneNoteSaveOptions.MaxTraversalDepth, options.OneNoteOptions.MaxPropertySetDepth)
         });

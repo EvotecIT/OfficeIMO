@@ -86,7 +86,7 @@ public sealed class FileHeaderTests {
     [InlineData("testOneNote2016.one")]
     [InlineData("testOneNoteEmbeddedWordDoc.one")]
     public void ReadsValidatedRootFileNodeList(string fileName) {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(FixturePath(fileName));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(FixturePath(fileName));
 
         Assert.NotEmpty(store.RootFileNodeList.Fragments);
         Assert.NotEmpty(store.RootFileNodeList.Nodes);
@@ -108,7 +108,7 @@ public sealed class FileHeaderTests {
         using (var stream = new MemoryStream(bytes)) {
             stream.Position = 113;
 
-            OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream);
+            OneNoteRevisionStore store = OneNoteRevisionStore.Load(stream);
 
             Assert.NotEmpty(store.RootFileNodeList.Nodes);
             Assert.Equal(113, stream.Position);
@@ -122,7 +122,7 @@ public sealed class FileHeaderTests {
             var options = new OneNoteLoadOptions();
             OneNoteFileHeader header = OneNoteFileProbe.ReadHeader(stream, options);
             IReadOnlyDictionary<uint, int> counts = OneNoteTransactionLogReader.Read(stream, header, options);
-            OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(stream, options);
+            OneNoteRevisionStore store = OneNoteRevisionStore.Load(stream, options);
 
             Assert.Equal(store.RootFileNodeList.Nodes.Count, counts[store.RootFileNodeList.Id]);
             Assert.All(store.FileNodeLists, list => Assert.Equal(list.Nodes.Count, counts[list.Id]));
@@ -141,7 +141,7 @@ public sealed class FileHeaderTests {
             OneNoteTransactionLogReader.Read(
                 new MemoryStream(),
                 header,
-                new OneNoteLoadOptions { MaxInputBytes = null }));
+                new OneNoteLoadOptions { MaxInputBytes = long.MaxValue }));
 
         Assert.Equal("ONENOTE_TRANSACTION_FRAGMENT_SIZE", exception.Code);
         Assert.Equal(0, exception.Offset);
@@ -182,7 +182,7 @@ public sealed class FileHeaderTests {
 
     [Fact]
     public void RevisionStoreReaderReconstructsPackageEncoding() {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(FixturePath("testOneNoteFromOffice365.one"));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(FixturePath("testOneNoteFromOffice365.one"));
 
         Assert.Equal(OneNoteStorageFormat.FileSynchronizationPackage, store.Header.StorageFormat);
         Assert.NotEmpty(store.Revisions);

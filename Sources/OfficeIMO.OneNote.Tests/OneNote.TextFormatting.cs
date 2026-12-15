@@ -15,8 +15,8 @@ public sealed class OneNoteTextFormattingTests {
         };
         run.Style.FontFamily = "Aptos";
         run.Style.FontSizePoints = 12.5;
-        run.Style.ColorArgb = 0xFF336699;
-        run.Style.HighlightColorArgb = 0xFFFFFF00;
+        run.Style.Color = OfficeColor.FromRgb(0x33, 0x66, 0x99);
+        run.Style.HighlightColor = OfficeColor.FromRgb(0xFF, 0xFF, 0x00);
         run.Style.Bold = true;
         run.Style.Italic = true;
         run.Style.Underline = true;
@@ -33,8 +33,8 @@ public sealed class OneNoteTextFormattingTests {
         Assert.Equal("hELLO world", run.Text);
         Assert.Equal("Aptos", run.Style.FontFamily);
         Assert.Equal(12.5, run.Style.FontSizePoints);
-        Assert.Equal(0xFF336699U, run.Style.ColorArgb);
-        Assert.Equal(0xFFFFFF00U, run.Style.HighlightColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), run.Style.Color);
+        Assert.Equal(OfficeColor.FromRgb(0xFF, 0xFF, 0x00), run.Style.HighlightColor);
         Assert.True(run.Style.Bold);
         Assert.True(run.Style.Italic);
         Assert.True(run.Style.Underline);
@@ -61,7 +61,7 @@ public sealed class OneNoteTextFormattingTests {
         var page = new OneNotePage { Title = "Script", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
 
-        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OneNotePageVisualSnapshot snapshot = OneNotePageRenderer.CreateSnapshot(page, new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.IsType<OfficeDrawingRichText>(snapshot.Drawing.Elements.Single(element => element is OfficeDrawingRichText));
 
         Assert.Equal(expected, Assert.Single(richText.Runs).Baseline);
@@ -70,8 +70,8 @@ public sealed class OneNoteTextFormattingTests {
     [Fact]
     public void RendererPreservesFullyTransparentRunColors() {
         var run = new OneNoteTextRun { Text = "Invisible" };
-        run.Style.ColorArgb = 0x00336699U;
-        run.Style.HighlightColorArgb = 0x00FFF2CCU;
+        run.Style.Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00);
+        run.Style.HighlightColor = OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x00);
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(run);
         var outline = new OneNoteOutline { Layout = new OneNoteLayout { XHalfInches = 0.2, YHalfInches = 0.5, WidthHalfInches = 2 } };
@@ -80,7 +80,7 @@ public sealed class OneNoteTextFormattingTests {
         page.Outlines.Add(outline);
 
         OfficeDrawingRichText richText = Assert.Single(page.ToDrawing(
-            new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title }).Elements.OfType<OfficeDrawingRichText>());
+            new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title }).Elements.OfType<OfficeDrawingRichText>());
         OfficeRichTextRun actual = Assert.Single(richText.Runs);
         Assert.Equal((byte)0, actual.Color.A);
         Assert.Equal((byte)0, actual.BackgroundColor!.Value.A);
@@ -102,7 +102,7 @@ public sealed class OneNoteTextFormattingTests {
         var page = new OneNotePage { Title = "Mixed math", PageSize = OneNotePageSize.IndexCard };
         page.Outlines.Add(outline);
 
-        OfficeDrawing drawing = page.ToDrawing(new OneNotePageRenderingOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
+        OfficeDrawing drawing = page.ToDrawing(new OneNoteImageExportOptions { Content = OneNotePageContent.All & ~OneNotePageContent.Title });
         OfficeDrawingRichText richText = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
         OfficeRichTextRun run = Assert.Single(richText.Runs);
 
@@ -121,7 +121,7 @@ public sealed class OneNoteTextFormattingTests {
         var run = new OneNoteTextRun { Text = "Styled" };
         run.Style.FontFamily = "Aptos";
         run.Style.FontSizePoints = 16D;
-        run.Style.ColorArgb = 0xFF336699U;
+        run.Style.Color = OfficeColor.FromRgb(0x33, 0x66, 0x99);
         run.Style.Bold = true;
         run.Style.Italic = true;
         run.Style.Underline = true;
@@ -136,7 +136,7 @@ public sealed class OneNoteTextFormattingTests {
         var section = new OneNoteSection { Name = "Typography" };
         section.Pages.Add(page);
 
-        OfficeImageExportResult result = Assert.Single(section.ToImages(new OneNotePageRenderingOptions { Format = format }));
+        OfficeImageExportResult result = Assert.Single(section.ToImages(new OneNoteImageExportOptions { Format = format }));
 
         Assert.Equal(format, result.Format);
         Assert.True(result.Bytes.Length > 32);

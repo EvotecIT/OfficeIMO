@@ -27,7 +27,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             new[] { ".vsdx", ".vsdm", ".vstx", ".vstm", ".vssx", ".vssm" },
             new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Preserve, OfficeOperationKind.Inspect, OfficeOperationKind.Validate });
         AddNativeLifecycle(rows, "onenote-native", "OfficeIMO.OneNote", "OneNote.Native",
-            "OneNoteSection.Load / Save / ToBytes / OneNotePackageReader / OneNotePackageWriter",
+            "OneNoteSection.Load / Save / ToBytes / OneNoteNotebook.Load / Save / SaveToDirectory",
             "OfficeIMO.OneNote.Tests section, notebook, table-of-contents, and package round-trip contracts",
             new[] { ".one", ".onetoc2", ".onepkg" },
             new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Preserve, OfficeOperationKind.Inspect });

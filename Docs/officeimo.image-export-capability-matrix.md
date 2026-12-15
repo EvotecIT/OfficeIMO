@@ -174,7 +174,7 @@ Still lossy VP8 WebP with optional raw or lossless-compressed alpha and ordinary
 | Surface | Status | Evidence | Key gaps |
 | --- | --- | --- | --- |
 | Page image export | Five formats supported | `OneNotePage.ToImage()`, rendering and format tests | More representative authored-notebook visual gates |
-| Section/notebook batch | Supported with page selection | `ToImages(new OneNotePageRenderingOptions { Format, PageSelector })`, by position or page title | Hierarchy-aware filename profiles could be added if users need them |
+| Section/notebook batch | Supported with page selection | `ToImages(new OneNoteImageExportOptions { Format, PageSelector })`, by position or page title | Hierarchy-aware filename profiles could be added if users need them |
 | Raster safety | Shared | Inherited `MaxRasterPixels` and `RasterOverflowBehavior`; `IMAGE_RASTER_SCALE_REDUCED` is emitted before allocation | Keep OneNote-specific source-payload limits in OneNote |
 
 ## Visio

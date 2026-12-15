@@ -9,7 +9,7 @@ public static partial class OfficeWorkflow {
     private sealed class OneNoteNotebookCapture : IDisposable {
         // Captured files are opened against their physical folder, and the temporary folder can sit behind a link, as on macOS.
         private readonly string temporaryRoot = CreateTemporaryRoot();
-        private readonly OneNoteNotebookReaderOptions options;
+        private readonly OneNoteLoadOptions options;
         private readonly long maximumBytes;
         private long bytes;
         private int entries;
@@ -17,7 +17,7 @@ public static partial class OfficeWorkflow {
         internal string TableOfContentsPath { get; private set; } = "";
         internal OneNoteNotebookGuard Guard { get; }
 
-        private OneNoteNotebookCapture(string source, OneNoteNotebookReaderOptions options, long maximumBytes) {
+        private OneNoteNotebookCapture(string source, OneNoteLoadOptions options, long maximumBytes) {
             this.options = options;
             this.maximumBytes = Math.Min(maximumBytes, options.MaxPackageExpandedBytes);
             Guard = new OneNoteNotebookGuard(Path.GetDirectoryName(source)!, this.maximumBytes);
@@ -34,7 +34,7 @@ public static partial class OfficeWorkflow {
         }
 
         internal static async Task<OneNoteNotebookCapture> CreateAsync(Stream input, string source,
-            OneNoteNotebookReaderOptions options, long maximumBytes, CancellationToken token) {
+            OneNoteLoadOptions options, long maximumBytes, CancellationToken token) {
             if (options.MaxNotebookEntries < 1 || options.MaxPackageEntries < 1 || options.MaxPackageEntryBytes < 1 ||
                 options.MaxPackageExpandedBytes < 1 || options.MaxSectionGroupDepth < 0)
                 throw new ArgumentException("OneNote notebook limits must be positive; group depth can be zero.", nameof(options));
@@ -63,10 +63,11 @@ public static partial class OfficeWorkflow {
         private async Task CaptureTocAsync(string source, string target, int depth, CancellationToken token) {
             token.ThrowIfCancellationRequested();
             if (depth > options.MaxSectionGroupDepth) throw new InvalidDataException("The notebook exceeds its section-group depth limit.");
-            OneNoteNotebookReaderOptions metadataOptions = OfficeWorkflowRouteOptions.Snapshot(options)!;
+            OneNoteLoadOptions metadataOptions = OfficeWorkflowRouteOptions.Snapshot(options)!;
             metadataOptions.LoadSectionContent = false;
+            metadataOptions.SourceName = Path.GetFileName(source);
             using var stream = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read);
-            OneNoteNotebook toc = OneNoteNotebookReader.Read(stream, Path.GetFileName(source), metadataOptions);
+            OneNoteNotebook toc = OneNoteNotebook.Load(stream, metadataOptions);
             string sourceDirectory = Path.GetDirectoryName(source)!, targetDirectory = Path.GetDirectoryName(target)!;
             foreach (OneNoteSection section in toc.Sections) {
                 CountEntry();
@@ -98,7 +99,7 @@ public static partial class OfficeWorkflow {
             token.ThrowIfCancellationRequested();
             if (!IsRegularEntry(source, directory: false)) { Guard.Files.Add(source, null); return; }
             if (++fileEntries > options.MaxPackageEntries) throw new InvalidDataException("The notebook exceeds its capture file limit.");
-            long limit = Math.Min(maximumBytes - bytes, Math.Min(options.MaxPackageEntryBytes, options.OneNoteOptions.MaxInputBytes ?? maximumBytes));
+            long limit = Math.Min(maximumBytes - bytes, Math.Min(options.MaxPackageEntryBytes, options.MaxInputBytes));
             using var captured = await OfficeStreamFileSnapshot.CaptureAsync(_ => Task.FromResult<Stream>(
                 OfficePathIdentity.OpenRegularFileForRead(source, Guard.SourceRoot, 81920)), ".data", limit, null, token).ConfigureAwait(false);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -128,7 +129,7 @@ public static partial class OfficeWorkflow {
                 OfficePathIdentity.OpenRegularFileForRead(path, Path.GetDirectoryName(path)!, 81920)), maximumBytes, token);
 
         internal OneNoteNotebook Read() {
-            OneNoteNotebook notebook = OneNoteNotebookReader.Read(TableOfContentsPath, options);
+            OneNoteNotebook notebook = OneNoteNotebook.Load(TableOfContentsPath, options);
             string root = Path.GetDirectoryName(TableOfContentsPath)!;
             string? Original(string? path) => path != null && (path == root || path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
                 ? Guard.SourceRoot + path.Substring(root.Length) : path;

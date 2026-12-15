@@ -7,7 +7,7 @@ public sealed class OutlineElementPreservationTests {
     public void PreservesNonParagraphWrapperMetadataAndNestedContent() {
         var image = new OneNoteImage {
             FileName = "pixel.png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         };
         var nested = new OneNoteParagraph();
         nested.Runs.Add(new OneNoteTextRun { Text = "nested" });

@@ -27,15 +27,15 @@ public sealed class NotebookDirectoryPermissionsTests {
             }
 
             var notebook = new OneNoteNotebook();
-            notebook.SectionGroups.Add(new OneNoteSectionGroup { Name = "Group" });
-            OneNoteNotebookWriter.Write(notebook, destination);
+            notebook.AddSectionGroup(new OneNoteSectionGroup { Name = "Group" });
+            notebook.SaveToDirectory(destination);
 
             Assert.Equal(expected, File.GetUnixFileMode(destination));
             if (inheritsSetGroup) {
                 UnixFileMode groupMode = File.GetUnixFileMode(Path.Combine(destination, "Group"));
                 Assert.True((groupMode & UnixFileMode.SetGroup) != 0);
             }
-            Assert.True(OneNoteNotebookReader.Read(destination).IsContentComplete);
+            Assert.True(OneNoteNotebook.Load(destination).IsContentComplete);
         } finally {
             if (Directory.Exists(parent)) Directory.Delete(parent, recursive: true);
         }
@@ -63,7 +63,7 @@ public sealed class NotebookDirectoryPermissionsTests {
             directory.SetAccessControl(permissions);
             string expected = directory.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
             if (!allowContentCreation) {
-                Assert.Throws<UnauthorizedAccessException>(() => OneNoteNotebookWriter.Write(new OneNoteNotebook(), destination));
+                Assert.Throws<UnauthorizedAccessException>(() => new OneNoteNotebook().SaveToDirectory(destination));
                 Assert.Equal(expected, directory.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
                 Assert.Empty(directory.EnumerateFileSystemInfos());
                 Assert.Equal(destination, Assert.Single(Directory.EnumerateFileSystemEntries(parent)));
@@ -82,12 +82,12 @@ public sealed class NotebookDirectoryPermissionsTests {
             string expectedFile = new FileInfo(control).GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access);
             File.Delete(control);
 
-            OneNoteNotebookWriter.Write(new OneNoteNotebook(), destination);
+            new OneNoteNotebook().SaveToDirectory(destination);
 
             Assert.Equal(expected, directory.GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
             Assert.Equal(expectedFile, new FileInfo(Path.Combine(destination, "Open Notebook.onetoc2"))
                 .GetAccessControl().GetSecurityDescriptorSddlForm(AccessControlSections.Access));
-            Assert.True(OneNoteNotebookReader.Read(destination).IsContentComplete);
+            Assert.True(OneNoteNotebook.Load(destination).IsContentComplete);
         } finally {
             if (Directory.Exists(parent)) Directory.Delete(parent, recursive: true);
         }

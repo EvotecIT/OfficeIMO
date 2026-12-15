@@ -14,14 +14,14 @@ public sealed class NotebookSaveSafetyTests {
             OneNoteSection section = OneNoteSection.Create();
             section.Name = "Notes";
             section.Pages.Add(new OneNotePage { Title = "Original page" });
-            notebook.Sections.Add(section);
-            OneNotePackageWriter.Write(notebook, packagePath);
-            if (!readPackage) OneNoteNotebookWriter.Write(notebook, notebookPath);
+            notebook.AddSection(section);
+            notebook.Save(packagePath);
+            if (!readPackage) notebook.SaveToDirectory(notebookPath);
 
-            var options = new OneNoteNotebookReaderOptions { LoadSectionContent = false };
+            var options = new OneNoteLoadOptions { LoadSectionContent = false };
             OneNoteNotebook metadata = readPackage
-                ? OneNotePackageReader.Read(packagePath, options)
-                : OneNoteNotebookReader.Read(notebookPath, options);
+                ? OneNoteNotebook.Load(packagePath, options)
+                : OneNoteNotebook.Load(notebookPath, options);
             Assert.False(metadata.IsContentComplete);
             OneNoteSection placeholder = Assert.Single(metadata.Sections);
             Assert.False(placeholder.IsContentComplete);
@@ -29,12 +29,12 @@ public sealed class NotebookSaveSafetyTests {
                 () => placeholder.ToBytes()).Code);
 
             byte[] originalBytes = File.ReadAllBytes(packagePath);
-            metadata.Diagnostics.Clear();
-            metadata.Sections.Clear();
+            metadata.DiagnosticList.Clear();
+            metadata.SectionList.Clear();
             Assert.Equal("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK", Assert.Throws<OneNoteFormatException>(
-                () => OneNotePackageWriter.Write(metadata, packagePath)).Code);
+                () => metadata.Save(packagePath)).Code);
             Assert.Equal(originalBytes, File.ReadAllBytes(packagePath));
-            Assert.Equal("Original page", Assert.Single(Assert.Single(OneNotePackageReader.Read(packagePath).Sections).Pages).Title);
+            Assert.Equal("Original page", Assert.Single(Assert.Single(OneNoteNotebook.Load(packagePath).Sections).Pages).Title);
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
@@ -47,16 +47,16 @@ public sealed class NotebookSaveSafetyTests {
             string source = Path.Combine(directory, "Source");
             string destination = Path.Combine(directory, "Destination");
             var notebook = new OneNoteNotebook { Name = "Source" };
-            notebook.Sections.Add(new OneNoteSection { Name = "Missing" });
-            OneNoteNotebookWriter.Write(notebook, source);
+            notebook.AddSection(new OneNoteSection { Name = "Missing" });
+            notebook.SaveToDirectory(source);
             File.Delete(Path.Combine(source, "Missing.one"));
 
-            OneNoteNotebook partial = OneNoteNotebookReader.Read(source);
+            OneNoteNotebook partial = OneNoteNotebook.Load(source);
             Assert.False(partial.IsContentComplete);
             Assert.False(Assert.Single(partial.Sections).IsContentComplete);
             Assert.Equal("ONENOTE_TOC_SECTION_MISSING", Assert.Single(partial.Diagnostics).Code);
             Assert.Equal("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK", Assert.Throws<OneNoteFormatException>(
-                () => OneNoteNotebookWriter.Write(partial, destination)).Code);
+                () => partial.SaveToDirectory(destination)).Code);
             Assert.False(Directory.Exists(destination));
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
@@ -71,9 +71,9 @@ public sealed class NotebookSaveSafetyTests {
         try {
             var notebook = new OneNoteNotebook { Name = "Source" };
             var group = new OneNoteSectionGroup { Name = "Group" };
-            group.Sections.Add(new OneNoteSection { Name = "Notes" });
-            notebook.SectionGroups.Add(group);
-            OneNoteNotebookWriter.Write(notebook, directory);
+            group.AddSection(new OneNoteSection { Name = "Notes" });
+            notebook.AddSectionGroup(group);
+            notebook.SaveToDirectory(directory);
             string groupDirectory = Path.Combine(directory, "Group");
             string alternate = Path.Combine(groupDirectory, "A.onetoc2");
             File.Move(Path.Combine(groupDirectory, "Open Notebook.onetoc2"), alternate);
@@ -85,16 +85,16 @@ public sealed class NotebookSaveSafetyTests {
                     .Select(file => new OneNoteCabinetEntry(file.Substring(directory.Length + 1), File.ReadAllBytes(file)))
                     .ToArray();
                 using var package = new MemoryStream(OneNoteCabinetArchiveWriter.Write(entries, 1024 * 1024), writable: false);
-                partial = OneNotePackageReader.Read(package);
+                partial = OneNoteNotebook.Load(package);
             } else {
-                partial = OneNoteNotebookReader.Read(directory);
+                partial = OneNoteNotebook.Load(directory);
             }
 
             Assert.False(partial.IsContentComplete);
             Assert.Empty(Assert.Single(partial.SectionGroups).Sections);
             Assert.Equal("ONENOTE_TOC_GROUP_AMBIGUOUS", Assert.Single(partial.Diagnostics).Code);
             Assert.Equal("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK", Assert.Throws<OneNoteFormatException>(
-                () => OneNotePackageWriter.Write(partial)).Code);
+                () => partial.ToBytes()).Code);
         } finally {
             if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
@@ -110,7 +110,7 @@ public sealed class NotebookSaveSafetyTests {
         using var package = new MemoryStream(OneNoteCabinetArchiveWriter.Write(entries, 1024 * 1024), writable: false);
 
         Assert.Equal("ONENOTE_ROOT_TOC_AMBIGUOUS", Assert.Throws<OfficeInvalidFileException>(
-            () => OneNotePackageReader.Read(package)).Code);
+            () => OneNoteNotebook.Load(package)).Code);
     }
 
     [Fact]
@@ -118,10 +118,10 @@ public sealed class NotebookSaveSafetyTests {
         var notebook = new OneNoteNotebook { Name = "Source" };
         OneNoteSection authored = OneNoteSection.Create();
         authored.Name = "Empty notes";
-        notebook.Sections.Add(authored);
-        using var package = new MemoryStream(OneNotePackageWriter.Write(notebook), writable: false);
+        notebook.AddSection(authored);
+        using var package = new MemoryStream(notebook.ToBytes(), writable: false);
 
-        OneNoteNotebook reopened = OneNotePackageReader.Read(package);
+        OneNoteNotebook reopened = OneNoteNotebook.Load(package);
 
         Assert.True(reopened.IsContentComplete);
         OneNoteSection empty = Assert.Single(reopened.Sections);

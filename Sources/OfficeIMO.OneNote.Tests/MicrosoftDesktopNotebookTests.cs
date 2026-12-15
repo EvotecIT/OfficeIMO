@@ -4,8 +4,8 @@ public sealed class MicrosoftDesktopNotebookTests {
     [Fact]
     public void ReadsAndRepackagesADesktopNotebookWithCopiedGlobalIds() {
         string directory = Path.Combine(AppContext.BaseDirectory, "Fixtures", "MicrosoftDesktopNotebook");
-        var options = new OneNoteNotebookReaderOptions { IncludeRecycleBin = true };
-        OneNoteNotebook notebook = OneNoteNotebookReader.Read(directory, options);
+        var options = new OneNoteLoadOptions { IncludeRecycleBin = true };
+        OneNoteNotebook notebook = OneNoteNotebook.Load(directory, options);
         OneNoteSection section = Assert.Single(notebook.Sections, item => item.Name == "Independent Proof");
         try {
             Assert.True(notebook.IsContentComplete);
@@ -14,8 +14,8 @@ public sealed class MicrosoftDesktopNotebookTests {
             Assert.NotEqual(Guid.Empty, siblingId.Identifier);
             section.Pages[0].Title = "Verified desktop notebook edit";
 
-            using var package = new MemoryStream(OneNotePackageWriter.Write(notebook));
-            OneNoteNotebook reopened = OneNotePackageReader.Read(package, options: options);
+            using var package = new MemoryStream(notebook.ToBytes());
+            OneNoteNotebook reopened = OneNoteNotebook.Load(package, options: options);
             using OneNoteSection edited = Assert.Single(reopened.Sections, item => item.Name == section.Name);
             Assert.True(reopened.IsContentComplete);
             Assert.Equal(section.Pages.Count, edited.Pages.Count);

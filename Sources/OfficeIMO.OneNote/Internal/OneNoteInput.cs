@@ -6,8 +6,7 @@ internal static class OneNoteInput {
     internal static OfficeInvalidFileException Invalid(string code, string message, long? offset = null, Exception? innerException = null) =>
         new(OfficeLimitOwners.OneNote, message, innerException, code, offset);
 
-    /// <summary>Reports a read that reached one of the limits in <see cref="OneNoteLoadOptions"/> or
-    /// <see cref="OneNoteNotebookReaderOptions"/>.</summary>
+    /// <summary>Reports a read that reached one of the limits in <see cref="OneNoteLoadOptions"/>.</summary>
     internal static OfficeLimitExceededException Limit(string code, string limitName, long? limit, string message,
         Exception? innerException = null) =>
         new(OfficeLimitOwners.OneNote, limitName, limit, message: message, innerException: innerException, code: code);

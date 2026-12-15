@@ -204,7 +204,7 @@ internal sealed class OneNoteLinkTargets {
         }
     }
 
-    private static void Collect(IList<OneNoteSection> sections, IList<OneNoteSectionGroup> groups, List<OneNoteSection> target, int depth, int maxDepth) {
+    private static void Collect(IReadOnlyList<OneNoteSection> sections, IReadOnlyList<OneNoteSectionGroup> groups, List<OneNoteSection> target, int depth, int maxDepth) {
         foreach (OneNoteSection section in sections) if (section != null) target.Add(section);
         if (depth >= maxDepth) return;
         foreach (OneNoteSectionGroup group in groups) {

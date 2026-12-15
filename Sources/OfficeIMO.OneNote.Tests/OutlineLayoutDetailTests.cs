@@ -126,13 +126,13 @@ public sealed class OutlineLayoutDetailTests {
     public void AttachmentIconIsReadAndWrittenWithTheAttachment() {
         OneNoteSection fixture = OneNoteSection.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "testOneNoteEmbeddedWordDoc.one"));
         OneNoteEmbeddedFile file = fixture.Pages.SelectMany(page => OneNoteElementTraversal.Enumerate(page)).OfType<OneNoteEmbeddedFile>().First();
-        Assert.NotNull(file.Icon?.Payload);
-        byte[] icon = file.Icon!.Payload!.ToArray(1 << 24);
+        Assert.NotNull(file.Icon?.Bytes);
+        byte[] icon = file.Icon!.Bytes!.ToArray(1 << 24);
 
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(fixture.ToBytes()));
 
         OneNoteEmbeddedFile written = roundTrip.Pages.SelectMany(page => OneNoteElementTraversal.Enumerate(page)).OfType<OneNoteEmbeddedFile>().First();
-        Assert.Equal(icon, written.Icon?.Payload?.ToArray(1 << 24));
+        Assert.Equal(icon, written.Icon?.Bytes?.ToArray(1 << 24));
         Assert.Equal(file.Icon.MediaType, written.Icon!.MediaType);
     }
 }

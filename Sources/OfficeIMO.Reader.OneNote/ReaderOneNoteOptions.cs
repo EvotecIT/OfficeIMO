@@ -10,11 +10,8 @@ public sealed class ReaderOneNoteOptions {
     /// </summary>
     public bool AllowTableOfContentsSiblingFileReads { get; set; } = true;
 
-    /// <summary>Native OneNote parser limits and compatibility settings.</summary>
+    /// <summary>Native OneNote parser limits, notebook hierarchy and package-expansion settings.</summary>
     public OneNoteLoadOptions OneNoteOptions { get; set; } = new OneNoteLoadOptions();
-
-    /// <summary>Notebook hierarchy and package-expansion settings for <c>.onetoc2</c> and <c>.onepkg</c> inputs.</summary>
-    public OneNoteNotebookReaderOptions NotebookOptions { get; set; } = new OneNoteNotebookReaderOptions();
 
     /// <summary>
     /// Includes bounded image and embedded-file bytes in rich document results.

@@ -482,7 +482,7 @@ public sealed class NativeInkMathWriterTests {
         page.DirectContent.Add(new OneNoteMedia {
             FileName = "meeting.mp3",
             MediaType = "audio/mpeg",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }),
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }),
             RecordingKind = OneNoteMediaKind.Audio,
             RecordingId = recordingId,
             Duration = TimeSpan.FromMilliseconds(12_345)
@@ -511,7 +511,7 @@ public sealed class NativeInkMathWriterTests {
         page.DirectContent.Add(new OneNoteMedia {
             FileName = fileName,
             MediaType = mediaType,
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }),
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 }),
             RecordingKind = OneNoteMediaKind.Video,
             RecordingId = Guid.NewGuid()
         });
@@ -557,7 +557,7 @@ public sealed class NativeInkMathWriterTests {
         var page = new OneNotePage { Title = "Math" };
         var paragraph = new OneNoteParagraph();
         OneNoteTextRun first = paragraph.AddMath(OfficeMath.Identifier("a"));
-        first.Style.ColorArgb = 0xFFCC0000;
+        first.Style.Color = OfficeColor.FromRgb(0xCC, 0x00, 0x00);
         OneNoteTextRun second = paragraph.AddMath(OfficeMath.Superscript(OfficeMath.Identifier("b"), OfficeMath.Number("2")));
         second.Style.Bold = true;
         second.Hyperlink = "https://example.com/math";
@@ -569,7 +569,7 @@ public sealed class NativeInkMathWriterTests {
 
         Assert.Equal(2, actual.Runs.Count);
         Assert.Equal(OfficeMath.Identifier("a"), actual.Runs[0].MathExpression);
-        Assert.Equal(0xFFCC0000U, actual.Runs[0].Style.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0xCC, 0x00, 0x00), actual.Runs[0].Style.Color);
         Assert.Equal(OfficeMath.Superscript(OfficeMath.Identifier("b"), OfficeMath.Number("2")), actual.Runs[1].MathExpression);
         Assert.True(actual.Runs[1].Style.Bold);
         Assert.Equal("https://example.com/math", actual.Runs[1].Hyperlink);
@@ -758,7 +758,7 @@ public sealed class NativeInkMathWriterTests {
         OneNoteSemanticMapper.CollapseInlineMathRuns(paragraph);
         OneNoteTextRun semantic = Assert.Single(paragraph.Runs);
         semantic.Style.Bold = true;
-        semantic.Style.ColorArgb = 0xFFCC2200U;
+        semantic.Style.Color = OfficeColor.FromRgb(0xCC, 0x22, 0x00);
         semantic.Hyperlink = "https://example.com/preserved-math";
         var section = new OneNoteSection { Name = "Preserved math" };
         var page = new OneNotePage { Title = "Math" };
@@ -783,7 +783,7 @@ public sealed class NativeInkMathWriterTests {
         OneNoteTextRun actual = Assert.Single(Assert.IsType<OneNoteParagraph>(
             Assert.Single(Assert.Single(Assert.Single(roundTrip.Pages).Outlines).Children)).Runs);
         Assert.True(actual.Style.Bold);
-        Assert.Equal(0xFFCC2200U, actual.Style.ColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0xCC, 0x22, 0x00), actual.Style.Color);
         Assert.Equal("https://example.com/preserved-math", actual.Hyperlink);
     }
 

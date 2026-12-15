@@ -809,8 +809,8 @@ public class HtmlTextFormattingConversionTests {
         Assert.NotEqual(true, run.Style.Subscript);
         Assert.Equal("Aptos", run.Style.FontFamily);
         Assert.Equal(OfficeLength.Points(14), run.Style.FontSize);
-        Assert.Equal(0xFF336699U, run.Style.ColorArgb);
-        Assert.Equal(0xFFFFF2CCU, run.Style.HighlightColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), run.Style.Color);
+        Assert.Equal(OfficeColor.FromRgb(0xFF, 0xF2, 0xCC), run.Style.HighlightColor);
     }
 
     [Fact]
@@ -843,8 +843,8 @@ public class HtmlTextFormattingConversionTests {
         OneNoteTextRun[] runs = Assert.Single(Assert.Single(Assert.Single(section.Pages).Outlines).Children
             .OfType<OneNoteParagraph>()).Runs.ToArray();
 
-        Assert.Null(Assert.Single(runs, run => run.Text == "Plain ").Style.HighlightColorArgb);
-        Assert.Equal(0xFFFFF2CCU, Assert.Single(runs, run => run.Text == "Marked").Style.HighlightColorArgb);
+        Assert.Null(Assert.Single(runs, run => run.Text == "Plain ").Style.HighlightColor);
+        Assert.Equal(OfficeColor.FromRgb(0xFF, 0xF2, 0xCC), Assert.Single(runs, run => run.Text == "Marked").Style.HighlightColor);
     }
 
     [Fact]
@@ -855,8 +855,8 @@ public class HtmlTextFormattingConversionTests {
         var authored = new OneNoteTextRun { Text = "Styled" };
         authored.Style.FontFamily = "Aptos";
         authored.Style.FontSize = OfficeLength.Points(14);
-        authored.Style.ColorArgb = 0xFF336699U;
-        authored.Style.HighlightColorArgb = 0xFFFFF2CCU;
+        authored.Style.Color = OfficeColor.FromRgb(0x33, 0x66, 0x99);
+        authored.Style.HighlightColor = OfficeColor.FromRgb(0xFF, 0xF2, 0xCC);
         authored.Style.Bold = true;
         authored.Style.Italic = true;
         authored.Style.Underline = true;
@@ -877,11 +877,11 @@ public class HtmlTextFormattingConversionTests {
         OneNoteSection imported = HtmlConversionDocument.Parse(exported.Value).ConvertToOneNoteSectionWithEvidence().RequireValue();
         OneNoteTextRun actual = Assert.Single(imported.Pages.SelectMany(importedPage => importedPage.Outlines)
             .SelectMany(outline => outline.Children).OfType<OneNoteParagraph>()
-            .SelectMany(item => item.Runs), item => item.Text == "Styled" && item.Style.ColorArgb == 0xFF336699U);
+            .SelectMany(item => item.Runs), item => item.Text == "Styled" && item.Style.Color == OfficeColor.FromRgb(0x33, 0x66, 0x99));
         Assert.Equal("Aptos", actual.Style.FontFamily);
         Assert.Equal(OfficeLength.Points(14), actual.Style.FontSize);
-        Assert.Equal(0xFF336699U, actual.Style.ColorArgb);
-        Assert.Equal(0xFFFFF2CCU, actual.Style.HighlightColorArgb);
+        Assert.Equal(OfficeColor.FromRgb(0x33, 0x66, 0x99), actual.Style.Color);
+        Assert.Equal(OfficeColor.FromRgb(0xFF, 0xF2, 0xCC), actual.Style.HighlightColor);
         Assert.True(actual.Style.Bold);
         Assert.True(actual.Style.Italic);
         Assert.True(actual.Style.Underline);

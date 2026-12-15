@@ -453,3 +453,7 @@ static OfficeIMO.Workflows.ProjectWordExportOptionsFluent.LossPolicy(this Office
 static OfficeIMO.Workflows.ProjectWordExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Workflows.ProjectWordExportOptions! projectWordExportOptions, long value) -> OfficeIMO.Workflows.ProjectWordExportOptions!
 static OfficeIMO.Workflows.ProjectWordExportOptionsFluent.Progress(this OfficeIMO.Workflows.ProjectWordExportOptions! projectWordExportOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Workflows.ProjectWordExportOptions!
 static OfficeIMO.Workflows.EmailEvidenceOptionsFluent.ReaderOptions(this OfficeIMO.Workflows.EmailEvidenceOptions! emailEvidenceOptions, System.Action<OfficeIMO.Email.EmailLoadOptions!>! configure) -> OfficeIMO.Workflows.EmailEvidenceOptions!
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteNotebookLoad.get -> OfficeIMO.OneNote.OneNoteNotebookReaderOptions?
+*REMOVED*OfficeIMO.Workflows.OfficeWorkflowRouteOptions.OneNoteNotebookLoad.set -> void
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteNotebookLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, OfficeIMO.OneNote.OneNoteNotebookReaderOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!
+*REMOVED*static OfficeIMO.Workflows.OfficeWorkflowRouteOptionsFluent.OneNoteNotebookLoad(this OfficeIMO.Workflows.OfficeWorkflowRouteOptions! officeWorkflowRouteOptions, System.Action<OfficeIMO.OneNote.OneNoteNotebookReaderOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRouteOptions!

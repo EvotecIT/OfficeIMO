@@ -19,7 +19,7 @@ internal static class OneNoteTocMapper {
             ?? throw OneNoteInput.Invalid("ONENOTE_TOC_ROOT", "The table-of-contents root object is missing.");
 
         var result = new OneNoteTocData {
-            ColorArgb = OneNoteColorRef.ToArgb(OneNoteSemanticMapper.ReadUInt32(root, NotebookColor)),
+            Color = OneNoteColorRef.ToColor(OneNoteSemanticMapper.ReadUInt32(root, NotebookColor)),
             HistoryEnabled = OneNoteSemanticMapper.ReadBoolean(root, EnableHistory),
             RootObjectId = root.Id,
             StorageFormat = store.Header.StorageFormat
@@ -37,7 +37,7 @@ internal static class OneNoteTocMapper {
                 Id = ReadGuid(item!, FileIdentityGuid),
                 Name = name!,
                 Order = OneNoteSemanticMapper.ReadUInt32(item, NotebookElementOrderingId) ?? uint.MaxValue,
-                ColorArgb = OneNoteColorRef.ToArgb(OneNoteSemanticMapper.ReadUInt32(item, NotebookColor))
+                Color = OneNoteColorRef.ToColor(OneNoteSemanticMapper.ReadUInt32(item, NotebookColor))
             });
         }
         foreach (OneNoteRevisionStoreObject item in space.Objects) {
@@ -54,7 +54,7 @@ internal static class OneNoteTocMapper {
 }
 
 internal sealed class OneNoteTocData {
-    internal uint? ColorArgb { get; set; }
+    internal OfficeColor? Color { get; set; }
     internal bool? HistoryEnabled { get; set; }
     internal OneNoteExtendedGuid? RootObjectId { get; set; }
     internal OneNoteStorageFormat StorageFormat { get; set; }
@@ -68,6 +68,6 @@ internal sealed class OneNoteTocEntry {
     internal Guid? Id { get; set; }
     internal string Name { get; set; } = string.Empty;
     internal uint Order { get; set; }
-    internal uint? ColorArgb { get; set; }
+    internal OfficeColor? Color { get; set; }
     internal bool IsSection => string.Equals(Path.GetExtension(Name), ".one", StringComparison.OrdinalIgnoreCase);
 }

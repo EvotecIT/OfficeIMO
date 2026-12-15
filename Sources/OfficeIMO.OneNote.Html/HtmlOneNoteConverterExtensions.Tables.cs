@@ -36,8 +36,8 @@ public static partial class HtmlOneNoteConverterExtensions {
             for (int column = 0; column < columns; column++) {
                 HtmlSemanticTableCell? cellElement = column < gridRow.Count ? gridRow[column] : null;
                 var cell = new OneNoteTableCell();
-                if (cellElement != null && TryParseArgb(cellElement.Style?.GetValue("background-color"), out uint shading)) {
-                    cell.ShadingColorArgb = shading;
+                if (cellElement != null && TryParseColor(cellElement.Style?.GetValue("background-color"), out OfficeColor shading)) {
+                    cell.ShadingColor = shading;
                 }
                 if (cellElement != null) {
                     OneNoteParagraph? paragraph = CreateParagraph(cellElement.Text, cellElement.Runs, 0, cellElement.Style, result, budget);

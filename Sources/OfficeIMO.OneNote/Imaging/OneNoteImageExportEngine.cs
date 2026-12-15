@@ -5,7 +5,7 @@ namespace OfficeIMO.OneNote;
 internal static class OneNoteImageExportEngine {
     internal static void ExportSection(
         OneNoteSection section,
-        OneNotePageRenderingOptions effective,
+        OneNoteImageExportOptions effective,
         OfficeImageExportConsumer consumer,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(section);
@@ -14,7 +14,7 @@ internal static class OneNoteImageExportEngine {
 
     internal static void ExportNotebook(
         OneNoteNotebook notebook,
-        OneNotePageRenderingOptions effective,
+        OneNoteImageExportOptions effective,
         OfficeImageExportConsumer consumer,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(notebook);
@@ -24,7 +24,7 @@ internal static class OneNoteImageExportEngine {
     private static void Export(
         IReadOnlyList<OneNotePageReference> pages,
         string sourcePrefix,
-        OneNotePageRenderingOptions effective,
+        OneNoteImageExportOptions effective,
         OfficeImageExportConsumer consumer,
         CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(consumer);
@@ -47,7 +47,7 @@ internal static class OneNoteImageExportEngine {
     }
 
     /// <summary>Resolves the pages to export. The selector accepts positions in the flattened page order and page titles.</summary>
-    private static OneNotePageReference[] Select(IReadOnlyList<OneNotePageReference> pages, OneNotePageRenderingOptions effective) {
+    private static OneNotePageReference[] Select(IReadOnlyList<OneNotePageReference> pages, OneNoteImageExportOptions effective) {
         if (effective.PageSelector == null) {
             if (pages.Count > effective.MaxOutputs) {
                 throw OfficeImageBatchLimit.Exceeded(nameof(OfficeImageExportOptions.MaxOutputs), pages.Count, effective.MaxOutputs);

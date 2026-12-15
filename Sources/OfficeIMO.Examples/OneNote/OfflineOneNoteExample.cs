@@ -18,7 +18,7 @@ internal static class OfflineOneNoteExample {
         var decorated = new global::OfficeIMO.OneNote.OneNoteTextRun { Text = " Native strike, underline, and x2 script." };
         decorated.Style.FontFamily = "Aptos";
         decorated.Style.FontSize = OfficeLength.Points(12);
-        decorated.Style.ColorArgb = 0xFF7030A0;
+        decorated.Style.Color = OfficeColor.FromRgb(0x70, 0x30, 0xA0);
         decorated.Style.Underline = true;
         decorated.Style.Strikethrough = true;
         decorated.Style.Superscript = true;
@@ -46,10 +46,10 @@ internal static class OfflineOneNoteExample {
         reopened.SaveAsHtml(Path.Combine(folderPath, "OfficeIMO-OneNote.html"));
         reopened.SaveAsPdf(Path.Combine(folderPath, "OfficeIMO-OneNote.pdf"));
 
-        var notebook = new global::OfficeIMO.OneNote.OneNoteNotebook { Name = "OfficeIMO Offline Notebook" };
-        notebook.Sections.Add(reopened);
-        string packagePath = Path.Combine(folderPath, "OfficeIMO-OneNote.onepkg");
-        global::OfficeIMO.OneNote.OneNotePackageWriter.Write(notebook, packagePath);
+        using var notebook = global::OfficeIMO.OneNote.OneNoteNotebook.Create(Path.Combine(folderPath, "OfficeIMO-OneNote.onepkg"));
+        notebook.Name = "OfficeIMO Offline Notebook";
+        notebook.AddSection(reopened);
+        notebook.Save();
 
         global::OfficeIMO.Reader.OfficeDocumentReader readerFacade = new global::OfficeIMO.Reader.OfficeDocumentReaderBuilder()
             .AddOneNoteHandler()

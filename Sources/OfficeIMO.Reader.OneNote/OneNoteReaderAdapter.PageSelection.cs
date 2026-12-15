@@ -9,7 +9,7 @@ internal static partial class OneNoteReaderAdapter {
             Name = source.Name,
             SourcePath = source.SourcePath,
             Id = source.Id,
-            ColorArgb = source.ColorArgb,
+            Color = source.Color,
             TableOfContentsOrder = source.TableOfContentsOrder
         };
         foreach (OneNoteDiagnostic diagnostic in source.Diagnostics) projection.Diagnostics.Add(diagnostic);

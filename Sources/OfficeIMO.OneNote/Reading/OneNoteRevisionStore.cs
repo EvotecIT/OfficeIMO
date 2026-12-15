@@ -71,6 +71,24 @@ public sealed class OneNoteRevisionStore {
         FileDataObjects = fileDataObjects;
     }
 
+    /// <summary>Reads the physical revision store of a <c>.one</c> or <c>.onetoc2</c> file.</summary>
+    /// <param name="path">The file to read.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading.</param>
+    public static OneNoteRevisionStore Load(string path, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OneNoteRevisionStoreReader.Read(path, options);
+    }
+
+    /// <summary>Reads the physical revision store from a caller-owned seekable stream, which is not disposed.</summary>
+    /// <param name="stream">A readable, seekable stream.</param>
+    /// <param name="options">Load settings, or null for the defaults.</param>
+    /// <param name="cancellationToken">Checked before reading.</param>
+    public static OneNoteRevisionStore Load(Stream stream, OneNoteLoadOptions? options = null, CancellationToken cancellationToken = default) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OneNoteRevisionStoreReader.Read(stream, options);
+    }
+
     /// <summary>Validated revision-store header.</summary>
     public OneNoteFileHeader Header { get; }
 

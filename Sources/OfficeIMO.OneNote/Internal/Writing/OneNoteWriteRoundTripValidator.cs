@@ -144,7 +144,7 @@ internal static class OneNoteWriteRoundTripValidator {
             OfficeIMO.Drawing.OfficeMathExpression expectedExpression = expectedMath.GetExpression();
             OfficeIMO.Drawing.OfficeMathExpression actualExpression = actualMath.GetExpression();
             if (!expectedExpression.Equals(actualExpression)) Fail(path + " math expression");
-            ValidatePayload(expectedMath.RawPayload, actualMath.RawPayload, path + " math payload");
+            ValidatePayload(expectedMath.RawBytes, actualMath.RawBytes, path + " math payload");
             return;
         }
 
@@ -208,7 +208,7 @@ internal static class OneNoteWriteRoundTripValidator {
             for (int cellIndex = 0; cellIndex < expectedRow.Cells.Count; cellIndex++) {
                 OneNoteTableCell expectedCell = expectedRow.Cells[cellIndex];
                 OneNoteTableCell actualCell = actualRow.Cells[cellIndex];
-                if (Opaque(expectedCell.ShadingColorArgb) != actualCell.ShadingColorArgb) {
+                if (Opaque(expectedCell.ShadingColor) != actualCell.ShadingColor) {
                     Fail(path + "/row[" + rowIndex + "]/cell[" + cellIndex + "] shading");
                 }
                 ValidateElementList(
@@ -221,7 +221,7 @@ internal static class OneNoteWriteRoundTripValidator {
 
     private static void ValidateBinary(OneNoteBinaryElement expected, OneNoteBinaryElement actual, string path) {
         if (!NormalizedStringEquals(expected.FileName, actual.FileName)) Fail(path + " file name");
-        ValidatePayload(expected.Payload, actual.Payload, path + " payload");
+        ValidatePayload(expected.Bytes, actual.Bytes, path + " payload");
     }
 
     private static bool DurationEquals(TimeSpan? expected, TimeSpan? actual) {
@@ -320,8 +320,8 @@ internal static class OneNoteWriteRoundTripValidator {
             : (double?)null;
         if (!NormalizedStringEquals(expected.FontFamily, actual.FontFamily) ||
             !ExpectedNullableEquals(expectedFontSize, actual.FontSizePoints) ||
-            !ExpectedNullableEquals(Opaque(expected.ColorArgb), actual.ColorArgb) ||
-            !ExpectedNullableEquals(Opaque(expected.HighlightColorArgb), actual.HighlightColorArgb) ||
+            !ExpectedNullableEquals(Opaque(expected.Color), actual.Color) ||
+            !ExpectedNullableEquals(Opaque(expected.HighlightColor), actual.HighlightColor) ||
             !ExpectedNullableEquals(expected.Bold, actual.Bold) ||
             !ExpectedNullableEquals(expected.Italic, actual.Italic) ||
             !ExpectedNullableEquals(expected.Underline, actual.Underline) ||
@@ -350,7 +350,7 @@ internal static class OneNoteWriteRoundTripValidator {
         !expected.HasValue ? !actual.HasValue : actual.HasValue && FloatEquals(expected.Value, actual.Value);
 
     // Native colors carry no alpha channel; serialization stores the RGB components only.
-    private static uint? Opaque(uint? argb) => argb.HasValue ? argb.Value | 0xFF000000U : null;
+    private static OfficeColor? Opaque(OfficeColor? color) => color.HasValue ? OfficeColor.FromRgb(color.Value.R, color.Value.G, color.Value.B) : null;
 
     private static bool ExpectedNullableEquals<T>(T? expected, T? actual) where T : struct =>
         !expected.HasValue || expected.Equals(actual);

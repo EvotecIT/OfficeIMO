@@ -16,11 +16,11 @@ internal static class OneNoteEmbeddedAssets {
             if (ink.Strokes.Count == 0) return null;
             return "data:image/svg+xml;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(ink.ToSvg()));
         }
-        if (element is not OneNoteImage image || image.Payload == null) return null;
-        if (image.Payload.Length > MaxEmbeddedImageBytes) return null;
+        if (element is not OneNoteImage image || image.Bytes == null) return null;
+        if (image.Bytes.Length > MaxEmbeddedImageBytes) return null;
         byte[] bytes;
         try {
-            bytes = image.Payload.ToArray(MaxEmbeddedImageBytes);
+            bytes = image.Bytes.ToArray(MaxEmbeddedImageBytes);
         } catch (Exception exception) when (exception is IOException || exception is InvalidDataException) {
             return null;
         }

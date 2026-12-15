@@ -72,7 +72,7 @@ public static partial class HtmlOneNoteConverterExtensions {
         HtmlOneNoteExportOptions resolved = HtmlOneNoteExportOptions.CreateEffective(options);
         HtmlToOneNoteSectionResult sectionResult = document.ConvertToOneNoteSectionWithEvidence(resolved);
         var notebook = new OneNoteNotebook { Name = CleanName(resolved.NotebookName, "Imported") };
-        notebook.Sections.Add(sectionResult.Value);
+        notebook.AddSection(sectionResult.Value);
         var result = new HtmlToOneNoteNotebookResult(notebook) {
             Sections = 1,
             Pages = sectionResult.Pages,
@@ -242,11 +242,11 @@ public static partial class HtmlOneNoteConverterExtensions {
             } else if (TryParseCssPoints(sourceRun.Style?.GetValue("font-size"), out double fontSize)) {
                 run.Style.FontSizePoints = ClampOneNoteFontSize(fontSize);
             }
-            if (TryParseArgb(sourceRun.Style?.GetValue("color"), out uint foreground)) {
-                run.Style.ColorArgb = foreground;
+            if (TryParseColor(sourceRun.Style?.GetValue("color"), out OfficeColor foreground)) {
+                run.Style.Color = foreground;
             }
-            if (TryParseArgb(sourceRun.BackgroundColor, out uint highlight)) {
-                run.Style.HighlightColorArgb = highlight;
+            if (TryParseColor(sourceRun.BackgroundColor, out OfficeColor highlight)) {
+                run.Style.HighlightColor = highlight;
             }
             paragraph.Runs.Add(run);
         }
@@ -278,12 +278,8 @@ public static partial class HtmlOneNoteConverterExtensions {
     // OneNote stores run sizes from 6 through 144 points; larger or smaller CSS sizes keep the nearest size it can store.
     private static double ClampOneNoteFontSize(double points) => Math.Max(6D, Math.Min(144D, points));
 
-    private static bool TryParseArgb(string? value, out uint argb) {
-        argb = 0U;
-        if (!OfficeColor.TryParse(value, OfficeColorSyntax.Css, out OfficeColor color)) return false;
-        argb = ((uint)color.A << 24) | ((uint)color.R << 16) | ((uint)color.G << 8) | color.B;
-        return true;
-    }
+    private static bool TryParseColor(string? value, out OfficeColor color) =>
+        OfficeColor.TryParse(value, OfficeColorSyntax.Css, out color);
 
     private static void ImportImage(
         HtmlSemanticResource resource,
@@ -314,7 +310,7 @@ public static partial class HtmlOneNoteConverterExtensions {
             Hyperlink = BoundHyperlink(resource.Hyperlink, result, budget),
             MediaType = dataUri.MediaType,
             FileName = "image" + dataUri.FileExtension,
-            Payload = OneNoteBinaryPayload.FromBytes(bytes)
+            Bytes = OneNoteBinaryPayload.FromBytes(bytes)
         });
         result.Elements++;
         result.Images++;

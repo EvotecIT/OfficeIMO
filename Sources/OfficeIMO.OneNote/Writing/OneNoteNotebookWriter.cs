@@ -5,16 +5,13 @@ using OfficeIMO.Internal;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Creates a native offline notebook directory containing <c>.onetoc2</c> and <c>.one</c> files.</summary>
-public static class OneNoteNotebookWriter {
+internal static class OneNoteNotebookWriter {
     /// <summary>
     /// Publishes a complete notebook to a new or empty directory. An existing empty directory is
     /// populated in place with its root table of contents written last. Open the notebook after this method returns.
     /// Existing files are never overwritten.
     /// </summary>
-    public static void Write(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options = null) =>
-        OfficeReportDelivery.Complete(options, "OneNote notebook", () => WriteDirectory(notebook, directoryPath, options));
-
-    private static void WriteDirectory(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options) {
+    internal static void Write(OneNoteNotebook notebook, string directoryPath, OneNoteSaveOptions? options) {
         ArgumentException.ThrowIfNullOrWhiteSpace(directoryPath);
         string destination = Path.GetFullPath(directoryPath);
         if (destination.Length > Path.GetPathRoot(destination)!.Length) {

@@ -28,18 +28,18 @@ public sealed class ImageCompatibilityTests {
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)));
         OneNoteImage image = GetImage(loaded);
 
-        Assert.Equal(webPayload, image.Payload!.ToArray(16));
+        Assert.Equal(webPayload, image.Bytes!.ToArray(16));
         Assert.Equal(primaryId, image.PictureContainerObjectId);
         Assert.Equal(webId, image.WebPictureContainerObjectId);
         Assert.True(image.PayloadUsesWebPictureContainer);
 
         byte[] rewritten = loaded.ToBytes();
         AssertPreservedReferences(rewritten, primaryId, webId, webPayload);
-        Assert.Equal(webPayload, GetImage(OneNoteSection.Load(new MemoryStream(rewritten))).Payload!.ToArray(16));
+        Assert.Equal(webPayload, GetImage(OneNoteSection.Load(new MemoryStream(rewritten))).Bytes!.ToArray(16));
 
         byte[] canonical = loaded.ToBytes(new OneNoteSaveOptions { PreserveUnknownData = false });
         OneNoteImage canonicalImage = GetImage(OneNoteSection.Load(new MemoryStream(canonical)));
-        Assert.Equal(webPayload, canonicalImage.Payload!.ToArray(16));
+        Assert.Equal(webPayload, canonicalImage.Bytes!.ToArray(16));
         Assert.False(canonicalImage.PayloadUsesWebPictureContainer);
     }
 
@@ -54,12 +54,12 @@ public sealed class ImageCompatibilityTests {
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)));
         OneNoteImage image = GetImage(loaded);
 
-        Assert.Null(image.Payload);
+        Assert.Null(image.Bytes);
         Assert.Equal(primaryId, image.PictureContainerObjectId);
 
         byte[] rewritten = loaded.ToBytes();
         OneNoteSection roundTrip = OneNoteSection.Load(new MemoryStream(rewritten));
-        Assert.Null(GetImage(roundTrip).Payload);
+        Assert.Null(GetImage(roundTrip).Bytes);
 
         OneNoteFormatException exception = Assert.Throws<OneNoteFormatException>(() =>
             loaded.ToBytes(new OneNoteSaveOptions { PreserveUnknownData = false }));
@@ -78,7 +78,7 @@ public sealed class ImageCompatibilityTests {
         OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)));
         OneNoteImage image = GetImage(loaded);
 
-        Assert.Null(image.Payload);
+        Assert.Null(image.Bytes);
         Assert.Equal(primaryId, image.PictureContainerObjectId);
 
         byte[] rewritten = loaded.ToBytes();
@@ -96,7 +96,7 @@ public sealed class ImageCompatibilityTests {
             FileName = "preview.png",
             WidthHalfInches = 21.3333339691162,
             HeightHalfInches = 10.6666669845581,
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3, 4 })
         });
         section.Pages.Add(page);
         return new OneNoteWriteGraphBuilder().BuildSection(section);
@@ -119,7 +119,7 @@ public sealed class ImageCompatibilityTests {
         OneNoteExtendedGuid primaryId,
         OneNoteExtendedGuid webId,
         byte[] expectedWebPayload) {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
         var materializer = new OneNoteObjectSpaceMaterializer(store);
         OneNoteMaterializedObjectSpace pageSpace = materializer.FindCurrentSpaceByRootJcid(
             OneNoteSchema.JcidPageManifestNode,
@@ -137,7 +137,7 @@ public sealed class ImageCompatibilityTests {
     }
 
     private static OneNoteExtendedGuid PictureReference(byte[] data) {
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data));
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data));
         var materializer = new OneNoteObjectSpaceMaterializer(store);
         OneNoteMaterializedObjectSpace pageSpace = materializer.FindCurrentSpaceByRootJcid(
             OneNoteSchema.JcidPageManifestNode,

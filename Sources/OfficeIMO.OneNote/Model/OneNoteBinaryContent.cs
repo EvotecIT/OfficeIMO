@@ -123,7 +123,7 @@ public abstract class OneNoteBinaryElement : OneNoteElement {
     public string? MediaType { get; set; }
 
     /// <summary>Lazy payload handle.</summary>
-    public OneNoteBinaryPayload? Payload { get; set; }
+    public OneNoteBinaryPayload? Bytes { get; set; }
 
     internal OneNoteExtendedGuid? PayloadObjectId { get; set; }
     internal Guid? PayloadFileDataId { get; set; }
@@ -263,7 +263,7 @@ public sealed class OneNoteMath : OneNoteElement {
     public string? Latex { get; set; }
 
     /// <summary>Raw mathematical payload preserved for loss-aware writing.</summary>
-    public OneNoteBinaryPayload? RawPayload { get; set; }
+    public OneNoteBinaryPayload? RawBytes { get; set; }
 
     /// <summary>Assigns a structured expression and refreshes its portable projections.</summary>
     [PowerForge.Fluent.FluentMutator]

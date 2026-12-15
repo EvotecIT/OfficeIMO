@@ -12,7 +12,7 @@ public sealed class RevisionMaterializationTests {
         byte[] data = section.ToBytes();
         var options = new OneNoteLoadOptions();
 
-        OneNoteRevisionStore store = OneNoteRevisionStoreReader.Read(new MemoryStream(data, false), options);
+        OneNoteRevisionStore store = OneNoteRevisionStore.Load(new MemoryStream(data, false), options);
         options.MaxPropertiesPerObject = 1;
         options.MaxPropertySetDepth = 1;
 

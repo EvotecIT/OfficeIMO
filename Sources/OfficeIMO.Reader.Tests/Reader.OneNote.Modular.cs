@@ -49,7 +49,7 @@ public sealed class ReaderOneNoteModularTests {
         version.DirectContent.Add(new OneNoteImage {
             FileName = "historical.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         current.ConflictPages.Add(conflict);
         current.VersionHistory.Add(version);
@@ -100,10 +100,11 @@ public sealed class ReaderOneNoteModularTests {
         OneNoteFormatException relatedError = Assert.Throws<OneNoteFormatException>(() => OneNoteReaderAdapter.ReadDocument(relatedSection));
         Assert.Equal("ONENOTE_PROJECTION_PAGE_CYCLE", relatedError.Code);
 
-        var notebook = new OneNoteNotebook { Name = "Notebook" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Notebook";
         var group = new OneNoteSectionGroup { Name = "Cycle" };
-        group.SectionGroups.Add(group);
-        notebook.SectionGroups.Add(group);
+        group.AddSectionGroup(group);
+        notebook.AddSectionGroup(group);
         OneNoteFormatException groupError = Assert.Throws<OneNoteFormatException>(() => OneNoteReaderAdapter.ReadDocument(notebook));
         Assert.Equal("ONENOTE_PROJECTION_GROUP_CYCLE", groupError.Code);
     }
@@ -123,7 +124,7 @@ public sealed class ReaderOneNoteModularTests {
             AltText = "Available",
             FileName = "available.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
         });
         section.Pages.Add(page);
 
@@ -257,7 +258,7 @@ public sealed class ReaderOneNoteModularTests {
             AltText = altText,
             FileName = "preview.png",
             MediaType = "image/png",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         section.Pages.Add(page);
 
@@ -380,11 +381,11 @@ public sealed class ReaderOneNoteModularTests {
         var page = new OneNotePage { Title = "Assets" };
         page.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "first.bin",
-            Payload = OneNoteBinaryPayload.FromStreamFactory(() => new MemoryStream(new byte[] { 1, 2, 3, 4 }))
+            Bytes = OneNoteBinaryPayload.FromStreamFactory(() => new MemoryStream(new byte[] { 1, 2, 3, 4 }))
         });
         page.DirectContent.Add(new OneNoteEmbeddedFile {
             FileName = "second.bin",
-            Payload = OneNoteBinaryPayload.FromStreamFactory(() => new MemoryStream(new byte[] { 5, 6, 7, 8 }))
+            Bytes = OneNoteBinaryPayload.FromStreamFactory(() => new MemoryStream(new byte[] { 5, 6, 7, 8 }))
         });
         section.Pages.Add(page);
 
@@ -476,7 +477,7 @@ public sealed class ReaderOneNoteModularTests {
         var fileCell = new OneNoteTableCell();
         fileCell.Content.Add(new OneNoteEmbeddedFile {
             FileName = "inside.bin",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
         row.Cells.Add(textCell);
         row.Cells.Add(fileCell);
@@ -487,7 +488,7 @@ public sealed class ReaderOneNoteModularTests {
             FileName = "preview.png",
             MediaType = "image/png",
             Hyperlink = "https://example.test/image target",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 4, 5, 6 })
         });
         section.Pages.Add(page);
 
@@ -536,7 +537,8 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ProjectsNotebookGroupAndSectionHierarchy() {
-        var notebook = new OneNoteNotebook { Name = "Research" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Research";
         var group = new OneNoteSectionGroup { Name = "Archive" };
         var section = new OneNoteSection { Name = "Experiments" };
         var parent = new OneNotePage { Title = "Alpha", Level = 0 };
@@ -549,8 +551,8 @@ public sealed class ReaderOneNoteModularTests {
         child.DirectContent.Add(childText);
         section.Pages.Add(parent);
         section.Pages.Add(child);
-        group.Sections.Add(section);
-        notebook.SectionGroups.Add(group);
+        group.AddSection(section);
+        notebook.AddSectionGroup(group);
 
         OfficeDocumentReadResult result = OneNoteReaderAdapter.ReadDocument(notebook, "research.onepkg");
 
@@ -567,23 +569,24 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ProjectsNotebookInTableOfContentsOrderAtEveryLevel() {
-        var notebook = new OneNoteNotebook { Name = "Ordered" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Ordered";
         OneNoteSection middle = SectionWithPage("Middle", "Middle page");
         middle.TableOfContentsOrder = 1;
-        notebook.Sections.Add(middle);
+        notebook.AddSection(middle);
 
         var last = new OneNoteSectionGroup { Name = "Last", TableOfContentsOrder = 2 };
-        last.Sections.Add(SectionWithPage("Last section", "Last page"));
-        notebook.SectionGroups.Add(last);
+        last.AddSection(SectionWithPage("Last section", "Last page"));
+        notebook.AddSectionGroup(last);
 
         var first = new OneNoteSectionGroup { Name = "First", TableOfContentsOrder = 0 };
         OneNoteSection nestedMiddle = SectionWithPage("Nested middle", "Nested middle page");
         nestedMiddle.TableOfContentsOrder = 1;
-        first.Sections.Add(nestedMiddle);
+        first.AddSection(nestedMiddle);
         var nestedFirst = new OneNoteSectionGroup { Name = "Nested first", TableOfContentsOrder = 0 };
-        nestedFirst.Sections.Add(SectionWithPage("Nested first section", "Nested first page"));
-        first.SectionGroups.Add(nestedFirst);
-        notebook.SectionGroups.Add(first);
+        nestedFirst.AddSection(SectionWithPage("Nested first section", "Nested first page"));
+        first.AddSectionGroup(nestedFirst);
+        notebook.AddSectionGroup(first);
 
         OfficeDocumentReadResult result = OneNoteReaderAdapter.ReadDocument(notebook, "ordered.onepkg");
 
@@ -640,13 +643,12 @@ public sealed class ReaderOneNoteModularTests {
 
     [Fact]
     public void OneNoteAdapter_ContentDetectionFindsRootTocBeforeLargePackageEntryLimit() {
-        var notebook = new OneNoteNotebook { Name = "Large package" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Large package";
         for (int index = 0; index < ReaderOptions.DefaultDetectionMaxContainerEntries; index++) {
-            notebook.Sections.Add(new OneNoteSection { Name = "Section " + index.ToString("D4", CultureInfo.InvariantCulture) });
+            notebook.AddSection(new OneNoteSection { Name = "Section " + index.ToString("D4", CultureInfo.InvariantCulture) });
         }
-        byte[] package = OneNotePackageWriter.Write(
-            notebook,
-            new OneNoteSaveOptions { ValidateRoundTrip = false });
+        byte[] package = notebook.ToBytes(new OneNoteSaveOptions { ValidateRoundTrip = false });
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddOneNoteHandler().Build();
         using var stream = new MemoryStream(package);
 
@@ -723,15 +725,16 @@ public sealed class ReaderOneNoteModularTests {
     }
 
     private static byte[] CreateOneNotePackage() {
-        var notebook = new OneNoteNotebook { Name = "Packaged notebook" };
+        var notebook = OneNoteNotebook.Create();
+        notebook.Name = "Packaged notebook";
         var section = new OneNoteSection { Name = "Packaged section" };
         var page = new OneNotePage { Title = "Packaged page" };
         var paragraph = new OneNoteParagraph();
         paragraph.Runs.Add(new OneNoteTextRun { Text = "Offline package content" });
         page.DirectContent.Add(paragraph);
         section.Pages.Add(page);
-        notebook.Sections.Add(section);
-        return OneNotePackageWriter.Write(notebook);
+        notebook.AddSection(section);
+        return notebook.ToBytes();
     }
 
     private static OneNoteSection SectionWithPage(string sectionName, string pageTitle) {

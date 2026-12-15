@@ -172,7 +172,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
                 var cellProperties = new List<OneNoteWriteProperty> { Scalar(OneNoteSchema.LastModifiedTime, lastModifiedTime) };
                 if (contentIds.Count > 0) cellProperties.Add(ObjectReferences(OneNoteSchema.ElementChildNodes, contentIds));
                 if (cell.IndentDistancesHalfInches.Count > 0) cellProperties.Add(Data(OneNoteSchema.OutlineIndentDistances, OutlineIndentDistances(cell.IndentDistancesHalfInches)));
-                if (cell.ShadingColorArgb.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, OneNoteColorRef.FromArgb(cell.ShadingColorArgb.Value)));
+                if (cell.ShadingColor.HasValue) cellProperties.Add(Scalar(OneNoteSchema.CellShadingColor, OneNoteColorRef.FromColor(cell.ShadingColor.Value)));
                 OneNoteExtendedGuid cellId = IdOrNew(cell.ObjectId);
                 cell.ObjectId = cellId;
                 space.Objects.Add(new OneNoteWriteObject(cellId, OneNoteSchema.JcidTableCellNode, cellProperties));
@@ -233,8 +233,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         }
 
         OneNoteExtendedGuid? selectedId = null;
-        if (image.Payload != null) selectedId = BuildFileData(space, image, true);
-        if (image.Payload == null && image.PictureContainerObjectId == null && image.WebPictureContainerObjectId == null) {
+        if (image.Bytes != null) selectedId = BuildFileData(space, image, true);
+        if (image.Bytes == null && image.PictureContainerObjectId == null && image.WebPictureContainerObjectId == null) {
             throw new OneNoteFormatException("ONENOTE_WRITE_MISSING_PAYLOAD", image.Kind + " content has no binary payload.");
         }
 
@@ -256,7 +256,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         AddString(properties, OneNoteSchema.EmbeddedFileName, element.FileName);
         string? sourcePath = element is OneNoteMedia media ? media.SourcePath : ((OneNoteEmbeddedFile)element).SourcePath;
         AddString(properties, OneNoteSchema.SourceFilePath, sourcePath);
-        if (element is OneNoteEmbeddedFile { Icon.Payload: not null } file) {
+        if (element is OneNoteEmbeddedFile { Icon.Bytes: not null } file) {
             properties.Add(ObjectReferences(OneNoteSchema.PictureContainer, BuildFileData(space, file.Icon!, true)));
         }
         if (element is OneNoteMedia recording) {
@@ -281,8 +281,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     }
 
     private OneNoteExtendedGuid BuildFileData(OneNoteWriteObjectSpace space, OneNoteBinaryElement element, bool picture) {
-        if (element.Payload == null) throw new OneNoteFormatException("ONENOTE_WRITE_MISSING_PAYLOAD", element.Kind + " content has no binary payload.");
-        byte[] payload = element.Payload.ToOutputArray(_maxPayloadBytes);
+        if (element.Bytes == null) throw new OneNoteFormatException("ONENOTE_WRITE_MISSING_PAYLOAD", element.Kind + " content has no binary payload.");
+        byte[] payload = element.Bytes.ToOutputArray(_maxPayloadBytes);
         Guid dataId = GuidOrNew(element.PayloadFileDataId);
         string extension = element.PayloadFileExtension ?? Path.GetExtension(element.FileName ?? string.Empty);
         OneNoteWriteProperty[] properties = {
@@ -329,7 +329,7 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     }
 
     private OneNoteExtendedGuid BuildMath(OneNoteWriteObjectSpace space, OneNoteMath math, uint lastModifiedTime) {
-        if (math.RawPayload != null) throw new OneNoteFormatException("ONENOTE_WRITE_UNSUPPORTED_MATH_PAYLOAD", "An opaque mathematical payload cannot be regenerated without a structured expression.");
+        if (math.RawBytes != null) throw new OneNoteFormatException("ONENOTE_WRITE_UNSUPPORTED_MATH_PAYLOAD", "An opaque mathematical payload cannot be regenerated without a structured expression.");
         OfficeIMO.Drawing.OfficeMathExpression expression = OneNoteMathNativeCodec.CanonicalizeLosslessly(math.GetExpression());
         var paragraph = new OneNoteParagraph {
             Id = math.Id,
@@ -397,8 +397,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
     private static void CopyTextStyleForWrite(OneNoteTextStyle source, OneNoteTextStyle destination) {
         destination.FontFamily = source.FontFamily;
         destination.FontSize = source.FontSize;
-        destination.ColorArgb = source.ColorArgb;
-        destination.HighlightColorArgb = source.HighlightColorArgb;
+        destination.Color = source.Color;
+        destination.HighlightColor = source.HighlightColor;
         destination.Bold = source.Bold;
         destination.Italic = source.Italic;
         destination.Underline = source.Underline;
@@ -498,8 +498,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         properties.Add(Boolean(OneNoteSchema.MathFormatting, run.Style.IsMath ?? false));
         if (!string.IsNullOrWhiteSpace(run.Style.FontFamily)) properties.Add(Data(OneNoteSchema.Font, Unicode(run.Style.FontFamily!)));
         if (run.Style.FontSizePoints.HasValue) properties.Add(Scalar(OneNoteSchema.FontSize, FontSizeHalfPoints(run.Style.FontSizePoints.Value)));
-        if (run.Style.ColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.FontColor, OneNoteColorRef.FromArgb(run.Style.ColorArgb.Value)));
-        if (run.Style.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.Highlight, OneNoteColorRef.FromArgb(run.Style.HighlightColorArgb.Value)));
+        if (run.Style.Color.HasValue) properties.Add(Scalar(OneNoteSchema.FontColor, OneNoteColorRef.FromColor(run.Style.Color.Value)));
+        if (run.Style.HighlightColor.HasValue) properties.Add(Scalar(OneNoteSchema.Highlight, OneNoteColorRef.FromColor(run.Style.HighlightColor.Value)));
         properties.Add(Scalar(OneNoteSchema.Charset, 0));
         properties.Add(Scalar(OneNoteSchema.LanguageId, run.Style.LanguageId ?? 0x0409U));
         bool hasHyperlink = !string.IsNullOrWhiteSpace(run.Hyperlink);
@@ -627,8 +627,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
             Scalar(OneNoteSchema.NoteTagPropertyStatus, 9)
         };
         AddString(properties, OneNoteSchema.NoteTagLabel, tag.Label ?? "Tag");
-        if (tag.HighlightColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagHighlightColor, OneNoteColorRef.FromArgb(tag.HighlightColorArgb.Value)));
-        if (tag.TextColorArgb.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagTextColor, OneNoteColorRef.FromArgb(tag.TextColorArgb.Value)));
+        if (tag.HighlightColor.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagHighlightColor, OneNoteColorRef.FromColor(tag.HighlightColor.Value)));
+        if (tag.TextColor.HasValue) properties.Add(Scalar(OneNoteSchema.NoteTagTextColor, OneNoteColorRef.FromColor(tag.TextColor.Value)));
         OneNoteWriteObject? existing = space.Objects.FirstOrDefault(item => item.Id.Equals(id));
         if (existing != null) {
             if (existing.Jcid == OneNoteSchema.JcidNoteTagSharedDefinition && PropertiesEqual(existing.Properties, properties)) {
@@ -729,8 +729,8 @@ internal sealed partial class OneNoteWriteGraphBuilder {
         run.Style.Hidden.HasValue ||
         run.Style.LanguageId.HasValue ||
         run.Style.FontSize.HasValue ||
-        run.Style.ColorArgb.HasValue ||
-        run.Style.HighlightColorArgb.HasValue ||
+        run.Style.Color.HasValue ||
+        run.Style.HighlightColor.HasValue ||
         !string.IsNullOrWhiteSpace(run.Style.FontFamily) ||
         !string.IsNullOrWhiteSpace(run.Hyperlink);
     private static bool IsCompact(OneNoteExtendedGuid? id) => id != null && id.Identifier != Guid.Empty && id.Value > 0 && id.Value <= byte.MaxValue;

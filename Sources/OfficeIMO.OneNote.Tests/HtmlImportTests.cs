@@ -218,17 +218,17 @@ public sealed class HtmlImportTests {
         paragraph.Runs.Add(new OneNoteTextRun {
             Text = "Styled",
             Style = {
-                ColorArgb = 0x80336699U,
-                HighlightColorArgb = 0x40FFF2CCU
+                Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x80),
+                HighlightColor = OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x40)
             }
         });
         paragraph.Runs.Add(new OneNoteTextRun {
             Text = "Transparent",
-            Style = { ColorArgb = 0x00336699U }
+            Style = { Color = OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00) }
         });
         var table = new OneNoteTable();
         var row = new OneNoteTableRow();
-        var cell = new OneNoteTableCell { ShadingColorArgb = 0xA0112233U };
+        var cell = new OneNoteTableCell { ShadingColor = OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xA0) };
         cell.Content.Add(new OneNoteParagraph { Runs = { new OneNoteTextRun { Text = "Cell" } } });
         row.Cells.Add(cell);
         table.Rows.Add(row);
@@ -253,13 +253,13 @@ public sealed class HtmlImportTests {
         OneNoteTableCell importedCell = Assert.Single(Assert.Single(
             outline.Children.OfType<OneNoteTable>().Single().Rows).Cells);
 
-        Assert.Equal(0x80336699U, run.Style.ColorArgb);
-        Assert.Equal(0x40FFF2CCU, run.Style.HighlightColorArgb);
+        Assert.Equal(OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x80), run.Style.Color);
+        Assert.Equal(OfficeColor.FromRgba(0xFF, 0xF2, 0xCC, 0x40), run.Style.HighlightColor);
         OneNoteTextRun transparent = Assert.Single(
             outline.Children.OfType<OneNoteParagraph>().SelectMany(item => item.Runs),
             item => item.Text == "Transparent");
-        Assert.Equal(0x00336699U, transparent.Style.ColorArgb);
-        Assert.Equal(0xA0112233U, importedCell.ShadingColorArgb);
+        Assert.Equal(OfficeColor.FromRgba(0x33, 0x66, 0x99, 0x00), transparent.Style.Color);
+        Assert.Equal(OfficeColor.FromRgba(0x11, 0x22, 0x33, 0xA0), importedCell.ShadingColor);
     }
 
     [Fact]

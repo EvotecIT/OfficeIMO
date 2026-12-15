@@ -3,7 +3,7 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.OneNote;
 
 /// <summary>Reads the validated physical revision-store graph of desktop <c>.one</c> and <c>.onetoc2</c> files.</summary>
-public static class OneNoteRevisionStoreReader {
+internal static class OneNoteRevisionStoreReader {
     /// <summary>Reads the root revision-store structures from a file path.</summary>
     public static OneNoteRevisionStore Read(string path, OneNoteLoadOptions? options = null) {
         ArgumentNullException.ThrowIfNull(path);
@@ -25,7 +25,7 @@ public static class OneNoteRevisionStoreReader {
         if (!stream.CanSeek) throw new ArgumentException("Revision-store reading currently requires a seekable stream.", nameof(stream));
         var effectiveOptions = options ?? new OneNoteLoadOptions();
         effectiveOptions.Validate();
-        if (effectiveOptions.MaxInputBytes.HasValue && stream.Length > effectiveOptions.MaxInputBytes.Value) {
+        if (stream.Length > effectiveOptions.MaxInputBytes) {
             throw OneNoteInput.Limit("ONENOTE_INPUT_LIMIT", nameof(OneNoteLoadOptions.MaxInputBytes), effectiveOptions.MaxInputBytes, "OneNote input exceeds MaxInputBytes.");
         }
 

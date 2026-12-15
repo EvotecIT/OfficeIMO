@@ -405,7 +405,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         string html = section.ConvertToHtmlWithEvidence(new OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions {
             AssetUriResolver = element => {
                 resolverCalls++;
-                return element.Payload!.Length.ToString();
+                return element.Bytes!.Length.ToString();
             }
         }).RequireValue();
 
@@ -420,7 +420,7 @@ public sealed class HtmlTextFormattingReviewClosureTests {
         page.DirectContent.Add(new OneNoteImage {
             FileName = "blocked.png",
             AltText = "Blocked",
-            Payload = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
+            Bytes = OneNoteBinaryPayload.FromBytes(new byte[] { 1, 2, 3 })
         });
 
         HtmlTextConversionResult result = section.ConvertToHtmlWithEvidence(new OfficeIMO.OneNote.Markdown.OneNoteMarkdownExportOptions {

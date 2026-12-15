@@ -131,13 +131,13 @@ using OfficeIMO.OneNote;
 
 using OneNoteSection section = OneNoteSection.Load("Planning.one");
 
-section.Pages[0].SaveAsImage("page-1.png", new OneNotePageRenderingOptions {
+section.Pages[0].SaveAsImage("page-1.png", new OneNoteImageExportOptions {
     Scale = 1.5,
     Format = OfficeImageExportFormat.Png
 });
 
 OneNoteNotebook notebook = OneNoteNotebookReader.Read(Path.Combine("Notebook", "Open Notebook.onetoc2"));
-notebook.SaveAsImages("Notebook pages", new OneNotePageRenderingOptions {
+notebook.SaveAsImages("Notebook pages", new OneNoteImageExportOptions {
     Scale = 1.5,
     MaxOutputWidth = 1600,
     Format = OfficeImageExportFormat.Tiff

@@ -75,7 +75,7 @@ public sealed class OneNotePageSemanticsTests {
             WidthHalfInches = 22,
             HeightHalfInches = 17,
             Layout = new OneNoteLayout { XHalfInches = 0, YHalfInches = 0, WidthHalfInches = 22, HeightHalfInches = 17 },
-            Payload = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.White)))
+            Bytes = OneNoteBinaryPayload.FromBytes(OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.White)))
         };
         page.DirectContent.Add(background);
         var outline = new OneNoteOutline {

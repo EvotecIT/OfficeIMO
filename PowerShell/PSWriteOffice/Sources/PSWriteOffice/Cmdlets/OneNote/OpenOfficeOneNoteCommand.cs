@@ -41,12 +41,11 @@ public sealed class OpenOfficeOneNoteCommand : PSCmdlet
         var engine = (EngineIntrinsics)SessionState.PSVariable.GetValue("ExecutionContext");
         foreach (var input in LoadOptions ?? Array.Empty<object>()) {
             var slots = new[] {
-                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteLoad))!),
-                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteNotebookLoad))!)
+                ((object)settings, typeof(OfficeWorkflowRouteOptions).GetProperty(nameof(OfficeWorkflowRouteOptions.OneNoteLoad))!)
             };
             OfficeOptionPropertyBinding.Apply(engine, OfficeArgumentValue.Unwrap(input), slots);
             settings = (OfficeWorkflowRouteOptions)settings.Snapshot();
         }
-        WriteObject(OneNoteCommandUtilities.Read(path, settings.OneNoteLoad, settings.OneNoteNotebookLoad));
+        WriteObject(OneNoteCommandUtilities.Read(path, settings.OneNoteLoad));
     }
 }

@@ -25,7 +25,7 @@ public static partial class OfficeWorkflow {
             if (Path.GetExtension(options.SourceName ?? string.Empty).Equals(".onetoc2", StringComparison.OrdinalIgnoreCase)) {
                 if (options.ResourceSourcePath == null)
                     throw new ArgumentException("Use a local .onetoc2 path or a self-contained .onepkg to convert notebook section content.");
-                OneNoteNotebookReaderOptions reading = NotebookReading(options, settings);
+                OneNoteLoadOptions reading = NotebookReading(options, settings);
                 using OneNoteNotebookCapture captured = await OneNoteNotebookCapture.CreateAsync(input, options.ResourceSourcePath,
                     reading, options.MaxInputBytes, token).ConfigureAwait(false);
                 options.PublicationGuard = OfficePublicationGuards.Combine(options.PublicationGuard, captured.Guard);
@@ -36,23 +36,22 @@ public static partial class OfficeWorkflow {
                 return report;
             }
             if (Path.GetExtension(options.SourceName ?? string.Empty).Equals(".onepkg", StringComparison.OrdinalIgnoreCase)) {
-                OneNoteNotebookReaderOptions reading = NotebookReading(options, settings);
-                OneNoteNotebook notebook = OneNotePackageReader.Read(input, options.SourceName!, reading);
+                OneNoteLoadOptions reading = NotebookReading(options, settings);
+                reading.SourceName = options.SourceName;
+                OneNoteNotebook notebook = OneNoteNotebook.Load(input, reading);
                 token.ThrowIfCancellationRequested();
                 return await ProjectOneNoteAsync(notebook, output, options, settings, token).ConfigureAwait(false);
             }
             OneNoteLoadOptions load = settings.OneNoteLoad ?? new();
-            load.MaxInputBytes = Math.Min(load.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes, options.MaxInputBytes);
             using OneNoteSection section = OneNoteSection.Load(input, load);
             token.ThrowIfCancellationRequested();
             return await ProjectOneNoteAsync(section, output, options, settings, token).ConfigureAwait(false);
         }
 
-        private static OneNoteNotebookReaderOptions NotebookReading(OfficeConversionOptions options, OfficeWorkflowRouteOptions settings) {
-            OneNoteNotebookReaderOptions reading = settings.OneNoteNotebookLoad ?? new();
-            reading.OneNoteOptions = settings.OneNoteLoad ?? reading.OneNoteOptions;
-            ArgumentNullException.ThrowIfNull(reading.OneNoteOptions);
-            reading.OneNoteOptions.MaxInputBytes = Math.Min(reading.OneNoteOptions.MaxInputBytes ?? options.MaxInputBytes, options.MaxInputBytes);
+        private static OneNoteLoadOptions NotebookReading(OfficeConversionOptions options, OfficeWorkflowRouteOptions settings) {
+            OneNoteLoadOptions reading = settings.OneNoteLoad ?? new();
+            reading.MaxInputBytes = Math.Min(reading.MaxInputBytes, options.MaxInputBytes);
             return reading;
         }
 

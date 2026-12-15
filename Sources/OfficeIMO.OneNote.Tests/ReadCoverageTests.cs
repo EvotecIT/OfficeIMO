@@ -6,7 +6,7 @@ public sealed class ReadCoverageTests {
         byte[] source = WriteToc("Conventional.onetoc2", "Planning.one", string.Empty);
         using var input = new MemoryStream(source, writable: false);
         OneNoteNotebook loaded = OneNoteNotebookReader.Read(
-            input, "Conventional.onetoc2", new OneNoteNotebookReaderOptions { LoadSectionContent = false });
+            input, "Conventional.onetoc2", new OneNoteLoadOptions { LoadSectionContent = false });
 
         Assert.Equal("Planning", Assert.Single(loaded.Sections).Name);
         Assert.False(loaded.IsContentComplete);
@@ -16,7 +16,7 @@ public sealed class ReadCoverageTests {
 
         using var limitedInput = new MemoryStream(source, writable: false);
         Assert.Equal("ONENOTE_TOC_ENTRY_LIMIT", Assert.Throws<OfficeLimitExceededException>(() =>
-            OneNoteNotebookReader.Read(limitedInput, options: new OneNoteNotebookReaderOptions { MaxNotebookEntries = 1 })).Code);
+            OneNoteNotebook.Load(limitedInput, options: new OneNoteLoadOptions { MaxNotebookEntries = 1 })).Code);
     }
 
     [Fact]
@@ -29,7 +29,7 @@ public sealed class ReadCoverageTests {
             new OneNoteCabinetEntry("Group/" + rootName, group)
         }, 1024 * 1024);
         using var input = new MemoryStream(package, writable: false);
-        OneNoteNotebook loaded = OneNotePackageReader.Read(input);
+        OneNoteNotebook loaded = OneNoteNotebook.Load(input);
 
         Assert.False(Assert.Single(loaded.SectionGroups).IsContentComplete);
         Assert.False(loaded.IsContentComplete);
@@ -37,10 +37,10 @@ public sealed class ReadCoverageTests {
         Assert.Equal("ONENOTE_TOC_ENTRY_OMITTED", diagnostic.Code);
         Assert.EndsWith("::Group/" + rootName, diagnostic.SourcePath);
         Assert.Equal("ONENOTE_WRITE_INCOMPLETE_NOTEBOOK",
-            Assert.Throws<OneNoteFormatException>(() => OneNotePackageWriter.Write(loaded)).Code);
+            Assert.Throws<OneNoteFormatException>(() => loaded.ToBytes()).Code);
 
         using var rootReadBack = new MemoryStream(OneNoteTableOfContentsWriter.Write(loaded), writable: false);
-        Assert.Equal("Group", Assert.Single(OneNoteNotebookReader.Read(rootReadBack).SectionGroups).Name);
+        Assert.Equal("Group", Assert.Single(OneNoteNotebook.Load(rootReadBack).SectionGroups).Name);
     }
 
     [Fact]

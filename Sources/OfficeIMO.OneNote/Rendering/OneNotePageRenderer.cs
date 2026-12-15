@@ -8,9 +8,9 @@ internal static partial class OneNotePageRenderer {
     public const double PointsPerHalfInch = 36D;
 
     /// <summary>Creates a Drawing scene and structured rendering diagnostics for a page.</summary>
-    public static OneNotePageVisualSnapshot CreateSnapshot(OneNotePage page, OneNotePageRenderingOptions? options = null) {
+    public static OneNotePageVisualSnapshot CreateSnapshot(OneNotePage page, OneNoteImageExportOptions? options = null) {
         ArgumentNullException.ThrowIfNull(page);
-        OneNotePageRenderingOptions effective = options?.Clone() ?? new OneNotePageRenderingOptions();
+        OneNoteImageExportOptions effective = options?.Clone() ?? new OneNoteImageExportOptions();
         effective.Validate();
         effective.Math = effective.CreateMathOptions();
         var diagnostics = new List<OfficeDiagnostic>();
@@ -83,12 +83,12 @@ internal static partial class OneNotePageRenderer {
     }
 
     /// <summary>Creates a Drawing scene for a page.</summary>
-    public static OfficeDrawing Render(OneNotePage page, OneNotePageRenderingOptions? options = null) =>
+    public static OfficeDrawing Render(OneNotePage page, OneNoteImageExportOptions? options = null) =>
         CreateSnapshot(page, options).Drawing;
 
     private static (double Width, double Height) ResolveCanvasSize(
         OneNotePage page,
-        OneNotePageRenderingOptions options,
+        OneNoteImageExportOptions options,
         IDictionary<OneNoteImage, ImageRenderData> imageCache) {
         (double namedWidth, double namedHeight) = page.PageSize.HasValue &&
             page.PageSize != OneNotePageSize.Automatic && page.PageSize != OneNotePageSize.Custom
@@ -110,7 +110,7 @@ internal static partial class OneNotePageRenderer {
 
     private static (double Right, double Bottom) EstimateContentBounds(
         OneNotePage page,
-        OneNotePageRenderingOptions options,
+        OneNoteImageExportOptions options,
         double canvasWidth,
         IDictionary<OneNoteImage, ImageRenderData> imageCache) {
         var estimator = new RenderContext(
@@ -168,7 +168,7 @@ internal static partial class OneNotePageRenderer {
     private static double ResolveEstimatedWidth(
         OneNoteElement element,
         double fallback,
-        OneNotePageRenderingOptions options) {
+        OneNoteImageExportOptions options) {
         if (element is OneNoteImage image) {
             double? requested = image.Layout?.WidthHalfInches ?? image.WidthHalfInches;
             return ResolveBoundedImageDimension(requested, fallback, options.MaxImageDimension.ToPoints());

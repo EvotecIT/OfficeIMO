@@ -68,7 +68,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
 
     private static OfficeIMO.OpenDocument.OdfSaveOptions? Snapshot(OfficeIMO.OpenDocument.OdfSaveOptions? value) => value?.Clone();
 
-    private static OfficeIMO.OneNote.OneNoteLoadOptions? Snapshot(OfficeIMO.OneNote.OneNoteLoadOptions? value) => value == null ? null : new OfficeIMO.OneNote.OneNoteLoadOptions {
+    internal static OfficeIMO.OneNote.OneNoteLoadOptions? Snapshot(OfficeIMO.OneNote.OneNoteLoadOptions? value) => value == null ? null : new OfficeIMO.OneNote.OneNoteLoadOptions {
             MaxInputBytes = value.MaxInputBytes,
             MaxFileNodeListFragments = value.MaxFileNodeListFragments,
             MaxFileNodes = value.MaxFileNodes,
@@ -86,13 +86,8 @@ public sealed partial class OfficeWorkflowRouteOptions {
             MaxStreamObjectDepth = value.MaxStreamObjectDepth,
             StrictHeaderValidation = value.StrictHeaderValidation,
             ValidateTransactionChecksums = value.ValidateTransactionChecksums,
-            PreserveUnknownData = value.PreserveUnknownData
-    };
-
-    private static OfficeIMO.OneNote.OneNoteSaveOptions? Snapshot(OfficeIMO.OneNote.OneNoteSaveOptions? value) => value?.Clone();
-    internal static OfficeIMO.OneNote.OneNoteNotebookReaderOptions? Snapshot(OfficeIMO.OneNote.OneNoteNotebookReaderOptions? value) =>
-        value == null ? null : new OfficeIMO.OneNote.OneNoteNotebookReaderOptions {
-            OneNoteOptions = Snapshot(value.OneNoteOptions)!,
+            PreserveUnknownData = value.PreserveUnknownData,
+            SourceName = value.SourceName,
             LoadSectionContent = value.LoadSectionContent,
             ContinueOnSectionError = value.ContinueOnSectionError,
             RecurseSectionGroups = value.RecurseSectionGroups,
@@ -102,5 +97,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
             MaxPackageEntries = value.MaxPackageEntries,
             MaxPackageExpandedBytes = value.MaxPackageExpandedBytes,
             MaxPackageEntryBytes = value.MaxPackageEntryBytes
-        };
+    };
+
+    private static OfficeIMO.OneNote.OneNoteSaveOptions? Snapshot(OfficeIMO.OneNote.OneNoteSaveOptions? value) => value?.Clone();
 }
