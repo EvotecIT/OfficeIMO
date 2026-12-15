@@ -507,21 +507,24 @@ namespace OfficeIMO.Word.Html {
             BlockBorder? right = GetBlockBorder(sideBorders, BlockBorderSide.Right);
             BlockBorder? top = GetBlockBorder(sideBorders, BlockBorderSide.Top);
             BlockBorder? bottom = GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
+            // A paragraph that keeps its own, different border on a side keeps that border's space.
             foreach (WordParagraph paragraph in paragraphs) {
-                if (left.HasValue && paddingLeft > 0) {
+                if (left.HasValue && paddingLeft > 0 && IsElementBorder(paragraph, BlockBorderSide.Left, left.Value)) {
                     paragraph.Borders.LeftSpace = OfficeLength.Points(paddingLeft / 20D);
                 }
-                if (right.HasValue && paddingRight > 0) {
+                if (right.HasValue && paddingRight > 0 && IsElementBorder(paragraph, BlockBorderSide.Right, right.Value)) {
                     paragraph.Borders.RightSpace = OfficeLength.Points(paddingRight / 20D);
                 }
             }
             // Every paragraph of a Word border group carries the group's whole border.
             bool borderGroup = element.ClassList.Contains(HtmlWordRoundTripMarkers.ParagraphBorderGroupClass);
             for (int index = 0; index < paragraphs.Count; index++) {
-                if (top.HasValue && paddingTop > 0 && (index == 0 || borderGroup)) {
+                if (top.HasValue && paddingTop > 0 && (index == 0 || borderGroup) &&
+                    IsElementBorder(paragraphs[index], BlockBorderSide.Top, top.Value)) {
                     paragraphs[index].Borders.TopSpace = OfficeLength.Points(paddingTop / 20D);
                 }
-                if (bottom.HasValue && paddingBottom > 0 && (index == paragraphs.Count - 1 || borderGroup)) {
+                if (bottom.HasValue && paddingBottom > 0 && (index == paragraphs.Count - 1 || borderGroup) &&
+                    IsElementBorder(paragraphs[index], BlockBorderSide.Bottom, bottom.Value)) {
                     paragraphs[index].Borders.BottomSpace = OfficeLength.Points(paddingBottom / 20D);
                 }
             }
@@ -840,6 +843,20 @@ namespace OfficeIMO.Word.Html {
                     paragraph.Borders.BottomColorValue = color;
                     break;
             }
+        }
+
+        /// <summary>
+        /// Whether the paragraph's border on a side is the element's border, or the paragraph has
+        /// none there, rather than a different border of the paragraph's own.
+        /// </summary>
+        private static bool IsElementBorder(WordParagraph paragraph, BlockBorderSide side, BlockBorder border) {
+            (WordBorderStyle? style, OfficeLength? size) = side switch {
+                BlockBorderSide.Left => (paragraph.Borders.LeftStyle, paragraph.Borders.LeftSize),
+                BlockBorderSide.Right => (paragraph.Borders.RightStyle, paragraph.Borders.RightSize),
+                BlockBorderSide.Top => (paragraph.Borders.TopStyle, paragraph.Borders.TopSize),
+                _ => (paragraph.Borders.BottomStyle, paragraph.Borders.BottomSize),
+            };
+            return !style.HasValue || (style.Value == border.Style && size == OfficeLength.Points(border.Size / 8D));
         }
 
         private static bool HasParagraphBorder(WordParagraph paragraph, BlockBorderSide side) =>

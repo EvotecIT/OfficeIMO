@@ -121,6 +121,31 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_FramedParagraphKeepsItsOwnBorderSpace() {
+            string html = "<div style=\"border:1px solid black;padding:4px\"><p style=\"border:2px solid red;padding:8px\">Q</p></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
+            Assert.Equal(OfficeLength.Points(1.5), paragraph.Borders.LeftSize);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.LeftSpace);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.RightSpace);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.TopSpace);
+            Assert.Equal(OfficeLength.Points(6), paragraph.Borders.BottomSpace);
+        }
+
+        [Fact]
+        public void Test_HtmlToWord_ParagraphBorders_FramedUnborderedParagraphTakesTheFrameSpace() {
+            string html = "<div style=\"border:1px solid black;padding:4px\"><p>Q</p></div>";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Text == "Q");
+            Assert.Equal(OfficeLength.Points(3), paragraph.Borders.LeftSpace);
+            Assert.Equal(OfficeLength.Points(3), paragraph.Borders.TopSpace);
+        }
+
+        [Fact]
         public void Test_WordToHtml_ParagraphBorders_BoxedEmptyParagraphIsNotAHorizontalRule() {
             using var document = WordDocument.Create();
             AddSpacedBoxParagraph(document, string.Empty);
