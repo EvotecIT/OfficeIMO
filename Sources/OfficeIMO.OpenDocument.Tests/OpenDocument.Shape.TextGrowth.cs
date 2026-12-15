@@ -17,8 +17,8 @@ public sealed class OpenDocumentShapeTextGrowthTests {
         box.Paragraphs[0].MarginLeft = OdfLength.Points(8); box.Paragraphs[0].MarginRight = OdfLength.Points(6);
         box.Paragraphs[0].EnsureStyle().TextIndent = OdfLength.Points(4); box.Paragraphs[0].TextAlign = "right";
         using var stream = new MemoryStream();
-        if (flat) document.SaveFlatXml(stream); else document.Save(stream);
-        stream.Position = 0; var loaded = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
+        if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream);
+        stream.Position = 0; var loaded = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
         string[] before = XmlState(loaded);
         var result = loaded.Pages[0].ToDrawing().RequireSupported();
         var paint = Paint(result); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());

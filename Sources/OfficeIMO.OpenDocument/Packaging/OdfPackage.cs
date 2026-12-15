@@ -42,7 +42,8 @@ internal sealed partial class OdfPackage {
         return package;
     }
 
-    internal static OdfPackage Load(string path, OdfLoadOptions? options, out string fullPath) {
+    // Path and stream loads accept a ZIP package or a flat XML document (.fodt, .fods, .fodp, .fodg) and tell them apart by content.
+    internal static OdfPackage Load(string path, OdfLoadOptions? options, out string fullPath, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(path);
         fullPath = Path.GetFullPath(path);
         if (!File.Exists(fullPath)) throw new FileNotFoundException($"OpenDocument file '{fullPath}' does not exist.", fullPath);
@@ -52,15 +53,23 @@ internal sealed partial class OdfPackage {
             throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes);
         }
         using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-        return LoadOwnedSnapshot(OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes), effective);
+        return LoadSnapshot(OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes, cancellationToken), effective, cancellationToken);
     }
 
-    internal static OdfPackage Load(Stream stream, OdfLoadOptions? options = null) {
+    internal static OdfPackage Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(stream);
         if (!stream.CanRead) throw new ArgumentException("OpenDocument stream must be readable.", nameof(stream));
         OdfLoadOptions effective = (options ?? new OdfLoadOptions()).Normalize();
-        byte[] bytes = OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes);
-        return LoadOwnedSnapshot(bytes, effective);
+        byte[] bytes = OdfAdmission.ReadSnapshot(stream, effective.MaxPackageBytes, cancellationToken);
+        return LoadSnapshot(bytes, effective, cancellationToken);
+    }
+
+    /// <summary>Loads a snapshot this loader owns, as a flat XML document when it starts with markup and as a ZIP package otherwise.</summary>
+    internal static OdfPackage LoadSnapshot(byte[] snapshot, OdfLoadOptions effective, CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return OdfFlatXml.IsFlatXml(snapshot)
+            ? OdfDocument.LoadFlatPackage(snapshot, effective, cancellationToken)
+            : LoadOwnedSnapshot(snapshot, effective, cancellationToken);
     }
 
     internal static OdfPackage Load(byte[] packageBytes, OdfLoadOptions? options = null) {
@@ -73,7 +82,7 @@ internal sealed partial class OdfPackage {
     }
 
     // Stream and path loaders already own the snapshot. Deferred entry ranges can keep it directly.
-    internal static OdfPackage LoadOwnedSnapshot(byte[] compressedSnapshot, OdfLoadOptions effective) {
+    internal static OdfPackage LoadOwnedSnapshot(byte[] compressedSnapshot, OdfLoadOptions effective, CancellationToken cancellationToken = default) {
         if (compressedSnapshot.LongLength > effective.MaxPackageBytes) {
             throw OdfAdmission.Limit(nameof(OdfLoadOptions.MaxPackageBytes), effective.MaxPackageBytes);
         }
@@ -93,6 +102,7 @@ internal sealed partial class OdfPackage {
             var entryMetadata = OfficeIMO.Provenance.OfficeProvenanceZip.GetInputEntryMetadata(compressedSnapshot, archive);
 
             for (int archiveOrdinal = 0; archiveOrdinal < archive.Entries.Count; archiveOrdinal++) {
+                cancellationToken.ThrowIfCancellationRequested();
                 ZipArchiveEntry archiveEntry = archive.Entries[archiveOrdinal];
                 string normalized = OfficeArchiveSafety.NormalizeEntryName(archiveEntry.FullName);
                 if (!string.Equals(normalized, archiveEntry.FullName, StringComparison.Ordinal) || OfficeArchiveSafety.IsUnsafePath(normalized)) {

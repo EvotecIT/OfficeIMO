@@ -137,7 +137,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
 
     [Fact]
     public void IndependentProducerTextOpacityProjectsAlongsideLiteralGeometry() {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-transparent-text.fodg"));
         var result = document.Pages[0].ToDrawing();
         var run = Assert.Single(Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0].Runs);
         Assert.Equal("asdf", run.Text); Assert.Equal(66, run.FontSize); Assert.Equal(OfficeColor.FromRgba(255, 0, 0, 64), run.Color);

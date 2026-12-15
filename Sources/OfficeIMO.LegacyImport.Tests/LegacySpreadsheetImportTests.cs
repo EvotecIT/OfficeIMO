@@ -575,7 +575,7 @@ public sealed class LegacySpreadsheetImportTests {
         Assert.Contains("Name", imported.Value.Sheets[0].ToCsv().ToString());
         Assert.StartsWith("%PDF", Encoding.ASCII.GetString((imported.Value.ToPdf()).ToBytes(), 0, 4));
         using var ods = new MemoryStream();
-        imported.Value.ToOpenDocument().Save(ods);
+        imported.Value.ToOds().Save(ods);
         Assert.True(ods.Length > 100);
     }
 

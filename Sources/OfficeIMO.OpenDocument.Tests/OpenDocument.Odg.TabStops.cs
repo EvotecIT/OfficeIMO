@@ -8,7 +8,7 @@ public sealed class OpenDocumentOdgTabStopTests {
     [Fact]
     public void NativeProducerExportRetainsStopsStyledFieldsAndLeadingTabs() {
         string path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-tab-stops.fodg");
-        var document = OdgDocument.LoadFlatXml(path); var result = document.Pages[0].ToDrawing();
+        var document = OdgDocument.Load(path); var result = document.Pages[0].ToDrawing();
         var paragraphs = result.Value.Elements.OfType<OfficeDrawingRichText>().SelectMany(t => t.Paragraphs).ToArray();
         Assert.Equal(8, paragraphs.Length);
         Assert.Equal(new[] { OfficeTextTabAlignment.Left, OfficeTextTabAlignment.Center, OfficeTextTabAlignment.Right, OfficeTextTabAlignment.Character },
@@ -30,8 +30,8 @@ public sealed class OpenDocumentOdgTabStopTests {
         var p = shape.AddParagraph("A\tB\tC\t123,45");
         p.TabStops(new[] { new OdfTabStop(OdfLength.Points(40)), new OdfTabStop(OdfLength.Points(90), "center"),
             new OdfTabStop(OdfLength.Points(140), "right"), new OdfTabStop(OdfLength.Points(200), "char", ",") });
-        using var stream = new MemoryStream(); if (flat) document.SaveFlatXml(stream); else document.Save(stream); stream.Position = 0;
-        var reopened = flat ? OdgDocument.LoadFlatXml(stream) : OdgDocument.Load(stream);
+        using var stream = new MemoryStream(); if (flat) document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else document.Save(stream); stream.Position = 0;
+        var reopened = flat ? OdgDocument.Load(stream) : OdgDocument.Load(stream);
         string before = reopened.GetXml("content.xml").ToString();
         var result = reopened.Pages[0].ToDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         var tabs = Assert.Single(text.Paragraphs).TabStops!;

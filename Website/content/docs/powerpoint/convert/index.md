@@ -115,7 +115,7 @@ using OfficeIMO.PowerPoint;
 using OfficeIMO.PowerPoint.OpenDocument;
 
 using PowerPointDocument presentation = PowerPointDocument.Load("quarterly-review.pptx");
-presentation.SaveAsOpenDocument("quarterly-review.odp");
+presentation.SaveAsOdp("quarterly-review.odp");
 ```
 
 ### PowerShell

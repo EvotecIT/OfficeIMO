@@ -31,8 +31,8 @@ public sealed class OpenDocumentOdgAlignedTabTests {
     [InlineData("end", "left")]
     public void SupportedAlignedTabParagraphsPassStrictConversionAndPreserveBothContainers(string alignment, string type) {
         var document = Document(alignment, type);
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        foreach (var read in new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             string before = read.GetXml("content.xml").ToString();
             var result = read.Pages[0].ToDrawing().RequireSupported();
             var paragraph = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
@@ -97,7 +97,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
 
     [Fact]
     public void NativeResaveRetainsTheQualifiedAndUnqualifiedAlignmentCasesWithoutMutatingXml() {
-        var document = OdgDocument.LoadFlatXml(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-aligned-tabs.fodg"));
+        var document = OdgDocument.Load(Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing", "libreoffice-aligned-tabs.fodg"));
         string before = document.GetXml("content.xml").ToString(); var result = document.Pages[0].ToDrawing();
         Assert.Equal(26, result.Value.Elements.OfType<OfficeDrawingRichText>().Count(t => t.PlainText.Contains('\t')));
         Assert.Equal(21, result.Report.Mappings.Count(m => m.Feature.EndsWith(":tab-paragraph-alignment", StringComparison.Ordinal) && m.Status == OdfConversionMappingStatus.Approximated));

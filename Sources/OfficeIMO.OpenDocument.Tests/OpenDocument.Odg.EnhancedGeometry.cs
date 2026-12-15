@@ -318,7 +318,7 @@ public sealed class OpenDocumentOdgEnhancedGeometryTests {
     }
     private static OdgDocument[] RoundTrips(OdgDocument document) {
         byte[] package = document.ToBytes(new OdfSaveOptions { CompatibilityProfile = OdfCompatibilityProfile.PreserveSource });
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(package)), OdgDocument.Load(flat) };
     }
 }

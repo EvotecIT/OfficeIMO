@@ -961,10 +961,10 @@
       ],
       "new": [
         "OfficeLossPolicy",
-        "ExcelOpenDocumentConversionOptions.MaxCells",
-        "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+        "OdsExcelExportOptions.MaxCells",
+        "OdtWordExportOptions.MaxTotalImageBytes"
       ],
-      "replacement": "`WordOpenDocumentConversionOptions`, `ExcelOpenDocumentConversionOptions` and `PowerPointOpenDocumentConversionOptions` derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
+      "replacement": "The Word, Excel and PowerPoint OpenDocument conversion options derive from `OfficeOutputOptions`, so saves honour `FileConflict` and `MaxOutputBytes`.\n\n- `OfficeLossPolicy.Report` stays the default. `Fail` rejects approximations too, as `ThrowOnAnyLoss` did. For the old `ThrowOnSkippedOrUnsupported`, keep `Report` and check the report the conversion returned: `(report as OdfConversionReport)?.RequireNoSkippedOrUnsupported()`.\n- A failed Draw conversion reports the losses of every page, not only the first page with a loss.",
       "renames": [
         {
           "old": "OdfConversionLossPolicy.ReportOnly",
@@ -976,33 +976,271 @@
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumExpandedCells",
-          "new": "ExcelOpenDocumentConversionOptions.MaxCells"
+          "new": "OdsExcelExportOptions.MaxCells"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumRowLayoutRows",
-          "new": "ExcelOpenDocumentConversionOptions.MaxRowLayoutRows"
+          "new": "OdsExcelExportOptions.MaxRowLayoutRows"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumRows",
-          "new": "ExcelOpenDocumentConversionOptions.MaxRows"
+          "new": "OdsExcelExportOptions.MaxRows"
         },
         {
           "old": "ExcelOpenDocumentConversionOptions.MaximumColumns",
-          "new": "ExcelOpenDocumentConversionOptions.MaxColumns"
+          "new": "OdsExcelExportOptions.MaxColumns"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedImageBytes",
-          "new": "WordOpenDocumentConversionOptions.MaxTotalImageBytes"
+          "new": "OdtWordExportOptions.MaxTotalImageBytes"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedTableCells",
-          "new": "WordOpenDocumentConversionOptions.MaxTableCells"
+          "new": "OdtWordExportOptions.MaxTableCells"
         },
         {
           "old": "WordOpenDocumentConversionOptions.MaxConvertedTableTextCharacters",
-          "new": "WordOpenDocumentConversionOptions.MaxTableTextCharacters"
+          "new": "OdtWordExportOptions.MaxTableTextCharacters"
         }
       ]
+    },
+    {
+      "id": "opendocument-conversion-directions",
+      "title": "OpenDocument conversions are named after the target format and take options per direction",
+      "action": "rename",
+      "old": [
+        "ToOpenDocument",
+        "ToOpenDocumentAsync",
+        "SaveAsOpenDocument",
+        "SaveAsOpenDocumentAsync",
+        "WordOpenDocumentConversionOptions",
+        "ExcelOpenDocumentConversionOptions",
+        "PowerPointOpenDocumentConversionOptions",
+        "WordOpenDocumentConversionExtensions",
+        "ExcelOpenDocumentConversionExtensions",
+        "PowerPointOpenDocumentConversionExtensions",
+        "ExcelOpenDocumentImageExportExtensions",
+        "PowerPointOpenDocumentImageExportExtensions"
+      ],
+      "new": [
+        "ToOdt",
+        "ToOds",
+        "ToOdp",
+        "SaveAsOdt",
+        "SaveAsOds",
+        "SaveAsOdp",
+        "WordOdtExportOptions",
+        "OdtWordExportOptions",
+        "ExcelOdsExportOptions",
+        "OdsExcelExportOptions",
+        "PowerPointOdpExportOptions",
+        "OdpPowerPointExportOptions"
+      ],
+      "replacement": "Word, Excel and PowerPoint convert with `ToOdt`, `ToOds` and `ToOdp` (and `SaveAsOdt`, `SaveAsOds`, `SaveAsOdp`). Each direction has its own options class with only the settings it reads: for example `WordOdtExportOptions` for Word to ODT and `OdtWordExportOptions` for ODT to Word, which keeps the image and table import limits.",
+      "renames": [
+        {
+          "old": "WordDocument.ToOpenDocument",
+          "new": "WordDocument.ToOdt"
+        },
+        {
+          "old": "WordDocument.ToOpenDocumentAsync",
+          "new": "WordDocument.ToOdtAsync"
+        },
+        {
+          "old": "WordDocument.SaveAsOpenDocument",
+          "new": "WordDocument.SaveAsOdt"
+        },
+        {
+          "old": "WordDocument.SaveAsOpenDocumentAsync",
+          "new": "WordDocument.SaveAsOdtAsync"
+        },
+        {
+          "old": "ExcelDocument.ToOpenDocument",
+          "new": "ExcelDocument.ToOds"
+        },
+        {
+          "old": "ExcelDocument.ToOpenDocumentAsync",
+          "new": "ExcelDocument.ToOdsAsync"
+        },
+        {
+          "old": "ExcelDocument.SaveAsOpenDocument",
+          "new": "ExcelDocument.SaveAsOds"
+        },
+        {
+          "old": "ExcelDocument.SaveAsOpenDocumentAsync",
+          "new": "ExcelDocument.SaveAsOdsAsync"
+        },
+        {
+          "old": "PowerPointDocument.ToOpenDocument",
+          "new": "PowerPointDocument.ToOdp"
+        },
+        {
+          "old": "PowerPointDocument.ToOpenDocumentAsync",
+          "new": "PowerPointDocument.ToOdpAsync"
+        },
+        {
+          "old": "PowerPointDocument.SaveAsOpenDocument",
+          "new": "PowerPointDocument.SaveAsOdp"
+        },
+        {
+          "old": "PowerPointDocument.SaveAsOpenDocumentAsync",
+          "new": "PowerPointDocument.SaveAsOdpAsync"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions (Word to ODT)",
+          "new": "WordOdtExportOptions"
+        },
+        {
+          "old": "WordOpenDocumentConversionOptions (ODT to Word)",
+          "new": "OdtWordExportOptions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions (Excel to ODS)",
+          "new": "ExcelOdsExportOptions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionOptions (ODS to Excel)",
+          "new": "OdsExcelExportOptions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionOptions (PowerPoint to ODP)",
+          "new": "PowerPointOdpExportOptions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionOptions (ODP to PowerPoint)",
+          "new": "OdpPowerPointExportOptions"
+        },
+        {
+          "old": "WordOpenDocumentConversionExtensions",
+          "new": "WordOdtConverterExtensions"
+        },
+        {
+          "old": "ExcelOpenDocumentConversionExtensions",
+          "new": "ExcelOdsConverterExtensions"
+        },
+        {
+          "old": "PowerPointOpenDocumentConversionExtensions",
+          "new": "PowerPointOdpConverterExtensions"
+        },
+        {
+          "old": "ExcelOpenDocumentImageExportExtensions",
+          "new": "OdsImageExportExtensions"
+        },
+        {
+          "old": "PowerPointOpenDocumentImageExportExtensions",
+          "new": "OdpImageExportExtensions"
+        },
+        {
+          "old": "OdtPdfExportOptions.ConversionOptions",
+          "new": "OdtPdfExportOptions.OdtWordOptions"
+        },
+        {
+          "old": "OdsPdfExportOptions.ConversionOptions",
+          "new": "OdsPdfExportOptions.OdsExcelOptions"
+        },
+        {
+          "old": "OdpPdfExportOptions.ConversionOptions",
+          "new": "OdpPdfExportOptions.OdpPowerPointOptions"
+        },
+        {
+          "old": "PdfOdtExportOptions.OpenDocumentOptions",
+          "new": "PdfOdtExportOptions.WordOdtOptions"
+        },
+        {
+          "old": "PdfOdsExportOptions.OpenDocumentOptions",
+          "new": "PdfOdsExportOptions.ExcelOdsOptions"
+        },
+        {
+          "old": "PdfOdpExportOptions.OpenDocumentOptions",
+          "new": "PdfOdpExportOptions.PowerPointOdpOptions"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.WordOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.WordOdt and OdtWord"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.ExcelOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.ExcelOds and OdsExcel"
+        },
+        {
+          "old": "OfficeWorkflowRouteOptions.PowerPointOpenDocument",
+          "new": "OfficeWorkflowRouteOptions.PowerPointOdp and OdpPowerPoint"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using OdtDocument odt = word.ToOpenDocument(new WordOpenDocumentConversionOptions { IncludeImages = false });\nusing WordDocument back = odt.ToWord(new WordOpenDocumentConversionOptions { MaxTableCells = 10_000 });",
+        "after": "using OdtDocument odt = word.ToOdt(new WordOdtExportOptions { IncludeImages = false });\nusing WordDocument back = odt.ToWord(new OdtWordExportOptions { MaxTableCells = 10_000 });"
+      }
+    },
+    {
+      "id": "opendocument-flat-xml-load-save",
+      "title": "Flat OpenDocument XML loads and saves through Load and Save",
+      "action": "merge",
+      "old": [
+        "OdfDocument.SaveFlatXml",
+        "OdfDocument.LoadFlatXml",
+        "OdtDocument.LoadFlatXml",
+        "OdsDocument.LoadFlatXml",
+        "OdpPresentation.LoadFlatXml",
+        "OdgDocument.LoadFlatXml",
+        "OdfDocument.ToFlatXml"
+      ],
+      "new": [
+        "OdfDocument.Load",
+        "OdfDocument.Save",
+        "OdfSaveOptions.Format",
+        "OdfFileFormat"
+      ],
+      "replacement": "`Load` reads `.fodt`, `.fods`, `.fodp` and `.fodg` files and tells flat XML streams from packages by their content. `Save`, `SaveCopy` and `ToBytes` write flat XML for those extensions, or for streams and bytes when `OdfSaveOptions.Format` is `OdfFileFormat.FlatXml`. A flat save that can't carry every package entry (thumbnails, signatures, embedded objects) now follows `LossPolicy`: the default `Fail` refuses it before writing, and `Report` writes it and lists the entries in the report. `ToFlatXml()` is no longer public; save to a stream and parse it if you need the XML tree.",
+      "example": {
+        "language": "csharp",
+        "before": "OdfSaveResult saved = document.SaveFlatXml(\"report.fodt\");\nusing OdtDocument flat = OdtDocument.LoadFlatXml(\"report.fodt\");",
+        "after": "OdfSaveReport saved = document.SaveCopy(\"report.fodt\", new OdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });\nusing OdtDocument flat = OdtDocument.Load(\"report.fodt\");"
+      }
+    },
+    {
+      "id": "opendocument-create-options",
+      "title": "`OdfDocument.Create` takes `OdfCreateOptions`",
+      "action": "change",
+      "old": [
+        "OdfDocument.Create(OdfDocumentKind, string?)"
+      ],
+      "new": [
+        "OdfDocument.Create(OdfCreateOptions?)",
+        "OdfDocument.Create(string, OdfCreateOptions?)",
+        "OdtDocument.Create(string)"
+      ],
+      "replacement": "Pass the document kind in `OdfCreateOptions.Kind` (text by default), and the associated path as the first argument when the document should be saved with `Save()`. The typed documents gain `Create(path)` as well.",
+      "example": {
+        "language": "csharp",
+        "before": "OdfDocument sheet = OdfDocument.Create(OdfDocumentKind.Spreadsheet, \"budget.ods\");",
+        "after": "OdfDocument sheet = OdfDocument.Create(\"budget.ods\", new OdfCreateOptions { Kind = OdfDocumentKind.Spreadsheet });"
+      }
+    },
+    {
+      "id": "opendocument-cancellation-last",
+      "title": "OpenDocument loads, feature inspection and Draw projection take one optional cancellation token",
+      "action": "change",
+      "old": [
+        "OdfDocument.Load",
+        "OdfDocument.InspectFeatures()",
+        "OdfDocument.InspectFeatures(CancellationToken)",
+        "OdgPage.ToDrawing",
+        "OdgDocument.ToDrawings"
+      ],
+      "new": [
+        "OdfDocument.Load(path, options, cancellationToken)",
+        "OdfDocument.InspectFeatures(cancellationToken)",
+        "OdgPage.ToDrawing(lossPolicy, forPrint, dateTimeFields, cancellationToken)",
+        "OdgDocument.ToDrawings(lossPolicy, forPrint, maxPages, dateTimeFields, cancellationToken)"
+      ],
+      "replacement": "`Load` on `OdfDocument`, `OdtDocument`, `OdsDocument`, `OdpPresentation` and `OdgDocument` accepts a `CancellationToken` as its last parameter. `InspectFeatures` is one method with an optional token. `OdgPage.ToDrawing` and `OdgDocument.ToDrawings` have one overload each (plus the rendering-profile one), with `dateTimeFields` before the token, so pass the token by name or after the field options.",
+      "example": {
+        "language": "csharp",
+        "before": "var drawings = drawing.ToDrawings(OdfConversionLossPolicy.ReportOnly, false, 1000, token, fields);",
+        "after": "var drawings = drawing.ToDrawings(OfficeLossPolicy.Report, false, 1000, fields, token);"
+      }
     },
     {
       "id": "onenote-markdown-options-base",

@@ -28,7 +28,7 @@ internal static class OpenDocumentMilestones {
             formatted.TextTransform = OdfTextTransform.Uppercase;
             formatted.TransformTextCase(OfficeIMO.Drawing.OfficeTextCase.TitleCase);
             text.Save(Path.Combine(output, "native-text.odt"));
-            text.SaveFlatXml(Path.Combine(output, "native-text.fodt"));
+            text.SaveCopy(Path.Combine(output, "native-text.fodt"));
         }
 
         {
@@ -53,7 +53,7 @@ internal static class OpenDocumentMilestones {
         using (WordDocument word = WordDocument.Create()) {
             word.AddParagraph("Explicit Word to ODT conversion").Style = WordParagraphStyles.Heading1;
             OfficeConversionReport report = null!;
-            using OdtDocument converted = word.ToOpenDocument(new() { OnReport = r => report = r });
+            using OdtDocument converted = word.ToOdt(new() { OnReport = r => report = r });
             converted.Save(Path.Combine(output, "converted-from-word.odt"));
             File.WriteAllLines(Path.Combine(output, "converted-from-word.mapping.txt"), ((OdfConversionReport)report).Mappings
                 .Select(mapping => $"{mapping.Feature}: {mapping.Status} ({mapping.Count})"));

@@ -50,7 +50,7 @@ public sealed class OpenDocumentAdmissionClassificationTests {
             OfficeLimitExceededException error = await Assert.ThrowsAsync<OfficeLimitExceededException>(async () => {
                 if (route == "async") await OdfDocument.LoadAsync(source, options);
                 else if (route == "path") { File.WriteAllBytes(path, bytes); OdfDocument.Load(path, options); }
-                else if (route == "flat") OdfDocument.LoadFlatXml(source, options);
+                else if (route == "flat") OdfDocument.Load(source, options);
                 else if (route == "forward") { source.Position = 0; OdfDocument.Load(new ForwardReadStream(source), options); }
                 else OdfDocument.Load(source, options);
             });

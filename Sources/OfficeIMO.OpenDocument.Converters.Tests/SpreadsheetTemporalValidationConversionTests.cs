@@ -42,7 +42,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         }
 
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         OdsDocument ods = OdsDocument.Load(new MemoryStream(conversion.Value.ToBytes()));
         Assert.Equal(2, ods.Validations.Count);
         Assert.Contains(ods.Validations, validation => validation.ParsedCondition?.ValueKind == OdsValidationValueKind.Date
@@ -83,7 +83,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         }
 
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.Validations);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 2);
@@ -120,7 +120,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         }
 
         using ExcelDocument source = ExcelDocument.Load(new MemoryStream(package));
-        OdfConversionResult<OdsDocument> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> conversion = source.ConvertToOdsWithEvidence();
         Assert.Empty(conversion.Value.Validations);
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 4);
@@ -158,7 +158,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
         sheet.Range("A1:A3").Validation().Date(ExcelDataValidationOperator.Between, firstDate, secondDate, allowBlank: false);
         sheet.Range("B1:B3").Validation().Time(ExcelDataValidationOperator.Equal, time);
 
-        OdfConversionResult<OdsDocument> toOds = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = source.ConvertToOdsWithEvidence();
         Assert.DoesNotContain(toOds.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);
         OdsDocument ods = OdsDocument.Load(new MemoryStream(toOds.Value.ToBytes()));
@@ -229,7 +229,7 @@ public sealed class SpreadsheetTemporalValidationConversionTests {
 
         using ExcelDocument excel = ExcelDocument.Create();
         excel.AddSheet("Data").Range("A1").Validation().Time(ExcelDataValidationOperator.Equal, TimeSpan.FromMilliseconds(500));
-        OdfConversionResult<OdsDocument> toOds = excel.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdsDocument> toOds = excel.ConvertToOdsWithEvidence();
         Assert.Empty(toOds.Value.Validations);
         Assert.Contains(toOds.Report.Mappings, mapping => mapping.Feature == "validations"
             && mapping.Status == OdfConversionMappingStatus.Unsupported);

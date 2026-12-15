@@ -11,7 +11,7 @@ namespace OfficeIMO.OpenDocument.Odt.Pdf;
 public static partial class OdtImageExportExtensions {
     // Converts the ODT document to Word semantics and renders the selected pages with the conversion findings attached.
     private static OfficeImageExportResult Export(OdtDocument source, OfficeImageExportFormat format, WordImageExportOptions effective,
-        WordOpenDocumentConversionOptions? conversionOptions, CancellationToken cancellationToken) {
+        OdtWordExportOptions? conversionOptions, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions);
         using (conversion.Value) {
@@ -21,7 +21,7 @@ public static partial class OdtImageExportExtensions {
     }
 
     private static void ExportEach(OdtDocument source, OfficeImageExportFormat format, WordImageExportOptions effective,
-        WordOpenDocumentConversionOptions? conversionOptions, OfficeImageExportConsumer consumer, CancellationToken cancellationToken) {
+        OdtWordExportOptions? conversionOptions, OfficeImageExportConsumer consumer, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence(conversionOptions);
         using (conversion.Value) {

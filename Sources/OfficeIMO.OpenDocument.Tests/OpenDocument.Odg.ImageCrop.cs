@@ -149,7 +149,7 @@ public class OpenDocumentOdgImageCropTests {
     private static OdfLength P(double value) => OdfLength.Points(value);
     private static OdfInsets Insets(double top, double right, double bottom, double left) => new OdfInsets(P(top), P(right), P(bottom), P(left));
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

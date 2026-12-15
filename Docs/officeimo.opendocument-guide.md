@@ -172,9 +172,9 @@ page.Shapes.AddEllipse(OdfRect.FromCentimeters(12, 3, 6, 3)).Text = "Check stock
 page.Shapes.AddLine(OdfLength.Centimeters(7), OdfLength.Centimeters(4.5),
     OdfLength.Centimeters(12), OdfLength.Centimeters(4.5));
 drawing.Save("workflow.odg");
-drawing.SaveFlatXml("workflow.fodg");
+drawing.SaveCopy("workflow.fodg"); // The .fodg extension writes flat XML.
 
-OdgDocument edited = OdgDocument.LoadFlatXml("workflow.fodg");
+OdgDocument edited = OdgDocument.Load("workflow.fodg");
 edited.Pages[0].Shapes[0].Text = "Order received";
 edited.Save("workflow-edited.odg");
 ```
@@ -207,7 +207,7 @@ box.AddList(ordered: true).AddItem("Review order");
 status.Text = "Approved"; // Retains the sibling link and field.
 status.Color = OdfColor.Parse("#167A36");
 drawing.Save("workflow.odg");
-drawing.SaveFlatXml("workflow.fodg");
+drawing.SaveCopy("workflow.fodg"); // The .fodg extension writes flat XML.
 ```
 
 Run, hyperlink, and field edits retain surrounding native syntax, list numbering declarations, shape geometry, and document metadata. List items expose their direct paragraphs and nested lists. `OdfTextListItem.AddList` creates a nested list through level ten; `StartValue` sets a nonnegative numbering restart. Page-number, page-count, date, time and document property fields expose cached display text and fixed state. Page-number/count fields also expose native numbering properties; native applications can refresh dynamic values. Other field kinds, bookmarks, annotations, and unknown inline content remain preserved as XML. Hyperlink targets are never fetched. `InlineNodes` contains snapshot text with live typed editing wrappers; read it again after edits. `ToXml()` returns detached inspection copies.
@@ -796,7 +796,7 @@ var copy = drawing.ClonePage(0, "Review");
 copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "ReviewMaster");
 copy.MasterShapes[0].Text = "Review heading";
 drawing.Save("master-artwork.odg");
-drawing.SaveFlatXml("master-artwork.fodg");
+drawing.SaveCopy("master-artwork.fodg"); // The .fodg extension writes flat XML.
 ```
 
 Enhanced geometry and backgrounds outside their documented profiles retain separate loss diagnostics. Strict conversion rejects visible unsupported master content. The independent Draw master fixture contains supported text, rectangles, ellipses and a diamond alongside formula-driven artwork, master bitmaps and a page square gradient; its projected subset does not establish complete page appearance. Native layer resave/printing and exact text metrics retain the qualification limits described above.
@@ -817,7 +817,7 @@ copy.MasterPageName = drawing.CloneMasterPage(page.MasterPageName, "DetailMaster
 copy.MasterBackground.Bitmap(File.ReadAllBytes("background.png"));
 copy.MasterBackground.FillOpacity = 0.5;
 drawing.Save("backgrounds.odg");
-drawing.SaveFlatXml("backgrounds.fodg");
+drawing.SaveCopy("backgrounds.fodg"); // The .fodg extension writes flat XML.
 ```
 
 `NoFill()` selects native no-fill while retaining inactive declarations. A null color or gradient binding selects no-fill and clears that local value. Page no-fill retains master paint; master no-fill removes master paint. Null opacity or band count removes the local override and exposes inherited values. Uniform opacity edits reject active opacity gradients. Gradient bindings use existing common `Styles.Gradients` definitions; definition edits remain shared. `Bitmap` accepts complete rasters inside the shared drawing/PDF profile, snapshots and deduplicates embedded bytes, and creates an independent fill-image binding. It selects stretch mode without changing opacity or paint area. Linked content is never fetched.
@@ -1101,7 +1101,7 @@ document.Save("Report-shared.odt");
 - Changed signed packages fail by default because saving would invalidate signatures. An explicit save option can remove invalidated signature entries.
 - The bounded OfficeIMO XML package-manifest signature profile can be created and validated through an explicit `IOfficeSecurityProvider`. Arbitrary producer-specific signature profiles remain inspection or preservation oriented.
 - ODS exposes embedded chart names, types, titles, source ranges, frame positions, and supported per-point styles through `OdsSheet.Charts`. `OdsSheet.AddChart` creates column, bar, line, pie, or doughnut charts linked to existing one-dimensional ODS cell ranges of up to 4,096 points; pie uses one series, while the other forms accept up to sixteen. `OdsChartSeries.WithPointStyles` applies solid fills, hatches, and outlines to individual column, bar, pie, and doughnut points. Styled line points require visible symbols, which native authoring does not yet emit; that combination is rejected. Unsupported imported styling remains in package XML; editing imported charts remains outside the current surface. Data pilot tables expose their source and target ranges and field orientations; advanced imported pivot settings remain preservation-oriented.
-- Flat XML variants (`.fodt`, `.fods`, `.fodp`, `.fodg`) can be opened and written, including embedded raster images. Exotic embedded objects and package-only features may not project losslessly.
+- Flat XML variants (`.fodt`, `.fods`, `.fodp`, `.fodg`) open with `Load` and are written by `Save` and `SaveCopy` for those extensions, or by `OdfSaveOptions.Format = OdfFileFormat.FlatXml` for streams and bytes, including embedded raster images. Exotic embedded objects and package-only features may not project losslessly; a flat save refuses that loss unless `LossPolicy` is `Report`.
 - `OdsSheet.Merge` rejects merges above its default 100,000-cell materialization limit. Use the overload with an explicit lower limit when processing untrusted dimensions.
 - Unknown package entries and extension XML are always preserved by package editing. Explicit format conversion and flat XML projection report content they cannot carry through `OdfConversionReport` and `OdfSaveReport.LossyEntries`.
 

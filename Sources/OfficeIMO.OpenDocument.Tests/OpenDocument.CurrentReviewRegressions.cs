@@ -91,7 +91,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         using var stream = new MemoryStream();
         flat.Save(stream);
         stream.Position = 0;
-        OdsDocument reopened = OdsDocument.LoadFlatXml(stream);
+        OdsDocument reopened = OdsDocument.Load(stream);
 
         Assert.True(reopened.GetSheet("Data")!.GetValue(0, 0).AsBoolean());
         Assert.False(reopened.GetSheet("Data")!.GetValue(0, 1).AsBoolean());
@@ -176,10 +176,10 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         document.Package.RemoveEntry("styles.xml");
         using var stream = new MemoryStream();
 
-        OdfSaveReport save = document.SaveFlatXml(stream);
+        OdfSaveReport save = document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
 
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
         Assert.Equal("Minimal flat document", reopened.Paragraphs.Single().Text);
         Assert.DoesNotContain("styles.xml", save.RewrittenEntries);
     }
@@ -192,9 +192,9 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
             OdfLength.Centimeters(1), OdfLength.Centimeters(1));
         using var stream = new MemoryStream();
 
-        document.SaveFlatXml(stream);
+        document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".webp", image.Path, StringComparison.OrdinalIgnoreCase);
@@ -214,9 +214,9 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
             OdfLength.Centimeters(1));
         using var stream = new MemoryStream();
 
-        document.SaveFlatXml(stream);
+        document.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         stream.Position = 0;
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".tiff", image.Path, StringComparison.OrdinalIgnoreCase);
@@ -265,7 +265,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(stream)).Owner);
     }
 
     [Fact]
@@ -284,7 +284,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
 
         OdtImage image = reopened.Paragraphs.Single().Images.Single();
         Assert.EndsWith(".png", image.Path, StringComparison.OrdinalIgnoreCase);
@@ -318,7 +318,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.LoadFlatXml(stream)).Owner);
+        Assert.Equal(OfficeLimitOwners.OpenDocument, Assert.Throws<OfficeInvalidFileException>(() => OdtDocument.Load(stream)).Owner);
     }
 
     [Fact]
@@ -340,7 +340,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdtDocument reopened = OdtDocument.LoadFlatXml(stream);
+        OdtDocument reopened = OdtDocument.Load(stream);
         string packagedSvg = Encoding.UTF8.GetString(
             reopened.Paragraphs.Single().Images.Single().GetImageBytes());
 
@@ -533,7 +533,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         using var numberStream = new MemoryStream();
         numberFlat.Save(numberStream);
         numberStream.Position = 0;
-        OdsDataStyle numberStyle = Assert.Single(OdsDocument.LoadFlatXml(numberStream).DataStyles);
+        OdsDataStyle numberStyle = Assert.Single(OdsDocument.Load(numberStream).DataStyles);
 
         OdsDocument timeDocument = OdsDocument.Create();
         timeDocument.AddTimeStyle("Time");
@@ -543,7 +543,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         using var timeStream = new MemoryStream();
         timeFlat.Save(timeStream);
         timeStream.Position = 0;
-        OdsDataStyle timeStyle = Assert.Single(OdsDocument.LoadFlatXml(timeStream).DataStyles);
+        OdsDataStyle timeStyle = Assert.Single(OdsDocument.Load(timeStream).DataStyles);
 
         Assert.False(numberStyle.TryGetExcelNumberFormatCode(out _));
         Assert.False(timeStyle.TryGetExcelNumberFormatCode(out _));
@@ -561,7 +561,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         using var weekdayStream = new MemoryStream();
         weekdayFlat.Save(weekdayStream);
         weekdayStream.Position = 0;
-        OdsDataStyle weekday = Assert.Single(OdsDocument.LoadFlatXml(weekdayStream).DataStyles);
+        OdsDataStyle weekday = Assert.Single(OdsDocument.Load(weekdayStream).DataStyles);
 
         OdsDocument unsupportedDocument = OdsDocument.Create();
         unsupportedDocument.AddDateStyle("Week");
@@ -572,7 +572,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         using var unsupportedStream = new MemoryStream();
         unsupportedFlat.Save(unsupportedStream);
         unsupportedStream.Position = 0;
-        OdsDataStyle unsupported = Assert.Single(OdsDocument.LoadFlatXml(unsupportedStream).DataStyles);
+        OdsDataStyle unsupported = Assert.Single(OdsDocument.Load(unsupportedStream).DataStyles);
 
         Assert.Equal("dddd", weekday.ToExcelNumberFormatCode());
         Assert.False(unsupported.TryGetExcelNumberFormatCode(out _));
@@ -594,7 +594,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle localized = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle localized = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.False(localized.TryGetExcelNumberFormatCode(out _));
         Assert.Throws<InvalidOperationException>(() => localized.ToExcelNumberFormatCode());
@@ -615,7 +615,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle minuteOnly = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle minuteOnly = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.False(minuteOnly.TryGetExcelNumberFormatCode(out _));
         Assert.Throws<InvalidOperationException>(() => minuteOnly.ToExcelNumberFormatCode());
@@ -632,7 +632,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle elapsed = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle elapsed = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.Equal("[h]:mm:ss", elapsed.ToExcelNumberFormatCode());
     }
@@ -651,7 +651,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle elapsed = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle elapsed = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.Equal("[m]", elapsed.ToExcelNumberFormatCode());
     }
@@ -697,7 +697,7 @@ public sealed class OpenDocumentCurrentReviewRegressionTests {
         flat.Save(stream);
         stream.Position = 0;
 
-        OdsDataStyle unsupported = Assert.Single(OdsDocument.LoadFlatXml(stream).DataStyles);
+        OdsDataStyle unsupported = Assert.Single(OdsDocument.Load(stream).DataStyles);
 
         Assert.False(unsupported.TryGetExcelNumberFormatCode(out _));
     }

@@ -16,7 +16,7 @@ public sealed class WordOdtEndnotePlacementLossTests {
         if (referencedNote) paragraph.AddEndNote("Endnote body");
         if (authoredPosition) source.AddEndnoteProperties(position: WordEndnotePosition.SectionEnd);
 
-        var conversion = source.ConvertToOpenDocumentWithEvidence();
+        var conversion = source.ConvertToOdtWithEvidence();
         bool reportsPlacement = conversion.Report.Mappings.Any(mapping => mapping.Feature == "note-numbering-placement");
         Assert.Equal(authoredPosition, reportsPlacement);
         Assert.Equal(authoredPosition ? WordEndnotePosition.SectionEnd : WordEndnotePosition.DocumentEnd,

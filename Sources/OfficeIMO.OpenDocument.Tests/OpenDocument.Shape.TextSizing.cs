@@ -13,16 +13,16 @@ public sealed class OpenDocumentShapeTextSizingTests {
         var drawing = OdgDocument.Create(); var box = AddBox(drawing.AddPage());
         ConfigureSizes(box);
         using var drawStream = new MemoryStream();
-        if (flat) drawing.SaveFlatXml(drawStream); else drawing.Save(drawStream);
+        if (flat) drawing.Save(drawStream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(drawStream);
         drawStream.Position = 0;
-        AssertSizes((flat ? OdgDocument.LoadFlatXml(drawStream) : OdgDocument.Load(drawStream)).Pages[0].Shapes[0]);
+        AssertSizes((flat ? OdgDocument.Load(drawStream) : OdgDocument.Load(drawStream)).Pages[0].Shapes[0]);
         var presentation = OdpPresentation.Create();
         var presentationBox = presentation.AddSlide().AddTextBox(Bounds(), "Body", "Sizing");
         ConfigureSizes(presentationBox);
         using var presentationStream = new MemoryStream();
-        if (flat) presentation.SaveFlatXml(presentationStream); else presentation.Save(presentationStream);
+        if (flat) presentation.Save(presentationStream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else presentation.Save(presentationStream);
         presentationStream.Position = 0;
-        AssertSizes((flat ? OdpPresentation.LoadFlatXml(presentationStream) : OdpPresentation.Load(presentationStream)).Slides[0].Shapes[0]);
+        AssertSizes((flat ? OdpPresentation.Load(presentationStream) : OdpPresentation.Load(presentationStream)).Slides[0].Shapes[0]);
     }
 
     [Fact]

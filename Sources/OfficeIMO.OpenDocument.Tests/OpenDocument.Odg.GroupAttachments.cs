@@ -22,9 +22,9 @@ public sealed class OpenDocumentOdgGroupAttachmentTests {
         obstacle.Children.AddRectangle(Rect(150, 15, 30, 40));
         connector.RouteOrthogonalAroundShapes(page.Shapes, respectEscapeDirections: true);
         using var flat = new MemoryStream();
-        document.SaveFlatXml(flat);
+        document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });
         flat.Position = 0;
-        foreach (var read in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) }) {
+        foreach (var read in new[] { OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) }) {
             var shapes = read.Pages[0].Shapes;
             var route = shapes.Single(shape => shape.IsConnector);
             Assert.Equal(shapes[0].XmlId, route.StartShapeId);

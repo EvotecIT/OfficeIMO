@@ -31,7 +31,7 @@ internal static class OpenWorkshopAgenda {
             if (paragraph.IsHeading) paragraph.Color = OdfColor.Parse("#17365d");
         }
         document.Save(Path.Combine(folder, "example.odt"));
-        document.SaveFlatXml(Path.Combine(folder, "example.fodt"));
+        document.SaveCopy(Path.Combine(folder, "example.fodt"));
 
         void Activity(string time, string title, string outcome) {
             var paragraph = document.AddParagraph();

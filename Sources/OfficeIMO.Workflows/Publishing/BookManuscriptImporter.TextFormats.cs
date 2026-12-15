@@ -56,7 +56,7 @@ public static partial class BookManuscriptImporter {
             if (!string.IsNullOrWhiteSpace(source.Properties.Language)) options.Language ??= source.Properties.Language;
             description = source.Properties.Description;
             subject = source.Properties.Subject;
-            projected = await source.ToWordAsync(settings?.WordOpenDocument, token).ConfigureAwait(false);
+            projected = await source.ToWordAsync(settings?.OdtWord, token).ConfigureAwait(false);
         }
         using WordDocument document = projected.Value;
         if (!string.IsNullOrWhiteSpace(document.Properties.Title)) options.Title ??= document.Properties.Title;

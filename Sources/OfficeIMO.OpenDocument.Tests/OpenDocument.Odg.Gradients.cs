@@ -234,8 +234,8 @@ public class OpenDocumentOdgGradientTests {
     public void SharedPresentationModelKeepsGradientDefinitionAndBinding() {
         var presentation = OdpPresentation.Create(); presentation.Styles.CreateGradient("Paint", new OdfGradientPattern(OdfGradientStyle.Radial, Red, Blue));
         presentation.AddSlide("Gradient").AddRectangle(OdfRect.FromCentimeters(1, 1, 2, 2)).FillGradientName = "Paint";
-        using var flat = new MemoryStream(); presentation.SaveFlatXml(flat); flat.Position = 0;
-        var read = OdpPresentation.LoadFlatXml(flat); Assert.Equal("Paint", read.Slides[0].Shapes[0].FillGradientName); Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
+        using var flat = new MemoryStream(); presentation.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        var read = OdpPresentation.Load(flat); Assert.Equal("Paint", read.Slides[0].Shapes[0].FillGradientName); Assert.Equal(OdfGradientStyle.Radial, read.Styles.FindGradient("Paint")!.Pattern.Style);
     }
 
     private static (OdgDocument Document, OdgPage Page, OdgShape Shape) Scene(OdfGradientPattern pattern) {
@@ -247,7 +247,7 @@ public class OpenDocumentOdgGradientTests {
     private static XElement Stop(double offset, OdfColor color) => new XElement(LoExt + "gradient-stop", new XAttribute(OdfNamespaces.Svg + "offset", offset), new XAttribute(LoExt + "color-type", "rgb"), new XAttribute(LoExt + "color-value", color.ToString()));
     private static string Xml(OdgDocument document) => document.GetXml("content.xml").ToString() + document.GetXml("styles.xml");
     private static OdgDocument[] RoundTrips(OdgDocument document) {
-        using var flat = new MemoryStream(); document.SaveFlatXml(flat); flat.Position = 0;
-        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.LoadFlatXml(flat) };
+        using var flat = new MemoryStream(); document.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        return new[] { document, OdgDocument.Load(new MemoryStream(document.ToBytes())), OdgDocument.Load(flat) };
     }
 }

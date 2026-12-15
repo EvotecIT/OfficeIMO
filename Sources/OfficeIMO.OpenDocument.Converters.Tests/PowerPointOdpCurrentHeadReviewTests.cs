@@ -37,7 +37,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     public void AuthoredNotesBodyPlaceholderAppearanceIsExplicitLoss(string kind) {
         using PowerPointDocument source = CreatePowerPoint();
         source.Slides[0].Notes.Text = "Body note";
-        Assert.DoesNotContain(source.ConvertToOpenDocumentWithEvidence().Report.ForFeature("notes-slide-appearance"),
+        Assert.DoesNotContain(source.ConvertToOdpWithEvidence().Report.ForFeature("notes-slide-appearance"),
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
         using var fixture = new PowerPointPptxFixture(source);
         Shape body = fixture.Package.PresentationPart!.SlideParts.Single()
@@ -128,7 +128,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [Fact]
     public void AuthoredPresentationThumbnailIsExplicitLoss() {
         using PowerPointDocument source = CreatePowerPoint();
-        Assert.DoesNotContain(source.ConvertToOpenDocumentWithEvidence().Report.ForFeature("presentation-thumbnail"),
+        Assert.DoesNotContain(source.ConvertToOdpWithEvidence().Report.ForFeature("presentation-thumbnail"),
             mapping => mapping.Status == OdfConversionMappingStatus.Unsupported);
         using var fixture = new PowerPointPptxFixture(source);
         ThumbnailPart thumbnail = fixture.Package.ThumbnailPart!;
@@ -213,7 +213,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Package.MarkXmlDirty("content.xml");
 
         InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
-            source.ConvertToPowerPointWithEvidence(new PowerPointOpenDocumentConversionOptions {
+            source.ConvertToPowerPointWithEvidence(new OdpPowerPointExportOptions {
                 MaxTableRows = 2
             }));
         Assert.Contains("configured conversion limit", exception.Message);
@@ -337,7 +337,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         PowerPointTextBox box = source.Slides[0].AddTextBox("Open agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40));
         box.Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdpPresentation target = source.ConvertToOpenDocumentWithEvidence().Value;
+        OdpPresentation target = source.ConvertToOdpWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
         Assert.Equal("#Agenda", (string?)link.Attribute(OdfNamespaces.XLink + "href"));
@@ -355,7 +355,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Slides[0].AddTextBox("Open second agenda",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdpPresentation target = source.ConvertToOpenDocumentWithEvidence().Value;
+        OdpPresentation target = source.ConvertToOdpWithEvidence().Value;
         XElement link = target.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
         Assert.Equal("#Agenda_2", (string?)link.Attribute(OdfNamespaces.XLink + "href"));
@@ -370,7 +370,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         source.Slides[0].AddTextBox("Open slide",global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(20),global::OfficeIMO.OfficeLength.Points(200),global::OfficeIMO.OfficeLength.Points(40))
             .Paragraphs[0].Runs[0].Hyperlink(destination);
 
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.Equal("Slide2", conversion.Value.Slides[1].Name);
         XElement link = conversion.Value.Package.GetXml("content.xml")
             .Descendants(OdfNamespaces.Text + "a").Single();
@@ -529,7 +529,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
     [Fact]
     public void StockPowerPointRootAndApplicationMetadataAreNotLoss() {
         using PowerPointDocument source = CreatePowerPoint();
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping =>
             (mapping.Feature == "presentation-settings" || mapping.Feature == "document-metadata") &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
@@ -545,7 +545,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         root.ShowSpecialPlaceholderOnTitleSlide = true;
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "presentation-settings" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -560,7 +560,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.NotNull(properties.GetFirstChild<A.NoFill>());
 
         using PowerPointDocument loaded = fixture.Load();
-        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = loaded.ConvertToOdpWithEvidence();
         Assert.DoesNotContain(conversion.Report.Mappings, mapping => mapping.Feature == "shape-appearance" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
     }
@@ -610,7 +610,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "text-lists" &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     [Theory]
@@ -733,7 +733,7 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
             new Background(new BackgroundProperties(new A.SolidFill(new A.RgbColorModelHex { Val = "336699" })));
         slide.Slide!.CommonSlideData!.Background = new Background(new BackgroundProperties(new A.GradientFill()));
         using PowerPointDocument loaded = fixture.Load();
-        OdpPresentation converted = loaded.ConvertToOpenDocumentWithEvidence().Value;
+        OdpPresentation converted = loaded.ConvertToOdpWithEvidence().Value;
         OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(converted.ToBytes()));
         XElement page = reopened.Package.GetXml("content.xml").Descendants(OdfNamespaces.Draw + "page").Single();
         Assert.Equal("#336699", reopened.MasterPages[0].BackgroundColor?.ToString());
@@ -758,14 +758,14 @@ public sealed class PowerPointOdpCurrentHeadReviewTests {
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
         Assert.Throws<OdfConversionLossException>(() => source.ConvertToPowerPointWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+            new OdpPowerPointExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 
     private static void AssertPowerPointLoss(PowerPointDocument source, string feature) {
-        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOpenDocumentWithEvidence();
+        OdfConversionResult<OdpPresentation> conversion = source.ConvertToOdpWithEvidence();
         Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == feature &&
             mapping.Status == OdfConversionMappingStatus.Unsupported);
-        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOpenDocumentWithEvidence(
-            new PowerPointOpenDocumentConversionOptions { LossPolicy = OfficeLossPolicy.Fail }));
+        Assert.Throws<OdfConversionLossException>(() => source.ConvertToOdpWithEvidence(
+            new PowerPointOdpExportOptions { LossPolicy = OfficeLossPolicy.Fail }));
     }
 }

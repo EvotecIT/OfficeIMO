@@ -9,7 +9,7 @@ public class OpenDocumentOdgTests {
     [Fact]
     public void ReadsAndEditsLibreOfficeDrawingAndPreservesOpaquePreview() {
         string fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Drawing");
-        OdgDocument text = OdgDocument.LoadFlatXml(Path.Combine(fixtures, "libreoffice-transparent-text.fodg"));
+        OdgDocument text = OdgDocument.Load(Path.Combine(fixtures, "libreoffice-transparent-text.fodg"));
         Assert.Equal("asdf", text.Pages[0].Shapes[0].Text);
         XElement geometry = new XElement(text.Pages[0].Shapes[0].ToXml().Element(OdfNamespaces.Draw + "enhanced-geometry")!);
         text.Pages[0].Shapes[0].Text = "Edited native drawing";
@@ -17,11 +17,11 @@ public class OpenDocumentOdgTests {
         Assert.Equal("Edited native drawing", reopened.Pages[0].Shapes[0].Text);
         Assert.True(XNode.DeepEquals(geometry, reopened.Pages[0].Shapes[0].ToXml().Element(OdfNamespaces.Draw + "enhanced-geometry")));
 
-        OdgDocument preview = OdgDocument.LoadFlatXml(Path.Combine(fixtures, "libreoffice-objectwithtext.fodg"));
+        OdgDocument preview = OdgDocument.Load(Path.Combine(fixtures, "libreoffice-objectwithtext.fodg"));
         byte[] expected = preview.Pages[0].Shapes[0].GetImageBytes()!;
         Assert.Equal("VCLMTF", Encoding.ASCII.GetString(expected, 0, 6));
-        using var flat = new MemoryStream(); preview.SaveFlatXml(flat); flat.Position = 0;
-        Assert.Equal(expected, OdgDocument.LoadFlatXml(flat).Pages[0].Shapes[0].GetImageBytes());
+        using var flat = new MemoryStream(); preview.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        Assert.Equal(expected, OdgDocument.Load(flat).Pages[0].Shapes[0].GetImageBytes());
         Assert.True(preview.Pages[0].ToDrawing().Report.HasSkippedOrUnsupported);
     }
 
@@ -45,8 +45,8 @@ public class OpenDocumentOdgTests {
         Assert.Equal(box.FillColor, reopened.Pages[0].Shapes[0].FillColor);
         Assert.Equal("Ready", reopened.Pages[0].Shapes[2].Children[0].Text);
         Assert.Equal(image, reopened.Pages[0].Shapes[3].GetImageBytes());
-        using var flat = new MemoryStream(); reopened.SaveFlatXml(flat); flat.Position = 0;
-        OdgDocument flatDocument = OdgDocument.LoadFlatXml(flat);
+        using var flat = new MemoryStream(); reopened.Save(flat, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); flat.Position = 0;
+        OdgDocument flatDocument = OdgDocument.Load(flat);
         Assert.Equal(image, flatDocument.Pages[0].Shapes[3].GetImageBytes());
         flatDocument.Pages[0].Shapes[0].Text = "Edited";
         flatDocument.Pages[0].Width = OdfLength.Centimeters(25);
@@ -111,7 +111,7 @@ public class OpenDocumentOdgTests {
     [Fact]
     public void FlatDrawingRejectsEntitiesWrongFamilyAndResourceLimitViolations() {
         using var entities = new MemoryStream(Encoding.UTF8.GetBytes("<!DOCTYPE x [<!ENTITY value 'expanded'>]><x>&value;</x>"));
-        Assert.ThrowsAny<Exception>(() => OdgDocument.LoadFlatXml(entities));
+        Assert.ThrowsAny<Exception>(() => OdgDocument.Load(entities));
         OdgDocument drawing = OdgDocument.Create(); drawing.AddPage();
         using var smallLimit = new MemoryStream(drawing.ToBytes());
         Assert.ThrowsAny<Exception>(() => OdgDocument.Load(smallLimit, new OdfLoadOptions { MaxPackageBytes = 10 }));

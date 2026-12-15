@@ -52,7 +52,7 @@ New-OfficeOpenDocument -Kind Spreadsheet -Path .\Status.ods -Content {
 }
 ```
 
-Use `New-OfficeWordOpenDocumentOptions`, `New-OfficeExcelOpenDocumentOptions`, or `New-OfficePowerPointOpenDocumentOptions` when conversion needs explicit fidelity or resource controls. The raw OfficeIMO option parameters remain available as an advanced escape hatch.
+Use the option builder for the direction you convert (`New-OfficeWordOdtOptions` and `New-OfficeOdtWordOptions`, `New-OfficeExcelOdsOptions` and `New-OfficeOdsExcelOptions`, `New-OfficePowerPointOdpOptions` and `New-OfficeOdpPowerPointOptions`) when conversion needs explicit fidelity or resource controls. The raw OfficeIMO option parameters remain available as an advanced escape hatch.
 
 ## Email
 

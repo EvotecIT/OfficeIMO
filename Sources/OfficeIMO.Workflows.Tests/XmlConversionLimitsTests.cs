@@ -84,7 +84,7 @@ public sealed class XmlConversionLimitsTests {
             case ".fodg":
                 var drawing = OdgDocument.Create();
                 drawing.AddPage("Budget").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 12, 5), marker);
-                if (extension == ".fodg") drawing.SaveFlatXml(path); else drawing.Save(path);
+                if (extension == ".fodg") drawing.Save(path, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(path);
                 break;
             case ".docx":
                 using (var word = WordDocument.Create(path)) { word.AddParagraph(marker); word.Save(); }

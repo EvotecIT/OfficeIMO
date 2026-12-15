@@ -33,7 +33,7 @@ Each destination format has its own package so an application only takes the con
 | PDF | `OfficeIMO.Word.Pdf` | `SaveAsPdf`, `ToPdf` |
 | HTML | `OfficeIMO.Word.Html` | `SaveAsHtml`, `ToHtml` |
 | Markdown | `OfficeIMO.Word.Markdown` | `SaveAsMarkdown`, `ToMarkdown` |
-| OpenDocument (ODT) | `OfficeIMO.Word.OpenDocument` | `SaveAsOpenDocument` |
+| OpenDocument (ODT) | `OfficeIMO.Word.OpenDocument` | `SaveAsOdt` |
 | RTF | `OfficeIMO.Word.Rtf` | `SaveAsRtf` |
 
 ## Convert a Word document to PDF
@@ -242,7 +242,7 @@ using OfficeIMO.Word.OpenDocument;
 using OfficeIMO.Word.Rtf;
 
 using WordDocument document = WordDocument.Load("letter.docx");
-document.SaveAsOpenDocument("letter.odt");
+document.SaveAsOdt("letter.odt");
 document.SaveAsRtf("letter.rtf");
 ```
 

@@ -11,14 +11,17 @@ public sealed partial class OdtDocument : OdfDocument {
     /// <summary>Creates an empty ODF 1.4 text document.</summary>
     public static OdtDocument Create() => new OdtDocument(OdfPackage.Create(OdfDocumentKind.Text), null);
 
-    /// <summary>Loads an ODT document from a path.</summary>
-    public new static OdtDocument Load(string path, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
-        OdfPackage package = OdfPackage.Load(path, options, out string fullPath);
+    /// <summary>Creates an empty ODF 1.4 text document associated with a path, without writing the file. A flat XML extension saves flat XML.</summary>
+    public static OdtDocument Create(string path) => (OdtDocument)OdfDocument.Create(path, new OdfCreateOptions { Kind = OdfDocumentKind.Text });
+
+    /// <summary>Loads an ODT package or flat .fodt document from a path.</summary>
+    public new static OdtDocument Load(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => {
+        OdfPackage package = OdfPackage.Load(path, options, out string fullPath, cancellationToken);
         return new OdtDocument(package, fullPath);
     });
 
-    /// <summary>Loads an ODT document from a stream.</summary>
-    public new static OdtDocument Load(Stream stream, OdfLoadOptions? options = null) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdtDocument(OdfPackage.Load(stream, options), null));
+    /// <summary>Loads an ODT package or flat ODT XML from a stream.</summary>
+    public new static OdtDocument Load(Stream stream, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.Read(OfficeLimitOwners.OpenDocument, () => new OdtDocument(OdfPackage.Load(stream, options, cancellationToken), null));
 
     /// <summary>Asynchronously loads an ODT document from a path.</summary>
     public new static Task<OdtDocument> LoadAsync(string path, OdfLoadOptions? options = null, CancellationToken cancellationToken = default) => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.OpenDocument, async () => {
