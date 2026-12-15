@@ -13,9 +13,15 @@ namespace OfficeIMO.Word.Html {
         public string Convert(WordDocument document, WordHtmlExportOptions options, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new WordHtmlExportOptions();
+            cancellationToken.ThrowIfCancellationRequested();
             lock (document) {
                 ExportInspection exportInspection = InspectExport(document, options);
-                ReportKnownExportLimitations(document, options, exportInspection);
+                // Finding an imported table of contents can split the paragraph before its field, so it runs
+                // before the list markers are resolved. With revisions, the projection finds it after the
+                // revision policy runs, so an inserted or deleted table of contents follows that policy.
+                if (!exportInspection.HasRevisions) _ = document.TableOfContent;
+                Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
+                    ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
                     ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
                     : null;
@@ -28,7 +34,9 @@ namespace OfficeIMO.Word.Html {
                         : null;
                     using (WordRunFormatting.BeginConversionScope())
                     using (WordComplexFieldRunVisibility.BeginConversionScope())
-                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection, cancellationToken);
+                        // A tracked-change projection is another document, so its list markers are resolved again.
+                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection,
+                            projection == null ? listMarkers : null, cancellationToken);
                 } finally {
                     projection?.Dispose();
                 }
@@ -37,6 +45,7 @@ namespace OfficeIMO.Word.Html {
 
         private string ConvertPrepared(WordDocument document, WordHtmlExportOptions options,
             IReadOnlyList<WordRevisionInfo>? reviewInfo, IReadOnlyList<WordFieldInfo>? fieldInfo, ExportInspection exportInspection,
+            Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker>? resolvedListMarkers,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             var htmlDoc = new HtmlParser().ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
@@ -1675,7 +1684,7 @@ namespace OfficeIMO.Word.Html {
                 { "irohaFullWidth", (null, "katakana-iroha") },
             };
 
-            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
+            var listMarkers = resolvedListMarkers ?? WordDocumentTraversal.BuildResolvedListMarkers(document);
             using var listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, listMarkers);
             WordDocumentTraversal.ListInfo? GetCachedListInfo(WordParagraph paragraph) =>
                 listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null;

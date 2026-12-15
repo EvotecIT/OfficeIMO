@@ -36,7 +36,7 @@ public class WordHtmlParagraphExportBenchmarks {
                     _document.AddParagraph("Heading " + number).Style = WordParagraphStyles.Heading2;
                     break;
                 default:
-                    _document.AddParagraph("Centred " + number).ParagraphAlignment = WordParagraphAlignment.Center;
+                    _document.AddParagraph("Centred " + number).Alignment = WordParagraphAlignment.Center;
                     break;
             }
         }
