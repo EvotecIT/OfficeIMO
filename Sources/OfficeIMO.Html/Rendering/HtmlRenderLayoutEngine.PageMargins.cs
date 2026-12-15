@@ -148,8 +148,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!TryGetPageMarginContentBounds(page, box, axisBounds, block.Height, out double x, out double y, out double width, out double height)) return;
 
         double offsetX = x;
-        if (box.Alignment == OfficeTextAlignment.Center) offsetX += (width - block.Width) / 2D;
-        else if (box.Alignment == OfficeTextAlignment.Right) offsetX += width - block.Width;
+        if (box.Alignment == OfficeAlignment.Center) offsetX += (width - block.Width) / 2D;
+        else if (box.Alignment == OfficeAlignment.Right) offsetX += width - block.Width;
         double offsetY = y + ResolvePageMarginVerticalOffset(box, height, block.Height);
         var translated = block.Visuals
             .Select((visual, index) => visual.Translate(offsetX, offsetY, index))

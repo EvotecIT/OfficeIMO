@@ -36,7 +36,7 @@ public sealed class OpenDocumentOdgAlignedTabTests {
             string before = read.GetXml("content.xml").ToString();
             var result = read.Pages[0].ProjectDrawing().RequireSupported();
             var paragraph = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>()).Paragraphs[0];
-            Assert.Equal(alignment == "center" ? OfficeTextAlignment.Center : alignment == "justify" ? OfficeTextAlignment.Justify : OfficeTextAlignment.Right, paragraph.Alignment);
+            Assert.Equal(alignment == "center" ? OfficeAlignment.Center : alignment == "justify" ? OfficeAlignment.Justify : OfficeAlignment.Right, paragraph.Alignment);
             Assert.Equal("A\t123,45", string.Concat(paragraph.Runs.Select(r => r.Text)));
             Assert.Equal(220, Assert.Single(paragraph.TabStops!.Stops).Position);
             Assert.True(paragraph.TabStops.AlignWithParagraph);

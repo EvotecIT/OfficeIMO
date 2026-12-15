@@ -1713,7 +1713,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartAxisTickLabelPosition.High, visualChart.Snapshot.Layout!.VerticalAxisTickLabelPosition);
             Assert.Contains(
                 chartDrawing.Elements.OfType<OfficeDrawingText>(),
-                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
+                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisTickLabelPositionApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);
@@ -1861,7 +1861,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeChartAxisCrossingPosition.Maximum, visualChart.Snapshot.Layout!.VerticalAxisCrossingPosition);
             Assert.Contains(
                 chartDrawing.Elements.OfType<OfficeDrawingText>(),
-                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeTextAlignment.Left);
+                text => text.Text == "200" && text.X > chartDrawing.Width / 2D && text.Alignment == OfficeAlignment.Left);
             Assert.Contains(">200<", svg, StringComparison.Ordinal);
             Assert.DoesNotContain(png.Diagnostics, item => item.Code == ExcelImageExportDiagnosticCodes.ChartAxisCrossingApproximation);
             Assert.DoesNotContain(png.Diagnostics, item => item.Severity == OfficeDiagnosticSeverity.Error);

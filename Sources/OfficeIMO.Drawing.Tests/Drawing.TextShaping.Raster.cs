@@ -26,7 +26,7 @@ public partial class DrawingTests {
             0D,
             24D,
             OfficeColor.Black,
-            alignment: OfficeTextAlignment.Left,
+            alignment: OfficeAlignment.Left,
             fontFamily: "Shaping Demo");
 
         OfficeTextShapingRequest request = Assert.Single(provider.Requests);
@@ -49,14 +49,14 @@ public partial class DrawingTests {
         var second = new OfficeRasterCanvas(secondImage, font: null, fonts: fonts, textShapingProvider: provider);
 
         double firstWidth = first.MeasureText("A", 12D, "Shaping Cache");
-        first.DrawTextLine("A", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeTextAlignment.Left, fontFamily: "Shaping Cache");
+        first.DrawTextLine("A", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeAlignment.Left, fontFamily: "Shaping Cache");
         OfficeTextShapingRequest firstRequest = Assert.Single(provider.Requests);
         byte[] firstPixels = firstImage.GetPixels();
         byte[] firstPublicSnapshot = firstRequest.FontData;
         firstPublicSnapshot[0] ^= 0xff;
 
         double secondWidth = second.MeasureText("AA", 12D, "Shaping Cache");
-        second.DrawTextLine("AA", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeTextAlignment.Left, fontFamily: "Shaping Cache");
+        second.DrawTextLine("AA", 2D, 2D, 12D, OfficeColor.Black, alignment: OfficeAlignment.Left, fontFamily: "Shaping Cache");
         Assert.Equal(firstWidth * 2D, secondWidth);
         Assert.Equal(2, provider.Requests.Count);
         OfficeTextShapingRequest secondRequest = provider.Requests[1];

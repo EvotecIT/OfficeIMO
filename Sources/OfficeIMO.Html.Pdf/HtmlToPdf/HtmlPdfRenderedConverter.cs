@@ -664,12 +664,12 @@ internal static partial class HtmlPdfRenderedConverter {
         }
     }
 
-    private static PdfCore.PdfFormFieldTextAlignment? MapFormFieldTextAlignment(OfficeTextAlignment alignment, HtmlRenderFormFieldKind fieldKind) =>
+    private static PdfCore.PdfFormFieldTextAlignment? MapFormFieldTextAlignment(OfficeAlignment alignment, HtmlRenderFormFieldKind fieldKind) =>
         fieldKind == HtmlRenderFormFieldKind.CheckBox || fieldKind == HtmlRenderFormFieldKind.RadioButton
             ? null
-            : alignment == OfficeTextAlignment.Center
+            : alignment == OfficeAlignment.Center
                 ? PdfCore.PdfFormFieldTextAlignment.Center
-                : alignment == OfficeTextAlignment.Right
+                : alignment == OfficeAlignment.Right
                     ? PdfCore.PdfFormFieldTextAlignment.Right
                     : PdfCore.PdfFormFieldTextAlignment.Left;
 
@@ -931,12 +931,5 @@ internal static partial class HtmlPdfRenderedConverter {
             "An image payload could not be embedded in the PDF: " + reason,
             PdfCore.PdfConversionWarningSeverity.Warning,
             OfficeConversionLossKind.Omission));
-    }
-
-    private static global::OfficeIMO.OfficeAlignment MapAlignment(OfficeTextAlignment alignment) {
-        if (alignment == OfficeTextAlignment.Center) return global::OfficeIMO.OfficeAlignment.Center;
-        if (alignment == OfficeTextAlignment.Right) return global::OfficeIMO.OfficeAlignment.Right;
-        if (alignment == OfficeTextAlignment.Justify) return global::OfficeIMO.OfficeAlignment.Justify;
-        return global::OfficeIMO.OfficeAlignment.Left;
     }
 }

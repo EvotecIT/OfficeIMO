@@ -27,10 +27,10 @@ public class DrawingManagedTextShapingProviderTests {
         var lightCanvas = new OfficeRasterCanvas(lightImage, fonts: fonts);
         var darkCanvas = new OfficeRasterCanvas(darkImage, fonts: fonts);
 
-        lightCanvas.DrawPositionedText("A", 2D, 2D, 60D, 44D, OfficeColor.Black, 36D, OfficeTextAlignment.Left,
+        lightCanvas.DrawPositionedText("A", 2D, 2D, 60D, 44D, OfficeColor.Black, 36D, OfficeAlignment.Left,
             OfficeFontStyle.Regular, "Color Test", 24D, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None,
             featureSettings: null, fontPalette: "light");
-        darkCanvas.DrawPositionedText("A", 2D, 2D, 60D, 44D, OfficeColor.Black, 36D, OfficeTextAlignment.Left,
+        darkCanvas.DrawPositionedText("A", 2D, 2D, 60D, 44D, OfficeColor.Black, 36D, OfficeAlignment.Left,
             OfficeFontStyle.Regular, "Color Test", 24D, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None,
             featureSettings: null, fontPalette: "dark");
 

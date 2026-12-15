@@ -99,7 +99,7 @@ public static partial class OfficeChartDrawingRenderer {
             OfficeFontStyle titleFontStyle = style.TitleFontStyle ?? OfficeFontStyle.Bold;
             Action drawTitle = () => AddChartText(drawing, snapshot.Title!, 8D, titleTop, Math.Max(1D, width - 16D),
                 Math.Max(1D, titleHeight - 4D), titleFontSize, style.TitleColor,
-                OfficeTextAlignment.Center, style, titleFontFamily, titleFontStyle);
+                OfficeAlignment.Center, style, titleFontFamily, titleFontStyle);
             if (layout.TitleLayout is OfficeChartManualLayout titleLayout) {
                 // A placed title keeps its automatic size; its box starts where the manual layout puts it.
                 double textWidth = Math.Min(width - 4D, MeasureChartTextWidth(snapshot.Title!, titleFontFamily, titleFontSize, titleFontStyle) + 8D);
@@ -107,7 +107,7 @@ public static partial class OfficeChartDrawingRenderer {
                 (double placedTop, _) = titleLayout.Resolve(horizontal: false, height, titleTop, titleHeight);
                 drawTitle = () => AddChartText(drawing, snapshot.Title!, titleLeft, placedTop, textWidth,
                     Math.Max(1D, titleHeight - 4D), titleFontSize, style.TitleColor,
-                    OfficeTextAlignment.Center, style, titleFontFamily, titleFontStyle);
+                    OfficeAlignment.Center, style, titleFontFamily, titleFontStyle);
             }
             if (layout.OverlayTitle) {
                 drawOverlayTitle = drawTitle;
@@ -570,7 +570,7 @@ public static partial class OfficeChartDrawingRenderer {
                     plotHeight,
                     verticalAxisLabelsHigh ? axisLabelRight : axisLabelLeft,
                     verticalAxisLabelsHigh ? axisLabelRightWidth : axisLabelWidth,
-                    verticalAxisLabelsHigh ? OfficeTextAlignment.Left : OfficeTextAlignment.Right,
+                    verticalAxisLabelsHigh ? OfficeAlignment.Left : OfficeAlignment.Right,
                     style,
                     layout);
             }
@@ -602,7 +602,7 @@ public static partial class OfficeChartDrawingRenderer {
                     numericPlotHeight,
                     verticalAxisLabelsHigh ? axisLabelRight : axisLabelLeft,
                     verticalAxisLabelsHigh ? axisLabelRightWidth : axisLabelWidth,
-                    verticalAxisLabelsHigh ? OfficeTextAlignment.Left : OfficeTextAlignment.Right,
+                    verticalAxisLabelsHigh ? OfficeAlignment.Left : OfficeAlignment.Right,
                     style,
                     layout,
                     valueAxisUsesPercentDefaults);
@@ -1875,12 +1875,12 @@ public static partial class OfficeChartDrawingRenderer {
                 double y = centerY - radius * ring / 4D - labelHeight / 2D;
                 AddChartText(drawing, FormatAxisValue(tick, layout, false, layout.VerticalAxisNumberFormat, layout.VerticalAxisDisplayUnitDivisor),
                     centerX + RadarValueLabelInset, y, RadarValueLabelWidth, labelHeight, layout.AxisLabelFontSize.ToPoints(),
-                    style.MutedTextColor, OfficeTextAlignment.Left, style,
+                    style.MutedTextColor, OfficeAlignment.Left, style,
                     layout.AxisTextFontFamily, layout.AxisTextFontStyle);
             }
             // The display-unit label ("Thousands") sits above the outermost ring label.
             AddAxisDisplayUnitLabel(drawing, layout.VerticalAxisDisplayUnitLabel, centerX + RadarValueLabelInset,
-                centerY - radius - labelHeight * 1.5D - 2D, RadarDisplayUnitLabelWidth, style, layout, OfficeTextAlignment.Left);
+                centerY - radius - labelHeight * 1.5D - 2D, RadarDisplayUnitLabelWidth, style, layout, OfficeAlignment.Left);
         }
 
         if (GetShowCategoryGridLines(style)) {

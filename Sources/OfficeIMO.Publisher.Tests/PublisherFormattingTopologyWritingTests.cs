@@ -116,17 +116,17 @@ public sealed class PublisherFormattingTopologyWritingTests {
                 underline, r.StrikethroughStyle, r.Baseline, r.ParagraphIndent) { LinkUri = r.LinkUri, LinkDestinationName = r.LinkDestinationName };
         }).ToArray();
         var alignment = p.Alignment; var margins = p.Margins; var indent = p.Indent;
-        if (operation == "layout") { alignment = OfficeTextAlignment.Center; margins = new OfficeTextPadding(12, 4, 0, 9); indent = OfficeTextParagraphIndent.FirstLine(6); }
-        if (operation == "combined") { alignment = OfficeTextAlignment.Left; margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11); }
-        if (operation == "collision") { alignment = OfficeTextAlignment.Center; margins = new OfficeTextPadding(0, 2, 0, 6); }
+        if (operation == "layout") { alignment = OfficeAlignment.Center; margins = new OfficeTextPadding(12, 4, 0, 9); indent = OfficeTextParagraphIndent.FirstLine(6); }
+        if (operation == "combined") { alignment = OfficeAlignment.Left; margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11); }
+        if (operation == "collision") { alignment = OfficeAlignment.Center; margins = new OfficeTextPadding(0, 2, 0, 6); }
         if (operation == "paragraph-only") margins = new OfficeTextPadding(margins.Left, margins.Top, margins.Right, 11);
         return Copy(p, runs, alignment, margins, indent);
     }
 
-    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs, OfficeTextAlignment alignment, OfficeTextPadding margins, OfficeTextParagraphIndent indent) =>
+    private static OfficeRichTextParagraph Copy(OfficeRichTextParagraph p, IReadOnlyList<OfficeRichTextRun> runs, OfficeAlignment alignment, OfficeTextPadding margins, OfficeTextParagraphIndent indent) =>
         new OfficeRichTextParagraph(runs, alignment, p.LineHeight, margins, indent, p.LineHeightFactor)
             .WithTabStops(new OfficeTextTabStops(p.TabStops!.Stops, p.TabStops.DefaultInterval, -margins.Left)
-                .WithParagraphAlignment(alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right));
+                .WithParagraphAlignment(alignment is OfficeAlignment.Center or OfficeAlignment.Right));
 
     private static string Fixture(bool cells, bool resourceGrowth = false) => PublisherNativeTests.Fixture("NativeComparison/"
         + (resourceGrowth ? (cells ? "TableMixedRunTextReplacements/native-table" : "TextMixedRunTextReplacements/native-text") + "mixedruntextreplacements.pub"

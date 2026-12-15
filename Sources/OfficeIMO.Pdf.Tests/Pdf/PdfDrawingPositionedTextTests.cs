@@ -60,7 +60,7 @@ public sealed class PdfDrawingPositionedTextTests {
     [Fact]
     public void SinglePositionedLineKeepsItsExplicitAdvance() {
         var drawing = new OfficeDrawing(100, 80).AddPositionedText("A", 10, 10, 80, 60,
-            new OfficeFontInfo("Helvetica", 20), alignment: OfficeTextAlignment.Center, textAdvanceWidth: 50);
+            new OfficeFontInfo("Helvetica", 20), alignment: OfficeAlignment.Center, textAdvanceWidth: 50);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
             PageSetup = {
                 Size = new PdfPageSize(global::OfficeIMO.OfficeLength.Points(100), global::OfficeIMO.OfficeLength.Points(80)),
@@ -74,10 +74,10 @@ public sealed class PdfDrawingPositionedTextTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Center, "\n")]
-    [InlineData(OfficeTextAlignment.Right, "\r\n")]
-    [InlineData(OfficeTextAlignment.Right, "\r")]
-    public void PositionedHardLinesRetainTheirOwnAdvance(OfficeTextAlignment alignment, string separator) {
+    [InlineData(OfficeAlignment.Center, "\n")]
+    [InlineData(OfficeAlignment.Right, "\r\n")]
+    [InlineData(OfficeAlignment.Right, "\r")]
+    public void PositionedHardLinesRetainTheirOwnAdvance(OfficeAlignment alignment, string separator) {
         var drawing = new OfficeDrawing(100, 80).AddPositionedText("AAAA" + separator + "A", 10, 10, 80, 60,
             new OfficeFontInfo("Helvetica", 20), alignment: alignment, lineHeight: 25);
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions {
@@ -93,7 +93,7 @@ public sealed class PdfDrawingPositionedTextTests {
         Assert.InRange(letters[0].Width, 13.3D, 13.4D);
         double firstAdvance = letters[0].Width * 4;
         double lastAdvance = letters[4].Width;
-        double factor = alignment == OfficeTextAlignment.Center ? .5D : 1D;
+        double factor = alignment == OfficeAlignment.Center ? .5D : 1D;
         Assert.InRange(Math.Abs(letters[0].Location.X - (10 + (80 - firstAdvance) * factor)), 0, .01D);
         Assert.InRange(Math.Abs(letters[4].Location.X - (10 + (80 - lastAdvance) * factor)), 0, .01D);
         Assert.InRange(Math.Abs(letters[0].Location.Y - letters[4].Location.Y - 25), 0, .01D);

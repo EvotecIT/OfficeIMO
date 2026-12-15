@@ -11,7 +11,7 @@ public sealed class DrawingRichTextClippedCoordinatesTests {
     public void Clipped_rich_text_keeps_bleed_coordinates_through_master_projection_copy_and_tint(double x, double y) {
         var paragraphs = new[] { new OfficeRichTextParagraph(new[] {
             new OfficeRichTextRun("Bleeding text", 12, OfficeColor.Blue, bold: true)
-        }, OfficeTextAlignment.Center) };
+        }, OfficeAlignment.Center) };
         var local = new OfficeDrawing(60, 40).AddRichTextParagraphs(paragraphs, 0, 0, 60, 40);
         var scene = new OfficeDrawing(100, 100).AddDrawingForClippedRendering(local, x, y, null);
         var masterProjection = new OfficeDrawing(100, 100).AddDrawingForClippedRendering(scene, 0, 0, null);
@@ -24,7 +24,7 @@ public sealed class DrawingRichTextClippedCoordinatesTests {
             Assert.Equal(y, frame.Y);
             Assert.Equal("Bleeding text", frame.PlainText);
             Assert.True(frame.Runs[0].Bold);
-            Assert.Equal(OfficeTextAlignment.Center, frame.Paragraphs[0].Alignment);
+            Assert.Equal(OfficeAlignment.Center, frame.Paragraphs[0].Alignment);
         }
         Assert.Contains("clip-path=", OfficeDrawingSvgExporter.ToSvg(clipped));
         Assert.Throws<ArgumentOutOfRangeException>(() => new OfficeDrawing(100, 100).AddDrawing(scene, 0, 0));

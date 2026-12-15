@@ -7,15 +7,15 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingRichTextParagraphTests {
     private static double Measure(string? value, double size, string? family, OfficeFontStyle style) => (value?.Length ?? 0) * size / 2;
-    private static OfficeRichTextParagraph Paragraph(string value, double size = 10, OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+    private static OfficeRichTextParagraph Paragraph(string value, double size = 10, OfficeAlignment alignment = OfficeAlignment.Left,
         double? height = null, OfficeTextPadding? margins = null, double? factor = null) => new OfficeRichTextParagraph(
             new[] { new OfficeRichTextRun(value, size, OfficeColor.Black) }, alignment, height, margins, lineHeightFactor: factor);
 
     [Fact]
     public void AlignmentInsetsAndSpacingStayIndependentAcrossParagraphs() {
         var drawing = new OfficeDrawing(100, 100).AddRichTextParagraphs(new[] {
-            Paragraph("first", alignment: OfficeTextAlignment.Center, height: 14, margins: new OfficeTextPadding(10, 2, 20, 3)),
-            Paragraph("last", alignment: OfficeTextAlignment.Right, height: 20, margins: new OfficeTextPadding(5, 4, 15, 6))
+            Paragraph("first", alignment: OfficeAlignment.Center, height: 14, margins: new OfficeTextPadding(10, 2, 20, 3)),
+            Paragraph("last", alignment: OfficeAlignment.Right, height: 20, margins: new OfficeTextPadding(5, 4, 15, 6))
         }, 0, 0, 100, 100);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(drawing.Elements));
         var layout = OfficeDrawingTextLayout.Create(text, 100, 100, Measure);
@@ -47,7 +47,7 @@ public sealed class DrawingRichTextParagraphTests {
 
     [Fact]
     public void JustifiedAdvancesFillWrappedLinesButLeaveTheLastLineNatural() {
-        var drawing = new OfficeDrawing(55, 100).AddRichTextParagraphs(new[] { Paragraph("one two three four", alignment: OfficeTextAlignment.Justify) }, 0, 0, 55, 100);
+        var drawing = new OfficeDrawing(55, 100).AddRichTextParagraphs(new[] { Paragraph("one two three four", alignment: OfficeAlignment.Justify) }, 0, 0, 55, 100);
         var layout = OfficeDrawingTextLayout.Create((OfficeDrawingRichText)drawing.Elements[0], 55, 100, Measure);
         Assert.Equal(2, layout.Lines.Count); Assert.Equal(55, layout.Lines[0].Width); Assert.Equal(50, layout.Lines[1].Width);
         var svg = XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing));
@@ -96,11 +96,11 @@ public sealed class DrawingRichTextParagraphTests {
     }
 
     [Theory]
-    [InlineData("longcaption", OfficeTextAlignment.Center, -8.5)]
-    [InlineData("longcaption", OfficeTextAlignment.Right, -21)]
-    [InlineData("fit", OfficeTextAlignment.Center, 11.5)]
-    [InlineData("fit", OfficeTextAlignment.Right, 19)]
-    public void UnwrappedParagraphsRetainTheirAlignmentAnchorWhenWiderThanTheFrame(string value, OfficeTextAlignment alignment, double expectedLeft) {
+    [InlineData("longcaption", OfficeAlignment.Center, -8.5)]
+    [InlineData("longcaption", OfficeAlignment.Right, -21)]
+    [InlineData("fit", OfficeAlignment.Center, 11.5)]
+    [InlineData("fit", OfficeAlignment.Right, 19)]
+    public void UnwrappedParagraphsRetainTheirAlignmentAnchorWhenWiderThanTheFrame(string value, OfficeAlignment alignment, double expectedLeft) {
         var drawing = new OfficeDrawing(40, 50).AddRichTextParagraphs(new[] {
             Paragraph(value, alignment: alignment, margins: new OfficeTextPadding(4, 0, 6, 0))
         }, 0, 0, 40, 50, wrapText: false);
@@ -128,14 +128,14 @@ public sealed class DrawingRichTextParagraphTests {
     [Fact]
     public void SnapshotsCloneNestingAndTintRetainParagraphFormatAndLinkTargets() {
         var runs = new List<OfficeRichTextRun> { new OfficeRichTextRun("linked", 10, OfficeColor.Red) { LinkUri = "https://example.invalid/help" } };
-        var paragraphs = new List<OfficeRichTextParagraph> { new OfficeRichTextParagraph(runs, OfficeTextAlignment.Right,
+        var paragraphs = new List<OfficeRichTextParagraph> { new OfficeRichTextParagraph(runs, OfficeAlignment.Right,
             margins: new OfficeTextPadding(2, 3, 4, 5), indent: OfficeTextParagraphIndent.Hanging(6), lineHeightFactor: 1.5) };
         var drawing = new OfficeDrawing(80, 50).AddRichTextParagraphs(paragraphs, 0, 0, 80, 50);
         runs.Clear(); paragraphs.Clear();
         var copy = new OfficeDrawing(100, 70).AddDrawing(drawing.Clone(), 10, 10); copy.ApplyColorTint(OfficeColor.Blue);
         var text = Assert.IsType<OfficeDrawingRichText>(Assert.Single(copy.Elements));
         var p = Assert.Single(text.Paragraphs); var run = Assert.Single(p.Runs);
-        Assert.Equal(OfficeTextAlignment.Right, p.Alignment); Assert.Equal(1.5, p.LineHeightFactor);
+        Assert.Equal(OfficeAlignment.Right, p.Alignment); Assert.Equal(1.5, p.LineHeightFactor);
         Assert.Equal(3, p.Margins.Top); Assert.Equal(6, p.Indent.ContinuationLineOffset);
         Assert.Equal(OfficeColor.Blue, run.Color); Assert.Equal("https://example.invalid/help", run.LinkUri);
         Assert.Equal("linked", text.PlainText); Assert.Equal(10, text.X); Assert.Equal(10, text.Y);
@@ -144,7 +144,7 @@ public sealed class DrawingRichTextParagraphTests {
     [Fact]
     public void FontsAddedAfterParagraphCreationAffectRenderTimeAlignment() {
         var drawing = new OfficeDrawing(100, 50).AddRichTextParagraphs(new[] {
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("WWWWiiii", 12, OfficeColor.Black, fontFamily: "Proof Sans") }, OfficeTextAlignment.Right)
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("WWWWiiii", 12, OfficeColor.Black, fontFamily: "Proof Sans") }, OfficeAlignment.Right)
         }, 0, 0, 100, 50);
         double Position() => double.Parse(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing)).Descendants()
             .First(e => e.Name.LocalName == "text").Attribute("x")!.Value, CultureInfo.InvariantCulture);

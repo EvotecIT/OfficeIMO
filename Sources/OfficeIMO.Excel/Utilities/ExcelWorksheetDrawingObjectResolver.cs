@@ -145,7 +145,7 @@ namespace OfficeIMO.Excel.Utilities {
                 if (!string.IsNullOrEmpty(line)) lines.Add(line);
             }
             string text = string.Join(Environment.NewLine, lines);
-            OfficeTextAlignment textAlignment = ResolveTextAlignment(textBody);
+            OfficeAlignment textAlignment = ResolveTextAlignment(textBody);
             OfficeXmlNode bodyProperties = textBody.Child(A, "bodyPr");
             OfficeTextVerticalAlignment textVerticalAlignment = ResolveTextVerticalAlignment(bodyProperties);
             bool textWrap = ResolveTextWrap(bodyProperties);
@@ -237,7 +237,7 @@ namespace OfficeIMO.Excel.Utilities {
                 strokeLineCap: null,
                 strokeLineJoin: null,
                 text: string.Empty,
-                textAlignment: OfficeTextAlignment.Center,
+                textAlignment: OfficeAlignment.Center,
                 textVerticalAlignment: OfficeTextVerticalAlignment.Center,
                 textColorArgb: null,
                 textFontFamily: null,
@@ -257,11 +257,11 @@ namespace OfficeIMO.Excel.Utilities {
         }
 
         // The exporter centers text whose alignment it cannot place exactly, as it always has.
-        private static OfficeTextAlignment ResolveTextAlignment(OfficeXmlNode textBody) =>
+        private static OfficeAlignment ResolveTextAlignment(OfficeXmlNode textBody) =>
             ExcelDrawingShapeReader.ReadTextAlignment(textBody) switch {
-                OfficeTextAlignment.Left => OfficeTextAlignment.Left,
-                OfficeTextAlignment.Right => OfficeTextAlignment.Right,
-                _ => OfficeTextAlignment.Center
+                OfficeAlignment.Left => OfficeAlignment.Left,
+                OfficeAlignment.Right => OfficeAlignment.Right,
+                _ => OfficeAlignment.Center
             };
 
         private static OfficeTextVerticalAlignment ResolveTextVerticalAlignment(OfficeXmlNode bodyProperties) =>
@@ -838,7 +838,7 @@ namespace OfficeIMO.Excel.Utilities {
             OfficeStrokeLineCap? strokeLineCap,
             OfficeStrokeLineJoin? strokeLineJoin,
             string text,
-            OfficeTextAlignment textAlignment,
+            OfficeAlignment textAlignment,
             OfficeTextVerticalAlignment textVerticalAlignment,
             string? textColorArgb,
             string? textFontFamily,
@@ -949,7 +949,7 @@ namespace OfficeIMO.Excel.Utilities {
 
         internal string Text { get; }
 
-        internal OfficeTextAlignment TextAlignment { get; }
+        internal OfficeAlignment TextAlignment { get; }
 
         internal OfficeTextVerticalAlignment TextVerticalAlignment { get; }
 

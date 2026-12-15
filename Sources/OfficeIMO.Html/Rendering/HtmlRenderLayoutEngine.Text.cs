@@ -651,9 +651,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return false;
     }
 
-    private static double ResolveLineOffset(OfficeTextAlignment alignment, double width, double lineWidth) {
-        if (alignment == OfficeTextAlignment.Center) return Math.Max(0D, (width - lineWidth) / 2D);
-        if (alignment == OfficeTextAlignment.Right) return Math.Max(0D, width - lineWidth);
+    private static double ResolveLineOffset(OfficeAlignment alignment, double width, double lineWidth) {
+        if (alignment == OfficeAlignment.Center) return Math.Max(0D, (width - lineWidth) / 2D);
+        if (alignment == OfficeAlignment.Right) return Math.Max(0D, width - lineWidth);
         return 0D;
     }
 

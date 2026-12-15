@@ -31,7 +31,7 @@ public sealed class PublisherTextStyleTests {
         Assert.Equal(new PublisherQuillSourceSpan(30678, 42), character.DirectDefinition);
         Assert.Same(pair, source.Definitions.Single(definition => definition.Ordinal == 2));
         OfficeRichTextParagraph heading = newsletter.TextStories.Single(story => story.Id == 15).Paragraphs[0];
-        Assert.Equal(OfficeTextAlignment.Center, heading.Alignment); Assert.Equal(9, heading.Margins.Bottom);
+        Assert.Equal(OfficeAlignment.Center, heading.Alignment); Assert.Equal(9, heading.Margins.Bottom);
         Assert.Equal(10D, catalog.Definitions[5].Paragraph.LabelSize);
         PublisherQuillStoryStyles recipients = catalog.Stories.Single(story => story.StoryId == 15);
         PublisherQuillStyleUse recipient = recipients.Uses.Single(use => use.Tag == "FDPP" && use.NativeStart == 1468);

@@ -1005,7 +1005,7 @@ namespace OfficeIMO.Tests {
                 ExcelVisualDrawingObject drawingObject = Assert.Single(snapshot.DrawingObjects);
                 Assert.Equal("AlignedText!B2", drawingObject.Source);
                 Assert.Null(drawingObject.TextFontSize);
-                Assert.Equal(OfficeTextAlignment.Right, drawingObject.TextAlignment);
+                Assert.Equal(OfficeAlignment.Right, drawingObject.TextAlignment);
                 Assert.Equal(OfficeTextVerticalAlignment.Bottom, drawingObject.TextVerticalAlignment);
                 Assert.DoesNotContain(snapshot.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);
                 Assert.DoesNotContain(png.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.DrawingShapeUnsupported);

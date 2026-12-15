@@ -66,7 +66,7 @@ namespace OfficeIMO.Access {
                         : inset;
                     var content = new OfficeDrawing(width, height);
                     content.AddStyledText(text, 0, 0, width, height, font, _textColor,
-                        alignRight ? OfficeTextAlignment.Right : OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top,
+                        alignRight ? OfficeAlignment.Right : OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top,
                         rotationDegrees: 0, rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
                         stackedText: false, flipHorizontal: false, flipVertical: false,
                         padding: new OfficeTextPadding(inset, Math.Min(1, height / 4), rightInset, 0), paragraphIndent: null,

@@ -95,7 +95,7 @@ public sealed class DrawingRichTextKerningTests {
     public void Justification_uses_the_advances_of_the_tokens_that_are_actually_painted(int width) {
         var fonts = new OfficeFontFaceCollection().Add(Family,
             ManagedTextShapingTestAssets.CreateFontWithKerning('A', ' ', -120));
-        var paragraph = new OfficeRichTextParagraph(new[] { Run("A A A", 12, 8) }, OfficeTextAlignment.Justify);
+        var paragraph = new OfficeRichTextParagraph(new[] { Run("A A A", 12, 8) }, OfficeAlignment.Justify);
         var layout = OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { paragraph }, width, 100,
             Canvas(fonts).CreateDrawingTextMetrics());
         Assert.Equal(2, layout.Lines.Count);

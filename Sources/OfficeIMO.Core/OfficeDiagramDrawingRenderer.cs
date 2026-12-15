@@ -320,7 +320,7 @@ internal static class OfficeDiagramDrawingRenderer {
                 new OfficeFontInfo(snapshot.Style?.FontFamily ?? "Calibri",
                     fontSize, OfficeFontStyle.Bold),
                 snapshot.Style?.NodeTextColor ?? OfficeColor.White,
-                OfficeTextAlignment.Center, verticalAlignment:
+                OfficeAlignment.Center, verticalAlignment:
                 OfficeTextVerticalAlignment.Center, wrapText: true,
                 shrinkToFit: true);
         }

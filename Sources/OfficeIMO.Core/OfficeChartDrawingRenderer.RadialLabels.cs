@@ -122,6 +122,6 @@ public static partial class OfficeChartDrawingRenderer {
         }
         foreach (RadialOutsideLabel label in labels)
             AddDataLabel(drawing, layout, style, label.Text, label.X, label.Y,
-                label.Width, label.Height, OfficeTextAlignment.Center, textColor);
+                label.Width, label.Height, OfficeAlignment.Center, textColor);
     }
 }

@@ -56,7 +56,7 @@ public static partial class OfficeChartDrawingRenderer {
                         : style.DataLabelFillColor is OfficeColor fill
                             ? GetReadableDataLabelColor(CompositeLabelFill(fill, style.BackgroundColor)) : style.TextColor;
                     AddDataLabel(drawing, layout, style, text, center - labelWidth / 2D, (top + bottom - labelHeight) / 2D,
-                        labelWidth, labelHeight, OfficeTextAlignment.Center, textColor);
+                        labelWidth, labelHeight, OfficeAlignment.Center, textColor);
                 }
             }
         }

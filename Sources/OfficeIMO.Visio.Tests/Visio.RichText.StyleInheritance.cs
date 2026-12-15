@@ -119,7 +119,7 @@ public sealed class VisioRichTextStyleInheritanceTests {
             byte[] before = candidate.ToVdx().Value;
             VisioRichTextProjection projection = Project(candidate, false);
             AssertRun(Assert.Single(projection.Runs), 18, OfficeColor.FromRgb(204, 17, 34));
-            Assert.Equal(OfficeTextAlignment.Right, Assert.Single(projection.Paragraphs).Alignment);
+            Assert.Equal(OfficeAlignment.Right, Assert.Single(projection.Paragraphs).Alignment);
             XElement text = Assert.Single(LabelSvg(candidate, false).Descendants(Svg + "text"));
             Assert.Equal("24", (string?)text.Attribute("font-size"));
             _ = candidate.Pages[0].ToImage(new VisioImageExportOptions { Supersampling = 1 }).Bytes;

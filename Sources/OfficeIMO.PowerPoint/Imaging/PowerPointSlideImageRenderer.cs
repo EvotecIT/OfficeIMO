@@ -460,23 +460,23 @@ namespace OfficeIMO.PowerPoint {
             return ResolveTextBoxHighlightColor(run, paragraph, textBox);
         }
 
-        private static OfficeTextAlignment MapTextAlignment(PowerPointTextAlignment? alignment) {
+        private static OfficeAlignment MapTextAlignment(PowerPointTextAlignment? alignment) {
             if (alignment == PowerPointTextAlignment.Center) {
-                return OfficeTextAlignment.Center;
+                return OfficeAlignment.Center;
             }
 
             if (alignment == PowerPointTextAlignment.Right) {
-                return OfficeTextAlignment.Right;
+                return OfficeAlignment.Right;
             }
 
             if (alignment == PowerPointTextAlignment.Justified ||
                 alignment == PowerPointTextAlignment.Distributed ||
                 alignment == PowerPointTextAlignment.ThaiDistributed ||
                 alignment == PowerPointTextAlignment.JustifiedLow) {
-                return OfficeTextAlignment.Justify;
+                return OfficeAlignment.Justify;
             }
 
-            return OfficeTextAlignment.Left;
+            return OfficeAlignment.Left;
         }
 
         // DrawingML ST_PresetLineDashVal tokens.

@@ -18,8 +18,8 @@ internal sealed partial class PublisherQuillStyleReader {
                     }
                     break;
                 case 0x04:
-                    result.Alignment = (field.Value & 255) switch { 2 => OfficeTextAlignment.Center, 1 => OfficeTextAlignment.Right,
-                        6 => OfficeTextAlignment.Justify, _ => OfficeTextAlignment.Left }; break;
+                    result.Alignment = (field.Value & 255) switch { 2 => OfficeAlignment.Center, 1 => OfficeAlignment.Right,
+                        6 => OfficeAlignment.Justify, _ => OfficeAlignment.Left }; break;
                 case 0x34:
                     if ((field.Value & 1) != 0 && field.Value > 1) result.LineHeight = (field.Value - 1) / (8D * 12700);
                     else if ((field.Value & 2) != 0 && field.Value > 2) result.LineHeightFactor = (field.Value - 2) / (96D * 12700);

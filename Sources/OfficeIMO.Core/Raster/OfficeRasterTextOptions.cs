@@ -22,7 +22,7 @@ namespace OfficeIMO.Drawing {
         /// <summary>Optional source identifier attached to diagnostics.</summary>
         public string? DiagnosticSource { get; set; }
         /// <summary>Horizontal alignment in the drawing rectangle.</summary>
-        public OfficeTextAlignment HorizontalAlignment { get; set; }
+        public OfficeAlignment HorizontalAlignment { get; set; }
         /// <summary>Vertical alignment in the drawing rectangle.</summary>
         public OfficeTextVerticalAlignment VerticalAlignment { get; set; }
         /// <summary>Positive finite multiplier of font size used for line height.</summary>
@@ -57,7 +57,7 @@ namespace OfficeIMO.Drawing {
             if (!Finite(OutlineWidth) || OutlineWidth < 0D || OutlineWidth > 64D) throw new ArgumentOutOfRangeException(nameof(OutlineWidth));
             if (!Finite(ShadowOffsetX) || !Finite(ShadowOffsetY)) throw new ArgumentOutOfRangeException(nameof(ShadowOffsetX));
             if ((FontStyle & ~(OfficeFontStyle.Bold | OfficeFontStyle.Italic | OfficeFontStyle.Underline | OfficeFontStyle.Strikethrough)) != 0) throw new ArgumentOutOfRangeException(nameof(FontStyle));
-            if (HorizontalAlignment < OfficeTextAlignment.Left || HorizontalAlignment > OfficeTextAlignment.Justify) throw new ArgumentOutOfRangeException(nameof(HorizontalAlignment));
+            if (HorizontalAlignment < OfficeAlignment.Left || HorizontalAlignment > OfficeAlignment.Distribute) throw new ArgumentOutOfRangeException(nameof(HorizontalAlignment));
             if (VerticalAlignment < OfficeTextVerticalAlignment.Top || VerticalAlignment > OfficeTextVerticalAlignment.Bottom) throw new ArgumentOutOfRangeException(nameof(VerticalAlignment));
         }
 

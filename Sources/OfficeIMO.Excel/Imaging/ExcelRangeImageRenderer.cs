@@ -920,16 +920,16 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static OfficeTextAlignment ResolveTextAlignment(string? alignment) {
+        private static OfficeAlignment ResolveTextAlignment(string? alignment) {
             if (string.Equals(alignment, "center", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Center;
+                return OfficeAlignment.Center;
             }
 
             if (string.Equals(alignment, "right", StringComparison.OrdinalIgnoreCase)) {
-                return OfficeTextAlignment.Right;
+                return OfficeAlignment.Right;
             }
 
-            return OfficeTextAlignment.Left;
+            return OfficeAlignment.Left;
         }
 
         private static OfficeTextVerticalAlignment ResolveTextVerticalAlignment(string? alignment) {

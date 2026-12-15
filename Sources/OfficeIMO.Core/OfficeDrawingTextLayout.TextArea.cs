@@ -23,7 +23,7 @@ internal static partial class OfficeDrawingTextLayout {
             for (int i = 0; i < measured.LineCount; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
                 OfficeRichTextLine natural = PlaceParagraphLine(paragraph, measured, measured.Line(i), i, 0D,
-                    width, wrap, OfficeTextAlignment.Left, measure);
+                    width, wrap, OfficeAlignment.Left, measure);
                 areaWidth = Math.Max(areaWidth, natural.OffsetX + natural.Width + measured.Margins.Right);
             }
         }

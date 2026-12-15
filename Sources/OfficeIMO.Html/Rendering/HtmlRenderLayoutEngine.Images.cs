@@ -630,7 +630,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 lineHeight,
                 style.Font,
                 style.Color,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight,
                 textVisuals.Count,
                 link,
@@ -656,7 +656,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (wrappedLength < normalized.Length) {
             AddTextMetricVisual(textVisuals, new HtmlRenderText(
                 normalized.Substring(wrappedLength), x + horizontalInset, y + height + lineHeight,
-                textWidth, lineHeight, style.Font, style.Color, OfficeTextAlignment.Left,
+                textWidth, lineHeight, style.Font, style.Color, OfficeAlignment.Left,
                 lineHeight, textVisuals.Count, link, source, "figure-alternative-text",
                 layoutY: null, semanticNodeId: null, textAdvanceWidth: null,
                 logicalTextOrder: _nextLogicalTextOrder++) { SemanticSourceOrder = sourceOrder });

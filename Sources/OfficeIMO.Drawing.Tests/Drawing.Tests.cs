@@ -1241,7 +1241,7 @@ public partial class DrawingTests {
             30,
             new OfficeFontInfo("Aptos", 10D, OfficeFontStyle.Bold | OfficeFontStyle.Italic),
             OfficeColor.FromRgba(1, 2, 3, 128),
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             14D);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);
@@ -1265,7 +1265,7 @@ public partial class DrawingTests {
             12,
             120,
             32,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             16D,
             wrapText: true);
 
@@ -1300,7 +1300,7 @@ public partial class DrawingTests {
             20,
             112,
             28,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             16D,
             rotationDegrees: 8D,
             rotationCenterX: 80D,
@@ -1337,7 +1337,7 @@ public partial class DrawingTests {
             20,
             new OfficeFontInfo("Aptos", 10D),
             OfficeColor.Black,
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             rotationDegrees: 30D,
             rotationCenterX: 60D,
             rotationCenterY: 34D);
@@ -1359,7 +1359,7 @@ public partial class DrawingTests {
             40,
             new OfficeFontInfo("Aptos", 10D),
             OfficeColor.Black,
-            OfficeTextAlignment.Right,
+            OfficeAlignment.Right,
             verticalAlignment: OfficeTextVerticalAlignment.Bottom);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);

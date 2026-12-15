@@ -44,9 +44,9 @@ internal sealed class OfficeTextZoneLayout {
         double centerX = leftX + zoneWidth + boundedGap;
         double rightX = centerX + zoneWidth + boundedGap;
         return new OfficeTextZoneLayout(
-            new OfficeTextZone(leftX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(leftX, zoneWidth, OfficeTextAlignment.Left)),
-            new OfficeTextZone(centerX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(centerX, zoneWidth, OfficeTextAlignment.Center)),
-            new OfficeTextZone(rightX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(rightX, zoneWidth, OfficeTextAlignment.Right)));
+            new OfficeTextZone(leftX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(leftX, zoneWidth, OfficeAlignment.Left)),
+            new OfficeTextZone(centerX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(centerX, zoneWidth, OfficeAlignment.Center)),
+            new OfficeTextZone(rightX, zoneWidth, OfficeTextPlacement.ResolveAnchorX(rightX, zoneWidth, OfficeAlignment.Right)));
     }
 
     private static double NormalizePositive(double value, double fallback) =>

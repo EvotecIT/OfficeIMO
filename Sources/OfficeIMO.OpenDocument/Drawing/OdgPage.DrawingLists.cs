@@ -41,10 +41,10 @@ public sealed partial class OdgPage {
             XElement? properties = level.Element(OdfNamespaces.Style + "list-level-properties");
             XElement? labelAlignment = properties?.Element(OdfNamespaces.Style + "list-level-label-alignment");
             string mode = (string?)properties?.Attribute(OdfNamespaces.Text + "list-level-position-and-space-mode") ?? "label-width-and-position";
-            OfficeTextAlignment alignment = ((string?)properties?.Attribute(OdfNamespaces.Fo + "text-align")) switch {
-                null or "start" or "left" => OfficeTextAlignment.Left,
-                "end" or "right" => OfficeTextAlignment.Right,
-                "center" => OfficeTextAlignment.Center,
+            OfficeAlignment alignment = ((string?)properties?.Attribute(OdfNamespaces.Fo + "text-align")) switch {
+                null or "start" or "left" => OfficeAlignment.Left,
+                "end" or "right" => OfficeAlignment.Right,
+                "center" => OfficeAlignment.Center,
                 _ => throw new NotSupportedException("Unsupported list-label alignment.")
             };
             double anchor, width = 0, distance = 0;

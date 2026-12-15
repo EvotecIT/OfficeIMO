@@ -7,7 +7,7 @@ public sealed class PublisherParagraphAttributeTests {
     public void Native_tab_lines_follow_paragraph_center_and_right_alignment() {
         PublisherDocument document = PublisherDocument.Load(PublisherNativeTests.Fixture("NativeComparison/TextAlignedTabs/native-textalignedtabs.pub"));
         Assert.Single(document.Pages); Assert.Equal(3, document.TextStories.Count);
-        var alignments = new[] { OfficeTextAlignment.Left, OfficeTextAlignment.Center, OfficeTextAlignment.Right };
+        var alignments = new[] { OfficeAlignment.Left, OfficeAlignment.Center, OfficeAlignment.Right };
         for (int index = 0; index < alignments.Length; index++) {
             PublisherTextStory story = document.TextStories[index];
             Assert.EndsWith("Left\tMiddle\tRight\n", story.Text);
@@ -29,8 +29,8 @@ public sealed class PublisherParagraphAttributeTests {
             string name = names[index]; PublisherTextStory story = document.TextStories[index];
             Assert.StartsWith("Native paragraph control: " + name, story.Text); Assert.Equal(2, story.Paragraphs.Count);
             Assert.All(story.Paragraphs, paragraph => {
-                Assert.Equal(name is "Center" or "Combined" ? OfficeTextAlignment.Center : name == "Right" ? OfficeTextAlignment.Right
-                    : name == "Justify" ? OfficeTextAlignment.Justify : OfficeTextAlignment.Left, paragraph.Alignment);
+                Assert.Equal(name is "Center" or "Combined" ? OfficeAlignment.Center : name == "Right" ? OfficeAlignment.Right
+                    : name == "Justify" ? OfficeAlignment.Justify : OfficeAlignment.Left, paragraph.Alignment);
                 Assert.Equal(name is "Insets" or "Combined" ? 36 : name == "Hanging" ? 18 : 0, paragraph.Margins.Left);
                 Assert.Equal(name is "Spacing" or "Combined" ? 6 : 0, paragraph.Margins.Top);
                 Assert.Equal(name == "Insets" ? 24 : name == "Combined" ? 18 : 0, paragraph.Margins.Right);

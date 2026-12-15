@@ -5,7 +5,7 @@ namespace OfficeIMO.Publisher.Internal;
 // Nullable native values distinguish an explicit override from an inherited value.
 internal sealed class PublisherParagraphStyle {
     public uint? DefaultStyleIndex { get; internal set; }
-    public OfficeTextAlignment? Alignment { get; internal set; }
+    public OfficeAlignment? Alignment { get; internal set; }
     public bool? SuppressAutomaticHyphenation { get; internal set; }
     internal bool HyphenationSuppressionUnassessed { get; set; }
     public double? LineHeight { get; internal set; }
@@ -26,7 +26,7 @@ internal sealed class PublisherParagraphStyle {
     internal OfficeTextParagraphIndent Indent => new(Math.Max(0, FirstLine ?? 0), Math.Max(0, -(FirstLine ?? 0)));
     internal OfficeTextTabStops CreateTabStops(double defaultInterval) {
         var tabs = new OfficeTextTabStops(Tabs ?? Array.Empty<OfficeTextTabStop>(), defaultInterval, origin: -Margins.Left);
-        return Alignment is OfficeTextAlignment.Center or OfficeTextAlignment.Right ? tabs.WithParagraphAlignment() : tabs;
+        return Alignment is OfficeAlignment.Center or OfficeAlignment.Right ? tabs.WithParagraphAlignment() : tabs;
     }
 
     internal PublisherParagraphStyle Inherit(PublisherParagraphStyle fallback) => new() {

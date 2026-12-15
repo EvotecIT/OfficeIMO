@@ -90,9 +90,9 @@ public sealed class DrawingNativeTextFittingTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Center, .25)]
-    [InlineData(OfficeTextAlignment.Right, .5)]
-    public void Native_selected_line_alignment_uses_its_admission_advance(OfficeTextAlignment alignment, double expectedOffset) {
+    [InlineData(OfficeAlignment.Center, .25)]
+    [InlineData(OfficeAlignment.Right, .5)]
+    public void Native_selected_line_alignment_uses_its_admission_advance(OfficeAlignment alignment, double expectedOffset) {
         var source = Paragraph("AVAV");
         var paragraph = new OfficeRichTextParagraph(source.Runs, alignment) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
@@ -166,7 +166,7 @@ public sealed class DrawingNativeTextFittingTests {
     [Fact]
     public void Reframing_selected_native_text_recomputes_alignment_for_the_new_width() {
         var source = Paragraph("AVAV");
-        var paragraph = new OfficeRichTextParagraph(source.Runs, OfficeTextAlignment.Center) { UsesPublisherKerningContext = true };
+        var paragraph = new OfficeRichTextParagraph(source.Runs, OfficeAlignment.Center) { UsesPublisherKerningContext = true };
         var metrics = Metrics().CreateDrawingTextMetrics();
         var selected = Assert.Single(new OfficeRichTextFlow(new[] { paragraph }, _ => { }).Take(12.5, 24, metrics, default));
         var line = Assert.Single(OfficeDrawingTextLayout.CreateParagraphsWithMetrics(new[] { selected }, 20, 24, metrics).Lines);

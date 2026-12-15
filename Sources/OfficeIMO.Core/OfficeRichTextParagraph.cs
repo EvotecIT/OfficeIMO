@@ -22,10 +22,10 @@ public sealed class OfficeRichTextParagraph {
     /// <param name="indent">Offsets of the first and subsequent visual lines.</param>
     /// <param name="lineHeightFactor">Optional multiplier of each line's text extent; mutually exclusive with absolute line height.</param>
     public OfficeRichTextParagraph(IReadOnlyList<OfficeRichTextRun> runs,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null,
+        OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null,
         OfficeTextPadding? margins = null, OfficeTextParagraphIndent? indent = null, double? lineHeightFactor = null) {
         ArgumentNullException.ThrowIfNull(runs);
-        if (!Enum.IsDefined(typeof(OfficeTextAlignment), alignment)) throw new ArgumentOutOfRangeException(nameof(alignment));
+        if (!Enum.IsDefined(typeof(OfficeAlignment), alignment)) throw new ArgumentOutOfRangeException(nameof(alignment));
         if (lineHeight.HasValue && (lineHeight.Value <= 0 || double.IsNaN(lineHeight.Value) || double.IsInfinity(lineHeight.Value)))
             throw new ArgumentOutOfRangeException(nameof(lineHeight));
         if (lineHeightFactor.HasValue && (lineHeightFactor.Value <= 0 || double.IsNaN(lineHeightFactor.Value) || double.IsInfinity(lineHeightFactor.Value)))
@@ -49,7 +49,7 @@ public sealed class OfficeRichTextParagraph {
 
     /// <summary>Creates a paragraph with a separately styled label and independent continuation indentation.</summary>
     public OfficeRichTextParagraph(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextParagraphLabel label,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null,
+        OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null,
         OfficeTextPadding? margins = null, OfficeTextParagraphIndent? indent = null, double? lineHeightFactor = null)
         : this(runs, alignment, lineHeight, margins, indent, lineHeightFactor) {
         ArgumentNullException.ThrowIfNull(label);
@@ -63,7 +63,7 @@ public sealed class OfficeRichTextParagraph {
     /// <summary>Snapshot of styled inline content.</summary>
     public IReadOnlyList<OfficeRichTextRun> Runs { get; }
     /// <summary>Horizontal alignment within the paragraph's margins.</summary>
-    public OfficeTextAlignment Alignment { get; }
+    public OfficeAlignment Alignment { get; }
     /// <summary>Absolute line height, or null for the shared default.</summary>
     public double? LineHeight { get; }
     /// <summary>Multiplier of each line's text extent, or null for the shared default.</summary>

@@ -99,7 +99,7 @@ public sealed partial class OfficeDrawing {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight) =>
         AddText(
             text,
@@ -124,7 +124,7 @@ public sealed partial class OfficeDrawing {
             null);
 
     /// <summary>Adds text inside a local drawing rectangle and returns this drawing.</summary>
-    public OfficeDrawing AddText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
+    public OfficeDrawing AddText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
         return AddTextCore(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, OfficeTextOverflowBehavior.Ellipsis, null, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, allowOverflow: false);
     }
 
@@ -133,7 +133,7 @@ public sealed partial class OfficeDrawing {
         var resolvedFont = font ?? OfficeFontInfo.Default;
         OfficeTextScriptGeometry geometry = OfficeTextScriptGeometry.Resolve(resolvedFont.Size, 0);
         var item = new OfficeDrawingText(
-            text, x, y, width, height, resolvedFont, color, OfficeTextAlignment.Center, lineHeight: null,
+            text, x, y, width, height, resolvedFont, color, OfficeAlignment.Center, lineHeight: null,
             OfficeTextVerticalAlignment.Top, rotationDegrees: 0D, rotationCenterX: null, rotationCenterY: null,
             wrapText: false, shrinkToFit: false, stackedText: true, flipHorizontal: false, flipVertical: false,
             padding: null, paragraphIndent: null, OfficeTextOverflowBehavior.Ellipsis, textAdvanceWidth: null,
@@ -156,7 +156,7 @@ public sealed partial class OfficeDrawing {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight,
         OfficeTextVerticalAlignment verticalAlignment,
         double rotationDegrees,
@@ -183,7 +183,7 @@ public sealed partial class OfficeDrawing {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight,
         OfficeTextVerticalAlignment verticalAlignment,
         double rotationDegrees,
@@ -204,7 +204,7 @@ public sealed partial class OfficeDrawing {
 
     internal OfficeDrawing AddStyledText(
         string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color,
-        OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment,
+        OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment,
         double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit,
         bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding,
         OfficeTextParagraphIndent? paragraphIndent, OfficeTextDecorationStyle underlineStyle,
@@ -230,7 +230,7 @@ public sealed partial class OfficeDrawing {
     /// <param name="alignment">Horizontal alignment inside the frame.</param>
     /// <param name="lineHeight">Optional resolved line height.</param>
     /// <returns>The current drawing.</returns>
-    public OfficeDrawing AddPositionedText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight) =>
+    public OfficeDrawing AddPositionedText(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight) =>
         AddPositionedText(text, x, y, width, height, font, color, alignment, lineHeight, null);
 
     /// <summary>
@@ -248,7 +248,7 @@ public sealed partial class OfficeDrawing {
     /// <param name="textAdvanceWidth">Resolved horizontal glyph advance, or <see langword="null"/> to use <paramref name="width"/>.</param>
     /// <returns>The current drawing.</returns>
 #pragma warning disable RS0027 // Overloads differ by required parameters; optional ones stay last.
-    public OfficeDrawing AddPositionedText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, double? textAdvanceWidth = null) =>
+    public OfficeDrawing AddPositionedText(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, double? textAdvanceWidth = null) =>
 #pragma warning restore RS0027
         AddTextCore(text, x, y, width, height, font, color, alignment, lineHeight, OfficeTextVerticalAlignment.Top, 0D, null, null, false, false, false, false, false, null, null, OfficeTextOverflowBehavior.Clip, textAdvanceWidth ?? width, OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal, allowOverflow: false);
 
@@ -261,7 +261,7 @@ public sealed partial class OfficeDrawing {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight,
         double? textAdvanceWidth,
         OfficeTextDecorationStyle underlineStyle,
@@ -278,7 +278,7 @@ public sealed partial class OfficeDrawing {
         double height,
         OfficeFontInfo? font,
         OfficeColor? color,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         double? lineHeight,
         double? textAdvanceWidth,
         OfficeTextDecorationStyle underlineStyle,
@@ -289,7 +289,7 @@ public sealed partial class OfficeDrawing {
 
     internal OfficeDrawing AddPositionedText(
         string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color,
-        OfficeTextAlignment alignment, double? lineHeight, double? textAdvanceWidth,
+        OfficeAlignment alignment, double? lineHeight, double? textAdvanceWidth,
         OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle,
         OfficeTextBaseline baseline, int baselineLevel, double baselineScale, double baselineOffset,
         OfficeColor? decorationColor = null, OfficeTextFeatureSettings? featureSettings = null,
@@ -299,7 +299,7 @@ public sealed partial class OfficeDrawing {
             textAdvanceWidth ?? width, underlineStyle, strikethroughStyle, baseline, baselineLevel, baselineScale,
             baselineOffset, decorationColor, featureSettings, fontPalette, allowOverflow: false);
 
-    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, bool allowOverflow) {
+    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, bool allowOverflow) {
         var item = new OfficeDrawingText(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, overflowBehavior, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline);
         if (!allowOverflow && (item.X < 0D || item.Y < 0D || item.X + item.Width > Width || item.Y + item.Height > Height)) {
             throw new ArgumentOutOfRangeException(nameof(text), "Drawing text must fit inside the drawing bounds.");
@@ -309,7 +309,7 @@ public sealed partial class OfficeDrawing {
         return this;
     }
 
-    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, bool allowOverflow) {
+    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, bool allowOverflow) {
         var item = new OfficeDrawingText(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent, overflowBehavior, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline, baselineLevel);
         if (!allowOverflow && (item.X < 0D || item.Y < 0D || item.X + item.Width > Width || item.Y + item.Height > Height)) {
             throw new ArgumentOutOfRangeException(nameof(text), "Drawing text must fit inside the drawing bounds.");
@@ -319,7 +319,7 @@ public sealed partial class OfficeDrawing {
         return this;
     }
 
-    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeTextAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, double baselineScale, double baselineOffset, OfficeColor? decorationColor, OfficeTextFeatureSettings? featureSettings, string? fontPalette, bool allowOverflow, OfficeTextDirection textDirection = OfficeTextDirection.Auto, bool clipToFrame = true) {
+    private OfficeDrawing AddTextCore(string text, double x, double y, double width, double height, OfficeFontInfo? font, OfficeColor? color, OfficeAlignment alignment, double? lineHeight, OfficeTextVerticalAlignment verticalAlignment, double rotationDegrees, double? rotationCenterX, double? rotationCenterY, bool wrapText, bool shrinkToFit, bool stackedText, bool flipHorizontal, bool flipVertical, OfficeTextPadding? padding, OfficeTextParagraphIndent? paragraphIndent, OfficeTextOverflowBehavior overflowBehavior, double? textAdvanceWidth, OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle, OfficeTextBaseline baseline, int baselineLevel, double baselineScale, double baselineOffset, OfficeColor? decorationColor, OfficeTextFeatureSettings? featureSettings, string? fontPalette, bool allowOverflow, OfficeTextDirection textDirection = OfficeTextDirection.Auto, bool clipToFrame = true) {
         var item = new OfficeDrawingText(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment,
             rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical,
             padding, paragraphIndent, overflowBehavior, textAdvanceWidth, underlineStyle, strikethroughStyle, baseline,
@@ -334,7 +334,7 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds text behind existing foreground content while keeping an initial page background underneath it.</summary>
-    public OfficeDrawing AddTextBehindContent(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
+    public OfficeDrawing AddTextBehindContent(string text, double x, double y, double width, double height, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
         var item = new OfficeDrawingText(text, x, y, width, height, font, color, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, stackedText, flipHorizontal, flipVertical, padding, paragraphIndent);
         if (item.X < 0D || item.Y < 0D || item.X + item.Width > Width || item.Y + item.Height > Height) {
             throw new ArgumentOutOfRangeException(nameof(text), "Drawing text must fit inside the drawing bounds.");
@@ -345,7 +345,7 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds rich text inside a local drawing rectangle and returns this drawing.</summary>
-    public OfficeDrawing AddRichText(IReadOnlyList<OfficeRichTextRun> runs, double x, double y, double width, double height, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = true, bool shrinkToFit = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
+    public OfficeDrawing AddRichText(IReadOnlyList<OfficeRichTextRun> runs, double x, double y, double width, double height, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = true, bool shrinkToFit = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
         var item = new OfficeDrawingRichText(runs, x, y, width, height, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, flipHorizontal, flipVertical, padding, paragraphIndent);
         if (item.X + item.Width > Width || item.Y + item.Height > Height) {
             throw new ArgumentOutOfRangeException(nameof(runs), "Drawing rich text must fit inside the drawing bounds.");
@@ -356,7 +356,7 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds rich text behind existing foreground content while keeping an initial page background underneath it.</summary>
-    public OfficeDrawing AddRichTextBehindContent(IReadOnlyList<OfficeRichTextRun> runs, double x, double y, double width, double height, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = true, bool shrinkToFit = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
+    public OfficeDrawing AddRichTextBehindContent(IReadOnlyList<OfficeRichTextRun> runs, double x, double y, double width, double height, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = true, bool shrinkToFit = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
         var item = new OfficeDrawingRichText(runs, x, y, width, height, alignment, lineHeight, verticalAlignment, rotationDegrees, rotationCenterX, rotationCenterY, wrapText, shrinkToFit, flipHorizontal, flipVertical, padding, paragraphIndent);
         if (item.X + item.Width > Width || item.Y + item.Height > Height) {
             throw new ArgumentOutOfRangeException(nameof(runs), "Drawing rich text must fit inside the drawing bounds.");
@@ -425,7 +425,7 @@ public sealed partial class OfficeDrawing {
     }
 
     /// <summary>Adds text clipped by a drawing-local clipping path.</summary>
-    public OfficeDrawing AddClippedText(string text, double x, double y, double width, double height, double clipX, double clipY, OfficeClipPath clipPath, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeTextAlignment alignment = OfficeTextAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
+    public OfficeDrawing AddClippedText(string text, double x, double y, double width, double height, double clipX, double clipY, OfficeClipPath clipPath, OfficeFontInfo? font = null, OfficeColor? color = null, OfficeAlignment alignment = OfficeAlignment.Left, double? lineHeight = null, OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top, double rotationDegrees = 0D, double? rotationCenterX = null, double? rotationCenterY = null, bool wrapText = false, bool shrinkToFit = false, bool stackedText = false, bool flipHorizontal = false, bool flipVertical = false, OfficeTextPadding? padding = null, OfficeTextParagraphIndent? paragraphIndent = null) {
         ArgumentNullException.ThrowIfNull(clipPath);
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
@@ -494,7 +494,7 @@ public sealed partial class OfficeDrawing {
         OfficeClipPath clipPath,
         OfficeFontInfo? font = null,
         OfficeColor? color = null,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+        OfficeAlignment alignment = OfficeAlignment.Left,
         double? lineHeight = null,
         double? textAdvanceWidth = null) {
         ArgumentNullException.ThrowIfNull(clipPath);

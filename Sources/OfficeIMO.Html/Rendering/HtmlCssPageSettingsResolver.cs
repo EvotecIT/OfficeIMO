@@ -313,16 +313,16 @@ internal static partial class HtmlCssPageSettingsResolver {
 
 
 
-    internal static OfficeTextAlignment ResolveMarginAlignment(HtmlCssPageMarginPosition position, string value) {
-        if (string.Equals(value, "left", StringComparison.OrdinalIgnoreCase)) return OfficeTextAlignment.Left;
-        if (string.Equals(value, "center", StringComparison.OrdinalIgnoreCase)) return OfficeTextAlignment.Center;
-        if (string.Equals(value, "right", StringComparison.OrdinalIgnoreCase)) return OfficeTextAlignment.Right;
-        if (position == HtmlCssPageMarginPosition.TopCenter || position == HtmlCssPageMarginPosition.BottomCenter) return OfficeTextAlignment.Center;
+    internal static OfficeAlignment ResolveMarginAlignment(HtmlCssPageMarginPosition position, string value) {
+        if (string.Equals(value, "left", StringComparison.OrdinalIgnoreCase)) return OfficeAlignment.Left;
+        if (string.Equals(value, "center", StringComparison.OrdinalIgnoreCase)) return OfficeAlignment.Center;
+        if (string.Equals(value, "right", StringComparison.OrdinalIgnoreCase)) return OfficeAlignment.Right;
+        if (position == HtmlCssPageMarginPosition.TopCenter || position == HtmlCssPageMarginPosition.BottomCenter) return OfficeAlignment.Center;
         if (position == HtmlCssPageMarginPosition.LeftTop || position == HtmlCssPageMarginPosition.LeftMiddle || position == HtmlCssPageMarginPosition.LeftBottom
-            || position == HtmlCssPageMarginPosition.RightTop || position == HtmlCssPageMarginPosition.RightMiddle || position == HtmlCssPageMarginPosition.RightBottom) return OfficeTextAlignment.Center;
+            || position == HtmlCssPageMarginPosition.RightTop || position == HtmlCssPageMarginPosition.RightMiddle || position == HtmlCssPageMarginPosition.RightBottom) return OfficeAlignment.Center;
         if (position == HtmlCssPageMarginPosition.TopRight || position == HtmlCssPageMarginPosition.TopLeftCorner
-            || position == HtmlCssPageMarginPosition.BottomRight || position == HtmlCssPageMarginPosition.BottomLeftCorner) return OfficeTextAlignment.Right;
-        return OfficeTextAlignment.Left;
+            || position == HtmlCssPageMarginPosition.BottomRight || position == HtmlCssPageMarginPosition.BottomLeftCorner) return OfficeAlignment.Right;
+        return OfficeAlignment.Left;
     }
 
     /// <summary>Resolves physical table-cell alignment, retaining unsupported values for the layout diagnostic owner.</summary>

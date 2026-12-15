@@ -18,7 +18,7 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointParagraph paragraph = paragraphs[i];
                 string? marker = numberingState.CreateMarker(paragraph);
                 OfficeTextParagraphIndent indent = CreateParagraphIndent(paragraph, mapping);
-                OfficeTextAlignment alignment = MapTextAlignment(paragraph.Alignment);
+                OfficeAlignment alignment = MapTextAlignment(paragraph.Alignment);
                 List<OfficeRichTextRun> richRuns = CreateParagraphRichTextRuns(textBox, paragraph, marker, colorScheme, mapping, defaultFontFamily, cancellationToken);
                 if (fontScale != 1D) richRuns = ScaleTextBoxRuns(richRuns, fontScale, cancellationToken);
                 double maxFontSize = richRuns.Count == 0
@@ -195,7 +195,7 @@ namespace OfficeIMO.PowerPoint {
                 IReadOnlyList<OfficeRichTextRun> richRuns,
                 OfficeFontInfo font,
                 OfficeColor color,
-                OfficeTextAlignment alignment,
+                OfficeAlignment alignment,
                 OfficeTextParagraphIndent indent,
                 double lineHeight,
                 double height,
@@ -231,7 +231,7 @@ namespace OfficeIMO.PowerPoint {
 
             internal OfficeColor Color { get; }
 
-            internal OfficeTextAlignment Alignment { get; }
+            internal OfficeAlignment Alignment { get; }
 
             internal OfficeTextParagraphIndent Indent { get; }
 
@@ -258,7 +258,7 @@ namespace OfficeIMO.PowerPoint {
                 string text,
                 OfficeFontInfo font,
                 OfficeColor color,
-                OfficeTextAlignment alignment,
+                OfficeAlignment alignment,
                 OfficeTextParagraphIndent indent,
                 double lineHeight,
                 double height,
@@ -283,7 +283,7 @@ namespace OfficeIMO.PowerPoint {
             internal static PowerPointParagraphDrawing FromRichText(
                 PowerPointParagraph paragraph,
                 IReadOnlyList<OfficeRichTextRun> richRuns,
-                OfficeTextAlignment alignment,
+                OfficeAlignment alignment,
                 OfficeTextParagraphIndent indent,
                 double lineHeight,
                 double height,

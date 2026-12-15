@@ -276,7 +276,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                                     segment.Run.Style.FontDescriptor, segment.Run.Style.Font.Style & ~(OfficeFontStyle.Underline | OfficeFontStyle.Strikethrough))
                                 : segment.Run.Style.Font,
                             segment.Run.Style.Color,
-                            OfficeTextAlignment.Left,
+                            OfficeAlignment.Left,
                             textLineHeight,
                             textVisuals.Count,
                             segment.Run.LinkUri,

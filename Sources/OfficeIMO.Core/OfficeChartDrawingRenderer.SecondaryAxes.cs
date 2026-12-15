@@ -16,7 +16,7 @@ public static partial class OfficeChartDrawingRenderer {
         double height = Math.Max(10D, fontSize + 2D);
         double y = Math.Max(0D, plotTop - height - 17D);
         AddChartText(drawing, title, plotLeft, y, plotWidth,
-            height, fontSize, color, OfficeTextAlignment.Right, style, fontFamily, fontStyle);
+            height, fontSize, color, OfficeAlignment.Right, style, fontFamily, fontStyle);
     }
 
     private readonly struct SecondaryAxisRenderContext {
@@ -119,7 +119,7 @@ public static partial class OfficeChartDrawingRenderer {
         double plotTop, double plotHeight, double labelLeft, double labelWidth, OfficeChartStyle style,
         OfficeChartLayout layout) {
         AddValueAxisLabels(drawing, axis.Range, plotTop, plotHeight, labelLeft, labelWidth,
-            OfficeTextAlignment.Left, style, axis.Layout, axis.UsesPercentDefaults);
+            OfficeAlignment.Left, style, axis.Layout, axis.UsesPercentDefaults);
     }
 
     private static void AddHorizontalSecondaryValueAxis(OfficeDrawing drawing,

@@ -203,7 +203,7 @@ public sealed class DrawingFontUnicodeRangeTests {
             2D,
             24D,
             OfficeColor.Black,
-            alignment: OfficeTextAlignment.Left,
+            alignment: OfficeAlignment.Left,
             fontFamily: "Scoped");
 
         Assert.Collection(

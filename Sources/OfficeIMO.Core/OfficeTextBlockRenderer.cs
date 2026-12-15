@@ -39,7 +39,7 @@ internal static partial class OfficeTextBlockRenderer {
         double width,
         double height,
         OfficeColor color,
-        OfficeTextAlignment horizontalAlignment,
+        OfficeAlignment horizontalAlignment,
         OfficeTextVerticalAlignment verticalAlignment,
         bool bold,
         bool italic,
@@ -70,7 +70,7 @@ internal static partial class OfficeTextBlockRenderer {
         double width,
         double height,
         OfficeColor color,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         bool bold = false,
         bool italic = false,
@@ -167,7 +167,7 @@ internal static partial class OfficeTextBlockRenderer {
         bool bold,
         bool italic,
         bool underline,
-        OfficeTextAlignment? horizontalAlignment,
+        OfficeAlignment? horizontalAlignment,
         OfficeTextVerticalAlignment? verticalAlignment,
         double rotationDegrees,
         double rotationCenterX,
@@ -195,7 +195,7 @@ internal static partial class OfficeTextBlockRenderer {
         bool bold = false,
         bool italic = false,
         bool underline = false,
-        OfficeTextAlignment? horizontalAlignment = null,
+        OfficeAlignment? horizontalAlignment = null,
         OfficeTextVerticalAlignment? verticalAlignment = null,
         double rotationDegrees = 0D,
         double rotationCenterX = 0D,
@@ -272,7 +272,7 @@ internal static partial class OfficeTextBlockRenderer {
         double top,
         double width,
         double height,
-        OfficeTextAlignment horizontalAlignment = OfficeTextAlignment.Left,
+        OfficeAlignment horizontalAlignment = OfficeAlignment.Left,
         OfficeTextVerticalAlignment verticalAlignment = OfficeTextVerticalAlignment.Top,
         double rotationDegrees = 0D,
         double rotationCenterX = 0D,
@@ -335,7 +335,7 @@ internal static partial class OfficeTextBlockRenderer {
                     segment.Color,
                     segment.Bold,
                     segment.Italic,
-                    OfficeTextAlignment.Left,
+                    OfficeAlignment.Left,
                     rotationDegrees,
                     rotationCenterX,
                     rotationCenterY,
@@ -393,7 +393,7 @@ internal static partial class OfficeTextBlockRenderer {
             segment.Color,
             segment.FontFamily,
             segment.FontSize,
-            OfficeTextAlignment.Left,
+            OfficeAlignment.Left,
             segment.Bold,
             segment.Italic,
             segment.Underline,
@@ -583,32 +583,33 @@ internal static partial class OfficeTextBlockRenderer {
             baseline);
     }
 
-    private static string GetSvgTextAnchor(OfficeTextAlignment alignment) {
+    private static string GetSvgTextAnchor(OfficeAlignment alignment) {
         switch (alignment) {
-            case OfficeTextAlignment.Right:
+            case OfficeAlignment.Right:
+            case OfficeAlignment.End:
                 return "end";
-            case OfficeTextAlignment.Center:
+            case OfficeAlignment.Center:
                 return "middle";
             default:
                 return "start";
         }
     }
 
-    private static string GetSvgTextAnchor(OfficeTextAlignment alignment, OfficeTextDirection direction) {
+    private static string GetSvgTextAnchor(OfficeAlignment alignment, OfficeTextDirection direction) {
         if (direction != OfficeTextDirection.RightToLeft) return GetSvgTextAnchor(alignment);
         switch (alignment) {
-            case OfficeTextAlignment.Left:
+            case OfficeAlignment.Left:
                 return "end";
-            case OfficeTextAlignment.Right:
+            case OfficeAlignment.Right:
                 return "start";
             default:
                 return GetSvgTextAnchor(alignment);
         }
     }
 
-    private static bool ShouldJustifyLine(OfficeTextLine line, int lineIndex, int lineCount, double availableWidth, OfficeTextAlignment alignment) {
-        return alignment == OfficeTextAlignment.Justify &&
-            lineIndex < lineCount - 1 &&
+    private static bool ShouldJustifyLine(OfficeTextLine line, int lineIndex, int lineCount, double availableWidth, OfficeAlignment alignment) {
+        return OfficeAlignmentResolver.Justifies(alignment) &&
+            (lineIndex < lineCount - 1 || OfficeAlignmentResolver.JustifiesLastLine(alignment)) &&
             availableWidth > line.Width + 0.01D &&
             CountJustifiableWords(line.Text) > 1;
     }
@@ -636,7 +637,7 @@ internal static partial class OfficeTextBlockRenderer {
         OfficeColor? decorationColor = null) {
         string[] words = SplitJustifiableWords(text);
         if (words.Length <= 1) {
-            canvas.DrawTextLine(text, left, top, fontSize, color, bold, italic, OfficeTextAlignment.Left, rotationDegrees, rotationCenterX, rotationCenterY, underline, strikethrough, fontFamily, flipHorizontal, flipVertical, underlineStyle, strikethroughStyle, decorationColor);
+            canvas.DrawTextLine(text, left, top, fontSize, color, bold, italic, OfficeAlignment.Left, rotationDegrees, rotationCenterX, rotationCenterY, underline, strikethrough, fontFamily, flipHorizontal, flipVertical, underlineStyle, strikethroughStyle, decorationColor);
             return;
         }
 
@@ -650,7 +651,7 @@ internal static partial class OfficeTextBlockRenderer {
         double gap = Math.Max(0D, (availableWidth - wordsWidth) / Math.Max(1, words.Length - 1));
         double cursor = left;
         for (int i = 0; i < words.Length; i++) {
-            canvas.DrawTextLine(words[i], cursor, top, fontSize, color, bold, italic, OfficeTextAlignment.Left, rotationDegrees, rotationCenterX, rotationCenterY, underline, strikethrough, fontFamily, flipHorizontal, flipVertical, underlineStyle, strikethroughStyle, decorationColor);
+            canvas.DrawTextLine(words[i], cursor, top, fontSize, color, bold, italic, OfficeAlignment.Left, rotationDegrees, rotationCenterX, rotationCenterY, underline, strikethrough, fontFamily, flipHorizontal, flipVertical, underlineStyle, strikethroughStyle, decorationColor);
             cursor += widths[i] + gap;
         }
     }

@@ -78,7 +78,7 @@ public sealed class OfficeDrawingPortableTests {
         face.TryGetGlyphMetrics('V', out _, out int secondAdvance);
         Assert.True(natural < (firstAdvance + secondAdvance) * size / face.UnitsPerEm);
         drawing.AddPositionedText("AV", 20, 15, 180, 25, new OfficeImageFrameTransform(0, 0, 0),
-            new OfficeFontInfo(Family, size), alignment: OfficeTextAlignment.Right, textAdvanceWidth: natural);
+            new OfficeFontInfo(Family, size), alignment: OfficeAlignment.Right, textAdvanceWidth: natural);
         Assert.True(OfficeDrawingPortableExporter.TryExportJson(drawing, new OfficeDrawingPortableOptions(Family), out var json, out var diagnostics));
         Assert.Empty(diagnostics);
         using var document = JsonDocument.Parse(json!);

@@ -13,7 +13,7 @@ public sealed partial class HtmlRenderingTests {
         const string uri = "https://example.test/boundary";
         var font = new OfficeFontInfo("Arial", 16D);
         var visual = new HtmlRenderText(marker, 20D, 384D, 120D, 20D, font, OfficeColor.Black,
-            OfficeTextAlignment.Left, 20D, 0, linkUri: uri);
+            OfficeAlignment.Left, 20D, 0, linkUri: uri);
         var projector = new HtmlRenderVisualProjector(16, CancellationToken.None);
         var rendered = new HtmlRenderDocument(HtmlRenderMode.Paged,
             new[] {

@@ -30,7 +30,7 @@ public sealed class PublisherFormattedEmptyRefillWritingTests {
         var before = cells ? table!.Cells[0].Paragraphs : story.Paragraphs;
         OfficeRichTextParagraph Filled(int count) => Copy(before[selected], Enumerable.Range(0, count).Select(i => Run("Refill" + i + " ", i)).ToArray());
         OfficeRichTextParagraph first = Filled(operation == "final" ? 1 : 2);
-        if (operation == "layout") first = new OfficeRichTextParagraph(first.Runs, OfficeTextAlignment.Justify,
+        if (operation == "layout") first = new OfficeRichTextParagraph(first.Runs, OfficeAlignment.Justify,
             first.LineHeight, first.Margins, first.Indent, first.LineHeightFactor).WithTabStops(first.TabStops!.WithParagraphAlignment(false));
         OfficeRichTextParagraph[] requested = operation switch {
             "final" => new[] { first }, "duplicate" => new[] { first, before[2], Filled(3) },

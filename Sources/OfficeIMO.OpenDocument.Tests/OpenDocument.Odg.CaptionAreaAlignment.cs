@@ -30,7 +30,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
                 Assert.Equal(measuredWidth, frame.Text.Width, 6);
                 Assert.Equal("First item\nSecond item", frame.Text.PlainText);
                 var expectedAlignment = paragraphAlignment switch {
-                    "center" => OfficeTextAlignment.Center, "right" => OfficeTextAlignment.Right, _ => OfficeTextAlignment.Left
+                    "center" => OfficeAlignment.Center, "right" => OfficeAlignment.Right, _ => OfficeAlignment.Left
                 };
                 Assert.All(frame.Text.Paragraphs, p => Assert.Equal(expectedAlignment, p.Alignment));
                 double x = area switch { "left" => 0, "right" => length - measuredWidth, _ => (length - measuredWidth) / 2 };

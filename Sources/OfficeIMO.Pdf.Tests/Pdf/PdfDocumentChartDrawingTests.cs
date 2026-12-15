@@ -832,8 +832,8 @@ public class PdfDocumentChartDrawingTests {
         OfficeDrawingText valueTitle = Assert.Single(labels, label => label.Text == "Revenue");
 
         Assert.True(categoryTitle.Y > valueTitle.Y, "Expected horizontal axis title below the plot and value axis title near the value-axis labels.");
-        Assert.Equal(OfficeTextAlignment.Center, categoryTitle.Alignment);
-        Assert.Equal(OfficeTextAlignment.Center, valueTitle.Alignment);
+        Assert.Equal(OfficeAlignment.Center, categoryTitle.Alignment);
+        Assert.Equal(OfficeAlignment.Center, valueTitle.Alignment);
         Assert.Equal(-90D, valueTitle.RotationDegrees);
     }
 

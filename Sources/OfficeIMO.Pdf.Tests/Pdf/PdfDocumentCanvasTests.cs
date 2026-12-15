@@ -846,7 +846,7 @@ public class PdfDocumentCanvasTests {
             10,
             new OfficeFontInfo("Aptos", 6D, OfficeFontStyle.Bold),
             global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-            OfficeTextAlignment.Center);
+            OfficeAlignment.Center);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {
@@ -972,7 +972,7 @@ public class PdfDocumentCanvasTests {
                 16,
                 new OfficeFontInfo("Aptos", 10D, OfficeFontStyle.Bold),
                 global::OfficeIMO.OfficeColor.FromRgb(31, 78, 121),
-                OfficeTextAlignment.Center);
+                OfficeAlignment.Center);
 
         byte[] bytes = PdfDocument.Create(new PdfCreateOptions { BackgroundColor = null,
                 PageSetup = {

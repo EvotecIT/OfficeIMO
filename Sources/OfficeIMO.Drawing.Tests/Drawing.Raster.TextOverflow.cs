@@ -15,7 +15,7 @@ public partial class DrawingRasterTests {
                 36D,
                 new OfficeFontInfo("Arial", 24D, OfficeFontStyle.Bold),
                 OfficeColor.Black,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight: null,
                 textAdvanceWidth: advance,
                 underlineStyle: OfficeTextDecorationStyle.Wavy,
@@ -52,7 +52,7 @@ public partial class DrawingRasterTests {
             4D,
             180D,
             60D,
-            OfficeTextAlignment.Justify,
+            OfficeAlignment.Justify,
             lineHeight: 24D,
             wrapText: true);
         OfficeRasterImage image = OfficeDrawingRasterRenderer.Render(drawing);

@@ -204,7 +204,7 @@ internal static partial class OneNotePageRenderer {
                             // A linked run keeps its PDF/SVG link through the rich text path.
                             if (item.RichText.Baseline == OfficeTextBaseline.Normal && item.RichText.LinkUri == null) {
                                 _drawing.AddText(item.Text, cursorX, cursorY, drawableWidth, drawableHeight, CreateFont(item.Run),
-                                    ResolveColor(item.Run.Style.ColorArgb), OfficeTextAlignment.Left, item.Height, wrapText: false);
+                                    ResolveColor(item.Run.Style.ColorArgb), OfficeAlignment.Left, item.Height, wrapText: false);
                             } else {
                                 _drawing.AddRichText(
                                     new[] { item.RichText },
@@ -212,7 +212,7 @@ internal static partial class OneNotePageRenderer {
                                     cursorY,
                                     drawableWidth,
                                     drawableHeight,
-                                    OfficeTextAlignment.Left,
+                                    OfficeAlignment.Left,
                                     lineHeight: item.Height,
                                     wrapText: false);
                             }
@@ -633,7 +633,7 @@ internal static partial class OneNotePageRenderer {
             frame.StrokeDashStyle = OfficeStrokeDashStyle.Dash;
             _drawing.AddShape(frame, x, y);
             _drawing.AddText(OneNoteTextNormalizer.Normalize(image.AltText ?? image.FileName ?? "Image"), x + 6D, y + 6D, Math.Max(1D, renderWidth - 12D), Math.Max(1D, height - 12D),
-                _options.DefaultFont, OfficeColor.DimGray, OfficeTextAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center, wrapText: true);
+                _options.DefaultFont, OfficeColor.DimGray, OfficeAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center, wrapText: true);
             return height;
         }
 
@@ -722,12 +722,12 @@ internal static partial class OneNotePageRenderer {
         private double MeasureTextPoints(string text, OfficeFontInfo font) =>
             _measurer.MeasureWidth(text, _measurer.CreateStyle(font)) * 72D / OfficeTextMeasurer.DefaultDpi;
 
-        private static OfficeTextAlignment MapAlignment(OneNoteParagraphAlignment? alignment, bool rightToLeft) {
+        private static OfficeAlignment MapAlignment(OneNoteParagraphAlignment? alignment, bool rightToLeft) {
             switch (alignment) {
-                case OneNoteParagraphAlignment.Center: return OfficeTextAlignment.Center;
-                case OneNoteParagraphAlignment.Right: return OfficeTextAlignment.Right;
-                case OneNoteParagraphAlignment.Justify: return OfficeTextAlignment.Justify;
-                default: return rightToLeft ? OfficeTextAlignment.Right : OfficeTextAlignment.Left;
+                case OneNoteParagraphAlignment.Center: return OfficeAlignment.Center;
+                case OneNoteParagraphAlignment.Right: return OfficeAlignment.Right;
+                case OneNoteParagraphAlignment.Justify: return OfficeAlignment.Justify;
+                default: return rightToLeft ? OfficeAlignment.Right : OfficeAlignment.Left;
             }
         }
 

@@ -22,7 +22,7 @@ public sealed class PdfDrawingRichKerningTests {
         var drawing = new OfficeDrawing(100, 80);
         drawing.Fonts.Add(Family, ManagedTextShapingTestAssets.CreateFontWithKerning('A', 'V', -120));
         drawing.AddStyledText("AV", 10, 10, 80, 50, new OfficeFontInfo(Family, 20), OfficeColor.Black,
-            OfficeTextAlignment.Left, null, OfficeTextVerticalAlignment.Top, rotationDegrees: 0,
+            OfficeAlignment.Left, null, OfficeTextVerticalAlignment.Top, rotationDegrees: 0,
             rotationCenterX: null, rotationCenterY: null, wrapText: false, shrinkToFit: false,
             stackedText: false, flipHorizontal: false, flipVertical: false,
             padding: new OfficeTextPadding(2, 1, 2, 0), paragraphIndent: null,

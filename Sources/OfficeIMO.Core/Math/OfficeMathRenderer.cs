@@ -79,7 +79,7 @@ public static partial class OfficeMathRenderer {
                 double textWidth = Math.Max(0.01D, command.Width);
                 drawing.AddPositionedText(command.Text!, x + command.X, y + command.Y, textWidth,
                     Math.Max(0.01D, command.Height), options.Font.WithSize(command.FontSize), options.Color,
-                    OfficeTextAlignment.Center, command.Height, Math.Max(0.01D, command.Advance),
+                    OfficeAlignment.Center, command.Height, Math.Max(0.01D, command.Advance),
                     OfficeTextDecorationStyle.None, OfficeTextDecorationStyle.None, OfficeTextBaseline.Normal,
                     0, 1D, command.Baseline - command.FontSize);
                 ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
@@ -96,7 +96,7 @@ public static partial class OfficeMathRenderer {
                 // assembly pieces paint it. It preserves editable/extraction text without a second glyph.
                 drawing.AddPositionedText(command.Text!, x + command.X, y + command.Y,
                     command.Width, command.Height, options.Font.WithSize(command.FontSize), OfficeColor.Transparent,
-                    OfficeTextAlignment.Left, command.Height, command.Width);
+                    OfficeAlignment.Left, command.Height, command.Width);
                 ((OfficeDrawingText)drawing.Elements[drawing.Elements.Count - 1]).FontMetricScale = options.Scale;
             } else if (command.Kind == LayoutCommandKind.Line) {
                 OfficeShape line = OfficeShape.Line(x + command.X, y + command.Y, x + command.X2, y + command.Y2);

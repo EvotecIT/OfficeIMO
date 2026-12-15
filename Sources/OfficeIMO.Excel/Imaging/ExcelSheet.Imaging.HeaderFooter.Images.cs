@@ -47,9 +47,9 @@ namespace OfficeIMO.Excel {
             string diagnosticSource,
             CancellationToken cancellationToken) {
             string section = diagnosticSource + (isHeader ? ":header-" : ":footer-");
-            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderLeftImage : chrome.FooterLeftImage, zones.Left, bandTop, bandHeight, scale, OfficeTextAlignment.Left, options, diagnostics, section + "left-image", cancellationToken);
-            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderCenterImage : chrome.FooterCenterImage, zones.Center, bandTop, bandHeight, scale, OfficeTextAlignment.Center, options, diagnostics, section + "center-image", cancellationToken);
-            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderRightImage : chrome.FooterRightImage, zones.Right, bandTop, bandHeight, scale, OfficeTextAlignment.Right, options, diagnostics, section + "right-image", cancellationToken);
+            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderLeftImage : chrome.FooterLeftImage, zones.Left, bandTop, bandHeight, scale, OfficeAlignment.Left, options, diagnostics, section + "left-image", cancellationToken);
+            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderCenterImage : chrome.FooterCenterImage, zones.Center, bandTop, bandHeight, scale, OfficeAlignment.Center, options, diagnostics, section + "center-image", cancellationToken);
+            DrawHeaderFooterRasterImage(canvas, isHeader ? chrome.HeaderRightImage : chrome.FooterRightImage, zones.Right, bandTop, bandHeight, scale, OfficeAlignment.Right, options, diagnostics, section + "right-image", cancellationToken);
         }
 
         private static void DrawHeaderFooterRasterImage(
@@ -59,7 +59,7 @@ namespace OfficeIMO.Excel {
             double bandTop,
             double bandHeight,
             double scale,
-            OfficeTextAlignment alignment,
+            OfficeAlignment alignment,
             ExcelImageExportOptions options,
             List<OfficeDiagnostic> diagnostics,
             string diagnosticSource,
@@ -89,9 +89,9 @@ namespace OfficeIMO.Excel {
             double scale,
             IOfficeRasterImageCodec imageCodec,
             CancellationToken cancellationToken) {
-            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderLeftImage : chrome.FooterLeftImage, zones.Left, bandTop, bandHeight, scale, OfficeTextAlignment.Left, isHeader ? "header-left-image" : "footer-left-image", imageCodec, cancellationToken);
-            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderCenterImage : chrome.FooterCenterImage, zones.Center, bandTop, bandHeight, scale, OfficeTextAlignment.Center, isHeader ? "header-center-image" : "footer-center-image", imageCodec, cancellationToken);
-            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderRightImage : chrome.FooterRightImage, zones.Right, bandTop, bandHeight, scale, OfficeTextAlignment.Right, isHeader ? "header-right-image" : "footer-right-image", imageCodec, cancellationToken);
+            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderLeftImage : chrome.FooterLeftImage, zones.Left, bandTop, bandHeight, scale, OfficeAlignment.Left, isHeader ? "header-left-image" : "footer-left-image", imageCodec, cancellationToken);
+            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderCenterImage : chrome.FooterCenterImage, zones.Center, bandTop, bandHeight, scale, OfficeAlignment.Center, isHeader ? "header-center-image" : "footer-center-image", imageCodec, cancellationToken);
+            AppendHeaderFooterSvgImage(builder, isHeader ? chrome.HeaderRightImage : chrome.FooterRightImage, zones.Right, bandTop, bandHeight, scale, OfficeAlignment.Right, isHeader ? "header-right-image" : "footer-right-image", imageCodec, cancellationToken);
         }
 
         private static void AppendHeaderFooterSvgImage(
@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
             double bandTop,
             double bandHeight,
             double scale,
-            OfficeTextAlignment alignment,
+            OfficeAlignment alignment,
             string clipSuffix,
             IOfficeRasterImageCodec imageCodec,
             CancellationToken cancellationToken) {
@@ -127,13 +127,13 @@ namespace OfficeIMO.Excel {
             double bandTop,
             double bandHeight,
             double scale,
-            OfficeTextAlignment alignment) {
+            OfficeAlignment alignment) {
             double width = PointsToPixels(image.Width.ToPoints(), scale);
             double height = PointsToPixels(image.Height.ToPoints(), scale);
             double x = zone.X;
-            if (alignment == OfficeTextAlignment.Center) {
+            if (alignment == OfficeAlignment.Center) {
                 x = zone.AnchorX - (width / 2D);
-            } else if (alignment == OfficeTextAlignment.Right) {
+            } else if (alignment == OfficeAlignment.Right) {
                 x = zone.AnchorX - width;
             }
 

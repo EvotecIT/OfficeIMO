@@ -62,7 +62,7 @@ internal sealed partial class VisioDrawingProjection {
                 strikethroughStyle: style?.StrikethroughStyle ?? OfficeTextDecorationStyle.None,
                 baseline: style?.Baseline ?? OfficeTextBaseline.Normal);
             local.AddRichTextParagraphsCore(new[] { new OfficeRichTextParagraph(new[] { run },
-                VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment)) }, 0, 0, width, height, vertical, true, null, shrinkToFit: true);
+                VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment)) }, 0, 0, width, height, vertical, true, null, shrinkToFit: true);
         }
         OfficeDrawingRichText positioned = local.Elements.OfType<OfficeDrawingRichText>().Single();
         OfficeDrawingTextMetrics? metrics = _options.LayoutMetrics;

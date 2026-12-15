@@ -122,7 +122,7 @@ namespace OfficeIMO.PowerPoint {
                 PowerPointParagraph paragraph = paragraphs[i];
                 string? marker = numberingState.CreateMarker(paragraph);
                 OfficeTextParagraphIndent indent = CreateTableCellParagraphIndent(paragraph, mapping);
-                OfficeTextAlignment alignment = MapTextAlignment(paragraph.Alignment ?? cell.HorizontalAlignment);
+                OfficeAlignment alignment = MapTextAlignment(paragraph.Alignment ?? cell.HorizontalAlignment);
                 List<OfficeRichTextRun> richRuns = CreateTableCellParagraphRichTextRuns(cell, paragraph, marker, colorScheme, mapping);
                 double maxFontSize = richRuns.Count == 0
                     ? ResolveTableCellParagraphFont(cell, paragraph, mapping).Size

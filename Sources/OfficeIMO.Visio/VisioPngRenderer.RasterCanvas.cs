@@ -93,7 +93,7 @@ namespace OfficeIMO.Visio {
                 OfficeFontStyle style) =>
                 _canvas.MeasureText(text, height, fontFamily, style);
 
-            internal void DrawTextLine(string text, double anchorX, double top, double height, Color color, bool bold, bool italic, OfficeTextAlignment alignment, double rotationRadians, double rotationCenterX, double rotationCenterY) {
+            internal void DrawTextLine(string text, double anchorX, double top, double height, Color color, bool bold, bool italic, OfficeAlignment alignment, double rotationRadians, double rotationCenterX, double rotationCenterY) {
                 _canvas.DrawTextLine(text, anchorX, top, height, color, bold, italic, alignment, RadiansToCanvasDegrees(rotationRadians), rotationCenterX, rotationCenterY);
             }
 
@@ -140,7 +140,7 @@ namespace OfficeIMO.Visio {
             }
 
             internal void DrawRichText(OfficeRichTextBlockLayout layout, double left, double top, double width, double height,
-                OfficeTextAlignment alignment, OfficeTextVerticalAlignment verticalAlignment,
+                OfficeAlignment alignment, OfficeTextVerticalAlignment verticalAlignment,
                 double rotationRadians, double rotationCenterX, double rotationCenterY) =>
                 OfficeTextBlockRenderer.DrawRasterRichTextBlock(_canvas, layout, left, top, width, height,
                     alignment, verticalAlignment, RadiansToCanvasDegrees(rotationRadians), rotationCenterX, rotationCenterY,

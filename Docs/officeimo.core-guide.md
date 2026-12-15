@@ -1386,7 +1386,7 @@ var drawing = new OfficeDrawing(width: 420, height: 180)
     .AddText("OfficeIMO.Drawing", 20, 18, 380, 32,
         new OfficeFontInfo("Aptos", 18, OfficeFontStyle.Bold),
         OfficeColor.Parse("#1F2937"),
-        OfficeTextAlignment.Left)
+        OfficeAlignment.Left)
     .AddShape(OfficeShape.RoundedRectangle(140, 44, 10), 20, 86)
     .AddText("Shared vector intent", 34, 98, 240, 24);
 
@@ -1427,7 +1427,7 @@ var drawing = new OfficeDrawing(300, 160).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
         new OfficeRichTextRun("Invoice ", 16, OfficeColor.Black),
         new OfficeRichTextRun("approved", 16, OfficeColor.Parse("#167A36"), bold: true)
-    }, OfficeTextAlignment.Center, lineHeight: 24),
+    }, OfficeAlignment.Center, lineHeight: 24),
     new OfficeRichTextParagraph(new[] {
         new OfficeRichTextRun("Ready for payment", 12, OfficeColor.Black)
     }, margins: new OfficeTextPadding(8, 6, 8, 0), lineHeightFactor: 1.4)
@@ -1442,7 +1442,7 @@ The overload with `OfficeTextAreaAlignment` positions the whole paragraph block 
 var anchored = new OfficeDrawing(300, 100).AddRichTextParagraphs(new[] {
     new OfficeRichTextParagraph(new[] {
         new OfficeRichTextRun("Longer heading\nShort", 12, OfficeColor.Black)
-    }, OfficeTextAlignment.Right)
+    }, OfficeAlignment.Right)
 }, 10, 10, 280, 80, OfficeTextAreaAlignment.Center, wrapText: false,
     padding: new OfficeTextPadding(12, 4, 9, 4));
 ```
@@ -1452,7 +1452,7 @@ Use `OfficeTextParagraphLabel` to style and position a list label independently 
 ```csharp
 var label = OfficeTextParagraphLabel.InBox(
     new OfficeRichTextRun("1.", 12, OfficeColor.Black),
-    position: 0, minimumWidth: 24, alignment: OfficeTextAlignment.Right,
+    position: 0, minimumWidth: 24, alignment: OfficeAlignment.Right,
     minimumDistance: 4);
 var item = new OfficeRichTextParagraph(
     new[] { new OfficeRichTextRun("A body that can wrap", 12, OfficeColor.Black) },

@@ -86,7 +86,7 @@ namespace OfficeIMO.Access.Verification {
                         !Matches("line-height", text.Font.Size * 1.2) || !Matches("left", group.X + pad.Left) || !Matches("top", group.Y + pad.Top) ||
                         !Matches("width", group.ClipPath.Width - pad.Horizontal) ||
                         !Matches("height", group.ClipPath.Height - pad.Vertical) || !Matches("font-size", text.Font.Size) ||
-                        style.GetValueOrDefault("text-align", "left") != (text.Alignment == OfficeTextAlignment.Right ? "right" : "left"))
+                        style.GetValueOrDefault("text-align", "left") != (text.Alignment == OfficeAlignment.Right ? "right" : "left"))
                         throw Mismatch();
                     texts++;
                 } else throw Mismatch();

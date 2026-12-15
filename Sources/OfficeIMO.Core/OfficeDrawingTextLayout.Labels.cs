@@ -24,7 +24,7 @@ internal static partial class OfficeDrawingTextLayout {
             paragraph.LineHeightFactor ?? 1.2, measure, false, measurePaint: measurePaint, cancellationToken: cancellationToken);
         OfficeRichTextLine line = layout.Lines.Count == 0 ? new OfficeRichTextLine(Array.Empty<OfficeRichTextSegment>()) : layout.Lines[0];
         double position = label.Position * scale, width = line.Width;
-        double alignment = label.Alignment == OfficeTextAlignment.Right ? 1 : label.Alignment == OfficeTextAlignment.Center ? .5 : 0;
+        double alignment = label.Alignment == OfficeAlignment.Right ? 1 : label.Alignment == OfficeAlignment.Center ? .5 : 0;
         double left = label.MinimumWidth.HasValue ? position + Math.Max(0, label.MinimumWidth.Value * scale - width) * alignment : position - width * alignment;
         double normalFirst = margin.Left + indent.FirstLineOffset, continuation = margin.Left + indent.ContinuationLineOffset;
         double distance = label.MinimumDistance * scale;

@@ -86,8 +86,9 @@ internal static partial class OfficeDrawingSvgExporter {
             double.IsNaN(advance) || double.IsInfinity(advance)) return false;
         double scaleX = text.TextAdvanceWidth.HasValue && advance > 0D ? text.TextAdvanceWidth.Value / advance : 1D;
         double width = advance * scaleX;
-        double x = text.X + (text.Alignment == OfficeTextAlignment.Center ? (text.Width - width) / 2D :
-            text.Alignment == OfficeTextAlignment.Right ? text.Width - width : 0D);
+        OfficeAlignment alignment = OfficeAlignmentResolver.ToPhysical(text.Alignment);
+        double x = text.X + (alignment == OfficeAlignment.Center ? (text.Width - width) / 2D :
+            alignment == OfficeAlignment.Right ? text.Width - width : 0D);
         double y = text.Y + sourceSize + text.BaselineOffset;
         double baseline = font is IOfficeFontBaselineMetrics baselineMetrics
             ? baselineMetrics.BaselineOffset(size) : font.LineHeight(size) * .8D;

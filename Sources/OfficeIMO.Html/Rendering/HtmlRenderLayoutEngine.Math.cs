@@ -95,8 +95,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var mathVisuals = new List<HtmlRenderVisual>();
         double alignmentSpace = !shrinkToFit && !style.ExplicitWidth.HasValue
             ? Math.Max(0D, containingWidth - style.MarginLeft - style.MarginRight - boxWidth) : 0D;
-        double alignmentOffset = style.Alignment == OfficeTextAlignment.Center ? alignmentSpace / 2D
-            : style.Alignment == OfficeTextAlignment.Right ? alignmentSpace : 0D;
+        double alignmentOffset = style.Alignment == OfficeAlignment.Center ? alignmentSpace / 2D
+            : style.Alignment == OfficeAlignment.Right ? alignmentSpace : 0D;
         double boxX = style.MarginLeft + alignmentOffset;
         AddBoxPaint(visuals, style, boxX, style.MarginTop, boxWidth, boxHeight, element);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + alignmentOffset;

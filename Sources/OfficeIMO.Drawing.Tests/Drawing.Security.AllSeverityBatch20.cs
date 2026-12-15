@@ -23,7 +23,7 @@ public sealed class DrawingAllSeverityBatch20SecurityTests {
             typeof(double),
             typeof(OfficeFontInfo),
             typeof(OfficeColor?),
-            typeof(OfficeTextAlignment),
+            typeof(OfficeAlignment),
             typeof(double?)
         }));
         Assert.NotNull(typeof(OfficeDrawing).GetMethod(nameof(OfficeDrawing.AddText), new[] {
@@ -34,7 +34,7 @@ public sealed class DrawingAllSeverityBatch20SecurityTests {
             typeof(double),
             typeof(OfficeFontInfo),
             typeof(OfficeColor?),
-            typeof(OfficeTextAlignment),
+            typeof(OfficeAlignment),
             typeof(double?)
         }));
     }
@@ -86,7 +86,7 @@ public sealed class DrawingAllSeverityBatch20SecurityTests {
             60D,
             new OfficeFontInfo("Aptos", 12D),
             OfficeColor.Black,
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             stackedText: true);
 
         string svg = OfficeDrawingSvgExporter.ToSvg(drawing);

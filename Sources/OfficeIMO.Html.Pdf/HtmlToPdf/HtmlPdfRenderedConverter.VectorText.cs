@@ -555,11 +555,11 @@ internal static partial class HtmlPdfRenderedConverter {
     private static double ResolveOutlinedTextX(
         double frameWidth,
         double resolvedAdvance,
-        OfficeTextAlignment alignment) {
-        if (alignment == OfficeTextAlignment.Center) {
+        OfficeAlignment alignment) {
+        if (alignment == OfficeAlignment.Center) {
             return Math.Max(0D, (frameWidth - resolvedAdvance) / 2D);
         }
-        if (alignment == OfficeTextAlignment.Right) {
+        if (alignment == OfficeAlignment.Right) {
             return Math.Max(0D, frameWidth - resolvedAdvance);
         }
         return 0D;

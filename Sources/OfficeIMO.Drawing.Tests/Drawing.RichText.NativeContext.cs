@@ -111,7 +111,7 @@ public sealed class DrawingNativeTextContextTests {
             50, 100, 1.2, canvas.CreateDrawingTextMetrics().RichTextMeasurement.ForPublisherContext(), wrap: true);
         Assert.Equal(2, layout.Lines.Count);
         var output = new System.Text.StringBuilder().AppendSvgRichTextBlock(layout, 0, 0, 50, 100,
-            horizontalAlignment: OfficeTextAlignment.Justify);
+            horizontalAlignment: OfficeAlignment.Justify);
         var svg = System.Xml.Linq.XDocument.Parse("<svg>" + output + "</svg>");
         Assert.Equal("AVAVAV", string.Concat(svg.Descendants().Select(element => (string?)element.Attribute("aria-label"))).Replace(" ", ""));
     }

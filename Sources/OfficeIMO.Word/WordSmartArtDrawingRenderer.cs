@@ -146,7 +146,7 @@ internal static class WordSmartArtDrawingRenderer {
                     Math.Max(1D, shapeHeight - 8D),
                     new OfficeFontInfo("Calibri", Math.Max(7D, Math.Min(10D, shapeHeight * 0.28D)), OfficeFontStyle.Bold),
                     OfficeColor.White,
-                    OfficeTextAlignment.Center,
+                    OfficeAlignment.Center,
                     Math.Max(9D, Math.Min(13D, shapeHeight * 0.34D)),
                     wrapText: true, shrinkToFit: true);
             }
@@ -357,7 +357,7 @@ internal static class WordSmartArtDrawingRenderer {
             Math.Max(1D, height - 10D),
             new OfficeFontInfo("Calibri", 10D, OfficeFontStyle.Bold),
             OfficeColor.FromRgb(15, 23, 42),
-            OfficeTextAlignment.Center,
+            OfficeAlignment.Center,
             12D,
             wrapText: true, shrinkToFit: true);
     }

@@ -19,7 +19,7 @@ public sealed class OpenDocumentOdgDrawingTextTests {
         var result = page.ProjectDrawing(); var text = Assert.Single(result.Value.Elements.OfType<OfficeDrawingRichText>());
         Assert.Equal(xml, document.GetXml("content.xml").ToString());
         Assert.Equal("Regular Bold Small Help\nLast", text.PlainText); Assert.Equal(2, text.Paragraphs.Count);
-        Assert.Equal(OfficeTextAlignment.Center, text.Paragraphs[0].Alignment); Assert.Equal(1.5, text.Paragraphs[0].LineHeightFactor);
+        Assert.Equal(OfficeAlignment.Center, text.Paragraphs[0].Alignment); Assert.Equal(1.5, text.Paragraphs[0].LineHeightFactor);
         Assert.Equal(8, text.Paragraphs[0].Margins.Left); Assert.Equal(22, text.Paragraphs[1].LineHeight);
         var small = text.Paragraphs[0].Runs.Single(r => r.Text == "Small");
         Assert.Equal(12, small.FontSize); Assert.True(small.Bold); Assert.True(small.Italic); Assert.Equal(OfficeColor.Parse("#123456"), small.Color);

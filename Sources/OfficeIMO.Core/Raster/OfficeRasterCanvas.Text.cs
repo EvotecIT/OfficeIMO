@@ -91,7 +91,7 @@ internal sealed partial class OfficeRasterCanvas {
         double height,
         OfficeColor color,
         double fontSize = 12D,
-        OfficeTextAlignment alignment = OfficeTextAlignment.Left,
+        OfficeAlignment alignment = OfficeAlignment.Left,
         OfficeFontStyle style = OfficeFontStyle.Regular,
         string? fontFamily = null) =>
         DrawTextCore(text, x, y, width, height, color, fontSize, alignment, style, fontFamily, OfficeTextOverflowBehavior.Ellipsis, null);
@@ -104,7 +104,7 @@ internal sealed partial class OfficeRasterCanvas {
         double height,
         OfficeColor color,
         double fontSize,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeFontStyle style,
         string? fontFamily) {
         if (string.IsNullOrEmpty(text) || color.A == 0 || width <= 0D || height <= 0D) return;
@@ -127,7 +127,7 @@ internal sealed partial class OfficeRasterCanvas {
         double height,
         OfficeColor color,
         double fontSize,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeFontStyle style,
         string? fontFamily,
         double textAdvanceWidth) =>
@@ -141,7 +141,7 @@ internal sealed partial class OfficeRasterCanvas {
         double height,
         OfficeColor color,
         double fontSize,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeFontStyle style,
         string? fontFamily,
         double textAdvanceWidth,
@@ -162,7 +162,7 @@ internal sealed partial class OfficeRasterCanvas {
         double height,
         OfficeColor color,
         double fontSize,
-        OfficeTextAlignment alignment,
+        OfficeAlignment alignment,
         OfficeFontStyle style,
         string? fontFamily,
         OfficeTextOverflowBehavior overflowBehavior,
@@ -403,12 +403,13 @@ internal sealed partial class OfficeRasterCanvas {
         DrawLine(start.X, start.Y, end.X, end.Y, color, Math.Max(1D, fontHeight / 16D));
     }
 
-    private static double ResolveTextX(double left, double width, double measured, OfficeTextAlignment alignment) {
-        if (alignment == OfficeTextAlignment.Right) {
+    private static double ResolveTextX(double left, double width, double measured, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
+        if (alignment == OfficeAlignment.Right) {
             return left + Math.Max(0D, width - measured);
         }
 
-        if (alignment == OfficeTextAlignment.Center) {
+        if (alignment == OfficeAlignment.Center) {
             return left + Math.Max(0D, (width - measured) / 2D);
         }
 
@@ -450,12 +451,13 @@ internal sealed partial class OfficeRasterCanvas {
         return MeasureStrokeText(text, fontSize);
     }
 
-    private static double ResolveAnchoredTextX(double anchorX, double width, OfficeTextAlignment alignment) {
-        if (alignment == OfficeTextAlignment.Right) {
+    private static double ResolveAnchoredTextX(double anchorX, double width, OfficeAlignment alignment) {
+        alignment = OfficeAlignmentResolver.ToPhysical(alignment);
+        if (alignment == OfficeAlignment.Right) {
             return anchorX - width;
         }
 
-        if (alignment == OfficeTextAlignment.Center) {
+        if (alignment == OfficeAlignment.Center) {
             return anchorX - (width / 2D);
         }
 

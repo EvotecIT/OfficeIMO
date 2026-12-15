@@ -47,7 +47,7 @@ internal static partial class OneNotePageRenderer {
                 Math.Max(1D, Math.Min(titleHeight, height - flowY)),
                 titleFont,
                 OfficeColor.Black,
-                page.RightToLeft == true ? OfficeTextAlignment.Right : OfficeTextAlignment.Left,
+                page.RightToLeft == true ? OfficeAlignment.Right : OfficeAlignment.Left,
                 wrapText: false);
             flowY += titleHeight + 12D;
         }

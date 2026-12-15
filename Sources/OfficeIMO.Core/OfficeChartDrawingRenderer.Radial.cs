@@ -374,7 +374,7 @@ public static partial class OfficeChartDrawingRenderer {
             y += zeroLabelIndex.Value * (labelHeight + 1D);
         }
 
-        AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, OfficeTextAlignment.Center, labelColor);
+        AddDataLabel(drawing, layout, style, label, x, y, labelWidth, labelHeight, OfficeAlignment.Center, labelColor);
     }
 
     private static double GetFirstSliceAngle(OfficeChartRadialLayout layout) =>

@@ -13,5 +13,7 @@ public enum OfficeAlignment {
     /// <summary>Aligns to the logical start edge for the content direction.</summary>
     Start,
     /// <summary>Aligns to the logical end edge for the content direction.</summary>
-    End
+    End,
+    /// <summary>Spreads characters and words across every line, including the last one.</summary>
+    Distribute
 }

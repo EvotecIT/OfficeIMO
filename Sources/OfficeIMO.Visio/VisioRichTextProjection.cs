@@ -7,11 +7,11 @@ namespace OfficeIMO.Visio;
 /// <summary>Projects unchanged native character runs onto the shared drawing text model.</summary>
 internal sealed partial class VisioRichTextProjection {
     internal IReadOnlyList<OfficeRichTextRun> Runs { get; }
-    internal OfficeTextAlignment Alignment { get; }
+    internal OfficeAlignment Alignment { get; }
     internal IReadOnlyList<OfficeRichTextParagraph> Paragraphs { get; }
-    internal OfficeTextAlignment RenderAlignment => Paragraphs.Count > 0 ? OfficeTextAlignment.Left : Alignment;
+    internal OfficeAlignment RenderAlignment => Paragraphs.Count > 0 ? OfficeAlignment.Left : Alignment;
 
-    private VisioRichTextProjection(IReadOnlyList<OfficeRichTextRun> runs, OfficeTextAlignment alignment,
+    private VisioRichTextProjection(IReadOnlyList<OfficeRichTextRun> runs, OfficeAlignment alignment,
         IReadOnlyList<OfficeRichTextParagraph>? paragraphs = null) {
         Runs = runs;
         Alignment = alignment;
@@ -114,7 +114,7 @@ internal sealed partial class VisioRichTextProjection {
             rows[VisioNativeTextStyleResolver.RowIndex((string?)row.Attribute("IX"), position)] = row;
             position++;
         }
-        OfficeTextAlignment alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment(style?.HorizontalAlignment);
+        OfficeAlignment alignment = VisioDrawingTextAlignment.ToOfficeAlignment(style?.HorizontalAlignment);
         if (paragraph != null) {
             VisioRichTextProjection? projection = CreateParagraphProjection(document, element, rows, paragraph, style,
                 scale, defaultSize, alignment, cancellationToken);
@@ -137,7 +137,7 @@ internal sealed partial class VisioRichTextProjection {
         List<XElement>? paragraphs = paragraph?.Elements(ns + "Row").Take(2).ToList();
         XElement? para = paragraphs?.Count == 1 ? paragraphs[0] : null;
         if (para != null && TryInt(Cell(para, "HorzAlign"), out int align) && align >= 0 && align <= 3)
-            alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment((OfficeAlignment)align);
+            alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
         return new VisioRichTextProjection(runs, alignment);
     }
 

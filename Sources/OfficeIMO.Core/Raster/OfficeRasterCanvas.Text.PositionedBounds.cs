@@ -5,7 +5,7 @@ internal sealed partial class OfficeRasterCanvas {
     // horizontal advance scaling and synthetic styles used by DrawPositionedText.
     internal (double Left, double Top, double Right, double Bottom, bool HasInk, bool IsMeasured, bool IsClipped) MeasurePositionedTextBounds(
         string text, double x, double y, double width, double height, double size,
-        OfficeFontInfo fontInfo, double advance, OfficeTextAlignment alignment,
+        OfficeFontInfo fontInfo, double advance, OfficeAlignment alignment,
         OfficeTextFeatureSettings features, string palette, double baselineSize,
         OfficeTextDecorationStyle underlineStyle, OfficeTextDecorationStyle strikethroughStyle,
         OfficeTextDirection textDirection = OfficeTextDirection.Auto, bool inkOnly = false,
@@ -29,7 +29,7 @@ internal sealed partial class OfficeRasterCanvas {
                     double runAdvance = MeasurePositionedText(run.Text, size, run.FamilyRequest, fontInfo.Style, features, runDirection) * advance / measured;
                     var bounds = MeasurePositionedTextBounds(run.Text, cursor, y, Math.Max(.01D, runAdvance), height,
                         size, fontInfo.WithFamilyName(run.FamilyRequest), Math.Max(.01D, runAdvance),
-                        OfficeTextAlignment.Left, features, palette, baselineSize, underlineStyle, strikethroughStyle,
+                        OfficeAlignment.Left, features, palette, baselineSize, underlineStyle, strikethroughStyle,
                         runDirection, inkOnly, inkTransform, color, decorationColor, inkClips);
                     isMeasured &= bounds.IsMeasured;
                     isClipped |= bounds.IsClipped;

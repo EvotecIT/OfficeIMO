@@ -7,17 +7,17 @@ namespace OfficeIMO.Tests;
 public sealed class DrawingEffectParagraphOverflowTests {
     private const string Family = "Effect Caption Proof";
     private static byte[] Font() => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestAssets", "SourceSansPro-Regular.otf"));
-    private static OfficeDrawing Caption(string value, OfficeTextAlignment alignment, bool wrap = false, double height = 40) =>
+    private static OfficeDrawing Caption(string value, OfficeAlignment alignment, bool wrap = false, double height = 40) =>
         new OfficeDrawing(20, height).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(value, 10, OfficeColor.Black, fontFamily: Family) }, alignment)
         }, 0, 0, 20, height, wrapText: wrap);
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Center, false)]
-    [InlineData(OfficeTextAlignment.Right, false)]
-    [InlineData(OfficeTextAlignment.Center, true)]
-    [InlineData(OfficeTextAlignment.Right, true)]
-    public void TranslatedEffectMatchesTheSameLogicalFrameWithLateFonts(OfficeTextAlignment alignment, bool fitting) {
+    [InlineData(OfficeAlignment.Center, false)]
+    [InlineData(OfficeAlignment.Right, false)]
+    [InlineData(OfficeAlignment.Center, true)]
+    [InlineData(OfficeAlignment.Right, true)]
+    public void TranslatedEffectMatchesTheSameLogicalFrameWithLateFonts(OfficeAlignment alignment, bool fitting) {
         var inner = Caption(fitting ? "Fit" : "OVERWIDE CAPTION TEXT", alignment);
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));
         var expected = new OfficeDrawing(300, 160).AddDrawing(inner, 140, 40);
@@ -37,7 +37,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     [InlineData(1D, .5D)]
     [InlineData(2D, .5D)]
     public void NestedAffineEffectsMatchAnUncroppedContainerWithTheSameTextFrame(double scale, double horizontalScale) {
-        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
+        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center);
         OfficeTransform childTransform = OfficeTransform.Scale(horizontalScale, 1).Then(OfficeTransform.Translate(5, 0));
         var narrow = new OfficeDrawing(45, 40).AddEffectDrawing(caption, childTransform);
         var wide = new OfficeDrawing(250, 40).AddEffectDrawing(caption, childTransform);
@@ -51,7 +51,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
 
     [Fact]
     public void NestedEffectsRetainComposedTranslationAndInk() {
-        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Right);
+        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Right);
         var nested = new OfficeDrawing(25, 40).AddEffectDrawing(caption, OfficeTransform.Translate(5, 0));
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(nested, OfficeTransform.Translate(135, 40));
         var expected = new OfficeDrawing(300, 160).AddDrawing(caption, 140, 40);
@@ -63,7 +63,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     [InlineData(1D)]
     [InlineData(2D)]
     public void NestedReflectedCaptionRetainsShiftedMaskAndPhysicalAllocationLimit(double scale) {
-        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
+        var caption = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center);
         var mask = new OfficeDrawing(60, 40);
         OfficeShape cover = OfficeShape.Rectangle(60, 40);
         cover.FillColor = OfficeColor.White; cover.StrokeWidth = 0;
@@ -95,14 +95,14 @@ public sealed class DrawingEffectParagraphOverflowTests {
     [InlineData(true)]
     public void InsertedFontAndLateParentReplacementUseTheEffectiveProfileWithoutMutation(bool replaceLate) {
         byte[] localBytes = Font(), parentBytes = ManagedTextShapingTestAssets.CreateFont('A');
-        var inner = Caption("AAAA", OfficeTextAlignment.Center);
+        var inner = Caption("AAAA", OfficeAlignment.Center);
         inner.Fonts.Add(Family, localBytes);
         var actual = new OfficeDrawing(300, 160);
         actual.Fonts.Add(Family, parentBytes);
         actual.AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));
         if (replaceLate) actual.Fonts.Add(Family, parentBytes);
         byte[] effective = replaceLate ? parentBytes : localBytes;
-        var expected = new OfficeDrawing(300, 160).AddDrawing(Caption("AAAA", OfficeTextAlignment.Center), 140, 40);
+        var expected = new OfficeDrawing(300, 160).AddDrawing(Caption("AAAA", OfficeAlignment.Center), 140, 40);
         expected.Fonts.Add(Family, effective);
         EqualRaster(OfficeDrawingRasterRenderer.Render(expected), OfficeDrawingRasterRenderer.Render(actual));
         Assert.Equal(localBytes, Assert.Single(inner.Fonts.Faces).Data);
@@ -114,7 +114,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     public void MeasurementAndLayerPaintKeepTheChildShapingProfile() {
         var childProvider = new CaptionGlyphProvider(1400);
         var parentProvider = new CaptionGlyphProvider(400);
-        var inner = Caption("AAAA", OfficeTextAlignment.Center);
+        var inner = Caption("AAAA", OfficeAlignment.Center);
         inner.Fonts.Add(Family, ManagedTextShapingTestAssets.CreateFont('A'));
         inner.ApplyImageExportOptions(new OfficeImageExportOptions { TextShapingProvider = childProvider, TextShapingLanguage = "ar-SA" });
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));
@@ -132,7 +132,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
 
     [Fact]
     public void ExplicitClipAndVerticalSurfaceRemainBoundaries() {
-        var inner = Caption("OVERWIDE CAPTION TEXT\nSECOND LINE\nTHIRD LINE", OfficeTextAlignment.Center, height: 15);
+        var inner = Caption("OVERWIDE CAPTION TEXT\nSECOND LINE\nTHIRD LINE", OfficeAlignment.Center, height: 15);
         var local = new OfficeDrawing(20, 15).AddClippedDrawing(inner, 0, 0, OfficeClipPath.Rectangle(20, 15));
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(local, OfficeTransform.Translate(140, 40));
         var expected = new OfficeDrawing(300, 160).AddClippedDrawing(inner, 140, 40, OfficeClipPath.Rectangle(20, 15));
@@ -145,7 +145,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
 
     [Fact]
     public void WrappedParagraphsKeepTheirFrameAndEffectBudget() {
-        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center, wrap: true);
+        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center, wrap: true);
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));
         var expected = new OfficeDrawing(300, 160).AddDrawing(inner, 140, 40);
         actual.Fonts.Add(Family, Font()); expected.Fonts.Add(Family, Font());
@@ -158,7 +158,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
 
     [Fact]
     public void ExpandedInkIsChargedToTheIntermediateBudgetAndHonorsCancellation() {
-        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
+        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center);
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         actual.Fonts.Add(Family, Font());
         Assert.Throws<OfficeLimitExceededException>(() => OfficeDrawingRasterRenderer.Render(actual,
@@ -171,7 +171,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     [InlineData(0)]
     [InlineData(1)]
     public void ExpandedLayerKeepsMaskRegistrationAndTheMasksOwnCanvasBoundary(int offset) {
-        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
+        var inner = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center);
         var mask = new OfficeDrawing(40, 40);
         OfficeShape shape = OfficeShape.Rectangle(40, 40); shape.FillColor = OfficeColor.White; shape.StrokeWidth = 0;
         mask.AddShape(shape, 0, 0);
@@ -191,7 +191,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
         var inner = new OfficeDrawing(20, 40);
         OfficeShape shape = OfficeShape.Rectangle(20, 40); shape.FillColor = OfficeColor.Red; shape.StrokeWidth = 0;
         inner.AddShape(shape, 0, 0);
-        var mask = Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center);
+        var mask = Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center);
         var actual = new OfficeDrawing(100, 80).AddEffectDrawing(inner, OfficeTransform.Translate(40, 20),
             OfficeBlendMode.Normal, new OfficeDrawingSoftMask(mask, OfficeSoftMaskMode.Alpha, OfficeTransform.Translate(20, 0)));
         actual.Fonts.Add(Family, Font());
@@ -201,11 +201,11 @@ public sealed class DrawingEffectParagraphOverflowTests {
 
     [Fact]
     public void VerticallyInvisibleParagraphDoesNotEnlargeItsParentEffectSurface() {
-        var inner = Caption("Fit", OfficeTextAlignment.Center);
-        inner.AddEffectDrawing(Caption("OVERWIDE CAPTION TEXT", OfficeTextAlignment.Center), OfficeTransform.Translate(0, 100));
+        var inner = Caption("Fit", OfficeAlignment.Center);
+        inner.AddEffectDrawing(Caption("OVERWIDE CAPTION TEXT", OfficeAlignment.Center), OfficeTransform.Translate(0, 100));
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         actual.Fonts.Add(Family, Font());
-        var expected = Caption("Fit", OfficeTextAlignment.Center); expected.Fonts.Add(Family, Font());
+        var expected = Caption("Fit", OfficeAlignment.Center); expected.Fonts.Add(Family, Font());
         EqualRaster(OfficeDrawingRasterRenderer.Render(expected), OfficeDrawingRasterRenderer.Render(actual,
             new OfficeDrawingRasterRenderOptions { MaxRasterPixels = 7000 }));
     }
@@ -216,13 +216,13 @@ public sealed class DrawingEffectParagraphOverflowTests {
     public void OnlyActualPlacedLinesSizeAnAncestorEffect(bool mixedLines) {
         var child = new OfficeDrawing(20, 40).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(mixedLines ? "Fit\nOVERWIDE CAPTION TEXT" : "OVERWIDE CAPTION TEXT",
-                10, OfficeColor.Black, fontFamily: Family) }, OfficeTextAlignment.Center)
+                10, OfficeColor.Black, fontFamily: Family) }, OfficeAlignment.Center)
         }, 0, 0, 20, 40, verticalAlignment: mixedLines ? OfficeTextVerticalAlignment.Top : OfficeTextVerticalAlignment.Bottom, wrapText: false);
         var inner = new OfficeDrawing(20, 40).AddEffectDrawing(child, OfficeTransform.Translate(0, 30));
         var actual = new OfficeDrawing(20, 40).AddEffectDrawing(inner, OfficeTransform.Identity);
         actual.Fonts.Add(Family, Font());
         var expected = new OfficeDrawing(20, 40);
-        if (mixedLines) expected.AddEffectDrawing(Caption("Fit", OfficeTextAlignment.Center), OfficeTransform.Translate(0, 30));
+        if (mixedLines) expected.AddEffectDrawing(Caption("Fit", OfficeAlignment.Center), OfficeTransform.Translate(0, 30));
         expected.Fonts.Add(Family, Font());
         OfficeRasterImage reference = OfficeDrawingRasterRenderer.Render(expected);
         Assert.Equal(mixedLines, Enumerable.Range(0, 40).Any(y => Enumerable.Range(0, 20).Any(x => reference.GetPixel(x, y).A > 0)));
@@ -241,7 +241,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
                 new OfficeRichTextRun("OVERWIDE CAPTION TEXT", 10, OfficeColor.Black, italic: true, fontFamily: Family,
                     underlineStyle: decoration, strikethroughStyle: decoration, backgroundColor: OfficeColor.CornflowerBlue),
                 new OfficeRichTextRun("       ", 10, OfficeColor.Black, fontFamily: Family, underlineStyle: decoration)
-            }, OfficeTextAlignment.Center)
+            }, OfficeAlignment.Center)
         }, 0, 0, 20, 40, verticalAlignment: OfficeTextVerticalAlignment.Bottom, wrapText: false);
         var actual = new OfficeDrawing(300, 160).AddEffectDrawing(inner, OfficeTransform.Translate(140, 40));
         var expected = new OfficeDrawing(300, 160).AddClippedDrawing(inner, 0, 40, OfficeClipPath.Rectangle(300, 40), 140, 0);
@@ -269,7 +269,7 @@ public sealed class DrawingEffectParagraphOverflowTests {
     [InlineData(false)]
     [InlineData(true)]
     public void TileLayersUseLateFontsAndRetainTheirIntrinsicViewport(bool overwide) {
-        var inner = Caption(overwide ? "OVERWIDE CAPTION TEXT" : "Fit", OfficeTextAlignment.Center);
+        var inner = Caption(overwide ? "OVERWIDE CAPTION TEXT" : "Fit", OfficeAlignment.Center);
         var actual = new OfficeDrawing(300, 160).AddTilingPattern(inner,
             new OfficeImagePlacement(140, 40, 20, 40), 20, 40, repeatX: false, repeatY: false,
             transform: OfficeTransform.Translate(140, 40));

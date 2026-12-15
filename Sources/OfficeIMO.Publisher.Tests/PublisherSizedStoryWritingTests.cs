@@ -124,7 +124,7 @@ public sealed class PublisherSizedStoryWritingTests {
     }
 
     private static void AssertTypography(OfficeRichTextParagraph paragraph, double fontSize, double lineHeight, bool bold) {
-        Assert.Equal(OfficeTextAlignment.Left, paragraph.Alignment);
+        Assert.Equal(OfficeAlignment.Left, paragraph.Alignment);
         Assert.Equal(lineHeight, paragraph.LineHeight);
         Assert.Null(paragraph.LineHeightFactor); Assert.Null(paragraph.Label);
         Assert.Equal(OfficeTextPadding.Empty, paragraph.Margins);

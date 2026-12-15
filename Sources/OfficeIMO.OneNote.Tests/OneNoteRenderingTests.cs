@@ -646,7 +646,7 @@ public sealed partial class OneNoteRenderingTests {
         OfficeDrawing drawing = page.ToDrawing();
         OfficeDrawingRichText body = Assert.Single(drawing.Elements.OfType<OfficeDrawingRichText>());
 
-        Assert.Equal(OfficeTextAlignment.Right, body.Alignment);
+        Assert.Equal(OfficeAlignment.Right, body.Alignment);
     }
 
     [Fact]

@@ -659,7 +659,7 @@ namespace OfficeIMO.Excel {
             OfficeStrokeLineCap? strokeLineCap,
             OfficeStrokeLineJoin? strokeLineJoin,
             string text,
-            OfficeTextAlignment textAlignment,
+            OfficeAlignment textAlignment,
             OfficeTextVerticalAlignment textVerticalAlignment,
             string? textColorArgb,
             string? textFontFamily,
@@ -771,7 +771,7 @@ namespace OfficeIMO.Excel {
         public string Text { get; }
 
         /// <summary>Horizontal text alignment extracted from the drawing object's paragraph properties.</summary>
-        public OfficeTextAlignment TextAlignment { get; }
+        public OfficeAlignment TextAlignment { get; }
 
         /// <summary>Vertical text alignment extracted from the drawing object's body properties.</summary>
         public OfficeTextVerticalAlignment TextVerticalAlignment { get; }

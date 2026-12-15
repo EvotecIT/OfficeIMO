@@ -5,10 +5,10 @@ namespace OfficeIMO.Tests;
 
 public sealed class DrawingRichTextLabelTests {
     [Theory]
-    [InlineData(OfficeTextAlignment.Left, 10)]
-    [InlineData(OfficeTextAlignment.Center, 37.5)]
-    [InlineData(OfficeTextAlignment.Right, 65)]
-    public void NothingSeparatorRetainsConcatenatedRenderedTextAndAlignedBodyPosition(OfficeTextAlignment alignment, double bodyPosition) {
+    [InlineData(OfficeAlignment.Left, 10)]
+    [InlineData(OfficeAlignment.Center, 37.5)]
+    [InlineData(OfficeAlignment.Right, 65)]
+    public void NothingSeparatorRetainsConcatenatedRenderedTextAndAlignedBodyPosition(OfficeAlignment alignment, double bodyPosition) {
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("123", 10, OfficeColor.Black) },
             OfficeTextParagraphLabel.AtPosition(new OfficeRichTextRun("ID", 10, OfficeColor.Black), 0,
                 followedBy: OfficeTextParagraphLabelFollowedBy.Nothing), alignment);
@@ -41,7 +41,7 @@ public sealed class DrawingRichTextLabelTests {
 
     [Fact]
     public void LabelIsMeasuredAtRenderTimeAndOnlyOccursOnTheFirstWrappedLine() {
-        var label = OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("12.", 10, OfficeColor.Red), 0, 20, OfficeTextAlignment.Right, 4);
+        var label = OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("12.", 10, OfficeColor.Red), 0, 20, OfficeAlignment.Right, 4);
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four five", 10, OfficeColor.Black) }, label, margins: new OfficeTextPadding(20, 0, 0, 0));
         var layout = Layout(paragraph);
         Assert.Equal("12.", layout.Lines[0].Segments[0].Text); Assert.Equal(OfficeColor.Red, layout.Lines[0].Segments[0].Color);
@@ -74,7 +74,7 @@ public sealed class DrawingRichTextLabelTests {
 
     [Fact]
     public void TintingAClonedSceneRetainsLabelLayoutWithoutChangingOriginal() {
-        var label = OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("3.", 12, OfficeColor.Red), 4, 24, OfficeTextAlignment.Right, 3);
+        var label = OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("3.", 12, OfficeColor.Red), 4, 24, OfficeAlignment.Right, 3);
         var original = new OfficeDrawing(100, 100).AddRichTextParagraphs(new[] { new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Body", 12, OfficeColor.Black) }, label) }, 0, 0, 100, 100);
         var clone = original.Clone(); clone.ApplyColorTint(OfficeColor.Blue);
         var tinted = ((OfficeDrawingRichText)clone.Elements[0]).Paragraphs[0].Label!;

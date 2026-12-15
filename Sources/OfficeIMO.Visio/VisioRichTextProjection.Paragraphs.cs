@@ -7,7 +7,7 @@ namespace OfficeIMO.Visio;
 internal sealed partial class VisioRichTextProjection {
     private static VisioRichTextProjection? CreateParagraphProjection(VisioDocument? document,
         XElement text, IReadOnlyDictionary<string, XElement> characters, XElement section,
-        VisioTextStyle? style, double scale, double defaultSize, OfficeTextAlignment alignment,
+        VisioTextStyle? style, double scale, double defaultSize, OfficeAlignment alignment,
         CancellationToken cancellationToken) {
         XNamespace ns = text.Name.Namespace;
         var rows = new Dictionary<string, XElement>(StringComparer.Ordinal);
@@ -81,10 +81,10 @@ internal sealed partial class VisioRichTextProjection {
     }
 
     private static OfficeRichTextParagraph? CreateParagraph(IReadOnlyList<OfficeRichTextRun> runs,
-        XElement row, VisioDocument? document, double scale, OfficeTextAlignment fallback, int remainingCharacters) {
-        OfficeTextAlignment alignment = fallback;
+        XElement row, VisioDocument? document, double scale, OfficeAlignment fallback, int remainingCharacters) {
+        OfficeAlignment alignment = fallback;
         if (TryInt(Cell(row, "HorzAlign"), out int align) && align >= 0 && align <= 3)
-            alignment = VisioDrawingTextAlignment.ToOfficeTextAlignment((OfficeAlignment)align);
+            alignment = VisioDrawingTextAlignment.ToOfficeAlignment((OfficeAlignment)align);
         double first = ParagraphLength(row, "IndFirst", scale);
         double left = ParagraphLength(row, "IndLeft", scale);
         double right = ParagraphLength(row, "IndRight", scale);

@@ -565,7 +565,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Math.Max(0.01D, lineHeight),
                 run.Style.Font,
                 run.Style.Color,
-                OfficeTextAlignment.Left,
+                OfficeAlignment.Left,
                 lineHeight,
                 paintOrder,
                 run.LinkUri,

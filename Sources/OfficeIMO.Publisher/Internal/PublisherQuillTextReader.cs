@@ -121,9 +121,9 @@ internal sealed class PublisherQuillTextReader {
                 + (label?.Run.Text.Length ?? 0) + (paragraphs.Count == 0 ? 0 : 1));
             if (projectedCharacters > 100000) throw new InvalidDataException("Publisher story exceeds the shared drawing text limit, including list labels.");
             OfficeRichTextParagraph projected = label == null
-                ? new OfficeRichTextParagraph(runs, paragraph.Alignment ?? OfficeTextAlignment.Left, paragraph.LineHeight,
+                ? new OfficeRichTextParagraph(runs, paragraph.Alignment ?? OfficeAlignment.Left, paragraph.LineHeight,
                     paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor)
-                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment ?? OfficeTextAlignment.Left, paragraph.LineHeight,
+                : new OfficeRichTextParagraph(runs, label, paragraph.Alignment ?? OfficeAlignment.Left, paragraph.LineHeight,
                     paragraph.Margins, paragraph.Indent, paragraph.LineHeightFactor);
             if (label != null && ++runCount > 4096) throw new InvalidDataException("Publisher story exceeds the shared rich text run limit, including list labels.");
             projected.SuppressAutomaticHyphenation = paragraph.HyphenationSuppressionUnassessed ? null : paragraph.SuppressAutomaticHyphenation ?? false;

@@ -339,7 +339,7 @@ namespace OfficeIMO.Visio.Stencils {
                 OfficeColor.FromRgb(101, 117, 134),
                 "Aptos, Segoe UI, Arial, sans-serif",
                 12D,
-                OfficeTextAlignment.Left).AppendLine();
+                OfficeAlignment.Left).AppendLine();
             builder.AppendLine("</svg>");
             OfficeFileCommit.WriteAllBytes(path, new UTF8Encoding(false).GetBytes(builder.ToString()));
             return path;

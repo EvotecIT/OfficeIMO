@@ -116,9 +116,10 @@ internal static partial class OfficeDrawingSvgExporter {
         double contentY = text.Y + text.Padding.Top;
         double contentWidth = text.Width - text.Padding.Horizontal;
         double x = contentX;
-        if (text.Alignment == OfficeTextAlignment.Center) {
+        OfficeAlignment physicalAlignment = OfficeAlignmentResolver.ToPhysical(text.Alignment);
+        if (physicalAlignment == OfficeAlignment.Center) {
             x += contentWidth / 2D;
-        } else if (text.Alignment == OfficeTextAlignment.Right) {
+        } else if (physicalAlignment == OfficeAlignment.Right) {
             x += contentWidth;
         }
 

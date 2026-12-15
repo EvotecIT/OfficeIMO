@@ -271,13 +271,6 @@ internal static partial class PdfWriter {
             return string.IsNullOrWhiteSpace(familyName) ? ChooseNormal(currentOpts.DefaultFont) : PdfStandardFont.Helvetica;
         }
 
-        private static OfficeAlignment MapDrawingTextAlignment(OfficeTextAlignment alignment) => alignment switch {
-            OfficeTextAlignment.Center => OfficeAlignment.Center,
-            OfficeTextAlignment.Right => OfficeAlignment.Right,
-            OfficeTextAlignment.Justify => OfficeAlignment.Justify,
-            _ => OfficeAlignment.Left
-        };
-
         private static PdfTextBaseline MapDrawingTextBaseline(OfficeTextBaseline baseline) => baseline switch {
             OfficeTextBaseline.Superscript => PdfTextBaseline.Superscript,
             OfficeTextBaseline.Subscript => PdfTextBaseline.Subscript,

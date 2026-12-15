@@ -139,7 +139,7 @@ public sealed class VisioTextInheritanceBoundaryTests {
                 ? VisioRichTextProjection.Create(page, Assert.Single(page.Connectors), 72, default)
                 : VisioRichTextProjection.Create(page, Assert.Single(page.Shapes), 72, default));
             if (unsupportedParagraph) Assert.Empty(projection.Paragraphs);
-            else Assert.Equal(character ? OfficeTextAlignment.Right : OfficeTextAlignment.Center, Assert.Single(projection.Paragraphs).Alignment);
+            else Assert.Equal(character ? OfficeAlignment.Right : OfficeAlignment.Center, Assert.Single(projection.Paragraphs).Alignment);
             Assert.Equal(character ? connector ? 9D : 10D : 18D, Assert.Single(projection.Runs).FontSize, 8);
             if (character) Assert.DoesNotContain("Deleted cached font", Assert.Single(projection.Runs).FontFamily);
             XElement painted = Assert.Single(XElement.Parse(page.ToSvgText()).Descendants(), e => e.Name.LocalName == "text");

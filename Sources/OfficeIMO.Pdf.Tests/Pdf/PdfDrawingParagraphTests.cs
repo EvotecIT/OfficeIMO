@@ -6,9 +6,9 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfDrawingParagraphTests {
     [Theory]
-    [InlineData(OfficeTextAlignment.Center)]
-    [InlineData(OfficeTextAlignment.Right)]
-    public void UnwrappedOverwideParagraphRetainsItsPdfAlignmentAnchor(OfficeTextAlignment alignment) {
+    [InlineData(OfficeAlignment.Center)]
+    [InlineData(OfficeAlignment.Right)]
+    public void UnwrappedOverwideParagraphRetainsItsPdfAlignmentAnchor(OfficeAlignment alignment) {
         const string caption = "UnwrappedOverflow";
         var drawing = new OfficeDrawing(200, 100).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun(caption, 10, OfficeColor.Black, fontFamily: "Arial") }, alignment)
@@ -23,7 +23,7 @@ public sealed class PdfDrawingParagraphTests {
         Assert.Equal(caption, string.Concat(letters.Select(letter => letter.Value)));
         double left = letters.Min(letter => letter.StartBaseLine.X), right = letters.Max(letter => letter.EndBaseLine.X);
         Assert.True(left < 40);
-        if (alignment == OfficeTextAlignment.Center) Assert.InRange((left + right) / 2, 59.98, 60.02);
+        if (alignment == OfficeAlignment.Center) Assert.InRange((left + right) / 2, 59.98, 60.02);
         else Assert.InRange(right, 79.98, 80.02);
     }
 
@@ -32,7 +32,7 @@ public sealed class PdfDrawingParagraphTests {
         var drawing = new OfficeDrawing(200, 150).AddRichTextParagraphs(new[] {
             new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Left", 10, OfficeColor.Black) }, lineHeight: 20,
                 margins: new OfficeTextPadding(10, 0, 10, 5)),
-            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Right", 10, OfficeColor.Red, bold: true) }, OfficeTextAlignment.Right,
+            new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("Right", 10, OfficeColor.Red, bold: true) }, OfficeAlignment.Right,
                 lineHeight: 30, margins: new OfficeTextPadding(10, 5, 15, 0))
         }, 20, 10, 160, 100);
         var bytes = PdfDocument.Create(new PdfCreateOptions { PageSetup = {

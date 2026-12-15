@@ -1827,17 +1827,17 @@ public sealed partial class HtmlRenderingTests {
             100D,
             12D,
             new HtmlRenderVisual[] {
-                new HtmlRenderText("Before ", 0D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 0),
+                new HtmlRenderText("Before ", 0D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 0),
                 new HtmlRenderSemanticGroup(
                     HtmlRenderSemanticGroupRole.Artifact,
                     30D,
                     0D,
                     40D,
                     12D,
-                    new[] { new HtmlRenderText("Decorative ", 30D, 0D, 40D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 0) },
+                    new[] { new HtmlRenderText("Decorative ", 30D, 0D, 40D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 0) },
                     1,
                     "decorative"),
-                new HtmlRenderText("After", 70D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeTextAlignment.Left, 12D, 2)
+                new HtmlRenderText("After", 70D, 0D, 30D, 12D, font, OfficeColor.Black, OfficeAlignment.Left, 12D, 2)
             },
             0,
             "logical");

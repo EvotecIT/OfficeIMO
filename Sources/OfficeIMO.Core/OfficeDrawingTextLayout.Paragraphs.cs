@@ -213,7 +213,7 @@ internal static partial class OfficeDrawingTextLayout {
     }
 
     private static OfficeRichTextLine PlaceParagraphLine(OfficeRichTextParagraph paragraph, MeasuredParagraph measured,
-        OfficeRichTextLine line, int index, double lineHeight, double width, bool wrap, OfficeTextAlignment alignment,
+        OfficeRichTextLine line, int index, double lineHeight, double width, bool wrap, OfficeAlignment alignment,
         OfficeRichTextMeasurement measure) {
         double lineWidth = Math.Max(0, width - measured.Margins.Horizontal - line.OffsetX);
         IReadOnlyList<OfficeRichTextSegment> segments = line.Segments;
@@ -225,7 +225,7 @@ internal static partial class OfficeDrawingTextLayout {
         double alignmentOffset = wrap ? OfficeTextPlacement.ResolveLineLeft(0, lineWidth, alignmentWidth, alignment) :
             OfficeTextPlacement.ResolveLeftFromAnchor(OfficeTextPlacement.ResolveAnchorX(0, lineWidth, alignment), line.Width, alignment);
         double offset = measured.Margins.Left + line.OffsetX + (tabbedLine && !paragraph.TabStops!.AlignWithParagraph ? 0 : alignmentOffset);
-        if (alignment == OfficeTextAlignment.Justify) offset = measured.Margins.Left + line.OffsetX;
+        if (OfficeAlignmentResolver.Justifies(alignment)) offset = measured.Margins.Left + line.OffsetX;
         var placed = line.WithPlacement(segments, lineHeight, offset);
         OfficeRichTextLine result = index == 0 && measured.Label != null ? AddParagraphLabel(placed, measured.Label, lineHeight) : placed;
         result.FittingBounds = paragraph.Label == null && line.FittingBounds.HasValue

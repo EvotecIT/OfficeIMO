@@ -114,6 +114,7 @@ public sealed class SetOfficeWordParagraphCommand : OfficeCmdlet
             OfficeAlignment.End => WordParagraphAlignment.End,
             OfficeAlignment.Center => WordParagraphAlignment.Center,
             OfficeAlignment.Justify => WordParagraphAlignment.Both,
+            OfficeAlignment.Distribute => WordParagraphAlignment.Distribute,
             _ => throw new PSArgumentException("Alignment must be a horizontal paragraph alignment.")
         };
         bool spacingBound = IsBound(nameof(LineSpacing)) || LineSpacingRule.HasValue;

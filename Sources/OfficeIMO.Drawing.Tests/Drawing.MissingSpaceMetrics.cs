@@ -266,7 +266,7 @@ public sealed class DrawingMissingSpaceMetricsTests {
         var canvas = new OfficeRasterCanvas(image, font);
 
         Assert.Equal(30D, canvas.MeasureText("A\u2003A", 20D), 6);
-        canvas.DrawTextLine("A\u2003A", 0, 0, 20D, OfficeColor.Black, alignment: OfficeTextAlignment.Left);
+        canvas.DrawTextLine("A\u2003A", 0, 0, 20D, OfficeColor.Black, alignment: OfficeAlignment.Left);
 
         Assert.Contains(Enumerable.Range(0, image.Height), y => image.GetPixel(27, y).R < 128);
         Assert.All(Enumerable.Range(12, 11), x =>

@@ -25,7 +25,7 @@ public sealed partial class OpenDocumentOdgLineLabelTests {
             // The unchanged producer SVG centers both lines at native x=2609 (1/100 mm).
             Assert.Equal(2609 * 72D / 2540, Center(label).X, 6);
             Assert.Equal((4241 + 7200) / 2D * 72 / 2540, Center(label).Y, 6);
-            Assert.All(label.Text.Paragraphs, p => Assert.Equal(OfficeTextAlignment.Center, p.Alignment));
+            Assert.All(label.Text.Paragraphs, p => Assert.Equal(OfficeAlignment.Center, p.Alignment));
             Assert.All(label.Text.Paragraphs.SelectMany(p => p.Runs), run => Assert.Equal(10, run.FontSize));
             Assert.False(label.Text.WrapText);
             Assert.Equal(OfficeTextVerticalAlignment.Center, label.Text.VerticalAlignment);

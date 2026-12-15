@@ -167,7 +167,7 @@ public sealed class DrawingRichTextFlowTests {
 
     [Fact]
     public void JustifiedParagraphContinuesAtTheRegionEdgeIncludingDrawingCopies() {
-        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", 10, OfficeColor.Black) }, OfficeTextAlignment.Justify);
+        var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", 10, OfficeColor.Black) }, OfficeAlignment.Justify);
         var flow = new OfficeRichTextFlow(new[] { paragraph }, _ => { });
         var drawing = new OfficeDrawing(50, 12).AddRichTextParagraphs(flow.Take(50, 12, Measure, default), 0, 0, 50, 12);
         OfficeDrawing tinted = drawing.Clone(); tinted.ApplyColorTint(OfficeColor.Red);

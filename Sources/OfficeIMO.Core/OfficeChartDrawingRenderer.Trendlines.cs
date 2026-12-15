@@ -128,7 +128,7 @@ public static partial class OfficeChartDrawingRenderer {
             double labelX = Math.Max(plotLeft, Math.Min(x - width, plotLeft + plotWidth - width));
             double labelY = Math.Max(plotTop, Math.Min(y - height - 4D, plotTop + plotHeight - height));
             labelY = AvoidDataLabelCollision(drawing, labelX, labelY, width, height, plotTop, plotTop + plotHeight);
-            AddChartText(drawing, text, labelX, labelY, width, height, fontSize, style.TextColor, OfficeTextAlignment.Right, style,
+            AddChartText(drawing, text, labelX, labelY, width, height, fontSize, style.TextColor, OfficeAlignment.Right, style,
                 layout.DataLabelFontFamily);
         }
     }

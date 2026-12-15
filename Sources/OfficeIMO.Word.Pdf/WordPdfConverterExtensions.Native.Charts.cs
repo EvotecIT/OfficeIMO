@@ -100,10 +100,10 @@ namespace OfficeIMO.Word.Pdf {
             string label = string.IsNullOrWhiteSpace(title) ? "Chart" : title!;
             drawing.AddText(label, 12D, height / 2D - 20D, width - 24D, 18D,
                 new OfficeFontInfo("Arial", 12D, OfficeFontStyle.Bold), OfficeColor.FromRgb(0x1B, 0x24, 0x33),
-                OfficeTextAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
+                OfficeAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
             drawing.AddText("This chart type is not drawn in the PDF export.", 12D, height / 2D + 2D, width - 24D, 16D,
                 new OfficeFontInfo("Arial", 9D), OfficeColor.FromRgb(0x5B, 0x67, 0x77),
-                OfficeTextAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
+                OfficeAlignment.Center, verticalAlignment: OfficeTextVerticalAlignment.Center);
             return drawing;
         }
 

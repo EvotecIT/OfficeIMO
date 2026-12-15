@@ -185,11 +185,11 @@ public sealed class DrawingVectorTextInkTests {
     }
 
     [Theory]
-    [InlineData(OfficeTextAlignment.Left, OfficeFontStyle.Regular, 90D)]
-    [InlineData(OfficeTextAlignment.Center, OfficeFontStyle.Bold, 90D)]
-    [InlineData(OfficeTextAlignment.Right, OfficeFontStyle.Italic, 45D)]
-    [InlineData(OfficeTextAlignment.Right, OfficeFontStyle.Italic | OfficeFontStyle.Underline, 45D)]
-    public void HorizontalTextInkMatchesActualPaint(OfficeTextAlignment alignment, OfficeFontStyle style, double width) {
+    [InlineData(OfficeAlignment.Left, OfficeFontStyle.Regular, 90D)]
+    [InlineData(OfficeAlignment.Center, OfficeFontStyle.Bold, 90D)]
+    [InlineData(OfficeAlignment.Right, OfficeFontStyle.Italic, 45D)]
+    [InlineData(OfficeAlignment.Right, OfficeFontStyle.Italic | OfficeFontStyle.Underline, 45D)]
+    public void HorizontalTextInkMatchesActualPaint(OfficeAlignment alignment, OfficeFontStyle style, double width) {
         var drawing = new OfficeDrawing(120, 100).AddFont("Ink", ManagedTextShapingTestAssets.CreateFont('A', '.'));
         drawing.AddText("AAAA", 10, 15, width, 60, new OfficeFontInfo("Ink", 25, style), alignment: alignment);
         var ink = new List<(double Left, double Top, double Right, double Bottom)>();
