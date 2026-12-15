@@ -70,7 +70,7 @@ namespace OfficeIMO.Word.Html {
                 OfficeColor fill = shape.FillColor;
                 // A VML box with its fill turned off keeps its color for when the fill is turned back on.
                 bool fillOff = vml && shape.VmlShapeNode.Attribute("filled") is "f" or "false" or "0" or "off";
-                if (fill != OfficeColor.Transparent && !fillOff) styles.Add("background-color:#" + fill.ToRgbHex().ToLowerInvariant());
+                if (fill != OfficeColor.Transparent && !fillOff) styles.Add("background-color:" + fill.ToCssColor());
 
                 OfficeColor stroke = shape.StrokeColor;
                 if (vml && stroke == OfficeColor.Transparent && string.IsNullOrEmpty(shape.VmlShapeNode.Attribute("strokecolor"))) {
@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.Html {
                 double strokeWidth = shape.StrokeWeight?.ToPoints() ?? 0D;
                 if (strokeWidth <= 0D) strokeWidth = DefaultStrokePoints;
                 if (stroke != OfficeColor.Transparent && !(vml && shape.Stroked == false)) {
-                    styles.Add($"border:{FormatPoints(strokeWidth)} solid #{stroke.ToRgbHex().ToLowerInvariant()}");
+                    styles.Add($"border:{FormatPoints(strokeWidth)} solid {stroke.ToCssColor()}");
                 }
             }
 

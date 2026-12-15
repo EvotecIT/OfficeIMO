@@ -173,5 +173,18 @@ namespace OfficeIMO.Tests {
             Assert.Contains("display:flex", style, StringComparison.Ordinal);
             Assert.DoesNotContain("display:block", style, StringComparison.Ordinal);
         }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxFillKeepsItsTransparency() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("See-through", WordImageTextWrapping.InLineWithText);
+            textBox.FillColor = OfficeIMO.OfficeColor.Parse("#336699");
+            var color = textBox.ShapePropertiesNode.Child(WordXml.A, "solidFill").Child(WordXml.A, "srgbClr");
+            color.Append(color.CreateElement(WordXml.A, "alpha")).SetAttribute("val", "50000");
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("div.officeimo-textbox")?.GetAttribute("style");
+
+            Assert.Contains("background-color:#33669980", style, StringComparison.Ordinal);
+        }
     }
 }
