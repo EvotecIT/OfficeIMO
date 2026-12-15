@@ -10,9 +10,33 @@ public sealed partial class ReportInventory {
     public OfficeConversionReport SaveAsJson(string path, CancellationToken cancellationToken = default) =>
         Save(path, "JSON", WriteJson, cancellationToken);
 
+    /// <summary>Writes the inventory and duplicate groups as UTF-8 JSON to a caller-owned stream, which stays open.</summary>
+    public OfficeConversionReport SaveAsJson(Stream stream, CancellationToken cancellationToken = default) =>
+        Save(stream, "JSON", WriteJson, cancellationToken);
+
+    /// <summary>Asynchronously writes the inventory as UTF-8 JSON and replaces an existing file only on success.</summary>
+    public Task<OfficeConversionReport> SaveAsJsonAsync(string path, CancellationToken cancellationToken = default) =>
+        Task.Run(() => SaveAsJson(path, cancellationToken), cancellationToken);
+
+    /// <summary>Asynchronously writes the inventory as UTF-8 JSON to a caller-owned stream, which stays open.</summary>
+    public Task<OfficeConversionReport> SaveAsJsonAsync(Stream stream, CancellationToken cancellationToken = default) =>
+        Task.Run(() => SaveAsJson(stream, cancellationToken), cancellationToken);
+
     /// <summary>Writes a standalone UTF-8 HTML inventory and replaces an existing file only on success.</summary>
     public OfficeConversionReport SaveAsHtml(string path, CancellationToken cancellationToken = default) =>
         Save(path, "HTML", WriteHtml, cancellationToken);
+
+    /// <summary>Writes a standalone UTF-8 HTML inventory to a caller-owned stream, which stays open.</summary>
+    public OfficeConversionReport SaveAsHtml(Stream stream, CancellationToken cancellationToken = default) =>
+        Save(stream, "HTML", WriteHtml, cancellationToken);
+
+    /// <summary>Asynchronously writes a standalone UTF-8 HTML inventory and replaces an existing file only on success.</summary>
+    public Task<OfficeConversionReport> SaveAsHtmlAsync(string path, CancellationToken cancellationToken = default) =>
+        Task.Run(() => SaveAsHtml(path, cancellationToken), cancellationToken);
+
+    /// <summary>Asynchronously writes a standalone UTF-8 HTML inventory to a caller-owned stream, which stays open.</summary>
+    public Task<OfficeConversionReport> SaveAsHtmlAsync(Stream stream, CancellationToken cancellationToken = default) =>
+        Task.Run(() => SaveAsHtml(stream, cancellationToken), cancellationToken);
 
     private OfficeConversionReport Save(string path, string target, Action<Stream, CancellationToken> write, CancellationToken token) {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -20,6 +44,13 @@ public sealed partial class ReportInventory {
         var timer = System.Diagnostics.Stopwatch.StartNew();
         OfficeFileCommit.WriteAtomically(destination, stream => write(stream, token), token);
         return new OfficeConversionReport("Report inventory", target, destination, Entries.Count, timer.Elapsed);
+    }
+
+    private OfficeConversionReport Save(Stream stream, string target, Action<Stream, CancellationToken> write, CancellationToken token) {
+        ArgumentNullException.ThrowIfNull(stream);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        OfficeStreamWriter.Write(stream, output => write(output, token), token);
+        return new OfficeConversionReport("Report inventory", target, null, Entries.Count, timer.Elapsed);
     }
 
     private void WriteJson(Stream destination, CancellationToken token) {

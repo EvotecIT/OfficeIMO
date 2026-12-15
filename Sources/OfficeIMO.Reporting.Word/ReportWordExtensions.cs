@@ -18,10 +18,10 @@ public static class ReportWordExtensions {
 
     /// <summary>Writes the report as an editable Word document to a stream and leaves the stream open.</summary>
     /// <remarks>Paragraphs and tables reflow in the document instead of keeping their page positions. Content the document cannot hold is listed in the returned report.</remarks>
-    public static OfficeConversionReport SaveAsWord(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static OfficeConversionReport SaveAsWord(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportWordExportOptions.CreateEffective(options);
-        return ReportExporter.Save(report, destination, data, effective, ReportOutputs.Word, "Word", ReportDocxWriter.Write, cancellationToken);
+        return ReportExporter.Save(report, stream, data, effective, ReportOutputs.Word, "Word", ReportDocxWriter.Write, cancellationToken);
     }
 
     /// <summary>Asynchronously saves the report as an editable Word document.</summary>
@@ -32,9 +32,9 @@ public static class ReportWordExtensions {
     }
 
     /// <summary>Asynchronously writes the report as an editable Word document to a stream and leaves the stream open.</summary>
-    public static Task<OfficeConversionReport> SaveAsWordAsync(this ReportDocument report, Stream destination, ReportData? data = null,
+    public static Task<OfficeConversionReport> SaveAsWordAsync(this ReportDocument report, Stream stream, ReportData? data = null,
         ReportWordExportOptions? options = null, CancellationToken cancellationToken = default) {
         var effective = ReportWordExportOptions.CreateEffective(options);
-        return ReportExporter.SaveAsync(report, destination, data, effective, ReportOutputs.Word, "Word", ReportDocxWriter.Write, cancellationToken);
+        return ReportExporter.SaveAsync(report, stream, data, effective, ReportOutputs.Word, "Word", ReportDocxWriter.Write, cancellationToken);
     }
 }

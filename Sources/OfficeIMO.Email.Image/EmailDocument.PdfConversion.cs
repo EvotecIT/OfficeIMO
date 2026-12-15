@@ -51,12 +51,12 @@ public static partial class EmailImageExportExtensions {
     }
 
     /// <summary>Renders the message to a caller-owned PDF stream and returns the complete conversion report.</summary>
-    public static OfficeConversionReport SaveAsPdf(this EmailDocument document, Stream destination,
+    public static OfficeConversionReport SaveAsPdf(this EmailDocument document, Stream stream,
         EmailPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(stream);
         EmailPdfRun run = PreparePdf(document, options, cancellationToken);
         try {
-            return run.Complete(run.Message.Document.SaveAsPdf(destination, run.Render, cancellationToken));
+            return run.Complete(run.Message.Document.SaveAsPdf(stream, run.Render, cancellationToken));
         } catch (OfficeConversionException error) when (error.Report is { } failed) {
             throw run.Wrap(error, failed);
         }
@@ -75,12 +75,12 @@ public static partial class EmailImageExportExtensions {
     }
 
     /// <summary>Asynchronously renders the message to a caller-owned PDF stream and returns the complete conversion report.</summary>
-    public static async Task<OfficeConversionReport> SaveAsPdfAsync(this EmailDocument document, Stream destination,
+    public static async Task<OfficeConversionReport> SaveAsPdfAsync(this EmailDocument document, Stream stream,
         EmailPdfExportOptions? options = null, CancellationToken cancellationToken = default) {
-        ArgumentNullException.ThrowIfNull(destination);
+        ArgumentNullException.ThrowIfNull(stream);
         EmailPdfRun run = PreparePdf(document, options, cancellationToken);
         try {
-            return run.Complete(await run.Message.Document.SaveAsPdfAsync(destination, run.Render, cancellationToken).ConfigureAwait(false));
+            return run.Complete(await run.Message.Document.SaveAsPdfAsync(stream, run.Render, cancellationToken).ConfigureAwait(false));
         } catch (OfficeConversionException error) when (error.Report is { } failed) {
             throw run.Wrap(error, failed);
         }
