@@ -105,4 +105,21 @@ public class ExcelConversionTests {
         Assert.Equal("id", sheet.Cell(3, 1).GetValue<string>());
         Assert.Equal("12345678901234567", sheet.Cell(4, 1).GetValue<string>());
     }
+
+    [Theory]
+    [InlineData(DataFormat.Csv, "id,name\n007,Ann\n")]
+    [InlineData(DataFormat.Tsv, "id\tname\n007\tAnn\n")]
+    public void DelimitedDataIsImportedAtThePositionWithoutATable(DataFormat format, string text) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+
+        OfficeConversionReport report = sheet.ImportData(new MemoryStream(Encoding.UTF8.GetBytes(text)), format, startRow: 2, startColumn: 3,
+            new DataConversionOptions { InferTypes = false });
+
+        Assert.Equal(1, report.ItemsWritten);
+        Assert.Equal("id", sheet.Cell(2, 3).GetValue<string>());
+        Assert.Equal("007", sheet.Cell(3, 3).GetValue<string>());
+        Assert.Equal("Ann", sheet.Cell(3, 4).GetValue<string>());
+        Assert.Empty(sheet.GetTables());
+    }
 }
