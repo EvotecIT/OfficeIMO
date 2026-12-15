@@ -9,6 +9,8 @@ public partial class WordDocument {
     /// <remarks><see cref="OfficeTableOptions.Name"/> becomes the table's accessible title. <see cref="OfficeTableOptions.Caption"/> adds a visible paragraph immediately before the table. Pass <see cref="WordTableOptions"/> to choose the table style and layout mode.</remarks>
     public WordTable AddTable<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(
         IEnumerable<T> rows, OfficeTableOptions? options = null) {
+        // Arrays of strings bind here rather than to the text-row overload; their elements are cells, not members.
+        if (rows is IEnumerable<IReadOnlyList<string>> textRows) return AddTable(textRows, options);
         bool headers = options?.IncludeHeaders ?? true;
         var data = ObjectDataHelpers.ProjectTypedTable(rows, headers, options: options);
         int rowCount = checked(data.Rows.Count + (headers ? 1 : 0));
