@@ -1454,7 +1454,7 @@ namespace OfficeIMO.Word.Html {
                             string? cellFill = WordConverterNodes.ResolveShadingFillColorHex(cellShading, cell.Document);
                             cellStyles.Add("background-color:" + (cellFill != null ? "#" + cellFill : "transparent"));
                         }
-                        ReportTableBorderLimitations(cell, options, reportedTableBorderLosses);
+                        ReportTableBorderLimitations(cell, options, reportedTableBorderLosses, collapsedBorders: string.IsNullOrEmpty(tableCellSpacing));
                         var borderCss = GetBorderCss(cell);
                         if (borderCss.Count > 0) {
                             cellStyles.AddRange(borderCss);
