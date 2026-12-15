@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
             section.PageSetup.Footer.AddParagraph(hiddenText);
             document.AddParagraph("Footnote anchor").AddFootNote(hiddenText);
             document.AddParagraph("Endnote anchor").AddEndNote(hiddenText);
-            document.AddParagraph("Comment anchor").AddComment("Reviewer", "R", hiddenText);
+            document.AddParagraph("Comment anchor").AddComment(hiddenText, "Reviewer", "R");
 
             var options = new WordHtmlExportOptions {
                 DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None },
@@ -42,7 +42,7 @@ namespace OfficeIMO.Tests {
                 foreach (Run run in paragraph.Descendants<Run>().Where(run => run.GetFirstChild<FootnoteReference>() != null).ToList()) run.Remove();
             });
             WordParagraph commentParagraph = document.AddParagraph("Unreviewed text");
-            commentParagraph.AddComment("Reviewer", "R", orphanedText);
+            commentParagraph.AddComment(orphanedText, "Reviewer", "R");
             commentParagraph.Edit(paragraph => {
                 foreach (CommentReference reference in paragraph.Descendants<CommentReference>().ToList()) {
                     reference.Remove();

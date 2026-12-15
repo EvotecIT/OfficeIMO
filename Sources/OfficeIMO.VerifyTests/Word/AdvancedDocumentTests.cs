@@ -24,7 +24,7 @@ public class AdvancedDocumentTests {
         document.AddCoverPage(WordCoverPageTemplate.IonDark);
 
         // lets add Table of Content (1 of 2)
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1);
 
         // lets add page break
         document.AddPageBreak();
@@ -97,7 +97,7 @@ public class AdvancedDocumentTests {
         document.CustomProperties.Set("IsTodayGreatDay", new OfficeCustomProperty(true));
 
         // add page numbers
-        document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         // add watermark
         document.Sections[0].AddWatermark(WordWatermarkStyle.Text, "Draft");

@@ -197,7 +197,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets whether a check box is checked.</summary>
         /// <exception cref="InvalidOperationException">The field is not a check box.</exception>
-        public bool Checked {
+        public bool IsChecked {
             get {
                 OfficeXmlNode checkBox = CheckBox();
                 OfficeXmlNode state = checkBox.WChild("checked");

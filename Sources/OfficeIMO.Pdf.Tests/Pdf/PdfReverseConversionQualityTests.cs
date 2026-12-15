@@ -200,7 +200,7 @@ public sealed class PdfReverseConversionQualityTests {
     public void WordPdfWordPdfRoundTripKeepsHeadingBookmarksResolvable() {
         byte[] firstPdf;
         using (WordDocument source = WordDocument.Create()) {
-            source.AddTableOfContent();
+            source.AddTableOfContents();
             source.AddParagraph("Introduction").Style = WordParagraphStyles.Heading1;
             source.AddParagraph("Body text for the first section.");
             source.AddParagraph("Details").Style = WordParagraphStyles.Heading1;

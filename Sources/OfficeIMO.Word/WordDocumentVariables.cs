@@ -10,7 +10,7 @@ namespace OfficeIMO.Word {
         /// <summary>Loads the document variables or writes the current variables to its settings.</summary>
         /// <param name="document">Parent document.</param>
         /// <param name="create">Whether to write the current variables.</param>
-        public WordDocumentVariables(WordDocument document, bool? create = null) {
+        internal WordDocumentVariables(WordDocument document, bool? create = null) {
             ArgumentNullException.ThrowIfNull(document);
             if (create == true) {
                 Write(document, ensureSettings: true);

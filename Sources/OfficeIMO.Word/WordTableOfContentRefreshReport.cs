@@ -2,8 +2,8 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Describes a generated table-of-contents entry.
     /// </summary>
-    public sealed class WordTableOfContentEntry {
-        internal WordTableOfContentEntry(string text, int level, int pageNumber, string bookmarkName) {
+    public sealed class WordTableOfContentsEntry {
+        internal WordTableOfContentsEntry(string text, int level, int pageNumber, string bookmarkName) {
             Text = text;
             Level = level;
             PageNumber = pageNumber;
@@ -26,8 +26,8 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Reports the result of an OfficeIMO-generated table-of-contents refresh.
     /// </summary>
-    public sealed class WordTableOfContentRefreshReport {
-        internal WordTableOfContentRefreshReport(IReadOnlyList<WordTableOfContentEntry> entries, int skippedHeadingCount, string pageNumberMode) {
+    public sealed class WordTableOfContentsRefreshReport {
+        internal WordTableOfContentsRefreshReport(IReadOnlyList<WordTableOfContentsEntry> entries, int skippedHeadingCount, string pageNumberMode) {
             Entries = entries.ToArray();
             SkippedHeadingCount = skippedHeadingCount;
             PageNumberMode = pageNumberMode;
@@ -35,7 +35,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets generated entries in document order.</summary>
-        public IReadOnlyList<WordTableOfContentEntry> Entries { get; }
+        public IReadOnlyList<WordTableOfContentsEntry> Entries { get; }
 
         /// <summary>Gets the number of headings ignored because they were outside the configured TOC level range.</summary>
         public int SkippedHeadingCount { get; }

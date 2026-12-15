@@ -52,7 +52,7 @@ public partial class Word {
         });
 
         Assert.NotEmpty(targetSection.Lists);
-        targetSection.RemoveSection();
+        targetSection.Remove();
 
         Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "outside-list-item");
         Assert.DoesNotContain(document.Paragraphs, paragraph => paragraph.Text == "target-list-item");
@@ -72,7 +72,7 @@ public partial class Word {
         headerList.AddItem("header-list-item");
         int[] removedNumberingIds = { tableList._numberId, headerList._numberId };
 
-        targetSection.RemoveSection();
+        targetSection.Remove();
 
         Numbering? numbering = WordPartXml.Numbering(document);
         Assert.DoesNotContain(
@@ -106,7 +106,7 @@ public partial class Word {
             });
         }
 
-        targetSection.RemoveSection();
+        targetSection.Remove();
 
         Numbering numbering = Assert.IsType<Numbering>(WordPartXml.Numbering(document));
         Assert.Contains(
@@ -129,7 +129,7 @@ public partial class Word {
             });
         });
 
-        Exception? exception = Record.Exception(section.RemoveSection);
+        Exception? exception = Record.Exception(section.Remove);
 
         Assert.Null(exception);
         Assert.Single(document.Sections);
@@ -149,8 +149,8 @@ public partial class Word {
         });
 
         Exception? exception = Record.Exception(() => {
-            WordHeader.RemoveHeaders(document, OfficeHeaderFooterKind.Default);
-            WordFooter.RemoveFooters(document, OfficeHeaderFooterKind.Default);
+            document.RemoveHeaders(OfficeHeaderFooterKind.Default);
+            document.RemoveFooters(OfficeHeaderFooterKind.Default);
         });
 
         Assert.Null(exception);

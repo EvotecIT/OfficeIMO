@@ -6,17 +6,6 @@ namespace OfficeIMO.Word {
     // Supports merging multiple documents.
     public partial class WordDocument {
         /// <summary>
-        /// Appends the content of another <see cref="WordDocument"/> to this
-        /// document with the source page setup. Destination style definitions are never changed; appended content
-        /// whose style differs from a destination style with the same name keeps its look through a renamed copy.
-        /// Use <see cref="WordStyleConflictMode.KeepTarget"/> to format it with the destination styles instead.
-        /// </summary>
-        /// <param name="source">The document to append.</param>
-        public void AppendDocument(WordDocument source) {
-            AppendDocument(source, null);
-        }
-
-        /// <summary>
         /// Appends the content of another <see cref="WordDocument"/> to this document.
         /// </summary>
         /// <remarks>
@@ -24,10 +13,13 @@ namespace OfficeIMO.Word {
         /// appended content are imported. Numbering, note, comment, bookmark, drawing and content-control ids are
         /// renumbered so they do not collide with the destination, and bookmark names that already exist in the
         /// destination are renamed together with the hyperlinks and fields that target them.
+        /// Destination style definitions are never changed; appended content whose style differs from a destination
+        /// style with the same name keeps its look through a renamed copy unless the options ask for
+        /// <see cref="WordStyleConflictMode.KeepTarget"/>.
         /// </remarks>
         /// <param name="source">The document to append.</param>
         /// <param name="options">Controls style and section handling. When null, defaults are used.</param>
-        public void AppendDocument(WordDocument source, WordDocumentMergeOptions? options) {
+        public void AppendDocument(WordDocument source, WordDocumentMergeOptions? options = null) {
             ArgumentNullException.ThrowIfNull(source);
             if (ReferenceEquals(source, this)) throw new ArgumentException("A document cannot be appended to itself.", nameof(source));
 

@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableOfContentsLinksReachNumberedHeadings() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             AddNumberedHeadings(document);
 
             IDocument html = new HtmlParser().ParseDocument(document.ToHtml());

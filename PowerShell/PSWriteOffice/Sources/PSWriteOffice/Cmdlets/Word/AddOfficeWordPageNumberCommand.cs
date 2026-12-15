@@ -35,7 +35,7 @@ public sealed class AddOfficeWordPageNumberCommand : PSWriteOffice.Cmdlets.Offic
             throw new InvalidOperationException("WordPageNumber must be called within WordHeader or WordFooter.");
         }
 
-        target.AddPageNumber(IncludeTotal.IsPresent, Format, Separator);
+        target.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = IncludeTotal.IsPresent, Format = Format, Separator = Separator });
         WritePassThru(target);
     }
 }

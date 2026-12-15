@@ -22,7 +22,7 @@ namespace OfficeIMO.Tests {
 
 
                 // TODO add revisions to accept and check those really got accepted
-                document.AcceptRevisions("Przemysław Kłys");
+                document.AcceptRevisions(new WordRevisionFilter { Author = "Przemysław Kłys" });
 
                 document.AcceptRevisions();
             }

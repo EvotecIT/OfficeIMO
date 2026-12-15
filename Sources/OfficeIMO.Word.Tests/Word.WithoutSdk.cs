@@ -222,8 +222,8 @@ public sealed class WordWithoutSdkTests {
             </w:p>
             """));
         using WordDocument document = WordDocument.Load(new MemoryStream(source));
-        WordComment comment = Assert.Single(document.Paragraphs).AddComment("Test Author", "TA", "A comment");
-        WordComment reply = comment.AddReply("Test Reviewer", "TR", "A reply").MarkResolved();
+        WordComment comment = Assert.Single(document.Paragraphs).AddComment("A comment", "Test Author", "TA");
+        WordComment reply = comment.AddReply("A reply", "Test Reviewer", "TR").MarkResolved();
         Assert.Equal(comment.ParaId, reply.ParentParaId);
         Assert.True(reply.IsResolved);
         Assert.Equal("A reply", Assert.Single(comment.Replies).Text);

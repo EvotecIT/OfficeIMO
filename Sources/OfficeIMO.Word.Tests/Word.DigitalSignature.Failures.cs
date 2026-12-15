@@ -115,7 +115,7 @@ namespace OfficeIMO.Tests {
             string vbaPath = Path.Combine(_directoryWithFiles, "WordDigitalSignatureUnreadable.vba.bin");
             CreateDummyVba(vbaPath, "Module1");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 document.Save();
             }
             if (!TryMakeUnreadable(filePath)) return;
@@ -190,7 +190,7 @@ namespace OfficeIMO.Tests {
             File.WriteAllBytes(vbaPath, project.Write().GetBytes());
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph(name);
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 document.Save();
             }
             return filePath;

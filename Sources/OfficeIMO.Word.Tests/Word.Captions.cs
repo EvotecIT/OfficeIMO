@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
         public void Test_AddCaption_NumbersTablesPicturesAndEquations() {
             string filePath = Path.Combine(_directoryWithFiles, "Captions.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
-                WordTableOfContent figures = document.AddTableOfContent();
+                WordTableOfContents figures = document.AddTableOfContents();
                 WordTable table = document.AddTable(2, 2);
                 WordImage network = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
                 WordImage latency = document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));

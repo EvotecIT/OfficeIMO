@@ -157,7 +157,7 @@ namespace OfficeIMO.Word.Pdf {
             return (CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap), UsesNativeContextualSpacing(paragraph));
         }
 
-        private static void RenderNativeTableOfContents(INativePdfFlow pdf, WordTableOfContent tableOfContent, IReadOnlyList<NativeTableOfContentsEntry> entries, double? contentWidth,
+        private static void RenderNativeTableOfContents(INativePdfFlow pdf, WordTableOfContents tableOfContent, IReadOnlyList<NativeTableOfContentsEntry> entries, double? contentWidth,
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             var levelStyles = new Dictionary<int, (PdfCore.PdfParagraphStyle? Style, bool ContextualSpacing)>();
             PdfCore.PdfTableOfContentsEntry[] navigation = entries

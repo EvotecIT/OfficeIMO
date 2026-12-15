@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word {
                 section0.PageSetup.EvenPageHeader
                        .AddParagraph().Text("Test Section 0 - Even");
 
-                document.Sections[0].Paragraphs[0].AddComment("Przemysław Kłys", "PK", "This should be a comment");
+                document.Sections[0].Paragraphs[0].AddComment("This should be a comment", "Przemysław Kłys", "PK");
 
                 document.AddPageBreak();
                 document.AddPageBreak();
@@ -77,9 +77,8 @@ namespace OfficeIMO.Examples.Word {
                 section1.PageSetup.EvenPageFooter
                         .AddParagraph().Text("Test Section 1 - Even Footer");
 
-                document.Settings.ProtectionPassword = "ThisIsTest";
-                document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
-                document.Settings.RemoveProtection();
+                document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = "ThisIsTest" });
+                document.Settings.Unprotect();
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

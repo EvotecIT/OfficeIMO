@@ -270,7 +270,7 @@ namespace OfficeIMO.Examples.Word {
                 ["Recipient"] = "Document Owner",
                 ["Matter"] = "Services agreement review"
             });
-            closing.AddComment("Reviewer", "RV", "This generated letter keeps review feedback close to the produced document.");
+            closing.AddComment("This generated letter keeps review feedback close to the produced document.", "Reviewer", "RV");
             document.Save();
             if (openWord) document.OpenInApplication();
         }

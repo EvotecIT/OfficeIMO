@@ -10,7 +10,7 @@ public sealed class WordContentBlockTests {
     public void NativeBlocksRetainTasksLinksStylesAndThemedCallouts() {
         using var document = WordDocument.Create();
         document.AddParagraph("Existing content");
-        var toc = document.AddTableOfContent(title: "Contents", minLevel: 1, maxLevel: 2, insertAtTop: true);
+        var toc = document.AddTableOfContents(title: "Contents", minLevel: 1, maxLevel: 2, insertAtTop: true);
         Assert.Equal("Contents", toc.Text);
         var callout = document.AddCallout(OfficeCalloutKind.Warning, "Attention", "Check the totals", OfficeTheme.Dark);
         var code = document.AddCodeBlock("return 1;", "csharp");

@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
         [MemberData(nameof(Cultures))]
         public void LocalizedBuiltInStyles_ReadAsBuiltInAndAreReusedWhenApplied(string heading1, string heading2, string title, string quote, string toc1) {
             using WordDocument document = LoadLocalizedTemplate(heading1, heading2, title, quote, toc1);
-            WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 2);
+            WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 2);
             document.AddParagraph("Report").StyleId(title);
             document.AddParagraph("Overview").StyleId(heading1);
             document.AddParagraph("Details").Style = WordParagraphStyles.Heading2;
@@ -55,7 +55,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(quote, document.Paragraphs.Single(paragraph => paragraph.Text == "Quoted").StyleId);
             Assert.Equal(heading1, document.Styles.GetOrAdd(WordParagraphStyles.Heading1).StyleId);
 
-            WordTableOfContentRefreshReport report = toc.RefreshEntries();
+            WordTableOfContentsRefreshReport report = toc.Refresh();
 
             Assert.Equal(new[] { "Overview", "Details" }, report.Entries.Select(entry => entry.Text).ToArray());
             Assert.Equal(new[] { 1, 2 }, report.Entries.Select(entry => entry.Level).ToArray());
@@ -134,12 +134,12 @@ namespace OfficeIMO.Tests {
             using WordDocument document = WordDocument.Create();
             document.Styles.AddParagraphStyle("Citation", "Quote");
             document.Styles.AddParagraphStyle("Quote", "Pull quote");
-            WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
+            WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
             document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
-            toc.RefreshEntries();
+            toc.Refresh();
             toc.Edit(block => block.Descendants<ParagraphStyleId>().First().Val = "Quote");
 
-            toc.RefreshEntries();
+            toc.Refresh();
 
             Assert.Contains(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Quote");
             Assert.DoesNotContain(toc.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "Citation");
@@ -265,9 +265,9 @@ namespace OfficeIMO.Tests {
         public void TableOfContentsKeepsEntriesInTocPrefixedStylesWithoutBuiltInNames() {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
-                WordTableOfContent toc = document.AddTableOfContent(minLevel: 1, maxLevel: 1);
+                WordTableOfContents toc = document.AddTableOfContents(minLevel: 1, maxLevel: 1);
                 document.AddParagraph("Overview").Style = WordParagraphStyles.Heading1;
-                toc.RefreshEntries();
+                toc.Refresh();
                 document.Styles.AddParagraphStyle("TOC1_0", "toc 1_0");
                 toc.Edit(block => {
                     foreach (ParagraphStyleId entryStyle in block.Descendants<ParagraphStyleId>().Where(style => style.Val == "TOC1")) {
@@ -279,7 +279,7 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using WordDocument reloaded = WordDocument.Load(stream);
 
-            Assert.Contains(reloaded.TableOfContent!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
+            Assert.Contains(reloaded.TableOfContents!.Xml().Descendants<ParagraphStyleId>(), style => style.Val == "TOC1_0");
         }
 
         [Fact]

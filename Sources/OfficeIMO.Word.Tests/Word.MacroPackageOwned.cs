@@ -14,7 +14,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
         using WordDocument document = WordDocument.Load(fixture);
         WordParagraph paragraph = document.AddParagraph("Pending edit");
-        WordMacroProject project = document.AddMacro(binary);
+        WordVbaProject project = document.AddVbaProject(binary);
         document.AddSection();
         paragraph.Text = "Retained macro paragraph";
         string? digest = document.InspectVbaProject(includeSha256: true)?.Sha256;
@@ -30,10 +30,10 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             using WordDocument withMacros = WordDocument.Load(macroPath);
             Assert.NotNull(digest);
             Assert.Equal(digest, withMacros.InspectVbaProject(includeSha256: true)?.Sha256);
-            Assert.Equal(binary, withMacros.ExtractMacros());
+            Assert.Equal(binary, withMacros.GetVbaProjectBytes()!);
             Assert.Contains(withMacros.Paragraphs, item => item.Text == "Retained macro paragraph");
             using WordDocument withoutMacros = WordDocument.Load(documentPath);
-            Assert.False(withoutMacros.HasMacros);
+            Assert.False(withoutMacros.HasVbaProject);
             using var downgraded = ZipFile.OpenRead(documentPath);
             Assert.Null(downgraded.GetEntry("word/vbaProject.bin"));
         } finally {
@@ -52,7 +52,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             bool macros = sourceName.EndsWith(".docm", StringComparison.Ordinal);
             using WordDocument document = WordDocument.Create();
             document.AddParagraph("Type change");
-            if (macros) document.AddMacro(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
+            if (macros) document.AddVbaProject(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Documents", "vbaProject.bin")));
             document.SaveCopy(sourcePath);
             document.SaveCopy(target, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             long written = new FileInfo(target).Length;
@@ -66,7 +66,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
             Assert.Equal(kept, File.ReadAllBytes(target));
             using WordDocument reopened = WordDocument.Load(target);
-            Assert.False(reopened.HasMacros);
+            Assert.False(reopened.HasVbaProject);
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -123,7 +123,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         }
         fixture.Position = 0;
         using WordDocument document = WordDocument.Load(fixture);
-        Assert.Equal(new byte[] { 11 }, document.ExtractMacros());
+        Assert.Equal(new byte[] { 11 }, document.GetVbaProjectBytes()!);
         string path = Path.Combine(Path.GetTempPath(), "OfficeIMO-owned-vba-" + Guid.NewGuid().ToString("N") + ".docx");
         try {
             document.SaveCopy(path, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
@@ -132,7 +132,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
             using Stream opaque = downgraded.GetEntry("word/" + opaqueName)!.Open();
             Assert.Equal(22, opaque.ReadByte());
             using WordDocument reopened = WordDocument.Load(path);
-            Assert.False(reopened.HasMacros);
+            Assert.False(reopened.HasVbaProject);
         } finally {
             File.Delete(path);
         }
@@ -168,12 +168,12 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         fixture.Position = 0;
         using WordDocument document = WordDocument.Load(fixture);
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);
-        byte[] original = document.ExtractMacros();
+        byte[] original = document.GetVbaProjectBytes()!;
         OfficeVbaProject edited = document.ReadVbaProject()!;
         edited.SetModuleSource("Library", "'updated\r\n");
         document.AddParagraph("Pending VBA document edit");
         Assert.Throws<InvalidOperationException>(() => document.VbaProject(edited));
-        Assert.Equal(original, document.ExtractMacros());
+        Assert.Equal(original, document.GetVbaProjectBytes()!);
         Assert.Throws<InvalidDataException>(() => document.VbaProject(edited,
             new OfficeVbaEditOptions { RemoveSignatures = true, MaxRecoveryBytes = 1 }));
         Assert.True(document.InspectVbaProjectMetadata()?.HasSignature);

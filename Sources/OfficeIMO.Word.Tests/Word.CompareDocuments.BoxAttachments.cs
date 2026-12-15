@@ -68,7 +68,7 @@ namespace OfficeIMO.Tests {
                 using (var document = WordDocument.Create(file)) {
                     var paragraph = picturesOnly || pictureLayout ? document.AddParagraph() : document.AddParagraph("Address");
                     if (!edited && extent == "deletedFirst") paragraph.AddImage(otherImage, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
-                    if (kind == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
+                    if (kind == "comment") paragraph.AddComment("Verify address", "Ann Reviewer", "AR");
                     if (kind == "picture" && (!edited || extent != "removed")) {
                         string path = edited && extent is "replaced" or "keptCellReplacement" ? otherImage : imagePath;
                         paragraph.AddImage(path, OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));

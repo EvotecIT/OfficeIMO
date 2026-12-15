@@ -42,7 +42,7 @@ public partial class Word {
     }
 
     private static WordParagraph AddCharacterScaleComment(WordDocument source) {
-        source.AddParagraph("Anchor").AddComment("Reviewer", "R", "Story heading");
+        source.AddParagraph("Anchor").AddComment("Story heading", "Reviewer", "R");
         return source.Comments.Single().Paragraphs.Single(item => item.Text == "Story heading");
     }
 

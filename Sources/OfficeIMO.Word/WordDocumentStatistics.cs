@@ -21,7 +21,7 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance of the <see cref="WordDocumentStatistics"/> class.
         /// </summary>
         /// <param name="document">Parent document.</param>
-        public WordDocumentStatistics(WordDocument document) {
+        internal WordDocumentStatistics(WordDocument document) {
             _document = document;
             document.Statistics = this;
         }

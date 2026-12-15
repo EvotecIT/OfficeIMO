@@ -4,13 +4,13 @@ using OfficeIMO.OpenXml.Internal;
 namespace OfficeIMO.Word {
     internal static partial class WordFieldUpdater {
         private static void RegenerateTablesOfContents(WordDocument document, FieldEvaluationState state,
-            IReadOnlyList<WordTableOfContent> tables) {
+            IReadOnlyList<WordTableOfContents> tables) {
             if (tables.Count == 0) {
                 return;
             }
 
             bool anyLocked = false;
-            foreach (WordTableOfContent table in tables) {
+            foreach (WordTableOfContents table in tables) {
                 OfficeXmlNode control = table.SdtNode;
                 bool locked = state.LockedTocFields.Any(field => field.AnchorElement.IsInside(control));
                 if (locked) {

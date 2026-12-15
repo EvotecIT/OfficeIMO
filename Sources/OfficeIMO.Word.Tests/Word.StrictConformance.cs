@@ -101,7 +101,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(50D, table.Width!.Value.PercentValue!.Value, 6);
 
             WordComment comment = Assert.Single(document.Comments);
-            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 500, DateTimeKind.Utc), comment.DateTime!.Value.ToUniversalTime());
+            Assert.Equal(new DateTime(2026, 3, 4, 5, 6, 7, 500, DateTimeKind.Utc), comment.Created!.Value.ToUniversalTime());
 
             WordRevisionInfo revision = Assert.Single(document.InspectReview().Revisions);
             Assert.Equal(new DateTime(2026, 3, 4, 3, 6, 7, DateTimeKind.Utc), revision.DateTime!.Value.ToUniversalTime());

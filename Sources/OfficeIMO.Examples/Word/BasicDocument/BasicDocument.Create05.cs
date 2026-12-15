@@ -42,7 +42,7 @@ namespace OfficeIMO.Examples.Word {
                 firstFooterParagraph.Text = "SMA.5.doc 04/10/19";
                 firstFooterParagraph.LineSpacingAfter = global::OfficeIMO.OfficeLength.Zero;
                 firstFooterParagraph.LineSpacingBefore = global::OfficeIMO.OfficeLength.Zero;
-                defaultFooter.AddPageNumber(WordPageNumberStyle.PageNumberXofY);
+                defaultFooter.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PageNumberXofY });
 
                 defaultFooter.AddParagraph();
                 var secondFooterParagraph = Guard.GetRequiredItem(defaultFooter.Paragraphs, 1, "Default footer should expose the second paragraph after adding two paragraphs.");

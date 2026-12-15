@@ -17,7 +17,7 @@ public partial class Word {
         document.AddParagraph("First page");
         document.AddPageBreak();
         document.AddParagraph("Second page");
-        document.PageSetup.Footer.AddPageNumber(style);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = style });
 
         using PdfPigDocument pdf = OpenAuditPdf(document);
         Assert.Equal(2, pdf.NumberOfPages);

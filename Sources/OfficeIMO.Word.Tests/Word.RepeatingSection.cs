@@ -22,9 +22,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Single(document.RepeatingSections);
-                var control = document.GetRepeatingSectionByAlias("RS");
+                var control = document.GetContentControl<WordRepeatingSection>("RS", WordContentControlFormKey.Alias);
                 Assert.NotNull(control);
-                Assert.Equal("RSTag", document.GetRepeatingSectionByTag("RSTag")?.Tag);
+                Assert.Equal("RSTag", document.GetContentControl<WordRepeatingSection>("RSTag", WordContentControlFormKey.Tag)?.Tag);
                 document.Save();
             }
 

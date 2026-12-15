@@ -31,11 +31,11 @@ namespace OfficeIMO.Tests {
                 actual.AddRange(Render($"CoverPage/{template}", document => document.AddCoverPage(template)));
             }
             foreach (WordPageNumberStyle style in Enum.GetValues(typeof(WordPageNumberStyle))) {
-                actual.AddRange(Render($"PageNumber/Header/{style}", document => document.PageSetup.Header.AddPageNumber(style)));
-                actual.AddRange(Render($"PageNumber/Footer/{style}", document => document.PageSetup.Footer.AddPageNumber(style)));
+                actual.AddRange(Render($"PageNumber/Header/{style}", document => document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = style })));
+                actual.AddRange(Render($"PageNumber/Footer/{style}", document => document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = style })));
             }
             foreach (WordTableOfContentsStyle style in Enum.GetValues(typeof(WordTableOfContentsStyle))) {
-                actual.AddRange(Render($"TableOfContent/{style}", document => document.AddTableOfContent(style)));
+                actual.AddRange(Render($"TableOfContent/{style}", document => document.AddTableOfContents(style)));
             }
             // The default parts and style definitions the templates sit in: a document created with another theme and a
             // document without styles that gains them as its content asks for them.
@@ -92,8 +92,8 @@ namespace OfficeIMO.Tests {
                     document.AddParagraph(style.ToString()).Style(style);
                 }
                 document.AddParagraph("Note").AddFootNote("Footnote");
-                document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.PlainNumber);
-                document.PageSetup.Footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+                document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
+                document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
                 output = document.ToBytes();
             }
             return Hash("Document/Styleless", output);

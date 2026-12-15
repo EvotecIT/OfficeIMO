@@ -260,8 +260,8 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Creates a copy of this section and inserts it after the current section.
         /// </summary>
-        /// <returns>The cloned <see cref="WordSection"/>.</returns>
-        public WordSection CloneSection() {
+        /// <returns>The new <see cref="WordSection"/>.</returns>
+        public WordSection Duplicate() {
             return CloneOwnedSection();
         }
 
@@ -269,7 +269,7 @@ namespace OfficeIMO.Word {
         /// Removes this section and all of its content from the document,
         /// cleaning up numbering and any unreferenced header and footer parts.
         /// </summary>
-        public void RemoveSection() {
+        public void Remove() {
             if (TryRemovePlainOwnedSection() || TryRemoveOwnedSection()) return;
             if (_document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
             if (_document.IsOwnedReadOnly) throw new InvalidOperationException("A read-only document's sections cannot be removed.");

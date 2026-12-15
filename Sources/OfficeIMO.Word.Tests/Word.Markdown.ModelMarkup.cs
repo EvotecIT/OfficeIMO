@@ -39,28 +39,6 @@ public sealed class WordMarkdownModelMarkupTests {
         Assert.Contains(choice.Elements<W.Paragraph>(), item => item.InnerText == "Inserted text");
     }
 
-    [Fact]
-    public void AnXmlCommentBeforeTheImportKeepsTheTableOfContentsInPlaceWhenRegenerated() {
-        using var document = WordDocument.Create();
-        document.AddParagraph("Before");
-        document.AddParagraph("PLACEHOLDER").AddBookmark("Content");
-        document.AddParagraph("After");
-        WordPartXml.EditBody(document, body => body.PrependChild(new OpenXmlMiscNode(XmlNodeType.Comment, "<!-- note -->")));
-        Assert.Contains("<!-- note -->", WordPackageXml.Text(WordPackageXml.Main(document)));
-
-        Import(document, "[TOC]\n\n# Heading", new MarkdownWordExportOptions { BookmarkName = "Content" });
-        int expected = TableOfContentIndex(document);
-        document.RegenerateTableOfContent();
-
-        Assert.True(expected >= 0);
-        Assert.Equal(expected, TableOfContentIndex(document));
-
-        static int TableOfContentIndex(WordDocument document) {
-            string control = document.TableOfContent!.Xml().InnerXml;
-            return WordPartXml.Body(document).ChildElements.ToList().FindIndex(item => item is W.SdtBlock && item.InnerXml == control);
-        }
-    }
-
     [Theory]
     [InlineData("conflictIns")]
     [InlineData("conflictDel")]

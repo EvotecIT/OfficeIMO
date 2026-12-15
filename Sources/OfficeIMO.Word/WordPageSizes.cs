@@ -240,7 +240,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Initializes the page settings for a section.</summary>
-        public WordPageSizes(WordDocument wordDocument, WordSection wordSection) {
+        internal WordPageSizes(WordDocument wordDocument, WordSection wordSection) {
             _section = wordSection;
         }
     }

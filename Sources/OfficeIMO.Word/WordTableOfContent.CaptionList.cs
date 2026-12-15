@@ -4,7 +4,7 @@ using OfficeIMO.Word.OpenXml;
 using System.Globalization;
 
 namespace OfficeIMO.Word {
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private const string DefaultCaptionListPageNumberMode = "Estimated from explicit page breaks; Word may recalculate layout on open.";
 
         /// <summary>

@@ -35,13 +35,13 @@ public partial class Word {
     public void TableOfContentsFieldInAttachedStandaloneParagraphIsFound() {
         using var document = WordDocument.Create();
         document.AddParagraph("Body");
-        Assert.Null(document.TableOfContent);
+        Assert.Null(document.TableOfContents);
 
         var paragraph = new WordParagraph();
         paragraph.AddField(WordFieldType.TOC);
         document.AddParagraph(paragraph);
 
-        Assert.NotNull(document.TableOfContent);
+        Assert.NotNull(document.TableOfContents);
     }
 
     [Fact]

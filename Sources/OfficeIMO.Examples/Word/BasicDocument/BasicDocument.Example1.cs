@@ -16,14 +16,14 @@ namespace OfficeIMO.Examples.Word {
 
                 var section2 = document.AddSection();
                 section2.AddParagraph("Test Last Section - 1");
-                section1.AddParagraph("Test Middle Section - 2").AddComment("Adam Kłys", "AK", "Another test");
+                section1.AddParagraph("Test Middle Section - 2").AddComment("Another test", "Adam Kłys", "AK");
                 var test = document.AddParagraph("Test 1 - to delete");
                 test.Remove();
                 section1.PageSetup.Size.PageSize = WordPageSize.A5;
                 section2.PageSetup.Orientation = OfficePageOrientation.Landscape;
 
                 document.Sections[2].AddParagraph("Test 0 - Section Last");
-                document.Sections[1].AddParagraph("Test 1").AddComment("Przemysław Kłys", "PK", " This is just a test");
+                document.Sections[1].AddParagraph("Test 1").AddComment(" This is just a test", "Przemysław Kłys", "PK");
 
                 Console.WriteLine("----");
                 Console.WriteLine("Sections: " + document.Sections.Count);

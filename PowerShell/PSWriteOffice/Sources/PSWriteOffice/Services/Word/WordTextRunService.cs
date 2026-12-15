@@ -56,7 +56,7 @@ internal static class WordTextRunService
 
         if (!string.IsNullOrWhiteSpace(spec.LinkDestinationName))
         {
-            paragraph.AddBookmarkLink(text, spec.LinkDestinationName!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents });
+            paragraph.AddBookmarkLink(text, spec.LinkDestinationName!, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents ?? string.Empty, History = true });
             return;
         }
 
@@ -65,7 +65,7 @@ internal static class WordTextRunService
             throw new PSArgumentException("Provide an absolute URL such as https://example.org or mailto:user@example.org.", nameof(spec.LinkUri));
         }
 
-        paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents });
+        paragraph.AddHyperlink(text, uri, new WordHyperlinkOptions { ApplyStyle = true, Tooltip = spec.LinkContents ?? string.Empty, History = true });
     }
 
     private static void ApplyHyperlinkStyle(WordHyperlink? hyperlink, OfficeTextRunSpec spec, OfficeTextDecorationStyle? underline)

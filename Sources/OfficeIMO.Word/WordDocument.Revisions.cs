@@ -8,28 +8,12 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
 
         /// <summary>
-        /// Given author name, accept all revisions by given Author.
+        /// Accepts the revisions that match <paramref name="filter"/>, or every revision when it is null, and returns a
+        /// deterministic operation report.
         /// </summary>
-        /// <param name="authorName">Author whose revisions should be accepted.</param>
-        public void AcceptRevisions(string authorName) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(authorName);
-
-            AcceptRevisions(new WordRevisionFilter { Author = authorName });
-        }
-
-        /// <summary>
-        /// Accept all revisions in the document.
-        /// </summary>
-        public void AcceptRevisions() {
-            AcceptRevisions(WordRevisionFilter.All());
-        }
-
-        /// <summary>
-        /// Accepts revisions that match the provided filter and returns a deterministic operation report.
-        /// </summary>
-        /// <param name="filter">Filter describing revisions to accept.</param>
-        public WordRevisionOperationReport AcceptRevisions(WordRevisionFilter filter) {
-            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter, scope: default);
+        /// <param name="filter">Revisions to accept, for example <c>new WordRevisionFilter { Author = "Ann" }</c>.</param>
+        public WordRevisionOperationReport AcceptRevisions(WordRevisionFilter? filter = null) {
+            return ApplyRevisionOperation(WordRevisionOperationKind.Accept, filter ?? WordRevisionFilter.All(), scope: default);
         }
 
         /// <summary>
@@ -88,28 +72,12 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Reject all revisions by given author.
+        /// Rejects the revisions that match <paramref name="filter"/>, or every revision when it is null, and returns a
+        /// deterministic operation report.
         /// </summary>
-        /// <param name="authorName">Author whose revisions should be rejected.</param>
-        public void RejectRevisions(string authorName) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(authorName);
-
-            RejectRevisions(new WordRevisionFilter { Author = authorName });
-        }
-
-        /// <summary>
-        /// Reject all revisions in the document.
-        /// </summary>
-        public void RejectRevisions() {
-            RejectRevisions(WordRevisionFilter.All());
-        }
-
-        /// <summary>
-        /// Rejects revisions that match the provided filter and returns a deterministic operation report.
-        /// </summary>
-        /// <param name="filter">Filter describing revisions to reject.</param>
-        public WordRevisionOperationReport RejectRevisions(WordRevisionFilter filter) {
-            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter, scope: default);
+        /// <param name="filter">Revisions to reject, for example <c>new WordRevisionFilter { Author = "Ann" }</c>.</param>
+        public WordRevisionOperationReport RejectRevisions(WordRevisionFilter? filter = null) {
+            return ApplyRevisionOperation(WordRevisionOperationKind.Reject, filter ?? WordRevisionFilter.All(), scope: default);
         }
 
         /// <summary>

@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void WordToMarkdown_Exports_Native_TableOfContents_As_Markdown_Toc_Marker() {
             using var doc = WordDocument.Create();
-            WordTableOfContent toc = doc.AddTableOfContent(minLevel: 2, maxLevel: 5);
+            WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 5);
             toc.Text = "Contents";
             doc.AddParagraph("Report").Style = WordParagraphStyles.Heading1;
             doc.AddParagraph("Region").Style = WordParagraphStyles.Heading2;
@@ -274,15 +274,15 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("- [Region]", markdown, StringComparison.Ordinal);
 
             using var restored = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
-            Assert.NotNull(restored.TableOfContent);
-            Assert.Equal(2, restored.TableOfContent!.MinLevel);
-            Assert.Equal(5, restored.TableOfContent.MaxLevel);
+            Assert.NotNull(restored.TableOfContents);
+            Assert.Equal(2, restored.TableOfContents!.MinLevel);
+            Assert.Equal(5, restored.TableOfContents.MaxLevel);
         }
 
         [Fact]
         public void WordToMarkdown_Exports_Titleless_Native_TableOfContents_Without_Default_Title() {
             using var doc = WordDocument.Create();
-            WordTableOfContent toc = doc.AddTableOfContent(minLevel: 2, maxLevel: 9);
+            WordTableOfContents toc = doc.AddTableOfContents(minLevel: 2, maxLevel: 9);
             toc.Text = string.Empty;
             doc.AddParagraph("Deep heading").Style = WordParagraphStyles.Heading9;
 
@@ -1041,10 +1041,10 @@ namespace OfficeIMO.Tests {
                 using WordDocument document = WordDocument.Load(templatePath);
                 document.AddMarkdown(source, options);
 
-                Assert.NotNull(document.TableOfContent);
-                Assert.Equal("Contents", document.TableOfContent!.Text);
-                Assert.Equal(1, document.TableOfContent.MinLevel);
-                Assert.Equal(3, document.TableOfContent.MaxLevel);
+                Assert.NotNull(document.TableOfContents);
+                Assert.Equal("Contents", document.TableOfContents!.Text);
+                Assert.Equal(1, document.TableOfContents.MinLevel);
+                Assert.Equal(3, document.TableOfContents.MaxLevel);
             } finally {
                 if (File.Exists(templatePath)) {
                     File.Delete(templatePath);

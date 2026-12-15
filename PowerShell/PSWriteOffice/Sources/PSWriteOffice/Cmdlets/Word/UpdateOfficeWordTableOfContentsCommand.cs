@@ -25,7 +25,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Uses OfficeIMO's regenerate path, then saves the updated document.</para>
 /// </example>
 [Cmdlet(VerbsData.Update, "OfficeWordTableOfContents", DefaultParameterSetName = ParameterSetDocument)]
-[OutputType(typeof(WordTableOfContent))]
+[OutputType(typeof(WordTableOfContents))]
 public sealed class UpdateOfficeWordTableOfContentsCommand : PSCmdlet
 {
     private const string ParameterSetTableOfContents = "TableOfContents";
@@ -33,13 +33,13 @@ public sealed class UpdateOfficeWordTableOfContentsCommand : PSCmdlet
 
     /// <summary>Table of contents to update.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetTableOfContents)]
-    public WordTableOfContent? TableOfContents { get; set; }
+    public WordTableOfContents? TableOfContents { get; set; }
 
     /// <summary>Document to update when provided explicitly.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
     public WordDocument? Document { get; set; }
 
-    /// <summary>Rebuild the table of contents before updating.</summary>
+    /// <summary>Rebuild the table of contents entries. Entries are always rebuilt; the switch is kept for existing scripts.</summary>
     [Parameter]
     public SwitchParameter Regenerate { get; set; }
 
@@ -62,24 +62,13 @@ public sealed class UpdateOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        if (Regenerate.IsPresent)
+        toc ??= document!.TableOfContents;
+        if (toc == null)
         {
-            toc = toc != null ? toc.Regenerate() : document!.RegenerateTableOfContent();
+            throw new InvalidOperationException("Table of contents was not found in the document.");
         }
-        else
-        {
-            if (toc == null)
-            {
-                toc = document!.TableOfContent;
-            }
 
-            if (toc == null)
-            {
-                throw new InvalidOperationException("Table of contents was not found in the document.");
-            }
-
-            toc.Update();
-        }
+        toc.Refresh();
 
         if (PassThru.IsPresent && toc != null)
         {

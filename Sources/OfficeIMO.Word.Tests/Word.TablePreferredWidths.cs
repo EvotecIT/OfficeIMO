@@ -93,7 +93,7 @@ public partial class Word {
             case "table": clone = Assert.Single(outer.CloneAfterSelf().Rows[0].Cells[0].NestedTables); break;
             case "row": clone = Assert.Single(outer.CopyRow(outer.Rows[0]).Cells[0].NestedTables); break;
             case "section":
-                source.Sections[0].CloneSection();
+                source.Sections[0].Duplicate();
                 clone = Assert.Single(source.Tables.Last().Rows[0].Cells[0].NestedTables);
                 break;
             case "template":

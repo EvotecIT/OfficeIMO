@@ -56,14 +56,14 @@ namespace OfficeIMO.Tests {
             if (File.Exists(filePath)) File.Delete(filePath);
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddMacro(macroPath);
-                Assert.True(document.HasMacros);
+                document.AddVbaProject(macroPath);
+                Assert.True(document.HasVbaProject);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.HasMacros);
-                byte[] data = document.ExtractMacros();
+                Assert.True(document.HasVbaProject);
+                byte[] data = document.GetVbaProjectBytes()!;
                 Assert.NotNull(data);
                 Assert.True(data.Length > 0);
             }
@@ -80,8 +80,8 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddMacro(macroPath);
-                Assert.True(document.HasMacros);
+                document.AddVbaProject(macroPath);
+                Assert.True(document.HasVbaProject);
                 OfficeConversionException refused = Assert.Throws<OfficeConversionException>(() => document.Save(targetPath));
                 Assert.True(refused.Report.HasLoss);
                 Assert.False(File.Exists(targetPath));
@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
 
             AssertPackageHasNoVbaProject(targetPath);
             using (WordDocument loaded = WordDocument.Load(targetPath)) {
-                Assert.False(loaded.HasMacros);
+                Assert.False(loaded.HasVbaProject);
             }
         }
 
@@ -103,8 +103,8 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddMacro(macroPath);
-                Assert.True(document.HasMacros);
+                document.AddVbaProject(macroPath);
+                Assert.True(document.HasVbaProject);
                 document.Save(targetPath);
             }
 
@@ -113,7 +113,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument loaded = WordDocument.Load(targetPath)) {
-                Assert.True(loaded.HasMacros);
+                Assert.True(loaded.HasVbaProject);
             }
         }
 
@@ -126,14 +126,14 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddMacro(macroPath);
-                Assert.True(document.HasMacros);
+                document.AddVbaProject(macroPath);
+                Assert.True(document.HasVbaProject);
                 await document.SaveAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
             }
 
             AssertPackageHasNoVbaProject(targetPath);
             using (WordDocument loaded = WordDocument.Load(targetPath)) {
-                Assert.False(loaded.HasMacros);
+                Assert.False(loaded.HasVbaProject);
             }
         }
 
@@ -146,17 +146,17 @@ namespace OfficeIMO.Tests {
             File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddMacro(macroPath);
+                document.AddVbaProject(macroPath);
                 document.Save();
                 await document.SaveCopyAsync(targetPath, new WordSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 
                 Assert.Equal(sourcePath, document.FilePath);
-                Assert.True(document.HasMacros);
+                Assert.True(document.HasVbaProject);
             }
 
             AssertPackageHasNoVbaProject(targetPath);
             using (WordDocument loaded = WordDocument.Load(targetPath)) {
-                Assert.False(loaded.HasMacros);
+                Assert.False(loaded.HasVbaProject);
             }
         }
 
@@ -168,21 +168,21 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 byte[] data = File.ReadAllBytes(macroPath);
-                document.AddMacro(data);
+                document.AddVbaProject(data);
                 document.Save();
             }
 
             string extracted = Path.Combine(_directoryWithFiles, "macroCopy.bin");
             using (WordDocument document = WordDocument.Load(filePath)) {
-                document.SaveMacros(extracted);
+                File.WriteAllBytes(extracted, document.GetVbaProjectBytes()!);
                 Assert.True(File.Exists(extracted));
-                document.RemoveMacros();
-                Assert.False(document.HasMacros);
+                document.RemoveVbaProject();
+                Assert.False(document.HasVbaProject);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.False(document.HasMacros);
+                Assert.False(document.HasVbaProject);
             }
 
             File.Delete(filePath);
@@ -195,71 +195,13 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Test_ListAndRemoveSingleMacro() {
-            string vbaPath = Path.Combine(_directoryDocuments, "dummyVba.bin");
-            CreateDummyVba(vbaPath);
-            string filePath = Path.Combine(_directoryWithFiles, "DocumentWithMacro3.docm");
-            if (File.Exists(filePath)) File.Delete(filePath);
-
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddMacro(vbaPath);
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Single(document.Macros);
-                document.Macros[0].Remove();
-                Assert.False(document.HasMacros);
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.False(document.HasMacros);
-            }
-
-            File.Delete(filePath);
-            File.Delete(vbaPath);
-        }
-
-        [Fact]
-        public void Test_RemoveOneOfMultipleMacros() {
-            string vbaPath = Path.Combine(_directoryDocuments, "multiVba.bin");
-            CreateDummyVba(vbaPath, "Module1", "Module2");
-            string filePath = Path.Combine(_directoryWithFiles, "DocumentWithMacroMulti.docm");
-            if (File.Exists(filePath)) File.Delete(filePath);
-
-            using (WordDocument document = WordDocument.Create(filePath)) {
-                document.AddMacro(vbaPath);
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.Equal(2, document.Macros.Count);
-                document.RemoveMacro("Module1");
-                Assert.True(document.HasMacros);
-                Assert.Single(document.Macros);
-                Assert.Equal("Module2", document.Macros[0].Name);
-                document.Save();
-            }
-
-            using (WordDocument document = WordDocument.Load(filePath)) {
-                Assert.True(document.HasMacros);
-                Assert.Single(document.Macros);
-                Assert.Equal("Module2", document.Macros[0].Name);
-            }
-
-            File.Delete(filePath);
-            File.Delete(vbaPath);
-        }
-
-        [Fact]
         public void Test_EnumeratingMacroNames() {
             string vbaPath = Path.Combine(_directoryDocuments, "dummyVba.bin");
             CreateDummyVba(vbaPath);
             using (WordDocument document = WordDocument.Create(Path.Combine(_directoryWithFiles, "MacroNames.docm"))) {
-                document.AddMacro(vbaPath);
-                Assert.Single(document.Macros);
-                Assert.Equal("Module1", document.Macros[0].Name);
+                document.AddVbaProject(vbaPath);
+                Assert.Single(document.InspectVbaProject()!.ModuleNames);
+                Assert.Equal("Module1", document.InspectVbaProject()!.ModuleNames[0]);
             }
             File.Delete(vbaPath);
             File.Delete(Path.Combine(_directoryWithFiles, "MacroNames.docm"));
@@ -276,33 +218,33 @@ namespace OfficeIMO.Tests {
             if (File.Exists(targetPath)) File.Delete(targetPath);
 
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddMacro(macroFile);
+                document.AddVbaProject(macroFile);
                 document.Save();
             }
 
             byte[] macroData;
             using (WordDocument document = WordDocument.Load(sourcePath)) {
-                Assert.True(document.HasMacros);
-                macroData = document.ExtractMacros();
+                Assert.True(document.HasVbaProject);
+                macroData = document.GetVbaProjectBytes()!;
                 Assert.NotNull(macroData);
                 Assert.True(macroData.Length > 0);
             }
 
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddMacro(macroData);
-                Assert.True(document.HasMacros);
+                document.AddVbaProject(macroData);
+                Assert.True(document.HasVbaProject);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(targetPath)) {
-                Assert.True(document.HasMacros);
-                Assert.Single(document.Macros);
-                document.RemoveMacros();
+                Assert.True(document.HasVbaProject);
+                Assert.Single(document.InspectVbaProject()!.ModuleNames);
+                document.RemoveVbaProject();
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(targetPath)) {
-                Assert.False(document.HasMacros);
+                Assert.False(document.HasVbaProject);
             }
 
             File.Delete(sourcePath);
@@ -319,14 +261,14 @@ namespace OfficeIMO.Tests {
             if (File.Exists(documentPath)) File.Delete(documentPath);
 
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(documentPath)) {
-                Assert.True(document.HasMacros);
-                Assert.Single(document.Macros);
-                Assert.Equal("Module1", document.Macros[0].Name);
+                Assert.True(document.HasVbaProject);
+                Assert.Single(document.InspectVbaProject()!.ModuleNames);
+                Assert.Equal("Module1", document.InspectVbaProject()!.ModuleNames[0]);
             }
 
             File.Delete(documentPath);
@@ -341,7 +283,7 @@ namespace OfficeIMO.Tests {
             File.Delete(documentPath);
 
             using (WordDocument document = WordDocument.Create(documentPath)) {
-                document.AddMacro(vbaPath);
+                document.AddVbaProject(vbaPath);
                 OfficeVbaProjectInfo info = document.InspectVbaProject(includeSha256: true)!;
                 Assert.Equal(new[] { "Module1", "Module2" }, info.ModuleNames);
                 Assert.Equal(new FileInfo(vbaPath).Length, info.Length);
@@ -349,8 +291,8 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidDataException>(() =>
                     document.InspectVbaProject(includeSha256: false,
                         maxBytes: info.Length - 1));
-                Assert.Throws<InvalidDataException>(() => document.ExtractMacros(info.Length - 1));
-                Assert.Equal(File.ReadAllBytes(vbaPath), document.ExtractMacros(info.Length));
+                Assert.Throws<InvalidDataException>(() => document.GetVbaProjectBytes(info.Length - 1));
+                Assert.Equal(File.ReadAllBytes(vbaPath), document.GetVbaProjectBytes(info.Length));
                 document.Save();
             }
 

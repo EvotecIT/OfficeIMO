@@ -40,8 +40,7 @@ namespace OfficeIMO.Tests
             WordTableCell cell = document.AddTable(1, 1).Rows[0].Cells[0];
             cell.VerticalAlignment = OfficeTextVerticalAlignment.Bottom;
             cell.TextDirection = WordTextDirection.TopToBottomRightToLeft;
-            document.Settings.ProtectionPassword = "TemporaryTestOnly";
-            document.Settings.ProtectionType(WordDocumentProtectionType.ReadOnly);
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = "TemporaryTestOnly" });
             WordTextBox textBox = document.AddTextBox("Positioned");
             textBox.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Column;
             textBox.VerticalPositionRelativeFrom = WordVerticalRelativePosition.Paragraph;

@@ -11,10 +11,10 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.Settings.UpdateFieldsOnOpen = true;
-                document.AddTableOfContent(tableOfContentStyle: WordTableOfContentsStyle.Template2);
-                var pageNumber = document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.Dots);
-                //var pageNumber = document.Footer!.Default.AddPageNumber(WordPageNumberStyle.VerticalOutline2);
-                //var pageNumber = document.Footer!.Default.AddPageNumber(WordPageNumberStyle.Dots);
+                document.AddTableOfContents(tableOfContentStyle: WordTableOfContentsStyle.Template2);
+                var pageNumber = document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Dots });
+                //var pageNumber = document.Footer!.Default.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.VerticalOutline2 });
+                //var pageNumber = document.Footer!.Default.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Dots });
 
                 pageNumber.Alignment = OfficeAlignment.Center;
 

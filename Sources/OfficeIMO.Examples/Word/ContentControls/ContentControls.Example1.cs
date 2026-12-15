@@ -18,7 +18,7 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var loaded = Guard.NotNull(document.GetStructuredDocumentTagByTag("ExampleTag"), "Structured document tag 'ExampleTag' was not found.");
+                var loaded = Guard.NotNull(document.GetContentControl<WordStructuredDocumentTag>("ExampleTag", WordContentControlFormKey.Tag), "Structured document tag 'ExampleTag' was not found.");
                 Console.WriteLine($"Loaded text: {loaded.Text}");
                 document.Save();
                 if (openWord) document.OpenInApplication();

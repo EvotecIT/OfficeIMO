@@ -206,7 +206,7 @@ namespace OfficeIMO.Word.Html {
                         : "Word field instructions are exported through their visible results; live field behavior is not represented in HTML.",
                     OfficeConversionLossKind.Approximation);
             }
-            if (document.HasMacros) {
+            if (document.HasVbaProject) {
                 AddExportDiagnostic(options, "macro-project-omitted", "The VBA project is package metadata and is not represented in HTML.", OfficeConversionLossKind.Omission);
             }
             if (document.HasDigitalSignatureOriginPart() ||

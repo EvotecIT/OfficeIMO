@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.CompatibilitySettings.CompatibilityMode == WordCompatibilityMode.Word2013);
 
-                document.Settings.ProtectionPassword = "Test";
+                document.Settings.Protect(new WordProtectionOptions { Password = "Test" });
 
                 Assert.True(document.Settings.ProtectionType == WordDocumentProtectionType.ReadOnly);
 
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(document.Settings.ProtectionType == WordDocumentProtectionType.ReadOnly);
 
-                document.Settings.RemoveProtection();
+                document.Settings.Unprotect();
 
                 Assert.True(document.Settings.BackgroundColor == OfficeColor.Parse("8A2BE2"));
 

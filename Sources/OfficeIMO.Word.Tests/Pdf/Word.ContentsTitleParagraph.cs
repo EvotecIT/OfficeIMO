@@ -10,7 +10,7 @@ public sealed class WordContentsTitleParagraphTests {
     public void StyledTitleSurvivesRefreshAndSerializationAndStartsANewPdfPage() {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Cover text");
-        WordTableOfContent contents = document.AddTableOfContent();
+        WordTableOfContents contents = document.AddTableOfContents();
         contents.Text = "Contents";
         WordParagraph title = Assert.IsType<WordParagraph>(contents.TitleParagraph);
         title.Style = WordParagraphStyles.Heading2;
@@ -20,19 +20,19 @@ public sealed class WordContentsTitleParagraphTests {
         WordParagraph heading = document.AddParagraph("Evidence");
         heading.Style = WordParagraphStyles.Heading1;
         heading.PageBreakBefore = true;
-        contents.RefreshEntries();
-        contents.RefreshEntries();
+        contents.Refresh();
+        contents.Refresh();
         using var serialized = new MemoryStream();
         document.Save(serialized);
         serialized.Position = 0;
         using WordDocument reopened = WordDocument.Load(serialized);
-        WordTableOfContent restored = Assert.IsType<WordTableOfContent>(reopened.TableOfContent);
+        WordTableOfContents restored = Assert.IsType<WordTableOfContents>(reopened.TableOfContents);
         Assert.Equal("Contents", restored.Text);
         Assert.Equal(WordParagraphStyles.Heading2, restored.TitleParagraph!.Style);
         Assert.True(restored.TitleParagraph.PageBreakBefore);
         Assert.Equal(14, restored.TitleParagraph.FontSize?.ToPoints());
         Assert.Equal(OfficeColor.Parse("202428"), restored.TitleParagraph.Color);
-        Assert.Single(restored.RefreshEntries().Entries);
+        Assert.Single(restored.Refresh().Entries);
         PdfReadDocument pdf = PdfReadDocument.Open(reopened.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
         Assert.True(pdf.Pages.Count == 3, string.Join(" | ", pdf.Pages.Select(page => page.ExtractText())));
         Assert.Contains("Cover text", pdf.Pages[0].ExtractText());

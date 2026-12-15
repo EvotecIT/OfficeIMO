@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument plain = WordDocument.Create(Path.Combine(_directoryWithFiles, "ScopePlain.docx"));
             plain.PageSetup.Header.AddParagraph("Weekly status").Style = WordParagraphStyles.Heading2;
-            plain.PageSetup.Footer.AddPageNumber(includeTotalPages: true);
+            plain.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
             plain.AddHeading("Northwind migration", 1);
             WordParagraph status = plain.AddParagraph();
             status.AddText("Overall status: ");
@@ -29,7 +29,7 @@ namespace OfficeIMO.Tests {
 
             using WordDocument scoped = WordDocument.Create(Path.Combine(_directoryWithFiles, "ScopeDsl.docx"), d => d
                 .Header(h => h.Paragraph("Weekly status", p => p.Style(WordParagraphStyles.Heading2)))
-                .Footer(f => f.PageNumber(includeTotalPages: true))
+                .Footer(f => f.PageNumber(new WordPageNumberOptions { IncludeTotalPages = true }))
                 .Heading("Northwind migration", 1)
                 .Paragraph(p => p.Text("Overall status: ").Text("On track", t => t.Bold()))
                 .List(WordListStyle.Bulleted, l => l.Item("Pilot complete").Item("Rollout next", 1))

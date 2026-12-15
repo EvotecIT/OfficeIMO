@@ -25,9 +25,9 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("AgreeTag", document.CheckBoxes[0].Tag);
                 Assert.Equal("Agree", document.CheckBoxes[0].Alias);
 
-                var byTag = document.GetCheckBoxByTag("AgreeTag");
+                var byTag = document.GetContentControl<WordCheckBox>("AgreeTag", WordContentControlFormKey.Tag);
                 Assert.NotNull(byTag);
-                var byAlias = document.GetCheckBoxByAlias("Agree");
+                var byAlias = document.GetContentControl<WordCheckBox>("Agree", WordContentControlFormKey.Alias);
                 Assert.NotNull(byAlias);
 
                 byTag.IsChecked = false;
@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var checkBox = document.GetCheckBoxByTag("AgreeTag");
+                var checkBox = document.GetContentControl<WordCheckBox>("AgreeTag", WordContentControlFormKey.Tag);
                 Assert.NotNull(checkBox);
                 Assert.False(checkBox!.IsChecked);
             }

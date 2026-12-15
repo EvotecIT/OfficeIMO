@@ -32,29 +32,6 @@ namespace OfficeIMO.Word {
             RememberOwnedStory(ownedPartName);
         }
 
-        /// <summary>
-        /// Adds a page number field to the header.
-        /// </summary>
-        /// <param name="wordPageNumberStyle">The numbering style to apply.</param>
-        /// <returns>The created <see cref="WordPageNumber"/>.</returns>
-        [PowerForge.Fluent.FluentScope]
-        public WordPageNumber AddPageNumber(WordPageNumberStyle wordPageNumberStyle) {
-            var pageNumber = new WordPageNumber(_document, this, wordPageNumberStyle);
-            return pageNumber;
-        }
-
-        /// <summary>
-        /// Removes headers from the specified <see cref="WordDocument"/>.
-        /// When no <paramref name="types"/> are provided all headers are removed.
-        /// </summary>
-        /// <param name="document">Document to operate on.</param>
-        /// <param name="types">Header types to remove.</param>
-        public static void RemoveHeaders(WordDocument document, params OfficeHeaderFooterKind[] types) {
-            if (!document.TryRemoveOwnedRunningStories(header: true, types)) {
-                if (document.IsDisposed) throw new ObjectDisposedException(nameof(WordDocument));
-                throw new InvalidOperationException("A read-only document's headers cannot be removed.");
-            }
-        }
 
         /// <summary>
         /// Adds a watermark to the header.

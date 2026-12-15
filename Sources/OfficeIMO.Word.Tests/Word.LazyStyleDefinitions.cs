@@ -153,9 +153,9 @@ public sealed partial class WordLoadDeferredInitializationTests {
         using var input = CreateMinimalDocument(includeStyles: false);
         using WordDocument document = WordDocument.Load(input);
         document.AddList(WordListStyle.Numbered).AddItem("List entry");
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         WordFooter footer = document.PageSetup.Footer;
-        footer.AddPageNumber(WordPageNumberStyle.PlainNumber);
+        footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
 
         using var savedStream = new MemoryStream(document.ToBytes(), writable: false);
         using WordprocessingDocument saved = WordprocessingDocument.Open(savedStream, false);

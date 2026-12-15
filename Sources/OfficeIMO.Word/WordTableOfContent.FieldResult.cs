@@ -3,7 +3,7 @@ using OfficeIMO.OpenXml.Internal;
 using System.Globalization;
 
 namespace OfficeIMO.Word {
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private OfficeXmlNode ResetTocContentWithTitle(string text) {
             OfficeXmlNode content = ContentNode;
             if (content.IsNone) throw new InvalidOperationException("Table of contents content block is missing.");

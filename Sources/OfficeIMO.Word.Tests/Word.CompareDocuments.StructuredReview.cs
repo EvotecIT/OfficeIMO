@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_review_source.docx");
             DateTime revisionDate = new DateTime(2026, 6, 28, 12, 0, 0, DateTimeKind.Utc);
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Use the older wording.");
+                document.AddParagraph("Review target").AddComment("Use the older wording.", "Alice Reviewer", "AR");
                 Assert.Single(document.Comments).MarkUnresolved();
                 WordParagraph paragraph = document.AddParagraph("Tracked ");
                 paragraph.AddInsertedText("Draft", "Alice Reviewer", revisionDate);
@@ -20,7 +20,7 @@ namespace OfficeIMO.Tests {
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_review_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Use the approved wording.");
+                document.AddParagraph("Review target").AddComment("Use the approved wording.", "Alice Reviewer", "AR");
                 Assert.Single(document.Comments).MarkResolved();
                 WordParagraph paragraph = document.AddParagraph("Tracked ");
                 paragraph.AddInsertedText("Final", "Bob Reviewer", revisionDate);
@@ -53,14 +53,14 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_review_options_source.docx");
             DateTime revisionDate = new DateTime(2026, 6, 28, 12, 0, 0, DateTimeKind.Utc);
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Source comment.");
+                document.AddParagraph("Review target").AddComment("Source comment.", "Alice Reviewer", "AR");
                 document.AddParagraph("Tracked ").AddDeletedText("Source deletion", "Alice Reviewer", revisionDate);
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_review_options_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Review target").AddComment("Bob Reviewer", "BR", "Target comment.");
+                document.AddParagraph("Review target").AddComment("Target comment.", "Bob Reviewer", "BR");
                 document.AddParagraph("Tracked ").AddDeletedText("Target deletion", "Bob Reviewer", revisionDate);
                 document.Save();
             }
@@ -81,16 +81,16 @@ namespace OfficeIMO.Tests {
         public void CompareStructureOptionsCanIgnoreCommentSubfamilies() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_comment_subfamilies_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Source comment text.");
+                document.AddParagraph("Review target").AddComment("Source comment text.", "Alice Reviewer", "AR");
                 Assert.Single(document.Comments).MarkUnresolved();
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_comment_subfamilies_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Review target").AddComment("Bob Reviewer", "BR", "Target comment text.");
+                document.AddParagraph("Review target").AddComment("Target comment text.", "Bob Reviewer", "BR");
                 WordComment comment = WordComment.GetAllComments(document).Single();
-                comment.AddReply("Carol Reviewer", "CR", "Reply text.");
+                comment.AddReply("Reply text.", "Carol Reviewer", "CR");
                 comment.MarkResolved();
                 document.Save();
             }
@@ -147,14 +147,14 @@ namespace OfficeIMO.Tests {
         public void CompareStructureMatchesCommentsAcrossInsertedEarlierComment() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_comment_inserted_before_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Stable target").AddComment("Alice Reviewer", "AR", "Keep this note.");
+                document.AddParagraph("Stable target").AddComment("Keep this note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_comment_inserted_before_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("New target").AddComment("Bob Reviewer", "BR", "Inserted note.");
-                document.AddParagraph("Stable target").AddComment("Alice Reviewer", "AR", "Keep this note.");
+                document.AddParagraph("New target").AddComment("Inserted note.", "Bob Reviewer", "BR");
+                document.AddParagraph("Stable target").AddComment("Keep this note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -183,14 +183,14 @@ namespace OfficeIMO.Tests {
         public void CompareStructureHonorsCommentTargetSuppressionWhenMatchingMovedComments() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_structure_comment_target_suppressed_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Stable body target").AddComment("Alice Reviewer", "AR", "Keep this note.");
+                document.AddParagraph("Stable body target").AddComment("Keep this note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_structure_comment_target_suppressed_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("New target").AddComment("Bob Reviewer", "BR", "Inserted note.");
-                document.PageSetup.Header.AddParagraph("Stable header target").AddComment("Alice Reviewer", "AR", "Keep this note.");
+                document.AddParagraph("New target").AddComment("Inserted note.", "Bob Reviewer", "BR");
+                document.PageSetup.Header.AddParagraph("Stable header target").AddComment("Keep this note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -595,16 +595,16 @@ namespace OfficeIMO.Tests {
             DateTime revisionDate = new DateTime(2026, 6, 28, 12, 0, 0, DateTimeKind.Utc);
 
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Body review target").AddComment(author, "RV", label + " body comment.");
+                document.AddParagraph("Body review target").AddComment(label + " body comment.", author, "RV");
 
                 WordTable table = document.AddTable(1, 1);
                 WordParagraph tableParagraph = table.Rows[0].Cells[0].Paragraphs[0];
                 tableParagraph.Text("Table review target ");
-                tableParagraph.AddComment(author, "RV", label + " table comment.");
+                tableParagraph.AddComment(label + " table comment.", author, "RV");
                 tableParagraph.AddInsertedText(label + " table revision", author, revisionDate);
 
                 WordParagraph headerParagraph = document.PageSetup.Header.AddParagraph("Header review target ");
-                headerParagraph.AddComment(author, "RV", label + " header comment.");
+                headerParagraph.AddComment(label + " header comment.", author, "RV");
                 headerParagraph.AddInsertedText(label + " header revision", author, revisionDate);
                 document.Save();
             }

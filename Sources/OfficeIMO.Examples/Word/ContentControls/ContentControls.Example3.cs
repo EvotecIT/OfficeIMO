@@ -21,9 +21,9 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var aliasControl = Guard.NotNull(document.GetStructuredDocumentTagByAlias("Alias2"), "Content control with alias 'Alias2' was not found.");
+                var aliasControl = Guard.NotNull(document.GetContentControl<WordStructuredDocumentTag>("Alias2", WordContentControlFormKey.Alias), "Content control with alias 'Alias2' was not found.");
                 aliasControl.Text = "Changed";
-                var tagControl = Guard.NotNull(document.GetStructuredDocumentTagByTag("Tag3"), "Content control with tag 'Tag3' was not found.");
+                var tagControl = Guard.NotNull(document.GetContentControl<WordStructuredDocumentTag>("Tag3", WordContentControlFormKey.Tag), "Content control with tag 'Tag3' was not found.");
                 Console.WriteLine("Tag3 text before: " + tagControl.Text);
                 tagControl.Text = "Modified";
                 document.Save();

@@ -31,7 +31,7 @@ public sealed class WordLegacyDesktopOracleTests {
             table.Rows.SelectMany(row => row.Cells)
                 .Select(cell => string.Concat(cell.Paragraphs.Select(paragraph => paragraph.Text))));
         Assert.Single(document.Images);
-        var footer = document.GetFooterForSection();
+        var footer = document.Sections[document.Sections.Count - 1].PageSetup.GetFooter(OfficeHeaderFooterKind.Default);
         Assert.NotNull(footer);
         Assert.Equal(WordFieldType.Page, Assert.Single(footer.Fields).FieldType);
     }

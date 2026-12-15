@@ -14,8 +14,7 @@ internal static partial class Protect {
             paragraph.AddText(" - Password is 'Test123'");
 
             // This is the only way to enforce editing restrictions in modern Word
-            document.Settings.ProtectionPassword = "Test123";
-            document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
+            document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = "Test123" });
 
             document.Save();
 

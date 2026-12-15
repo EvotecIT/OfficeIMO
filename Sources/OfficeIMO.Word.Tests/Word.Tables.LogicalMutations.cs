@@ -254,7 +254,7 @@ public sealed class WordLogicalTableMutationTests {
         WrapCell(table.Rows[0].Cells[2].CellNode, "customXml", "last-cell");
         if (wrappedRow) WrapRow(table.Rows[0].RowNode, "sdt", "only-row");
 
-        table.AddComment("Synthetic reviewer", "SR", "Whole logical table");
+        table.AddComment("Whole logical table", "Synthetic reviewer", "SR");
 
         W.TableCell first = table.Rows[0].Cells[0].Xml();
         W.TableCell last = table.Rows[0].Cells[2].Xml();

@@ -11,10 +11,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Add comment to a Table
         /// </summary>
-        /// <param name="author">Provide an author of the comment</param>
-        /// <param name="initials">Provide initials of an author</param>
-        /// <param name="comment">Provide comment to insert</param>
-        public WordComment AddComment(string author, string initials, string comment) {
+        /// <param name="text">Comment text</param>
+        /// <param name="author">Author of the comment</param>
+        /// <param name="initials">Initials of the author</param>
+        public WordComment AddComment(string text, string author, string initials) {
             OfficeXmlNode[] cells = WordTableXml.Rows(TableNode).SelectMany(WordTableXml.Cells).ToArray();
             if (cells.Length == 0) throw new InvalidOperationException("A table comment requires at least one cell.");
 
@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
             if (firstParagraph.IsNone) firstParagraph = WordTableXml.AppendContent(cells[0], "p");
             OfficeXmlNode lastParagraph = cells[cells.Length - 1].LastChild(W, "p");
             if (lastParagraph.IsNone) lastParagraph = WordTableXml.AppendContent(cells[cells.Length - 1], "p");
-            WordComment wordComment = WordComment.Create(_document, author, initials, comment);
+            WordComment wordComment = WordComment.Create(_document, author, initials, text);
             InsertComment(wordComment, firstParagraph, lastParagraph, lastParagraph);
             return wordComment;
         }

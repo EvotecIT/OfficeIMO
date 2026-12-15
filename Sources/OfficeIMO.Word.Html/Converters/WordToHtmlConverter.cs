@@ -46,7 +46,7 @@ namespace OfficeIMO.Word.Html {
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
                 // before the list markers are resolved. With revisions, the projection finds it after the
                 // revision policy runs, so an inserted or deleted table of contents follows that policy.
-                if (!exportInspection.HasRevisions) _ = document.TableOfContent;
+                if (!exportInspection.HasRevisions) _ = document.TableOfContents;
                 Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
                     ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
@@ -1089,7 +1089,7 @@ namespace OfficeIMO.Word.Html {
 
             var tableOfContentsLinks = new List<(IElement Anchor, OfficeXmlNode Heading)>();
             // Headings get ids only when a table of contents needs link targets, so other output is unchanged.
-            bool documentHasTableOfContents = document.TableOfContent != null;
+            bool documentHasTableOfContents = document.TableOfContents != null;
             var renderedHeadingIds = new Dictionary<OfficeXmlNode, string>();
             // Headings whose id is a Word bookmark name; their table of contents links follow a renamed bookmark.
             var bookmarkHeadings = new HashSet<OfficeXmlNode>();
@@ -1114,7 +1114,7 @@ namespace OfficeIMO.Word.Html {
 
             // A Word TOC is a field whose stored result may be stale or empty. HTML cannot update fields, so the
             // table of contents is regenerated from the document headings, the same way the PDF export builds it.
-            void AppendTableOfContents(IElement parent, WordTableOfContent tableOfContent) {
+            void AppendTableOfContents(IElement parent, WordTableOfContents tableOfContent) {
                 int minLevel = Math.Max(1, tableOfContent.MinLevel);
                 int maxLevel = Math.Max(minLevel, tableOfContent.MaxLevel);
                 var nav = CreateOutputElement(htmlDoc, "nav");
@@ -2563,7 +2563,7 @@ namespace OfficeIMO.Word.Html {
                                 }
                             }
                         }
-                    } else if (element is WordTableOfContent tableOfContent) {
+                    } else if (element is WordTableOfContents tableOfContent) {
                         CloseLists();
                         activeDefinitionList = null;
                         AppendTableOfContents(sectionParent, tableOfContent);

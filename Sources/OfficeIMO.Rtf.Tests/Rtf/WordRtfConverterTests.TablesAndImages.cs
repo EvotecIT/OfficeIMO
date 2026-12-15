@@ -630,7 +630,7 @@ public partial class WordRtfConverterTests {
     [Fact]
     public void Word_Rtf_Image_Diagnostics_Include_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
-        word.AddParagraph("target").AddComment("Reviewer", "RV", "comment");
+        word.AddParagraph("target").AddComment("comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
         comment.Paragraphs[0].AddImage(new Uri("https://example.test/comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
 
@@ -647,7 +647,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Image_Diagnostics_Ignore_Unreferenced_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
         WordParagraph target = word.AddParagraph("target");
-        target.AddComment("Reviewer", "RV", "orphaned comment");
+        target.AddComment("orphaned comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
         comment.Paragraphs[0].AddImage(new Uri("https://example.test/orphaned-comment.png"), OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         target.Edit(paragraphXml => {
@@ -666,7 +666,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Element_Diagnostics_Ignore_Unreferenced_Comment_Stories() {
         using WordDocument word = WordDocument.Create();
         WordParagraph target = word.AddParagraph("target");
-        target.AddComment("Reviewer", "RV", "orphaned comment");
+        target.AddComment("orphaned comment", "Reviewer", "RV");
         WordComment comment = Assert.Single(word.Comments);
         comment.Paragraphs[0].AddStructuredDocumentTag("unsupported orphan control");
         target.Edit(paragraphXml => {

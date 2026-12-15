@@ -18,10 +18,10 @@ namespace OfficeIMO.Examples.Word.EndToEnd
             {
                 // Headers/Footers + page numbering
                 doc.PageSetup.Header.AddParagraph("End-to-End Demo");
-                doc.PageSetup.Footer.AddParagraph().AddPageNumber(includeTotalPages: true);
+                doc.PageSetup.Footer.AddParagraph().AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 // TOC at top (updates on open)
                 {
-                    doc.AddTableOfContent(title: "Contents", minLevel: 1, maxLevel: 3, insertAtTop: true);
+                    doc.AddTableOfContents(title: "Contents", minLevel: 1, maxLevel: 3, insertAtTop: true);
                 }
 
                 // Large multi-section body (~10+ pages depending on printer metrics)

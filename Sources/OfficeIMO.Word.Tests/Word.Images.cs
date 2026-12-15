@@ -736,7 +736,7 @@ namespace OfficeIMO.Tests {
                 footnoteReference.FootNote!.Paragraphs![1].AddImage(footnoteUri, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(16));
                 WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
                 endnoteReference.EndNote!.Paragraphs![1].AddImage(endnoteUri, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(18));
-                paragraph.AddComment("OfficeIMO", "OI", "Comment ");
+                paragraph.AddComment("Comment ", "OfficeIMO", "OI");
                 Assert.Single(document.Comments).Paragraphs[0].AddImage(commentUri, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
                 document.Save();
             }

@@ -27,9 +27,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Single(document.ComboBoxes);
-                var list = document.GetComboBoxByAlias("CB");
+                var list = document.GetContentControl<WordComboBox>("CB", WordContentControlFormKey.Alias);
                 Assert.NotNull(list);
-                Assert.Equal("CBTag", document.GetComboBoxByTag("CBTag")?.Tag);
+                Assert.Equal("CBTag", document.GetContentControl<WordComboBox>("CBTag", WordContentControlFormKey.Tag)?.Tag);
                 Assert.Equal("Two", list!.SelectedValue);
                 document.Save();
             }

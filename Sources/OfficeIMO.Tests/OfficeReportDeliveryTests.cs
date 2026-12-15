@@ -63,7 +63,7 @@ public sealed class OfficeReportDeliveryTests {
             () => new OfficeDrawing(10, 10).ToImage(new OfficeImageExportOptions { OnReport = reports.Add }),
             () => book.ToImages(new ExcelImageExportOptions { OnReport = reports.Add }),
             () => book.Sheets[0].ToImageAsync(new ExcelImageExportOptions { OnReport = reports.Add }).GetAwaiter().GetResult(),
-            () => word.ToImages(_ => { }, new WordImageExportOptions { OnReport = reports.Add }),
+            () => word.ToImages(new WordImageExportOptions { OnReport = reports.Add }),
             () => word.AddHtml("<p>Added</p>", new HtmlWordExportOptions { OnReport = reports.Add }),
             () => word.ExportFlatOpc(new WordSaveOptions { OnReport = reports.Add }),
             () => { foreach (var _ in OfficeIMO.Word.Markdown.WordMarkdownExtractionExtensions.ExtractMarkdownChunks(word, new() { OnReport = reports.Add })) { } },

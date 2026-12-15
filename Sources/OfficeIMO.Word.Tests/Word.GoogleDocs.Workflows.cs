@@ -579,9 +579,9 @@ namespace OfficeIMO.Tests {
                 WordParagraph tableParagraph = table.Rows[0].Cells[0].Paragraphs[0];
                 tableParagraph.Text = "Cell";
 
-                body.AddComment("Alice", "A", "Please review");
+                body.AddComment("Please review", "Alice", "A");
                 WordComment comment = Assert.Single(document.Comments, candidate => candidate.ParentComment == null);
-                WordComment reply = comment.AddReply("Bob", "B", "Reviewed");
+                WordComment reply = comment.AddReply("Reviewed", "Bob", "B");
 
                 GoogleDocsSyncCheckpoint baseline = GoogleDocsDiffPlanner.CreateCheckpoint(document);
                 const string bodyPath = "section/0/paragraph/0";
@@ -616,11 +616,11 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsDuplicateCommentThread.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("First").AddComment("Alice", "A", "First root");
+                document.AddParagraph("First").AddComment("First root", "Alice", "A");
                 WordComment first = WordComment.GetAllComments(document)
                     .Single(comment => comment.Text == "First root");
-                first.AddReply("Bob", "B", "Only reply");
-                document.AddParagraph("Second").AddComment("Carol", "C", "Second root");
+                first.AddReply("Only reply", "Bob", "B");
+                document.AddParagraph("Second").AddComment("Second root", "Carol", "C");
                 WordComment duplicate = WordComment.GetAllComments(document)
                     .Single(comment => comment.Text == "Second root");
                 WordPackageXml.EditCommentsEx(document, commentsEx => {
@@ -683,9 +683,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsComments.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("Review target").AddComment("Alice", "A", "Please review");
+                document.AddParagraph("Review target").AddComment("Please review", "Alice", "A");
                 WordComment comment = WordComment.GetAllComments(document).Single();
-                comment.AddReply("Bob", "B", "Reviewed");
+                comment.AddReply("Reviewed", "Bob", "B");
                 var driveBodies = new List<string>();
                 using var httpClient = new HttpClient(new FakeHttpMessageHandler(async request => {
                     if (request.Method == HttpMethod.Post && request.RequestUri!.AbsoluteUri == "https://docs.googleapis.com/v1/documents") {
@@ -720,9 +720,9 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "GoogleDocsCommentReplacement.docx");
             try {
                 using var document = WordDocument.Create(filePath);
-                document.AddParagraph("Review target").AddComment("Alice", "A", "Please review");
+                document.AddParagraph("Review target").AddComment("Please review", "Alice", "A");
                 WordComment comment = WordComment.GetAllComments(document).Single();
-                comment.AddReply("Bob", "B", "Reviewed");
+                comment.AddReply("Reviewed", "Bob", "B");
                 int createdCommentItems = 0;
                 int deletedCommentItems = 0;
                 int commentListReads = 0;

@@ -25,7 +25,7 @@ A table of contents and fields such as PAGE, DATE, or DOCPROPERTY are Word field
 
 ## Add a table of contents
 
-`AddTableOfContent` inserts the table at the current position. `minLevel` and `maxLevel` choose which heading levels appear, and `UpdateFieldsOnOpen` asks Word to fill in entries and page numbers on open.
+`AddTableOfContents` inserts the table at the current position. `minLevel` and `maxLevel` choose which heading levels appear, and `UpdateFieldsOnOpen` asks Word to fill in entries and page numbers on open.
 
 ### C#
 
@@ -34,7 +34,7 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("report.docx");
 
-WordTableOfContent toc = document.AddTableOfContent(WordTableOfContentsStyle.Template1, minLevel: 1, maxLevel: 2);
+WordTableOfContents toc = document.AddTableOfContents(WordTableOfContentsStyle.Template1, minLevel: 1, maxLevel: 2);
 toc.Text = "Contents";
 document.Settings.UpdateFieldsOnOpen = true;
 document.AddPageBreak();
@@ -62,7 +62,7 @@ New-OfficeWord -Path .\report.docx {
 
 ## Refresh or rebuild an existing table of contents
 
-`Update` flags the table for refresh when Word opens the file. `RegenerateTableOfContent` removes the table and writes a new one in the same place, which helps after a template's table was damaged or restyled.
+`Refresh` rebuilds the entries from the document's headings and returns a report of what it wrote, which also repairs a table damaged or restyled by a template.
 
 ### C#
 
@@ -71,15 +71,15 @@ using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Load("report.docx");
 
-if (document.TableOfContent is WordTableOfContent toc) {
-    toc.Update();
+if (document.TableOfContents is WordTableOfContents toc) {
+    toc.Refresh();
 } else {
-    document.AddTableOfContent(insertAtTop: true);
+    document.AddTableOfContents(insertAtTop: true);
 }
 document.Save();
 
 using WordDocument damaged = WordDocument.Load("imported.docx");
-damaged.RegenerateTableOfContent();
+damaged.TableOfContents?.Refresh();
 damaged.Save();
 ```
 
@@ -113,7 +113,7 @@ date.AddField(WordFieldType.Date, customFormat: "yyyy-MM-dd");
 WordParagraph author = document.AddParagraph("Author: ");
 author.AddField(WordFieldType.Author, WordFieldFormat.Upper);
 
-document.PageSetup.Footer.AddParagraph("Page ").AddPageNumber(includeTotalPages: true);
+document.PageSetup.Footer.AddParagraph("Page ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
 document.Settings.UpdateFieldsOnOpen = true;
 document.Save();
@@ -141,7 +141,7 @@ New-OfficeWord -Path .\fields.docx {
 using OfficeIMO.Word;
 
 using WordDocument document = WordDocument.Create("numbers.docx");
-document.AddParagraph("Page ").AddPageNumber(includeTotalPages: true);
+document.AddParagraph("Page ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 document.AddPageBreak();
 document.AddParagraph("Second page");
 

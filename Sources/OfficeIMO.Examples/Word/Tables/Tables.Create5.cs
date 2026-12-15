@@ -19,7 +19,7 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
                 wordTable.Rows[3].Cells[0].Paragraphs[0].Text = "Test 4";
 
-                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Adam Kłys", "AK", "Test comment for paragraph within a Table");
+                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
                 wordTable.FirstRow.FirstCell.ShadingFillColor = Color.Blue;
                 wordTable.Rows[1].FirstCell.ShadingFillColor = Color.Red;
@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Word {
                 wordTable.LastRow.FirstCell.ShadingPattern = WordShadingPattern.Percent20;
 
 
-                wordTable.AddComment("Przemysław Kłys", "PK", "This is a table, and we just added comment to a whole table");
+                wordTable.AddComment("This is a table, and we just added comment to a whole table", "Przemysław Kłys", "PK");
 
                 wordTable.LastRow.LastCell.Paragraphs[0].Text = "Last Cell";
 

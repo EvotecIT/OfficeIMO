@@ -122,10 +122,10 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal("Contents", document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal("Contents", document.TableOfContents.Text);
             Assert.True(document.Settings.UpdateFieldsOnOpen);
         }
 
@@ -141,10 +141,10 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal(string.Empty, document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal(string.Empty, document.TableOfContents.Text);
         }
 
         [Fact]
@@ -172,9 +172,9 @@ code
 
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(7, document.TableOfContent!.MinLevel);
-            Assert.Equal(9, document.TableOfContent.MaxLevel);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(7, document.TableOfContents!.MinLevel);
+            Assert.Equal(9, document.TableOfContents.MaxLevel);
         }
 
         [Fact]
@@ -192,8 +192,8 @@ code
             using var document = OfficeIMO.Markdown.MarkdownDocument.Parse(markdown).ToWord(new MarkdownWordExportOptions());
 
             Assert.Contains("title=\"A \\\"quoted\\\" \\\\ title\"", markdown, StringComparison.Ordinal);
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(title, document.TableOfContent!.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(title, document.TableOfContents!.Text);
         }
 
         [Fact]
@@ -237,8 +237,8 @@ code
                 .Elements<Paragraph>()
                 .Count(paragraph => string.Equals(paragraph.InnerText.Trim(), "Contents", StringComparison.Ordinal));
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal("Contents", document.TableOfContent!.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal("Contents", document.TableOfContents!.Text);
             Assert.Equal(0, topLevelTitleParagraphs);
         }
 
@@ -255,9 +255,9 @@ code
 
             using var document = markdown.ToWord();
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(1, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(1, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
         }
 
         [Fact]
@@ -269,10 +269,10 @@ code
 
             using var document = markdown.ToWord();
 
-            Assert.NotNull(document.TableOfContent);
-            Assert.Equal(2, document.TableOfContent!.MinLevel);
-            Assert.Equal(4, document.TableOfContent.MaxLevel);
-            Assert.Equal("Contents", document.TableOfContent.Text);
+            Assert.NotNull(document.TableOfContents);
+            Assert.Equal(2, document.TableOfContents!.MinLevel);
+            Assert.Equal(4, document.TableOfContents.MaxLevel);
+            Assert.Equal("Contents", document.TableOfContents.Text);
         }
 
         [Fact]
@@ -293,7 +293,7 @@ code
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));
 
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
             Assert.Contains("Contents", text, StringComparison.Ordinal);
             Assert.Contains("Inside", text, StringComparison.Ordinal);
             Assert.DoesNotContain("[Inside](#inside)", text, StringComparison.Ordinal);
@@ -316,7 +316,7 @@ code
             using var document = markdown.ToWord();
             string text = string.Join("\n", document.Paragraphs.Select(paragraph => paragraph.Text));
 
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
             Assert.DoesNotContain("[Outside](#outside)", text, StringComparison.Ordinal);
         }
     }

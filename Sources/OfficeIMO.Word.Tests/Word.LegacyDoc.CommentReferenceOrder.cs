@@ -25,7 +25,7 @@ public partial class Word {
             note.Remove();
             revision.Append(note);
         });
-        paragraph.AddComment("Comment author", "CA", "Following comment");
+        paragraph.AddComment("Following comment", "Comment author", "CA");
         paragraph.Edit(p => {
             Run comment = p.Descendants<Run>().Single(run => run.Elements<CommentReference>().Any());
             comment.Remove();

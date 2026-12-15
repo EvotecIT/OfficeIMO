@@ -61,7 +61,7 @@ namespace OfficeIMO.Examples.Word.Converters {
             document.PageSetup.Header.AddParagraph("OfficeIMO advanced Markdown conversion");
             document.PageSetup.Footer.AddParagraph("Generated from OfficeIMO.Word.Markdown");
 
-            var toc = document.AddTableOfContent(minLevel: 1, maxLevel: 3);
+            var toc = document.AddTableOfContents(minLevel: 1, maxLevel: 3);
             toc.Text = "Contents";
 
             document.AddParagraph("Advanced Markdown Conversion").Style = WordParagraphStyles.Heading1;

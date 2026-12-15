@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
         public async Task SaveCopyRemovesVbaFromDocxEvenWhenMainContentTypeIsDocx(bool asynchronous) {
             string macroDocument = Path.Combine(_directoryWithFiles, "Source.docm");
             using (WordDocument source = WordDocument.Create(macroDocument)) {
-                source.AddMacro(Path.Combine(_directoryDocuments, "vbaProject.bin"));
+                source.AddVbaProject(Path.Combine(_directoryDocuments, "vbaProject.bin"));
                 source.Save();
             }
             using var content = new MemoryStream();
@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
 
             using var reopened = WordprocessingDocument.Open(copy, false);
             Assert.Null(reopened.MainDocumentPart!.VbaProjectPart);
-            Assert.True(document.HasMacros);
+            Assert.True(document.HasVbaProject);
         }
 
         [Fact]

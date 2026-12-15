@@ -9,8 +9,8 @@ namespace OfficeIMO.Examples.Word {
             string pdfPath = Path.Combine(folderPath, "HyperlinksToPdf.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), addStyle: true);
-                document.AddHyperlink("Email", new Uri("mailto:kontakt@evotec.pl"), addStyle: true);
+                document.AddHyperlink("OfficeIMO", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
+                document.AddHyperlink("Email", new Uri("mailto:kontakt@evotec.pl"), new WordHyperlinkOptions { ApplyStyle = true });
                 document.Save();
                 document.SaveAsPdf(pdfPath);
             }

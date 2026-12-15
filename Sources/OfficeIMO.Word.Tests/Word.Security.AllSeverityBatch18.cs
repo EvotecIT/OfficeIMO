@@ -67,7 +67,7 @@ public class WordAllSeverityBatch18SecurityTests {
         table.RepeatAsHeaderRowAtTheTopOfEachPage = true;
         table.RepeatHeaderRowAtTheTopOfEachPage = true;
         Assert.Throws<InvalidOperationException>(
-            () => table.AddComment("Reviewer", "R", "No range exists"));
+            () => table.AddComment("No range exists", "Reviewer", "R"));
         WordTableRow row = table.AddRow();
 
         Assert.Equal(3, row.CellsCount);
@@ -80,7 +80,7 @@ public class WordAllSeverityBatch18SecurityTests {
         table.Rows[0].Cells[0].Edit(cell => cell.RemoveAllChildren<Paragraph>());
 
         Exception? exception = Record.Exception(
-            () => table.AddComment("Reviewer", "R", "Comment"));
+            () => table.AddComment("Comment", "Reviewer", "R"));
 
         Assert.Null(exception);
         Paragraph paragraph = Assert.Single(
@@ -96,7 +96,7 @@ public class WordAllSeverityBatch18SecurityTests {
         WordTable table = document.AddTable(1, 2);
         WordTable nested = table.Rows[0].Cells[1].AddTable(1, 1);
 
-        table.AddComment("Reviewer", "R", "Comment");
+        table.AddComment("Comment", "Reviewer", "R");
 
         TableCell outerLastCell = table.Rows[0].Cells[1].Xml();
         Paragraph outerLastParagraph = outerLastCell.Elements<Paragraph>().Last();

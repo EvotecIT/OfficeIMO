@@ -10,9 +10,9 @@ namespace OfficeIMO.Tests {
             byte[] saved;
             using (var document = WordDocument.Create()) {
                 WordParagraph paragraph = document.AddParagraph("Reviewed text");
-                paragraph.AddComment("Alice Reviewer", "AR", "First");
-                paragraph.AddComment("Alice Reviewer", "AR", "Second");
-                paragraph.AddComment("Bob", "B", "Third");
+                paragraph.AddComment("First", "Alice Reviewer", "AR");
+                paragraph.AddComment("Second", "Alice Reviewer", "AR");
+                paragraph.AddComment("Third", "Bob", "B");
                 document.SetCommentAuthor("Bob", "bob@example.com", "AD");
                 saved = document.ToBytes();
             }

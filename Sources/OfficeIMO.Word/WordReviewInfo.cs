@@ -74,7 +74,7 @@ namespace OfficeIMO.Word {
             Id = id;
             Author = author;
             Initials = initials;
-            DateTime = dateTime;
+            Created = dateTime;
             Text = text;
             ParaId = paraId;
             ParentParaId = parentParaId;
@@ -101,7 +101,7 @@ namespace OfficeIMO.Word {
         public string? Initials { get; }
 
         /// <summary>Gets the comment timestamp when present.</summary>
-        public DateTime? DateTime { get; }
+        public DateTime? Created { get; }
 
         /// <summary>Gets the plain text stored in the comment body.</summary>
         public string Text { get; }

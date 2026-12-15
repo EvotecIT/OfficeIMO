@@ -424,7 +424,7 @@ namespace OfficeIMO.Word.Markdown {
                 listStack.Clear();
                 markerlessAncestorLevels.Clear();
 
-                if (element is WordTableOfContent tableOfContent) {
+                if (element is WordTableOfContents tableOfContent) {
                     addRootBlock(BuildTableOfContentsMarkerBlock(tableOfContent));
                     continue;
                 }
@@ -1178,7 +1178,7 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        private static TocMarkerBlock BuildTableOfContentsMarkerBlock(WordTableOfContent tableOfContent) {
+        private static TocMarkerBlock BuildTableOfContentsMarkerBlock(WordTableOfContents tableOfContent) {
             var block = new TocMarkerBlock {
                 IncludeTitle = false,
                 MinLevel = NormalizeTableOfContentsLevel(tableOfContent.MinLevel, MarkdownTocOptions.DefaultMinLevel),

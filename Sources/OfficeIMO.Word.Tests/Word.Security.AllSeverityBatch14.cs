@@ -13,7 +13,7 @@ public sealed class WordAllSeverityBatch14SecurityTests {
         WordParagraph body = document.AddParagraph("stories");
         WordParagraph footnote = body.AddFootNote("footnote").Paragraph.FootNote!.Paragraphs![1];
         WordParagraph endnote = body.AddEndNote("endnote").Paragraph.EndNote!.Paragraphs![1];
-        body.AddComment("OfficeIMO", "OI", "comment");
+        body.AddComment("comment", "OfficeIMO", "OI");
         WordParagraph comment = Assert.Single(document.Comments).Paragraphs[0];
         footnote.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));
         endnote.AddImage(imagePath, OfficeIMO.OfficeLength.Pixels(16), OfficeIMO.OfficeLength.Pixels(16));

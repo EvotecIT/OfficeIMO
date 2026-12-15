@@ -167,7 +167,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableOfContents.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("Native TOC first heading").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Native TOC first body");
                 document.AddPageBreak();
@@ -254,7 +254,7 @@ namespace OfficeIMO.Tests {
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeTableOfContentsSections.pdf");
 
             using (WordDocument document = WordDocument.Create(docPath)) {
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("Native TOC first section heading").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Native TOC first section body");
                 WordSection secondSection = document.AddSection();

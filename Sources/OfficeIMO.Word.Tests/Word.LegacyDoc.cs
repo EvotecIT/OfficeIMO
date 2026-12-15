@@ -3690,9 +3690,9 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 document.AddParagraph("Macro project");
-                document.AddMacro(macroPath);
+                document.AddVbaProject(macroPath);
 
-                Assert.True(document.HasMacros);
+                Assert.True(document.HasVbaProject);
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -3867,7 +3867,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Body with footer total pages");
                     WordFooter footer = document.Sections[0].PageSetup.Footer;
-                    footer.AddParagraph("Page ").AddPageNumber(includeTotalPages: true);
+                    footer.AddParagraph("Page ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
                     document.Save(docPath);
                 }
@@ -3913,7 +3913,7 @@ namespace OfficeIMO.Tests {
                 using (WordDocument document = WordDocument.Create()) {
                     document.AddParagraph("Body with styled footer page number");
                     WordFooter footer = document.Sections[0].PageSetup.Footer;
-                    footer.AddPageNumber(WordPageNumberStyle.PageNumberXofY);
+                    footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PageNumberXofY });
 
                     document.Save(docPath);
                 }
@@ -5230,12 +5230,12 @@ namespace OfficeIMO.Tests {
                     WordParagraph paragraph = document.AddParagraph("Body with note page fields");
                     WordParagraph footnoteReference = paragraph.AddFootNote("Footnote page ").Paragraph;
                     WordParagraph footnoteBody = footnoteReference.FootNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Footnote page ");
-                    footnoteBody.AddPageNumber(includeTotalPages: true);
+                    footnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     footnoteBody.AddText(" done");
 
                     WordParagraph endnoteReference = paragraph.AddEndNote("Endnote page ").Paragraph;
                     WordParagraph endnoteBody = endnoteReference.EndNote!.Paragraphs!.Single(noteParagraph => noteParagraph.Text == "Endnote page ");
-                    endnoteBody.AddPageNumber(includeTotalPages: true);
+                    endnoteBody.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                     endnoteBody.AddText(" done");
 
                     document.Save(docPath);
@@ -11098,7 +11098,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph anchor = document.AddParagraph("Commented");
-                anchor.AddComment("OfficeIMO", "OI", "Comment ");
+                anchor.AddComment("Comment ", "OfficeIMO", "OI");
                 WordComment comment = Assert.Single(document.Comments);
                 comment.Paragraphs[0].AddInsertedText("inserted", "Alice", revisionDate);
                 comment.Paragraphs[0].AddDeletedText("deleted", "Bob", revisionDate);
@@ -11199,7 +11199,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Native DOC comment");
+                paragraph.AddComment("Native DOC comment", "OfficeIMO", "OI");
 
                 document.Save(docPath);
 
@@ -11256,11 +11256,11 @@ namespace OfficeIMO.Tests {
                         .PageSetup.Header
                         .AddParagraph("Review header");
                     WordParagraph first = document.AddParagraph("First review paragraph");
-                    first.AddComment("OfficeIMO", "A1", "First comment");
+                    first.AddComment("First comment", "OfficeIMO", "A1");
                     first.AddFootNote("Review footnote");
                     first.AddEndNote("Review endnote");
                     WordParagraph second = document.AddParagraph("Second review paragraph");
-                    second.AddComment("OfficeIMO", "B2", "Second comment");
+                    second.AddComment("Second comment", "OfficeIMO", "B2");
 
                     document.Save(docPath);
                 }
@@ -11287,9 +11287,9 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Parent comment");
+                paragraph.AddComment("Parent comment", "OfficeIMO", "OI");
                 WordComment comment = Assert.Single(document.Comments);
-                comment.AddReply("Reviewer", "RV", "Reply comment");
+                comment.AddReply("Reply comment", "Reviewer", "RV");
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
 
@@ -11307,7 +11307,7 @@ namespace OfficeIMO.Tests {
             try {
                 using WordDocument document = WordDocument.Create();
                 WordParagraph paragraph = document.AddParagraph("Commented");
-                paragraph.AddComment("OfficeIMO", "OI", "Resolved comment");
+                paragraph.AddComment("Resolved comment", "OfficeIMO", "OI");
                 Assert.Single(document.Comments).MarkResolved();
 
                 OfficeConversionException exception = Assert.Throws<OfficeConversionException>(() => document.Save(docPath));
@@ -11496,7 +11496,7 @@ namespace OfficeIMO.Tests {
                     footnoteReference.FootNote!.Paragraphs![1].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(20), OfficeIMO.OfficeLength.Pixels(18));
                     WordParagraph endnoteReference = paragraph.AddEndNote("Endnote ").Paragraph;
                     endnoteReference.EndNote!.Paragraphs![1].AddImage(pngPath, OfficeIMO.OfficeLength.Pixels(24), OfficeIMO.OfficeLength.Pixels(16));
-                    paragraph.AddComment("OfficeIMO", "OI", "Comment ");
+                    paragraph.AddComment("Comment ", "OfficeIMO", "OI");
                     Assert.Single(document.Comments).Paragraphs[0].AddImage(jpegPath, OfficeIMO.OfficeLength.Pixels(18), OfficeIMO.OfficeLength.Pixels(14));
 
                     document.Save(docPath);

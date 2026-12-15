@@ -572,7 +572,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(3, document.Sections.Count);
                 Assert.Equal(3, document.Lists.Count);
 
-                document.RemoveSection(1);
+                document.Sections[1].Remove();
 
                 Assert.Equal(2, document.Sections.Count);
                 Assert.Equal(2, document.Lists.Count);
@@ -597,7 +597,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_AddSectionAfterRemovingTheOnlySection() {
             using WordDocument document = WordDocument.Create();
-            document.RemoveSection(0);
+            document.Sections[0].Remove();
             WordSection section = document.AddSection(WordSectionBreakType.Continuous);
 
             Assert.Same(section, Assert.Single(document.Sections));
@@ -612,7 +612,7 @@ namespace OfficeIMO.Tests {
             middle.AddParagraph("Remove me");
             document.AddSection().AddParagraph("After");
 
-            middle.RemoveSection();
+            middle.Remove();
 #if NET
 #endif
             using WordDocument loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
@@ -635,7 +635,7 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Equal(3, document.Sections.Count);
-                var clone = document.Sections[1].CloneSection();
+                var clone = document.Sections[1].Duplicate();
 #if NET
 #endif
                 document.Save();

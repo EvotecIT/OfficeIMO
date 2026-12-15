@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
         internal int? _tableOfContentIndex;
         internal WordTableOfContentsStyle? _tableOfContentStyle;
         // The table of contents this instance created, refreshed on save; loaded TOCs keep their stored entries.
-        internal WordTableOfContent? _generatedTableOfContent;
+        internal WordTableOfContents? _generatedTableOfContent;
         private bool _tableOfContentUpdateQueued;
         private bool _tableOfContentEnabledUpdateFieldsOnOpen;
         // Set when this instance creates, merges or hands out tables for editing; a loaded document keeps its tables as stored.

@@ -11,15 +11,15 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Test 1");
 
-                document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below", "TestBookmark", true, "This is link to bookmark below shown within Tooltip");
+                document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below", "TestBookmark", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is link to bookmark below shown within Tooltip" });
                 Console.WriteLine(document.Hyperlinks.Count);
                 Console.WriteLine(document.Sections[0].ParagraphsHyperlinks.Count);
                 Console.WriteLine(document.ParagraphsHyperlinks.Count);
                 Console.WriteLine(document.Sections[0].Hyperlinks.Count);
-                document.AddParagraph("Test HYPERLINK ").AddHyperlink(" to website?", new Uri("https://evotec.xyz"), true);
+                document.AddParagraph("Test HYPERLINK ").AddHyperlink(" to website?", new Uri("https://evotec.xyz"), new WordHyperlinkOptions { ApplyStyle = true });
 
                 // this hyperlink will be styled with defaults, but then changed a bit
-                var test = document.AddParagraph("Test Email Address ").AddHyperlink("Przemysław Klys", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"), true).Paragraph;
+                var test = document.AddParagraph("Test Email Address ").AddHyperlink("Przemysław Klys", new Uri("mailto:kontakt@evotec.pl?subject=Test Subject"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 test.Bold = true;
                 test.Italic = true;
                 test.UnderlineStyle = OfficeTextDecorationStyle.Dashed;
@@ -36,7 +36,7 @@ namespace OfficeIMO.Examples.Word {
                 //document.Hyperlinks.Last().Remove();
 
                 document.AddParagraph("Test 2").AddBookmark("TestBookmark");
-                document.AddParagraph("Hello users! Please visit ").AddHyperlink("bookmark below", "TestBookmark", true, "This is link to bookmark below shown within Tooltip");
+                document.AddParagraph("Hello users! Please visit ").AddBookmarkLink("bookmark below", "TestBookmark", new WordHyperlinkOptions { ApplyStyle = true, Tooltip = "This is link to bookmark below shown within Tooltip" });
 
                 document.Hyperlinks.Last().Uri = new Uri("https://evotec.pl");
                 document.Hyperlinks.Last().Anchor = "";

@@ -13,7 +13,7 @@ public partial class Word {
     public void LegacyDoc_CommentReferencesRetainFormattingAndRevisionIdentity(int revisionKind) {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph("RevisedCommentMarker");
-        paragraph.AddComment("Comment author", "CA", "Comment text");
+        paragraph.AddComment("Comment text", "Comment author", "CA");
         var date = new DateTime(2026, 10, 3, 10, 20, 0, DateTimeKind.Utc);
         paragraph.Edit(p => {
             Run reference = p.Descendants<Run>().Single(run => run.Elements<CommentReference>().Any());

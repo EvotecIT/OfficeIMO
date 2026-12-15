@@ -12,7 +12,7 @@ namespace OfficeIMO.Examples.Word {
                 var firstFooter = defaultFooter.AddParagraph();
                 firstFooter.Alignment = OfficeAlignment.Right;
                 firstFooter.AddText("Page ");
-                firstFooter.AddPageNumber(includeTotalPages: true, separator: " of ");
+                firstFooter.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " of " });
 
                 document.AddParagraph("Section 1");
 
@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Word {
                 var secondFooter = defaultFooter.AddParagraph();
                 secondFooter.Alignment = OfficeAlignment.Right;
                 secondFooter.AddText("Page ");
-                secondFooter.AddPageNumber(includeTotalPages: true, separator: " of ");
+                secondFooter.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " of " });
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

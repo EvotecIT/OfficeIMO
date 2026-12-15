@@ -27,7 +27,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Pipes the OfficeIMO TOC object into the thin setter and saves the document.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Set, "OfficeWordTableOfContents", DefaultParameterSetName = ParameterSetDocument)]
-[OutputType(typeof(WordTableOfContent))]
+[OutputType(typeof(WordTableOfContents))]
 public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
 {
     private const string ParameterSetTableOfContents = "TableOfContents";
@@ -35,7 +35,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
 
     /// <summary>Table of contents to update.</summary>
     [Parameter(Mandatory = true, ValueFromPipeline = true, ParameterSetName = ParameterSetTableOfContents)]
-    public WordTableOfContent? TableOfContents { get; set; }
+    public WordTableOfContents? TableOfContents { get; set; }
 
     /// <summary>Document to update when provided explicitly.</summary>
     [Parameter(ValueFromPipeline = true, ParameterSetName = ParameterSetDocument)]
@@ -79,7 +79,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
         }
     }
 
-    private WordTableOfContent ResolveTableOfContents()
+    private WordTableOfContents ResolveTableOfContents()
     {
         if (TableOfContents != null)
         {
@@ -92,7 +92,7 @@ public sealed class SetOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        var toc = document.TableOfContent;
+        var toc = document.TableOfContents;
         if (toc == null)
         {
             throw new InvalidOperationException("Table of contents was not found in the document.");

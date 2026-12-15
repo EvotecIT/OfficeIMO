@@ -13,7 +13,7 @@ namespace OfficeIMO.Examples.Word {
 
             using (WordDocument document = WordDocument.Create(filePath)) {
 
-                document.AddTableOfContent();
+                document.AddTableOfContents();
 
                 document.AddPageBreak();
 

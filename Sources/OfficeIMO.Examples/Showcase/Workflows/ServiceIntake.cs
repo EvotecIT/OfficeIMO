@@ -33,7 +33,7 @@ internal static class ServiceIntake {
             ["outcome"] = "A report shows the owner, age and next action for each waiting request."
         };
         foreach (var value in values) {
-            var control = request.GetStructuredDocumentTagByTag(value.Key)
+            var control = request.GetContentControl<WordStructuredDocumentTag>(value.Key, WordContentControlFormKey.Tag)
                 ?? throw new InvalidOperationException("Missing template field: " + value.Key);
             control.Text = value.Value;
         }

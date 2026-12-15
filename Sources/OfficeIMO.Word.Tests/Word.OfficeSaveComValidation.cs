@@ -182,7 +182,7 @@ namespace OfficeIMO.Tests {
                 list.AddItem("Item added after reload");
                 WordTable table = document.AddTable(2, 2);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Added";
-                document.AddParagraph("Comment target").AddComment("Reviewer", "RV", "Added after reload");
+                document.AddParagraph("Comment target").AddComment("Added after reload", "Reviewer", "RV");
                 document.Save();
             }
 
@@ -311,7 +311,7 @@ namespace OfficeIMO.Tests {
             first.PageSetup.Header.AddParagraph("Section 1 default header");
             first.PageSetup.FirstPageHeader.AddParagraph("Section 1 first-page header");
             first.PageSetup.EvenPageHeader.AddParagraph("Section 1 even-page header");
-            first.PageSetup.Footer.AddParagraph("Section 1 default footer ").AddPageNumber(includeTotalPages: true);
+            first.PageSetup.Footer.AddParagraph("Section 1 default footer ").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
             first.PageSetup.FirstPageFooter.AddParagraph("Section 1 first-page footer");
             first.PageSetup.EvenPageFooter.AddParagraph("Section 1 even-page footer");
             document.AddParagraph("Header and footer page one");
@@ -326,11 +326,11 @@ namespace OfficeIMO.Tests {
 
         private static void WriteComments(WordDocument document) {
             document.AddParagraph("Comments").Style = WordParagraphStyles.Heading1;
-            document.AddParagraph("Paragraph with a comment thread").AddComment("Author One", "AO", "Top-level comment");
+            document.AddParagraph("Paragraph with a comment thread").AddComment("Top-level comment", "Author One", "AO");
             WordComment parent = document.Comments.Last();
-            WordComment reply = parent.AddReply("Author Two", "AT", "First reply");
-            reply.AddReply("Author One", "AO", "Reply to the reply");
-            document.AddParagraph("Second commented paragraph").AddComment("Author Two", "AT", "Standalone comment");
+            WordComment reply = parent.AddReply("First reply", "Author Two", "AT");
+            reply.AddReply("Reply to the reply", "Author One", "AO");
+            document.AddParagraph("Second commented paragraph").AddComment("Standalone comment", "Author Two", "AT");
         }
 
         private static void WriteTrackedChanges(WordDocument document) {
@@ -363,7 +363,7 @@ namespace OfficeIMO.Tests {
         }
 
         private static void WriteFields(WordDocument document) {
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddParagraph("Fields").Style = WordParagraphStyles.Heading1;
             document.AddParagraph("Field heading two").Style = WordParagraphStyles.Heading2;
             document.AddParagraph("Page ").AddField(WordFieldType.Page);

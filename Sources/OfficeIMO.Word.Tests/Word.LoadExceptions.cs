@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
         public void Test_AddMacroMissingFile_ThrowsWithPath() {
             using var document = WordDocument.Create(Path.Combine(_directoryWithFiles, "macro.docm"));
             string macroPath = Path.Combine(_directoryWithFiles, "missingMacro.bin");
-            var ex = Assert.Throws<FileNotFoundException>(() => WordMacro.AddMacro(document, macroPath));
+            var ex = Assert.Throws<FileNotFoundException>(() => document.AddVbaProject(macroPath));
             Assert.Equal($"File '{macroPath}' doesn't exist.", ex.Message);
         }
 

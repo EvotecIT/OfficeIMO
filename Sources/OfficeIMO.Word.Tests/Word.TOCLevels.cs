@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithTOCLevels.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var toc = document.AddTableOfContent(minLevel: 1, maxLevel: 5);
+                var toc = document.AddTableOfContents(minLevel: 1, maxLevel: 5);
 
                 document.AddParagraph("Heading 1").Style(WordParagraphStyles.Heading1);
                 document.AddParagraph("Heading 2").Style(WordParagraphStyles.Heading2);
@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CreatedDocumentWithTOCLevelsComplex.docx");
 
             using (WordDocument document = WordDocument.Create(filePath)) {
-                var toc = document.AddTableOfContent();
+                var toc = document.AddTableOfContents();
 
                 toc.Edit(sdt => {
                     var simpleField = sdt.Descendants<SimpleField>().First();

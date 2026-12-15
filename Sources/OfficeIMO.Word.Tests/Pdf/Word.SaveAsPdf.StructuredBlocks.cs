@@ -37,7 +37,7 @@ public partial class Word {
         using (WordDocument document = WordDocument.Create(docPath)) {
             WordPartXml.EditBody(document, body => body.InsertBefore(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle"),
                 body.GetFirstChild<SectionProperties>()));
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddPageBreak();
             document.AddParagraph("Native heading after cover").Style(WordParagraphStyles.Heading1);
             document.AddParagraph("Native body after cover");
@@ -66,7 +66,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Create(docPath);
         WordPartXml.EditBody(document, body => body.Append(CreateNativeCoverPageBlock("Native cover title", "Native cover subtitle")));
         document.AddPageBreak();
-        document.AddTableOfContent();
+        document.AddTableOfContents();
         document.AddPageBreak();
         document.AddParagraph("Native heading after explicit cover break").Style(WordParagraphStyles.Heading1);
 

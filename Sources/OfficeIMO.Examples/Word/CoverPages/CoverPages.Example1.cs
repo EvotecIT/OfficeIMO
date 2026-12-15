@@ -29,7 +29,7 @@ namespace OfficeIMO.Examples.Word {
 
                 document.AddCoverPage(WordCoverPageTemplate.IonDark);
 
-                document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                document.AddTableOfContents(WordTableOfContentsStyle.Template1);
 
                 document.AddPageBreak();
 

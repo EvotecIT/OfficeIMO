@@ -1,13 +1,14 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
 /// <summary>A VBA project attached to a Word document. Reading it never executes macro code.</summary>
-public sealed class WordMacroProject {
+public sealed class WordVbaProject {
     private readonly WordDocument _document;
     private readonly string _relationshipId;
 
-    internal WordMacroProject(WordDocument document, string relationshipId) {
+    internal WordVbaProject(WordDocument document, string relationshipId) {
         _document = document;
         _relationshipId = relationshipId;
     }
@@ -18,25 +19,23 @@ public sealed class WordMacroProject {
     /// <summary>Gets the attached project's package URI.</summary>
     public string PartUri => EnsureAttached().PartName;
 
-    /// <summary>Gets the project's standard, class and host modules.</summary>
-    public IReadOnlyList<WordMacro> Modules { get { EnsureAttached(); return _document.Macros; } }
+    /// <summary>Gets the names of the project's standard, class, host document and designer modules.</summary>
+    public IReadOnlyList<string> Modules {
+        get {
+            WordPartView part = EnsureAttached();
+            return OfficeVbaProjectInspector.GetModuleNames(WordDocument.ReadVbaPart(part, OfficeVbaProjectInfo.DefaultMaxProjectBytes));
+        }
+    }
 
     /// <summary>Reads the attached project bytes subject to the specified maximum size.</summary>
     public byte[] ToBytes(long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
-        EnsureAttached();
-        return _document.ExtractMacros(maxBytes);
-    }
-
-    /// <summary>Saves the attached project bytes to a file.</summary>
-    public void Save(string path, long maxBytes = OfficeVbaProjectInfo.DefaultMaxProjectBytes) {
-        EnsureAttached();
-        _document.SaveMacros(path, maxBytes);
+        return WordDocument.ReadVbaPart(EnsureAttached(), maxBytes);
     }
 
     /// <summary>Removes this project from its document.</summary>
     public void Remove() {
         EnsureAttached();
-        _document.RemoveMacros();
+        _document.RemoveVbaProject();
     }
 
     private WordPartView EnsureAttached() {

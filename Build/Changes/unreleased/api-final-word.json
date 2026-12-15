@@ -18,6 +18,25 @@
     "word/word-line-spacing-core",
     "word/word-list-helpers",
     "word/word-paper-colors",
-    "word/word-powershell-value-types"
+    "word/word-powershell-value-types",
+    "word/word-comment-parameter-order",
+    "word/word-running-story-helpers",
+    "word/word-table-of-contents-name",
+    "word/word-refresh-index-options",
+    "word/word-section-duplicate-remove",
+    "word/word-append-document-options",
+    "word/word-part-constructors-internal",
+    "word/word-hyperlink-remove-default",
+    "word/word-chart-type-parameter",
+    "word/word-protect-unprotect",
+    "word/word-form-field-is-checked",
+    "word/word-remove-check-box",
+    "word/word-get-content-control",
+    "word/word-vba-project",
+    "word/word-embedded-payloads",
+    "word/word-image-async-results",
+    "word/word-revisions-filter",
+    "word/word-style-collection-list",
+    "word/word-add-page-number-options"
   ]
 }

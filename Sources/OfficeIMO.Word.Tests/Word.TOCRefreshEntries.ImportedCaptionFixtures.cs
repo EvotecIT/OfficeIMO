@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(header.Descendants<Text>(), text => text.Text.Contains("Header architecture map", StringComparison.Ordinal));
                 Assert.Contains(footer.Descendants<Text>(), text => text.Text.Contains("Footer recovery map", StringComparison.Ordinal));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));
@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(footnote.Descendants<Text>(), text => text.Text.Contains("Footnote architecture map", StringComparison.Ordinal));
                 Assert.Contains(endnote.Descendants<Text>(), text => text.Text.Contains("Endnote recovery map", StringComparison.Ordinal));
 
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
                 WordCaptionListRefreshReport report = list.RefreshListOfFigures();
 
                 Assert.Equal("Figure", report.SequenceIdentifier);
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                WordTableOfContent list = Assert.IsType<WordTableOfContent>(document.TableOfContent);
+                WordTableOfContents list = Assert.IsType<WordTableOfContents>(document.TableOfContents);
 
                 Assert.Contains("List of Figures", TocText(list));
                 Assert.Contains("Figure 1 Body deployment view", TocText(list));

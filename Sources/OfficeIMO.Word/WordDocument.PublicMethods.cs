@@ -374,15 +374,15 @@ namespace OfficeIMO.Word {
         /// <param name="maxLevel">Maximum heading level to include (1..9).</param>
         /// <param name="title">Optional title replacing the template title.</param>
         /// <param name="insertAtTop">Places the table of contents before existing body content.</param>
-        /// <returns>The created <see cref="WordTableOfContent"/> instance.</returns>
+        /// <returns>The created <see cref="WordTableOfContents"/> instance.</returns>
         [PowerForge.Fluent.FluentScope("TableOfContents")]
-        public WordTableOfContent AddTableOfContent(
+        public WordTableOfContents AddTableOfContents(
             WordTableOfContentsStyle tableOfContentStyle = WordTableOfContentsStyle.Template1,
             int minLevel = 1,
             int maxLevel = 3,
             string? title = null,
             bool insertAtTop = false) {
-            WordTableOfContent wordTableContent = new WordTableOfContent(this, tableOfContentStyle, minLevel, maxLevel);
+            WordTableOfContents wordTableContent = new WordTableOfContents(this, tableOfContentStyle, minLevel, maxLevel);
             if (title != null) wordTableContent.Text = title;
             _tableOfContentIndex = wordTableContent.PositionInBody(insertAtTop ? 0 : (int?)null);
             _tableOfContentStyle = tableOfContentStyle;
@@ -392,26 +392,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Removes the current table of contents from the document if one exists.
         /// </summary>
-        public void RemoveTableOfContent() {
-            var toc = TableOfContent;
+        internal void RemoveTableOfContent() {
+            var toc = TableOfContents;
             if (toc is not null) {
                 if (!toc.TryRemoveOwnedTable()) toc.SdtNode.Remove();
                 _tableOfContentIndex = null;
             }
-        }
-
-        /// <summary>
-        /// Removes the existing table of contents and creates a new one at the same location.
-        /// </summary>
-        /// <returns>The newly created <see cref="WordTableOfContent"/>.</returns>
-        public WordTableOfContent RegenerateTableOfContent() {
-            var toc = TableOfContent;
-            var style = _tableOfContentStyle ?? WordTableOfContentsStyle.Template1;
-            int index = _tableOfContentIndex ?? toc?.PositionInBody(null) ?? -1;
-            RemoveTableOfContent();
-            var newToc = new WordTableOfContent(this, style);
-            _tableOfContentIndex = newToc.PositionInBody(index);
-            return newToc;
         }
 
         /// <summary>
@@ -532,28 +518,6 @@ namespace OfficeIMO.Word {
             return WordSection.AddOwnedSection(this, Model, breakToken);
         }
 
-        /// <summary>
-        /// Removes the section at the specified index.
-        /// </summary>
-        /// <param name="index">Zero based index of the section to remove.</param>
-        public void RemoveSection(int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, this.Sections.Count);
-
-            this.Sections[index].RemoveSection();
-        }
-
-        /// <summary>
-        /// Clones the section at the specified index and inserts the clone after it.
-        /// </summary>
-        /// <param name="index">Zero based index of the section to clone.</param>
-        /// <returns>The cloned <see cref="WordSection"/>.</returns>
-        public WordSection CloneSection(int index) {
-            ArgumentOutOfRangeException.ThrowIfNegative(index);
-            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, this.Sections.Count);
-
-            return this.Sections[index].CloneSection();
-        }
 
         /// <summary>
         /// Inserts a bookmark in a new paragraph.

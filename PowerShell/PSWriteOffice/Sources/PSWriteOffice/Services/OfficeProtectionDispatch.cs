@@ -116,8 +116,10 @@ internal static class OfficeProtectionDispatch {
         switch (document) {
             case WordDocument word:
                 if (restrictions.Length > 0) {
-                    word.Settings.ProtectionType((WordDocumentProtectionType)Enum.Parse(typeof(WordDocumentProtectionType), restrictions[0].ToString()));
-                    word.Settings.ProtectionPassword = restrictionPassword ?? string.Empty;
+                    word.Settings.Protect(new WordProtectionOptions {
+                        Type = (WordDocumentProtectionType)Enum.Parse(typeof(WordDocumentProtectionType), restrictions[0].ToString()),
+                        Password = restrictionPassword ?? string.Empty
+                    });
                 }
                 if (output != null) {
                     var save = new WordSaveOptions();

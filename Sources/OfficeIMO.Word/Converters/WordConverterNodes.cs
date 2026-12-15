@@ -203,7 +203,7 @@ internal static partial class WordConverterNodes {
     internal static OfficeXmlNode SdtBlockNode(this WordCoverPage coverPage) => coverPage.SdtNode;
 
     /// <summary>The table of contents' <c>w:sdt</c> block.</summary>
-    internal static OfficeXmlNode SdtBlockNode(this WordTableOfContent tableOfContent) => tableOfContent.SdtNode;
+    internal static OfficeXmlNode SdtBlockNode(this WordTableOfContents tableOfContent) => tableOfContent.SdtNode;
 
     /// <summary>The shape's VML <c>v:line</c>, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode VmlLineNode(this WordShape shape) => shape.VmlShapeNode.Is(WordXml.V, "line") ? shape.VmlShapeNode : default;

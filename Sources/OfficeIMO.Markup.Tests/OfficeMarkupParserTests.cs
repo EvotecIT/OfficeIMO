@@ -2398,7 +2398,7 @@ Q2,180
 
             Assert.True(File.Exists(path));
             using (var document = OfficeIMO.Word.WordDocument.Load(path, new WordLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly })) {
-                Assert.NotNull(document.TableOfContent);
+                Assert.NotNull(document.TableOfContents);
                 Assert.True(document.PageBreaks.Count >= 1);
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("Architecture Note", StringComparison.Ordinal));
                 Assert.Contains(document.Paragraphs, paragraph => paragraph.Text.Contains("This document starts", StringComparison.Ordinal));

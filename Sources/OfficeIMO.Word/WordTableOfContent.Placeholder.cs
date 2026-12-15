@@ -2,7 +2,7 @@ using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private string? _retainedOwnedPlaceholderText;
         private const string PlaceholderPrefix = "OfficeIMO_TocPlaceholder_";
 
@@ -108,7 +108,7 @@ namespace OfficeIMO.Word {
             RecordOwnedTocEdit();
         }
 
-        internal void CopyGeneratedRefreshStateTo(WordTableOfContent clone) {
+        internal void CopyGeneratedRefreshStateTo(WordTableOfContents clone) {
             clone._entriesWrittenOnSave = _entriesWrittenOnSave;
         }
     }

@@ -35,7 +35,7 @@ $share = Join-Path $root 'Share'
 New-Item -ItemType Directory -Path $outgoing -Force | Out-Null
 
 $word = New-OfficeWord -Path (Join-Path $outgoing 'Proposal.docx')
-$word.AddParagraph('Proposal for the client.').AddComment('Jane Reviewer', 'JR', 'Check the price before sending.') | Out-Null
+$word.AddParagraph('Proposal for the client.').AddComment('Check the price before sending.', 'Jane Reviewer', 'JR') | Out-Null
 Set-OfficeWordDocumentProperty -Document $word -Name Creator -Value 'Jane Reviewer'
 Set-OfficeWordDocumentProperty -Document $word -Name ClientCode -Value 'CONTOSO-7731' -Custom
 Save-OfficeWord -Document $word

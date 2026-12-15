@@ -23,7 +23,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddField(WordFieldType.GreetingLine);
 
                 // added page number using dedicated way
-                var pageNumber = document.PageSetup.Header.AddPageNumber(WordPageNumberStyle.Roman);
+                var pageNumber = document.PageSetup.Header.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.Roman });
 
                 document.Save();
                 if (openWord) document.OpenInApplication();

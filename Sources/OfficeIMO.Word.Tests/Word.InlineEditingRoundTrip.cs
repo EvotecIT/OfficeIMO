@@ -15,11 +15,11 @@ public partial class Word {
     [Fact]
     public void InlineEditingRoundTrip_RetainedCommentCannotEditAReplacementWithTheSameId() {
         using var document = WordDocument.Create();
-        document.AddParagraph("First target").AddComment("First author", "FA", "First comment");
+        document.AddParagraph("First target").AddComment("First comment", "First author", "FA");
         WordComment removed = Assert.Single(document.Comments);
         WordComment stale = Assert.Single(document.Comments);
         removed.Remove();
-        document.AddParagraph("Second target").AddComment("Second author", "SA", "Second comment");
+        document.AddParagraph("Second target").AddComment("Second comment", "Second author", "SA");
         WordComment replacement = Assert.Single(document.Comments);
         Assert.Equal(removed.Id, replacement.Id);
 

@@ -196,8 +196,8 @@ namespace OfficeIMO.Word.Html {
             SetIfNotEmpty(li, "data-word-comment-id", comment.Id);
             SetIfNotEmpty(li, "data-author", comment.Author);
             SetIfNotEmpty(li, "data-initials", comment.Initials);
-            if (comment.DateTime.HasValue) {
-                SetOutputAttribute(li, "data-date", comment.DateTime.Value.ToString("o", CultureInfo.InvariantCulture), "Comment:data-date");
+            if (comment.Created.HasValue) {
+                SetOutputAttribute(li, "data-date", comment.Created.Value.ToString("o", CultureInfo.InvariantCulture), "Comment:data-date");
             }
 
             var paragraph = CreateOutputElement(htmlDoc, "p");

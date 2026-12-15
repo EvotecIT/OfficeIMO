@@ -65,7 +65,7 @@ namespace OfficeIMO.Tests {
                 WordParagraph paragraph = document.AddParagraph("Visible text. ");
                 paragraph.AddText("Hidden draft note.").Hidden = true;
                 document.AddParagraph().AddImage(imagePath);
-                document.AddParagraph("Reviewed paragraph").AddComment("Private Reviewer", "PR", "Check this.");
+                document.AddParagraph("Reviewed paragraph").AddComment("Check this.", "Private Reviewer", "PR");
                 document.Save();
             }
 

@@ -7,12 +7,12 @@ public static partial class WordDocumentService
     /// <summary>Removes all footers from the document.</summary>
     public static void RemoveFooters(WordDocument document)
     {
-        WordFooter.RemoveFooters(document);
+        document.RemoveFooters();
     }
 
     /// <summary>Removes all headers from the document.</summary>
     public static void RemoveHeaders(WordDocument document)
     {
-        WordHeader.RemoveHeaders(document);
+        document.RemoveHeaders();
     }
 }

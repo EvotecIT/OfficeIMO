@@ -11,7 +11,7 @@ namespace OfficeIMO.Examples.Word {
                 // Standard way to open document and be asked about Updating Fields including TOC
                 document.Settings.UpdateFieldsOnOpen = true;
 
-                WordTableOfContent wordTableContent = document.AddTableOfContent(WordTableOfContentsStyle.Template1);
+                WordTableOfContents wordTableContent = document.AddTableOfContents(WordTableOfContentsStyle.Template1);
                 wordTableContent.Text = "This is Table of Contents";
                 wordTableContent.TextNoContent = "Add headings to build the table of contents.";
 

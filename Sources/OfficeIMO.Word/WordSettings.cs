@@ -13,7 +13,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Initializes a settings manager for the specified document.</summary>
         /// <param name="document">Document whose settings are managed.</param>
-        public WordSettings(WordDocument document) {
+        internal WordSettings(WordDocument document) {
             ArgumentNullException.ThrowIfNull(document);
             if (document.FileOpenAccess != FileAccess.Read) _ = document.GetSettingsRoot(create: true);
             _document = document;
@@ -21,17 +21,29 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Removes the document's editing restriction and its password.</summary>
-        public void RemoveProtection() => RemoveSetting("documentProtection");
+        public void Unprotect() => RemoveSetting("documentProtection");
+
+        /// <summary>Gets whether the document enforces an editing restriction.</summary>
+        public bool IsProtected => ProtectionType is { } type && type != WordDocumentProtectionType.None;
 
         /// <summary>
-        /// Gets or sets the editing restriction enforced on the document. Setting a restriction keeps an existing
-        /// password, and a restriction can be set without any password. Setting <see langword="null"/> removes the
-        /// restriction and its password.
+        /// Restricts editing of the document. A password is stored as a salted SHA-512 hash with 100,000 iterations.
+        /// A null password keeps any existing password and an empty one removes it.
         /// </summary>
+        /// <param name="options">Restriction type and optional password. Defaults to a read-only restriction.</param>
         /// <remarks>
         /// Regions added with <see cref="WordRange.AddEditableRegion(string?)"/> stay editable under
         /// <see cref="WordDocumentProtectionType.ReadOnly"/> and <see cref="WordDocumentProtectionType.Comments"/>.
         /// </remarks>
+        public void Protect(WordProtectionOptions? options = null) {
+            ProtectionType = options?.Type ?? WordDocumentProtectionType.ReadOnly;
+            if (options?.Password is { } password) SetProtectionPassword(password);
+        }
+
+        /// <summary>
+        /// Gets the editing restriction enforced on the document, or <see langword="null"/> when there is none.
+        /// Use <see cref="Protect(WordProtectionOptions?)"/> and <see cref="Unprotect"/> to change it.
+        /// </summary>
         public WordDocumentProtectionType? ProtectionType {
             get => ReadSetting("documentProtection").WAttr("edit") switch {
                 "none" => WordDocumentProtectionType.None,
@@ -42,9 +54,9 @@ namespace OfficeIMO.Word {
                 null => null,
                 _ => throw InvalidEnumeration()
             };
-            set {
+            internal set {
                 if (value == null) {
-                    RemoveProtection();
+                    Unprotect();
                     return;
                 }
                 string token = value switch {
@@ -70,13 +82,9 @@ namespace OfficeIMO.Word {
             return this;
         }
 
-        /// <summary>
-        /// Sets the password that stops the editing restriction. The password is stored as a salted SHA-512 hash with
-        /// 100,000 iterations and the restriction keeps its type; a document without a restriction becomes read-only.
-        /// An empty password removes the password and keeps the restriction.
-        /// </summary>
-        public string ProtectionPassword {
-            set {
+        // Stores the restriction password; an empty password removes it and keeps the restriction.
+        internal void SetProtectionPassword(string value) {
+            {
                 if (string.IsNullOrEmpty(value)) {
                     OfficeXmlNode existing = ReadSetting("documentProtection");
                     if (_document.FileOpenAccess == FileAccess.Read) throw new IOException("Cannot change document protection on a read-only document.");

@@ -91,7 +91,7 @@ public partial class Word {
             WordParagraph endnote = body.AddEndNote("EndnoteToggleMarker").Paragraph.EndNote!.Paragraphs![1];
             Seed(endnote);
             Seed(endnote.AddParagraph("LaterEndnoteToggleMarker"));
-            body.AddComment("OfficeIMO", "OI", "CommentToggleMarker");
+            body.AddComment("CommentToggleMarker", "OfficeIMO", "OI");
             Seed(document.Comments.Single().Paragraphs.Single());
             WordPartXml.EditStyles(document, styles => {
                 Style normal = styles.Elements<Style>().Single(style => style.StyleId == "Normal");

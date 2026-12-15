@@ -30,7 +30,7 @@ using (WordDocument document = WordDocument.Create(output)) {
     WordParagraph intro = document.AddParagraph("We propose moving the support team to the second floor in March. ");
     intro.AddText("Internal note: the landlord offered a 12% discount if we sign before Friday.").Hidden = true;
     document.AddParagraph("The move takes two weekends and keeps every desk online during working hours.")
-        .AddComment("Sam Okafor", "SO", "Can we promise this? IT hasn't confirmed the network work yet.");
+        .AddComment("Can we promise this? IT hasn't confirmed the network work yet.", "Sam Okafor", "SO");
     document.AddParagraph("Estimated cost: ").AddDeletedText("48,000", "Priya Raman").AddInsertedText("52,000", "Priya Raman").AddText(" EUR.");
     document.AddParagraph("Floor plan concept:");
     document.AddParagraph().AddImage(picture, OfficeLength.Points(240), OfficeLength.Points(160));

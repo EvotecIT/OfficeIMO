@@ -229,7 +229,7 @@ namespace OfficeIMO.Tests {
                 document.AddParagraph("Introduction");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Table note";
-                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Comment on table.").AddReply("Bob Reviewer", "BR", "Reply on table.");
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Comment on table.", "Alice Reviewer", "AR").AddReply("Reply on table.", "Bob Reviewer", "BR");
                 document.AddParagraph("Closing");
                 document.Save();
             }
@@ -532,7 +532,7 @@ namespace OfficeIMO.Tests {
                 add("Kept");
                 WordParagraph last = add("Small fonts are used in footnotes.");
                 if (story == "body_with_bookmark") last.AddBookmark("Fonts");
-                if (story == "body_with_comment") last.AddComment("Ann Reviewer", "AR", "Check the size.");
+                if (story == "body_with_comment") last.AddComment("Check the size.", "Ann Reviewer", "AR");
                 document.Save();
             }
 
@@ -731,7 +731,7 @@ namespace OfficeIMO.Tests {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_removed_toc_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Intro");
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
                 document.Save();
             }
@@ -3126,13 +3126,13 @@ namespace OfficeIMO.Tests {
                 WordTable products = document.AddTable(2, 2);
                 products.Rows[0].Cells[0].Paragraphs[0].Text = "Product A";
                 products.Rows[0].Cells[1].Paragraphs[0].Text = "100";
-                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Price of A.");
+                products.Rows[0].Cells[1].Paragraphs[0].AddComment("Price of A.", "Alice Reviewer", "AR");
                 products.Rows[1].Cells[0].Paragraphs[0].Text = "Product B";
                 products.Rows[1].Cells[1].Paragraphs[0].Text = "100";
                 document.AddParagraph("Between");
                 WordTable amounts = document.AddTable(1, 1);
                 amounts.Rows[0].Cells[0].Paragraphs[0].Text = "Anchor";
-                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Anchor note.");
+                amounts.Rows[0].Cells[0].Paragraphs[0].AddComment("Anchor note.", "Alice Reviewer", "AR");
                 amounts.Rows[0].Cells[0].AddParagraph("Amount 100");
                 document.Save();
             }
@@ -3257,7 +3257,7 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Appendix").AddComment("Alice", "A", "Verify references.");
+                original.AddParagraph("Appendix").AddComment("Verify references.", "Alice", "A");
                 edited.AddParagraph("Appendix");
                 original.Save();
                 edited.Save();
@@ -3284,19 +3284,19 @@ namespace OfficeIMO.Tests {
         public void CompareStructureRedlineKeepsSourceCommentsTheTargetDropped() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Kept text").AddComment("Alice Reviewer", "AR", "Check the figures.");
-                document.AddParagraph("Removed text").AddComment("Alice Reviewer", "AR", "Why remove this?");
-                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddParagraph("Kept text").AddComment("Check the figures.", "Alice Reviewer", "AR");
+                document.AddParagraph("Removed text").AddComment("Why remove this?", "Alice Reviewer", "AR");
+                document.AddParagraph("Shared note").AddComment("Kept by both.", "Bob Reviewer", "BR");
                 WordTable table = document.AddTable(1, 1);
                 table.Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
-                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Alice Reviewer", "AR", "Cell note.");
+                table.Rows[0].Cells[0].Paragraphs[0].AddComment("Cell note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_source_comments_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
                 document.AddParagraph("Kept text");
-                document.AddParagraph("Shared note").AddComment("Bob Reviewer", "BR", "Kept by both.");
+                document.AddParagraph("Shared note").AddComment("Kept by both.", "Bob Reviewer", "BR");
                 document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].Text = "Cell text";
                 document.Save();
             }

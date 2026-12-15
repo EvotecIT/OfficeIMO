@@ -5,7 +5,7 @@ internal static class HiddenDataSmoke {
     internal static void Run() {
         using WordDocument document = WordDocument.Create();
         document.Properties.Author = "NativeAOT Author";
-        document.AddParagraph("Reviewed").AddComment("NativeAOT Reviewer", "NR", "Check");
+        document.AddParagraph("Reviewed").AddComment("Check", "NativeAOT Reviewer", "NR");
         document.AddTable(3, 2);
         OfficeHiddenDataReport report = document.RemoveHiddenData();
         if (!report.Changed || document.InspectHiddenData().GetFindings(OfficeHiddenDataKind.Comments).Count != 0) {

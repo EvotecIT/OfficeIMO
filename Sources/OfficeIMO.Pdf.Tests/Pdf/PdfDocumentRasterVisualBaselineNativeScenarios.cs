@@ -28,7 +28,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 headerLogo.Alignment = OfficeAlignment.Right;
                 headerLogo.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(48), OfficeIMO.OfficeLength.Pixels(24));
 
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("Native Word PDF Visual Gate").Style(WordParagraphStyles.Heading1);
 
                 WordParagraph summary = document.AddParagraph("This document is generated as DOCX first, then rendered with the first-party OfficeIMO PDF engine.");
@@ -128,7 +128,7 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 header.AddImage(logoPath, OfficeIMO.OfficeLength.Pixels(42), OfficeIMO.OfficeLength.Pixels(20));
                 document.Sections[0].PageSetup.Footer.AddParagraph("OfficeIMO native Word layout proof");
 
-                document.AddTableOfContent();
+                document.AddTableOfContents();
                 document.AddParagraph("Daily Word Layout Gate").Style(WordParagraphStyles.Heading1);
 
                 WordParagraph intro = document.AddParagraph("This Word-origin fixture combines margins, section columns, fonts, colors, links, images, lists, a TOC, and a table on one page.");

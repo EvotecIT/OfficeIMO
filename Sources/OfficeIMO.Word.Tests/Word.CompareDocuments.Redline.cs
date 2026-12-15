@@ -443,13 +443,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureRedlineCanKeepReviewAndFormattingFindingsReportOnly() {
             string reviewSourcePath = Path.Combine(_directoryWithFiles, "compare_redline_review_policy_source.docx");
             using (WordDocument document = WordDocument.Create(reviewSourcePath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Source note.");
+                document.AddParagraph("Review target").AddComment("Source note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string reviewTargetPath = Path.Combine(_directoryWithFiles, "compare_redline_review_policy_target.docx");
             using (WordDocument document = WordDocument.Create(reviewTargetPath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Target note.");
+                document.AddParagraph("Review target").AddComment("Target note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
@@ -501,13 +501,13 @@ namespace OfficeIMO.Tests {
         public void CompareStructureRedlineTracksReviewFindingsWhenFeatureFindingsAreDisabled() {
             string sourcePath = Path.Combine(_directoryWithFiles, "compare_redline_review_without_feature_source.docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Source note.");
+                document.AddParagraph("Review target").AddComment("Source note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 
             string targetPath = Path.Combine(_directoryWithFiles, "compare_redline_review_without_feature_target.docx");
             using (WordDocument document = WordDocument.Create(targetPath)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Target note.");
+                document.AddParagraph("Review target").AddComment("Target note.", "Alice Reviewer", "AR");
                 document.Save();
             }
 

@@ -462,7 +462,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_OutputBudgetReservesRepeatedCommentReferenceMetadata() {
             using WordDocument document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Reviewed text");
-            paragraph.AddComment(new string('&', 256), "AB", "Review note");
+            paragraph.AddComment("Review note", new string('&', 256), "AB");
             WordComment comment = Assert.Single(document.Comments);
             for (int index = 0; index < 8; index++) {
                 paragraph.Edit(xml => xml.Append(new Run(new CommentReference { Id = comment.Id })));

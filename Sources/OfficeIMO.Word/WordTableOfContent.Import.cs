@@ -3,8 +3,8 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
-public partial class WordTableOfContent {
-    internal static WordTableOfContent? FindFirstTable(WordDocument document) {
+public partial class WordTableOfContents {
+    internal static WordTableOfContents? FindFirstTable(WordDocument document) {
         if (document._ownedModel is { BodyHasFieldsOrContentControls: false }) return null;
         OfficeXmlNode body = WordFieldInventory.BodyNode(document);
         foreach (OfficeXmlNode control in body.Children(TocNamespace, "sdt")) {
@@ -13,10 +13,10 @@ public partial class WordTableOfContent {
         return WrapBareTable(document, body);
     }
 
-    private static WordTableOfContent? WrapImportedTable(WordDocument document, OfficeXmlNode control) =>
-        new WordTableOfContent(document, control);
+    private static WordTableOfContents? WrapImportedTable(WordDocument document, OfficeXmlNode control) =>
+        new WordTableOfContents(document, control);
 
-    private static WordTableOfContent? WrapBareTable(WordDocument document, OfficeXmlNode body) {
+    private static WordTableOfContents? WrapBareTable(WordDocument document, OfficeXmlNode body) {
         var paragraphs = body.Children(TocNamespace, "p").ToList();
         foreach (OfficeXmlNode paragraph in paragraphs) {
             OfficeXmlNode carrier = FindSimpleFieldCarrier(paragraph);
@@ -68,7 +68,7 @@ public partial class WordTableOfContent {
         return false;
     }
 
-    private static WordTableOfContent? WrapIntactField(WordDocument document, OfficeXmlNode body, OfficeXmlNode paragraph, OfficeXmlNode carrier) {
+    private static WordTableOfContents? WrapIntactField(WordDocument document, OfficeXmlNode body, OfficeXmlNode paragraph, OfficeXmlNode carrier) {
         int position = GetChildPosition(body, paragraph);
         OfficeXmlNode control = CreateImportedControl(document, body);
         OfficeXmlNode prefix = SplitFieldStartPrefix(paragraph, GetChildPosition(paragraph, carrier));
@@ -83,7 +83,7 @@ public partial class WordTableOfContent {
         return InsertImportedTable(document, body, control, prefix, position);
     }
 
-    private static WordTableOfContent? WrapComplexField(WordDocument document, OfficeXmlNode body, List<OfficeXmlNode> paragraphs,
+    private static WordTableOfContents? WrapComplexField(WordDocument document, OfficeXmlNode body, List<OfficeXmlNode> paragraphs,
         int index, (int Child, OfficeXmlNode Marker) start, (int Paragraph, OfficeXmlNode Marker) end) {
         OfficeXmlNode paragraph = paragraphs[index];
         int position = GetChildPosition(body, paragraph);
@@ -110,7 +110,7 @@ public partial class WordTableOfContent {
         return position;
     }
 
-    private static WordTableOfContent? InsertImportedTable(WordDocument document, OfficeXmlNode body, OfficeXmlNode control,
+    private static WordTableOfContents? InsertImportedTable(WordDocument document, OfficeXmlNode body, OfficeXmlNode control,
         OfficeXmlNode prefix, int position) {
         document.AssignNewSdtIds(control.Child(TocNamespace, "sdtContent"));
         OfficeXmlNode reference = body.FirstChild;

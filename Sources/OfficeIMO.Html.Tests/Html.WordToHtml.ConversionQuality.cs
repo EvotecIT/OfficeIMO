@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableOfContentsIsRegeneratedFromHeadings() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddParagraph("Installation").Style = WordParagraphStyles.Heading1;
             document.AddParagraph("Body text.");
             document.AddParagraph("Configuration").Style = WordParagraphStyles.Heading1;

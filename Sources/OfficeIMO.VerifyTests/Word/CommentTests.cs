@@ -13,12 +13,12 @@ public class CommentTests {
         using var document = WordDocument.Create();
         document.AddParagraph("Test Section");
 
-        document.Paragraphs[0].AddComment("Przemysław", "PK", "This is my comment");
+        document.Paragraphs[0].AddComment("This is my comment", "Przemysław", "PK");
 
 
         document.AddParagraph("Test Section - another line");
 
-        document.Paragraphs[1].AddComment("Przemysław", "PK", "More comments");
+        document.Paragraphs[1].AddComment("More comments", "Przemysław", "PK");
 
         await Verifier.Verify(document);
     }

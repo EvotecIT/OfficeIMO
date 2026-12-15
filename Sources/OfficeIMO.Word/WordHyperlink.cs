@@ -248,7 +248,7 @@ namespace OfficeIMO.Word {
         /// contains only paragraph properties.
         /// </summary>
         /// <param name="includingParagraph"></param>
-        public void Remove(bool includingParagraph = true) {
+        public void Remove(bool includingParagraph = false) {
             string? id = Id;
             OfficeXmlNode paragraph = ParagraphElement;
             WordPartView? part = string.IsNullOrEmpty(id) ? null : WordPackageView.PartContaining(_document, paragraph);

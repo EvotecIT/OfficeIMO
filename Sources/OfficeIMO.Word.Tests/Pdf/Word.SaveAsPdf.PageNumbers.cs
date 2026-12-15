@@ -111,7 +111,7 @@ namespace OfficeIMO.Tests {
                 _ = document.PageSetup.Header;
                 RequireSectionFooter(document, 0, HeaderFooterValues.Default)
                     .AddParagraph("First field footer ")
-                    .AddPageNumber(includeTotalPages: true, separator: " / ");
+                    .AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
                 document.AddParagraph("First section first page");
                 document.AddPageBreak();
                 document.AddParagraph("First section second page");
@@ -120,7 +120,7 @@ namespace OfficeIMO.Tests {
                 secondSection.AddPageNumbering(1, WordNumberFormat.Decimal);
                 RequireSectionFooter(document, 1, HeaderFooterValues.Default)
                     .AddParagraph("Restart field footer ")
-                    .AddPageNumber(includeTotalPages: true, separator: " / ");
+                    .AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
                 secondSection.AddParagraph("Restarted section first page");
                 document.AddPageBreak();
                 secondSection.AddParagraph("Restarted section second page");
@@ -193,7 +193,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 _ = document.PageSetup.Header;
                 WordParagraph footerParagraph = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("Native field footer ");
-                footerParagraph.AddPageNumber(includeTotalPages: true, separator: " / ");
+                footerParagraph.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
                 document.AddParagraph("Native field footer first page");
                 document.AddPageBreak();
                 document.AddParagraph("Native field footer second page");
@@ -225,7 +225,7 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(docPath)) {
                 _ = document.PageSetup.Header;
                 WordParagraph footerParagraph = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddParagraph("Native roman field footer ");
-                footerParagraph.AddPageNumber(includeTotalPages: true, format: WordFieldFormat.UpperRoman, separator: " / ");
+                footerParagraph.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Format = WordFieldFormat.UpperRoman, Separator = " / " });
                 document.AddParagraph("Native roman field footer first page");
                 document.AddPageBreak();
                 document.AddParagraph("Native roman field footer second page");

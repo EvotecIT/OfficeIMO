@@ -53,9 +53,9 @@ public sealed class WordCreatedObjectTests {
         using var document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         if (linked) paragraph.AddHyperlink("Linked text", new Uri("https://example.com/"));
-        WordComment comment = paragraph.AddComment("Reviewer", "RV", "Initial");
+        WordComment comment = paragraph.AddComment("Initial", "Reviewer", "RV");
         comment.Text = "Edited";
-        WordComment tableComment = document.AddTable(1, 1).AddComment("Reviewer", "RV", "Table");
+        WordComment tableComment = document.AddTable(1, 1).AddComment("Table", "Reviewer", "RV");
         tableComment.Text = "Edited table";
         using var loaded = WordDocument.Load(new MemoryStream(document.ToBytes()));
         Assert.Equal(new[] { "Edited", "Edited table" }, loaded.Comments.Select(item => item.Text));

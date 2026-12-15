@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
                 document._ownedModel is { } model && candidates.Any(candidate => NeedsLiveDocumentProperties(model, candidate));
             state.LockedTocFields.AddRange(candidates.Where(IsLockedToc));
             if (refreshToc) {
-                RegenerateTablesOfContents(document, state, WordTableOfContent.GetTablesOfContents(document));
+                RegenerateTablesOfContents(document, state, WordTableOfContents.GetTablesOfContents(document));
                 if (state.RegeneratedTablesOfContents.Count != 0) candidates = EnumerateFields(document);
             }
             DateTime updateDateTime = options.CurrentDateTime ?? DateTime.Now;

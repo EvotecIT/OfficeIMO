@@ -83,7 +83,7 @@ namespace OfficeIMO.Pdf.Word {
 
                     if (!pageEmitted) {
                         provisionalPageBreak?.Remove();
-                        provisionalSection?.RemoveSection();
+                        provisionalSection?.Remove();
                     }
                     emittedContent |= pageEmitted;
                     continue;
@@ -147,7 +147,7 @@ namespace OfficeIMO.Pdf.Word {
                 }
                 if (!pageEmitted) {
                     provisionalPageBreak?.Remove();
-                    provisionalSection?.RemoveSection();
+                    provisionalSection?.Remove();
                 }
                 emittedContent |= pageEmitted;
             }

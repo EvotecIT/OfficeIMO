@@ -24,15 +24,15 @@ public partial class Word {
     public void AppendDocument_TableOfContentsFromTheSourceIsFoundAfterTheBodyWasScanned() {
         using WordDocument destination = WordDocument.Create();
         destination.AddParagraph("Destination");
-        Assert.Null(destination.TableOfContent);
+        Assert.Null(destination.TableOfContents);
 
         using WordDocument source = WordDocument.Create();
-        source.AddTableOfContent();
+        source.AddTableOfContents();
         source.AddParagraph("Chapter").Style(WordParagraphStyles.Heading1);
 
         destination.AppendDocument(source);
 
-        Assert.NotNull(destination.TableOfContent);
+        Assert.NotNull(destination.TableOfContents);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public partial class Word {
         using (WordDocument created = WordDocument.Create()) {
             WordParagraph paragraph = created.AddParagraph("Source");
             paragraph.AddFootNote("Source note");
-            paragraph.AddComment("Reviewer", "R", "Source comment");
+            paragraph.AddComment("Source comment", "Reviewer", "R");
             sourceBytes = created.ToBytes();
         }
         // Word declares and ignores more extension namespaces on its comments part than OfficeIMO creates.

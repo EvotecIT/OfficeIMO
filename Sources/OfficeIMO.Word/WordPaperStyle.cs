@@ -223,7 +223,7 @@ public sealed partial class WordPaperStyle {
         }
         foreach (WordFooter part in new[] { document.PageSetup.Footer, document.PageSetup.EvenPageFooter }) {
             WordParagraph paragraph = part.AddParagraph(footer);
-            paragraph.AddPageNumber(includeTotalPages: true, separator: " / ");
+            paragraph.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true, Separator = " / " });
             Format(paragraph, 8, Muted);
             paragraph.Alignment = OfficeAlignment.Center;
             paragraphs.Add(paragraph);

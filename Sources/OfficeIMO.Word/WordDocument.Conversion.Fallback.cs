@@ -113,7 +113,7 @@ public partial class WordDocument {
 
             bool embedSource = options.EmbedSourceWhenLossy
                 || mode == OfficeCompatibilityMode.PreservationOnly;
-            AddWordSourceCarrierDiagnostic(diagnostics, embedSource, document.HasMacros);
+            AddWordSourceCarrierDiagnostic(diagnostics, embedSource, document.HasVbaProject);
 
             return new WordLegacyVisualFallbackPlan(pages, embedSource, exception.Message);
         }
@@ -129,7 +129,7 @@ public partial class WordDocument {
         if (document.Charts.Count > 0 || document.SmartArts.Count > 0 || document.Shapes.Count > 0) {
             impact |= OfficeCompatibilityImpact.Visual | OfficeCompatibilityImpact.Semantic;
         }
-        if (document.HasMacros) {
+        if (document.HasVbaProject) {
             impact |= OfficeCompatibilityImpact.Behavioral | OfficeCompatibilityImpact.Security | OfficeCompatibilityImpact.Carrier;
         }
         return impact;

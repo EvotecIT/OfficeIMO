@@ -548,14 +548,14 @@ namespace OfficeIMO.Tests {
             var sourcePath = Path.Combine(_directoryWithFiles, "MergeStoriesSource.docx");
 
             using (var document = WordDocument.Create(destinationPath)) {
-                document.AddParagraph("Destination text").AddComment("Dest", "D", "Destination comment");
+                document.AddParagraph("Destination text").AddComment("Destination comment", "Dest", "D");
                 document.AddParagraph("Destination note").AddFootNote("Destination footnote");
                 document.Save();
             }
 
             using (var document = WordDocument.Create(sourcePath)) {
-                document.AddParagraph("Source text").AddComment("Source", "S", "Source comment");
-                document.Comments.Single(_ => _.Text == "Source comment").AddReply("Reviewer", "R", "Source reply");
+                document.AddParagraph("Source text").AddComment("Source comment", "Source", "S");
+                document.Comments.Single(_ => _.Text == "Source comment").AddReply("Source reply", "Reviewer", "R");
                 document.AddParagraph("Source note").AddFootNote("Source footnote");
                 document.AddParagraph("Source end").AddEndNote("Source endnote");
                 document.Save();

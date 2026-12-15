@@ -6,7 +6,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 
 /// <summary>Gets the table of contents of a document.</summary>
 [Cmdlet(VerbsCommon.Get, "OfficeWordTableOfContents", DefaultParameterSetName = "Document")]
-[OutputType(typeof(WordTableOfContent))]
+[OutputType(typeof(WordTableOfContents))]
 public sealed class GetOfficeWordTableOfContentsCommand : PSCmdlet {
     /// <summary>Path for this inspection.</summary>
     [Parameter(ParameterSetName = "Path", Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -26,6 +26,6 @@ public sealed class GetOfficeWordTableOfContentsCommand : PSCmdlet {
     }
 
     private void Inspect(WordDocument document) {
-        if (document.TableOfContent != null) WriteObject(document.TableOfContent);
+        if (document.TableOfContents != null) WriteObject(document.TableOfContents);
     }
 }

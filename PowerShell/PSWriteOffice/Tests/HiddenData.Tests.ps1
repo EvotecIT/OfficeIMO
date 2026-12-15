@@ -8,7 +8,7 @@ BeforeAll {
 
     function New-ReviewedProposal([string] $Path) {
         $document = New-OfficeWord -Path $Path
-        $document.AddParagraph('Proposal for the client.').AddComment('Jane Reviewer', 'JR', 'Check the price.') | Out-Null
+        $document.AddParagraph('Proposal for the client.').AddComment('Check the price.', 'Jane Reviewer', 'JR') | Out-Null
         Set-OfficeWordDocumentProperty -Document $document -Name Creator -Value 'Jane Reviewer'
         Save-OfficeWord -Document $document
     }

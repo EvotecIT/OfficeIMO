@@ -833,7 +833,7 @@ namespace OfficeIMO.Tests {
                         paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(80), OfficeIMO.OfficeLength.Pixels(40));
                         paragraph.AddText(line);
                     }
-                    if (scenario == "comment") paragraph.AddComment("Ann Reviewer", "AR", "Verify address");
+                    if (scenario == "comment") paragraph.AddComment("Verify address", "Ann Reviewer", "AR");
                     if (scenario == "blank" && line.Length == 0) paragraph.Edit(p => p.ParagraphProperties =
                         new ParagraphProperties(new Justification { Val = JustificationValues.Right }));
                     if (line != "Tail" && scenario is ("picture" or "section_removed_logo")) paragraph.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"),
@@ -1161,8 +1161,8 @@ namespace OfficeIMO.Tests {
             string source = prefix + "_source.docx", target = prefix + "_target.docx", output = prefix + "_output.docx";
             using (WordDocument original = WordDocument.Create(source))
             using (WordDocument edited = WordDocument.Create(target)) {
-                original.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
-                edited.AddParagraph("Address").AddComment("Ann Reviewer", "AR", "Verify address");
+                original.AddParagraph("Address").AddComment("Verify address", "Ann Reviewer", "AR");
+                edited.AddParagraph("Address").AddComment("Verify address", "Ann Reviewer", "AR");
                 edited.AddParagraph().AddTextBox("Address", WordImageTextWrapping.Square);
                 original.Save();
                 edited.Save();

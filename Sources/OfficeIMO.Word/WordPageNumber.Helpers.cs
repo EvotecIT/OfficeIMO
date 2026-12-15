@@ -15,17 +15,14 @@ public partial class WordPageNumber {
         return _listParagraphs[_listParagraphs.Count - 1].AddText(text);
     }
 
-    /// <summary>Appends a page-number style to the specified header.</summary>
-    public WordPageNumber(WordDocument wordDocument, WordHeader wordHeader, WordPageNumberStyle wordPageNumberStyle)
-        : this(wordDocument, (WordHeaderFooter)wordHeader, wordPageNumberStyle) {
+    // Wraps page-number fields added to an existing paragraph.
+    internal WordPageNumber(WordParagraph paragraph) {
+        _wordParagraph = paragraph;
+        _listParagraphs = new List<WordParagraph> { paragraph };
     }
 
-    /// <summary>Appends a page-number style to the specified footer.</summary>
-    public WordPageNumber(WordDocument wordDocument, WordFooter wordFooter, WordPageNumberStyle wordPageNumberStyle)
-        : this(wordDocument, (WordHeaderFooter)wordFooter, wordPageNumberStyle) {
-    }
-
-    private WordPageNumber(WordDocument document, WordHeaderFooter story, WordPageNumberStyle style) {
+    // Appends a page-number gallery style to a header or footer.
+    internal WordPageNumber(WordDocument document, WordHeaderFooter story, WordPageNumberStyle style) {
         string name = style.ToString();
         if (!ReferenceEquals(document, story.Document)) {
             throw new ArgumentException("The header or footer belongs to another document.", nameof(document));

@@ -32,7 +32,7 @@ namespace OfficeIMO.Word {
         /// <param name="roundedCorners">Specifies whether the chart frame should have rounded corners.</param>
         /// <param name="width">Initial chart width; defaults to 600 pixels.</param>
         /// <param name="height">Initial chart height; defaults to 600 pixels.</param>
-        public WordChart(WordDocument document, WordParagraph paragraph, string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) {
+        internal WordChart(WordDocument document, WordParagraph paragraph, string title = "", bool roundedCorners = false, OfficeLength? width = null, OfficeLength? height = null) {
             _document = document;
             _paragraph = paragraph;
             SetTitle(title);

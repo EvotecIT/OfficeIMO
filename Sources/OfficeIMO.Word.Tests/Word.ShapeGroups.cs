@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
                 document.AddTextBox("Allocated text box");
                 _ = document.PageSetup.Header;
                 RequireSectionHeader(document, 0, DocumentFormat.OpenXml.Wordprocessing.HeaderFooterValues.Default)
-                    .AddPageNumber(WordPageNumberStyle.VerticalOutline2);
+                    .AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.VerticalOutline2 });
 
                 IEnumerable<OpenXmlElement> roots = new[] { (OpenXmlElement)WordPartXml.Document(document) }
                     .Concat(WordPartXml.Headers(document))

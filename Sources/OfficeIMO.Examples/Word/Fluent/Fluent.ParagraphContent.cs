@@ -16,7 +16,7 @@ namespace OfficeIMO.Examples.Word
                     paragraph1.AddTab();
                     paragraph1 = paragraph1.AddText("After");
                     var paragraph2 = document.AddParagraph();
-                    paragraph2.AddHyperlink("Example", new Uri("https://example.com"), false);
+                    paragraph2.AddHyperlink("Example", new Uri("https://example.com"), new WordHyperlinkOptions { ApplyStyle = false });
                     var paragraph3 = document.AddParagraph();
                     paragraph3 = paragraph3.AddText("Line1");
                     paragraph3.AddBreak();

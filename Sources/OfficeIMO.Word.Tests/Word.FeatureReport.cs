@@ -21,14 +21,14 @@ namespace OfficeIMO.Tests {
                 document.AddTable(2, 2);
                 document.AddParagraph("Footnote anchor").AddFootNote("Footnote body");
                 document.AddParagraph("Endnote anchor").AddEndNote("Endnote body");
-                document.AddParagraph("Comment target").AddComment("Jane Doe", "JD", "Review note");
+                document.AddParagraph("Comment target").AddComment("Review note", "Jane Doe", "JD");
                 var revisionParagraph = document.AddParagraph();
                 revisionParagraph.AddInsertedText("Inserted text", "Jane Doe");
                 revisionParagraph.AddDeletedText("Deleted text", "Jane Doe");
                 document.AddParagraph("Choice").AddCheckBox(true, "Approval", "ApprovalTag");
                 document.AddParagraph("External ").AddHyperlink("site", new Uri("https://example.com"));
                 document.AddEmbeddedFragment("<html><body><p>Imported</p></body></html>", WordAlternativeFormatImportPartType.Html);
-                document.AddMacro(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
+                document.AddVbaProject(System.Text.Encoding.ASCII.GetBytes("OfficeIMO macro placeholder"));
                 document.ApplicationProperties.HasDigitalSignatureMetadata = true;
                 document.Save(new WordSaveOptions { SignatureMutationPolicy = OfficeSignatureMutationPolicy.PreserveSignatureMarkup });
             }

@@ -119,7 +119,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_WordToHtml_TableOfContentsLinkToRenamedHeadingBookmark_FollowsTheRename() {
             using var document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             WordParagraph heading = document.AddParagraph("Introduction");
             heading.Style = WordParagraphStyles.Heading1;
             WordBookmark.AddBookmark(heading, "fn1");

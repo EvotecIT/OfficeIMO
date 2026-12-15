@@ -45,7 +45,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var loaded = document.GetStructuredDocumentTagByTag("Tag1");
+                var loaded = document.GetContentControl<WordStructuredDocumentTag>("Tag1", WordContentControlFormKey.Tag);
                 Assert.NotNull(loaded);
                 Assert.Equal("Hello", loaded.Text);
 
@@ -65,13 +65,13 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var sdt = document.AddStructuredDocumentTag("Hello", "Alias100", "Tag100");
 
-                Assert.NotNull(document.GetStructuredDocumentTagByAlias("Alias100"));
+                Assert.NotNull(document.GetContentControl<WordStructuredDocumentTag>("Alias100", WordContentControlFormKey.Alias));
                 document.Save();
                 Assert.False(HasUnexpectedElements(document), "Document has unexpected elements. Order of elements matters!");
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var alias = document.GetStructuredDocumentTagByAlias("Alias100");
+                var alias = document.GetContentControl<WordStructuredDocumentTag>("Alias100", WordContentControlFormKey.Alias);
                 Assert.NotNull(alias);
                 alias.Text = "Updated";
                 document.Save();
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var props = document.GetStructuredDocumentTagByTag("TagProps");
+                var props = document.GetContentControl<WordStructuredDocumentTag>("TagProps", WordContentControlFormKey.Tag);
                 Assert.NotNull(props);
                 Assert.True(props!.Bold);
                 Assert.True(props.Italic);
@@ -122,7 +122,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(OfficeColor.Parse("2F5597"), props.Color);
                 Assert.Equal(WordHighlightColor.Yellow, props.Highlight);
 
-                var fluent = document.GetStructuredDocumentTagByTag("TagFluent");
+                var fluent = document.GetContentControl<WordStructuredDocumentTag>("TagFluent", WordContentControlFormKey.Tag);
                 Assert.NotNull(fluent);
                 Assert.True(fluent!.Bold);
                 Assert.True(fluent.Italic);

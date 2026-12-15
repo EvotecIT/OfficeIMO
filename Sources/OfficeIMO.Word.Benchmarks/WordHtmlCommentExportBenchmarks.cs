@@ -24,8 +24,8 @@ public class WordHtmlCommentExportBenchmarks {
         for (int index = 0; index < CommentCount; index++) {
             string number = index.ToString(CultureInfo.InvariantCulture);
             WordParagraph paragraph = _document.AddParagraph("Commented paragraph " + number);
-            WordComment comment = paragraph.AddComment("Reviewer", "R", "Comment " + number);
-            comment.AddReply("Author", "A", "Reply " + number);
+            WordComment comment = paragraph.AddComment("Comment " + number, "Reviewer", "R");
+            comment.AddReply("Reply " + number, "Author", "A");
         }
         WordBenchmarkCorpus.Check("OfficeIMO", string.Empty,
             $"CommentCount={CommentCount}; every comment exports one reference into its thread",

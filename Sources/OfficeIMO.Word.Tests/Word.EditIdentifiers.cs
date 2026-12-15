@@ -43,11 +43,11 @@ namespace OfficeIMO.Tests {
             using (WordDocument document = WordDocument.Create(created)) {
                 WordComment? first = null;
                 for (int i = 0; i < 4; i++) {
-                    WordComment comment = document.AddParagraph($"Paragraph {i}").AddComment("Author", "AU", $"Comment {i}");
+                    WordComment comment = document.AddParagraph($"Paragraph {i}").AddComment($"Comment {i}", "Author", "AU");
                     first ??= comment;
                 }
 
-                first!.AddReply("Reviewer", "RV", "Reply");
+                first!.AddReply("Reply", "Reviewer", "RV");
                 document.Save();
                 document.Save(copy);
             }
@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using (WordDocument loaded = WordDocument.Load(stream)) {
                 AddIdentifiedItems(loaded, "Second", 3);
-                loaded.Comments[0].AddReply("Reviewer", "RV", "Reply");
+                loaded.Comments[0].AddReply("Reply", "Reviewer", "RV");
                 loaded.Save();
             }
 
@@ -116,7 +116,7 @@ namespace OfficeIMO.Tests {
 
                 WordParagraph paragraph = document.AddParagraph("Range text and more");
                 paragraph.GetRange(0, 10).AddBookmark("RangeMark");
-                paragraph.GetRange(11, 8).AddComment("Author", "AU", "Range comment");
+                paragraph.GetRange(11, 8).AddComment("Range comment", "Author", "AU");
                 document.AddShapeDrawing(WordShapeType.Rectangle, OfficeLength.Points(20), OfficeLength.Points(20));
                 document.Sections[0].PageSetup.Header.AddShapeDrawing(WordShapeType.Ellipse, OfficeLength.Points(20), OfficeLength.Points(20));
                 document.AddParagraph().AddTextBox("Box", WordImageTextWrapping.Square);
@@ -139,7 +139,7 @@ namespace OfficeIMO.Tests {
                 WordPartXml.EditPart(document, Assert.Single(WordPackageXml.Parts(document, WordPackageView.CommentsRelationshipType)),
                     xml => new Comments(xml),
                     comments => comments.AppendChild(new Comment(new Paragraph(new Run(new Text("Raw")))) { Id = "3", Author = "Raw" }));
-                document.AddParagraph("Commented").AddComment("Author", "AU", "After raw");
+                document.AddParagraph("Commented").AddComment("After raw", "Author", "AU");
 
                 // Bookmarks and drawings written directly are seen once the document has been saved.
                 Paragraph rawImage = document.Paragraphs.First(p => p.IsImage).Xml();
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
         private void AddIdentifiedItems(WordDocument document, string prefix, int count) {
             for (int i = 0; i < count; i++) {
                 document.AddParagraph($"{prefix} bookmark {i}").AddBookmark($"{prefix}Mark{i}");
-                document.AddParagraph($"{prefix} comment {i}").AddComment("Author", "AU", $"{prefix} comment {i}");
+                document.AddParagraph($"{prefix} comment {i}").AddComment($"{prefix} comment {i}", "Author", "AU");
                 document.AddParagraph().AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
             }
         }

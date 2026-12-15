@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             using WordDocument destination = WordDocument.Create();
             destination.Properties.Title = "Brief A";
             destination.CustomProperties.Set("Classification", new OfficeCustomProperty("OFFICIAL"));
-            destination.AddTableOfContent();
+            destination.AddTableOfContents();
             destination.AddParagraph("Brief A heading").Style = WordParagraphStyles.Heading1;
 
             using WordDocument source = WordDocument.Create();
@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
                 CurrentDateTime = new DateTime(2030, 6, 7)
             });
 
-            Dictionary<string, int> pages = ReadTocEntryPages(destination.TableOfContent!.Xml());
+            Dictionary<string, int> pages = ReadTocEntryPages(destination.TableOfContents!.Xml());
             Assert.Equal(new[] { "Brief A heading", "Brief B heading" }, pages.Keys.ToArray());
             Assert.Equal(WordFieldUpdateStatus.Updated, report.Results.Single(_ => _.FieldType == WordFieldType.TOC).Status);
             var pageReferences = report.Results.Where(_ => _.FieldType == WordFieldType.PageRef).ToList();
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_TablesOfContentsOnlyCannotBeCombinedWithDateTimeFieldsOnly() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             document.AddParagraph("Chapter").Style = WordParagraphStyles.Heading1;
             string before = WordPartXml.Document(document).OuterXml;
 

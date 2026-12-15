@@ -768,7 +768,7 @@ namespace OfficeIMO.Tests {
                 wordTable.Rows[2].Cells[0].Paragraphs[0].Text = "Test 3";
                 wordTable.Rows[3].Cells[0].Paragraphs[0].Text = "Test 4";
 
-                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Adam Kłys", "AK", "Test comment for paragraph within a Table");
+                wordTable.FirstRow.FirstCell.Paragraphs[0].AddComment("Test comment for paragraph within a Table", "Adam Kłys", "AK");
 
                 Assert.True(wordTable.FirstRow.FirstCell.ShadingFillColor == null);
 

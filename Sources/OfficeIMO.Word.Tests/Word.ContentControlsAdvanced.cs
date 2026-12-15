@@ -25,21 +25,21 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var aliasControl = document.GetStructuredDocumentTagByAlias("Alias2");
+                var aliasControl = document.GetContentControl<WordStructuredDocumentTag>("Alias2", WordContentControlFormKey.Alias);
                 Assert.NotNull(aliasControl);
                 aliasControl.Text = "Changed";
 
-                var tagControl = document.GetStructuredDocumentTagByTag("Tag3");
+                var tagControl = document.GetContentControl<WordStructuredDocumentTag>("Tag3", WordContentControlFormKey.Tag);
                 Assert.NotNull(tagControl);
                 tagControl.Text = "Modified";
                 document.Save();
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var aliasControl = document.GetStructuredDocumentTagByAlias("Alias2");
+                var aliasControl = document.GetContentControl<WordStructuredDocumentTag>("Alias2", WordContentControlFormKey.Alias);
                 Assert.NotNull(aliasControl);
                 Assert.Equal("Changed", aliasControl!.Text);
-                var tagControl = document.GetStructuredDocumentTagByTag("Tag3");
+                var tagControl = document.GetContentControl<WordStructuredDocumentTag>("Tag3", WordContentControlFormKey.Tag);
                 Assert.NotNull(tagControl);
                 Assert.Equal("Modified", tagControl!.Text);
             }

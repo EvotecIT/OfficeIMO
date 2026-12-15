@@ -24,7 +24,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         });
 
         using WordDocument document = WordDocument.Load(fixture);
-        WordHeader header = document.Sections.Select((_, index) => document.GetHeaderForSection(index)).OfType<WordHeader>().First();
+        WordHeader header = document.Sections.Select((_, index) => document.Sections[index].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).OfType<WordHeader>().First();
         WordParagraph held = header.AddParagraph("pending header");
         WordParagraph heading = document.AddParagraph("style heading");
         heading.Style = WordParagraphStyles.Heading2;
@@ -37,7 +37,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
         using WordDocument reopened = WordDocument.Load(new MemoryStream(bytes));
         Assert.Equal(OfficeTheme.Dark.Name, reopened.Theme.Name);
-        Assert.Contains(reopened.Sections.Select((_, index) => reopened.GetHeaderForSection(index)).OfType<WordHeader>()
+        Assert.Contains(reopened.Sections.Select((_, index) => reopened.Sections[index].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).OfType<WordHeader>()
             .SelectMany(story => story.Paragraphs), paragraph => paragraph.Text == "edited header");
         WordParagraph savedRun = Assert.Single(reopened.Paragraphs, paragraph => paragraph.Text == " updated");
         Assert.Equal(WordParagraphStyles.Heading2, savedRun.Style);

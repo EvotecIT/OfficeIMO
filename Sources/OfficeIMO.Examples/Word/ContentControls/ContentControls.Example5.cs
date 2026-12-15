@@ -33,10 +33,10 @@ namespace OfficeIMO.Examples.Word {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                var props = Guard.NotNull(document.GetStructuredDocumentTagByTag("TagProps"), "Structured document tag 'TagProps' was not found.");
+                var props = Guard.NotNull(document.GetContentControl<WordStructuredDocumentTag>("TagProps", WordContentControlFormKey.Tag), "Structured document tag 'TagProps' was not found.");
                 Console.WriteLine($"Props control: {props.Text} bold={props.Bold} font={props.FontFamily} size={props.FontSize}");
 
-                var fluent = Guard.NotNull(document.GetStructuredDocumentTagByTag("TagFluent"), "Structured document tag 'TagFluent' was not found.");
+                var fluent = Guard.NotNull(document.GetContentControl<WordStructuredDocumentTag>("TagFluent", WordContentControlFormKey.Tag), "Structured document tag 'TagFluent' was not found.");
                 fluent.UnderlineStyle(OfficeTextDecorationStyle.Double)
                     .Color(OfficeColor.Parse("0070C0"));
 

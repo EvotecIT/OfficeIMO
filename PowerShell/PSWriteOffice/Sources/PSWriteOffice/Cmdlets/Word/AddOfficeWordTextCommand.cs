@@ -112,8 +112,8 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
             foreach (string value in Text) {
                 string text = value;
                 recording.Text.Add(target => {
-                    WordHyperlink? hyperlink = link != null ? target.AddHyperlink(text, link, useLinkStyle, tooltip, history)
-                        : anchor != null ? target.AddHyperlink(text, anchor, useLinkStyle, tooltip, history) : null;
+                    WordHyperlink? hyperlink = link != null ? target.AddHyperlink(text, link, new WordHyperlinkOptions { ApplyStyle = useLinkStyle, Tooltip = tooltip, History = history })
+                        : anchor != null ? target.AddBookmarkLink(text, anchor, new WordHyperlinkOptions { ApplyStyle = useLinkStyle, Tooltip = tooltip, History = history }) : null;
                     if (hyperlink != null) { foreach (var run in hyperlink.Runs) applyStyle(run); }
                     else applyStyle(target.AddFormattedText(text));
                 });
@@ -128,9 +128,9 @@ public sealed class AddOfficeWordTextCommand : PSCmdlet {
         foreach (string entry in Text) {
             WordHyperlink? hyperlink = null;
             if (ParameterSetName == "Link")
-                hyperlink = paragraph.AddHyperlink(entry, Link!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
+                hyperlink = paragraph.AddHyperlink(entry, Link!, new WordHyperlinkOptions { ApplyStyle = !NoLinkStyle, Tooltip = Tooltip ?? string.Empty, History = !NoHistory });
             else if (ParameterSetName == "Anchor")
-                hyperlink = paragraph.AddHyperlink(entry, Anchor!, !NoLinkStyle, Tooltip ?? string.Empty, !NoHistory);
+                hyperlink = paragraph.AddBookmarkLink(entry, Anchor!, new WordHyperlinkOptions { ApplyStyle = !NoLinkStyle, Tooltip = Tooltip ?? string.Empty, History = !NoHistory });
 
             if (hyperlink != null) {
                 foreach (var run in hyperlink.Runs) applyStyle(run);

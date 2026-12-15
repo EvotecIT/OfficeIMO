@@ -144,7 +144,7 @@ public static partial class WordProcessorImporter {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (note.IsAnchored) continue;
                 WordParagraph paragraph = document.AddParagraph("[Recovered " + note.Kind + "] " + note.Text);
-                paragraph.AddComment("Legacy source", "LS", note.Kind + " recovered without its original source anchor.");
+                paragraph.AddComment(note.Kind + " recovered without its original source anchor.", "Legacy source", "LS");
             }
             return document;
         } catch {

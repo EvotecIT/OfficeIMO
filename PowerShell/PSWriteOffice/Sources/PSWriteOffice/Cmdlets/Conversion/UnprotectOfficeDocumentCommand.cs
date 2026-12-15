@@ -103,7 +103,7 @@ public sealed class UnprotectOfficeDocumentCommand : OfficeCmdlet {
         switch (document) {
             case WordDocument word:
                 CheckEditable(word.AccessMode, word.PersistenceMode, word.InspectSignatures().HasSignatures);
-                if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.RemoveProtection();
+                if (all || word.Settings.ProtectionType is WordDocumentProtectionType type && Restriction.Any(item => item.ToString() == type.ToString())) word.Settings.Unprotect();
                 if (output != null) {
                     var save = new WordSaveOptions(); if (all) save.Password = null;
                     PdfCommandUtilities.EnsureDirectory(output);

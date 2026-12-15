@@ -140,7 +140,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
 
         document.Dispose();
         Assert.Throws<ObjectDisposedException>(document.ConvertRevisionsToMarkup);
-        Assert.Throws<ObjectDisposedException>(document.AcceptRevisions);
+        Assert.Throws<ObjectDisposedException>(() => document.AcceptRevisions());
     }
 
     private static XElement Revision(string name, string id, params object[] children) =>

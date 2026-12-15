@@ -1349,7 +1349,7 @@ Describe 'Word DSL surface' {
             $document.DropDownLists.Count | Should -BeGreaterThan 0
             $document.ComboBoxes.Count | Should -BeGreaterThan 0
             $document.RepeatingSections.Count | Should -BeGreaterThan 0
-            $document.TableOfContent | Should -Not -BeNullOrEmpty
+            $document.TableOfContents | Should -Not -BeNullOrEmpty
         } finally {
             $document.Dispose()
         }

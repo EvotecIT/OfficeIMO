@@ -196,8 +196,8 @@ public sealed class ReaderNativeInspectionEvidenceTests {
     private static byte[] WordReviewBytes() {
         using var stream = new MemoryStream();
         using (WordDocument document = WordDocument.Create(stream)) {
-            document.AddParagraph("Target").AddComment("Reviewer", "R", "Parent evidence");
-            document.Comments.Single().AddReply("Reply author", "RA", "Reply evidence");
+            document.AddParagraph("Target").AddComment("Parent evidence", "Reviewer", "R");
+            document.Comments.Single().AddReply("Reply evidence", "Reply author", "RA");
             WordPartXml.EditBody(document, partXml => partXml.Append(new W.Paragraph(new W.InsertedRun(new W.Run(new W.Text("Tracked source"))) {
                 Id = "7", Author = "Editor", Date = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)
             })));

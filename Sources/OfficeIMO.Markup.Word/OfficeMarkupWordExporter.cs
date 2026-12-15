@@ -241,7 +241,7 @@ internal sealed class OfficeMarkupWordExporter {
     }
 
     private static void AddTableOfContents(WordExportContext context, OfficeMarkupTableOfContentsBlock toc) {
-        var tableOfContent = context.Document.AddTableOfContent(
+        var tableOfContent = context.Document.AddTableOfContents(
             WordTableOfContentsStyle.Template1,
             Math.Max(1, toc.MinLevel ?? 1),
             Math.Max(toc.MinLevel ?? 1, toc.MaxLevel ?? 3));

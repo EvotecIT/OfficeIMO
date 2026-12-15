@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Word {
-    public partial class WordTableOfContent {
+    public partial class WordTableOfContents {
         private const string DefaultTocInstruction = " TOC \\o \"1-3\" \\h \\z \\u ";
         private const string DefaultNoContentText = "No table of contents entries found.";
 
@@ -17,7 +17,7 @@ namespace OfficeIMO.Word {
         /// field result so Word can replace them during a full layout-aware update when the document is opened.
         /// </remarks>
         /// <returns>A report describing the generated entries and skipped headings.</returns>
-        public WordTableOfContentRefreshReport RefreshEntries() {
+        public WordTableOfContentsRefreshReport Refresh() {
             string instruction = GetTocInstruction();
             string noContentText = GetNoContentText();
             ISet<int> pageNumberSuppressedLevels = GetTocPageNumberSuppressedLevels(instruction);
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
             ReplaceContentWithFieldResult(instruction, noContentText, included, pageNumberSuppressedLevels, pageNumberSeparator);
             QueueUpdateOnOpen(force: true);
 
-            return new WordTableOfContentRefreshReport(
+            return new WordTableOfContentsRefreshReport(
                 included.Select(heading => heading.ToPublicEntry()).ToArray(),
                 skipped,
                 "Estimated from explicit page breaks; Word may recalculate layout on open.");
@@ -38,7 +38,7 @@ namespace OfficeIMO.Word {
         /// page number of each entry in a <c>PAGEREF</c> field, as Word writes it. Page numbers start as explicit-break
         /// estimates; field update refreshes the <c>PAGEREF</c> fields.
         /// </summary>
-        internal WordTableOfContentRefreshReport RegenerateFieldResult() {
+        internal WordTableOfContentsRefreshReport RegenerateFieldResult() {
             string instruction = GetTocInstruction();
             string noContentText = GetNoContentText();
             ISet<int> pageNumberSuppressedLevels = GetTocPageNumberSuppressedLevels(instruction);
@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
 
             ReplaceContentWithFieldResult(instruction, noContentText, included, pageNumberSuppressedLevels, pageNumberSeparator);
 
-            return new WordTableOfContentRefreshReport(
+            return new WordTableOfContentsRefreshReport(
                 included.Select(_ => _.ToPublicEntry()).ToArray(),
                 skipped,
                 "Written as a TOC field result; page numbers are PAGEREF fields refreshed by field update.");
@@ -56,10 +56,10 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Finds every table-of-contents content control in the document body, in document order.
         /// </summary>
-        internal static IReadOnlyList<WordTableOfContent> GetTablesOfContents(WordDocument document) {
-            if (document._ownedModel is { BodyHasFieldsOrContentControls: false }) return Array.Empty<WordTableOfContent>();
+        internal static IReadOnlyList<WordTableOfContents> GetTablesOfContents(WordDocument document) {
+            if (document._ownedModel is { BodyHasFieldsOrContentControls: false }) return Array.Empty<WordTableOfContents>();
             OfficeXmlNode body = WordFieldInventory.BodyNode(document);
-            var tables = new List<WordTableOfContent>();
+            var tables = new List<WordTableOfContents>();
             foreach (OfficeXmlNode control in EnumerateTocElements(body, "sdt")) {
                 if (IsTocGallery(control) && IsBlockTocControl(control) && WrapImportedTable(document, control) is { } table)
                     tables.Add(table);
@@ -329,7 +329,7 @@ namespace OfficeIMO.Word {
                     (WordBuiltInStyleNames.GetTocLevel(_document._ownedModel is { } model ?
                         model.Styles.GetBuiltInStyleId(id) : _document.GetBuiltInStyleId(id)) > 0 ||
                         id.StartsWith("TOC", StringComparison.Ordinal) && id.Length > 3 && char.IsDigit(id[3])))) return;
-            RefreshEntries();
+            Refresh();
             _entriesWrittenOnSave = true;
         }
 
@@ -757,8 +757,8 @@ namespace OfficeIMO.Word {
 
             internal bool ApplyLevelRange { get; }
 
-            internal WordTableOfContentEntry ToPublicEntry() {
-                return new WordTableOfContentEntry(Text, Level, PageNumber, BookmarkName);
+            internal WordTableOfContentsEntry ToPublicEntry() {
+                return new WordTableOfContentsEntry(Text, Level, PageNumber, BookmarkName);
             }
         }
 

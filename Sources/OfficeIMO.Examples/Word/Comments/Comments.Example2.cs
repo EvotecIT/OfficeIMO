@@ -7,7 +7,7 @@ namespace OfficeIMO.Examples.Word {
             string filePath = System.IO.Path.Combine(folderPath, "Comments Lifecycle.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var paragraph = document.AddParagraph("Paragraph with comment");
-                paragraph.AddComment("John Doe", "JD", "My comment");
+                paragraph.AddComment("My comment", "John Doe", "JD");
                 document.Save();
             }
 

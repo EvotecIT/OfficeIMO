@@ -27,7 +27,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Approval status: ").AddText("Manual review required");
                 document.AddParagraph("Client field: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Client\"" });
                 document.AddStructuredDocumentTag("Northwind Traders", "Client", "ClientName");
-                document.AddParagraph("Review target").AddComment("Legal Reviewer", "LR", "Confirm this wording before approval.");
+                document.AddParagraph("Review target").AddComment("Confirm this wording before approval.", "Legal Reviewer", "LR");
                 document.Save();
             }
 
@@ -52,7 +52,7 @@ namespace OfficeIMO.Examples.Word {
                 document.AddParagraph("Approval status: ").AddText("Manual review required").Bold();
                 document.AddParagraph("Client field: ").AddField(WordFieldType.DocProperty, parameters: new List<string> { "\"Customer\"" });
                 document.AddStructuredDocumentTag("Northwind Traders", "Customer", "CustomerName");
-                document.AddParagraph("Review target").AddComment("Legal Reviewer", "LR", "Approved for the premium contract.");
+                document.AddParagraph("Review target").AddComment("Approved for the premium contract.", "Legal Reviewer", "LR");
                 document.Save();
             }
 

@@ -72,7 +72,7 @@ namespace OfficeIMO.Tests {
 
             WordSection landscape = source.AddSection();
             landscape.PageSetup.Orientation = OfficePageOrientation.Landscape;
-            source.AddParagraph("Findings").AddComment("Reviewer", "R", "Check findings");
+            source.AddParagraph("Findings").AddComment("Check findings", "Reviewer", "R");
             WordList list = source.AddList(WordListStyle.Numbered);
             list.AddItem("First finding");
 
@@ -306,9 +306,10 @@ namespace OfficeIMO.Tests {
             using MemoryStream fixture = CopyFixture("DocumentWithFootNotes.docx");
             using WordDocument source = WordDocument.Load(fixture);
             source.AddParagraph("First new heading").Style = WordParagraphStyles.Heading1;
-            source.AddTableOfContent();
+            source.AddTableOfContents();
             WordParagraph held = source.AddParagraph("Pending edit");
-            WordTableOfContent regenerated = source.RegenerateTableOfContent();
+            WordTableOfContents regenerated = source.TableOfContents!;
+            regenerated.Refresh();
             regenerated.Text = "Contents for the fixture";
             source.AddSection();
             source.AddParagraph("Second new heading").Style = WordParagraphStyles.Heading1;
@@ -322,8 +323,8 @@ namespace OfficeIMO.Tests {
                 using var first = new MemoryStream(pieces[0].ToBytes());
                 using WordDocument reopened = WordDocument.Load(first);
                 Assert.Equal("Pending", reopened.DocumentVariables["SplitDraft"]);
-                Assert.Equal("Contents for the fixture", reopened.TableOfContent!.Text);
-                var toc = reopened.TableOfContent.SdtNode;
+                Assert.Equal("Contents for the fixture", reopened.TableOfContents!.Text);
+                var toc = reopened.TableOfContents.SdtNode;
                 var following = toc.NextSibling;
                 Assert.Equal("Retained body edit", following.InnerText);
                 Assert.Contains(pieces[1].Paragraphs, paragraph => paragraph.Text == "Second new heading");

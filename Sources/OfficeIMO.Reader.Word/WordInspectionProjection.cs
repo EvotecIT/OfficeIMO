@@ -18,7 +18,7 @@ internal static class WordInspectionProjection {
                     new ReaderLocation { Path = path, SourceBlockKind = "comment", BlockAnchor = comment.Id }, comment.Id,
                     ReaderInspectionMetadataBuilder.Attributes(
                         ("author", comment.Author), ("initials", comment.Initials),
-                        ("date", comment.DateTime?.ToString("O", CultureInfo.InvariantCulture)),
+                        ("date", comment.Created?.ToString("O", CultureInfo.InvariantCulture)),
                         ("paragraphId", comment.ParaId), ("parentParagraphId", comment.ParentParaId),
                         ("isResolved", comment.IsResolved?.ToString().ToLowerInvariant()),
                         ("isReply", comment.IsReply ? "true" : "false"),

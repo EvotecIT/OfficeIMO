@@ -19,7 +19,7 @@ namespace PSWriteOffice.Cmdlets.Word;
 ///   <para>Creates a navigable report outline and marks the TOC for refresh when the document opens.</para>
 /// </example>
 [Cmdlet(VerbsCommon.Add, "OfficeWordTableOfContents", DefaultParameterSetName = "Default")]
-[OutputType(typeof(WordTableOfContent))]
+[OutputType(typeof(WordTableOfContents))]
 [Alias("WordTableOfContents") ]
 public sealed class AddOfficeWordTableOfContentsCommand : PSCmdlet
 {
@@ -44,7 +44,7 @@ public sealed class AddOfficeWordTableOfContentsCommand : PSCmdlet
             throw new InvalidOperationException("Word document was not provided.");
         }
 
-        var toc = document.AddTableOfContent(Style);
+        var toc = document.AddTableOfContents(Style);
 
         if (PassThru.IsPresent)
         {

@@ -76,7 +76,7 @@ using WordDocument document = WordDocument.Create("numbered.docx");
 
 WordParagraph footer = document.PageSetup.Footer.AddParagraph("Page ");
 footer.Alignment = OfficeAlignment.Center;
-footer.AddPageNumber(includeTotalPages: true);
+footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
 for (int i = 1; i <= 3; i++) {
     document.AddParagraph($"Chapter {i}").Style = WordParagraphStyles.Heading1;

@@ -9,7 +9,7 @@ public sealed class WordPdfContentsAlignmentTests {
     [Fact]
     public void Contents_IndentedLevelsAlignFinalPageNumbersAtTheSameRightEdge() {
         using WordDocument document = WordDocument.Create();
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1, 1, 3);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 3);
         document.AddPageBreak();
         document.AddParagraph("Root entry").Style = WordParagraphStyles.Heading1;
         document.AddParagraph("Child entry").Style = WordParagraphStyles.Heading2;

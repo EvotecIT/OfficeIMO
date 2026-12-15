@@ -214,7 +214,7 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tables = RepairEmptyTableStructure();
             // A save without changes writes the tables, nested ones included, exactly as they were loaded.
             if (model.IsChanged) NormalizeTablesForOnline(tables);
-            if (AutoUpdateToc) TableOfContent?.Update();
+            if (AutoUpdateToc) TableOfContents?.QueueUpdateOnOpen(force: true);
             RefreshGeneratedTableOfContent();
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
             if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);

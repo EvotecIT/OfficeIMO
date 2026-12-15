@@ -40,7 +40,7 @@ public sealed partial class OfficeMarkupCSharpEmitter {
                     sb.AppendLine($"{documentVariable}.AddParagraph({CsString(toc.Title!)});");
                 }
 
-                sb.AppendLine($"{documentVariable}.AddTableOfContent(TableOfContentStyle.Template1, {toc.MinLevel ?? 1}, {toc.MaxLevel ?? 3});");
+                sb.AppendLine($"{documentVariable}.AddTableOfContents(TableOfContentStyle.Template1, {toc.MinLevel ?? 1}, {toc.MaxLevel ?? 3});");
                 break;
             case OfficeMarkupSectionBlock section:
                 sb.AppendLine($"// Section: {CsString(section.Name ?? "section")}");

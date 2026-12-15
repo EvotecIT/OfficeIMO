@@ -34,7 +34,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         using MemoryStream fixture = StoryFixture();
 
         using WordDocument document = WordDocument.Load(fixture);
-        WordHeader header = document.Sections.Select((_, index) => document.GetHeaderForSection(index)).OfType<WordHeader>().First();
+        WordHeader header = document.Sections.Select((_, index) => document.Sections[index].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).OfType<WordHeader>().First();
         WordTable headerTable = header.AddTable(1, 1);
         WordTableCell heldHeaderCell = Assert.Single(Assert.Single(Assert.Single(header.Tables).Rows).Cells);
         heldHeaderCell.Paragraphs[0].Text = "pending header";
@@ -59,7 +59,7 @@ public sealed partial class WordDocumentSettingsRoundTripTests {
         WordTableCell reopenedHost = reopened.Tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells)
             .Single(cell => cell.Paragraphs.Any(p => p.Text == "edited host"));
         Assert.Equal("nested table", Assert.Single(Assert.Single(reopenedHost.NestedTables).Paragraphs).Text);
-        Assert.Contains(reopened.Sections.Select((_, index) => reopened.GetHeaderForSection(index)).OfType<WordHeader>()
+        Assert.Contains(reopened.Sections.Select((_, index) => reopened.Sections[index].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)).OfType<WordHeader>()
             .SelectMany(story => story.Tables).SelectMany(table => table.Paragraphs), p => p.Text == "edited header");
         AssertStoryMetadata(bytes);
     }

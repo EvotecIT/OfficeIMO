@@ -1271,6 +1271,439 @@
         "OfficeTextBaseline"
       ],
       "replacement": "The Word-specific copies of these value types are internal. Use the shared Office enums listed under Word text formatting; PSWriteOffice parameters take the same shared values."
+    },
+    {
+      "id": "word-comment-parameter-order",
+      "title": "Word comments take the text first and drop the static helpers",
+      "action": "change",
+      "old": [
+        "AddComment(string author, string initials, string comment)",
+        "WordComment.AddReply(string author, string initials, string text)",
+        "WordComment.Create(WordDocument, string, string, string)",
+        "WordComment.GetAllComments(WordDocument)",
+        "WordComment.DateTime",
+        "WordCommentInfo.DateTime"
+      ],
+      "new": [
+        "AddComment(string text, string author, string initials)",
+        "WordComment.AddReply(string text, string author, string initials)",
+        "WordParagraph.AddComment",
+        "WordDocument.Comments",
+        "WordComment.Created",
+        "WordCommentInfo.Created"
+      ],
+      "replacement": "`AddComment` and `AddReply` on paragraphs, tables and ranges take the comment text first, then the author and initials. Add comments through a paragraph, table or range and read them from `WordDocument.Comments`. The comment date is `Created`.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.AddComment(\"Ann\", \"AN\", \"Check this\");",
+        "after": "paragraph.AddComment(\"Check this\", \"Ann\", \"AN\");"
+      }
+    },
+    {
+      "id": "word-running-story-helpers",
+      "title": "Header and footer helpers on the document and section are removed",
+      "action": "remove",
+      "old": [
+        "WordDocument.GetHeaderForSection",
+        "WordDocument.GetFooterForSection",
+        "WordSection.AddHeaderParagraph",
+        "WordSection.AddFooterParagraph",
+        "static WordHeader.RemoveHeaders(WordDocument, ...)",
+        "static WordFooter.RemoveFooters(WordDocument, ...)"
+      ],
+      "new": [
+        "WordSection.PageSetup.GetHeader(OfficeHeaderFooterKind)",
+        "WordSection.PageSetup.GetFooter(OfficeHeaderFooterKind)",
+        "WordPageSetup.Header",
+        "WordPageSetup.Footer",
+        "WordDocument.RemoveHeaders(params OfficeHeaderFooterKind[])",
+        "WordDocument.RemoveFooters(params OfficeHeaderFooterKind[])"
+      ],
+      "replacement": "Read a section's header or footer with `section.PageSetup.GetHeader(kind)` or `GetFooter(kind)`, or create the default one through `section.PageSetup.Header` and `Footer`, and add paragraphs there. Remove headers and footers with `document.RemoveHeaders(...)` and `document.RemoveFooters(...)`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Sections[0].AddHeaderParagraph(\"Title\");\nWordHeader.RemoveHeaders(document);",
+        "after": "document.Sections[0].PageSetup.Header.AddParagraph(\"Title\");\ndocument.RemoveHeaders();"
+      }
+    },
+    {
+      "id": "word-table-of-contents-name",
+      "title": "`WordTableOfContent` is `WordTableOfContents` and refreshes with `Refresh`",
+      "action": "rename",
+      "old": [
+        "WordTableOfContent",
+        "WordDocument.AddTableOfContent",
+        "WordDocument.TableOfContent",
+        "WordTableOfContent.RefreshEntries()",
+        "WordTableOfContent.Update()",
+        "WordTableOfContent.Regenerate()",
+        "WordDocument.RegenerateTableOfContent()",
+        "WordDocument.RemoveTableOfContent()",
+        "WordTableOfContentRefreshReport",
+        "WordTableOfContentRefreshEntry"
+      ],
+      "new": [
+        "WordTableOfContents",
+        "WordDocument.AddTableOfContents",
+        "WordDocument.TableOfContents",
+        "WordTableOfContents.Refresh()",
+        "WordTableOfContents.Remove()",
+        "WordTableOfContentsRefreshReport",
+        "WordTableOfContentsRefreshEntry"
+      ],
+      "replacement": "Use `WordTableOfContents`. `Refresh()` rebuilds the entries and returns a report; it replaces `Update`, `Regenerate` and `RegenerateTableOfContent`. Remove the table with `document.TableOfContents?.Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.TableOfContent.Update();",
+        "after": "document.TableOfContents!.Refresh();"
+      }
+    },
+    {
+      "id": "word-refresh-index-options",
+      "title": "`RefreshIndex` takes one options object",
+      "action": "merge",
+      "old": [
+        "WordTableOfContent.RefreshIndex(string? title)",
+        "WordTableOfContent.RefreshIndex(string? title, string? entryType)",
+        "WordTableOfContent.RefreshIndex(string? title, string? entryType, string? bookmarkName)"
+      ],
+      "new": [
+        "WordTableOfContents.RefreshIndex(WordIndexRefreshOptions? options = null)"
+      ],
+      "replacement": "Pass `new WordIndexRefreshOptions { Title = ..., EntryType = ..., BookmarkName = ... }`. Without an entry type or bookmark the index keeps its existing field switches.",
+      "example": {
+        "language": "csharp",
+        "before": "toc.RefreshIndex(\"Index\", \"A\", \"Chapter1\");",
+        "after": "toc.RefreshIndex(new WordIndexRefreshOptions { Title = \"Index\", EntryType = \"A\", BookmarkName = \"Chapter1\" });"
+      }
+    },
+    {
+      "id": "word-section-duplicate-remove",
+      "title": "Sections are duplicated and removed on `WordSection`",
+      "action": "rename",
+      "old": [
+        "WordSection.CloneSection()",
+        "WordSection.RemoveSection()",
+        "WordDocument.CloneSection(int)",
+        "WordDocument.RemoveSection(int)"
+      ],
+      "new": [
+        "WordSection.Duplicate()",
+        "WordSection.Remove()"
+      ],
+      "replacement": "Call `Duplicate()` or `Remove()` on the section, for example `document.Sections[1].Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "document.RemoveSection(1);",
+        "after": "document.Sections[1].Remove();"
+      }
+    },
+    {
+      "id": "word-append-document-options",
+      "title": "`AppendDocument` has one overload with optional merge options",
+      "action": "merge",
+      "old": [
+        "WordDocument.AppendDocument(WordDocument)",
+        "WordDocument.AppendDocument(WordDocument, WordDocumentMergeOptions)"
+      ],
+      "new": [
+        "WordDocument.AppendDocument(WordDocument source, WordDocumentMergeOptions? options = null)"
+      ],
+      "replacement": "Call `AppendDocument(source)` or `AppendDocument(source, options)`; both now bind to the same method.",
+      "example": {
+        "language": "csharp",
+        "before": "target.AppendDocument(source, new WordDocumentMergeOptions());",
+        "after": "target.AppendDocument(source);"
+      }
+    },
+    {
+      "id": "word-part-constructors-internal",
+      "title": "Constructors of document-bound Word wrappers are internal",
+      "action": "internalize",
+      "old": [
+        "new WordApplicationProperties(WordDocument)",
+        "new WordBuiltinDocumentProperties(WordDocument)",
+        "new WordCompatibilitySettings(WordDocument)",
+        "new WordCoverPage(WordDocument, ...)",
+        "new WordCoverPageProperties(WordDocument)",
+        "new WordCustomProperties(WordDocument)",
+        "new WordDocumentStatistics(WordDocument)",
+        "new WordDocumentVariables(WordDocument)",
+        "new WordMargins(WordDocument, ...)",
+        "new WordPageNumber(WordDocument, ...)",
+        "new WordPageSizes(WordDocument, ...)",
+        "new WordTableOfContent(WordDocument, ...)",
+        "new WordChart(WordDocument, ...)"
+      ],
+      "new": [
+        "WordDocument.ApplicationProperties",
+        "WordDocument.BuiltinDocumentProperties",
+        "WordDocument.CompatibilitySettings",
+        "WordDocument.AddCoverPage",
+        "WordDocument.CustomDocumentProperties",
+        "WordDocument.Statistics",
+        "WordDocument.DocumentVariables",
+        "WordSection.Margins",
+        "WordHeader.AddPageNumber",
+        "WordSection.PageSettings",
+        "WordDocument.AddTableOfContents",
+        "WordDocument.AddChart"
+      ],
+      "replacement": "Read these objects from the document or section, or create them with the matching `Add...` method. They always belong to one document.",
+      "example": {
+        "language": "csharp",
+        "before": "var props = new WordCustomProperties(document);",
+        "after": "var props = document.CustomDocumentProperties;"
+      }
+    },
+    {
+      "id": "word-hyperlink-remove-default",
+      "title": "`WordHyperlink.Remove()` keeps the paragraph by default",
+      "action": "behavior",
+      "old": [
+        "WordHyperlink.Remove(bool includingParagraph = true)"
+      ],
+      "new": [
+        "WordHyperlink.Remove(bool includingParagraph = false)"
+      ],
+      "replacement": "`Remove()` now removes only the hyperlink. Pass `includingParagraph: true` to remove the paragraph too.",
+      "example": {
+        "language": "csharp",
+        "before": "hyperlink.Remove();",
+        "after": "hyperlink.Remove(includingParagraph: true);"
+      }
+    },
+    {
+      "id": "word-chart-type-parameter",
+      "title": "`AddChart` names its chart kind parameter `type`",
+      "action": "rename",
+      "old": [
+        "AddChart(..., OfficeChartType chartKind, ...)"
+      ],
+      "new": [
+        "AddChart(..., OfficeChartType type, ...)"
+      ],
+      "replacement": "Rename the named argument `chartKind:` to `type:`. Positional calls are unchanged.",
+      "example": {
+        "language": "csharp",
+        "before": "document.AddChart(data, chartKind: OfficeChartType.Line);",
+        "after": "document.AddChart(data, type: OfficeChartType.Line);"
+      }
+    },
+    {
+      "id": "word-protect-unprotect",
+      "title": "Document protection uses `Protect`, `Unprotect` and `IsProtected`",
+      "action": "change",
+      "old": [
+        "WordSettings.ProtectionType { set; }",
+        "WordSettings.ProtectionPassword { set; }",
+        "WordSettings.RemoveProtection()"
+      ],
+      "new": [
+        "WordSettings.Protect(WordProtectionOptions? options = null)",
+        "WordSettings.Unprotect()",
+        "WordSettings.IsProtected"
+      ],
+      "replacement": "Call `document.Settings.Protect(new WordProtectionOptions { Type = ..., Password = ... })`. `ProtectionType` is read-only; `Unprotect()` removes the restriction and its password.",
+      "example": {
+        "language": "csharp",
+        "before": "document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;\ndocument.Settings.ProtectionPassword = \"secret\";",
+        "after": "document.Settings.Protect(new WordProtectionOptions { Type = WordDocumentProtectionType.ReadOnly, Password = \"secret\" });"
+      }
+    },
+    {
+      "id": "word-form-field-is-checked",
+      "title": "Legacy check box form fields expose `IsChecked`",
+      "action": "rename",
+      "old": [
+        "WordFormField.Checked"
+      ],
+      "new": [
+        "WordFormField.IsChecked"
+      ],
+      "replacement": "Read or set `IsChecked`, matching `WordCheckBox.IsChecked`.",
+      "example": {
+        "language": "csharp",
+        "before": "field.Checked = true;",
+        "after": "field.IsChecked = true;"
+      }
+    },
+    {
+      "id": "word-remove-check-box",
+      "title": "`WordParagraph.RemoveCheckBox` is removed",
+      "action": "remove",
+      "old": [
+        "WordParagraph.RemoveCheckBox()"
+      ],
+      "new": [
+        "WordCheckBox.Remove()"
+      ],
+      "replacement": "Call `paragraph.CheckBox?.Remove()`.",
+      "example": {
+        "language": "csharp",
+        "before": "paragraph.RemoveCheckBox();",
+        "after": "paragraph.CheckBox?.Remove();"
+      }
+    },
+    {
+      "id": "word-get-content-control",
+      "title": "Content controls are found with `GetContentControl<T>`",
+      "action": "merge",
+      "old": [
+        "WordDocument.GetStructuredDocumentTagByTag/ByAlias",
+        "WordDocument.GetCheckBoxByTag/ByAlias",
+        "WordDocument.GetDatePickerByTag/ByAlias",
+        "WordDocument.GetDropDownListByTag/ByAlias",
+        "WordDocument.GetComboBoxByTag/ByAlias",
+        "WordDocument.GetPictureControlByTag/ByAlias",
+        "WordDocument.GetRepeatingSectionByTag/ByAlias"
+      ],
+      "new": [
+        "WordDocument.GetContentControl<T>(string tagOrAlias, WordContentControlFormKey key = TagThenAlias)"
+      ],
+      "replacement": "Pass the control type and choose whether to match the tag, the alias or both with `WordContentControlFormKey`.",
+      "example": {
+        "language": "csharp",
+        "before": "var box = document.GetCheckBoxByAlias(\"Agree\");",
+        "after": "var box = document.GetContentControl<WordCheckBox>(\"Agree\", WordContentControlFormKey.Alias);"
+      }
+    },
+    {
+      "id": "word-vba-project",
+      "title": "Word macros are handled as one VBA project",
+      "action": "rename",
+      "old": [
+        "WordDocument.HasMacros",
+        "WordDocument.AddMacro(...)",
+        "WordDocument.ExtractMacros(...)",
+        "WordDocument.SaveMacros(...)",
+        "WordDocument.Macros",
+        "WordDocument.RemoveMacro(string)",
+        "WordDocument.RemoveMacros()",
+        "WordMacro",
+        "WordMacroProject",
+        "WordMacroProject.Save",
+        "WordDocument.InspectVbaProject(bool)",
+        "WordDocument.InspectVbaProject(bool, long)"
+      ],
+      "new": [
+        "WordDocument.HasVbaProject",
+        "WordDocument.AddVbaProject(...)",
+        "WordDocument.GetVbaProjectBytes(long maxBytes = 0)",
+        "WordDocument.RemoveVbaProject()",
+        "WordVbaProject",
+        "WordVbaProject.Modules",
+        "WordDocument.ReadVbaProject",
+        "WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0)"
+      ],
+      "replacement": "`GetVbaProjectBytes` returns null when there is no project; write the bytes yourself to save them. `WordVbaProject.Modules` lists module names. To remove one module, read the project with `ReadVbaProject()`, call `DeleteModule` and apply it with `document.VbaProject(project)`; `RemoveVbaProject()` removes the whole project.",
+      "example": {
+        "language": "csharp",
+        "before": "if (document.HasMacros) document.SaveMacros(\"vbaProject.bin\");",
+        "after": "if (document.GetVbaProjectBytes() is { } bytes) File.WriteAllBytes(\"vbaProject.bin\", bytes);"
+      }
+    },
+    {
+      "id": "word-embedded-payloads",
+      "title": "Word embedded payloads use the shared inspection API",
+      "action": "merge",
+      "old": [
+        "WordDocument.GetEmbeddedPayloads(bool includeSha256)",
+        "WordDocument.ExtractEmbeddedPayload(string, long?)",
+        "WordDocument.SaveEmbeddedPayload(string, string, long?)"
+      ],
+      "new": [
+        "WordDocument.GetEmbeddedPayloads(OfficeEmbeddedPayloadInspectionOptions? options = null, CancellationToken)",
+        "WordDocument.OpenEmbeddedPayload(string id, long maxBytes, CancellationToken)"
+      ],
+      "replacement": "List payloads with `GetEmbeddedPayloads()` (set `IncludeSha256` on the options for digests) and read one with `OpenEmbeddedPayload`, copying the stream where you need it.",
+      "example": {
+        "language": "csharp",
+        "before": "byte[] data = document.ExtractEmbeddedPayload(id);",
+        "after": "using Stream payload = document.OpenEmbeddedPayload(id, maxBytes);"
+      }
+    },
+    {
+      "id": "word-image-async-results",
+      "title": "Word async image exports return the images with their report",
+      "action": "change",
+      "old": [
+        "Task<IReadOnlyList<OfficeImageExportResult>> ToImagesAsync(this WordDocument, ...)",
+        "Task<OfficeImageExportResult> ToImageAsync(this WordDocument, ...)",
+        "Task ToImagesAsync(this WordDocument, OfficeImageExportAsyncConsumer, ...)",
+        "void ToImages(this WordDocument, OfficeImageExportConsumer, ...)"
+      ],
+      "new": [
+        "Task<OfficeConversionResult<IReadOnlyList<OfficeImageExportResult>>> ToImagesAsync(...)",
+        "Task<OfficeConversionResult<OfficeImageExportResult>> ToImageAsync(...)"
+      ],
+      "replacement": "Read `.Value` for the images and `.Report` for the fidelity report, as with PDF. The consumer-callback overloads are removed; `SaveAsImages` and `SaveAsImagesAsync` write pages one at a time without keeping them in memory.",
+      "example": {
+        "language": "csharp",
+        "before": "var images = await document.ToImagesAsync(options);",
+        "after": "var images = (await document.ToImagesAsync(options)).Value;"
+      }
+    },
+    {
+      "id": "word-revisions-filter",
+      "title": "`AcceptRevisions` and `RejectRevisions` take an optional filter",
+      "action": "merge",
+      "old": [
+        "WordDocument.AcceptRevisions()",
+        "WordDocument.AcceptRevisions(string authorName)",
+        "WordDocument.AcceptRevisions(WordRevisionFilter)",
+        "WordDocument.RejectRevisions()",
+        "WordDocument.RejectRevisions(string authorName)",
+        "WordDocument.RejectRevisions(WordRevisionFilter)"
+      ],
+      "new": [
+        "WordDocument.AcceptRevisions(WordRevisionFilter? filter = null)",
+        "WordDocument.RejectRevisions(WordRevisionFilter? filter = null)"
+      ],
+      "replacement": "Both return a `WordRevisionOperationReport`. Pass `new WordRevisionFilter { Author = ... }` to limit the operation to one author.",
+      "example": {
+        "language": "csharp",
+        "before": "document.AcceptRevisions(\"Ann\");",
+        "after": "document.AcceptRevisions(new WordRevisionFilter { Author = \"Ann\" });"
+      }
+    },
+    {
+      "id": "word-style-collection-list",
+      "title": "`WordStyleCollection` is a read-only list",
+      "action": "readonly",
+      "old": [
+        "WordStyleCollection : IEnumerable<WordStyle>"
+      ],
+      "new": [
+        "WordStyleCollection : IReadOnlyList<WordStyle>"
+      ],
+      "replacement": "Styles can now be read by position as well as by identifier. Add and remove styles with the collection's `Add...` and `Remove` methods.",
+      "example": {
+        "language": "csharp",
+        "before": "WordStyle first = document.Styles.First();",
+        "after": "WordStyle first = document.Styles[0];"
+      }
+    },
+    {
+      "id": "word-add-page-number-options",
+      "title": "`AddPageNumber` takes one options object and returns `WordPageNumber`",
+      "action": "merge",
+      "old": [
+        "WordHeader.AddPageNumber(WordPageNumberStyle)",
+        "WordFooter.AddPageNumber(WordPageNumberStyle)",
+        "WordHeaderFooter.AddPageNumber(bool includeTotalPages, WordFieldFormat? format, string separator)",
+        "WordParagraph.AddPageNumber(bool includeTotalPages, WordFieldFormat? format, string separator)"
+      ],
+      "new": [
+        "WordHeaderFooter.AddPageNumber(WordPageNumberOptions? options = null)",
+        "WordParagraph.AddPageNumber(WordPageNumberOptions? options = null)"
+      ],
+      "replacement": "Set `Style` for a page-number gallery block in a header or footer, or `IncludeTotalPages`, `Format` and `Separator` for plain fields. Every overload returns a `WordPageNumber`; its `Paragraph` is the paragraph that holds the fields.",
+      "example": {
+        "language": "csharp",
+        "before": "footer.AddPageNumber(WordPageNumberStyle.PlainNumber);\nfooter.AddPageNumber(includeTotalPages: true);",
+        "after": "footer.AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });\nfooter.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });"
+      }
     }
   ]
 }

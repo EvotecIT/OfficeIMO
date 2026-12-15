@@ -333,7 +333,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     // A table of contents drawn as stored uses its entries' own fonts.
-                    if (element is WordTableOfContent tableOfContent && tableOfContent.ShowsStoredEntries) {
+                    if (element is WordTableOfContents tableOfContent && tableOfContent.ShowsStoredEntries) {
                         foreach (WordElement entry in GetNativeStructuredBlockElements(tableOfContent.Document, tableOfContent.SdtBlockNode())) {
                             RegisterNativeElementFonts(entry, pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                         }

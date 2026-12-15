@@ -62,7 +62,7 @@ namespace OfficeIMO.Word {
                 return new WordCoverPage(document, sdtBlock);
             } else if (gallery == "Table of Contents") {
                 // Reading the elements must not change the document: only an explicit update queues a rebuild.
-                return WordTableOfContent.WrapGalleryControl(document, sdtBlock) ?? (WordElement)new WordStructuredDocumentTag(document, sdtBlock, isBlock: true);
+                return WordTableOfContents.WrapGalleryControl(document, sdtBlock) ?? (WordElement)new WordStructuredDocumentTag(document, sdtBlock, isBlock: true);
             }
 
             if (WordWatermark.IsWatermarkBlock(sdtBlock)) return new WordWatermark(document, sdtBlock);

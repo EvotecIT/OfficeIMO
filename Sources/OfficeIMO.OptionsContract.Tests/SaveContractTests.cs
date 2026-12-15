@@ -15,7 +15,7 @@ public sealed class SaveContractTests {
         "OfficeIMO.Visio.Stencils.VisioStencilPreviewImageData",
         "OfficeIMO.Word.WordEmbeddedDocument",
         "OfficeIMO.Word.WordImage",
-        "OfficeIMO.Word.WordMacroProject",
+        "OfficeIMO.Word.WordVbaProject",
         // A read-only view of a message in a store; saving exports it through EmailDocument.
         "OfficeIMO.Email.EmailMessage",
         // Settings, a run log and a stencil index, stored as JSON.

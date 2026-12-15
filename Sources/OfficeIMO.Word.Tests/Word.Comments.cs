@@ -7,10 +7,10 @@ namespace OfficeIMO.Tests {
         public void RemovedCommentHandleCannotEditItsReplacement() {
             using var document = WordDocument.Create();
             WordParagraph paragraph = document.AddParagraph("Review this");
-            WordComment removed = paragraph.AddComment("Original", "O", "First comment");
+            WordComment removed = paragraph.AddComment("First comment", "Original", "O");
             _ = document.Tables;
             removed.Remove();
-            WordComment replacement = paragraph.AddComment("New author", "N", "New comment");
+            WordComment replacement = paragraph.AddComment("New comment", "New author", "N");
 
             Assert.Throws<InvalidOperationException>(() => removed.Author = "Wrong author");
             Assert.Equal("New author", replacement.Author);
@@ -20,10 +20,10 @@ namespace OfficeIMO.Tests {
         public void CommentRepliesAreAnchoredBesideTheirParentInTheBody() {
             using var stream = new MemoryStream();
             using (WordDocument document = WordDocument.Create(stream)) {
-                WordComment root = document.AddParagraph("Paragraph thread").AddComment("Author One", "AO", "Root");
-                root.AddReply("Author Two", "AT", "Reply").AddReply("Author One", "AO", "Nested reply");
-                WordComment tableRoot = document.AddTable(1, 1).AddComment("Author One", "AO", "Table root");
-                tableRoot.AddReply("Author Two", "AT", "Table reply");
+                WordComment root = document.AddParagraph("Paragraph thread").AddComment("Root", "Author One", "AO");
+                root.AddReply("Reply", "Author Two", "AT").AddReply("Nested reply", "Author One", "AO");
+                WordComment tableRoot = document.AddTable(1, 1).AddComment("Table root", "Author One", "AO");
+                tableRoot.AddReply("Table reply", "Author Two", "AT");
                 document.Save();
             }
 
@@ -59,7 +59,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Test_AddReadRemoveComment.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Paragraph");
-                document.Paragraphs[0].AddComment("John Doe", "JD", "Sample comment");
+                document.Paragraphs[0].AddComment("Sample comment", "John Doe", "JD");
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "Test_AddReadRemoveComment.docx"))) {
@@ -78,8 +78,8 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "Test_RemoveAllComments.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 document.AddParagraph("Paragraph");
-                document.Paragraphs[0].AddComment("John Doe", "JD", "First");
-                document.Paragraphs[0].AddComment("John Doe", "JD", "Second");
+                document.Paragraphs[0].AddComment("First", "John Doe", "JD");
+                document.Paragraphs[0].AddComment("Second", "John Doe", "JD");
                 document.Save();
             }
             using (WordDocument document = WordDocument.Load(Path.Combine(_directoryWithFiles, "Test_RemoveAllComments.docx"))) {

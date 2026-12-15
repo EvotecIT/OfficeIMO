@@ -27,7 +27,7 @@ internal static class OfficeDocumentImageRenderer {
             case WordDocument word:
                 options.Word.Format = format;
                 if (selector != null) options.Word.PageSelector = selector;
-                word.ToImages(results.Add, options.Word, token);
+                results.AddRange(word.ToImages(options.Word, token));
                 break;
             case PowerPointDocument slides when chart != null:
                 RenderCharts(slides.Slides.SelectMany(slide => slide.Charts).Where(item => IsChart(item.Name, chart)).ToArray(), chart,

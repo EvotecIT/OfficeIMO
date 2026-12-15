@@ -81,7 +81,7 @@ internal sealed class WordBookmarksLane : WordEditLane {
 internal sealed class WordCommentsLane : WordEditLane {
     public override string Name => "Word.AddComment";
     public override string Unit => "comment";
-    protected override void AddUnit(WordDocument document, int index) => document.AddParagraph($"Commented {index}").AddComment("Author", "AU", $"Comment {index}");
+    protected override void AddUnit(WordDocument document, int index) => document.AddParagraph($"Commented {index}").AddComment($"Comment {index}", "Author", "AU");
     protected override int Count(WordDocument loaded) => loaded.Comments.Count;
 }
 

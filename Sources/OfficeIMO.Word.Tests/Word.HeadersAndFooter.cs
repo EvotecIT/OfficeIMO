@@ -452,8 +452,8 @@ namespace OfficeIMO.Tests {
             }
 
             using (WordDocument document = WordDocument.Load(filePath)) {
-                WordHeader.RemoveHeaders(document);
-                WordFooter.RemoveFooters(document);
+                document.RemoveHeaders();
+                document.RemoveFooters();
                 document.Save();
             }
 

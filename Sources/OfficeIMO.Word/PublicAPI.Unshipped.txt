@@ -197,6 +197,7 @@
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.EnsureSupported() -> OfficeIMO.Word.LegacyDocWriteAssessment!
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.IsSupported.get -> bool
 *REMOVED*OfficeIMO.Word.LegacyDocWriteAssessment.Message.get -> string!
+*REMOVED*OfficeIMO.Word.WordApplicationProperties.WordApplicationProperties(OfficeIMO.Word.WordDocument! document) -> void
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentProperties
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentProperties.Category.get -> string?
 *REMOVED*OfficeIMO.Word.WordBuiltinDocumentProperties.Category.set -> void
@@ -235,13 +236,22 @@
 *REMOVED*OfficeIMO.Word.WordChart.SetDataPointStyle(int seriesIndex, uint pointIndex, OfficeIMO.Drawing.OfficeChartPointStyle? style) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordChart.ToImage(OfficeIMO.Drawing.OfficeChartImageExportOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeImageExportResult!
 *REMOVED*OfficeIMO.Word.WordChart.TryGetOfficeSnapshot(out OfficeIMO.Drawing.OfficeChartSnapshot! snapshot) -> bool
+*REMOVED*OfficeIMO.Word.WordChart.WordChart(OfficeIMO.Word.WordDocument! document, OfficeIMO.Word.WordParagraph! paragraph, string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> void
 *REMOVED*OfficeIMO.Word.WordChartLegend.Position.get -> OfficeIMO.Drawing.OfficeChartLegendPosition
 *REMOVED*OfficeIMO.Word.WordChartScope.Data(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartScope.RadialLayout(OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChartScope!
 *REMOVED*OfficeIMO.Word.WordChartSeries.PointStyles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficeChartPointStyle?>?
+*REMOVED*OfficeIMO.Word.WordComment.AddReply(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
+*REMOVED*OfficeIMO.Word.WordComment.DateTime.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordComment.DateTime.set -> void
+*REMOVED*OfficeIMO.Word.WordCommentInfo.DateTime.get -> System.DateTime?
+*REMOVED*OfficeIMO.Word.WordCommentScope.DateTime(System.DateTime? value) -> OfficeIMO.Word.WordCommentScope!
 *REMOVED*OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string!
 *REMOVED*OfficeIMO.Word.WordComparisonReportWriter
+*REMOVED*OfficeIMO.Word.WordCompatibilitySettings.WordCompatibilitySettings(OfficeIMO.Word.WordDocument! document) -> void
+*REMOVED*OfficeIMO.Word.WordCoverPage.WordCoverPage(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordCoverPageTemplate coverPageTemplate) -> void
+*REMOVED*OfficeIMO.Word.WordCoverPageProperties.WordCoverPageProperties(OfficeIMO.Word.WordDocument! document) -> void
 *REMOVED*OfficeIMO.Word.WordCustomProperties
 *REMOVED*OfficeIMO.Word.WordCustomProperties.WordCustomProperties(OfficeIMO.Word.WordDocument! document, bool? create = null) -> void
 *REMOVED*OfficeIMO.Word.WordCustomProperty
@@ -273,6 +283,9 @@
 *REMOVED*OfficeIMO.Word.WordCustomPropertyType.Text = 2 -> OfficeIMO.Word.WordCustomPropertyType
 *REMOVED*OfficeIMO.Word.WordCustomPropertyType.Undefined = 0 -> OfficeIMO.Word.WordCustomPropertyType
 *REMOVED*OfficeIMO.Word.WordCustomPropertyType.YesNo = 1 -> OfficeIMO.Word.WordCustomPropertyType
+*REMOVED*OfficeIMO.Word.WordDocument.AcceptRevisions() -> void
+*REMOVED*OfficeIMO.Word.WordDocument.AcceptRevisions(OfficeIMO.Word.WordRevisionFilter! filter) -> OfficeIMO.Word.WordRevisionOperationReport!
+*REMOVED*OfficeIMO.Word.WordDocument.AcceptRevisions(string! authorName) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
 *REMOVED*OfficeIMO.Word.WordDocument.AddChart<T, TCategory>(OfficeIMO.OfficeChartType type, System.Collections.Generic.IEnumerable<T>! data, System.Func<T, TCategory>! category, OfficeIMO.OfficeChartOptions? options, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.Word.WordChart!
@@ -285,24 +298,62 @@
 *REMOVED*OfficeIMO.Word.WordDocument.AddImageAsync(System.Uri! uri, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, OfficeIMO.Drawing.OfficeRemoteImageLoadOptions? remoteImageOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordImage!>!
 *REMOVED*OfficeIMO.Word.WordDocument.AddListBulleted() -> OfficeIMO.Word.WordList!
 *REMOVED*OfficeIMO.Word.WordDocument.AddListNumbered() -> OfficeIMO.Word.WordList!
+*REMOVED*OfficeIMO.Word.WordDocument.AddMacro(System.IO.Stream! stream, long? maxBytes = null) -> OfficeIMO.Word.WordMacroProject!
+*REMOVED*OfficeIMO.Word.WordDocument.AddMacro(byte[]! data) -> OfficeIMO.Word.WordMacroProject!
+*REMOVED*OfficeIMO.Word.WordDocument.AddMacro(string! filePath) -> OfficeIMO.Word.WordMacroProject!
+*REMOVED*OfficeIMO.Word.WordDocument.AddTableOfContent(OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle = OfficeIMO.Word.WordTableOfContentsStyle.Template1, int minLevel = 1, int maxLevel = 3, string? title = null, bool insertAtTop = false) -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*OfficeIMO.Word.WordDocument.AppendDocument(OfficeIMO.Word.WordDocument! source) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.AppendDocument(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocumentMergeOptions? options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.LegacyDocWriteAssessment!
+*REMOVED*OfficeIMO.Word.WordDocument.CloneSection(int index) -> OfficeIMO.Word.WordSection!
 *REMOVED*OfficeIMO.Word.WordDocument.CustomProperties.get -> System.Collections.Generic.IDictionary<string!, OfficeIMO.Word.WordCustomProperty!>!
+*REMOVED*OfficeIMO.Word.WordDocument.ExtractEmbeddedPayload(string! id, long? maxBytes = null) -> byte[]!
 *REMOVED*OfficeIMO.Word.WordDocument.ExtractMacros() -> byte[]!
 *REMOVED*OfficeIMO.Word.WordDocument.ExtractMacros(long maxBytes) -> byte[]!
+*REMOVED*OfficeIMO.Word.WordDocument.GetCheckBoxByAlias(string! alias) -> OfficeIMO.Word.WordCheckBox?
+*REMOVED*OfficeIMO.Word.WordDocument.GetCheckBoxByTag(string! tag) -> OfficeIMO.Word.WordCheckBox?
+*REMOVED*OfficeIMO.Word.WordDocument.GetComboBoxByAlias(string! alias) -> OfficeIMO.Word.WordComboBox?
+*REMOVED*OfficeIMO.Word.WordDocument.GetComboBoxByTag(string! tag) -> OfficeIMO.Word.WordComboBox?
+*REMOVED*OfficeIMO.Word.WordDocument.GetDatePickerByAlias(string! alias) -> OfficeIMO.Word.WordDatePicker?
+*REMOVED*OfficeIMO.Word.WordDocument.GetDatePickerByTag(string! tag) -> OfficeIMO.Word.WordDatePicker?
 *REMOVED*OfficeIMO.Word.WordDocument.GetDocumentVariables() -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+*REMOVED*OfficeIMO.Word.WordDocument.GetDropDownListByAlias(string! alias) -> OfficeIMO.Word.WordDropDownList?
+*REMOVED*OfficeIMO.Word.WordDocument.GetDropDownListByTag(string! tag) -> OfficeIMO.Word.WordDropDownList?
+*REMOVED*OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
+*REMOVED*OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(bool includeSha256 = false) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
+*REMOVED*OfficeIMO.Word.WordDocument.GetFooterForSection(int sectionIndex = -1) -> OfficeIMO.Word.WordFooter?
 *REMOVED*OfficeIMO.Word.WordDocument.GetFooterForSection(int sectionIndex, OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordFooter?
+*REMOVED*OfficeIMO.Word.WordDocument.GetHeaderForSection(int sectionIndex = -1) -> OfficeIMO.Word.WordHeader?
 *REMOVED*OfficeIMO.Word.WordDocument.GetHeaderForSection(int sectionIndex, OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordHeader?
+*REMOVED*OfficeIMO.Word.WordDocument.GetPictureControlByAlias(string! alias) -> OfficeIMO.Word.WordPictureControl?
+*REMOVED*OfficeIMO.Word.WordDocument.GetPictureControlByTag(string! tag) -> OfficeIMO.Word.WordPictureControl?
+*REMOVED*OfficeIMO.Word.WordDocument.GetRepeatingSectionByAlias(string! alias) -> OfficeIMO.Word.WordRepeatingSection?
+*REMOVED*OfficeIMO.Word.WordDocument.GetRepeatingSectionByTag(string! tag) -> OfficeIMO.Word.WordRepeatingSection?
+*REMOVED*OfficeIMO.Word.WordDocument.GetStructuredDocumentTagByAlias(string! alias) -> OfficeIMO.Word.WordStructuredDocumentTag?
+*REMOVED*OfficeIMO.Word.WordDocument.GetStructuredDocumentTagByTag(string! tag) -> OfficeIMO.Word.WordStructuredDocumentTag?
+*REMOVED*OfficeIMO.Word.WordDocument.HasMacros.get -> bool
 *REMOVED*OfficeIMO.Word.WordDocument.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReview() -> OfficeIMO.Word.WordReviewInfo!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReview(System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Word.WordReviewInfo!
 *REMOVED*OfficeIMO.Word.WordDocument.InspectReviewReport(params OfficeIMO.Word.WordRevisionOperationReport![]! actions) -> OfficeIMO.Word.WordReviewReport!
+*REMOVED*OfficeIMO.Word.WordDocument.InspectVbaProject(bool includeSha256 = false) -> OfficeIMO.OfficeVbaProjectInfo?
+*REMOVED*OfficeIMO.Word.WordDocument.InspectVbaProject(bool includeSha256, long maxBytes) -> OfficeIMO.OfficeVbaProjectInfo?
 *REMOVED*OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocCompoundFeature!>!
 *REMOVED*OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Diagnostics.LegacyDocImportDiagnostic!>!
 *REMOVED*OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocPreservedFeature!>!
 *REMOVED*OfficeIMO.Word.WordDocument.LegacyDocUnsupportedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.LegacyDoc.Model.LegacyDocUnsupportedFeature!>!
+*REMOVED*OfficeIMO.Word.WordDocument.Macros.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacro!>!
 *REMOVED*OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
 *REMOVED*OfficeIMO.Word.WordDocument.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 *REMOVED*OfficeIMO.Word.WordDocument.Properties.get -> OfficeIMO.Word.WordBuiltinDocumentProperties!
+*REMOVED*OfficeIMO.Word.WordDocument.RegenerateTableOfContent() -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*OfficeIMO.Word.WordDocument.RejectRevisions() -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RejectRevisions(OfficeIMO.Word.WordRevisionFilter! filter) -> OfficeIMO.Word.WordRevisionOperationReport!
+*REMOVED*OfficeIMO.Word.WordDocument.RejectRevisions(string! authorName) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveMacro(string! name) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveMacros() -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveSection(int index) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.RemoveTableOfContent() -> void
 *REMOVED*OfficeIMO.Word.WordDocument.Save() -> void
 *REMOVED*OfficeIMO.Word.WordDocument.Save(OfficeIMO.Word.WordSaveOptions? options) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.Save(System.IO.Stream! outputStream) -> void
@@ -317,8 +368,10 @@
 *REMOVED*OfficeIMO.Word.WordDocument.SaveAsync(string! filePath, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 *REMOVED*OfficeIMO.Word.WordDocument.SaveCopy(string! filePath, OfficeIMO.Word.WordSaveOptions? options = null) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.SaveCopyAsync(string! filePath, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+*REMOVED*OfficeIMO.Word.WordDocument.SaveEmbeddedPayload(string! id, string! filePath, long? maxBytes = null) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.SaveMacros(string! filePath) -> void
 *REMOVED*OfficeIMO.Word.WordDocument.SaveMacros(string! filePath, long maxBytes) -> void
+*REMOVED*OfficeIMO.Word.WordDocument.TableOfContent.get -> OfficeIMO.Word.WordTableOfContent?
 *REMOVED*OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null) -> byte[]!
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFields() -> void
 *REMOVED*OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions! options) -> void
@@ -328,13 +381,22 @@
 *REMOVED*OfficeIMO.Word.WordDocumentScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordDocumentScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordDocumentScope.Properties(System.Action<OfficeIMO.Word.WordBuiltinDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocumentScope!
+*REMOVED*OfficeIMO.Word.WordDocumentScope.TableOfContent(System.Action<OfficeIMO.Word.WordTableOfContent!>! configure) -> OfficeIMO.Word.WordDocumentScope!
+*REMOVED*OfficeIMO.Word.WordDocumentScope.TableOfContents(OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle = OfficeIMO.Word.WordTableOfContentsStyle.Template1, int minLevel = 1, int maxLevel = 3, string? title = null, bool insertAtTop = false, System.Action<OfficeIMO.Word.WordTableOfContentScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 *REMOVED*OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
+*REMOVED*OfficeIMO.Word.WordDocumentStatistics.WordDocumentStatistics(OfficeIMO.Word.WordDocument! document) -> void
+*REMOVED*OfficeIMO.Word.WordDocumentVariables.WordDocumentVariables(OfficeIMO.Word.WordDocument! document, bool? create = null) -> void
 *REMOVED*OfficeIMO.Word.WordDocumentWriter.DefineImage(string! id, OfficeIMO.Drawing.OfficeImageFormat format, System.Func<System.IO.Stream!>! openSource, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 *REMOVED*OfficeIMO.Word.WordEmbeddedDocument.ToStream() -> System.IO.MemoryStream!
+*REMOVED*OfficeIMO.Word.WordFooter.AddPageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle) -> OfficeIMO.Word.WordPageNumber!
 *REMOVED*OfficeIMO.Word.WordFooterScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 *REMOVED*OfficeIMO.Word.WordFooterScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+*REMOVED*OfficeIMO.Word.WordFooterScope.PageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+*REMOVED*OfficeIMO.Word.WordFooterScope.PageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+*REMOVED*OfficeIMO.Word.WordHeader.AddPageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle) -> OfficeIMO.Word.WordPageNumber!
 *REMOVED*OfficeIMO.Word.WordHeaderFooter.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordHeaderFooter.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordHeaderFooter.AddPageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ") -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordHeaderFooter.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
 *REMOVED*OfficeIMO.Word.WordHeaderFooter.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 *REMOVED*OfficeIMO.Word.WordHeaderFooterType
@@ -343,6 +405,8 @@
 *REMOVED*OfficeIMO.Word.WordHeaderFooterType.First = 1 -> OfficeIMO.Word.WordHeaderFooterType
 *REMOVED*OfficeIMO.Word.WordHeaderScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 *REMOVED*OfficeIMO.Word.WordHeaderScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+*REMOVED*OfficeIMO.Word.WordHeaderScope.PageNumber(OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+*REMOVED*OfficeIMO.Word.WordHeaderScope.PageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 *REMOVED*OfficeIMO.Word.WordHyperLink
 *REMOVED*OfficeIMO.Word.WordHyperLink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordHyperLink.Anchor.get -> string?
@@ -408,6 +472,14 @@
 *REMOVED*OfficeIMO.Word.WordLoadOptions.FailOnLoss.set -> void
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.get -> OfficeIMO.OfficeOpenXmlLoadSettings?
 *REMOVED*OfficeIMO.Word.WordLoadOptions.OpenSettings.set -> void
+*REMOVED*OfficeIMO.Word.WordMacro
+*REMOVED*OfficeIMO.Word.WordMacro.Name.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacro.Remove() -> void
+*REMOVED*OfficeIMO.Word.WordMacroProject
+*REMOVED*OfficeIMO.Word.WordMacroProject.Document.get -> OfficeIMO.Word.WordDocument!
+*REMOVED*OfficeIMO.Word.WordMacroProject.Modules.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordMacro!>!
+*REMOVED*OfficeIMO.Word.WordMacroProject.PartUri.get -> string!
+*REMOVED*OfficeIMO.Word.WordMacroProject.Remove() -> void
 *REMOVED*OfficeIMO.Word.WordMacroProject.Save(string! path, long maximumBytes = 67108864) -> void
 *REMOVED*OfficeIMO.Word.WordMacroProject.ToBytes(long maximumBytes = 67108864) -> byte[]!
 *REMOVED*OfficeIMO.Word.WordMailMergeTemplateIssueKind.MalformedMergeField = 11 -> OfficeIMO.Word.WordMailMergeTemplateIssueKind
@@ -436,6 +508,19 @@
 *REMOVED*OfficeIMO.Word.WordParagraph.BiDi.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.CapsStyle.get -> OfficeIMO.Word.WordCapsStyle
 *REMOVED*OfficeIMO.Word.WordParagraph.CapsStyle.set -> void
+*REMOVED*OfficeIMO.Word.WordMargins.WordMargins(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordSection! wordSection) -> void
+*REMOVED*OfficeIMO.Word.WordPageNumber.WordPageNumber(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordFooter! wordFooter, OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle) -> void
+*REMOVED*OfficeIMO.Word.WordPageNumber.WordPageNumber(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordHeader! wordHeader, OfficeIMO.Word.WordPageNumberStyle wordPageNumberStyle) -> void
+*REMOVED*OfficeIMO.Word.WordPageSetup.GetFooter(OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordFooter?
+*REMOVED*OfficeIMO.Word.WordPageSetup.GetHeader(OfficeIMO.Word.WordHeaderFooterType type) -> OfficeIMO.Word.WordHeader?
+*REMOVED*OfficeIMO.Word.WordPageSizes.WordPageSizes(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordSection! wordSection) -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddComboChart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null) -> OfficeIMO.Word.WordChart!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddComment(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordParagraph.AddPageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ") -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordParagraph.GetListStyle() -> OfficeIMO.Word.WordListStyle?
 *REMOVED*OfficeIMO.Word.WordParagraph.Hyperlink.get -> OfficeIMO.Word.WordHyperLink?
 *REMOVED*OfficeIMO.Word.WordParagraph.IndentationAfter.get -> OfficeIMO.OfficeLength?
@@ -454,6 +539,7 @@
 *REMOVED*OfficeIMO.Word.WordParagraph.LineSpacingBefore.set -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.ParagraphAlignment.get -> OfficeIMO.Word.WordParagraphAlignment?
 *REMOVED*OfficeIMO.Word.WordParagraph.ParagraphAlignment.set -> void
+*REMOVED*OfficeIMO.Word.WordParagraph.RemoveCheckBox() -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.RemoveHyperLink(bool includingParagraph = false) -> void
 *REMOVED*OfficeIMO.Word.WordParagraph.ShadingFillColor.get -> OfficeIMO.OfficeColor?
 *REMOVED*OfficeIMO.Word.WordParagraph.ShadingFillColor.set -> void
@@ -486,6 +572,7 @@
 *REMOVED*OfficeIMO.Word.WordParagraphScope.CapsStyle(OfficeIMO.Word.WordCapsStyle capsStyle) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.Drawing.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Chart(string! title = "", bool roundedCorners = false, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.Comment(string! author, string! initials, string! comment, System.Action<OfficeIMO.Word.WordCommentScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Hyperlink(System.Action<OfficeIMO.Word.WordHyperLink!>! configure) -> OfficeIMO.Word.WordParagraphScope!
@@ -503,6 +590,10 @@
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Underline(OfficeIMO.Word.WordUnderlineStyle underline) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.Underline(OfficeIMO.Word.WordUnderlineStyle? value) -> OfficeIMO.Word.WordParagraphScope!
 *REMOVED*OfficeIMO.Word.WordParagraphScope.VerticalTextAlignment(OfficeIMO.Word.WordVerticalTextPosition? verticalPositionValue) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.PageNumber(bool includeTotalPages = false, OfficeIMO.Word.WordFieldFormat? format = null, string! separator = " of ", System.Action<OfficeIMO.Word.WordParagraphScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordParagraphScope.ParagraphAlignment(OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraphScope!
+*REMOVED*OfficeIMO.Word.WordRange.AddComment(string! author, string! initials, System.Action<OfficeIMO.Word.WordParagraph!>! content) -> OfficeIMO.Word.WordComment!
+*REMOVED*OfficeIMO.Word.WordRange.AddComment(string! author, string! initials, string! text) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(System.Uri! uri) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordRange.AddHyperLink(string! anchor) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordReviewInfo
@@ -519,12 +610,16 @@
 *REMOVED*OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.Word.WordUnderlineStyle?
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.get -> bool
 *REMOVED*OfficeIMO.Word.WordSaveOptions.AllowLoss.set -> void
+*REMOVED*OfficeIMO.Word.WordSection.AddFooterParagraph(string! text = "", bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.Word.WordHeaderFooterType type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
+*REMOVED*OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text = "", bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text, OfficeIMO.Word.WordHeaderFooterType type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 *REMOVED*OfficeIMO.Word.WordSection.AddHyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
 *REMOVED*OfficeIMO.Word.WordSection.AddHyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true) -> OfficeIMO.Word.WordHyperLink!
+*REMOVED*OfficeIMO.Word.WordSection.CloneSection() -> OfficeIMO.Word.WordSection!
 *REMOVED*OfficeIMO.Word.WordSection.HyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperLink!>!
 *REMOVED*OfficeIMO.Word.WordSection.ParagraphsHyperLinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+*REMOVED*OfficeIMO.Word.WordSection.RemoveSection() -> void
 *REMOVED*OfficeIMO.Word.WordSectionScope.HyperLink(string! text, System.Uri! uri, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 *REMOVED*OfficeIMO.Word.WordSectionScope.HyperLink(string! text, string! anchor, bool addStyle = false, string! tooltip = "", bool history = true, System.Action<OfficeIMO.Word.WordHyperLinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
 *REMOVED*OfficeIMO.Word.WordStructuredDocumentTag.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
@@ -549,8 +644,51 @@
 *REMOVED*OfficeIMO.Word.WordStyle.ShadingFillColor.set -> void
 *REMOVED*OfficeIMO.Word.WordStyle.ThemeColor.get -> OfficeIMO.Word.WordThemeColor?
 *REMOVED*OfficeIMO.Word.WordStyle.Underline.get -> OfficeIMO.Word.WordUnderlineStyle?
+*REMOVED*OfficeIMO.Word.WordSettings.ProtectionPassword.set -> void
+*REMOVED*OfficeIMO.Word.WordSettings.ProtectionType.set -> void
+*REMOVED*OfficeIMO.Word.WordSettings.RemoveProtection() -> void
+*REMOVED*OfficeIMO.Word.WordSettings.WordSettings(OfficeIMO.Word.WordDocument! document) -> void
+*REMOVED*OfficeIMO.Word.WordTable.AddComment(string! author, string! initials, string! comment) -> OfficeIMO.Word.WordComment!
 *REMOVED*OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.Word.WordTableVerticalAlignment?
 *REMOVED*OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
+*REMOVED*OfficeIMO.Word.WordTableOfContent
+*REMOVED*OfficeIMO.Word.WordTableOfContent.MaxLevel.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContent.MinLevel.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshCaptionList(string! sequenceIdentifier, string? title = null) -> OfficeIMO.Word.WordCaptionListRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshEntries() -> OfficeIMO.Word.WordTableOfContentRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshIndex(string? title = null) -> OfficeIMO.Word.WordIndexRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshIndex(string? title, string? entryType) -> OfficeIMO.Word.WordIndexRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshIndex(string? title, string? entryType, string? bookmarkName) -> OfficeIMO.Word.WordIndexRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshListOfFigures() -> OfficeIMO.Word.WordCaptionListRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.RefreshListOfTables() -> OfficeIMO.Word.WordCaptionListRefreshReport!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Regenerate() -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Remove() -> void
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Style.get -> OfficeIMO.Word.WordTableOfContentsStyle
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Text.get -> string!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Text.set -> void
+*REMOVED*OfficeIMO.Word.WordTableOfContent.TextNoContent.get -> string!
+*REMOVED*OfficeIMO.Word.WordTableOfContent.TextNoContent.set -> void
+*REMOVED*OfficeIMO.Word.WordTableOfContent.TitleParagraph.get -> OfficeIMO.Word.WordParagraph?
+*REMOVED*OfficeIMO.Word.WordTableOfContent.Update() -> void
+*REMOVED*OfficeIMO.Word.WordTableOfContent.WordTableOfContent(OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle, int minLevel = 1, int maxLevel = 3) -> void
+*REMOVED*OfficeIMO.Word.WordTableOfContentEntry
+*REMOVED*OfficeIMO.Word.WordTableOfContentEntry.BookmarkName.get -> string!
+*REMOVED*OfficeIMO.Word.WordTableOfContentEntry.Level.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContentEntry.PageNumber.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContentEntry.Text.get -> string!
+*REMOVED*OfficeIMO.Word.WordTableOfContentFluent
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableOfContentEntry!>!
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport.EntryCount.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport.PageNumberBasis.get -> OfficeIMO.Word.WordPageNumberBasis
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport.PageNumberMode.get -> string!
+*REMOVED*OfficeIMO.Word.WordTableOfContentRefreshReport.SkippedHeadingCount.get -> int
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope.Levels(int minLevel, int maxLevel) -> OfficeIMO.Word.WordTableOfContentScope!
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope.Model.get -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope.Text(string! value) -> OfficeIMO.Word.WordTableOfContentScope!
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope.TextNoContent(string! value) -> OfficeIMO.Word.WordTableOfContentScope!
+*REMOVED*OfficeIMO.Word.WordTableOfContentScope.TitleParagraph(System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContentScope!
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Bottom = 2 -> OfficeIMO.Word.WordTableVerticalAlignment
 *REMOVED*OfficeIMO.Word.WordTableVerticalAlignment.Center = 1 -> OfficeIMO.Word.WordTableVerticalAlignment
@@ -633,6 +771,9 @@
 *REMOVED*static OfficeIMO.Word.WordChartFluent.RadialLayout(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Drawing.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChart!
 *REMOVED*static OfficeIMO.Word.WordChartFluent.SecondaryValueAxis(this OfficeIMO.Word.WordChart! wordChart, OfficeIMO.Drawing.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChart!
 *REMOVED*static OfficeIMO.Word.WordChartLegendFluent.Position(this OfficeIMO.Word.WordChartLegend! wordChartLegend, OfficeIMO.Drawing.OfficeChartLegendPosition value) -> OfficeIMO.Word.WordChartLegend!
+*REMOVED*static OfficeIMO.Word.WordComment.Create(OfficeIMO.Word.WordDocument! document, string! author, string! initials, string! comment, OfficeIMO.Word.WordComment? parent = null) -> OfficeIMO.Word.WordComment!
+*REMOVED*static OfficeIMO.Word.WordComment.GetAllComments(OfficeIMO.Word.WordDocument! document) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordComment!>!
+*REMOVED*static OfficeIMO.Word.WordCommentFluent.DateTime(this OfficeIMO.Word.WordComment! wordComment, System.DateTime? value) -> OfficeIMO.Word.WordComment!
 *REMOVED*static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string! value) -> OfficeIMO.Word.WordComparisonOptions!
 *REMOVED*static OfficeIMO.Word.WordComparisonReportWriter.ToJson(OfficeIMO.Word.WordComparisonResult! result) -> string!
 *REMOVED*static OfficeIMO.Word.WordComparisonReportWriter.ToMarkdown(OfficeIMO.Word.WordComparisonResult! result) -> string!
@@ -645,6 +786,7 @@
 *REMOVED*static OfficeIMO.Word.WordDocument.Load(string! filePath, OfficeIMO.Word.WordLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocument.ReplaceAll(System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>! paragraphs, string! text, string! replacement, OfficeIMO.OfficeTextSearchOptions? options = null) -> int
 *REMOVED*static OfficeIMO.Word.WordDocumentFluent.Properties(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordBuiltinDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocument!
+*REMOVED*static OfficeIMO.Word.WordDocumentFluent.TableOfContent(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordTableOfContent!>! configure) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaWriteOptions? options = null) -> OfficeIMO.Word.WordDocument!
 *REMOVED*static OfficeIMO.Word.WordFooter.RemoveFooters(OfficeIMO.Word.WordDocument! document, params OfficeIMO.Word.WordHeaderFooterType[]! types) -> void
 *REMOVED*static OfficeIMO.Word.WordHeader.RemoveHeaders(OfficeIMO.Word.WordDocument! document, params OfficeIMO.Word.WordHeaderFooterType[]! types) -> void
@@ -726,6 +868,13 @@
 *REMOVED*static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
 *REMOVED*static OfficeIMO.Word.WordThemeFluent.Color(this OfficeIMO.Word.WordTheme! wordTheme, OfficeIMO.Word.WordThemeColor color, OfficeIMO.OfficeColor value) -> OfficeIMO.Word.WordTheme!
 *REMOVED*static StringExtensions.FindAndReplace(this string! str, string! oldValue, string! newValue, System.StringComparison comparisonType, ref int count) -> string!
+*REMOVED*static OfficeIMO.Word.WordSettingsFluent.ProtectionPassword(this OfficeIMO.Word.WordSettings! wordSettings, string! value) -> OfficeIMO.Word.WordSettings!
+*REMOVED*static OfficeIMO.Word.WordSettingsFluent.ProtectionType(this OfficeIMO.Word.WordSettings! wordSettings, OfficeIMO.Word.WordDocumentProtectionType? value) -> OfficeIMO.Word.WordSettings!
+*REMOVED*static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.Word.WordTableVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
+*REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.Levels(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, int minLevel, int maxLevel) -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.Text(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, string! value) -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.TextNoContent(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, string! value) -> OfficeIMO.Word.WordTableOfContent!
+*REMOVED*static OfficeIMO.Word.WordTableOfContentFluent.TitleParagraph(this OfficeIMO.Word.WordTableOfContent! wordTableOfContent, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContent!
 OfficeIMO.Word.Legacy.DocCompoundFeature
 OfficeIMO.Word.Legacy.DocCompoundFeature.Code.get -> string!
 OfficeIMO.Word.Legacy.DocCompoundFeature.Description.get -> string!
@@ -999,10 +1148,15 @@ OfficeIMO.Word.WordChartScope.Data(OfficeIMO.OfficeChartType chartKind, OfficeIM
 OfficeIMO.Word.WordChartScope.RadialLayout(OfficeIMO.OfficeChartRadialLayout! layout) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartScope.SecondaryValueAxis(OfficeIMO.OfficeChartValueAxisLayout! layout) -> OfficeIMO.Word.WordChartScope!
 OfficeIMO.Word.WordChartSeries.PointStyles.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeChartPointStyle?>?
+OfficeIMO.Word.WordComment.AddReply(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
+OfficeIMO.Word.WordComment.Created.get -> System.DateTime?
+OfficeIMO.Word.WordComment.Created.set -> void
 OfficeIMO.Word.WordCommentAuthor
 OfficeIMO.Word.WordCommentAuthor.Name.get -> string!
 OfficeIMO.Word.WordCommentAuthor.ProviderId.get -> string?
 OfficeIMO.Word.WordCommentAuthor.UserId.get -> string?
+OfficeIMO.Word.WordCommentInfo.Created.get -> System.DateTime?
+OfficeIMO.Word.WordCommentScope.Created(System.DateTime? value) -> OfficeIMO.Word.WordCommentScope!
 OfficeIMO.Word.WordComparisonOptions.RevisionAuthor.get -> string?
 OfficeIMO.Word.WordCustomXmlPart
 OfficeIMO.Word.WordCustomXmlPart.RootNamespace.get -> string?
@@ -1010,26 +1164,34 @@ OfficeIMO.Word.WordCustomXmlPart.SchemaReferences.get -> System.Collections.Gene
 OfficeIMO.Word.WordCustomXmlPart.StoreItemId.get -> string?
 OfficeIMO.Word.WordCustomXmlPart.Xml.get -> string!
 OfficeIMO.Word.WordCustomXmlPart.Xml.set -> void
+OfficeIMO.Word.WordDocument.AcceptRevisions(OfficeIMO.Word.WordRevisionFilter? filter = null) -> OfficeIMO.Word.WordRevisionOperationReport!
 OfficeIMO.Word.WordDocument.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordDocument.AddCaption(OfficeIMO.Word.WordElement! target, OfficeIMO.Word.WordCaptionOptions? options = null) -> OfficeIMO.Word.WordParagraph!
-OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordDocument.AddChart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
 OfficeIMO.Word.WordDocument.AddCustomXmlPart(string! xml) -> OfficeIMO.Word.WordCustomXmlPart!
 OfficeIMO.Word.WordDocument.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordDocument.AddImageAsync(System.Uri! uri, OfficeIMO.OfficeLength? width = null, OfficeIMO.OfficeLength? height = null, OfficeIMO.Word.WordImageOptions? options = null, OfficeIMO.OfficeRemoteLoadOptions? remoteImageOptions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Word.WordImage!>!
+OfficeIMO.Word.WordDocument.AddTableOfContents(OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle = OfficeIMO.Word.WordTableOfContentsStyle.Template1, int minLevel = 1, int maxLevel = 3, string? title = null, bool insertAtTop = false) -> OfficeIMO.Word.WordTableOfContents!
+OfficeIMO.Word.WordDocument.AddVbaProject(System.IO.Stream! stream, long? maxBytes = null) -> OfficeIMO.Word.WordVbaProject!
+OfficeIMO.Word.WordDocument.AddVbaProject(byte[]! bytes) -> OfficeIMO.Word.WordVbaProject!
+OfficeIMO.Word.WordDocument.AddVbaProject(string! path) -> OfficeIMO.Word.WordVbaProject!
+OfficeIMO.Word.WordDocument.AppendDocument(OfficeIMO.Word.WordDocument! source, OfficeIMO.Word.WordDocumentMergeOptions? options = null) -> void
 OfficeIMO.Word.WordDocument.AssessLegacyDocWrite(OfficeIMO.Word.WordSaveOptions? options = null) -> OfficeIMO.Word.Legacy.DocWriteAssessment!
 OfficeIMO.Word.WordDocument.BuildingBlocks.get -> OfficeIMO.Word.WordBuildingBlocks!
 OfficeIMO.Word.WordDocument.CommentAuthors.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCommentAuthor!>!
 OfficeIMO.Word.WordDocument.CustomProperties.get -> OfficeIMO.OfficeCustomPropertyCollection!
 OfficeIMO.Word.WordDocument.CustomXmlParts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordCustomXmlPart!>!
 OfficeIMO.Word.WordDocument.EditableRegions.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordEditableRegion!>!
-OfficeIMO.Word.WordDocument.ExtractMacros(long? maxBytes = null) -> byte[]!
 OfficeIMO.Word.WordDocument.FormFields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordFormField!>!
+OfficeIMO.Word.WordDocument.GetContentControl<T>(string! tagOrAlias, OfficeIMO.Word.WordContentControlFormKey key = OfficeIMO.Word.WordContentControlFormKey.TagThenAlias) -> T?
 OfficeIMO.Word.WordDocument.GetCustomXmlPart(string! storeItemIdOrNamespace) -> OfficeIMO.Word.WordCustomXmlPart?
-OfficeIMO.Word.WordDocument.GetFooterForSection(int sectionIndex, OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordFooter?
+OfficeIMO.Word.WordDocument.GetEmbeddedPayloads(OfficeIMO.OfficeEmbeddedPayloadInspectionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.OfficeEmbeddedPayloadInfo!>!
 OfficeIMO.Word.WordDocument.GetFormField(string! name) -> OfficeIMO.Word.WordFormField?
-OfficeIMO.Word.WordDocument.GetHeaderForSection(int sectionIndex, OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordHeader?
+OfficeIMO.Word.WordDocument.GetVbaProjectBytes(long maxBytes = 0) -> byte[]?
+OfficeIMO.Word.WordDocument.HasVbaProject.get -> bool
 OfficeIMO.Word.WordDocument.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordDocument.InspectReview(System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordRevisionOperationReport!>? actions = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordReviewReport!
+OfficeIMO.Word.WordDocument.InspectVbaProject(bool includeSha256 = false, long maxBytes = 0) -> OfficeIMO.OfficeVbaProjectInfo?
 OfficeIMO.Word.WordDocument.LegacyDocCompoundFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocCompoundFeature!>!
 OfficeIMO.Word.WordDocument.LegacyDocImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocImportDiagnostic!>!
 OfficeIMO.Word.WordDocument.LegacyDocPreservedFeatures.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.Legacy.DocPreservedFeature!>!
@@ -1038,6 +1200,10 @@ OfficeIMO.Word.WordDocument.OpenEmbeddedPayload(string! id, long maxBytes, Syste
 OfficeIMO.Word.WordDocument.PackageParts.get -> OfficeIMO.Word.WordPackageParts!
 OfficeIMO.Word.WordDocument.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordDocument.Properties.get -> OfficeIMO.OfficeDocumentProperties!
+OfficeIMO.Word.WordDocument.RejectRevisions(OfficeIMO.Word.WordRevisionFilter? filter = null) -> OfficeIMO.Word.WordRevisionOperationReport!
+OfficeIMO.Word.WordDocument.RemoveFooters(params OfficeIMO.OfficeHeaderFooterKind[]! kinds) -> void
+OfficeIMO.Word.WordDocument.RemoveHeaders(params OfficeIMO.OfficeHeaderFooterKind[]! kinds) -> void
+OfficeIMO.Word.WordDocument.RemoveVbaProject() -> bool
 OfficeIMO.Word.WordDocument.RevisionAuthor.get -> string!
 OfficeIMO.Word.WordDocument.RevisionAuthor.set -> void
 OfficeIMO.Word.WordDocument.Save(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
@@ -1048,15 +1214,17 @@ OfficeIMO.Word.WordDocument.SaveAsync(System.IO.Stream! stream, OfficeIMO.Word.W
 OfficeIMO.Word.WordDocument.SaveAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
 OfficeIMO.Word.WordDocument.SaveCopy(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.OfficeConversionReport!
 OfficeIMO.Word.WordDocument.SaveCopyAsync(string! path, OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.OfficeConversionReport!>!
-OfficeIMO.Word.WordDocument.SaveMacros(string! path, long? maxBytes = null) -> void
 OfficeIMO.Word.WordDocument.SetCommentAuthor(string! name, string! userId, string! providerId = "AD") -> void
+OfficeIMO.Word.WordDocument.TableOfContents.get -> OfficeIMO.Word.WordTableOfContents?
 OfficeIMO.Word.WordDocument.ToBytes(OfficeIMO.Word.WordSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Word.WordDocument.UpdateFields(OfficeIMO.Word.WordFieldUpdateOptions? options = null) -> OfficeIMO.Word.WordFieldUpdateReport!
 OfficeIMO.Word.WordDocumentScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
-OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.Properties(System.Action<OfficeIMO.OfficeDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.RevisionAuthor(string! value) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.TableOfContents(OfficeIMO.Word.WordTableOfContentsStyle tableOfContentStyle = OfficeIMO.Word.WordTableOfContentsStyle.Template1, int minLevel = 1, int maxLevel = 3, string? title = null, bool insertAtTop = false, System.Action<OfficeIMO.Word.WordTableOfContentsScope!>? configure = null) -> OfficeIMO.Word.WordDocumentScope!
+OfficeIMO.Word.WordDocumentScope.TableOfContents(System.Action<OfficeIMO.Word.WordTableOfContents!>! configure) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentScope.VbaProject(OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocumentScope!
 OfficeIMO.Word.WordDocumentWriter.DefineImage(string! id, OfficeIMO.OfficeImageFormat format, System.Func<System.IO.Stream!>! openSource, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Word.WordEditableRegion
@@ -1097,13 +1265,12 @@ OfficeIMO.Word.WordEffectiveFormatting.Underline.get -> bool
 OfficeIMO.Word.WordEffectiveFormatting.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordFooterScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFooterScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
+OfficeIMO.Word.WordFooterScope.PageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordFooterScope!
 OfficeIMO.Word.WordFormField
 OfficeIMO.Word.WordFormField.CalculateOnExit.get -> bool
 OfficeIMO.Word.WordFormField.CalculateOnExit.set -> void
 OfficeIMO.Word.WordFormField.CheckBoxSize.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordFormField.CheckBoxSize.set -> void
-OfficeIMO.Word.WordFormField.Checked.get -> bool
-OfficeIMO.Word.WordFormField.Checked.set -> void
 OfficeIMO.Word.WordFormField.DefaultChecked.get -> bool
 OfficeIMO.Word.WordFormField.DefaultChecked.set -> void
 OfficeIMO.Word.WordFormField.DefaultIndex.get -> int
@@ -1113,6 +1280,8 @@ OfficeIMO.Word.WordFormField.DefaultText.set -> void
 OfficeIMO.Word.WordFormField.Enabled.get -> bool
 OfficeIMO.Word.WordFormField.Enabled.set -> void
 OfficeIMO.Word.WordFormField.Field.get -> OfficeIMO.Word.WordField!
+OfficeIMO.Word.WordFormField.IsChecked.get -> bool
+OfficeIMO.Word.WordFormField.IsChecked.set -> void
 OfficeIMO.Word.WordFormField.Items.get -> System.Collections.Generic.IReadOnlyList<string!>!
 OfficeIMO.Word.WordFormField.Items.set -> void
 OfficeIMO.Word.WordFormField.MaxLength.get -> int
@@ -1143,10 +1312,12 @@ OfficeIMO.Word.WordFormFieldType.DropDown = 2 -> OfficeIMO.Word.WordFormFieldTyp
 OfficeIMO.Word.WordFormFieldType.Text = 0 -> OfficeIMO.Word.WordFormFieldType
 OfficeIMO.Word.WordHeaderFooter.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordHeaderFooter.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordHeaderFooter.AddPageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null) -> OfficeIMO.Word.WordPageNumber!
 OfficeIMO.Word.WordHeaderFooter.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordHeaderFooter.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordHeaderScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHeaderScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
+OfficeIMO.Word.WordHeaderScope.PageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordHeaderScope!
 OfficeIMO.Word.WordHyperlink
 OfficeIMO.Word.WordHyperlink.AddText(string! text) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordHyperlink.Anchor.get -> string?
@@ -1164,7 +1335,7 @@ OfficeIMO.Word.WordHyperlink.InsertFormattedHyperlinkBefore(string! newText, Sys
 OfficeIMO.Word.WordHyperlink.IsEmail.get -> bool
 OfficeIMO.Word.WordHyperlink.IsHttp.get -> bool
 OfficeIMO.Word.WordHyperlink.Paragraph.get -> OfficeIMO.Word.WordParagraph!
-OfficeIMO.Word.WordHyperlink.Remove(bool includingParagraph = true) -> void
+OfficeIMO.Word.WordHyperlink.Remove(bool includingParagraph = false) -> void
 OfficeIMO.Word.WordHyperlink.Runs.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
 OfficeIMO.Word.WordHyperlink.Scheme.get -> string?
 OfficeIMO.Word.WordHyperlink.TargetFrame.get -> OfficeIMO.Word.WordHyperlinkTargetFrame?
@@ -1207,6 +1378,14 @@ OfficeIMO.Word.WordJustificationVariant.LowKashida = 2 -> OfficeIMO.Word.WordJus
 OfficeIMO.Word.WordJustificationVariant.MediumKashida = 0 -> OfficeIMO.Word.WordJustificationVariant
 OfficeIMO.Word.WordJustificationVariant.NumericTab = 4 -> OfficeIMO.Word.WordJustificationVariant
 OfficeIMO.Word.WordJustificationVariant.ThaiDistribute = 3 -> OfficeIMO.Word.WordJustificationVariant
+OfficeIMO.Word.WordIndexRefreshOptions
+OfficeIMO.Word.WordIndexRefreshOptions.BookmarkName.get -> string?
+OfficeIMO.Word.WordIndexRefreshOptions.BookmarkName.set -> void
+OfficeIMO.Word.WordIndexRefreshOptions.EntryType.get -> string?
+OfficeIMO.Word.WordIndexRefreshOptions.EntryType.set -> void
+OfficeIMO.Word.WordIndexRefreshOptions.Title.get -> string?
+OfficeIMO.Word.WordIndexRefreshOptions.Title.set -> void
+OfficeIMO.Word.WordIndexRefreshOptions.WordIndexRefreshOptions() -> void
 OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.Continuous = 2 -> OfficeIMO.Word.WordLineNumberRestart
 OfficeIMO.Word.WordLineNumberRestart.NewPage = 0 -> OfficeIMO.Word.WordLineNumberRestart
@@ -1240,8 +1419,6 @@ OfficeIMO.Word.WordLoadOptions.PackageOptions.get -> OfficeIMO.OfficeOpenXmlPack
 OfficeIMO.Word.WordLoadOptions.PackageOptions.set -> void
 OfficeIMO.Word.WordLoadOptions.PackageSecurity.get -> OfficeIMO.OfficePackageSecurityOptions?
 OfficeIMO.Word.WordLoadOptions.PackageSecurity.set -> void
-OfficeIMO.Word.WordMacroProject.Save(string! path, long maxBytes = 67108864) -> void
-OfficeIMO.Word.WordMacroProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordMailMergeBatchItemResult.RecordCount.get -> int
 OfficeIMO.Word.WordMailMergeBatchResult.SkippedRecordIndexes.get -> System.Collections.Generic.IReadOnlyList<int>!
 OfficeIMO.Word.WordMailMergeExecutionReport.RecordSkipped.get -> bool
@@ -1271,6 +1448,17 @@ OfficeIMO.Word.WordPackageRelationship.Type.get -> string!
 OfficeIMO.Word.WordPageNumber.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Word.WordPageNumber.Alignment.set -> void
 OfficeIMO.Word.WordPageNumberScope.Alignment(OfficeIMO.OfficeAlignment? value) -> OfficeIMO.Word.WordPageNumberScope!
+OfficeIMO.Word.WordPageNumberOptions
+OfficeIMO.Word.WordPageNumberOptions.Format.get -> OfficeIMO.Word.WordFieldFormat?
+OfficeIMO.Word.WordPageNumberOptions.Format.set -> void
+OfficeIMO.Word.WordPageNumberOptions.IncludeTotalPages.get -> bool
+OfficeIMO.Word.WordPageNumberOptions.IncludeTotalPages.set -> void
+OfficeIMO.Word.WordPageNumberOptions.Separator.get -> string!
+OfficeIMO.Word.WordPageNumberOptions.Separator.set -> void
+OfficeIMO.Word.WordPageNumberOptions.Style.get -> OfficeIMO.Word.WordPageNumberStyle?
+OfficeIMO.Word.WordPageNumberOptions.Style.set -> void
+OfficeIMO.Word.WordPageNumberOptions.WordPageNumberOptions() -> void
+OfficeIMO.Word.WordPageNumberOptionsFluent
 OfficeIMO.Word.WordPageSetup.GetFooter(OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordFooter?
 OfficeIMO.Word.WordPageSetup.GetHeader(OfficeIMO.OfficeHeaderFooterKind type) -> OfficeIMO.Word.WordHeader?
 OfficeIMO.Word.WordPageSetup.IsFooterLinkedToPrevious(OfficeIMO.OfficeHeaderFooterKind type) -> bool
@@ -1286,10 +1474,12 @@ OfficeIMO.Word.WordPaperStyle.Ink.get -> OfficeIMO.OfficeColor
 OfficeIMO.Word.WordPaperStyle.Muted.get -> OfficeIMO.OfficeColor
 OfficeIMO.Word.WordPaperStyle.Surface.get -> OfficeIMO.OfficeColor
 OfficeIMO.Word.WordParagraph.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType chartKind, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordParagraph.AddChart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null) -> OfficeIMO.Word.WordChart!
+OfficeIMO.Word.WordParagraph.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordParagraph.AddFormField(OfficeIMO.Word.WordFormFieldType type, string! name) -> OfficeIMO.Word.WordFormField!
 OfficeIMO.Word.WordParagraph.AddFormattedText(string! text, bool bold = false, bool italic = false, OfficeIMO.OfficeTextDecorationStyle? underline = null) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordParagraph.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordParagraph.AddPageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null) -> OfficeIMO.Word.WordPageNumber!
 OfficeIMO.Word.WordParagraph.AddWordArt(string! text, OfficeIMO.Word.WordArtOptions? options = null) -> OfficeIMO.Word.WordTextBox!
 OfficeIMO.Word.WordParagraph.Alignment.get -> OfficeIMO.OfficeAlignment?
 OfficeIMO.Word.WordParagraph.Alignment.set -> void
@@ -1352,7 +1542,20 @@ OfficeIMO.Word.WordParagraphScope.SpacingBefore(OfficeIMO.OfficeLength? value) -
 OfficeIMO.Word.WordParagraphScope.ThemeColor(OfficeIMO.OfficeColorRole? value) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.Underline(bool value = true) -> OfficeIMO.Word.WordParagraphScope!
 OfficeIMO.Word.WordParagraphScope.UnderlineStyle(OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Chart(OfficeIMO.OfficeChartType type, OfficeIMO.OfficeChartData! data, OfficeIMO.OfficeChartOptions? options = null, System.Action<OfficeIMO.Word.WordChartScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Comment(string! text, string! author, string! initials, System.Action<OfficeIMO.Word.WordCommentScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Hyperlink(System.Action<OfficeIMO.Word.WordHyperlink!>! configure) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.Hyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordParagraphScope.PageNumber(OfficeIMO.Word.WordPageNumberOptions? options = null, System.Action<OfficeIMO.Word.WordPageNumberScope!>? configure = null) -> OfficeIMO.Word.WordParagraphScope!
+OfficeIMO.Word.WordProtectionOptions
+OfficeIMO.Word.WordProtectionOptions.Password.get -> string?
+OfficeIMO.Word.WordProtectionOptions.Password.set -> void
+OfficeIMO.Word.WordProtectionOptions.Type.get -> OfficeIMO.Word.WordDocumentProtectionType
+OfficeIMO.Word.WordProtectionOptions.Type.set -> void
+OfficeIMO.Word.WordProtectionOptions.WordProtectionOptions() -> void
 OfficeIMO.Word.WordRange.AddBookmarkLink(string! bookmarkName) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordRange.AddComment(System.Action<OfficeIMO.Word.WordParagraph!>! content, string! author, string! initials) -> OfficeIMO.Word.WordComment!
+OfficeIMO.Word.WordRange.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordRange.AddEditableRegion(string? editor = null) -> OfficeIMO.Word.WordEditableRegion!
 OfficeIMO.Word.WordRange.AddHyperlink(System.Uri! uri) -> OfficeIMO.Word.WordHyperlink!
 OfficeIMO.Word.WordReviewReport.GetRevisionsByAuthor(string! author) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordRevisionInfo!>!
@@ -1363,12 +1566,12 @@ OfficeIMO.Word.WordReviewReport.UnresolvedCommentCount.get -> int
 OfficeIMO.Word.WordRunInfo.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordSaveOptions.Clone() -> OfficeIMO.Word.WordSaveOptions!
 OfficeIMO.Word.WordSection.AddBookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
-OfficeIMO.Word.WordSection.AddFooterParagraph(string! text, OfficeIMO.OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
-OfficeIMO.Word.WordSection.AddHeaderParagraph(string! text, OfficeIMO.OfficeHeaderFooterKind type, bool removeExistingParagraphs = false) -> OfficeIMO.Word.WordParagraph!
 OfficeIMO.Word.WordSection.AddHyperlink(string! text, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
+OfficeIMO.Word.WordSection.Duplicate() -> OfficeIMO.Word.WordSection!
 OfficeIMO.Word.WordSection.Hyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordHyperlink!>!
 OfficeIMO.Word.WordSection.LineNumbering.get -> OfficeIMO.Word.WordLineNumbering!
 OfficeIMO.Word.WordSection.ParagraphsHyperlinks.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordParagraph!>!
+OfficeIMO.Word.WordSection.Remove() -> void
 OfficeIMO.Word.WordSection.VerticalAlignment.get -> OfficeIMO.Word.WordSectionVerticalAlignment
 OfficeIMO.Word.WordSection.VerticalAlignment.set -> void
 OfficeIMO.Word.WordSectionScope.BookmarkLink(string! text, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null, System.Action<OfficeIMO.Word.WordHyperlinkScope!>? configure = null) -> OfficeIMO.Word.WordSectionScope!
@@ -1391,8 +1594,11 @@ OfficeIMO.Word.WordSettings.DoNotHyphenateCaps.set -> void
 OfficeIMO.Word.WordSettings.HasProtectionPassword.get -> bool
 OfficeIMO.Word.WordSettings.HyphenationZone.get -> OfficeIMO.OfficeLength?
 OfficeIMO.Word.WordSettings.HyphenationZone.set -> void
+OfficeIMO.Word.WordSettings.IsProtected.get -> bool
 OfficeIMO.Word.WordSettings.LinkStyles.get -> bool
 OfficeIMO.Word.WordSettings.LinkStyles.set -> void
+OfficeIMO.Word.WordSettings.Protect(OfficeIMO.Word.WordProtectionOptions? options = null) -> void
+OfficeIMO.Word.WordSettings.Unprotect() -> void
 OfficeIMO.Word.WordSettings.VerifyProtectionPassword(string! password) -> bool
 OfficeIMO.Word.WordStructuredDocumentTag.Bind(OfficeIMO.Word.WordCustomXmlPart! part, string! xpath, string? prefixMappings = null) -> OfficeIMO.Word.WordStructuredDocumentTag!
 OfficeIMO.Word.WordStructuredDocumentTag.DataBindingPrefixMappings.get -> string?
@@ -1425,8 +1631,43 @@ OfficeIMO.Word.WordStyle.ThemeColor.get -> OfficeIMO.OfficeColorRole?
 OfficeIMO.Word.WordStyle.Underline.get -> bool?
 OfficeIMO.Word.WordStyle.UnderlineStyle.get -> OfficeIMO.OfficeTextDecorationStyle?
 OfficeIMO.Word.WordStyle.UnderlineStyle.set -> void
+OfficeIMO.Word.WordStyleCollection.this[int index].get -> OfficeIMO.Word.WordStyle!
+OfficeIMO.Word.WordTable.AddComment(string! text, string! author, string! initials) -> OfficeIMO.Word.WordComment!
 OfficeIMO.Word.WordTableCell.VerticalAlignment.get -> OfficeIMO.OfficeTextVerticalAlignment?
 OfficeIMO.Word.WordTableCellScope.VerticalAlignment(OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCellScope!
+OfficeIMO.Word.WordTableOfContents
+OfficeIMO.Word.WordTableOfContents.MaxLevel.get -> int
+OfficeIMO.Word.WordTableOfContents.MinLevel.get -> int
+OfficeIMO.Word.WordTableOfContents.Refresh() -> OfficeIMO.Word.WordTableOfContentsRefreshReport!
+OfficeIMO.Word.WordTableOfContents.RefreshCaptionList(string! sequenceIdentifier, string? title = null) -> OfficeIMO.Word.WordCaptionListRefreshReport!
+OfficeIMO.Word.WordTableOfContents.RefreshIndex(OfficeIMO.Word.WordIndexRefreshOptions? options = null) -> OfficeIMO.Word.WordIndexRefreshReport!
+OfficeIMO.Word.WordTableOfContents.RefreshListOfFigures() -> OfficeIMO.Word.WordCaptionListRefreshReport!
+OfficeIMO.Word.WordTableOfContents.RefreshListOfTables() -> OfficeIMO.Word.WordCaptionListRefreshReport!
+OfficeIMO.Word.WordTableOfContents.Remove() -> void
+OfficeIMO.Word.WordTableOfContents.Style.get -> OfficeIMO.Word.WordTableOfContentsStyle
+OfficeIMO.Word.WordTableOfContents.Text.get -> string!
+OfficeIMO.Word.WordTableOfContents.Text.set -> void
+OfficeIMO.Word.WordTableOfContents.TextNoContent.get -> string!
+OfficeIMO.Word.WordTableOfContents.TextNoContent.set -> void
+OfficeIMO.Word.WordTableOfContents.TitleParagraph.get -> OfficeIMO.Word.WordParagraph?
+OfficeIMO.Word.WordTableOfContentsEntry
+OfficeIMO.Word.WordTableOfContentsEntry.BookmarkName.get -> string!
+OfficeIMO.Word.WordTableOfContentsEntry.Level.get -> int
+OfficeIMO.Word.WordTableOfContentsEntry.PageNumber.get -> int
+OfficeIMO.Word.WordTableOfContentsEntry.Text.get -> string!
+OfficeIMO.Word.WordTableOfContentsFluent
+OfficeIMO.Word.WordTableOfContentsRefreshReport
+OfficeIMO.Word.WordTableOfContentsRefreshReport.Entries.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Word.WordTableOfContentsEntry!>!
+OfficeIMO.Word.WordTableOfContentsRefreshReport.EntryCount.get -> int
+OfficeIMO.Word.WordTableOfContentsRefreshReport.PageNumberBasis.get -> OfficeIMO.Word.WordPageNumberBasis
+OfficeIMO.Word.WordTableOfContentsRefreshReport.PageNumberMode.get -> string!
+OfficeIMO.Word.WordTableOfContentsRefreshReport.SkippedHeadingCount.get -> int
+OfficeIMO.Word.WordTableOfContentsScope
+OfficeIMO.Word.WordTableOfContentsScope.Levels(int minLevel, int maxLevel) -> OfficeIMO.Word.WordTableOfContentsScope!
+OfficeIMO.Word.WordTableOfContentsScope.Model.get -> OfficeIMO.Word.WordTableOfContents!
+OfficeIMO.Word.WordTableOfContentsScope.Text(string! value) -> OfficeIMO.Word.WordTableOfContentsScope!
+OfficeIMO.Word.WordTableOfContentsScope.TextNoContent(string! value) -> OfficeIMO.Word.WordTableOfContentsScope!
+OfficeIMO.Word.WordTableOfContentsScope.TitleParagraph(System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContentsScope!
 OfficeIMO.Word.WordTextBox.TextWarp.get -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextBox.TextWarp.set -> void
 OfficeIMO.Word.WordTextBoxScope.TextWarp(OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBoxScope!
@@ -1453,6 +1694,12 @@ OfficeIMO.Word.WordTextWarp.SlantUp = 8 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Triangle = 10 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTextWarp.Wave = 4 -> OfficeIMO.Word.WordTextWarp
 OfficeIMO.Word.WordTheme.GetColor(OfficeIMO.OfficeColorRole role) -> OfficeIMO.OfficeColor?
+OfficeIMO.Word.WordVbaProject
+OfficeIMO.Word.WordVbaProject.Document.get -> OfficeIMO.Word.WordDocument!
+OfficeIMO.Word.WordVbaProject.Modules.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Word.WordVbaProject.PartUri.get -> string!
+OfficeIMO.Word.WordVbaProject.Remove() -> void
+OfficeIMO.Word.WordVbaProject.ToBytes(long maxBytes = 67108864) -> byte[]!
 OfficeIMO.Word.WordWriterOptions.Clone() -> OfficeIMO.Word.WordWriterOptions!
 OfficeIMO.Word.WordWriterOptions.MaxResources.get -> int
 OfficeIMO.Word.WordWriterOptions.MaxResources.set -> void
@@ -1492,14 +1739,14 @@ static OfficeIMO.Word.WordChartOptionsFluent.AltText(this OfficeIMO.Word.WordCha
 static OfficeIMO.Word.WordChartOptionsFluent.AltTextTitle(this OfficeIMO.Word.WordChartOptions! wordChartOptions, string? value) -> OfficeIMO.Word.WordChartOptions!
 static OfficeIMO.Word.WordChartOptionsFluent.Decorative(this OfficeIMO.Word.WordChartOptions! wordChartOptions, bool value = true) -> OfficeIMO.Word.WordChartOptions!
 static OfficeIMO.Word.WordChartOptionsFluent.IncludeDataSummary(this OfficeIMO.Word.WordChartOptions! wordChartOptions, bool value = true) -> OfficeIMO.Word.WordChartOptions!
+static OfficeIMO.Word.WordCommentFluent.Created(this OfficeIMO.Word.WordComment! wordComment, System.DateTime? value) -> OfficeIMO.Word.WordComment!
 static OfficeIMO.Word.WordComparisonOptionsFluent.RevisionAuthor(this OfficeIMO.Word.WordComparisonOptions! wordComparisonOptions, string? value) -> OfficeIMO.Word.WordComparisonOptions!
 static OfficeIMO.Word.WordDocument.Load(System.IO.Stream! stream, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocument.Load(string! path, OfficeIMO.Word.WordLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.Properties(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.OfficeDocumentProperties!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.RevisionAuthor(this OfficeIMO.Word.WordDocument! wordDocument, string! value) -> OfficeIMO.Word.WordDocument!
+static OfficeIMO.Word.WordDocumentFluent.TableOfContents(this OfficeIMO.Word.WordDocument! wordDocument, System.Action<OfficeIMO.Word.WordTableOfContents!>! configure) -> OfficeIMO.Word.WordDocument!
 static OfficeIMO.Word.WordDocumentFluent.VbaProject(this OfficeIMO.Word.WordDocument! wordDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Word.WordDocument!
-static OfficeIMO.Word.WordFooter.RemoveFooters(OfficeIMO.Word.WordDocument! document, params OfficeIMO.OfficeHeaderFooterKind[]! types) -> void
-static OfficeIMO.Word.WordHeader.RemoveHeaders(OfficeIMO.Word.WordDocument! document, params OfficeIMO.OfficeHeaderFooterKind[]! types) -> void
 static OfficeIMO.Word.WordHyperlink.AddBookmarkLink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, string! bookmarkName, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlink.AddHyperlink(OfficeIMO.Word.WordParagraph! paragraph, System.Collections.Generic.IEnumerable<OfficeIMO.Word.WordParagraph!>! runs, System.Uri! uri, OfficeIMO.Word.WordHyperlinkOptions? options = null) -> OfficeIMO.Word.WordHyperlink!
 static OfficeIMO.Word.WordHyperlink.DuplicateHyperlink(OfficeIMO.Word.WordHyperlink! reference) -> OfficeIMO.Word.WordHyperlink!
@@ -1548,6 +1795,11 @@ static OfficeIMO.Word.WordParagraphFluent.Capitalization(this OfficeIMO.Word.Wor
 static OfficeIMO.Word.WordParagraphFluent.CharacterSpacing(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.FirstLineIndent(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.HangingIndent(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
+static OfficeIMO.Word.WordPageNumberOptionsFluent.Format(this OfficeIMO.Word.WordPageNumberOptions! wordPageNumberOptions, OfficeIMO.Word.WordFieldFormat? value) -> OfficeIMO.Word.WordPageNumberOptions!
+static OfficeIMO.Word.WordPageNumberOptionsFluent.IncludeTotalPages(this OfficeIMO.Word.WordPageNumberOptions! wordPageNumberOptions, bool value = true) -> OfficeIMO.Word.WordPageNumberOptions!
+static OfficeIMO.Word.WordPageNumberOptionsFluent.Separator(this OfficeIMO.Word.WordPageNumberOptions! wordPageNumberOptions, string! value) -> OfficeIMO.Word.WordPageNumberOptions!
+static OfficeIMO.Word.WordPageNumberOptionsFluent.Style(this OfficeIMO.Word.WordPageNumberOptions! wordPageNumberOptions, OfficeIMO.Word.WordPageNumberStyle? value) -> OfficeIMO.Word.WordPageNumberOptions!
+static OfficeIMO.Word.WordParagraphFluent.Alignment(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.Word.WordParagraphAlignment? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.Hyperlink(this OfficeIMO.Word.WordParagraph! wordParagraph, System.Action<OfficeIMO.Word.WordHyperlink!>! configure) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.IndentEnd(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
 static OfficeIMO.Word.WordParagraphFluent.IndentStart(this OfficeIMO.Word.WordParagraph! wordParagraph, OfficeIMO.OfficeLength? value) -> OfficeIMO.Word.WordParagraph!
@@ -1591,6 +1843,10 @@ static OfficeIMO.Word.WordStyleFluent.ThemeColor(this OfficeIMO.Word.WordStyle! 
 static OfficeIMO.Word.WordStyleFluent.Underline(this OfficeIMO.Word.WordStyle! wordStyle, bool? value = true) -> OfficeIMO.Word.WordStyle!
 static OfficeIMO.Word.WordStyleFluent.UnderlineStyle(this OfficeIMO.Word.WordStyle! wordStyle, OfficeIMO.OfficeTextDecorationStyle? value) -> OfficeIMO.Word.WordStyle!
 static OfficeIMO.Word.WordTableCellFluent.VerticalAlignment(this OfficeIMO.Word.WordTableCell! wordTableCell, OfficeIMO.OfficeTextVerticalAlignment? value) -> OfficeIMO.Word.WordTableCell!
+static OfficeIMO.Word.WordTableOfContentsFluent.Levels(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, int minLevel, int maxLevel) -> OfficeIMO.Word.WordTableOfContents!
+static OfficeIMO.Word.WordTableOfContentsFluent.Text(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, string! value) -> OfficeIMO.Word.WordTableOfContents!
+static OfficeIMO.Word.WordTableOfContentsFluent.TextNoContent(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, string! value) -> OfficeIMO.Word.WordTableOfContents!
+static OfficeIMO.Word.WordTableOfContentsFluent.TitleParagraph(this OfficeIMO.Word.WordTableOfContents! wordTableOfContents, System.Action<OfficeIMO.Word.WordParagraph!>! configure) -> OfficeIMO.Word.WordTableOfContents!
 static OfficeIMO.Word.WordTextBoxFluent.TextWarp(this OfficeIMO.Word.WordTextBox! wordTextBox, OfficeIMO.Word.WordTextWarp value) -> OfficeIMO.Word.WordTextBox!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAddresses(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!
 static OfficeIMO.Word.WordTextSearchOptionsFluent.IncludeHyperlinkAnchors(this OfficeIMO.Word.WordTextSearchOptions! wordTextSearchOptions, bool value = true) -> OfficeIMO.Word.WordTextSearchOptions!

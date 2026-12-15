@@ -108,7 +108,7 @@ public partial class Word {
         int prefixLength = surroundingText ? 7 : 0;
         string placeholder = (surroundingText ? "Before " : "") + new string('X', field.Length) + (surroundingText ? " After" : "");
         if (textBox) source.AddParagraph(placeholder);
-        else source.Paragraphs[0].AddComment("Author", "AR", placeholder);
+        else source.Paragraphs[0].AddComment(placeholder, "Author", "AR");
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
         try {
             source.Save(path);

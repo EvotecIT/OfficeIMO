@@ -9,10 +9,10 @@ namespace OfficeIMO.Examples.Word {
                 // Option 1: update fields when the document is opened in Word
                 document.Settings.UpdateFieldsOnOpen = true;
 
-                document.AddParagraph("Page 1").AddPageNumber(includeTotalPages: true);
+                document.AddParagraph("Page 1").AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
                 document.AddPageBreak();
                 document.AddParagraph("Page 2");
-                document.AddTableOfContent();
+                document.AddTableOfContents();
 
                 // Option 2: update fields immediately in code
                 document.UpdateFields();

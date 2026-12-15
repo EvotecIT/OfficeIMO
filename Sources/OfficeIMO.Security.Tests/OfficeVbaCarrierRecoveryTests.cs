@@ -65,7 +65,7 @@ namespace OfficeIMO.Security.Tests {
             using WordDocument word = WordDocument.Load(storage);
             project.SetModuleSource("Helpers", "'replacement");
             Assert.Throws<InvalidDataException>(() => word.VbaProject(project));
-            Assert.Equal(original, word.ExtractMacros());
+            Assert.Equal(original, word.GetVbaProjectBytes()!);
 
             using MemoryStream saved = new MemoryStream(word.ToBytes());
             using Package reopened = Package.Open(saved, FileMode.Open, FileAccess.Read);
@@ -80,9 +80,9 @@ namespace OfficeIMO.Security.Tests {
                 project.AddDocumentModuleWithIdentity("ThisDocument", "", "1Normal.ThisDocument");
                 byte[] bytes = project.Write().GetBytes();
                 using (WordDocument word = WordDocument.Create(path)) {
-                    word.AddMacro(bytes);
+                    word.AddVbaProject(bytes);
                     word.VbaProject(OfficeVbaProject.Load(bytes));
-                    Assert.Equal(bytes, word.ExtractMacros());
+                    Assert.Equal(bytes, word.GetVbaProjectBytes()!);
                     word.Save();
                 }
                 using WordprocessingDocument package = WordprocessingDocument.Open(path, false);
@@ -111,7 +111,7 @@ namespace OfficeIMO.Security.Tests {
                 case "word": {
                     WordDocument document = WordDocument.Create();
                     document.VbaProject(project);
-                    extract = () => document.ExtractMacros();
+                    extract = () => document.GetVbaProjectBytes()!;
                     save = stream => document.Save(stream);
                     return document;
                 }
@@ -135,7 +135,7 @@ namespace OfficeIMO.Security.Tests {
 
         private static byte[] ReadSavedProject(string host, Stream saved) {
             switch (host) {
-                case "word": { using WordDocument document = WordDocument.Load(saved); return document.ExtractMacros(); }
+                case "word": { using WordDocument document = WordDocument.Load(saved); return document.GetVbaProjectBytes()!; }
                 case "excel": { using ExcelDocument document = ExcelDocument.Load(saved); return document.ExtractMacros(); }
                 default: { using PowerPointDocument document = PowerPointDocument.Load(saved); return document.GetVbaProjectBytes()!; }
             }

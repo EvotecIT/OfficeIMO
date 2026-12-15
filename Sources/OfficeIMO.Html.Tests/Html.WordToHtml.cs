@@ -30,7 +30,7 @@ namespace OfficeIMO.Tests {
         public void Test_WordToHtml_ResultReportsProjectedAndOmittedWordSemantics() {
             using var doc = WordDocument.Create();
             doc.AddParagraph("Tracked ").AddInsertedText("text", "Reviewer");
-            doc.AddParagraph("Comment target").AddComment("Reviewer", "R", "Review note");
+            doc.AddParagraph("Comment target").AddComment("Review note", "Reviewer", "R");
             doc.AddParagraph("Author: ").AddField(WordFieldType.Author);
 
             // The final view projects revisions into plain text; markup is the default.

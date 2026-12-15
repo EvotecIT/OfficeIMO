@@ -40,7 +40,7 @@ namespace OfficeIMO.Tests {
             using WordDocument reference = WordDocument.Load(new MemoryStream(bytes));
             string expected = WordPartXml.Body(reference).OuterXml;
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.Null(document.TableOfContent);
+            Assert.Null(document.TableOfContents);
 #if NET
 #endif
             Assert.Equal(expected, WordPartXml.Body(document).OuterXml);
@@ -57,7 +57,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
+            Assert.IsType<WordTableOfContents>(document.TableOfContents).RefreshIndex();
             var body = WordPartXml.Body(document);
             Assert.Equal("42", Assert.Single(body.Descendants<BookmarkEnd>()).Id!.Value);
             Assert.Single(Assert.Single(body.Elements<Paragraph>(), paragraph => paragraph.Elements<BookmarkEnd>().Any()).Elements<BookmarkEnd>());
@@ -77,7 +77,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
+            Assert.IsType<WordTableOfContents>(document.TableOfContents).RefreshIndex();
             var body = WordPartXml.Body(document);
             Paragraph suffix = Assert.Single(body.Elements<Paragraph>());
             Assert.Equal("After index", suffix.InnerText);
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             }
 
             using WordDocument document = WordDocument.Load(new MemoryStream(bytes));
-            Assert.IsType<WordTableOfContent>(document.TableOfContent).RefreshIndex();
+            Assert.IsType<WordTableOfContents>(document.TableOfContents).RefreshIndex();
             var adjacentFields = document.InspectFields().Where(field => field.FieldType is WordFieldType.Author or WordFieldType.Page).ToArray();
             Assert.Equal(new[] { "Ada", "1" }, adjacentFields.Select(field => field.ResultText));
             var body = WordPartXml.Body(document);

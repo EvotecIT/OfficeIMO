@@ -14,7 +14,7 @@ public sealed class WordPdfFinalTableOfContentsPagesTests {
     [InlineData(true, true)]
     public void NumberedHeading_InContentsHasAnEmittedDestination(bool columns, bool paragraphPath) {
         using WordDocument document = WordDocument.Create();
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1, 1, 1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 1);
         document.AddPageBreak();
         if (columns) document.Sections[0].ColumnCount = 2;
         var list = document.AddList(WordListStyle.Numbered);
@@ -34,7 +34,7 @@ public sealed class WordPdfFinalTableOfContentsPagesTests {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Cover");
         document.AddPageBreak();
-        document.AddTableOfContent(WordTableOfContentsStyle.Template1, 1, 1);
+        document.AddTableOfContents(WordTableOfContentsStyle.Template1, 1, 1);
         document.AddPageBreak();
         document.AddParagraph("Executive summary").Style = WordParagraphStyles.Heading1;
         for (int index = 0; index < 80; index++) {

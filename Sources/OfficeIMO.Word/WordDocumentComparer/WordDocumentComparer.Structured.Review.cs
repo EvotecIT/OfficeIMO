@@ -52,7 +52,7 @@ namespace OfficeIMO.Word {
                 options.CompareGeneratedIds ? NormalizeComparisonText(comment.Id ?? string.Empty, options) : string.Empty,
                 options.CompareCommentAuthors ? NormalizeComparisonText(comment.Author ?? string.Empty, options) : string.Empty,
                 options.CompareCommentAuthors ? NormalizeComparisonText(comment.Initials ?? string.Empty, options) : string.Empty,
-                options.CompareVolatileMetadata ? FormatReviewDate(comment.DateTime) : string.Empty,
+                options.CompareVolatileMetadata ? FormatReviewDate(comment.Created) : string.Empty,
                 options.CompareCommentText ? NormalizeComparisonText(comment.Text, options) : string.Empty,
                 options.CompareGeneratedIds ? NormalizeComparisonText(comment.ParaId ?? string.Empty, options) : string.Empty,
                 options.CompareGeneratedIds ? NormalizeComparisonText(comment.ParentParaId ?? string.Empty, options) : string.Empty,
@@ -71,7 +71,7 @@ namespace OfficeIMO.Word {
                 (comment.IsReply ? "reply" : "comment") + " id=" + (comment.Id ?? string.Empty),
                 "author=" + (comment.Author ?? string.Empty),
                 "initials=" + (comment.Initials ?? string.Empty),
-                "date=" + FormatReviewDate(comment.DateTime),
+                "date=" + FormatReviewDate(comment.Created),
                 "resolved=" + FormatReviewBoolean(comment.IsResolved),
                 "target=" + comment.TargetText,
                 "text=" + comment.Text);

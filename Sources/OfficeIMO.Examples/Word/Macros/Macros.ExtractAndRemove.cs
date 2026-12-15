@@ -8,8 +8,8 @@ namespace OfficeIMO.Examples.Word {
             string macroPath = Path.Combine(folderPath, "ExtractedMacro.bin");
 
             using (WordDocument document = WordDocument.Load(macroDocPath)) {
-                document.SaveMacros(macroPath);
-                document.RemoveMacros();
+                if (document.GetVbaProjectBytes() is { } project) File.WriteAllBytes(macroPath, project);
+                document.RemoveVbaProject();
                 document.Save();
                 if (openWord) document.OpenInApplication();
             }

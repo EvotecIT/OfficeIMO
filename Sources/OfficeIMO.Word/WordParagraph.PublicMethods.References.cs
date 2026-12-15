@@ -10,12 +10,12 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Add a comment to paragraph
         /// </summary>
+        /// <param name="text">The comment text</param>
         /// <param name="author">The name of the commenting author</param>
         /// <param name="initials">The initials of the commenting author</param>
-        /// <param name="comment">The comment text</param>
         [PowerForge.Fluent.FluentScope]
-        public WordComment AddComment(string author, string initials, string comment) {
-            WordComment wordComment = WordComment.Create(_document, author, initials, comment);
+        public WordComment AddComment(string text, string author, string initials) {
+            WordComment wordComment = WordComment.Create(_document, author, initials, text);
 
             OfficeXmlNode paragraph = ParagraphNode;
             OfficeXmlNode first = paragraph.FirstChild;
@@ -137,12 +137,15 @@ namespace OfficeIMO.Word {
         /// Adds a page number field to the paragraph.
         /// </summary>
         /// <remarks>The generated fields and separator copy this run's formatting and follow later font-family, font-size and color changes to this run while authoring. Unrelated runs retain their own formatting. Saved fields contain explicit run properties.</remarks>
-        /// <param name="includeTotalPages">If true adds a NUMPAGES field preceded by text " of ".</param>
-        /// <param name="format">Optional field format to apply.</param>
-        /// <param name="separator">Text inserted between the current page and total pages fields.</param>
-        /// <returns>The paragraph that this was called on.</returns>
+        /// <param name="options">Number format and total-page settings. <see cref="WordPageNumberOptions.Style"/> applies only to headers and footers.</param>
+        /// <returns>The page number in this paragraph.</returns>
+        /// <exception cref="ArgumentException"><see cref="WordPageNumberOptions.Style"/> is set.</exception>
         [PowerForge.Fluent.FluentScope]
-        public WordParagraph AddPageNumber(bool includeTotalPages = false, WordFieldFormat? format = null, string separator = " of ") {
+        public WordPageNumber AddPageNumber(WordPageNumberOptions? options = null) {
+            if (options?.Style != null) throw new ArgumentException("Page-number gallery styles are added to a header or footer.", nameof(options));
+            bool includeTotalPages = options?.IncludeTotalPages ?? false;
+            WordFieldFormat? format = options?.Format;
+            string separator = options?.Separator ?? " of ";
             OfficeXmlNode source = EditPageNumberSourceRun();
             OfficeXmlNode previous = ParagraphNode.LastChild;
             this.AddField(WordFieldType.Page, format);
@@ -151,7 +154,7 @@ namespace OfficeIMO.Word {
                 this.AddField(WordFieldType.NumPages, format);
             }
             InheritPageNumberFormatting(source, previous);
-            return this;
+            return new WordPageNumber(this);
         }
 
         /// <summary>

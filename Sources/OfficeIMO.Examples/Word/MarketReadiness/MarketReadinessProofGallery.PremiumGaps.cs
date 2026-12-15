@@ -37,7 +37,7 @@ namespace OfficeIMO.Examples.Word {
                 table.Rows[1].Cells[1].Paragraphs[0].Text = "Legal";
 
                 WordParagraph reviewTarget = document.AddParagraph("Notification language needs legal review.");
-                reviewTarget.AddComment("Legal Reviewer", "LR", "Confirm this against the customer policy.");
+                reviewTarget.AddComment("Confirm this against the customer policy.", "Legal Reviewer", "LR");
                 document.Save();
             }
 
@@ -56,9 +56,9 @@ namespace OfficeIMO.Examples.Word {
             using (WordDocument document = WordDocument.Create(reviewPath)) {
                 document.AddParagraph("Service Agreement").Style = WordParagraphStyles.Heading1;
                 WordParagraph scope = document.AddParagraph("The supplier must notify the customer within 48 hours.");
-                scope.AddComment("Legal Reviewer", "LR", "Please align this notification period with the incident policy.");
-                WordComment comment = WordComment.GetAllComments(document).Last();
-                comment.AddReply("Document Owner", "DO", "Updated in the next revision.");
+                scope.AddComment("Please align this notification period with the incident policy.", "Legal Reviewer", "LR");
+                WordComment comment = document.Comments.Last();
+                comment.AddReply("Updated in the next revision.", "Document Owner", "DO");
                 comment.MarkResolved();
 
                 WordParagraph tracked = document.AddParagraph("Tracked language: ");

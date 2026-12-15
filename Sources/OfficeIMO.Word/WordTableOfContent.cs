@@ -22,7 +22,7 @@ namespace OfficeIMO.Word {
     /// <summary>
     /// Represents a table of contents within a Word document.
     /// </summary>
-    public sealed partial class WordTableOfContent : WordElement {
+    public sealed partial class WordTableOfContents : WordElement {
         private const int TocNamespace = OfficeXmlNamespaces.WordprocessingML;
         private static readonly string TocLevelSwitchPattern = @"\\o\s+(?:""\d+-\d+""|&quot;\d+-\d+&quot;)";
         private readonly WordDocument _document;
@@ -131,7 +131,7 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Gets the existing title paragraph, or null when this table of contents has no title.</summary>
-        /// <remarks>Formatting and page-break settings applied here are retained by <see cref="RefreshEntries"/>.</remarks>
+        /// <remarks>Formatting and page-break settings applied here are retained by <see cref="Refresh"/>.</remarks>
         public WordParagraph? TitleParagraph {
             get {
                 OfficeXmlNode title = GetTitleParagraphNode();
@@ -162,13 +162,13 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Initializes a new instance of the <see cref="WordTableOfContent"/> class and appends it to the document body.
+        /// Initializes a new instance of the <see cref="WordTableOfContents"/> class and appends it to the document body.
         /// </summary>
         /// <param name="wordDocument">Parent document where the table of contents will be created.</param>
         /// <param name="tableOfContentStyle">Template style used to generate the table of contents.</param>
         /// <param name="minLevel">Minimum heading level to include (1..9).</param>
         /// <param name="maxLevel">Maximum heading level to include (1..9).</param>
-        public WordTableOfContent(WordDocument wordDocument, WordTableOfContentsStyle tableOfContentStyle, int minLevel = 1, int maxLevel = 3) {
+        internal WordTableOfContents(WordDocument wordDocument, WordTableOfContentsStyle tableOfContentStyle, int minLevel = 1, int maxLevel = 3) {
             _document = wordDocument ?? throw new ArgumentNullException(nameof(wordDocument));
             Style = tableOfContentStyle;
             if (!TryAppendOwnedTemplate(tableOfContentStyle)) throw new ObjectDisposedException(nameof(WordDocument));
@@ -179,13 +179,6 @@ namespace OfficeIMO.Word {
             QueueUpdateOnOpen();
         }
 
-
-        /// <summary>
-        /// Flags the document to update this table of contents when the file is opened.
-        /// </summary>
-        public void Update() {
-            QueueUpdateOnOpen(force: true);
-        }
 
         internal void QueueUpdateOnOpen(bool force = false) {
             if (force) {
@@ -317,14 +310,6 @@ namespace OfficeIMO.Word {
         /// </summary>
         public void Remove() {
             _document.RemoveTableOfContent();
-        }
-
-        /// <summary>
-        /// Removes this table of contents and creates a new one in the same location.
-        /// </summary>
-        /// <returns>The newly created <see cref="WordTableOfContent"/> instance.</returns>
-        public WordTableOfContent Regenerate() {
-            return _document.RegenerateTableOfContent();
         }
     }
 }

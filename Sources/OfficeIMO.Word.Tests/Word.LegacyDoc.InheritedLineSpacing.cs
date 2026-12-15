@@ -38,7 +38,7 @@ public partial class Word {
         } else if (route == "endnote") {
             target = source.AddParagraph("Note").AddEndNote("Inherited").Paragraph.EndNote!.Paragraphs!.Last();
         } else if (route == "comment") {
-            source.AddParagraph("Commented").AddComment("OfficeIMO", "OI", "Inherited");
+            source.AddParagraph("Commented").AddComment("Inherited", "OfficeIMO", "OI");
             target = source.Comments.Single().Paragraphs.Single();
         } else if (route == "list") {
             var list = source.AddCustomList();

@@ -125,11 +125,11 @@ namespace OfficeIMO.Tests {
                 WordParagraph second = document.AddParagraph("gamma delta");
                 WordRange range = first.GetRange(6, 4).ExtendTo(second.GetRange(0, 5));
                 Assert.Equal("beta\ngamma", range.Text);
-                range.AddComment("Przemysław Kłys", "PK", body => {
+                range.AddComment(body => {
                     body.AddText("Check ");
                     body.AddText("this").Bold();
                     body.AddHyperlink(" spec", new Uri("https://evotec.xyz/spec"));
-                });
+                }, "Przemysław Kłys", "PK");
                 document.Save();
             }
 
@@ -359,7 +359,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => page.ExtendTo(section).Replace("x"));
                 // Word does not allow comments in headers.
                 WordParagraph header = document.Sections[0].PageSetup.GetHeader(OfficeHeaderFooterKind.Default)!.Paragraphs.First(p => p.Text.Length > 0);
-                Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("A", "A", "x"));
+                Assert.Throws<InvalidOperationException>(() => header.GetRange().AddComment("x", "A", "A"));
 
                 Assert.Equal(before, WordPartXml.Body(document).InnerText);
             }
@@ -372,7 +372,7 @@ namespace OfficeIMO.Tests {
                 Assert.Throws<InvalidOperationException>(() => document.Find("Kept inserted").Ranges.Single().Replace("x"));
                 Assert.Throws<InvalidOperationException>(() => document.Find("Before inside").Ranges.Single().Replace("x"));
                 document.Find("inside").Ranges.Single().Replace("changed");
-                Assert.Equal("changed", document.GetStructuredDocumentTagByTag("cc")!.Text);
+                Assert.Equal("changed", document.GetContentControl<WordStructuredDocumentTag>("cc", WordContentControlFormKey.Tag)!.Text);
             }
         }
     }

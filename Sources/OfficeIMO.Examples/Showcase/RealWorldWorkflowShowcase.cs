@@ -33,7 +33,7 @@ internal static class RealWorldWorkflowShowcase {
         document.Settings.FontSize = OfficeLength.Points(11);
         document.Properties.Title = "Customer delivery summary";
         document.PageSetup.Header.AddParagraph("Northwind Operations · Quarterly service review").FontSize = global::OfficeIMO.OfficeLength.Points(9);
-        document.PageSetup.Footer.AddPageNumber(includeTotalPages: true);
+        document.PageSetup.Footer.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
 
         AddTitleBlock(document, "NORTHWIND OPERATIONS / QUARTERLY SERVICE REVIEW", "Customer delivery summary",
             "Ready for acceptance. Illustrative figures from structured project data.");

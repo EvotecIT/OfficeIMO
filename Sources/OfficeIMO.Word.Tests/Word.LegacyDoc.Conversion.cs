@@ -74,7 +74,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void LegacyDoc_WriteAssessment_PreservesAutomaticTocRefreshState() {
             using WordDocument document = WordDocument.Create();
-            document.AddTableOfContent();
+            document.AddTableOfContents();
             var heading = document.AddParagraph("Assessment heading");
             heading.Style = WordParagraphStyles.Heading1;
             document.AutoUpdateToc = true;
@@ -398,7 +398,7 @@ namespace OfficeIMO.Tests {
             string allowedPath = Path.Combine(_directoryWithFiles, Guid.NewGuid().ToString("N") + ".docx");
             using (WordDocument document = WordDocument.Create(sourcePath)) {
                 document.AddParagraph("Macro carrier");
-                document.AddMacro(File.ReadAllBytes(Path.Combine(_directoryDocuments, "vbaProject.bin")));
+                document.AddVbaProject(File.ReadAllBytes(Path.Combine(_directoryDocuments, "vbaProject.bin")));
                 document.Save();
             }
 
@@ -418,7 +418,7 @@ namespace OfficeIMO.Tests {
             Assert.True(allowed.HasLoss);
             Assert.Equal(OfficeCompatibilityMode.BestEffort, allowed.Report.Compatibility.Mode);
             using WordDocument converted = WordDocument.Load(allowedPath);
-            Assert.False(converted.HasMacros);
+            Assert.False(converted.HasVbaProject);
         }
 
         [Fact]

@@ -141,10 +141,10 @@ public static partial class WordPdfConverterExtensions {
                     }
                 } else if (element is WordHyperlink link) {
                     standaloneLinks.Add(link);
-                } else if (element is WordTableOfContent stored && stored.ShowsStoredEntries) {
+                } else if (element is WordTableOfContents stored && stored.ShowsStoredEntries) {
                     EnsureNativeStructuredDocumentTagDepth(structuredDepth);
                     Collect(GetNativeStructuredBlockElements(document, stored.SdtBlockNode()), admitBookmarks, structuredDepth + 1, tableDepth, textBoxDepth);
-                } else if (element is WordTableOfContent toc && toc.TitleParagraph is { } title) {
+                } else if (element is WordTableOfContents toc && toc.TitleParagraph is { } title) {
                     Collect(new[] { title }, admitBookmarks, structuredDepth, tableDepth, textBoxDepth);
                 } else if (element is WordTable table) {
                     EnsureNativeTableDepth(tableDepth);

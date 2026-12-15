@@ -9,15 +9,15 @@ namespace OfficeIMO.Examples.Word {
             string filePath = Path.Combine(folderPath, "FormattedHyperlinksLists.docx");
             using (WordDocument document = WordDocument.Create(filePath)) {
                 var firstList = document.AddList(WordListStyle.Bulleted);
-                var googlePara = firstList.AddItem("").AddHyperlink("Google", new Uri("https://google.com"), addStyle: true).Paragraph;
+                var googlePara = firstList.AddItem("").AddHyperlink("Google", new Uri("https://google.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 googlePara.Bold = true;
                 var googleLink = Guard.NotNull(googlePara.Hyperlink, "Expected Google hyperlink to be created.");
 
-                var bingPara = firstList.AddItem("").AddHyperlink("Bing", new Uri("https://bing.com"), addStyle: true).Paragraph;
+                var bingPara = firstList.AddItem("").AddHyperlink("Bing", new Uri("https://bing.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 bingPara.Italic = true;
                 var bingLink = Guard.NotNull(bingPara.Hyperlink, "Expected Bing hyperlink to be created.");
 
-                var yahooPara = firstList.AddItem("").AddHyperlink("Yahoo", new Uri("https://yahoo.com"), addStyle: true).Paragraph;
+                var yahooPara = firstList.AddItem("").AddHyperlink("Yahoo", new Uri("https://yahoo.com"), new WordHyperlinkOptions { ApplyStyle = true }).Paragraph;
                 yahooPara.Color = Color.Purple;
                 var yahooLink = Guard.NotNull(yahooPara.Hyperlink, "Expected Yahoo hyperlink to be created.");
 

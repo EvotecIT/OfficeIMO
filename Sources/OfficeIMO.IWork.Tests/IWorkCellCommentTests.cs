@@ -41,7 +41,7 @@ public sealed partial class IWorkBoundaryTests {
             var destination = Assert.Single(reopened.Comments);
             Assert.Equal(comment.Text, destination.Text);
             Assert.Equal(comment.Author, destination.Author);
-            Assert.Equal(comment.CreationDateUtc, destination.DateTime);
+            Assert.Equal(comment.CreationDateUtc, destination.Created);
             Assert.Null(destination.ParentParaId);
             Assert.Equal(string.Empty, reopened.Tables[0].Rows[0].Cells[0].Paragraphs[0].Text);
             saved.Position = 0;

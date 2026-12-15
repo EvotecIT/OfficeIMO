@@ -410,7 +410,7 @@ namespace OfficeIMO.Tests {
             DateTime revisionDate,
             string revisionId) {
             using (WordDocument document = WordDocument.Create(path)) {
-                document.AddParagraph("Review target").AddComment("Alice Reviewer", "AR", "Same review note.");
+                document.AddParagraph("Review target").AddComment("Same review note.", "Alice Reviewer", "AR");
                 document.AddParagraph("Tracked ").AddInsertedText("Same revision", "Alice Reviewer", revisionDate);
                 document.Save();
             }

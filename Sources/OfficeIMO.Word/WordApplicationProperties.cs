@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Initializes a new instance bound to the specified document.</summary>
         /// <param name="document">Parent document.</param>
-        public WordApplicationProperties(WordDocument document) {
+        internal WordApplicationProperties(WordDocument document) {
             _document = document;
             document.ApplicationProperties = this;
         }

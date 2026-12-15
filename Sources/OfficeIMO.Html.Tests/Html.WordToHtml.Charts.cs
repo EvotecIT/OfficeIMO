@@ -110,7 +110,7 @@ public sealed class HtmlWordChartTests {
         document.AddChart(OfficeChartType.ColumnClustered,Data());
         for (int index = 1; index <= 2; index++) {
             var source = document.AddParagraph("Comment " + index);
-            source.AddComment("Reviewer", "R", "Note " + index);
+            source.AddComment("Note " + index, "Reviewer", "R");
         }
         using var edited = EditPackage(document, package => {
             var paragraphs = BodyParagraphs(package);

@@ -316,7 +316,7 @@ namespace OfficeIMO.Tests {
         public void Test_FieldPartsFollowInstructionEdits() {
             using WordDocument document = WordDocument.Create();
             _ = document.PageSetup.Header;
-            var pageNumber = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddPageNumber(WordPageNumberStyle.PlainNumber);
+            var pageNumber = RequireSectionFooter(document, 0, HeaderFooterValues.Default).AddPageNumber(new WordPageNumberOptions { Style = WordPageNumberStyle.PlainNumber });
             WordField field = pageNumber.Field!;
             Assert.DoesNotContain(field.FieldSwitches, value => value.StartsWith("\\@", StringComparison.Ordinal));
 

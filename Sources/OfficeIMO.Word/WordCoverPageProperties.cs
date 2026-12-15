@@ -20,7 +20,7 @@ namespace OfficeIMO.Word {
         /// Initializes a new instance for the provided document.
         /// </summary>
         /// <param name="document">Document that owns the cover page properties.</param>
-        public WordCoverPageProperties(WordDocument document) {
+        internal WordCoverPageProperties(WordDocument document) {
             _document = document ?? throw new ArgumentNullException(nameof(document));
         }
 

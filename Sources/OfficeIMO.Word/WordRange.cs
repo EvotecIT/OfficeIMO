@@ -253,23 +253,23 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Adds a comment on the range.</summary>
+        /// <param name="text">Comment text.</param>
         /// <param name="author">Comment author.</param>
         /// <param name="initials">Author initials.</param>
-        /// <param name="text">Comment text.</param>
         /// <returns>The created comment.</returns>
-        public WordComment AddComment(string author, string initials, string text) {
+        public WordComment AddComment(string text, string author, string initials) {
             ArgumentNullException.ThrowIfNull(text);
-            return AddComment(author, initials, paragraph => paragraph.AddText(text));
+            return AddComment(paragraph => paragraph.AddText(text), author, initials);
         }
 
         /// <summary>Adds a comment on the range with a formatted body.</summary>
-        /// <param name="author">Comment author.</param>
-        /// <param name="initials">Author initials.</param>
         /// <param name="content">
         /// Writes the comment body into its first paragraph, for example <c>p =&gt; p.AddText("Check ").AddText("this").SetBold()</c>.
         /// </param>
+        /// <param name="author">Comment author.</param>
+        /// <param name="initials">Author initials.</param>
         /// <returns>The created comment.</returns>
-        public WordComment AddComment(string author, string initials, Action<WordParagraph> content) {
+        public WordComment AddComment(Action<WordParagraph> content, string author, string initials) {
             ArgumentNullException.ThrowIfNull(content);
             Sync();
             OfficeXmlNode root = GetStoryRoot(_startParagraph);

@@ -5,12 +5,12 @@ using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
-public partial class WordTableOfContent {
+public partial class WordTableOfContents {
     private static readonly ConcurrentDictionary<WordTableOfContentsStyle, Lazy<OfficeXmlNode>> Templates = new();
     private OfficeXmlNode _ownedSdt;
     private bool _removed;
 
-    private WordTableOfContent(WordDocument document, OfficeXmlNode control) {
+    private WordTableOfContents(WordDocument document, OfficeXmlNode control) {
         _document = document;
         _ownedSdt = control;
         Style = WordTableOfContentsStyle.Template1;
@@ -38,9 +38,9 @@ public partial class WordTableOfContent {
         block.Child(TocNamespace, "sdtPr").Child(TocNamespace, "docPartObj")
             .Child(TocNamespace, "docPartGallery").Attribute(TocNamespace, "val") == "Table of Contents";
 
-    internal static WordTableOfContent? WrapGalleryControl(WordDocument document, OfficeXmlNode block) {
+    internal static WordTableOfContents? WrapGalleryControl(WordDocument document, OfficeXmlNode block) {
         if (!IsTocGallery(block)) return null;
-        return block.Tree != null ? new WordTableOfContent(document, block) : null;
+        return block.Tree != null ? new WordTableOfContents(document, block) : null;
     }
 
     private static bool IsBlockTocControl(OfficeXmlNode control) {
@@ -149,7 +149,7 @@ public partial class WordTableOfContent {
         return requested;
     }
 
-    internal WordTableOfContent? CopyToOwnedSnapshot(WordDocument snapshot) {
+    internal WordTableOfContents? CopyToOwnedSnapshot(WordDocument snapshot) {
         OfficeXmlNode current = SdtNode;
         if (!current.Parent.Is(TocNamespace, "body")) return null;
         int index = PositionInBody(targetIndex: null);
@@ -157,7 +157,7 @@ public partial class WordTableOfContent {
         if (index < 0 || index >= siblings.Count) return null;
         OfficeXmlNode copy = siblings[index];
         if (!copy.Is(TocNamespace, "sdt")) return null;
-        var table = new WordTableOfContent(snapshot, copy);
+        var table = new WordTableOfContents(snapshot, copy);
         CopyGeneratedRefreshStateTo(table);
         return table;
     }

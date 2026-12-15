@@ -18,12 +18,12 @@ namespace OfficeIMO.Examples.Word {
                 document.ReplaceAll(new Regex(@"(\d{2})/(\d{2})/(\d{4})"), "$3-$2-$1");
                 document.ReplaceAll(new Regex(@"\bTBD\b"), match => "to be confirmed");
                 document.ReplaceAll(new Regex(@"\[(.+?)\]\((.+?)\)"),
-                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), addStyle: true));
+                    (match, paragraph) => paragraph.AddHyperlink(match.Groups[1].Value, new Uri(match.Groups[2].Value), new WordHyperlinkOptions { ApplyStyle = true }));
 
                 // A search hit is a range: bookmark it, comment on it and format it.
                 WordRange amount = document.Find("1,000 EUR").Ranges[0];
                 amount.AddBookmark("Amount");
-                amount.AddComment("Przemysław Kłys", "PK", comment => comment.AddText("Confirm with ").AddText("finance").Bold());
+                amount.AddComment(comment => comment.AddText("Confirm with ").AddText("finance").Bold(), "Przemysław Kłys", "PK");
                 document.Find("to be confirmed").Ranges[0].Format(run => run.Italic());
 
                 // Bookmark text drives REF fields.

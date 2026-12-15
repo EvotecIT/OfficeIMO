@@ -21,9 +21,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Single(document.DropDownLists);
-                var list = document.GetDropDownListByAlias("DDL");
+                var list = document.GetContentControl<WordDropDownList>("DDL", WordContentControlFormKey.Alias);
                 Assert.NotNull(list);
-                Assert.Equal("DDLTag", document.GetDropDownListByTag("DDLTag")?.Tag);
+                Assert.Equal("DDLTag", document.GetContentControl<WordDropDownList>("DDLTag", WordContentControlFormKey.Tag)?.Tag);
                 document.Save();
             }
 

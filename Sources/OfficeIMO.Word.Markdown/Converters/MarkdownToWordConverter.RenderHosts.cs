@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Markdown {
             public WordList CreateList(WordListStyle style) => _document.AddList(style);
             public WordTable CreateTable(int rows, int columns) => _document.AddTable(rows, columns, WordTableStyle.TableNormal);
             public bool TryAddTableOfContents(int minLevel, int maxLevel, string? title) {
-                var toc = _document.AddTableOfContent(minLevel: minLevel, maxLevel: maxLevel);
+                var toc = _document.AddTableOfContents(minLevel: minLevel, maxLevel: maxLevel);
                 toc.Text = string.IsNullOrWhiteSpace(title) ? string.Empty : title!;
 
                 return true;
@@ -139,7 +139,7 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             public bool TryAddTableOfContents(int minLevel, int maxLevel, string? title) {
-                var toc = _document.AddTableOfContent(minLevel: minLevel, maxLevel: maxLevel);
+                var toc = _document.AddTableOfContents(minLevel: minLevel, maxLevel: maxLevel);
                 toc.Text = string.IsNullOrWhiteSpace(title) ? string.Empty : title!;
 
                 OfficeXmlNode block = toc.SdtBlockNode();

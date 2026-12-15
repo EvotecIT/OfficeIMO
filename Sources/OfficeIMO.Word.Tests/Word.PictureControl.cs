@@ -20,9 +20,9 @@ namespace OfficeIMO.Tests {
 
             using (WordDocument document = WordDocument.Load(filePath)) {
                 Assert.Single(document.PictureControls);
-                var pic = document.GetPictureControlByAlias("PC");
+                var pic = document.GetContentControl<WordPictureControl>("PC", WordContentControlFormKey.Alias);
                 Assert.NotNull(pic);
-                Assert.Equal("PCTag", document.GetPictureControlByTag("PCTag")?.Tag);
+                Assert.Equal("PCTag", document.GetContentControl<WordPictureControl>("PCTag", WordContentControlFormKey.Tag)?.Tag);
                 document.Save();
             }
 

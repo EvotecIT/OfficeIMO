@@ -62,7 +62,7 @@ public partial class WordRtfConverterTests {
     public void Word_Rtf_Bridge_Carries_Comments_As_Annotations() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Comment target");
-        paragraph.AddComment("Alice Reviewer", "AR", "Review note");
+        paragraph.AddComment("Review note", "Alice Reviewer", "AR");
 
         RtfDocument rtfDocument = word.ToRtf();
         string rtf = word.ToRtf().ToRtf(new RtfSaveOptions { IncludeGenerator = false });
@@ -84,7 +84,7 @@ public partial class WordRtfConverterTests {
     public void Word_To_Rtf_Bridge_Carries_Rich_Comment_Paragraphs_As_Annotations() {
         using WordDocument word = WordDocument.Create();
         WordParagraph paragraph = word.AddParagraph("Comment target");
-        paragraph.AddComment("Alice Reviewer", "AR", "placeholder");
+        paragraph.AddComment("placeholder", "Alice Reviewer", "AR");
 
         using WordDocument edited = WordPackageXml.EditSavedAndLoad(word, package => {
             Comment comment = Assert.Single(package.MainDocumentPart!.WordprocessingCommentsPart!.Comments!.Elements<Comment>());
@@ -181,7 +181,7 @@ public partial class WordRtfConverterTests {
             WordComment comment = commentsById[id];
             Assert.Equal(expected[index].Text, comment.Text);
             Assert.Equal(expected[index].Author, comment.Author);
-            Assert.Equal(expected[index].Created, comment.DateTime);
+            Assert.Equal(expected[index].Created, comment.Created);
         }
     }
 

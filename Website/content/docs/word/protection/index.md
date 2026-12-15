@@ -33,9 +33,11 @@ using WordDocument document = WordDocument.Create("policy.docx");
 document.AddParagraph("Acceptable use policy").Style = WordParagraphStyles.Heading1;
 document.AddParagraph("This policy applies to every employee.");
 
-document.Settings.ProtectionType = WordDocumentProtectionType.ReadOnly;
-document.Settings.ProtectionPassword = Environment.GetEnvironmentVariable("POLICY_EDIT_PASSWORD")
-    ?? throw new InvalidOperationException("Set POLICY_EDIT_PASSWORD.");
+document.Settings.Protect(new WordProtectionOptions {
+    Type = WordDocumentProtectionType.ReadOnly,
+    Password = Environment.GetEnvironmentVariable("POLICY_EDIT_PASSWORD")
+        ?? throw new InvalidOperationException("Set POLICY_EDIT_PASSWORD.")
+});
 document.Save();
 ```
 

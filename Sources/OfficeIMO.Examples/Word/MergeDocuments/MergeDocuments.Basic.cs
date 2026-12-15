@@ -14,7 +14,7 @@ namespace OfficeIMO.Examples.Word {
             string mergedPath = Path.Combine(outDir, "MergedDocument.docx");
 
             using (var destination = WordDocument.Create(destinationPath)) {
-                destination.AddTableOfContent();
+                destination.AddTableOfContents();
                 var heading = destination.AddParagraph("Quarterly Report");
                 heading.Style = WordParagraphStyles.Heading1;
                 destination.AddParagraph("This file acts as the destination document.");

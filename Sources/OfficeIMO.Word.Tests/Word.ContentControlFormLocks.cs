@@ -83,7 +83,7 @@ namespace OfficeIMO.Tests {
             WordContentControlFormIssue issue = Assert.Single(document.ValidateContentControlValues(values).Issues);
             Assert.Equal("Alias", issue.Key);
             Assert.Throws<InvalidOperationException>(() => document.FillContentControlValues(values, WordContentControlFormKey.Alias));
-            Assert.Equal("ORIGINAL", document.GetStructuredDocumentTagByTag("Tag")!.Text);
+            Assert.Equal("ORIGINAL", document.GetContentControl<WordStructuredDocumentTag>("Tag", WordContentControlFormKey.Tag)!.Text);
         }
 
         [Theory]
