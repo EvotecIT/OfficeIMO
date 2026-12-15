@@ -62,7 +62,7 @@ using OfficeIMO;
 var options = PdfPowerPointExportOptions.CreateEditableTables();
 options.ReadOptions = new PdfLoadOptions {
     Profile = PdfReadProfile.Structured,
-    PageSelection = PdfPageSelection.Parse("1-3")
+    PageSelector = OfficePageSelector.Parse("1-3")
 };
 options.MaxRows = 400;
 options.MaxRowsPerSlide = 18;

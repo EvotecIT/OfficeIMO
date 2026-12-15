@@ -25,13 +25,11 @@ PDF/A is the ISO profile for long-term archiving: fonts are embedded, colors are
 ```csharp
 using OfficeIMO.Pdf;
 
-PdfAConversionResult result = PdfDocument.Load("contract.pdf")
-    .ConvertToPdfA(new PdfAConversionOptions { Profile = PdfComplianceProfile.PdfA3U });
-
-if (result.Succeeded) {
-    result.Save("contract-archive.pdf");
-} else {
-    foreach (var violation in result.Report.Violations) Console.WriteLine(violation);
+try {
+    PdfDocument.Load("contract.pdf")
+        .SaveAsPdfA("contract-archive.pdf", new PdfAExportOptions { Profile = PdfComplianceProfile.PdfA3U });
+} catch (PdfAConversionException refused) {
+    foreach (var violation in refused.Report.Violations) Console.WriteLine(violation);
 }
 ```
 

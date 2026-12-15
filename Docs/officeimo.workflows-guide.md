@@ -2125,6 +2125,7 @@ The inspector reports nearly transparent, tiny, and low-contrast OCR regions usi
 `ScanCleanup` creates a separate PDF containing the prepared page pixels. It uses the same page selection, region crop, perspective correction, and tonal settings as `OfficeIMO.Pdf.Ocr` preview. The source is protected from replacement. Native text, forms, links, signatures, and attachments are omitted from the raster copy, so callers must acknowledge that output contract.
 
 ```csharp
+using OfficeIMO;
 using OfficeIMO.Pdf;
 using OfficeIMO.Pdf.Ocr;
 using OfficeIMO.Workflows;
@@ -2137,7 +2138,7 @@ OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(new() {
         AcknowledgeRasterOutput = true,
         Preparation = new() {
             Dpi = 200,
-            ReadOptions = new() { PageSelection = PdfPageSelection.From(1) },
+            ReadOptions = new() { PageSelector = OfficePageSelector.From(1) },
             ScanProcessing = new() { Deskew = false, StraightenDegrees = 2, Gamma = 1.1 }
         }
     }
@@ -2219,7 +2220,7 @@ package, representative API and result contract, fidelity and support evidence,
 known limits, browser and agent availability, and `CanExecute`.
 
 Use `OfficeConversionOptions` for settings specific to a route. PDF input routes
-accept `PdfLoad.PageSelection`. `PdfWord` and `PdfPowerPoint` expose editable or
+accept `PdfLoad.PageSelector`. `PdfWord` and `PdfPowerPoint` expose editable or
 visual import modes; visual pages accept `Dpi`. Excel-to-PDF supports worksheet-canvas or flowing-table layout, and
 PDF-to-HTML supports semantic or positioned HTML. PDF output routes can request
 verified lossless compression with `CompressPdfOutput`. The runner rejects options
@@ -2232,7 +2233,7 @@ using OfficeIMO.Pdf.Word;
 
 OfficeConversionReport result = await OfficeConverter.ConvertAsync("source.pdf", "visual-pages.docx",
     new OfficeConversionOptions {
-        PdfLoad = new PdfLoadOptions { PageSelection = PdfPageSelection.Parse("1-3,5") },
+        PdfLoad = new PdfLoadOptions { PageSelector = OfficePageSelector.Parse("1-3,5") },
         PdfWord = new PdfWordExportOptions {
             Mode = WordPdfImportMode.VisualPages,
             PageImages = { Scale = 144D / 96D }
@@ -2323,7 +2324,7 @@ Only the `Faithful` profile applies. Input snapshots, byte limits during generat
 
 ```csharp
 OfficeWorkflowResult archive = await OfficeWorkflow.ConvertToPdfA("report.pdf",
-        new OfficeIMO.Pdf.PdfAConversionOptions {
+        new OfficeIMO.Pdf.PdfAExportOptions {
             Profile = OfficeIMO.Pdf.PdfComplianceProfile.PdfA3B,
             Attachments = OfficeIMO.Pdf.PdfAAttachmentPolicy.Refuse
         })
@@ -2337,7 +2338,7 @@ foreach (OfficeDiagnostic item in archive.Diagnostics.Where(item => item.Code.St
 
 The typed request uses `ConvertToPdfA` with optional `PdfAConversion` settings; without them the library defaults apply (PDF/A-2b, attachments removed, installed fonts as substitutes). For an encrypted source, pass its owner password with `PdfPassword(...)`; the PDF/A copy is written without encryption. Settings are copied before execution.
 
-The runner calls `PdfDocument.ConvertToPdfA` and copies its report into the result. Every change becomes a `PdfA.<change kind>` diagnostic, with Warning severity when it removed or approximated content. When the source cannot be converted without changing its content, the workflow fails with `UnsupportedInput`, publishes nothing, and lists one `PdfA.<refusal reason>` Error per violation. Each diagnostic carries its `Location` and, for indirect objects, an `objectNumber` detail. `ConversionEvidence` holds the same report with the profile and change and violation counts as facts.
+The runner runs the same conversion as `PdfDocument.SaveAsPdfA` and copies its report into the result. Every change becomes a `PdfA.<change kind>` diagnostic, with Warning severity when it removed or approximated content. When the source cannot be converted without changing its content, the workflow fails with `UnsupportedInput`, publishes nothing, and lists one `PdfA.<refusal reason>` Error per violation. Each diagnostic carries its `Location` and, for indirect objects, an `objectNumber` detail. `ConversionEvidence` holds the same report with the profile and change and violation counts as facts.
 
 Only the `Faithful` profile applies. The converted copy is reopened, must be unencrypted and keep the source page count, and is published through the same input snapshot, byte limits, conflict policy, provider confirmation and publication guards as other single-output operations. The output can never replace the source.
 
@@ -2359,7 +2360,7 @@ including repeated pages, before extraction. The selector is resolved against
 the captured source, so the host does not need a separate pre-read.
 `PdfSearchableWorkflowRequest.PageSelector` and `OfficeScanCleanupOptions.PageSelector`
 provide the same captured-source selection for OCR and raster copies; they cannot
-be combined with an absolute `ReadOptions.PageSelection`.
+be combined with an absolute `ReadOptions.PageSelector`.
 
 The runner snapshots local and provider inputs, checks for source changes before publication, bounds output serialization, and reopens the generated PDF before publishing. `InputStream`, `OutputStream`, `PublicationGuard`, and the result's publication and recovery states follow the same contracts as other single-output workflows. Cancellation is observed before and after synchronous page extraction and during serialization; it cannot interrupt the PDF engine while that synchronous step is running.
 

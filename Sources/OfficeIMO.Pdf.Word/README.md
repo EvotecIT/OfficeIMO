@@ -36,7 +36,7 @@ OfficeConversionReport report = pdf.SaveAsWord(
     "packet-selection.docx",
     new PdfWordExportOptions {
         ReadOptions = new PdfLoadOptions {
-            PageSelection = PdfPageSelection.Parse("1-3,5"),
+            PageSelector = OfficePageSelector.Parse("1-3,5"),
             LayoutOptions = new PdfTextLayoutOptions { ForceSingleColumn = true },
             Pipeline = new PdfUnderstandingPipelineOptions { MaxPages = 5 }
         }
@@ -58,7 +58,7 @@ pdf.SaveAsWord(
 
 - Parser-supported PDF metadata, page breaks, headings, paragraphs, lists, logical tables, safe URI hyperlinks, supported internal destination links, complete image-file payloads with transparency-mask fidelity metadata, supported `ImageMask` stencil streams, color-key masked simple and `Indexed` streams, Decode-aware soft-mask-capable simple `DeviceGray`/`DeviceRGB`/basic-converted `DeviceCMYK` streams, basic `ICCBased` N=1/3/4 streams, and Decode-aware soft-mask-capable `Indexed` palette PDF image streams into editable `.docx` content when their filters are supported.
 - Form-widget placeholders, and conversion-report diagnostics for images that cannot be carried over, instead of silently dropping unsupported objects.
-- Page-range filtered imports through `PdfDocument.Read(new PdfLoadOptions { PageSelection = ... })`.
+- Page-range filtered imports through `PdfDocument.Read(new PdfLoadOptions { PageSelector = ... })`.
 - Active hyperlink reconstruction for absolute `http`, `https`, and `mailto` URI annotations through `PdfWordExportOptions.ImportUriLinks` and `PdfWordExportOptions.AllowedHyperlinkUriSchemes`.
 - Internal PDF destination reconstruction through `PdfWordExportOptions.ImportInternalLinks`, mapping supported page and named destinations to Word bookmarks and anchor hyperlinks.
 - Native image embedding through `PdfWordExportOptions.ImageImport`; complete image files, supported `ImageMask` stencil streams, color-key masked simple and `Indexed` streams, Decode-aware soft-mask-capable simple 8-bit `DeviceGray`/`DeviceRGB`/basic-converted `DeviceCMYK` streams, basic `ICCBased` N=1/3/4 streams, and Decode-aware soft-mask-capable `Indexed` palette streams are embedded when their filters are supported. Fully transparent and unplaced resources are suppressed. An axis-aligned rectangular clip that contains the image, or trims it by less than half a source pixel, keeps the image whole; a rectangular clip that cuts deeper crops the picture to its visible pixels. Images whose non-rectangular or text clips, placement soft masks, unresolved source transparency masks, or unsupported blend modes could expose hidden source pixels are not embedded; the report records a typed omission and the document body gets no text for them. `PdfWordImageImport.EmbeddedWithPlaceholders` adds an editable marker paragraph for each of them instead. Supported opacity is mapped to native Word picture transparency.
@@ -77,7 +77,7 @@ var pdf = PdfDocument.Load("source.pdf");
 var options = PdfWordExportOptions.CreateVisualPages();
 options.PageImages.Scale = 1.5; // 144 DPI
 options.ReadOptions = new PdfLoadOptions {
-    PageSelection = PdfPageSelection.Parse("1-3,5")
+    PageSelector = OfficePageSelector.Parse("1-3,5")
 };
 pdf.SaveAsWord("visual-pages.docx", options);
 ```
