@@ -1585,6 +1585,7 @@ namespace OfficeIMO.Tests {
             p.LineSpacingBefore = global::OfficeIMO.OfficeLength.Points(12D);
             p.LineSpacingAfter = global::OfficeIMO.OfficeLength.Points(24D);
             p.LineSpacing = global::OfficeIMO.Word.WordLineSpacing.Multiple((360) / 240D);
+            p.FontFamily = "Georgia";
             p.IndentationAfter = global::OfficeIMO.OfficeLength.Points(36D);
             p.IndentationFirstLine = global::OfficeIMO.OfficeLength.Points(18D);
 
@@ -1595,7 +1596,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Contains("margin-top:12pt", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("margin-bottom:24pt", html, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("line-height:1.5", html, StringComparison.OrdinalIgnoreCase);
+            // One and a half of Georgia's single line of 1.1362em.
+            Assert.Contains("line-height:1.7043", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("margin-right:36pt", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("text-indent:18pt", html, StringComparison.OrdinalIgnoreCase);
         }
@@ -1625,7 +1627,8 @@ namespace OfficeIMO.Tests {
             Assert.Contains("data-page-size=\"Letter\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("data-margin-top-twips=\"1440\"", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("padding:96px 72px 48px 72px", html, StringComparison.OrdinalIgnoreCase);
-            Assert.DoesNotContain("box-sizing", html, StringComparison.OrdinalIgnoreCase);
+            // The page is the box: its width and height include the margins.
+            Assert.Contains("box-sizing:border-box", html, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("break-before:page", html, StringComparison.OrdinalIgnoreCase);
             Assert.True(html.IndexOf("First section", StringComparison.OrdinalIgnoreCase) < html.IndexOf("Second section", StringComparison.OrdinalIgnoreCase));
         }

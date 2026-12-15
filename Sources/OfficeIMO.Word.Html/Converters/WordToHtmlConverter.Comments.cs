@@ -92,6 +92,62 @@ namespace OfficeIMO.Word.Html {
             return replies;
         }
 
+        /// <summary>
+        /// The body runs each comment covers, from its <c>w:commentRangeStart</c> to its <c>w:commentRangeEnd</c> in
+        /// document order. A reply's range counts as its thread's, so a run is marked once per thread.
+        /// </summary>
+        private static Dictionary<OfficeXmlNode, string[]> IndexCommentRanges(
+            WordDocument document,
+            Dictionary<string, WordComment> commentsById,
+            Dictionary<string, WordComment> commentsByParaId) {
+            var covered = new Dictionary<OfficeXmlNode, string[]>();
+            OfficeXmlNode body = document.BodyNode();
+            if (body.IsNone) return covered;
+            var open = new List<string>();
+            // A thread stays open while any of its ranges (the root's or a reply's) is still open.
+            var openMembers = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            foreach (OfficeXmlNode element in body.DescendantElements()) {
+                if (element.NamespaceId != WordXml.W || !element.IsModelElement()) continue;
+                switch (element.LocalName) {
+                    case "commentRangeStart":
+                        if (element.WAttr("id") is { Length: > 0 } startId && commentsById.TryGetValue(startId, out WordComment? comment) &&
+                            ResolveCommentThreadRoot(comment, commentsByParaId).Id is { Length: > 0 } rootId) {
+                            if (!openMembers.TryGetValue(rootId, out HashSet<string>? members)) {
+                                members = new HashSet<string>(StringComparer.Ordinal);
+                                openMembers[rootId] = members;
+                            }
+                            members.Add(startId);
+                            if (!open.Contains(rootId)) open.Add(rootId);
+                        }
+                        break;
+                    case "commentRangeEnd":
+                        if (element.WAttr("id") is { Length: > 0 } endId && commentsById.TryGetValue(endId, out WordComment? ended)) {
+                            string endedRoot = ResolveCommentThreadRoot(ended, commentsByParaId).Id ?? endId;
+                            if (openMembers.TryGetValue(endedRoot, out HashSet<string>? members)) {
+                                members.Remove(endId);
+                                if (members.Count > 0) break;
+                                openMembers.Remove(endedRoot);
+                            }
+                            open.Remove(endedRoot);
+                        }
+                        break;
+                    case "r":
+                        if (open.Count > 0) covered[element] = open.ToArray();
+                        break;
+                }
+            }
+            return covered;
+        }
+
+        /// <summary>Highlights a commented run, naming the comments that cover it.</summary>
+        private static INode CreateCommentRangeMark(IDocument htmlDoc, INode node, string[] commentIds) {
+            IElement mark = CreateOutputElement(htmlDoc, "mark");
+            SetOutputAttribute(htmlDoc, mark, "class", HtmlWordRoundTripMarkers.CommentRangeClass, "CommentRange:class");
+            SetOutputAttribute(htmlDoc, mark, "data-word-comment-id", string.Join(" ", commentIds), "CommentRange:comment-id");
+            mark.AppendChild(node);
+            return mark;
+        }
+
         private static WordComment ResolveCommentThreadRoot(WordComment comment, Dictionary<string, WordComment> commentsByParaId) {
             var visited = new HashSet<WordComment>();
             WordComment current = comment;

@@ -20,7 +20,8 @@ namespace OfficeIMO.Tests {
             string html = "<p style=\"line-height:1.5\">Line</p>";
             var doc = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
             var paragraph = doc.Paragraphs[0];
-            Assert.Equal(360, paragraph.NativeLineSpacingValue);
+            // 1.5em over a single line of 1.2847em in Aptos, the new document's font.
+            Assert.Equal(280, paragraph.NativeLineSpacingValue);
             Assert.Equal(OfficeIMO.Word.WordLineSpacingRule.Auto, paragraph.NativeLineSpacingRule);
         }
 

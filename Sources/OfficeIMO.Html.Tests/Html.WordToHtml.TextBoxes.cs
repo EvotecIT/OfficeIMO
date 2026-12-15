@@ -1,0 +1,190 @@
+using AngleSharp.Dom;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Html;
+using OfficeIMO.Word.OpenXml;
+using Xunit;
+
+namespace OfficeIMO.Tests {
+    public partial class HtmlWordToHtml {
+        // A text box's text was merged into its anchor paragraph as plain text, losing its paragraphs, formatting and frame.
+        [Fact]
+        public void Test_WordToHtml_AnchoredTextBoxFloatsBeforeItsParagraphWithItsOwnContent() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph anchor = document.AddParagraph("Anchor text.");
+            WordTextBox textBox = anchor.AddTextBox("Boxed", WordImageTextWrapping.Square);
+            textBox.HorizontalAlignment = WordTextBoxHorizontalAlignment.Right;
+            textBox.Paragraphs[0].Bold = true;
+
+            IElement body = ParseBody(document.ToHtml());
+
+            Assert.Equal(new[] { "div", "p" }, body.Children.Select(_ => _.LocalName).ToArray());
+            IElement box = body.Children[0];
+            Assert.Equal("officeimo-textbox", box.ClassName);
+            Assert.Contains("float:right", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Boxed", box.QuerySelector("p > strong")?.TextContent.Trim());
+            Assert.Equal("Anchor text.", body.Children[1].TextContent);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxFrameKeepsSizeFillOutlineInsetsAndAnchoring() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Framed", WordImageTextWrapping.InLineWithText);
+            textBox.Width = OfficeIMO.OfficeLength.Points(144);
+            textBox.Height = OfficeIMO.OfficeLength.Points(72);
+            textBox.FillColor = OfficeIMO.OfficeColor.Parse("#336699");
+            var shapeProperties = textBox.ShapePropertiesNode;
+            var outline = shapeProperties.Append(shapeProperties.CreateElement(WordXml.A, "ln"));
+            outline.SetAttribute("w", "25400");
+            outline.Append(outline.CreateElement(WordXml.A, "solidFill"))
+                .Append(outline.CreateElement(WordXml.A, "srgbClr")).SetAttribute("val", "FF0000");
+            var bodyProperties = textBox.BodyPropertiesNode;
+            bodyProperties.SetAttribute("lIns", "0");
+            bodyProperties.SetAttribute("tIns", "127000");
+            bodyProperties.SetAttribute("anchor", "ctr");
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("div.officeimo-textbox")?.GetAttribute("style");
+
+            Assert.Equal(
+                "box-sizing:border-box;width:144pt;min-height:72pt;background-color:#336699;border:2pt solid #ff0000;" +
+                "padding:10pt 7.2pt 3.6pt 0pt;display:flex;flex-direction:column;justify-content:center",
+                style);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_InlineTextBoxFollowsItsParagraphText() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph("Before ");
+            paragraph.AddTextBox("Inline box", WordImageTextWrapping.InLineWithText);
+
+            IElement body = ParseBody(document.ToHtml());
+
+            Assert.Equal(new[] { "p", "div" }, body.Children.Select(_ => _.LocalName).ToArray());
+            Assert.Equal("Before ", body.Children[0].TextContent);
+            Assert.Equal("Inline box", body.Children[1].TextContent.Trim());
+        }
+
+        [Fact]
+        public void Test_WordToHtml_ParagraphHoldingOnlyATextBoxLeavesNoEmptyParagraph() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph().AddTextBox("Alone", WordImageTextWrapping.Square);
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement box = Assert.Single(body.Children);
+            Assert.Equal("div", box.LocalName);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxInAListItemStaysInTheItemAndKeepsTheList() {
+            using WordDocument document = WordDocument.Create();
+            WordList list = document.AddList(WordListStyle.Numbered);
+            list.AddItem("First");
+            list.AddItem("Second").AddTextBox("Note", WordImageTextWrapping.Square);
+            list.AddItem("Third");
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement orderedList = Assert.Single(body.Children);
+            IElement[] items = orderedList.Children.ToArray();
+            Assert.Equal(3, items.Length);
+            Assert.Equal("Note", items[1].QuerySelector("div.officeimo-textbox")?.TextContent.Trim());
+            Assert.Equal("Third", items[2].TextContent);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_VmlTextBoxWithItsFillTurnedOffHasNoBackground() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBoxVml("Legacy");
+            textBox.VmlShapeNode.SetAttribute("fillcolor", "#ff0000");
+            textBox.VmlShapeNode.SetAttribute("filled", "f");
+
+            IElement box = Assert.Single(ParseBody(document.ToHtml()).Children);
+
+            Assert.DoesNotContain("background-color", box.GetAttribute("style"), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_VmlTextBoxDrawsVmlDefaultOutline() {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph().AddTextBoxVml("Legacy");
+
+            IElement box = Assert.Single(ParseBody(document.ToHtml()).Children);
+
+            Assert.Equal("officeimo-textbox", box.ClassName);
+            Assert.Contains("border:0.75pt solid #000000", box.GetAttribute("style"), StringComparison.Ordinal);
+            Assert.Equal("Legacy", box.TextContent.Trim());
+        }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxParagraphWithSeveralRunsIsWrittenOnce() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("A", WordImageTextWrapping.InLineWithText);
+            textBox.Paragraphs[0].Bold = true;
+            textBox.Paragraphs[0].AddText("B");
+
+            IElement box = Assert.Single(ParseBody(document.ToHtml()).Children);
+
+            IElement paragraph = Assert.Single(box.Children);
+            Assert.Equal("AB", paragraph.TextContent);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxKeepsParagraphsInsideABlockContentControl() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("Controlled", WordImageTextWrapping.InLineWithText);
+            var content = textBox.BoxContentNode;
+            var paragraph = content.Child(WordXml.W, "p");
+            var control = content.InsertBefore(content.CreateElement(WordXml.W, "sdt"), paragraph);
+            var controlContent = control.Append(control.CreateElement(WordXml.W, "sdtContent"));
+            var moved = paragraph.Clone();
+            paragraph.Remove();
+            controlContent.Append(moved);
+
+            IElement box = Assert.Single(ParseBody(document.ToHtml()).Children);
+
+            Assert.Equal("Controlled", box.TextContent.Trim());
+        }
+
+        [Fact]
+        public void Test_WordToHtml_RunWithALineBreakBesideATextBoxKeepsTheBreak() {
+            using WordDocument document = WordDocument.Create();
+            WordParagraph paragraph = document.AddParagraph();
+            WordTextBox textBox = paragraph.AddTextBox("Boxed", WordImageTextWrapping.InLineWithText);
+            var run = textBox.DrawingNode.AncestorOrSelf(WordXml.W, "r");
+            run.Append(run.CreateElement(WordXml.W, "br"));
+            paragraph.AddText("After");
+
+            IElement body = ParseBody(document.ToHtml());
+
+            IElement? text = body.Children.FirstOrDefault(child => child.LocalName == "p");
+            Assert.NotNull(text?.QuerySelector("br"));
+            Assert.Equal("After", text!.TextContent);
+            Assert.Equal("Boxed", body.QuerySelector("div.officeimo-textbox")?.TextContent.Trim());
+        }
+
+        [Fact]
+        public void Test_WordToHtml_FloatingTextBoxKeepsItsVerticalTextAnchoring() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph("Anchor").AddTextBox("Centred", WordImageTextWrapping.TopAndBottom);
+            textBox.BodyPropertiesNode.SetAttribute("anchor", "ctr");
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("div.officeimo-textbox")?.GetAttribute("style");
+
+            Assert.Contains("display:flex", style, StringComparison.Ordinal);
+            Assert.DoesNotContain("display:block", style, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Test_WordToHtml_TextBoxFillKeepsItsTransparency() {
+            using WordDocument document = WordDocument.Create();
+            WordTextBox textBox = document.AddParagraph().AddTextBox("See-through", WordImageTextWrapping.InLineWithText);
+            textBox.FillColor = OfficeIMO.OfficeColor.Parse("#336699");
+            var color = textBox.ShapePropertiesNode.Child(WordXml.A, "solidFill").Child(WordXml.A, "srgbClr");
+            color.Append(color.CreateElement(WordXml.A, "alpha")).SetAttribute("val", "50000");
+
+            string? style = ParseBody(document.ToHtml()).QuerySelector("div.officeimo-textbox")?.GetAttribute("style");
+
+            Assert.Contains("background-color:#33669980", style, StringComparison.Ordinal);
+        }
+    }
+}

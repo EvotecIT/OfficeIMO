@@ -1,4 +1,6 @@
+using AngleSharp;
 using AngleSharp.Dom;
+using OfficeIMO.Drawing;
 using AngleSharp.Html;
 using AngleSharp.Html.Dom;
 using AngleSharp.Html.Parser;
@@ -10,12 +12,41 @@ namespace OfficeIMO.Word.Html {
     /// Converts <see cref="WordDocument"/> instances into HTML markup.
     /// </summary>
     internal partial class WordToHtmlConverter {
+        /// <summary>
+        /// The output document is only written and serialized, so it leaves out AngleSharp's attribute observer, which
+        /// otherwise parses every image source as a URL (the whole base64 payload of an embedded image) as it is set.
+        /// </summary>
+        private static readonly IConfiguration OutputConfiguration = Configuration.Default.Without<IAttributeObserver>();
+
+        /// <summary>A data URI written straight into its final string, without an intermediate base64 string to concatenate.</summary>
+        private static string Base64DataUri(string prefix, byte[] bytes) {
+#if NET
+            int base64Length = checked((int)((bytes.LongLength + 2L) / 3L * 4L));
+            return string.Create(prefix.Length + base64Length, (prefix, bytes), WriteBase64DataUri);
+#else
+            return prefix + System.Convert.ToBase64String(bytes);
+#endif
+        }
+
+#if NET
+        private static void WriteBase64DataUri(Span<char> destination, (string Prefix, byte[] Bytes) state) {
+            state.Prefix.AsSpan().CopyTo(destination);
+            System.Convert.TryToBase64Chars(state.Bytes, destination.Slice(state.Prefix.Length), out _);
+        }
+#endif
+
         public string Convert(WordDocument document, WordHtmlExportOptions options, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new WordHtmlExportOptions();
+            cancellationToken.ThrowIfCancellationRequested();
             lock (document) {
                 ExportInspection exportInspection = InspectExport(document, options);
-                ReportKnownExportLimitations(document, options, exportInspection);
+                // Finding an imported table of contents can split the paragraph before its field, so it runs
+                // before the list markers are resolved. With revisions, the projection finds it after the
+                // revision policy runs, so an inserted or deleted table of contents follows that policy.
+                if (!exportInspection.HasRevisions) _ = document.TableOfContent;
+                Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
+                    ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
                     ? document.InspectReview().Revisions.Where(revision => IsSelectedReviewLocation(revision.LocationKind, options)).ToArray()
                     : null;
@@ -28,7 +59,9 @@ namespace OfficeIMO.Word.Html {
                         : null;
                     using (WordRunFormatting.BeginConversionScope())
                     using (WordComplexFieldRunVisibility.BeginConversionScope())
-                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection, cancellationToken);
+                        // A tracked-change projection is another document, so its list markers are resolved again.
+                        return ConvertPrepared(source, options, reviewInfo, fieldInfo, exportInspection,
+                            projection == null ? listMarkers : null, cancellationToken);
                 } finally {
                     projection?.Dispose();
                 }
@@ -37,9 +70,11 @@ namespace OfficeIMO.Word.Html {
 
         private string ConvertPrepared(WordDocument document, WordHtmlExportOptions options,
             IReadOnlyList<WordRevisionInfo>? reviewInfo, IReadOnlyList<WordFieldInfo>? fieldInfo, ExportInspection exportInspection,
+            Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker>? resolvedListMarkers,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
-            var htmlDoc = new HtmlParser().ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
+            var htmlDoc = new HtmlParser(new HtmlParserOptions(), BrowsingContext.New(OutputConfiguration))
+                .ParseDocument("<!DOCTYPE html><html><head></head><body></body></html>");
             long embeddedImageBytes = 0;
             var reportedTableBorderLosses = new HashSet<string>(StringComparer.Ordinal);
             // Each read resolves the styles part again; paragraphs and runs ask for these many times.
@@ -87,11 +122,31 @@ namespace OfficeIMO.Word.Html {
                 string name = image.FileName ?? string.Empty;
                 string extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
                 if (extension.Length == 0 || !extension.All(character => character is >= 'a' and <= 'z' or >= '0' and <= '9')) extension = "png";
-                string fileName = options.ImageFileNamePrefix + (++imageFileCount).ToString(CultureInfo.InvariantCulture) + "." + extension;
                 byte[] bytes = ReadEmbeddedImageBytes(image, name);
+                if (IsMetafileImage(image) && TryConvertMetafile(bytes, out byte[] svg)) {
+                    bytes = svg;
+                    extension = "svg";
+                }
+                string fileName = options.ImageFileNamePrefix + (++imageFileCount).ToString(CultureInfo.InvariantCulture) + "." + extension;
                 global::OfficeIMO.Core.Internal.OfficeConversionAssets.WriteFile(Path.Combine(options.ImageDirectory!, fileName),
                     output => output.Write(bytes, 0, bytes.Length));
                 return (options.ImagePathPrefix ?? string.Empty) + Uri.EscapeDataString(fileName);
+            }
+
+            // A browser cannot show a metafile at all, so a picture drawn in part is still written as SVG and reported.
+            bool TryConvertMetafile(byte[] metafile, out byte[] svg) {
+                if (!global::OfficeIMO.Drawing.OfficeMetafileSvgConverter.TryConvert(metafile, out svg, out bool complete, cancellationToken)) {
+                    AddExportDiagnostic(options, "word-image-metafile-not-converted",
+                        "An EMF or WMF picture could not be converted to SVG, so it is written as a metafile that browsers do not display.",
+                        OfficeConversionLossKind.Omission);
+                    return false;
+                }
+                if (!complete) {
+                    AddExportDiagnostic(options, "word-image-metafile-approximated",
+                        "An EMF or WMF picture was converted to SVG, but some of its drawing records (such as arcs, regions or gradient fills) were not drawn.",
+                        OfficeConversionLossKind.Approximation);
+                }
+                return true;
             }
 
             byte[] ReadEmbeddedImageBytes(WordImage image, string source, string? base64Mime = null, bool inlineMarkup = false) {
@@ -163,8 +218,8 @@ namespace OfficeIMO.Word.Html {
                         "An inline SVG image cannot fit within the configured HTML output-character limit.",
                         source);
                 }
-                byte[] bytes = output.ToArray();
-                return bytes;
+                // The stream is sized from the part, so its buffer is usually exactly the image and needs no copy.
+                return output.Length == output.Capacity ? output.GetBuffer() : output.ToArray();
             }
 
             long SaturatingAdd(long left, long right) => left > long.MaxValue - right ? long.MaxValue : left + right;
@@ -179,13 +234,96 @@ namespace OfficeIMO.Word.Html {
 
             AppendHeadMetadata(document, htmlDoc, head, options, cancellationToken);
 
-            if (!string.IsNullOrEmpty(options.FontFamily)) {
+            var bodyStyles = new List<string>();
+            if (!string.IsNullOrEmpty(options.FontFamily)) bodyStyles.Add($"font-family:{FontFamilyCss(options.FontFamily!)}");
+            // A font that most runs repeat directly goes on body once; runs then name only a font that differs.
+            // A fragment is written without body, so there every run keeps its own font.
+            bool bodyCarriesFont = options.DocumentOutput.Shell == OfficeHtmlShell.Document;
+            string? dominantRunFont = bodyCarriesFont && options.IncludeFontStyles && string.IsNullOrEmpty(options.FontFamily)
+                ? FindDominantRunFont(document)
+                : null;
+            string? normalStyleFont = dominantRunFont == null ? null : ResolveStyleFont(document, document.ResolveBuiltInStyleId("Normal"));
+            if (dominantRunFont != null) bodyStyles.Add($"font-family:{FontFamilyCss(dominantRunFont)}");
+            // The page colour (w:background) fills the canvas behind the drawn pages, as Word shows it.
+            if (options.IncludeSectionMetadata && document.Settings.BackgroundColor is { } pageColor) bodyStyles.Add("background-color:#" + pageColor.ToRgbHex().ToLowerInvariant());
+            if (bodyStyles.Count > 0) {
                 SetOutputAttribute(
                     htmlDoc,
                     body,
                     "style",
-                    $"font-family:{options.FontFamily}",
+                    string.Join(";", bodyStyles),
                     "DocumentFontStyle");
+            }
+
+            // The section being written, whose text column sizes its tables.
+            WordSection? currentSection = null;
+            // The width of one column while a section's body flows through its columns, which then sizes
+            // its tables and tab stops in place of the page's text column.
+            int? currentColumnWidthTwips = null;
+            // Runs with no font of their own still follow Normal when body now carries another font.
+            string? undirectedRunFont = dominantRunFont != null &&
+                normalStyleFont != null &&
+                !string.Equals(normalStyleFont, dominantRunFont, StringComparison.OrdinalIgnoreCase)
+                ? normalStyleFont
+                : null;
+            var ownStyleFonts = new Dictionary<(string StyleId, string Type), string?>();
+
+            string? OwnStyleFont(string? styleId, string type) {
+                if (string.IsNullOrEmpty(styleId)) return null;
+                if (!ownStyleFonts.TryGetValue((styleId!, type), out string? font)) {
+                    font = ResolveOwnStyleFont(document, styleId, type);
+                    ownStyleFonts[(styleId!, type)] = font;
+                }
+                return font;
+            }
+
+            // The font a run's span names, or null when the run renders in the font it inherits from body.
+            // A style font counts as inherited only where its class is written; otherwise the run names it.
+            string? RunFontCss(IElement parent, WordParagraph para, WordParagraph run, bool wrappedInCode, bool characterClassEmitted) {
+                string? direct = run.FontFamily;
+                string? bodyFont = !bodyCarriesFont ? null
+                    : string.IsNullOrEmpty(options.FontFamily) ? dominantRunFont : options.FontFamily;
+                if (bodyFont == null) return direct ?? (string.IsNullOrEmpty(options.FontFamily) ? null : options.FontFamily);
+
+                string? paragraphFont = OwnStyleFont(para.StyleId, "paragraph");
+                string? paragraphClass = paragraphFont != null && options.IncludeParagraphClasses
+                    ? GetSafeStyleClassName(para.StyleId)
+                    : null;
+                bool paragraphClassEmitted = false;
+                bool inheritsBody = !wrappedInCode;
+                for (IElement? ancestor = parent; inheritsBody && ancestor != null; ancestor = ancestor.ParentElement) {
+                    switch (ancestor.LocalName) {
+                        case "h1": case "h2": case "h3": case "h4": case "h5": case "h6":
+                        case "pre": case "code": case "nav":
+                            inheritsBody = false;
+                            break;
+                    }
+                    // List items and definition terms carry no paragraph class.
+                    if (paragraphClass != null && !paragraphClassEmitted && ancestor.ClassList.Contains(paragraphClass)) {
+                        paragraphClassEmitted = true;
+                    }
+                }
+                // A paragraph class that names a font supplies it to runs without one, even when it matches body.
+                if (inheritsBody && paragraphClassEmitted &&
+                    (direct == null || !string.Equals(paragraphFont, direct, StringComparison.OrdinalIgnoreCase))) {
+                    inheritsBody = false;
+                }
+                string? characterFont = OwnStyleFont(run.CharacterStyleId, "character");
+                bool characterClassSuppliesFont = characterClassEmitted && characterFont != null;
+                if (inheritsBody && characterClassSuppliesFont) {
+                    inheritsBody = false;
+                }
+
+                if (direct == null) {
+                    // The export-wide font is forced on every run whose context names another font.
+                    if (!string.IsNullOrEmpty(options.FontFamily)) return inheritsBody ? null : options.FontFamily;
+                    if (!inheritsBody) return null;
+                    // A style font whose class is not written goes on the run, unless body already carries it.
+                    string? styleFont = (characterClassSuppliesFont ? null : characterFont) ?? (paragraphClassEmitted ? null : paragraphFont);
+                    if (styleFont == null) return undirectedRunFont;
+                    return string.Equals(styleFont, bodyFont, StringComparison.OrdinalIgnoreCase) ? null : styleFont;
+                }
+                return inheritsBody && string.Equals(direct, bodyFont, StringComparison.OrdinalIgnoreCase) ? null : direct;
             }
 
             Stack<IElement> listStack = new Stack<IElement>();
@@ -206,11 +344,15 @@ namespace OfficeIMO.Word.Html {
             Dictionary<string, int> commentMap = new(StringComparer.OrdinalIgnoreCase);
             Dictionary<string, WordComment> commentsByParaId = IndexCommentsByParaId(commentsById.Values);
             var listedCommentRoots = new HashSet<WordComment>();
+            Dictionary<OfficeXmlNode, string[]>? commentRanges = null;
 
             HashSet<string> paragraphStyles = new();
             HashSet<string> runStyles = new();
             HashSet<HtmlListDefinition> listDefinitions = new();
             int formListIndex = 0;
+            // The text boxes a paragraph's runs anchored, handed from AppendRuns to AppendParagraph, which places them
+            // beside the paragraph element because a paragraph cannot hold a block.
+            List<(IElement Box, bool Anchored)>? pendingParagraphTextBoxes = null;
 
             void CloseLists() {
                 while (listStack.Count > 0) {
@@ -225,6 +367,7 @@ namespace OfficeIMO.Word.Html {
             }
 
 
+            int imageFilterCount = 0;
             void AppendRuns(IElement parent, WordParagraph para, bool processNotes = true) {
                 AppendAdditionalBookmarkAnchors(parent, para, options);
                 bool controlsAsContent = options.ContentControlPolicy == WordContentControlExportPolicy.VisibleContent;
@@ -251,19 +394,34 @@ namespace OfficeIMO.Word.Html {
                 var expandedEquationContainers = new HashSet<OfficeXmlNode>();
                 bool inQuote = false;
                 IElement? quote = null;
+                List<(IElement Box, bool Anchored)>? textBoxes = null;
 
+                // Line and column breaks between a run's text are written in their place: a line break as
+                // <br>, a column break as the block that starts the next column.
                 static bool HasTextLineBreaks(WordParagraph run) =>
-                    run.Break != null && run.PageBreak == null && run.Text.IndexOf('\n') >= 0;
+                    run.Break != null && run.PageBreak == null &&
+                    (run.Text.IndexOf('\n') >= 0 || ColumnBreakPositions(run) != null);
+
+                static IReadOnlyDictionary<int, WordBreakType>? ColumnBreakPositions(WordParagraph run) =>
+                    run.GetNonTextBreakPositions() is { } breaks && breaks.Values.Contains(WordBreakType.Column) ? breaks : null;
 
                 INode CreateRunTextNode(WordParagraph run) {
                     if (!HasTextLineBreaks(run)) return htmlDoc.CreateTextNode(run.Text);
+                    string text = run.Text;
+                    IReadOnlyDictionary<int, WordBreakType>? nonTextBreaks = ColumnBreakPositions(run);
                     IDocumentFragment content = htmlDoc.CreateDocumentFragment();
-                    string[] lines = run.Text.Split('\n');
-                    // Each break was counted as a character of text; its element is counted on its own.
-                    ReleaseOutputCharacters(htmlDoc, lines.Length - 1);
-                    for (int line = 0; line < lines.Length; line++) {
-                        if (line > 0) content.AppendChild(CreateOutputElement(htmlDoc, "br"));
-                        if (lines[line].Length > 0) content.AppendChild(htmlDoc.CreateTextNode(lines[line]));
+                    int start = 0;
+                    for (int index = 0; index <= text.Length; index++) {
+                        bool lineBreak = index < text.Length && text[index] == '\n';
+                        bool columnBreak = index < text.Length && nonTextBreaks != null &&
+                            nonTextBreaks.TryGetValue(index, out WordBreakType type) && type == WordBreakType.Column;
+                        if (index < text.Length && !lineBreak && !columnBreak) continue;
+                        if (index > start) content.AppendChild(htmlDoc.CreateTextNode(text.Substring(start, index - start)));
+                        if (index == text.Length) break;
+                        // Each break was counted as a character of text; its element is counted on its own.
+                        ReleaseOutputCharacters(htmlDoc, 1);
+                        content.AppendChild(lineBreak ? CreateOutputElement(htmlDoc, "br") : CreateColumnBreakElement(htmlDoc));
+                        start = index + 1;
                     }
                     return content;
                 }
@@ -288,6 +446,29 @@ namespace OfficeIMO.Word.Html {
                         TryAppendCommentReference(htmlDoc, run, options, commentsById, commentsByParaId, comments, listedCommentRoots, commentMap, target,
                             commentArtifact ? artifactElement : default)) {
                         return true;
+                    }
+
+                    if ((includeAll || artifactElement.IsW("drawing") || artifactElement.IsW("pict") || artifactElement.Is(WordXml.Mc, "AlternateContent") ||
+                        artifactElement.NamespaceId == WordXml.V) && HasGraphicContent(run)) {
+                        bool appendedDrawing = false;
+                        foreach (WordTextBox textBox in run.GetTextBoxes()) {
+                            if (!includeAll && !HostsTextBox(artifactElement, textBox)) continue;
+                            (textBoxes ??= new()).Add((CreateTextBoxElement(textBox), IsAnchoredTextBox(textBox)));
+                            appendedDrawing = true;
+                        }
+                        foreach (WordShape shape in run.EnumerateShapes()) {
+                            if (!includeAll && !HostsDrawing(artifactElement, shape.VmlShapeNode.IsNone ? shape.ShapeDrawingNode : shape.VmlShapeNode)) continue;
+                            if (CreateShapeImage(htmlDoc, shape, options, ref embeddedImageBytes, document) is { } shapeImage) target.Add(shapeImage);
+                            appendedDrawing = true;
+                        }
+                        if (run.ShapeGroup is { } shapeGroup && (includeAll || HostsDrawing(artifactElement, shapeGroup.DrawingNode))) {
+                            if (CreateShapeGroupElement(run, shapeGroup.DrawingNode) is { } groupElement) {
+                                if (groupElement.Block) (textBoxes ??= new()).Add((groupElement.Element, groupElement.Anchored));
+                                else target.Add(groupElement.Element);
+                            }
+                            appendedDrawing = true;
+                        }
+                        if (appendedDrawing) return true;
                     }
 
                     // The runs of an expanded control come to the run loop on their own. Only a check box, list or
@@ -368,9 +549,10 @@ namespace OfficeIMO.Word.Html {
                                         "InlineSvg:serialized");
                                     // The output budget belongs to the page, not to the document the fragment was parsed into.
                                     htmlDoc.Adopt(svgElement);
-                                    ApplyFloatingImageLayout(htmlDoc, svgElement, imgObj, run._document);
+                                    IElement svgElementFrame = ApplyImageEffects(htmlDoc, svgElement, imgObj, options, ref imageFilterCount, target);
+                                    ApplyFloatingImageLayout(htmlDoc, svgElementFrame, imgObj, run._document);
                                     ApplyImageReviewMetadata(svgElement, imgObj, options);
-                                    target.Add(svgElement);
+                                    target.Add(svgElementFrame);
                                 } else {
                                     ReleaseOutputCharacters(htmlDoc, svgBytes.LongLength);
                                 }
@@ -392,9 +574,10 @@ namespace OfficeIMO.Word.Html {
                                 if (!string.IsNullOrEmpty(imgObj.Title)) {
                                     SetOutputAttribute(imgSvg, "title", imgObj.Title!, "Image:title");
                                 }
-                                ApplyFloatingImageLayout(htmlDoc, imgSvg, imgObj, run._document);
+                                IElement imgSvgFrame = ApplyImageEffects(htmlDoc, imgSvg, imgObj, options, ref imageFilterCount, target);
+                                ApplyFloatingImageLayout(htmlDoc, imgSvgFrame, imgObj, run._document);
                                 ApplyImageReviewMetadata(imgSvg, imgObj, options);
-                                target.Add(imgSvg);
+                                target.Add(imgSvgFrame);
                             }
                         } else {
                             var img = (IHtmlImageElement)CreateOutputElement(htmlDoc, "img");
@@ -404,12 +587,23 @@ namespace OfficeIMO.Word.Html {
                                 }
                             } else if (options.ImageExportMode == OfficeImageExportMode.Files) {
                                 SetOutputAttribute(htmlDoc, img, "src", WriteImageFile(imgObj), "Image:src");
+                            } else if (IsMetafileImage(imgObj)) {
+                                // A browser cannot show a metafile, so it is drawn as SVG; its size is only known once converted.
+                                byte[] metafileBytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image");
+                                string metafileMime = string.IsNullOrWhiteSpace(imgObj.ContentType)
+                                    ? MimeFromFileName(imgObj.FileName ?? string.Empty)
+                                    : imgObj.ContentType;
+                                if (TryConvertMetafile(metafileBytes, out byte[] svg)) {
+                                    metafileBytes = svg;
+                                    metafileMime = "image/svg+xml";
+                                }
+                                SetOutputAttribute(htmlDoc, img, "src", Base64DataUri("data:" + metafileMime + ";base64,", metafileBytes), "Image:src");
                             } else {
                                 var mime = string.IsNullOrWhiteSpace(imgObj.ContentType)
                                     ? MimeFromFileName(imgObj.FileName ?? string.Empty)
                                     : imgObj.ContentType;
                                 var bytes = ReadEmbeddedImageBytes(imgObj, imgObj.FileName ?? "image", mime);
-                                string src = $"data:{mime};base64,{System.Convert.ToBase64String(bytes)}";
+                                string src = Base64DataUri("data:" + mime + ";base64,", bytes);
                                 SetOutputAttributeAfterValueReservation(htmlDoc, img, "src", src, "Image:src");
                             }
                             if (imgObj.Width is { } displayWidth) {
@@ -424,20 +618,23 @@ namespace OfficeIMO.Word.Html {
                             if (!string.IsNullOrEmpty(imgObj.Title)) {
                                 SetOutputAttribute(img, "title", imgObj.Title!, "Image:title");
                             }
-                            ApplyFloatingImageLayout(htmlDoc, img, imgObj, run._document);
+                            IElement imgFrame = ApplyImageEffects(htmlDoc, img, imgObj, options, ref imageFilterCount, target);
+                            ApplyFloatingImageLayout(htmlDoc, imgFrame, imgObj, run._document);
                             ApplyImageReviewMetadata(img, imgObj, options);
-                            target.Add(img);
+                            target.Add(imgFrame);
                         }
                         return true;
                     }
 
                     bool appendedBreak = false;
+                    if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "column") {
+                        target.Add(CreateColumnBreakElement(htmlDoc));
+                        return true;
+                    }
                     if (artifactElement.IsW("cr") || artifactElement.IsW("br")) {
                         var lineBreak = CreateOutputElement(htmlDoc, "br");
                         if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "page")
                             SetOutputAttribute(lineBreak, "style", "break-after:page", "RunBreak:page");
-                        else if (artifactElement.IsW("br") && artifactElement.WAttr("type") == "column")
-                            SetOutputAttribute(lineBreak, "style", "break-after:column", "RunBreak:column");
                         target.Add(lineBreak);
                         return true;
                     }
@@ -447,6 +644,13 @@ namespace OfficeIMO.Word.Html {
                         appendedBreak = true;
                     }
                     if (TryCreateRubyNode(htmlDoc, run, options, out var rubyNode)) {
+                        // Ruby text without a font of its own follows the run's font, as other runs do.
+                        if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode: false, characterClassEmitted: false) is { } rubyFont) {
+                            var rubySpan = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(htmlDoc, rubySpan, "style", $"font-family:{FontFamilyCss(rubyFont)}", "RubyRunFormatting:font");
+                            rubySpan.AppendChild(rubyNode);
+                            rubyNode = rubySpan;
+                        }
                         target.Add(rubyNode);
                         return true;
                     }
@@ -529,6 +733,7 @@ namespace OfficeIMO.Word.Html {
                             options,
                             documentLanguage,
                             runStyles,
+                            options.IncludeFontStyles ? RunFontCss(parent, para, sourceRun, wrappedInCode: false, characterClassEmitted: options.IncludeRunClasses) : null,
                             includeHyperlink: hyperlinkNode == null));
                     }
 
@@ -635,7 +840,8 @@ namespace OfficeIMO.Word.Html {
                         ?.Count(child => child.IsModelElement() &&
                         (child.IsW("footnoteReference") || child.IsW("endnoteReference") || child.IsW("commentReference"))) ?? 0;
                     // A picture or reference beside text in one run is written in its place, so neither hides the other.
-                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text);
+                    bool mixedContent = references > 1 || (references == 1 || run.IsImage) && !string.IsNullOrEmpty(run.Text) ||
+                        HasOwnTextBesideDrawing(run, selectedRun, visibleRunSourceChildren);
                     if ((run.IsChart || HasExtendedChart(selectedRun) ||
                         selectedRun.DescendantElements(WordXml.C, "chart").Any(WordConverterNodes.IsModelElement) || mixedContent) && selectedRun.Exists) {
                         foreach (INode expandedNode in CreateExpandedEquationContainerNodes(selectedRun,
@@ -669,8 +875,9 @@ namespace OfficeIMO.Word.Html {
                     }
 
                     INode node = CreateRunTextNode(run);
-                    if (IsInlineCodeRun(run, documentFontFamily)
-                        && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal)) {
+                    bool wrappedInCode = IsInlineCodeRun(run, documentFontFamily)
+                        && !string.Equals(run.CharacterStyleId, "HtmlCode", StringComparison.Ordinal);
+                    if (wrappedInCode) {
                         var inlineCode = CreateOutputElement(htmlDoc, "code");
                         inlineCode.AppendChild(node);
                         node = inlineCode;
@@ -720,6 +927,8 @@ namespace OfficeIMO.Word.Html {
                         if (IsExportableLink(href, options, "Hyperlink")) {
                             var a = CreateOutputElement(htmlDoc, "a");
                             SetOutputAttribute(htmlDoc, a, "href", href!, "Hyperlink:href");
+                            // A relative link such as #name stays in this page, so it follows a renamed bookmark.
+                            if (run.Hyperlink.Uri == null || !run.Hyperlink.Uri.IsAbsoluteUri) MarkBookmarkLink(a);
                             a.AppendChild(node);
                             node = a;
                         }
@@ -734,46 +943,35 @@ namespace OfficeIMO.Word.Html {
                         options.IncludeRunHighlightStyles,
                         out bool handledHtmlStyle);
 
-                    if (options.IncludeFontStyles) {
-                        var font = run.FontFamily ?? options.FontFamily;
-                        if (!string.IsNullOrEmpty(font)) {
-                            var span = CreateOutputElement(htmlDoc, "span");
-                            SetOutputAttribute(
-                                htmlDoc,
-                                span,
-                                "style",
-                                $"font-family:{FontFamilyCss(font!)}",
-                                "RunFontStyle");
-                            span.AppendChild(node);
-                            node = span;
-                        }
+                    // One span carries the run's font, size, capitalisation and colours; its class and language join it.
+                    var runCss = new List<(string Css, string Source)>();
+                    if (options.IncludeFontStyles && RunFontCss(parent, para, run, wrappedInCode, characterClassEmitted: options.IncludeRunClasses && !handledHtmlStyle) is { } runFont) {
+                        runCss.Add(($"font-family:{FontFamilyCss(runFont)}", "RunFontStyle"));
                     }
 
                     if (run.FontSize != null) {
-                        var span = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(span, "style", $"font-size:{run.FontSize.Value.ToString("pt")}", "RunFormatting:font-size");
-                        span.AppendChild(node);
-                        node = span;
+                        runCss.Add(($"font-size:{run.FontSize.Value.ToString("pt")}", "RunFormatting:font-size"));
                     }
 
                     // Caps / SmallCaps. Direct explicit-off values must reset inherited style CSS.
-                    var capitalizationStyles = new List<string>();
                     if (run.CapsStyle == WordCapsStyle.SmallCaps) {
-                        capitalizationStyles.Add("font-variant:small-caps");
+                        runCss.Add(("font-variant:small-caps", "RunFormatting:caps"));
                     } else if (run.CapsStyle == WordCapsStyle.Caps) {
-                        capitalizationStyles.Add("text-transform:uppercase");
+                        runCss.Add(("text-transform:uppercase", "RunFormatting:caps"));
                     }
-                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) capitalizationStyles.Add("font-variant:normal");
-                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) capitalizationStyles.Add("text-transform:none");
-                    if (capitalizationStyles.Count > 0) {
+                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("smallCaps"))) runCss.Add(("font-variant:normal", "RunFormatting:caps"));
+                    if (IsExplicitlyDisabled(run.RunPropertiesNode().WChild("caps"))) runCss.Add(("text-transform:none", "RunFormatting:caps"));
+
+                    List<string> effectStyles = GetTextEffectStyles(htmlDoc, run, options);
+                    if (effectStyles.Count > 0) {
                         var span = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(span, "style", string.Join(";", capitalizationStyles), "RunFormatting:caps");
+                        SetOutputAttribute(span, "style", string.Join(";", effectStyles), "RunFormatting:effects");
                         span.AppendChild(node);
                         node = span;
                     }
 
                     if (options.IncludeRunColorStyles || options.IncludeRunHighlightStyles) {
-                        var inlineStyles = new List<string>();
+                        var inlineStyles = runCss;
                         if (options.IncludeRunColorStyles) {
                             // A theme colour follows the document theme; the stored RGB is only its cached fallback.
                             var colorHex = WordConverterNodes.ResolveColorHex(run.ScopedRunPropertiesNode().WChild("color"), run._document);
@@ -781,7 +979,7 @@ namespace OfficeIMO.Word.Html {
                                 !string.Equals(colorHex, "auto", StringComparison.OrdinalIgnoreCase)) {
                                 string? normalized = NormalizeSixDigitHexColor(colorHex);
                                 if (normalized != null) {
-                                    inlineStyles.Add($"color:#{normalized}");
+                                    inlineStyles.Add(($"color:#{normalized}", "RunFormatting:color-highlight"));
                                 }
                             }
                         }
@@ -792,23 +990,18 @@ namespace OfficeIMO.Word.Html {
                                 WordConverterNodes.ResolveRunHighlightToken(run));
                             if (!string.IsNullOrEmpty(highlightCss) &&
                                 (!isHtmlMarkedText || normalizedRunBackground != null)) {
-                                inlineStyles.Add($"background-color:{highlightCss}");
+                                inlineStyles.Add(($"background-color:{highlightCss}", "RunFormatting:color-highlight"));
                             } else if (normalizedRunBackground != null) {
-                                inlineStyles.Add($"background-color:#{normalizedRunBackground}");
+                                inlineStyles.Add(($"background-color:#{normalizedRunBackground}", "RunFormatting:color-highlight"));
                             }
-                        }
-                        if (inlineStyles.Count > 0) {
-                            var span = CreateOutputElement(htmlDoc, "span");
-                            SetOutputAttribute(span, "style", string.Join(";", inlineStyles), "RunFormatting:color-highlight");
-                            span.AppendChild(node);
-                            node = span;
                         }
                     }
 
+                    IElement? runSpan = CreateRunStyleSpan(htmlDoc, node, runCss);
+                    if (runSpan != null) node = runSpan;
+
                     if (options.IncludeRunClasses && !string.IsNullOrEmpty(run.CharacterStyleId) && !handledHtmlStyle) {
-                        var spanClass = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(spanClass, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
-                        spanClass.AppendChild(ApplyStyleDefinitionTextDecorations(
+                        INode decorated = ApplyStyleDefinitionTextDecorations(
                             document,
                             htmlDoc,
                             run.CharacterStyleId,
@@ -817,17 +1010,28 @@ namespace OfficeIMO.Word.Html {
                             suppressUnderline: run.RunPropertiesNode().WChild("u").WVal() == "none",
                             suppressStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("strike")),
                             suppressDoubleStrike: IsExplicitlyDisabled(run.RunPropertiesNode().WChild("dstrike")),
-                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null));
-                        node = spanClass;
+                            suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
+                        if (runSpan != null && ReferenceEquals(decorated, runSpan)) {
+                            SetOutputAttribute(runSpan, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
+                        } else {
+                            runSpan = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(runSpan, "class", GetSafeStyleClassName(run.CharacterStyleId), "RunFormatting:class");
+                            runSpan.AppendChild(decorated);
+                            node = runSpan;
+                        }
                         runStyles.Add(run.CharacterStyleId!);
                     }
 
                     var runLanguage = NormalizeRunLanguage(run.Language, documentLanguage);
                     if (!string.IsNullOrEmpty(runLanguage)) {
-                        var spanLanguage = CreateOutputElement(htmlDoc, "span");
-                        SetOutputAttribute(spanLanguage, "lang", runLanguage!, "RunFormatting:language");
-                        spanLanguage.AppendChild(node);
-                        node = spanLanguage;
+                        if (runSpan != null && ReferenceEquals(node, runSpan)) {
+                            SetOutputAttribute(runSpan, "lang", runLanguage!, "RunFormatting:language");
+                        } else {
+                            var spanLanguage = CreateOutputElement(htmlDoc, "span");
+                            SetOutputAttribute(spanLanguage, "lang", runLanguage!, "RunFormatting:language");
+                            spanLanguage.AppendChild(node);
+                            node = spanLanguage;
+                        }
                     }
 
                     if (options.IncludeParagraphClasses && !string.IsNullOrEmpty(para.StyleId)) {
@@ -843,6 +1047,10 @@ namespace OfficeIMO.Word.Html {
                             suppressVerticalPosition: run.RunPropertiesNode().WChild("vertAlign").WVal() != null);
                     }
 
+                    if (commentsById.Count > 0) {
+                        commentRanges ??= IndexCommentRanges(document, commentsById, commentsByParaId);
+                        if (commentRanges.TryGetValue(run.RunNode(), out string[]? commentIds)) node = CreateCommentRangeMark(htmlDoc, node, commentIds);
+                    }
                     if (inQuote && quote != null) {
                         quote.AppendChild(node);
                     } else {
@@ -855,12 +1063,29 @@ namespace OfficeIMO.Word.Html {
                     cancellationToken.ThrowIfCancellationRequested();
                     parent.AppendChild(node);
                 }
+                MergeAdjacentInlineElements(parent);
+
+                if (textBoxes == null) return;
+                if (IsPhrasingOnlyElement(parent)) {
+                    pendingParagraphTextBoxes = textBoxes;
+                    return;
+                }
+                // A list item, cell or caption holds blocks, so its text boxes go inside it: anchored ones first, so
+                // its text wraps beside them, and inline ones where the text ends.
+                INode? firstChild = parent.FirstChild;
+                foreach ((IElement box, bool anchored) in textBoxes) {
+                    if (!anchored) parent.AppendChild(box);
+                    else if (firstChild == null) parent.AppendChild(box);
+                    else parent.InsertBefore(box, firstChild);
+                }
             }
 
             var tableOfContentsLinks = new List<(IElement Anchor, OfficeXmlNode Heading)>();
             // Headings get ids only when a table of contents needs link targets, so other output is unchanged.
             bool documentHasTableOfContents = document.TableOfContent != null;
             var renderedHeadingIds = new Dictionary<OfficeXmlNode, string>();
+            // Headings whose id is a Word bookmark name; their table of contents links follow a renamed bookmark.
+            var bookmarkHeadings = new HashSet<OfficeXmlNode>();
             var usedHeadingIds = new HashSet<string>(StringComparer.Ordinal);
 
             void RecordHeadingId(IElement element, OfficeXmlNode heading) {
@@ -874,6 +1099,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(element, "id", id, "Heading:id");
                 } else {
                     usedHeadingIds.Add(id!);
+                    if (IsBookmarkElement(element)) bookmarkHeadings.Add(heading);
                 }
 
                 renderedHeadingIds[heading] = id!;
@@ -941,8 +1167,17 @@ namespace OfficeIMO.Word.Html {
                 foreach (var (anchor, heading) in tableOfContentsLinks) {
                     if (renderedHeadingIds.TryGetValue(heading, out var id)) {
                         SetOutputAttribute(anchor, "href", "#" + id, "TableOfContents:href");
+                        if (bookmarkHeadings.Contains(heading)) MarkBookmarkLink(anchor);
                     }
                 }
+            }
+
+            // A paragraph with commented text goes through AppendRuns, which marks the comment range; a code block
+            // marks it in its own text.
+            bool HasCommentRange(WordParagraph para) {
+                if (commentsById.Count == 0) return false;
+                commentRanges ??= IndexCommentRanges(document, commentsById, commentsByParaId);
+                return commentRanges.Count > 0 && para.Node().ModelDescendants("r").Any(_ => commentRanges.ContainsKey(_));
             }
 
             // The section loop checks a paragraph, then AppendParagraph checks the same one again; keep the last answer.
@@ -988,14 +1223,50 @@ namespace OfficeIMO.Word.Html {
             // The whole paragraph, not only its first run; line breaks inside the paragraph stay line breaks.
             static string GetCodeParagraphText(WordParagraph para) {
                 var text = new StringBuilder();
-                foreach (OfficeXmlNode run in para.Node().ModelDescendants("r")) {
-                    if (run.Ancestors().Any(ancestor => ancestor.IsW("del") && ancestor.IsTrackedChangeContainer() &&
-                        ancestor.IsModelElement())) continue;
-                    foreach (OfficeXmlNode child in run.Elements()) {
-                        text.Append(WordConverterNodes.CodeRunChildText(child));
+                foreach (OfficeXmlNode run in CodeParagraphRuns(para)) text.Append(CodeRunText(run));
+                return text.ToString();
+            }
+
+            static IEnumerable<OfficeXmlNode> CodeParagraphRuns(WordParagraph para) =>
+                para.Node().ModelDescendants("r").Where(run => !run.Ancestors().Any(ancestor => ancestor.IsW("del") &&
+                    ancestor.IsTrackedChangeContainer() && ancestor.IsModelElement()));
+
+            static string CodeRunText(OfficeXmlNode run) {
+                var text = new StringBuilder();
+                foreach (OfficeXmlNode child in run.Elements()) text.Append(WordConverterNodes.CodeRunChildText(child));
+                return text.ToString();
+            }
+
+            // One code block from consecutive code paragraphs, a line each. Commented text stays preformatted and
+            // is marked like the comment's text in other paragraphs.
+            void SetCodeBlockText(IElement code, IReadOnlyList<WordParagraph> paragraphs) {
+                if (!paragraphs.Any(HasCommentRange)) {
+                    SetCollapsedCodeText(htmlDoc, code, paragraphs.Select(GetCodeParagraphText).ToList());
+                    return;
+                }
+                ReserveOutputCharacters(htmlDoc, paragraphs.Count - 1,
+                    "Generated code-block separators exceed the configured output-character limit before materialization.",
+                    "CodeBlockSeparators");
+                var text = new StringBuilder();
+                void FlushText() {
+                    if (text.Length == 0) return;
+                    code.AppendChild(htmlDoc.CreateTextNode(text.ToString()));
+                    text.Clear();
+                }
+                for (int index = 0; index < paragraphs.Count; index++) {
+                    if (index > 0) text.Append('\n');
+                    foreach (OfficeXmlNode run in CodeParagraphRuns(paragraphs[index])) {
+                        string runText = CodeRunText(run);
+                        if (runText.Length == 0) continue;
+                        if (commentRanges!.TryGetValue(run, out string[]? commentIds)) {
+                            FlushText();
+                            code.AppendChild(CreateCommentRangeMark(htmlDoc, htmlDoc.CreateTextNode(runText), commentIds));
+                        } else {
+                            text.Append(runText);
+                        }
                     }
                 }
-                return text.ToString();
+                FlushText();
             }
 
             bool TryAppendPlainParagraph(IElement parent, WordParagraph para) {
@@ -1006,13 +1277,18 @@ namespace OfficeIMO.Word.Html {
             }
 
             bool TryAppendPlainParagraphCore(IElement parent, WordParagraph para) {
+                if (HasCommentRange(para)) return false;
                 // No direct rPr does not imply plain paint: default styles and docDefaults can supply a background.
                 if (options.IncludeRunHighlightStyles &&
                     ((WordConverterNodes.ResolveRunHighlightToken(para) is { } highlight && highlight != "none") ||
                     WordRunFormatting.ResolveRunShadingFillColorHex(para) != null)) {
                     return false;
                 }
-                if (options.IncludeFontStyles && !string.IsNullOrEmpty(options.FontFamily)) {
+                if (options.IncludeFontStyles && (!string.IsNullOrEmpty(options.FontFamily) || undirectedRunFont != null)) {
+                    return false;
+                }
+                // Nor does it imply no text effects: styles and docDefaults can set an outline or shadow.
+                if (StylesHaveTextEffects(htmlDoc, para._document)) {
                     return false;
                 }
 
@@ -1026,6 +1302,11 @@ namespace OfficeIMO.Word.Html {
                     return false;
                 }
                 if (WordConverterNodes.FirstChildIncludingMarkup(paragraph.WChild("pPr")).Exists) {
+                    return false;
+                }
+                // Contextual spacing can come from the default paragraph style or the document defaults.
+                if (options.IncludeParagraphSpacingStyles &&
+                    (SuppressesContextualSpacing(para, before: true) || SuppressesContextualSpacing(para, before: false))) {
                     return false;
                 }
 
@@ -1052,6 +1333,7 @@ namespace OfficeIMO.Word.Html {
                 if (text != null) {
                     element.TextContent = text.ToString();
                 }
+                KeepBlankParagraphLine(htmlDoc, element, para);
                 parent.AppendChild(element);
                 return true;
             }
@@ -1094,7 +1376,7 @@ namespace OfficeIMO.Word.Html {
                         SetOutputAttribute(pre, "style", $"margin-left:{FormatTwips(checked((int)codeIndent.ToTwips()))}", "CodeBlock:indent");
                     }
                     var code = CreateOutputElement(htmlDoc, "code");
-                    code.TextContent = GetCodeParagraphText(para);
+                    SetCodeBlockText(code, new[] { para });
                     pre.AppendChild(code);
                     parent.AppendChild(pre);
                     return;
@@ -1179,15 +1461,26 @@ namespace OfficeIMO.Word.Html {
                     pStyles.Add("margin-bottom:0");
                 }
                 if (options.IncludeParagraphSpacingStyles) {
-                    if (groupPart != BorderGroupPart.First && para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                    // The zero also overrides the page's own paragraph margins, as Word drops the spacing.
+                    if (groupPart != BorderGroupPart.First) {
+                        if (SuppressesContextualSpacing(para, before: true)) {
+                            pStyles.Add("margin-top:0");
+                        } else if (para.LineSpacingBefore.HasValue && checked((int)(para.LineSpacingBefore.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-top:{FormatTwips(checked((int)(para.LineSpacingBefore.Value.ToTwips())))}");
+                        }
                     }
-                    if (groupPart != BorderGroupPart.Last && para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
-                        pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                    if (groupPart != BorderGroupPart.Last) {
+                        if (SuppressesContextualSpacing(para, before: false)) {
+                            pStyles.Add("margin-bottom:0");
+                        } else if (para.LineSpacingAfter.HasValue && checked((int)(para.LineSpacingAfter.Value.ToTwips())) != 0) {
+                            pStyles.Add($"margin-bottom:{FormatTwips(checked((int)(para.LineSpacingAfter.Value.ToTwips())))}");
+                        }
                     }
                     if (para.LineSpacing is WordLineSpacing lineSpacing) {
                         if (lineSpacing.MultipleValue is double multiple && multiple > 0) {
-                            pStyles.Add($"line-height:{FormatNumber(multiple)}");
+                            // Word's single line is the font's own line height, not 1em.
+                            double lineHeight = WordLineHeight.ToCssLineHeight(multiple, WordLineHeight.GetParagraphSingleLineRatio(para));
+                            pStyles.Add($"line-height:{lineHeight.ToString("0.####", CultureInfo.InvariantCulture)}");
                         } else if (lineSpacing.Height is global::OfficeIMO.OfficeLength height && height != global::OfficeIMO.OfficeLength.Zero) {
                             // CSS has no minimum line-height mode; retain the existing approximation.
                             pStyles.Add($"line-height:{FormatTwips(checked((int)height.ToTwips()))}");
@@ -1200,8 +1493,40 @@ namespace OfficeIMO.Word.Html {
                 if (level > 0 && !isBlockQuote) {
                     AppendHeadingNumber(element, para);
                 }
+                pendingParagraphTextBoxes = null;
                 AppendRuns(element, para);
-                parent.AppendChild(element);
+                if (element.TextContent.IndexOf('\t') >= 0) {
+                    // Tab stops count from the text column's edge; the first line starts at its exported indents
+                    // and later lines at the exported left indent.
+                    int lineStart = 0;
+                    if ((!isBlockQuote || options.IncludeParagraphIndentationStyles) && para.IndentationBefore is OfficeLength indent) {
+                        lineStart += checked((int)indent.ToTwips());
+                    }
+                    int continuationLineStart = lineStart;
+                    if (options.IncludeParagraphIndentationStyles) {
+                        if (para.IndentationFirstLine is OfficeLength firstLine && firstLine != OfficeLength.Zero) lineStart += checked((int)firstLine.ToTwips());
+                        else if (para.IndentationHanging is OfficeLength hanging) lineStart -= checked((int)hanging.ToTwips());
+                    }
+                    LayOutTabs(element, para, lineStart, continuationLineStart);
+                }
+                List<(IElement Box, bool Anchored)>? paragraphTextBoxes = pendingParagraphTextBoxes;
+                pendingParagraphTextBoxes = null;
+                if (paragraphTextBoxes == null) {
+                    KeepBlankParagraphLine(htmlDoc, element, para);
+                    parent.AppendChild(element);
+                    return;
+                }
+                // Anchored boxes come before the paragraph, so its text wraps beside a floated one; inline boxes
+                // follow its text. A paragraph that held nothing but its text boxes leaves no empty line behind.
+                foreach ((IElement box, bool anchored) in paragraphTextBoxes) {
+                    if (anchored) parent.AppendChild(box);
+                }
+                if (element.HasChildNodes || element.Attributes.Length > 0) {
+                    parent.AppendChild(element);
+                }
+                foreach ((IElement box, bool anchored) in paragraphTextBoxes) {
+                    if (!anchored) parent.AppendChild(box);
+                }
             }
 
             // Word draws consecutive paragraphs with the same border as one box: the outer borders
@@ -1270,10 +1595,15 @@ namespace OfficeIMO.Word.Html {
                 if (rightTwips != 0) {
                     groupStyles.Add($"margin-right:{FormatTwips(rightTwips)}");
                 }
-                if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
+                // The group's outer spacing is its first and last paragraph's, which contextual spacing drops next to the same style.
+                if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(first, before: true)) {
+                    groupStyles.Add("margin-top:0");
+                } else if (options.IncludeParagraphSpacingStyles && first.LineSpacingBefore is OfficeLength before && before.ToTwips() != 0) {
                     groupStyles.Add($"margin-top:{FormatTwips(checked((int)before.ToTwips()))}");
                 }
-                if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
+                if (options.IncludeParagraphSpacingStyles && SuppressesContextualSpacing(last, before: false)) {
+                    groupStyles.Add("margin-bottom:0");
+                } else if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
                     groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
                 } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.
@@ -1290,6 +1620,18 @@ namespace OfficeIMO.Word.Html {
                 parent.AppendChild(group);
             }
 
+            // Lays out the tabs of an exported paragraph whose first line starts lineStart twips from the text column's
+            // edge and whose later lines start continuationLineStart twips from it.
+            void LayOutTabs(IElement element, WordParagraph para, int lineStart, int continuationLineStart) {
+                if (element.TextContent.IndexOf('\t') < 0) return;
+                long before = MeasureSerializedHtmlCharacters(element);
+                LayOutParagraphTabs(htmlDoc, element, para, currentColumnWidthTwips ?? GetTextColumnWidthTwips(currentSection), lineStart, continuationLineStart);
+                long added = MeasureSerializedHtmlCharacters(element) - before;
+                if (added > 0) {
+                    ReserveOutputCharacters(htmlDoc, added, "Word tab layout exceeds the configured output-character limit.", "Paragraph:tabs");
+                }
+            }
+
             void AppendDefinitionListItem(IElement definitionList, WordParagraph para) {
                 var item = CreateOutputElement(htmlDoc, GetDefinitionListTagName(para));
                 ApplyBookmarkId(item, para);
@@ -1297,6 +1639,7 @@ namespace OfficeIMO.Word.Html {
                     SetOutputAttribute(item, "dir", "rtl", "ListItem:direction");
                 }
                 AppendRuns(item, para);
+                LayOutTabs(item, para, 0, 0);
                 definitionList.AppendChild(item);
             }
 
@@ -1322,6 +1665,7 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(figCaption, captionParagraph);
+                LayOutTabs(figCaption, captionParagraph, 0, 0);
                 figure.AppendChild(figCaption);
             }
 
@@ -1336,11 +1680,9 @@ namespace OfficeIMO.Word.Html {
                     paragraphStyles.Add(captionParagraph.StyleId!);
                 }
                 AppendRuns(caption, captionParagraph);
+                LayOutTabs(caption, captionParagraph, 0, 0);
                 tableElement.AppendChild(caption);
             }
-
-            // The section being written, whose text column sizes its tables.
-            WordSection? currentSection = null;
 
             string FormatPadding(int twips) => twips == 0 ? "0" : FormatTwips(twips);
 
@@ -1397,7 +1739,7 @@ namespace OfficeIMO.Word.Html {
                     tableStyles.Add("background-color:" + (tableFill != null ? "#" + tableFill : "transparent"));
                 }
                 var tableWidth = nestingDepth == 0
-                    ? GetTopLevelTableWidthCss(table, currentSection)
+                    ? GetTopLevelTableWidthCss(table, currentColumnWidthTwips ?? GetTextColumnWidthTwips(currentSection ?? table.Document.Sections.FirstOrDefault()))
                     : GetWidthCss(table.Width);
                 if (!string.IsNullOrEmpty(tableWidth)) {
                     tableStyles.Add($"width:{tableWidth}");
@@ -1593,22 +1935,21 @@ namespace OfficeIMO.Word.Html {
                             } else if (IsCodeParagraphInCell(p)) {
                                 ClearListStacks(cellListStack, cellItemStack, cellListNumberStack);
                                 cellDefinitionList = null;
-                                List<string> lines = new();
-                                lines.Add(GetCodeParagraphText(p));
+                                List<WordParagraph> codeParagraphs = new() { p };
                                 WordParagraph lastCodeParagraph = p;
                                 while (elementIndex + 1 < cellElements.Count &&
                                        cellElements[elementIndex + 1] is WordParagraph nextCodeParagraph &&
                                        IsCodeParagraphInCell(nextCodeParagraph)) {
                                     // Several run wrappers share one Word paragraph; its text is already in the block.
                                     if (!SameParagraphElement(nextCodeParagraph, lastCodeParagraph)) {
-                                        lines.Add(GetCodeParagraphText(nextCodeParagraph));
+                                        codeParagraphs.Add(nextCodeParagraph);
                                         lastCodeParagraph = nextCodeParagraph;
                                     }
                                     elementIndex++;
                                 }
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 var code = CreateOutputElement(htmlDoc, "code");
-                                SetCollapsedCodeText(htmlDoc, code, lines);
+                                SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);
                                 cellElement.AppendChild(pre);
                             } else if (IsDefinitionListParagraph(p)) {
@@ -1675,7 +2016,7 @@ namespace OfficeIMO.Word.Html {
                 { "irohaFullWidth", (null, "katakana-iroha") },
             };
 
-            var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
+            var listMarkers = resolvedListMarkers ?? WordDocumentTraversal.BuildResolvedListMarkers(document);
             using var listInfoScope = WordDocumentTraversal.UseResolvedListMarkers(document, listMarkers);
             WordDocumentTraversal.ListInfo? GetCachedListInfo(WordParagraph paragraph) =>
                 listMarkers.TryGetValue(paragraph, out var marker) ? marker.Info : null;
@@ -1828,6 +2169,12 @@ namespace OfficeIMO.Word.Html {
                 lists.Peek().AppendChild(li);
                 items.Push(li);
                 AppendRuns(li, paragraph);
+                // A list item's text starts at its left indent, where Word puts the text after the number: the paragraph's
+                // own indent, otherwise its numbering level's.
+                int listLineStart = paragraph.IndentationBefore is OfficeLength listIndent
+                    ? checked((int)listIndent.ToTwips())
+                    : listInfo.LeftIndentTwips ?? 0;
+                LayOutTabs(li, paragraph, listLineStart, listLineStart);
             }
 
             void AppendHeaderFooterParagraph(IElement parent, WordParagraph paragraph) {
@@ -1841,17 +2188,162 @@ namespace OfficeIMO.Word.Html {
                 AppendParagraph(parent, paragraph);
             }
 
+            // A text box's paragraphs, lists and tables convert as the body's do, inside a frame drawn from the box.
+            // Its lists are its own, so a box in a list item does not close or continue the item's list.
+            int wordArtCount = 0;
+            IElement CreateTextBoxElement(WordTextBox textBox) {
+                var container = CreateOutputElement(htmlDoc, "div");
+                SetOutputAttribute(container, "class", "officeimo-textbox", "TextBox:class");
+                SetOutputAttribute(container, "style", string.Join(";", GetTextBoxStyles(textBox, document)), "TextBox:style");
+                if (HasTextWarp(textBox) &&
+                    CreateWordArtDrawing(htmlDoc, textBox, "officeimo-wordart-" + (++wordArtCount).ToString(CultureInfo.InvariantCulture), options) is { } wordArt) {
+                    container.AppendChild(wordArt);
+                    return container;
+                }
+                AppendStoryElements(container, textBox.Elements);
+                return container;
+            }
+
+            // A shape group as one SVG drawing of its shapes. Its text boxes are laid over the drawing at their places,
+            // in a positioned block that, like a text box, goes beside its paragraph rather than in it.
+            (IElement Element, bool Anchored, bool Block)? CreateShapeGroupElement(WordParagraph run, OfficeXmlNode drawing) {
+                if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) {
+                    AddShapeGroupOmittedDiagnostic();
+                    return null;
+                }
+                double width = layout.Width.ToPoints(), height = layout.Height.ToPoints();
+                var groupTextBoxes = new List<WordShapeGroupTextBox>();
+                OfficeDrawing? scene = WordShapeDrawing.CreateGroupDrawing(run, drawing, width, height, groupTextBoxes,
+                    out bool omittedContent, cancellationToken);
+                if (omittedContent) {
+                    AddExportDiagnostic(options, "word-shape-group-content-omitted",
+                        "Pictures, custom geometry or other content in a Word shape group were not drawn in HTML.",
+                        OfficeConversionLossKind.Omission);
+                }
+                if (scene == null) return null;
+                IElement? image = CreateDrawingImage(htmlDoc, () => scene, options, ref embeddedImageBytes, "shape group", "WordShapeGroup");
+                if (image == null) {
+                    AddShapeGroupOmittedDiagnostic();
+                } else {
+                    SetOutputAttribute(image, "alt", GetDrawingDescription(drawing) ?? string.Empty, "WordShapeGroup:alt");
+                    SetOutputAttribute(image, "width", FormatPixels(width), "WordShapeGroup:width");
+                    SetOutputAttribute(image, "height", FormatPixels(height), "WordShapeGroup:height");
+                    AddExportDiagnostic(options, "word-shape-rendered-as-image",
+                        "A Word shape is represented by a static SVG image; its editable geometry is not preserved in HTML.",
+                        OfficeConversionLossKind.Approximation);
+                }
+                bool anchored = layout.Placement != WordDrawingPlacementKind.Inline;
+                List<string>? placement = anchored ? GetDrawingFloatStyles(drawing, width, document) : null;
+                // A rotated group turns as a whole, its text boxes with it, as a rotated shape does.
+                double rotation = WordShapeDrawing.GetGroupRotation(drawing);
+                if (rotation != 0D) {
+                    (placement ??= new List<string>()).Insert(0, "transform:rotate(" + rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
+                }
+                if (groupTextBoxes.Count == 0) {
+                    if (image == null) return null;
+                    if (placement != null) SetOutputAttribute(image, "style", string.Join(";", placement), "WordShapeGroup:style");
+                    return (image, anchored, false);
+                }
+
+                var container = CreateOutputElement(htmlDoc, "div");
+                SetOutputAttribute(container, "class", "officeimo-shape-group", "WordShapeGroup:class");
+                var containerStyles = new List<string> { "position:relative", "width:" + FormatPoints(width), "height:" + FormatPoints(height) };
+                if (placement != null) containerStyles.AddRange(placement);
+                SetOutputAttribute(container, "style", string.Join(";", containerStyles), "WordShapeGroup:style");
+                if (image != null) {
+                    SetOutputAttribute(image, "style", "position:absolute;left:0;top:0;width:100%;height:100%", "WordShapeGroup:image");
+                    container.AppendChild(image);
+                }
+                foreach (WordShapeGroupTextBox groupTextBox in groupTextBoxes) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var box = CreateOutputElement(htmlDoc, "div");
+                    SetOutputAttribute(box, "class", "officeimo-textbox", "TextBox:class");
+                    OfficeXmlNode body = groupTextBox.Shape.Elements(WordXml.Wps, "bodyPr").FirstOrDefault();
+                    var boxStyles = new List<string> {
+                        "position:absolute",
+                        "left:" + FormatPoints(groupTextBox.X),
+                        "top:" + FormatPoints(groupTextBox.Y),
+                        "width:" + FormatPoints(groupTextBox.Width),
+                        "height:" + FormatPoints(groupTextBox.Height),
+                        "box-sizing:border-box",
+                    };
+                    AddTextFrameStyles(boxStyles, GetBodyInsets(body), body.Attribute("anchor"));
+                    if (groupTextBox.Rotation != 0D) {
+                        boxStyles.Add("transform:rotate(" + groupTextBox.Rotation.ToString("0.##", CultureInfo.InvariantCulture) + "deg)");
+                    }
+                    SetOutputAttribute(box, "style", string.Join(";", boxStyles), "TextBox:style");
+                    AppendStoryElements(box, WordDocumentTraversal.ProjectStoryElements(document, groupTextBox.Content));
+                    container.AppendChild(box);
+                }
+                return (container, anchored, true);
+            }
+
+            void AddShapeGroupOmittedDiagnostic() =>
+                AddExportDiagnostic(options, "word-shape-omitted",
+                    "A Word shape group was not drawn in HTML because its frame or drawing could not be read.",
+                    OfficeConversionLossKind.Omission);
+
+            // A story's paragraphs, lists and tables convert as the body's do. Its lists are its own, so a story in a list
+            // item does not close or continue the item's list.
+            void AppendStoryElements(IElement container, IReadOnlyList<WordElement> storyElements) {
+                var lists = new Stack<IElement>();
+                var items = new Stack<IElement>();
+                var numberIds = new Stack<int>();
+                IReadOnlyList<WordElement> elements = storyElements;
+                IReadOnlyList<WordElement> projected = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
+                if (!ReferenceEquals(projected, elements)) {
+                    AddExportDiagnostic(options, "block-content-control-flattened",
+                        "Word block content controls were exported as static content. Their editing behavior is not represented in HTML.",
+                        OfficeConversionLossKind.Approximation);
+                    elements = projected;
+                }
+                // Elements holds one object per run of a paragraph, and each one writes the whole paragraph.
+                // The one that carries the paragraph's bookmark is preferred, as in the document body.
+                var appended = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
+                for (int index = 0; index < elements.Count; index++) {
+                    WordElement element = elements[index];
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (element is WordParagraph paragraph) {
+                        if (!appended.Add(paragraph)) continue;
+                        for (int next = index + 1; !paragraph.IsBookmark && next < elements.Count &&
+                            elements[next] is WordParagraph sibling && SameParagraphElement(sibling, paragraph); next++) {
+                            if (sibling.IsBookmark) paragraph = sibling;
+                        }
+                        if (GetCachedListInfo(paragraph) is { } listInfo && !IsNumberedHeading(paragraph)) {
+                            AppendListParagraph(container, paragraph, listInfo, lists, items, numberIds);
+                            continue;
+                        }
+                        ClearListStacks(lists, items, numberIds);
+                        AppendParagraph(container, paragraph);
+                    } else if (element is WordTable table) {
+                        ClearListStacks(lists, items, numberIds);
+                        AppendTable(container, table);
+                    }
+                }
+            }
+
             var processedParagraphs = new HashSet<WordParagraph>(ParagraphElementComparer.Instance);
+            List<string?> pageNames = options.IncludeSectionMetadata ? GetSectionPageNames(document) : new List<string?>();
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
                 currentSection = section;
-                IElement sectionParent = body;
+                IElement sectionContainer = body;
                 if (options.IncludeSectionMetadata) {
-                    sectionParent = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0);
-                    body.AppendChild(sectionParent);
+                    string? pageName = sectionIndex < pageNames.Count ? pageNames[sectionIndex] : null;
+                    sectionContainer = CreateSectionElement(htmlDoc, section, sectionIndex, sectionIndex == 0, pageName);
+                    body.AppendChild(sectionContainer);
                 }
-                AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, true, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                // The body of a section set in columns flows through its own multi-column box, so its
+                // header and footer keep the full width. Lists do not continue across that box.
+                IElement sectionParent = sectionContainer;
+                if (CreateSectionColumnsElement(htmlDoc, section, options, out int columnWidthTwips) is { } columnsElement) {
+                    CloseLists();
+                    sectionContainer.AppendChild(columnsElement);
+                    sectionParent = columnsElement;
+                    currentColumnWidthTwips = columnWidthTwips;
+                }
 
                 var elements = section.Elements;
                 if (elements == null || elements.Count == 0) {
@@ -1955,6 +2447,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(captionPara.StyleId!);
                                 }
                                 AppendRuns(figCap, captionPara);
+                                LayOutTabs(figCap, captionPara, 0, 0);
                                 figure.AppendChild(figCap);
                                 sectionParent.AppendChild(figure);
                                 processedParagraphs.Add(captionPara);
@@ -1969,6 +2462,7 @@ namespace OfficeIMO.Word.Html {
                                     paragraphStyles.Add(paragraph.StyleId!);
                                 }
                                 AppendRuns(figCap, paragraph);
+                                LayOutTabs(figCap, paragraph, 0, 0);
                                 figure.AppendChild(figCap);
                                 AppendRuns(figure, imagePara);
                                 sectionParent.AppendChild(figure);
@@ -1976,13 +2470,12 @@ namespace OfficeIMO.Word.Html {
                                 idx = nextDistinctIndex;
                             } else if (IsCodeParagraph(paragraph)) {
                                 activeDefinitionList = null;
-                                List<string> lines = new();
-                                lines.Add(GetCodeParagraphText(paragraph));
+                                List<WordParagraph> codeParagraphs = new() { paragraph };
                                 WordParagraph lastCodeParagraph = paragraph;
                                 while (idx + 1 < elements.Count && elements[idx + 1] is WordParagraph nextPara && GetCachedListInfo(nextPara) == null && IsCodeParagraph(nextPara)) {
                                     // Several run wrappers share one Word paragraph; its text is already in the block.
                                     if (!SameParagraphElement(nextPara, lastCodeParagraph)) {
-                                        lines.Add(GetCodeParagraphText(nextPara));
+                                        codeParagraphs.Add(nextPara);
                                         lastCodeParagraph = nextPara;
                                     }
                                     processedParagraphs.Add(nextPara);
@@ -1991,7 +2484,7 @@ namespace OfficeIMO.Word.Html {
                                 var pre = CreateOutputElement(htmlDoc, "pre");
                                 ApplyBookmarkId(pre, paragraph);
                                 var code = CreateOutputElement(htmlDoc, "code");
-                                SetCollapsedCodeText(htmlDoc, code, lines);
+                                SetCodeBlockText(code, codeParagraphs);
                                 pre.AppendChild(code);
                                 sectionParent.AppendChild(pre);
                             } else {
@@ -2037,9 +2530,13 @@ namespace OfficeIMO.Word.Html {
                         }
                     }
                 }
+                if (!ReferenceEquals(sectionParent, sectionContainer)) {
+                    CloseLists();
+                    currentColumnWidthTwips = null;
+                }
                 if (options.IncludeHeadersAndFooters) {
                     CloseLists();
-                    AppendHeaderFooterRegions(htmlDoc, sectionParent, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
+                    AppendHeaderFooterRegions(htmlDoc, sectionContainer, section, sectionIndex, false, AppendHeaderFooterParagraph, (parent, table) => AppendTable(parent, table), CloseLists, options, cancellationToken);
                 }
                 if (options.IncludeSectionMetadata) {
                     CloseLists();
@@ -2057,6 +2554,7 @@ namespace OfficeIMO.Word.Html {
             AppendReviewInventories(htmlDoc, body, reviewInfo, fieldInfo, options);
             AppendListDefinitions(htmlDoc, head, listDefinitions, cancellationToken);
             AppendStyleDefinitions(document, htmlDoc, head, paragraphStyles, runStyles, cancellationToken);
+            ResolveBookmarkIds(htmlDoc, document);
 
             using var outputWriter = new BoundedHtmlWriter(
                 options.MaxOutputCharacters,

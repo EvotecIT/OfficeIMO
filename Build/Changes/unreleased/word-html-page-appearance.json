@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4532,
+  "description": "Word to HTML with `IncludeSectionMetadata` enabled draws each section as its page: a page box whose size includes the margins, the section's page borders, `@page` print sizes in the default styles (left out with `DefaultStyles = None` and in fragments) and the document's page colour as the body background. HTML import restores the exported page borders on each section, without carrying over the borders of the section before it."
+}

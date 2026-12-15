@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "packages": ["OfficeIMO.Word.Html"],
+  "description": "Word to HTML lays out sections set in columns as CSS columns, with their gap and separator line, full-width headers and footers, and column breaks that move the text to the next column. Unequal columns are written evenly and reported as `word-section-columns-approximated`.",
+  "pr": 4550
+}

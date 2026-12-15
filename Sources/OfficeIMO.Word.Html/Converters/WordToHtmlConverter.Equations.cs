@@ -101,6 +101,7 @@ namespace OfficeIMO.Word.Html {
             WordHtmlExportOptions options,
             string? documentLanguage,
             ISet<string> runStyles,
+            string? font,
             bool includeHyperlink = true) {
             bool isHtmlDeletedText = string.Equals(run.CharacterStyleId, HtmlSemanticStyleIds.DeletedText, StringComparison.Ordinal);
             bool isHtmlInsertedText = string.Equals(run.CharacterStyleId, HtmlSemanticStyleIds.InsertedText, StringComparison.Ordinal);
@@ -147,19 +148,17 @@ namespace OfficeIMO.Word.Html {
                 node,
                 options.IncludeRunHighlightStyles,
                 out bool handledHtmlStyle);
-            if (options.IncludeFontStyles) {
-                string? font = run.FontFamily ?? options.FontFamily;
-                if (!string.IsNullOrEmpty(font)) {
-                    var span = CreateOutputElement(htmlDocument, "span");
-                    SetOutputAttribute(
-                        htmlDocument,
-                        span,
-                        "style",
-                        $"font-family:{FontFamilyCss(font!)}",
-                        "EquationRunFontStyle");
-                    span.AppendChild(node);
-                    node = span;
-                }
+            // The caller resolves the font as for any other run, so a font body carries is not repeated.
+            if (!string.IsNullOrEmpty(font)) {
+                var span = CreateOutputElement(htmlDocument, "span");
+                SetOutputAttribute(
+                    htmlDocument,
+                    span,
+                    "style",
+                    $"font-family:{FontFamilyCss(font!)}",
+                    "EquationRunFontStyle");
+                span.AppendChild(node);
+                node = span;
             }
             if (run.FontSize != null) {
                 var span = CreateOutputElement(htmlDocument, "span");
@@ -179,6 +178,13 @@ namespace OfficeIMO.Word.Html {
                     "style",
                     string.Join(";", capitalizationStyles),
                     "EquationRunFormatting:caps");
+                span.AppendChild(node);
+                node = span;
+            }
+            List<string> effectStyles = GetTextEffectStyles(htmlDocument, run, options);
+            if (effectStyles.Count > 0) {
+                var span = CreateOutputElement(htmlDocument, "span");
+                SetOutputAttribute(span, "style", string.Join(";", effectStyles), "EquationRunFormatting:effects");
                 span.AppendChild(node);
                 node = span;
             }
@@ -312,6 +318,8 @@ namespace OfficeIMO.Word.Html {
 
             IElement anchor = CreateOutputElement(htmlDocument, "a");
             SetOutputAttribute(htmlDocument, anchor, "href", href!, "EquationHyperlink:href");
+            // A relative link such as #name stays in this page, so it follows a renamed bookmark.
+            if (hyperlink.Uri == null || !hyperlink.Uri.IsAbsoluteUri) MarkBookmarkLink(anchor);
             if (!string.IsNullOrEmpty(hyperlink.Tooltip)) {
                 SetOutputAttribute(htmlDocument, anchor, "title", hyperlink.Tooltip!, "EquationHyperlink:title");
             }

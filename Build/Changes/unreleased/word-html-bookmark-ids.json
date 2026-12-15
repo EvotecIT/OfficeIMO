@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "pr": 4534,
+  "description": "Word to HTML no longer writes ids for Word's hidden bookmarks, such as `_GoBack`, unless a link or field targets them. A bookmark named like an id the page already uses (`fn1`, `comment1`) gets a unique id, keeping its Word name in `data-word-bookmark`, with its links pointed at the new id; HTML import restores the Word name."
+}

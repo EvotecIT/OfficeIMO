@@ -423,6 +423,14 @@ namespace OfficeIMO.Word.Html {
                             ProcessInlineCodeElement(element, doc, section, options, currentParagraph, listStack, formatting, cell, headerFooter, headingList);
                             break;
                         }
+                    case "div" when IsExportedPageBorders(element): {
+                            // Page borders belong to the Word section an exported section starts. A section read as a
+                            // generic block starts none, so its border box draws nothing.
+                            if (options.SectionTagHandling == WordHtmlSectionTagHandling.WordSection && cell == null && headerFooter == null) {
+                                ApplyExportedPageBorders(element, section);
+                            }
+                            break;
+                        }
                     case "div":
                     case "address":
                     case "dl": {
@@ -480,7 +488,14 @@ namespace OfficeIMO.Word.Html {
                         }
                     case "br": {
                             currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
-                            currentParagraph.AddBreak();
+                            if (IsBlankBlockPlaceholder(element) && IsBlankParagraph(currentParagraph)) {
+                                // The blank line takes the block's text size, as a typed blank line would.
+                                if (GetReusableInitialRun(currentParagraph).Exists) {
+                                    currentParagraph.CopyRunFormattingToParagraphMark();
+                                }
+                            } else {
+                                currentParagraph.AddBreak();
+                            }
                             break;
                         }
                     case "hr": {
@@ -554,6 +569,20 @@ namespace OfficeIMO.Word.Html {
                             for (int i = FirstEmittedTextRunIndex(runStart, runs); i < runs.Count; i++) {
                                 runs[i].CharacterStyleId(HtmlSemanticStyleIds.InsertedText);
                             }
+                            break;
+                        }
+                    case "mark" when element.ClassList.Contains(HtmlWordRoundTripMarkers.CommentRangeClass): {
+                            // Exported commented text: Word keeps it as the comment's range, not as highlighted text.
+                            currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                            var fmt = formatting;
+                            ApplySpanStyles(element, ref fmt);
+                            // Only a range's first mark sets its start; later marks of a long range skip the run scan.
+                            string[] pendingIds = PendingCommentRangeIds(element);
+                            var runStart = pendingIds.Length > 0 ? CaptureTextRunStart(currentParagraph) : default;
+                            foreach (var child in element.ChildNodes) {
+                                ProcessNode(child, doc, section, options, currentParagraph, listStack, fmt, cell, headerFooter, headingList);
+                            }
+                            if (pendingIds.Length > 0) RecordCommentRangeStart(pendingIds, currentParagraph, runStart);
                             break;
                         }
                     case "mark": {
@@ -734,7 +763,16 @@ namespace OfficeIMO.Word.Html {
                             }
                             break;
                         }
+                    case "span" when element.ClassList.Contains(HtmlWordRoundTripMarkers.TabClass): {
+                            currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                            currentParagraph.AddTab();
+                            break;
+                        }
                     case "span": {
+                            if (element.ClassList.Contains(HtmlWordRoundTripMarkers.TabStopClass)) {
+                                currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
+                                AddExportedTabStop(currentParagraph, element);
+                            }
                             var fmt = formatting;
                             ApplySpanStyles(element, ref fmt);
                             foreach (var child in element.ChildNodes) {
@@ -811,9 +849,11 @@ namespace OfficeIMO.Word.Html {
                                     break;
                                 }
 
-                                if (TryProcessCommentAnchor(anchor, section, ref currentParagraph, cell, headerFooter)) {
+                                if (TryProcessCommentAnchor(anchor, element.GetAttribute("data-word-comment-id"), section, ref currentParagraph, cell, headerFooter)) {
                                     break;
                                 }
+
+                                anchor = ResolveBookmarkAnchor(anchor);
 
                                 currentParagraph ??= AddParagraphInScope(section, cell, headerFooter);
                                 var fmtAnchor = formatting;
@@ -1041,6 +1081,9 @@ namespace OfficeIMO.Word.Html {
             if (!IsExportedWordSectionElement(element)) {
                 return;
             }
+
+            // A new section starts as a copy of the one before it; its page borders come only from its own border box.
+            section.Borders.Type = WordBorder.None;
 
             var pageSizeValue = element.GetAttribute("data-page-size");
             if (Enum.TryParse<WordPageSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPageSize.Unknown) {

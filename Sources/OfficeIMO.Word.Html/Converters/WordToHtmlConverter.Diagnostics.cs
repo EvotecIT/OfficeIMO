@@ -171,7 +171,9 @@ namespace OfficeIMO.Word.Html {
                 _ => false
             };
 
-        private static void ReportKnownExportLimitations(WordDocument document, WordHtmlExportOptions options, ExportInspection inspection) {
+        /// <summary>Reports export limitations and returns the document's resolved list markers for the output to reuse.</summary>
+        private static Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> ReportKnownExportLimitations(
+            WordDocument document, WordHtmlExportOptions options, ExportInspection inspection) {
             Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> resolvedMarkers =
                 WordDocumentTraversal.BuildResolvedListMarkers(document);
             IEnumerable<WordDocumentTraversal.ResolvedListMarker> renderedMarkers = options.IncludeHeadersAndFooters
@@ -226,6 +228,7 @@ namespace OfficeIMO.Word.Html {
                 (document.Sections.Count > 1 || document.Sections.Any(section => HasNonDefaultPageGeometry(section.Node())))) {
                 AddExportDiagnostic(options, "section-layout-flattened", "Word section page geometry is exported without page metadata because IncludeSectionMetadata is false.", OfficeConversionLossKind.Approximation);
             }
+            return resolvedMarkers;
         }
 
         private static void ReportTableBorderLimitations(WordTableCell cell, WordHtmlExportOptions options, HashSet<string> reported, bool collapsedBorders) {

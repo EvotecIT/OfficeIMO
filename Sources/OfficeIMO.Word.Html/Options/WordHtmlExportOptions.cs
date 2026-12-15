@@ -191,8 +191,9 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>
         /// When true, wraps exported document content in per-section <c>section</c>
-        /// elements that preserve Word page size, orientation, and margin metadata.
-        /// Default is false to preserve the legacy flat body output.
+        /// elements that draw each Word page: its size, orientation, margins and page borders,
+        /// with print rules for the page size in the default styles of a whole document.
+        /// Default is false, for flat body output.
         /// </summary>
         public bool IncludeSectionMetadata { get; set; }
 
