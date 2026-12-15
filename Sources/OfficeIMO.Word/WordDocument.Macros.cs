@@ -43,21 +43,6 @@ namespace OfficeIMO.Word {
             return WordMacro.AddMacro(this, data);
         }
 
-        /// <summary>
-        /// Extracts the VBA project as a byte array.
-        /// </summary>
-        /// <returns>Byte array with macro content or null when no macros are present.</returns>
-        public byte[] ExtractMacros() {
-            return WordMacro.ExtractMacros(this) ?? Array.Empty<byte>();
-        }
-
-        /// <summary>
-        /// Saves the VBA project to a file.
-        /// </summary>
-        /// <param name="filePath">Destination path.</param>
-        public void SaveMacros(string filePath) {
-            WordMacro.SaveMacros(this, filePath);
-        }
 
         /// <summary>
         /// Removes a standard or class VBA module from the document.

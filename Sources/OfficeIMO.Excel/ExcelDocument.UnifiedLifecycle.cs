@@ -59,7 +59,9 @@ public partial class ExcelDocument {
             throw new ArgumentException("Choose a template path or a template stream.", nameof(options));
         if (options.PersistenceMode == DocumentPersistenceMode.SaveOnDispose && path == null && destination == null)
             throw new ArgumentException("SaveOnDispose requires an associated destination.", nameof(options));
-        if (path != null && !options.Overwrite && File.Exists(path))
+        if (options.FileConflict == OfficeFileConflictPolicy.Rename)
+            throw new ArgumentException("A created workbook keeps its path, so FileConflict cannot be Rename.", nameof(options));
+        if (path != null && options.FileConflict == OfficeFileConflictPolicy.Fail && File.Exists(path))
             throw new IOException($"The destination '{path}' already exists.");
         ExcelDocument document;
         var loadOptions = new ExcelLoadOptions {

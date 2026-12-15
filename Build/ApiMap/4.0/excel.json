@@ -1021,6 +1021,51 @@
         "before": "var imported = ExcelDocument.ImportSpreadsheetXml(\"archive.xml\");\nusing var workbook = imported.Value;\nFile.WriteAllBytes(\"copy.xml\", workbook.ExportSpreadsheetXml().Value);",
         "after": "using var workbook = ExcelDocument.Load(\"archive.xml\");\nworkbook.Save(\"copy.xml\", new ExcelSaveOptions { LossPolicy = OfficeLossPolicy.Report });"
       }
+    },
+    {
+      "id": "excel-save-macros-path",
+      "title": "`ExcelDocument.SaveMacros` takes `path` and an optional size limit",
+      "action": "change",
+      "old": [
+        "ExcelDocument.SaveMacros"
+      ],
+      "new": [
+        "ExcelDocument.SaveMacros(string, long?)"
+      ],
+      "replacement": "`SaveMacros(string path, long? maxBytes = null)` has the same shape as Word. Only callers that pass the file argument by name need a change.",
+      "renames": [
+        {
+          "old": "SaveMacros(filePath:",
+          "new": "SaveMacros(path:"
+        }
+      ]
+    },
+    {
+      "id": "excel-create-file-conflict",
+      "title": "`ExcelCreateOptions.Overwrite` is `FileConflict`",
+      "action": "rename",
+      "old": [
+        "ExcelCreateOptions.Overwrite"
+      ],
+      "new": [
+        "ExcelCreateOptions.FileConflict"
+      ],
+      "replacement": "Use `OfficeFileConflictPolicy.Fail` to refuse a path that already exists and `Replace` (the default) to replace it on save. `Rename` is rejected because a created workbook keeps the path it was given.",
+      "renames": [
+        {
+          "old": "Overwrite = false",
+          "new": "FileConflict = OfficeFileConflictPolicy.Fail"
+        },
+        {
+          "old": "Overwrite = true",
+          "new": "FileConflict = OfficeFileConflictPolicy.Replace"
+        }
+      ],
+      "example": {
+        "language": "csharp",
+        "before": "using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { Overwrite = false });",
+        "after": "using var workbook = ExcelDocument.Create(path, new ExcelCreateOptions { FileConflict = OfficeFileConflictPolicy.Fail });"
+      }
     }
   ]
 }

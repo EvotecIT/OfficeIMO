@@ -22,7 +22,8 @@ public class PdfCiiInvoiceDocumentTests {
         output.WriteByte(42);
         invoice.Save(output);
         Assert.True(output.CanWrite);
-        Assert.Equal(new byte[] { 42 }.Concat(bytes).ToArray(), output.ToArray());
+        // Like every document save, a seekable destination holds exactly the saved file afterwards.
+        Assert.Equal(bytes, output.ToArray());
     }
 
     [Fact]

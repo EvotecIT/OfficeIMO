@@ -421,13 +421,13 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Loads an existing Excel document.
         /// </summary>
-        /// <param name="filePath">Path to the file.</param>
+        /// <param name="path">Path to the file.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
         /// <param name="cancellationToken">Cancels the load.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Load(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(filePath, ForLoad(options, cancellationToken)), cancellationToken)),
-                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+        public static ExcelDocument Load(string path, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.Load(options?.OnReport, () => OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => CompleteCancellableLoad(LoadCore(path, ForLoad(options, cancellationToken)), cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static ExcelDocument LoadCore(string filePath, ExcelLoadOptions? options) {
             if (options?.Password is string password) return AssociateEncryptedWorkbook(LoadEncrypted(filePath, password, options), filePath, password, options: options);
@@ -543,14 +543,14 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Asynchronously loads an Excel document from the specified path.
         /// </summary>
-        /// <param name="filePath">Path to the Excel file.</param>
+        /// <param name="path">Path to the Excel file.</param>
         /// <param name="options">Access, persistence, and low-level package options.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>Loaded <see cref="ExcelDocument"/> instance.</returns>
         /// <exception cref="FileNotFoundException">Thrown when the file does not exist.</exception>
-        public static Task<ExcelDocument> LoadAsync(string filePath, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
-            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(filePath, options, cancellationToken)),
-                (document, elapsed) => document.CreateLoadReport(filePath, elapsed), DiscardLoaded);
+        public static Task<ExcelDocument> LoadAsync(string path, ExcelLoadOptions? options = null, CancellationToken cancellationToken = default) =>
+            OfficeReportDelivery.LoadAsync(options?.OnReport, () => OfficeInvalidFile.ReadAsync(OfficeLimitOwners.Excel, () => LoadCoreAsync(path, options, cancellationToken)),
+                (document, elapsed) => document.CreateLoadReport(path, elapsed), DiscardLoaded);
 
         private static async Task<ExcelDocument> LoadCoreAsync(string filePath, ExcelLoadOptions? options, CancellationToken cancellationToken) {
             options = (options ?? new ExcelLoadOptions()).Snapshot();

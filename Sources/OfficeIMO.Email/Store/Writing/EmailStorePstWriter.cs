@@ -19,10 +19,10 @@ public sealed class EmailStorePstWriter : IDisposable {
     }
 
     /// <summary>Creates a writer targeting a new PST path.</summary>
-    public static EmailStorePstWriter Create(string destinationPath,
+    public static EmailStorePstWriter Create(string path,
         EmailStorePstWriterOptions? options = null) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        return new EmailStorePstWriter(destinationPath, EmailStorePstWriterOptions.Snapshot(options));
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        return new EmailStorePstWriter(path, EmailStorePstWriterOptions.Snapshot(options));
     }
 
     /// <summary>Resumes a writer from its last integrity-checked durable checkpoint.</summary>

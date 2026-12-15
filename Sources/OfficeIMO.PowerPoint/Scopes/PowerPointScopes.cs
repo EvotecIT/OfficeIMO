@@ -4,9 +4,9 @@ namespace OfficeIMO.PowerPoint;
 
 public sealed partial class PowerPointDocument {
     /// <summary>
-    /// Creates a presentation associated with <paramref name="filePath"/> and composes its slides with the scoped DSL.
+    /// Creates a presentation associated with <paramref name="path"/> and composes its slides with the scoped DSL.
     /// </summary>
-    /// <param name="filePath">Destination associated with the presentation, written on <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/>.</param>
+    /// <param name="path">Destination associated with the presentation, written on <see cref="Save(PowerPointSaveOptions?, System.Threading.CancellationToken)"/>.</param>
     /// <param name="compose">Builds the content through the presentation's scope: slides, titles, text boxes, tables and charts.</param>
     /// <param name="options">Creation and persistence options.</param>
     /// <returns>The composed presentation. Saving it stays a separate call, as with every other way of building a presentation.</returns>
@@ -19,10 +19,10 @@ public sealed partial class PowerPointDocument {
     /// </code>
     /// </example>
 #pragma warning disable RS0026 // Same optional options parameter as the other Create overloads; compose is required, so no call is ambiguous.
-    public static PowerPointDocument Create(string filePath, Action<PowerPointDocumentScope> compose, PowerPointCreateOptions? options = null) {
+    public static PowerPointDocument Create(string path, Action<PowerPointDocumentScope> compose, PowerPointCreateOptions? options = null) {
 #pragma warning restore RS0026
         ArgumentNullException.ThrowIfNull(compose);
-        PowerPointDocument document = Create(filePath, options);
+        PowerPointDocument document = Create(path, options);
         try {
             compose(new PowerPointDocumentScope(document));
         } catch {

@@ -32,8 +32,6 @@ public sealed partial class PdfCiiInvoiceDocument {
     public bool HasXmlSignature => _source.HasXmlSignature;
     /// <summary>Loads a defensive copy of CII XML. DTDs, external entities and excessive size, depth, nodes and attributes are rejected. Unknown content is retained; namespace prefixes may vary.</summary>
     public static PdfCiiInvoiceDocument Load(byte[] xml) => new(InvoicePreservedXml.Load(xml));
-    /// <summary>Returns stored XML bytes as a defensive copy. Unedited documents retain byte identity; edited documents use UTF-8 and preserve XML content rather than original lexical formatting.</summary>
-    public byte[] ToBytes() => _source.ToBytes();
     /// <summary>Replaces one existing, unambiguous plaintext invoice identifier. Other fields and visible PDF content are retained. Signed, structured or missing fields are rejected.</summary>
     public PdfCiiInvoiceDocument WithDocumentId(string documentId) {
         ArgumentException.ThrowIfNullOrWhiteSpace(documentId);

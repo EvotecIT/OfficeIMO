@@ -75,29 +75,6 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Returns the raw VBA project from the given document.
-        /// </summary>
-        /// <param name="document">Document containing macros.</param>
-        /// <returns>Byte array with the macros or <c>null</c> when absent.</returns>
-        internal static byte[]? ExtractMacros(WordDocument document) {
-            ArgumentNullException.ThrowIfNull(document);
-            WordPartView? part = document.GetVbaPart(out _);
-            return part == null ? null : WordDocument.ReadVbaPart(part);
-        }
-
-        /// <summary>
-        /// Saves the VBA project from a document to the specified file.
-        /// </summary>
-        /// <param name="document">Source document.</param>
-        /// <param name="filePath">Destination path.</param>
-        internal static void SaveMacros(WordDocument document, string filePath) {
-            if (string.IsNullOrEmpty(filePath)) throw new ArgumentNullException(nameof(filePath));
-            var data = ExtractMacros(document);
-            if (data == null) return;
-            OfficeFileCommit.WriteAllBytes(filePath, data);
-        }
-
-        /// <summary>
         /// Removes a single macro module from a document.
         /// </summary>
         /// <param name="document">Document to modify.</param>

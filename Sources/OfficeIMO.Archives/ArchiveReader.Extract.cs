@@ -10,9 +10,9 @@ public sealed partial class ArchiveReader {
     /// <exception cref="OfficeInvalidFileException">The input is corrupt, unsafe or conflicting.</exception>
     /// <exception cref="NotSupportedException">The input uses an unsupported format or extraction feature.</exception>
     /// <exception cref="IOException">The destination is occupied, contains links, or cannot be published.</exception>
-    public static ArchiveExtractionResult Extract(string archivePath, string destinationDirectory,
+    public static ArchiveExtractionResult Extract(string path, string destinationDirectory,
         ArchiveExtractionOptions? options = null, CancellationToken cancellationToken = default) =>
-        ArchiveExtractor.Extract(archivePath, destinationDirectory, options, cancellationToken);
+        ArchiveExtractor.Extract(path, destinationDirectory, options, cancellationToken);
 
     /// <summary>Extracts an archive read from a stream, from its current position through EOF, under the input limit.
     /// The stream stays open. <see cref="ArchiveReaderOptions.SourceName"/> names a stream whose format or extracted file

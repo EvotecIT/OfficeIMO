@@ -1332,7 +1332,7 @@ static OfficeIMO.Excel.ExcelConnectorOptionsFluent.StartConnectionSite(this Offi
 static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeOpenXmlPackageOptions? value) -> OfficeIMO.Excel.ExcelCreateOptions!
 static OfficeIMO.Excel.ExcelCreateOptionsFluent.PackageOptions(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, System.Action<OfficeIMO.OfficeOpenXmlPackageOptions!>! configure) -> OfficeIMO.Excel.ExcelCreateOptions!
 static OfficeIMO.Excel.ExcelDocument.Load(System.IO.Stream! stream, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
-static OfficeIMO.Excel.ExcelDocument.Load(string! filePath, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
+static OfficeIMO.Excel.ExcelDocument.Load(string! path, OfficeIMO.Excel.ExcelLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelDocumentFluent.VbaProject(this OfficeIMO.Excel.ExcelDocument! excelDocument, OfficeIMO.OfficeVbaProject! project, OfficeIMO.OfficeVbaEditOptions? options = null) -> OfficeIMO.Excel.ExcelDocument!
 static OfficeIMO.Excel.ExcelFunnelChartOptionsFluent.SortDescending(this OfficeIMO.Excel.ExcelFunnelChartOptions! excelFunnelChartOptions, bool value = true) -> OfficeIMO.Excel.ExcelFunnelChartOptions!
 static OfficeIMO.Excel.ExcelGroupShapeFluent.Description(this OfficeIMO.Excel.ExcelGroupShape! excelGroupShape, string! value) -> OfficeIMO.Excel.ExcelGroupShape!
@@ -1630,3 +1630,9 @@ static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxStyles(this OfficeIMO.Excel.Exc
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlDepth(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelLoadOptionsFluent.MaxXmlElements(this OfficeIMO.Excel.ExcelLoadOptions! excelLoadOptions, int value) -> OfficeIMO.Excel.ExcelLoadOptions!
 static OfficeIMO.Excel.ExcelSaveOptionsFluent.DefaultFontMaximumDigitWidth(this OfficeIMO.Excel.ExcelSaveOptions! excelSaveOptions, OfficeIMO.OfficeLength? value) -> OfficeIMO.Excel.ExcelSaveOptions!
+*REMOVED*OfficeIMO.Excel.ExcelCreateOptions.Overwrite.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelCreateOptions.Overwrite.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelCreateOptionsFluent.Overwrite(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, bool value = true) -> OfficeIMO.Excel.ExcelCreateOptions!
+OfficeIMO.Excel.ExcelCreateOptions.FileConflict.get -> OfficeIMO.OfficeFileConflictPolicy
+OfficeIMO.Excel.ExcelCreateOptions.FileConflict.set -> void
+static OfficeIMO.Excel.ExcelCreateOptionsFluent.FileConflict(this OfficeIMO.Excel.ExcelCreateOptions! excelCreateOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Excel.ExcelCreateOptions!

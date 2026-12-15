@@ -9,8 +9,12 @@ public sealed partial class ExcelCreateOptions {
     public string? Template { get; set; }
     /// <summary>Optional caller-owned template stream. It cannot be combined with Template.</summary>
     public Stream? TemplateStream { get; set; }
-    /// <summary>Allows a template destination to replace an existing file. The default is true.</summary>
-    public bool Overwrite { get; set; } = true;
+    /// <summary>
+    /// What a path-associated create does when the destination already exists. <see cref="OfficeFileConflictPolicy.Replace"/>
+    /// (the default) replaces it on save; <see cref="OfficeFileConflictPolicy.Fail"/> refuses to create the document.
+    /// <see cref="OfficeFileConflictPolicy.Rename"/> is rejected because the document keeps the path it was created with.
+    /// </summary>
+    public OfficeFileConflictPolicy FileConflict { get; set; } = OfficeFileConflictPolicy.Replace;
     /// <summary>Optional package settings applied when reading the template.</summary>
     public OfficeOpenXmlPackageOptions? PackageOptions { get; set; }
     /// <summary>Optional worksheet created when a new workbook has no sheets.</summary>

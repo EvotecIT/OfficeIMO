@@ -33,15 +33,15 @@ namespace OfficeIMO.Excel {
         /// <summary>
         /// Creates a new Excel document at the specified path.
         /// </summary>
-        /// <param name="filePath">Path to the new file.</param>
+        /// <param name="path">Path to the new file.</param>
         /// <param name="options">Creation and persistence options.</param>
         /// <returns>Created <see cref="ExcelDocument"/> instance.</returns>
-        public static ExcelDocument Create(string filePath, ExcelCreateOptions? options = null) {
-            ArgumentException.ThrowIfNullOrWhiteSpace(filePath);
-            OfficeDestinationFormat.RequireOwn(filePath, "Excel", WritableFormats);
+        public static ExcelDocument Create(string path, ExcelCreateOptions? options = null) {
+            ArgumentException.ThrowIfNullOrWhiteSpace(path);
+            OfficeDestinationFormat.RequireOwn(path, "Excel", WritableFormats);
             ExcelCreateOptions resolved = options ?? new ExcelCreateOptions();
-            if (resolved.Template != null || resolved.TemplateStream != null) return CreateFromUnifiedOptions(filePath, null, resolved);
-            return CreateOwnedDocument(resolved, CreatedDocumentTypeOf(filePath) ?? resolved.DocumentType, filePath, sourceStream: null);
+            if (resolved.Template != null || resolved.TemplateStream != null) return CreateFromUnifiedOptions(path, null, resolved);
+            return CreateOwnedDocument(resolved, CreatedDocumentTypeOf(path) ?? resolved.DocumentType, path, sourceStream: null);
         }
 
         /// <summary>

@@ -40,28 +40,28 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// Extract image from Word Document and save it to file
         /// </summary>
-        /// <param name="fileToSave"></param>
-        public void Save(string fileToSave) {
+        /// <param name="path"></param>
+        public void Save(string path) {
             if (ResolveImagePart() == null) {
                 throw new InvalidOperationException("Image is linked externally and cannot be saved.");
             }
 
-            if (File.Exists(fileToSave) && new FileInfo(fileToSave).IsReadOnly) {
-                throw new IOException($"Failed to save to '{fileToSave}'. The file is read-only.");
+            if (File.Exists(path) && new FileInfo(path).IsReadOnly) {
+                throw new IOException($"Failed to save to '{path}'. The file is read-only.");
             }
 
-            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(fileToSave));
+            var directory = System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path));
             if (!string.IsNullOrEmpty(directory) && Directory.Exists(directory)) {
                 var dirInfo = new DirectoryInfo(directory);
                 if (dirInfo.Attributes.HasFlag(FileAttributes.ReadOnly)) {
-                    throw new IOException($"Failed to save to '{fileToSave}'. The directory is read-only.");
+                    throw new IOException($"Failed to save to '{path}'. The directory is read-only.");
                 }
             }
 
             try {
-                OfficeFileCommit.WriteAllBytes(fileToSave, ToBytes());
+                OfficeFileCommit.WriteAllBytes(path, ToBytes());
             } catch (UnauthorizedAccessException ex) {
-                throw new IOException($"Failed to save to '{fileToSave}'. Access denied or path is read-only.", ex);
+                throw new IOException($"Failed to save to '{path}'. Access denied or path is read-only.", ex);
             }
         }
 

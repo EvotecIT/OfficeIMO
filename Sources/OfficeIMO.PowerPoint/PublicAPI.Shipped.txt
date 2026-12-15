@@ -1517,7 +1517,7 @@ OfficeIMO.PowerPoint.PowerPointDocument.InspectVisuals(string! sourceKind = "gen
 OfficeIMO.PowerPoint.PowerPointDocument.LegacyPptImportDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.LegacyPpt.Diagnostics.LegacyPptImportDiagnostic!>!
 OfficeIMO.PowerPoint.PowerPointDocument.MoveSlide(int fromIndex, int toIndex) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.OpenEmbeddedPayload(string! id, long maximumBytes, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.IO.Stream!
-OfficeIMO.PowerPoint.PowerPointDocument.OpenInApplication(string? filePath = null) -> void
+OfficeIMO.PowerPoint.PowerPointDocument.OpenInApplication(string? path = null) -> void
 OfficeIMO.PowerPoint.PowerPointDocument.PersistenceMode.get -> OfficeIMO.DocumentPersistenceMode
 OfficeIMO.PowerPoint.PowerPointDocument.PreviewComposition(OfficeIMO.PowerPoint.PowerPointDeckPlan! plan, OfficeIMO.PowerPoint.PowerPointCompositionOptions! options) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.PowerPoint.PowerPointDeckPlanSlideRenderSummary!>!
 OfficeIMO.PowerPoint.PowerPointDocument.Properties.get -> OfficeIMO.PowerPoint.PowerPointBuiltinDocumentProperties!
@@ -4404,8 +4404,8 @@ static OfficeIMO.PowerPoint.PowerPointDesignerSlideOptionsFluent.TemplateLayout<
 static OfficeIMO.PowerPoint.PowerPointDesignerSlideOptionsFluent.TitleAccentStyle<TSelf>(this TSelf! powerPointDesignerSlideOptions, OfficeIMO.PowerPoint.PowerPointTitleAccentStyle value) -> TSelf!
 static OfficeIMO.PowerPoint.PowerPointDocument.Create(OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.Create(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! filePath, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
-static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! filePath, System.Action<OfficeIMO.PowerPoint.PowerPointDocumentScope!>! compose, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! path, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
+static OfficeIMO.PowerPoint.PowerPointDocument.Create(string! path, System.Action<OfficeIMO.PowerPoint.PowerPointDocumentScope!>! compose, OfficeIMO.PowerPoint.PowerPointCreateOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.Load(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
@@ -4413,7 +4413,7 @@ static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.
 static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.Load(string! path, OfficeIMO.PowerPoint.PowerPointLoadOptions? options, out OfficeIMO.OfficeConversionReport! report) -> OfficeIMO.PowerPoint.PowerPointDocument!
 static OfficeIMO.PowerPoint.PowerPointDocument.LoadAsync(System.IO.Stream! stream, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.PowerPointDocument!>!
-static OfficeIMO.PowerPoint.PowerPointDocument.LoadAsync(string! filePath, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.PowerPointDocument!>!
+static OfficeIMO.PowerPoint.PowerPointDocument.LoadAsync(string! path, OfficeIMO.PowerPoint.PowerPointLoadOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.PowerPoint.PowerPointDocument!>!
 static OfficeIMO.PowerPoint.PowerPointDocument.RemoveProvenance(byte[]! presentationBytes, string! fileName = "presentation.pptx", OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.PowerPoint.PowerPointDocument.RemoveProvenance(string! inputPath, string! outputPath, OfficeIMO.Provenance.OfficeProvenanceRemovalOptions? options = null) -> OfficeIMO.Provenance.OfficeProvenanceRemovalResult!
 static OfficeIMO.PowerPoint.PowerPointDocument.RemoveSelectedContent(byte[]! presentationBytes, OfficeIMO.ContentSafety.OfficeContentCleanupSelection! selection, string! fileName = "presentation.pptx", OfficeIMO.ContentSafety.OfficeContentCleanupOptions? options = null) -> OfficeIMO.ContentSafety.OfficeContentCleanupResult!

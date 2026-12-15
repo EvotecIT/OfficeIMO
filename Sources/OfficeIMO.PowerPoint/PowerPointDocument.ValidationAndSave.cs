@@ -7,8 +7,8 @@ using OfficeIMO.PowerPoint.LegacyPpt.Write;
 namespace OfficeIMO.PowerPoint {
     public sealed partial class PowerPointDocument {
         /// <summary>Opens the associated presentation in the operating system's registered application.</summary>
-        public void OpenInApplication(string? filePath = null) {
-            string target = string.IsNullOrEmpty(filePath) ? _filePath : filePath!;
+        public void OpenInApplication(string? path = null) {
+            string target = string.IsNullOrEmpty(path) ? _filePath : path!;
             if (string.IsNullOrEmpty(target)) {
                 throw new InvalidOperationException("The presentation has no associated file path.");
             }

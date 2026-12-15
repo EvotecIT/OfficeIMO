@@ -8,8 +8,8 @@ namespace OfficeIMO.Word {
     // Provides functionality for creating, loading and manipulating Word documents.
     public partial class WordDocument : IDisposable {
         /// <summary>Opens the associated document in the operating system's registered application.</summary>
-        public void OpenInApplication(string? filePath = null) {
-            string? target = string.IsNullOrEmpty(filePath) ? FilePath : filePath;
+        public void OpenInApplication(string? path = null) {
+            string? target = string.IsNullOrEmpty(path) ? FilePath : path;
             if (string.IsNullOrEmpty(target)) {
                 throw new InvalidOperationException("The document has no associated file path.");
             }
