@@ -263,7 +263,7 @@ public sealed class PdfConversionTypographyTests {
             sheet.Cell(4, 1).Value("Київ");
             // This fixture tests font embedding and mapping, independently of default-row clipping.
             for (int row = 1; row <= 4; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
                 sheet.Cell(row, 1).VerticalAlignment(ExcelVerticalAlignment.Top);
             }
             document.Save();

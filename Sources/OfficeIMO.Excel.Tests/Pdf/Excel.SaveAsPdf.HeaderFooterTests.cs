@@ -311,7 +311,7 @@ public partial class Excel {
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.True(snapshot.DifferentFirstPage);
-            Assert.True(snapshot.DifferentOddEven);
+            Assert.True(snapshot.DifferentOddAndEvenPages);
             Assert.Equal("Odd Header &A", snapshot.HeaderCenter);
             Assert.Equal("First Header &A", snapshot.FirstHeaderCenter);
             Assert.Equal("Even Header &A", snapshot.EvenHeaderCenter);
@@ -356,7 +356,7 @@ public partial class Excel {
             sheet.PageSetup.DifferentFirstPage = true;
             sheet.PageSetup.FirstPageHeader.Center.Text = string.Empty;
             sheet.PageSetup.FirstPageFooter.Center.Text = string.Empty;
-            sheet.PageSetup.DifferentOddEven = true;
+            sheet.PageSetup.DifferentOddAndEvenPages = true;
             sheet.PageSetup.EvenPageHeader.Center.Text = string.Empty;
             sheet.PageSetup.EvenPageFooter.Center.Text = string.Empty;
             document.Save();
@@ -394,7 +394,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("Metric");
             sheet.Cell(2, 1).Value("HeaderFooterImageBody");
             sheet.PageSetup.Header.Center.Text = "Logo Header";
-            sheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sheet.PageSetup.Header.Center.Image(imageBytes, width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             ExcelSheet.ExcelHeaderFooterInfo snapshot = sheet.GetHeaderFooter();
             Assert.True(snapshot.HeaderHasPicturePlaceholder);
@@ -452,7 +452,7 @@ public partial class Excel {
 
             sourceSheet.PageSetup.Header.Center.Text = "Odd Header &A";
             sourceSheet.PageSetup.Footer.Center.Text = "Odd Footer &P";
-            sourceSheet.PageSetup.Header.Center.Image(imageBytes, "image/png", width: OfficeLength.Points(24), height: OfficeLength.Points(16));
+            sourceSheet.PageSetup.Header.Center.Image(imageBytes, width: OfficeLength.Points(24), height: OfficeLength.Points(16));
 
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {
                 Worksheet worksheet = package.WorkbookPart!.WorksheetParts.Single().Worksheet;

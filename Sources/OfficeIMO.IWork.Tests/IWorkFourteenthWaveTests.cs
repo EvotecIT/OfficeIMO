@@ -83,7 +83,7 @@ public sealed partial class IWorkBoundaryTests {
 
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
 
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20d)), result.Value.Sheets[0].DefaultRowHeight);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(20d), result.Value.Sheets[0].DefaultRowHeight);
     }
 
     private static MemoryStream CreatePagesPackageWithRepeatedHeader(int sectionCount) {

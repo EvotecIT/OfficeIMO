@@ -86,7 +86,7 @@ public sealed class ExcelChartContractTests {
             Assert.Equal(OfficeChartType.BarClustered, chart.ChartType);
             AssertData(chart, new[] { "North", "South" }, new[] { "Cost", "Forecast", "Revenue" },
                 new[] { 0.125d, 0.205d }, new[] { 200.25d, 301.75d }, new[] { 100.125d, 150.875d });
-            Assert.Equal("C4:G6", reopened.GetTableRange("Sales"));
+            Assert.Equal("C4:G6", reopened.Table("Sales").Range);
             Assert.Equal("\"$\"#,##0.00", reopened.Cell(5, 3).GetStyle().NumberFormatCode);
             Assert.Equal("0.0%", reopened.Cell(5, 6).GetStyle().NumberFormatCode);
             Assert.Equal("0.0\" forecast\"", reopened.Cell(5, 7).GetStyle().NumberFormatCode);
@@ -118,7 +118,7 @@ public sealed class ExcelChartContractTests {
         rows.Rows.Add("North", 100d, "First", 40d, DBNull.Value, "5");
         rows.Rows.Add("South", 150d, "Second", 60d, DBNull.Value, "unknown");
         sheet.AddTable(rows, new OfficeTableOptions { Name = "Sales" }, row: 3, column: 2);
-        sheet.SetTableTotalsByName("Sales", new Dictionary<string, ExcelTableTotalsFunction> { ["Revenue"] = ExcelTableTotalsFunction.Sum });
+        sheet.Table("Sales").Totals(new Dictionary<string, ExcelTableTotalsFunction> { ["Revenue"] = ExcelTableTotalsFunction.Sum });
         sheet.Cell(30, 3).Value(999999d);
         using var runspace = Open(book);
         Assert.Empty(Invoke(runspace, "Add-OfficeExcelChart -Document $book -Table Sales -Address H3"));

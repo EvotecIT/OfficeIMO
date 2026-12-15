@@ -16,9 +16,9 @@ public sealed class ExcelXlsbCommentTests {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Value");
-            sheet.SetComment("B2", "Check this total", "Alice");
-            sheet.SetComment("D5", "Line one\nLine two", "Bob");
-            sheet.SetComment("A10", "Second note", "Alice");
+            sheet.AddComment("B2", "Check this total", "Alice");
+            sheet.AddComment("D5", "Line one\nLine two", "Bob");
+            sheet.AddComment("A10", "Second note", "Alice");
             document.AddSheet("Empty").Cell(1, 1).Value(1);
         });
 
@@ -36,7 +36,7 @@ public sealed class ExcelXlsbCommentTests {
     [Fact]
     public void Plain_comment_text_without_runs_survives_native_xlsb_save() {
         byte[] xlsx = SdkPackageSnapshot.Edit(
-            CreateXlsx(document => document.AddSheet("Data").SetComment("B2", "placeholder", "Alice")),
+            CreateXlsx(document => document.AddSheet("Data").AddComment("B2", "placeholder", "Alice")),
             package => {
                 // SpreadsheetML also allows comment text as a single <t> without formatting runs.
                 var text = SingleCommentList(package)
@@ -55,7 +55,7 @@ public sealed class ExcelXlsbCommentTests {
     public void Formatted_comment_runs_survive_native_xlsb_save() {
         byte[] xlsx = CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetCommentRichText("C3", new[] {
+            sheet.AddComment("C3", new[] {
                 new ExcelRichTextRun("Warning: ") { Bold = true },
                 new ExcelRichTextRun("check "),
                 new ExcelRichTextRun("inputs") { Italic = true, FontFamily = "Tahoma" },
@@ -80,7 +80,7 @@ public sealed class ExcelXlsbCommentTests {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Before");
-            sheet.SetComment("B2", "Keep me", "Alice");
+            sheet.AddComment("B2", "Keep me", "Alice");
         }));
 
         byte[] edited;
@@ -101,8 +101,8 @@ public sealed class ExcelXlsbCommentTests {
     public void Editing_comments_of_a_loaded_xlsb_rewrites_its_comment_parts() {
         byte[] source = SaveAsXlsb(CreateXlsx(document => {
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("B2", "Original", "Alice");
-            sheet.SetComment("C3", "Unchanged", "Bob");
+            sheet.AddComment("B2", "Original", "Alice");
+            sheet.AddComment("C3", "Unchanged", "Bob");
         }));
 
         var guid = new Guid("1b019023-c812-4e84-b157-230aeacf0ac6");
@@ -110,8 +110,8 @@ public sealed class ExcelXlsbCommentTests {
 
         byte[] edited;
         using (ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source))) {
-            loaded["Data"].SetComment("B2", "Revised", "Carol");
-            loaded["Data"].SetComment("E7", "Added", "Bob");
+            loaded["Data"].AddComment("B2", "Revised", "Carol");
+            loaded["Data"].AddComment("E7", "Added", "Bob");
             edited = loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         }
 
@@ -131,7 +131,7 @@ public sealed class ExcelXlsbCommentTests {
         byte[] source = SaveAsXlsb(CreateXlsx(document => document.AddSheet("Data").Cell(1, 1).Value(1)));
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-        loaded["Data"].SetComment("A1", "New", "Alice");
+        loaded["Data"].AddComment("A1", "New", "Alice");
 
         OfficeConversionException error = Assert.Throws<OfficeConversionException>(() => loaded.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb }));
         Assert.Contains("had no comments", Assert.Single(error.Report.Diagnostics, finding => finding.Code == "xlsb-write-comment").Message);
@@ -155,7 +155,7 @@ public sealed class ExcelXlsbCommentTests {
         Directory.CreateDirectory(directory);
         try {
             using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(source));
-            loaded["Data"].SetComment("A1", "New", "Alice");
+            loaded["Data"].AddComment("A1", "New", "Alice");
 
             OfficeConversionReport first = Save(loaded, toPath, Path.Combine(directory, "first.xlsb"), OfficeLossPolicy.Report, out _);
             Assert.Contains(first.Diagnostics, finding => finding.Code == "xlsb-write-comment");
@@ -194,7 +194,7 @@ public sealed class ExcelXlsbCommentTests {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Value("Gradient").GradientFill(OfficeColor.Parse("#FF0000"), OfficeColor.Parse("#0000FF"));
-        sheet.SetCommentRichText(1, 1, new[] {
+        sheet.AddComment(1, 1, new[] {
             new ExcelRichTextRun("Bold") { Bold = true, FontFamily = "Courier New" },
             new ExcelRichTextRun(" plain")
         });
@@ -214,7 +214,7 @@ public sealed class ExcelXlsbCommentTests {
     [Fact]
     public void Native_write_refuses_processing_instruction_in_the_note_list() {
         using ExcelDocument created = ExcelDocument.Create();
-        created.AddSheet("Data").SetComment("A1", "Note", "Alice");
+        created.AddSheet("Data").AddComment("A1", "Note", "Alice");
         using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(created, package =>
             SingleCommentList(package).Append(
                 new DocumentFormat.OpenXml.OpenXmlMiscNode(System.Xml.XmlNodeType.ProcessingInstruction, "<?vendor preserve?>")));

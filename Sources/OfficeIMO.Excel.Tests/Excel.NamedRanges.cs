@@ -74,13 +74,13 @@ namespace OfficeIMO.Tests {
             }
 
             using (var document = ExcelDocument.Load(filePath)) {
-                var globals = document.GetAllNamedRanges();
+                var globals = document.GetNamedRanges().Where(range => range.SheetName == null).ToList();
                 Assert.Single(globals);
-                Assert.Equal("'Data'!$A$1:$A$2", globals["GlobalRange"]);
+                Assert.Equal("'Data'!$A$1:$A$2", globals.Single(range => range.Name == "GlobalRange").Reference);
                 var sheet = document.Sheets.First(s => s.Name == "Data");
-                var locals = sheet.GetAllNamedRanges();
+                var locals = sheet.GetNamedRanges();
                 Assert.Single(locals);
-                Assert.Equal("$A$1:$B$2", locals["LocalRange"]);
+                Assert.Equal("'Data'!$A$1:$B$2", locals.Single(range => range.Name == "LocalRange").Reference);
             }
             File.Delete(filePath);
         }

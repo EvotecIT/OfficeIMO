@@ -17,7 +17,7 @@ namespace OfficeIMO.Tests {
         [InlineData(12U, 13D, 273)]
         public void ExcelImage_RangeUsesImplicitColumnGeometryBeforeAndAfterSave(uint baseWidth, double? storedWidth, int expectedPixels) {
             using ExcelDocument created = ExcelDocument.Create();
-            created.AddSheet("ImplicitWidth").DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            created.AddSheet("ImplicitWidth").DefaultRowHeight(OfficeIMO.OfficeLength.Points(15D));
             using ExcelDocument document = ImageExportEditPackage(created, "ImplicitWidth", (workbook, worksheet) => {
                 SetMissingGridFont(workbook);
                 X.SheetFormatProperties format = worksheet.GetFirstChild<X.SheetFormatProperties>()!;
@@ -39,7 +39,7 @@ namespace OfficeIMO.Tests {
         public void ExcelChart_TwoCellAnchorUsesImplicitWidthAndRefreshesWhenBaseChanges() {
             using ExcelDocument created = ExcelDocument.Create();
             ExcelSheet createdSheet = created.AddSheet("ImplicitChart");
-            createdSheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            createdSheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(15D));
             createdSheet.Cell(1, 1).Value("Category");
             createdSheet.Cell(1, 2).Value("Value");
             createdSheet.Cell(2, 1).Value("Only");
@@ -73,7 +73,7 @@ namespace OfficeIMO.Tests {
         [InlineData(true)]
         public void ExcelDrawing_StoredColumnWidthAppliesRegardlessOfCustomWidthFlag(bool? customWidth) {
             using ExcelDocument created = ExcelDocument.Create();
-            created.AddSheet("StoredWidth").DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(15D)));
+            created.AddSheet("StoredWidth").DefaultRowHeight(OfficeIMO.OfficeLength.Points(15D));
             using ExcelDocument document = ImageExportEditPackage(created, "StoredWidth", (workbook, worksheet) => {
                 SetMissingGridFont(workbook);
                 worksheet.GetFirstChild<X.SheetFormatProperties>()!.BaseColumnWidth = 8U;

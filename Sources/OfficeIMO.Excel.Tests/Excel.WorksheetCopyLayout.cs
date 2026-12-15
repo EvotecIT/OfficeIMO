@@ -28,7 +28,7 @@ namespace OfficeIMO.Tests {
             string copiedPath = sourcePath;
             if (route == "WithinWorkbook") {
                 using var document = ExcelDocument.Load(sourcePath);
-                document.CopyWorksheet("Data", "Copy", ExcelSheetNameValidationMode.Strict);
+                document.DuplicateSheet(document.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict);
                 document.Save();
             } else {
                 copiedPath = targetPath;
@@ -64,7 +64,7 @@ namespace OfficeIMO.Tests {
                         SheetNameValidationMode = ExcelSheetNameValidationMode.Strict
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 }
                 targetDocument.Save();
             }

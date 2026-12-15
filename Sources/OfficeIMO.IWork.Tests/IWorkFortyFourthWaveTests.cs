@@ -32,7 +32,7 @@ public sealed partial class IWorkBoundaryTests {
         using var result = IWorkSourceDocument.Load(package, IWorkDocumentKind.Numbers).ConvertToExcel();
 
         Assert.False(result.IsVisualFallback);
-        Assert.Equal(OfficeIMO.Excel.ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(12.345d)), result.Value.Sheets[0].DefaultRowHeight);
+        Assert.Equal(OfficeIMO.OfficeLength.Points(12.345d), result.Value.Sheets[0].DefaultRowHeight);
     }
 
     [Fact]

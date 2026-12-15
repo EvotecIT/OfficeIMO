@@ -21,7 +21,7 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         numericName.Cell(1, 1).Value("Keep first data");
         lookup.Cell(1, 1).Value("Keep lookup data");
         var other = expected == "2" ? lookup : numericName;
-        book.ActiveWorksheet(other);
+        book.ActiveSheet = other;
         using var runspace = Open(book);
         runspace.SessionStateProxy.SetVariable("selected", lookup);
         var output = Invoke(runspace, "Set-OfficeExcelSheet " + (explicitDocument ? "-Document $book " : string.Empty)
@@ -50,7 +50,7 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         using var runspace = Open(book);
         Assert.Empty(Invoke(runspace, "Set-OfficeExcelSheet -Document $book -Sheet Lookups -Active:$false -NoTabColor:$false"));
         Assert.True(book["Lookups"].VeryHidden);
-        Assert.Equal(0, book.ActiveWorksheetIndex);
+        Assert.Equal(0, book.ActiveSheetIndex);
         using (var unchanged = Save(book))
         using (var previousPackage = SpreadsheetDocument.Open(unchanged, false)) {
             var previousSheet = previousPackage.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name!.Value == "Lookups");
@@ -59,12 +59,12 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         }
         Assert.Empty(Invoke(runspace, "$book | Set-OfficeExcelSheet -Sheet 2 -NoTabColor"));
         Assert.True(book["Lookups"].VeryHidden);
-        Assert.Equal(0, book.ActiveWorksheetIndex);
+        Assert.Equal(0, book.ActiveSheetIndex);
         Assert.Empty(Invoke(runspace, "$book | Set-OfficeExcelSheet -Sheet 2 -Visibility Visible -Active"));
         using var bytes = Save(book);
         using var saved = ExcelDocument.Load(bytes);
         Assert.False(saved["Lookups"].Hidden);
-        Assert.Equal(1, saved.ActiveWorksheetIndex);
+        Assert.Equal(1, saved.ActiveSheetIndex);
         bytes.Position = 0;
         using var package = SpreadsheetDocument.Open(bytes, false);
         var native = package.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name!.Value == "Lookups");
@@ -91,7 +91,7 @@ public sealed class ExcelSheetOptionsWorkflowTests {
         var error = Record.Exception(() => shell.Invoke());
         Assert.True(error != null || shell.HadErrors);
         Assert.False(lookup.Hidden);
-        Assert.Equal(0, book.ActiveWorksheetIndex);
+        Assert.Equal(0, book.ActiveSheetIndex);
         using var bytes = Save(book);
         using var package = SpreadsheetDocument.Open(bytes, false);
         var native = package.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Single(sheet => sheet.Name!.Value == "Lookups");

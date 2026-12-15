@@ -83,7 +83,7 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         OperationCanceledException error = Assert.Throws<OperationCanceledException>(() =>
             sheet.AddTable(Rows(), new (string, Func<int, object?>)[] {
                 ("Value", value => { selectors++; return value; })
-            }, new ExcelTableOptions { CancellationToken = cancellation.Token }));
+            }, cancellationToken: cancellation.Token));
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(cancelAtEnd ? 2 : 1, reads);
         Assert.True(disposed);
@@ -216,12 +216,12 @@ public sealed class ExcelNativeAuthoringReviewRegressions {
         var sheet = workbook.AddSheet("Data");
         using var cancellation = new CancellationTokenSource();
         int formats = 0;
-        var options = new ExcelTableOptions { CancellationToken = cancellation.Token };
+        var options = new ExcelTableOptions();
         options.Formatters["Value"] = value => { formats++; return value?.ToString() ?? string.Empty; };
         var columns = new (string Header, Func<int, object?> Selector)[] {
             ("Value", value => { cancellation.Cancel(); return value; })
         };
-        var error = Assert.Throws<OperationCanceledException>(() => sheet.AddTable(new[] { 1 }, columns, options));
+        var error = Assert.Throws<OperationCanceledException>(() => sheet.AddTable(new[] { 1 }, columns, options, cancellationToken: cancellation.Token));
         Assert.Equal(cancellation.Token, error.CancellationToken);
         Assert.Equal(0, formats);
         Assert.Empty(sheet.GetTables());

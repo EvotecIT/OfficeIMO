@@ -14,12 +14,12 @@ public sealed class ExcelPdfTextFormattingTests {
             .Value("Styled")
             .Bold()
             .Italic()
-            .Underline(OfficeTextDecorationStyle.Double)
+            .UnderlineStyle(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript()
             .FontFamily("Aptos")
             .FontSize(global::OfficeIMO.OfficeLength.Points(14))
-            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         PdfCore.PdfDocument pdf = document.ToPdf(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,

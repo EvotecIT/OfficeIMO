@@ -17,10 +17,10 @@ public class ExcelTextFormattingTests {
                 ExcelSheet sheet = document.AddSheet("Text");
                 sheet.Cell(1, 1).Value("Primary")
                     .Bold().Italic()
-                    .Underline(OfficeTextDecorationStyle.DoubleAccounting)
+                    .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting)
                     .Strikethrough().Superscript()
-                    .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(OfficeColor.Parse("336699"));
-                sheet.Range("A2:A3").Underline(OfficeTextDecorationStyle.Double)
+                    .FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(OfficeColor.Parse("336699"));
+                sheet.Range("A2:A3").UnderlineStyle(OfficeTextDecorationStyle.Double)
                     .Italic().Strikethrough().Subscript().FontSize(global::OfficeIMO.OfficeLength.Pixels(18));
                 sheet.Cell(4, 1).FontSize(global::OfficeIMO.OfficeLength.Inches(0.25));
                 sheet.Cell(1, 2).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(14)).RichText(

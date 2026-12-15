@@ -20,7 +20,7 @@ public sealed class ExcelLegacyStructureEditingTests {
             ? ExcelWorksheetScan.Cells(document.Sheets[0].GetOrCreateSheetData()).Single().StyleIndex!.Value : 0U;
         var added = document.AddSheet("Layout only");
         added.ColumnWidth(2, ExcelColumnWidth.Characters(12.5));
-        added.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21)));
+        added.RowHeight(3, OfficeIMO.OfficeLength.Points(21));
         using ExcelDocument? styled = explicitStyle
             ? SdkMarkupEdits.EditWorksheetAndLoad(document, added.Name,
                 worksheet => worksheet.GetFirstChild<Columns>()!.Elements<Column>().Single().Style = style)
@@ -77,7 +77,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         var model = LegacyXlsWorkbook.Load(new MemoryStream(original));
         string? removedCodeName = model.Worksheets.Single(sheet => sheet.Name == removedName).CodeName;
         var retained = document.Sheets[0]; retained.Name = "Sales Łódź"; retained.Cell(1, 1).Value(42D);
-        document.ReorderWorksheet(retained, WorkbookSheetEntryCount(document) - 1);
+        document.MoveSheet(retained, WorkbookSheetEntryCount(document) - 1);
         document.RemoveSheet(removedName);
         var added = document.AddSheet("Added data");
         added.Cell(1, 1).Value("New worksheet host");
@@ -122,7 +122,7 @@ public sealed class ExcelLegacyStructureEditingTests {
         seed.SetNamedRange("GlobalThird", "'Third'!A1", save: false);
         third.Cell(2, 1).Formula("GlobalThird+1"); third.RecalculateSupportedFormulas();
         using var document = ExcelDocument.Load(new MemoryStream(seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls })));
-        document.ReorderWorksheet("Second", 0);
+        document.MoveSheet(document.GetSheet("Second"), 0);
         Assert.Equal(0U, document.SdkWorkbookPart().Workbook.DefinedNames!.Elements<DefinedName>().Single(name => name.Name == "SecondLocal").LocalSheetId?.Value);
         document.RemoveSheet("First");
         byte[] bytes = document.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xls });

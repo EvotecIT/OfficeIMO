@@ -1332,7 +1332,7 @@ namespace OfficeIMO.Tests {
             Assert.True(projected.View.RightToLeft);
             Assert.False(projected.View.ShowRowColumnHeadings);
             Assert.False(projected.View.ShowZeros);
-            Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), projected.DefaultRowHeight);
+            Assert.Equal(OfficeIMO.OfficeLength.Points(18.5d), projected.DefaultRowHeight);
             Assert.False(projected.DefaultRowsHidden);
             Assert.Equal(ExcelColumnWidth.Characters(11d), projected.DefaultColumnWidth);
             ExcelWorksheetViewInfo projectedView = projected.View.Inspect();

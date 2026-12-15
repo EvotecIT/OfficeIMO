@@ -120,8 +120,8 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = CreateOrdersTable(document, 3);
 
-            Assert.True(string.IsNullOrEmpty(sheet.Cell(1, 1).GetStyle().HorizontalAlignment));
-            Assert.Equal("right", sheet.Cell(1, 3).GetStyle().HorizontalAlignment);
+            Assert.True(string.IsNullOrEmpty(sheet.Cell(1, 1).GetStyle().HorizontalAlignmentToken));
+            Assert.Equal("right", sheet.Cell(1, 3).GetStyle().HorizontalAlignmentToken);
         }
 
         [Fact]

@@ -69,7 +69,7 @@ public sealed class IWorkNumberFormatCorpusTests {
         using var reopened = ExcelDocument.Load(saved);
         ExcelRangeVisualInfo snapshot = reopened.Sheets[0].Range("B1:B13").CreateVisualSnapshot();
         foreach (int row in new[] { 3, 5, 8, 10 }) {
-            Assert.Equal("FF0000", Assert.Single(snapshot.Cells, c => c.Row == row).Style.FontColorHex);
+            Assert.Equal("FF0000", Assert.Single(snapshot.Cells, c => c.Row == row).Style.FontColor?.ToRgbHex());
         }
     }
 }

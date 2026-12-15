@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
         public void Test_MutationSnapshot_RestoresDeletedCommentPartRelationships() {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
-            sheet.SetComment("A1", "Legacy", "Tester");
+            sheet.AddComment("A1", "Legacy", "Tester");
             ExcelThreadedCommentResult threaded = sheet.AddThreadedComment("B1", "Threaded", "Tester");
             var worksheetPart = sheet.WorksheetPart;
             var legacyPart = worksheetPart.FirstPartOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.WorksheetComments);

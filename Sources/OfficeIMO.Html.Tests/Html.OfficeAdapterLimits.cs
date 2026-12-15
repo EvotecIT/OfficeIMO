@@ -97,7 +97,7 @@ public sealed class HtmlOfficeAdapterLimitTests {
         using ExcelDocument workbook = result.Value;
 
         ExcelImage image = Assert.Single(Assert.Single(workbook.Sheets).Images);
-        Assert.Equal("Accepted", image.Description);
+        Assert.Equal("Accepted", image.AltText);
         Assert.Equal(1, result.Images);
         Assert.Contains(result.Report.NativeDiagnostics,
             diagnostic => diagnostic.Code == HtmlConversionDiagnosticCodes.ResourceTypeUnsupported

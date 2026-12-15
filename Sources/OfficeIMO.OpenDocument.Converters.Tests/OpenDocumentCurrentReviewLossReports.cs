@@ -136,7 +136,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
     public void RichExcelCommentFormattingIsReportedAsApproximated() {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Data");
-        sheet.SetCommentRichText("A1", new[] {
+        sheet.AddComment("A1", new[] {
             new ExcelRichTextRun("Important") { Bold = true },
             new ExcelRichTextRun(" note")
         }, "Alice");
@@ -284,7 +284,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using ExcelDocument target = conversion.Value;
 
         Assert.Equal("Liberation Sans", target.Inspect().Worksheets.Single()
-            .Cells.Single().Style!.FontName);
+            .Cells.Single().Style!.FontFamily);
         Assert.Contains(conversion.Report.Mappings, mapping =>
             mapping.Feature == "font-family-fallbacks"
             && mapping.Status == OdfConversionMappingStatus.Approximated
@@ -1171,7 +1171,7 @@ public sealed class OpenDocumentCurrentReviewLossReportTests {
         using ExcelDocument source = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = source.AddSheet("Data");
         source.AddSheet("Other, Sheet").Cell(1, 1).Value(1);
-        sheet.SetHyperlink(1, 1, "https://example.com", "42");
+        sheet.SetHyperlink(1, 1, new Uri("https://example.com"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "42" });
         sheet.Cell(1, 1).Value(42);
         sheet.Cell(1, 2).Formula("IF(A1=42,\"x,y\",\"other\")");
         sheet.Cell(1, 3).Formula("SUM('Other, Sheet'!A1,A1)");

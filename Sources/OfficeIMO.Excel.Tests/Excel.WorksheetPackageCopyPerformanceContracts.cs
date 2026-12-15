@@ -36,9 +36,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetPath)) {
-                ExcelSheet copied = targetDocument.CopyWorksheetFrom(
-                    sourceDocument,
-                    "Source",
+                ExcelSheet copied = targetDocument.ImportSheet(sourceDocument.GetSheet("Source"),
                     "Imported",
                     ExcelSheetNameValidationMode.Sanitize,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
@@ -133,7 +131,7 @@ namespace OfficeIMO.Tests {
                        new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
                 targetDocument.AddSheet("Existing").Cell(1, 1).Value("Existing");
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Source", "Imported", ExcelSheetNameValidationMode.Sanitize,
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Source"), "Imported", ExcelSheetNameValidationMode.Sanitize,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 targetDocument.Save(targetStream);
             }

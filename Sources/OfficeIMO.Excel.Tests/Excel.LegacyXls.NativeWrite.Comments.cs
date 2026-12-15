@@ -145,7 +145,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentFonts");
                     sheet.Cell(1, 1).Value("Comment");
-                    sheet.SetCommentRichText(
+                    sheet.AddComment(
                         1,
                         1,
                         new[] {
@@ -191,7 +191,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentEscapement");
                     sheet.Cell(1, 1).Value("Comment");
-                    sheet.SetCommentRichText(
+                    sheet.AddComment(
                         1,
                         1,
                         new[] {
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentFontFlags");
                     sheet.Cell(1, 1).Value("Comment");
-                    sheet.SetCommentRichText(
+                    sheet.AddComment(
                         1,
                         1,
                         new[] {
@@ -286,7 +286,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("CommentUnderline");
                     sheet.Cell(1, 1).Value("Comment");
-                    sheet.SetCommentRichText(
+                    sheet.AddComment(
                         1,
                         1,
                         new[] {
@@ -364,7 +364,7 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksUnsupportedCommentRichTextRunMetadataBeforeWriting() {
             AssertNativeXlsSaveNotSupportedAfterSheetEdit("comment rich-text run metadata", sheet => {
                 sheet.Cell(1, 1).Value("Comment");
-                sheet.SetCommentRichText(
+                sheet.AddComment(
                     1,
                     1,
                     new[] {

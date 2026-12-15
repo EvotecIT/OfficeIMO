@@ -100,7 +100,7 @@ namespace OfficeIMO.Tests {
 
             sheet.Cell(1, 1).Value("Chart Axis Label Density");
             sheet.Range("A1:H1").Merge();
-            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
@@ -125,9 +125,9 @@ namespace OfficeIMO.Tests {
                 sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column <= 2 ? 13 : 11));
             }
 
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
             for (int row = 2; row <= 10; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(24));
             }
 
             for (int row = 1; row <= 10; row++) {
@@ -147,7 +147,7 @@ namespace OfficeIMO.Tests {
 
             sheet.Cell(1, 1).Value("Data Label Box Fidelity");
             sheet.Range("A1:H1").Merge();
-            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1:H1").FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             sheet.Cell(1, 1).HorizontalAlignment(ExcelHorizontalAlignment.Center);
             sheet.Cell(1, 1).VerticalAlignment(ExcelVerticalAlignment.Center);
 
@@ -172,9 +172,9 @@ namespace OfficeIMO.Tests {
                 sheet.ColumnWidth(column, ExcelColumnWidth.Characters(column <= 2 ? 13 : 11));
             }
 
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
             for (int row = 2; row <= 10; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(24));
                 for (int column = 1; column <= 8; column++) {
                     sheet.Cell(row, column).Border(ExcelBorderStyle.Thin, global::OfficeIMO.OfficeColor.Parse("CBD5E1"));
                     sheet.Cell(row, column).VerticalAlignment(ExcelVerticalAlignment.Center);

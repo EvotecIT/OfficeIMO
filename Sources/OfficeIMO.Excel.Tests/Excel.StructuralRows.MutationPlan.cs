@@ -129,7 +129,7 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(2, 1).Value("Commented");
-            sheet.SetComment(2, 1, "Review", author: "Tester");
+            sheet.AddComment(2, 1, "Review", author: "Tester");
             int baseline = sheet.PlanInsertRows(2).ScannedElements;
 
             OfficeIMO.Excel.OpenXml.ExcelPartRef vmlPart = Assert.Single(sheet.WorksheetPart.PartsOfKind(OfficeIMO.Excel.OpenXml.ExcelPartKind.VmlDrawing));
@@ -169,7 +169,7 @@ namespace OfficeIMO.Tests {
                 using (var source = ExcelDocument.Create(path)) {
                     ExcelSheet sourceSheet = source.AddSheet("Data");
                     sourceSheet.Cell(2, 1).Value("Commented");
-                    sourceSheet.SetComment(2, 1, "Review", author: "Tester");
+                    sourceSheet.AddComment(2, 1, "Review", author: "Tester");
                     source.Save();
                 }
 

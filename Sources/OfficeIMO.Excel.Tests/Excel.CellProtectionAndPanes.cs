@@ -64,19 +64,19 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(filePath);
             ExcelSheet data = reopened["Data"];
             ExcelCellStyleInfo child = data.Cell(1, 1).GetStyle();
-            Assert.Equal(2U, child.TextIndent);
-            Assert.Equal("left", child.HorizontalAlignment);
-            Assert.Equal("right", data.Cell(2, 1).GetStyle().HorizontalAlignment);
+            Assert.Equal(2U, child.Indent);
+            Assert.Equal("left", child.HorizontalAlignmentToken);
+            Assert.Equal("right", data.Cell(2, 1).GetStyle().HorizontalAlignmentToken);
             ExcelCellStyleInfo grid = data.Cell(3, 1).GetStyle();
-            Assert.Equal("darkGrid", grid.FillPatternType);
+            Assert.Equal("darkGrid", grid.FillPatternToken);
             Assert.Equal("FF0000FF", grid.FillPatternForegroundColorArgb);
             Assert.Equal("FFFFFF00", grid.FillPatternBackgroundColorArgb);
             ExcelCellStyleInfo trellis = data.Cell(2, 3).GetStyle();
-            Assert.Equal("lightTrellis", trellis.FillPatternType);
+            Assert.Equal("lightTrellis", trellis.FillPatternToken);
             Assert.Null(trellis.FillPatternForegroundColorArgb);
-            Assert.Equal(3U, trellis.TextIndent);
+            Assert.Equal(3U, trellis.Indent);
             Assert.Equal(data.Cell(1, 2).GetStyle().StyleIndex, trellis.StyleIndex);
-            Assert.Equal("solid", data.Cell(2, 4).GetStyle().FillPatternType);
+            Assert.Equal("solid", data.Cell(2, 4).GetStyle().FillPatternToken);
             Assert.Throws<ArgumentOutOfRangeException>(() => data.Cell(5, 1).FillColor(OfficeColor.Red, ExcelPatternType.None));
             Assert.Throws<ArgumentOutOfRangeException>(() => data.Cell(5, 1).Indent(251));
         }
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
             output.Position = 0;
             using var reopened = ExcelDocument.Load(output);
             ExcelCellStyleInfo style = reopened["Data"].Cell(1, 1).GetStyle();
-            Assert.Equal("gray125", style.FillPatternType);
+            Assert.Equal("gray125", style.FillPatternToken);
             Assert.Equal("thick", style.Border!.Top!.Style);
             Assert.Equal("FF0000FF", style.Border.Top.ColorArgb);
             Assert.Equal("double", style.Border.Bottom!.Style);
@@ -110,8 +110,8 @@ namespace OfficeIMO.Tests {
             Assert.True(style.Border.DiagonalDown);
             Assert.False(style.Border.DiagonalUp);
             Assert.Equal("thin", style.Border.Diagonal!.Style);
-            Assert.Equal(1U, style.TextIndent);
-            Assert.Equal("left", style.HorizontalAlignment);
+            Assert.Equal(1U, style.Indent);
+            Assert.Equal("left", style.HorizontalAlignmentToken);
             Assert.False(style.Locked);
             Assert.True(style.FormulaHidden);
 
@@ -134,8 +134,8 @@ namespace OfficeIMO.Tests {
             Assert.False(protect.Cell(1, 2).GetStyle().Locked);
             Assert.True(protect.Cell(1, 1).GetStyle().Locked);
             Assert.True(protect.Cell(2, 2).GetStyle().FormulaHidden);
-            Assert.Equal(2U, protect.Cell(3, 1).GetStyle().TextIndent);
-            Assert.Equal("darkGrid", protect.Cell(4, 1).GetStyle().FillPatternType);
+            Assert.Equal(2U, protect.Cell(3, 1).GetStyle().Indent);
+            Assert.Equal("darkGrid", protect.Cell(4, 1).GetStyle().FillPatternToken);
 
             ExcelWorksheetViewInfo split = document["Split"].View.Inspect();
             Assert.Equal(2400D, split.HorizontalSplit);

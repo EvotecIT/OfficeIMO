@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests
             using var document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Keep");
-            sheet.SetComment("A1", "Anchored note");
+            sheet.AddComment("A1", "Anchored note");
 
             InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
                 sheet.PlanMoveRange("A1", "XFD1"));

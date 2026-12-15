@@ -170,8 +170,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(1, sheet.FrozenRowCount);
                 Assert.Contains(sheet.MergedRanges, merge => merge.A1Range == "A1:B1");
                 Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputData");
-                Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputColumns" && range.ReferenceA1.Contains("$A$1:$B$1048576", StringComparison.Ordinal));
-                Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputRows" && range.ReferenceA1.Contains("$A$1:$XFD$2", StringComparison.Ordinal));
+                Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputColumns" && range.Reference.Contains("$A$1:$B$1048576", StringComparison.Ordinal));
+                Assert.Contains(snapshot.NamedRanges, range => range.Name == "InputRows" && range.Reference.Contains("$A$1:$XFD$2", StringComparison.Ordinal));
                 GoogleSheetsBatch roundTripBatch = new GoogleSheetsExporter().BuildBatch(result.Document);
                 GoogleSheetsAddSheetRequest roundTripSheet = Assert.Single(roundTripBatch.Requests.OfType<GoogleSheetsAddSheetRequest>());
                 Assert.Equal(1000, roundTripSheet.RowCount);
@@ -217,7 +217,7 @@ namespace OfficeIMO.Tests {
                     request => request.DimensionKind == GoogleSheetsDimensionKind.Columns && request.StartIndex == 1 && request.EndIndexExclusive == 3);
                 ExcelCellInfo header = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1);
                 Assert.True(header.Style!.Bold);
-                Assert.Equal("Arial", header.Style.FontName);
+                Assert.Equal("Arial", header.Style.FontFamily);
                 Assert.Equal("FFFFFF00", header.Style.FillColorArgb);
                 ExcelCellInfo formula = Assert.Single(sheet.Cells, cell => cell.Row == 2 && cell.Column == 2);
                 Assert.Equal("0.00", formula.Style!.NumberFormatCode);

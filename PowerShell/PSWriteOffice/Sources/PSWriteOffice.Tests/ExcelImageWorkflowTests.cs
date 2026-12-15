@@ -58,8 +58,8 @@ public sealed class ExcelImageWorkflowTests {
                 Assert.Equal(3, images.Length);
                 Assert.Equal(OfficeLength.Points(72), images[1].Width);
                 Assert.Equal(OfficeLength.Centimeters(2), images[1].Height);
-                Assert.Equal("Placed", images[1].Title);
-                Assert.Equal("Availability", images[1].Description);
+                Assert.Equal("Placed", images[1].AltTextTitle);
+                Assert.Equal("Availability", images[1].AltText);
             }
             saved.Position = 0;
             using var package = SpreadsheetDocument.Open(saved, false);

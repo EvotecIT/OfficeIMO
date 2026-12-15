@@ -173,9 +173,8 @@ namespace OfficeIMO.Tests
 
             using var targetDocument = ExcelDocument.Create(new MemoryStream());
             targetDocument.AddSheet("Existing");
-            ExcelSheet copied = targetDocument.CopyWorksheetFrom(
-                sourceDocument,
-                source.Name,
+            ExcelSheet copied = targetDocument.ImportSheet(
+                source,
                 "Copied",
                 ExcelSheetNameValidationMode.Sanitize,
                 new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });

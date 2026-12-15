@@ -55,9 +55,9 @@ public sealed class ExcelFormattingAuthoringTests {
         var theme = OfficeTheme.Modern.WithPalette(OfficeTheme.Modern.Palette.With(success: translucent, accent4: OfficeColor.Parse("#ABCDEF")));
         using var document = ExcelDocument.Create(new ExcelCreateOptions { Theme = theme });
         ExcelSheet sheet = document.AddSheet("Colors");
-        sheet.Cell(1, 1).Value("Text").Color(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
+        sheet.Cell(1, 1).Value("Text").FontColor(OfficeColor.Accent1).FillColor(OfficeColor.Accent2)
             .Border(ExcelBorderStyle.Thin, OfficeColor.Accent3).DiagonalBorder(ExcelBorderStyle.Dotted, OfficeColor.Accent4);
-        sheet.Range("B1:B2").Color(translucent).FillColor(OfficeColor.Success)
+        sheet.Range("B1:B2").FontColor(translucent).FillColor(OfficeColor.Success)
             .Border(ExcelCellBorders.Bottom, ExcelBorderStyle.Double, OfficeColor.Accent5)
             .GradientFill(OfficeColor.Accent6, translucent);
         sheet.RowLayout(3, new ExcelRowLayoutOptions { FirstColumn = 1, LastColumn = 1, FontFamily = "Courier New", BackgroundColor = OfficeColor.Accent5 });
@@ -66,7 +66,7 @@ public sealed class ExcelFormattingAuthoringTests {
         sheet.ApplyNamedStyle("Themed", "A4:A4");
         var rich = new ExcelRichTextRun("Rich") { FontFamily = "Aptos", FontFamilyClassification = 2, Color = OfficeColor.Accent4, Bold = false };
         sheet.Cell(5, 1).RichText(rich, new ExcelRichTextRun(" Literal") { Color = translucent });
-        sheet.SetCommentRichText(5, 1, new[] { rich });
+        sheet.AddComment(5, 1, new[] { rich });
         sheet.Range("D1:D2").ConditionalFormat().CellIs(ExcelConditionalFormattingOperator.GreaterThan, "0", fillColor: OfficeColor.Accent2);
         sheet.Range("E1:E2").ConditionalFormat().Formula("E1>0", fillColor: OfficeColor.Accent3);
         sheet.Range("F1:F2").ConditionalFormat().ColorScale(OfficeColor.Accent1, OfficeColor.Accent3, OfficeColor.Accent6);

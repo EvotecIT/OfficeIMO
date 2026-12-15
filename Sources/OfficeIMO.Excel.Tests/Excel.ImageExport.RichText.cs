@@ -36,10 +36,10 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("PlainStyle");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(24));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(34)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(34));
             sheet.Cell(1, 1)
                 .Value("Styled plain cell")
-                .Underline(OfficeTextDecorationStyle.Double)
+                .UnderlineStyle(OfficeTextDecorationStyle.Double)
                 .Strikethrough()
                 .Superscript();
 
@@ -53,7 +53,7 @@ namespace OfficeIMO.Tests {
             Assert.Contains("text-decoration=\"underline\"", svg, StringComparison.Ordinal);
             Assert.Contains("text-decoration-style=\"double\"", svg, StringComparison.Ordinal);
             Assert.Equal(OfficeTextBaseline.Superscript,
-                range.CreateVisualSnapshot().Cells.Single().Style.VerticalTextAlignment);
+                range.CreateVisualSnapshot().Cells.Single().Style.Baseline);
             Assert.DoesNotContain(svgResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
             Assert.DoesNotContain(pngResult.Diagnostics, diagnostic => diagnostic.Code == ExcelImageExportDiagnosticCodes.CellRichTextLayoutApproximation);
             Assert.True(OfficePngReader.TryDecode(pngResult.Bytes, out OfficeRasterImage? rendered));
@@ -66,7 +66,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(26));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
             sheet.Cell(1, 1).RichText(new ExcelRichTextRun("Strong") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") }, new ExcelRichTextRun(" note") { Italic = true, Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("0563C1"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" gone") { Strikethrough = true, Color = global::OfficeIMO.OfficeColor.Parse("6B7280"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
 
             ExcelRange range = sheet.Range("A1:A1");
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                     ExcelSheet sheet = document.AddSheet("Overrides");
                     sheet.ColumnWidth(1, ExcelColumnWidth.Characters(44));
-                    sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+                    sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
                     ExcelCell cell = sheet.Cell(1, 1);
                     cell.Bold().Italic().Underline().Strikethrough();
                     cell.RichText(
@@ -155,7 +155,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RichFont");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(22));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
             sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Missing run font") {
                     FontFamily = "OfficeIMO Missing Rich Font",
@@ -177,7 +177,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(44)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(44));
             sheet.Cell(1, 1)
                 .RichText(
                     new ExcelRichTextRun("Wrapped") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("FF0000") },
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
             sheet.Cell(1, 1)
                 .ShrinkToFit()
                 .RichText(
@@ -232,7 +232,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("RichClip");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(8));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
             sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Overflowing") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("DC2626"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun(" rich text SECRET-RICH-SUFFIX-MUST-NOT-LEAK") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
@@ -260,7 +260,7 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(6));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(8));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(26)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(26));
             sheet.Cell(1, 1).RichText(
                 new ExcelRichTextRun("Rich") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },
                 new ExcelRichTextRun(" text spills") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });
@@ -294,7 +294,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(60));
             sheet.Cell(1, 1)
                 .TextRotation(45)
                 .RichText(new ExcelRichTextRun("Tilt") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(14D) }, new ExcelRichTextRun(" rich") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) },new ExcelRichTextRun(" text") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(13D) });
@@ -326,7 +326,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Rich");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(5));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(96)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(96));
             sheet.Cell(1, 1)
                 .TextRotation(255)
                 .RichText(new ExcelRichTextRun("S") { Bold = true, Color = global::OfficeIMO.OfficeColor.Parse("0F766E"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) }, new ExcelRichTextRun("V") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("7C3AED"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) },new ExcelRichTextRun("G") { Underline = true, Color = global::OfficeIMO.OfficeColor.Parse("2563EB"), FontSize = global::OfficeIMO.OfficeLength.Points(12D) });

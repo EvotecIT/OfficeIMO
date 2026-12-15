@@ -34,7 +34,7 @@ namespace OfficeIMO.Tests {
                         TargetSheetNames = new Dictionary<string, string> { ["Data"] = "Copy" }
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy");
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy");
                 }
 
                 Assert.False(sourcePart.IsRootLoaded);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Tests {
                         TargetSheetNames = new Dictionary<string, string> { ["Data"] = "Copy" },
                         CopyExternalWorkbookReferences = copyExternalWorkbookReferences
                     })
-                    : () => targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict,
+                    : () => targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict,
                         new ExcelSheetImportOptions { CopyExternalWorkbookReferences = copyExternalWorkbookReferences });
                 if (!copyExternalWorkbookReferences) {
                     Assert.Throws<InvalidOperationException>(copy);
@@ -175,7 +175,7 @@ namespace OfficeIMO.Tests {
                         MaxDefinedNameCharacters = maximumCharacters
                     });
                 } else {
-                    targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
+                    targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                         CopyMode = mode,
                         MaxDefinedNames = maximumNames,
                         MaxDefinedNameCharacters = maximumCharacters
@@ -227,7 +227,7 @@ namespace OfficeIMO.Tests {
                     sourceDocument["Data"].Cell(1, 1).Value("Header");
                 }
 
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy");
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy");
                 targetDocument.Save();
             }
 
@@ -284,7 +284,7 @@ namespace OfficeIMO.Tests {
 
             using (var sourceDocument = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Load(targetPath)) {
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Data", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Data"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions { CopyMode = mode });
                 targetDocument.Save();
             }
 
@@ -312,7 +312,7 @@ namespace OfficeIMO.Tests {
             other.AddSheet("Existing").Cell(1, 1).Value("Existing");
             ExcelDocument target = sameWorkbook ? source : other;
 
-            ExcelSheet copy = target.CopyWorksheetFrom(source, "Data", "Copy");
+            ExcelSheet copy = target.ImportSheet(source.GetSheet("Data"), "Copy");
             copy.DefaultColumnWidth(ExcelColumnWidth.Characters(20));
 
             Assert.Equal(new[] { (2U, 20D), (3U, 20D) }, copy.SdkWorksheetPart().Worksheet!.GetFirstChild<Columns>()!.Elements<Column>()

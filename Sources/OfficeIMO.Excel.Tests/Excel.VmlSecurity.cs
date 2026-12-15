@@ -11,7 +11,7 @@ namespace OfficeIMO.Tests {
             byte[] pngBytes = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sheet1");
-                sheet.PageSetup.Header.Center.Image(pngBytes, "image/png");
+                sheet.PageSetup.Header.Center.Image(pngBytes);
                 document.Save();
             }
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
             string filePath = Path.Combine(_directoryWithFiles, "CommentVmlDtd.xlsx");
             using (ExcelDocument document = ExcelDocument.Create(filePath)) {
                 ExcelSheet sheet = document.AddSheet("Sheet1");
-                sheet.SetComment(1, 1, "Original");
+                sheet.AddComment(1, 1, "Original");
                 document.Save();
             }
 
@@ -56,7 +56,7 @@ namespace OfficeIMO.Tests {
                 """);
 
             using (ExcelDocument document = ExcelDocument.Load(filePath)) {
-                document.Sheets.Single().SetComment(2, 1, "Updated");
+                document.Sheets.Single().AddComment(2, 1, "Updated");
                 document.Save();
             }
 

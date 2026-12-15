@@ -58,7 +58,7 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var invoice = document.AddSheet("Invoice");
-                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                invoice.Cell(1, 1).Value("Invoice {{Invoice.Number}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 invoice.Cell(2, 1).Value("Customer: {{Customer.Name}}");
 
                 var summary = document.AddSheet("Summary");
@@ -203,8 +203,8 @@ namespace OfficeIMO.Tests {
 
             using (var document = ExcelDocument.Create(filePath)) {
                 var sheet = document.AddSheet("Invoice");
-                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
-                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 1).Value("Item").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                sheet.Cell(1, 2).Value("Amount").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 sheet.Cell(2, 1).Value("{{Name}}");
                 sheet.Cell(2, 2).Value("{{Amount:currency}}");
                 sheet.Cell(3, 1).Value("Footer");
@@ -662,10 +662,10 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 1).Value("Footer");
                 sheet.Cell(3, 2).Value("Choice");
                 sheet.Cell(3, 3).Value(1);
-                sheet.SetComment(3, 1, "Footer note");
+                sheet.AddComment(3, 1, "Footer note");
                 sheet.Cell(4, 1).Value("Trailing");
-                sheet.SetComment(4, 1, "Trailing note");
-                sheet.SetHyperlink(3, 1, "https://example.org");
+                sheet.AddComment(4, 1, "Trailing note");
+                sheet.SetHyperlink(3, 1, new Uri("https://example.org"));
                 sheet.Range("C3").ConditionalFormat().Formula("C3>0");
                 document.Save();
             }
@@ -820,7 +820,7 @@ namespace OfficeIMO.Tests {
 
             using (var seed = ExcelDocument.Create()) {
                 var seedSheet = seed.AddSheet("Region Template");
-                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                seedSheet.Cell(1, 1).Value("Region {{Region}}").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                 seedSheet.Cell(2, 1).Value("Owner");
                 seedSheet.Cell(2, 2).Value("{{Owner}}");
                 seedSheet.Cell(3, 1).Value("Amount");
@@ -851,15 +851,15 @@ namespace OfficeIMO.Tests {
                     sourceTable.Save();
                 });
                 var sheet = document["Region Template"];
-                sheet.SetHyperlink("A9", "https://example.com/help", "Help");
+                sheet.SetHyperlink("A9", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
                 sheet.SetInternalLink(11, 1, "'Region Template'!A1", "Back to top");
-                sheet.SetComment("A10", "Template note", author: "Template");
+                sheet.AddComment("A10", "Template note", author: "Template");
                 sheet.AddImage(10, 3, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(18),
                     Height = OfficeIMO.OfficeLength.Pixels(14),
                     Name = "Static Logo",
-                    Description = "Static template logo"
+                    AltText = "Static template logo"
                 });
                 var chart = sheet.AddChart(OfficeChartType.ColumnClustered, "A6:B7", new OfficeIMO.Excel.ExcelChartOptions { Row = 12, Column = 4, Width = OfficeLength.Pixels(320), Height = OfficeLength.Pixels(180), HasHeaders = true, Title = "Regional total" });
                 chart.ApplyStylePreset(ExcelChartStylePreset.Default);
@@ -1025,7 +1025,7 @@ namespace OfficeIMO.Tests {
                 template.Range("A1:B1").Merge();
                 template.ColumnWidth(1, ExcelColumnWidth.Characters(18));
                 template.Range("A3").ConditionalFormat().Formula("A3>0");
-                template.SetHyperlink("B3", "https://example.com/help", "Help");
+                template.SetHyperlink("B3", new Uri("https://example.com/help"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Help" });
                 template.Cell("A4").Value("Name");
                 template.Cell("A5").Value("Sample");
                 template.AddTable("A4:A5", hasHeader: true, name: "TemplateTable", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);

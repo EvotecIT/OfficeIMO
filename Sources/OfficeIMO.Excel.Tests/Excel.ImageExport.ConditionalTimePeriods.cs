@@ -19,9 +19,9 @@ namespace OfficeIMO.Tests {
             sheet.Range("A1:B3").NumberFormat("yyyy-mm-dd");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(30));
+            sheet.RowHeight(3, OfficeIMO.OfficeLength.Points(30));
             sheet.Range("A1:A3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Today, fillColor: global::OfficeIMO.OfficeColor.Parse("C6EFCE"));
             sheet.Range("B1:B3").ConditionalFormat().TimePeriod(ExcelConditionalTimePeriod.Last7Days, fillColor: global::OfficeIMO.OfficeColor.Parse("DBEAFE"));
 

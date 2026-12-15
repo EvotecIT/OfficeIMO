@@ -2442,11 +2442,10 @@ public sealed class PdfConversionScenarioManifestTests {
             sheet.Range("B4:B7").ConditionalFormat().ColorScale(OfficeColor.Parse("FFF2CC"), OfficeColor.Parse("70AD47"));
             sheet.Range("C4:C7").ConditionalFormat().DataBar(OfficeColor.Parse("5B9BD5"));
             sheet.AddImage(10, 1, PdfPngTestImages.CreateRgbPng(2, 2), new OfficeIMO.Excel.ExcelImageOptions {
-                ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(36),
                 Height = OfficeIMO.OfficeLength.Pixels(24),
                 Name = "Dashboard badge",
-                Description = "Dashboard badge"
+                AltText = "Dashboard badge"
             });
             var chartData = new OfficeChartData(
                 new[] { "Renewals", "New business", "Services", "Expansion" },

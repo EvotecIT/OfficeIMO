@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_MovesButDoesNotResizeOneCellCommentAnchors() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment(10, 2, "Move without sizing", author: "Tester");
+            source.AddSheet("Data").AddComment(10, 2, "Move without sizing", author: "Tester");
             using var document = LoadWithCommentVmlPlacement(source, "1, 0, 3, 0, 4, 0, 6, 0", moveWithCells: true, sizeWithCells: false);
             ExcelSheet sheet = document["Data"];
 
@@ -25,7 +25,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_PreservesAbsoluteCommentAnchors() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment(5, 2, "Do not move or size", author: "Tester");
+            source.AddSheet("Data").AddComment(5, 2, "Do not move or size", author: "Tester");
             using var document = LoadWithCommentVmlPlacement(source, "1, 0, 3, 0, 4, 0, 6, 0", moveWithCells: false, sizeWithCells: false);
             ExcelSheet sheet = document["Data"];
 
@@ -38,7 +38,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_AllowsInsertionThroughOneCellCommentAnchorAtGridBoundary() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment(2, 2, "Tall note", author: "Tester");
+            source.AddSheet("Data").AddComment(2, 2, "Tall note", author: "Tester");
             string anchor = $"1, 0, 2, 0, 4, 0, {ExcelA1.MaxRows}, 0";
             using var document = LoadWithCommentVmlPlacement(source, anchor, moveWithCells: true, sizeWithCells: false);
             ExcelSheet sheet = document["Data"];
@@ -51,7 +51,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralRows_RejectsOneCellCommentAnchorOverflowAtomically() {
             using var source = ExcelDocument.Create(new MemoryStream());
-            source.AddSheet("Data").SetComment(2, 2, "Boundary note", author: "Tester");
+            source.AddSheet("Data").AddComment(2, 2, "Boundary note", author: "Tester");
             string anchor = $"1, 0, {ExcelA1.MaxRows - 2}, 0, 4, 0, {ExcelA1.MaxRows}, 0";
             using var document = LoadWithCommentVmlPlacement(source, anchor, moveWithCells: true, sizeWithCells: false);
             ExcelSheet sheet = document["Data"];

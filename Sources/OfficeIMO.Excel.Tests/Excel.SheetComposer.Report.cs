@@ -408,7 +408,7 @@ namespace OfficeIMO.Tests
                 (reportBuilder11).Finish(autoFitColumns: false);
             }
 
-            report!.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFF00"));
+            report!.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFF00"));
             string svg = System.Text.Encoding.UTF8.GetString(report.Range("A1:B2").ToImage(new ExcelImageExportOptions { Format = OfficeIMO.OfficeImageExportFormat.Svg, Gridlines = null }).Bytes);
             int headerTextIndex = svg.IndexOf(">Name</text>", StringComparison.Ordinal);
             Assert.True(headerTextIndex > 0);
@@ -537,7 +537,7 @@ namespace OfficeIMO.Tests
         public void TableHeaderVisualStyleResolver_PreservesDirectPatternFill() {
             var directStyle = new ExcelCellStyleInfo {
                 StyleIndex = 1U,
-                FillPatternType = "darkGrid",
+                FillPatternToken = "darkGrid",
                 FillPatternForegroundColorArgb = "FFC00000",
                 FillPatternBackgroundColorArgb = "FFFFE5E5"
             };
@@ -545,7 +545,7 @@ namespace OfficeIMO.Tests
 
             ExcelCellStyleInfo resolved = ExcelTableHeaderVisualStyleResolver.Apply(directStyle, tableStyle);
 
-            Assert.Equal("darkGrid", resolved.FillPatternType);
+            Assert.Equal("darkGrid", resolved.FillPatternToken);
             Assert.Equal("FFC00000", resolved.FillPatternForegroundColorArgb);
             Assert.Equal("FFFFE5E5", resolved.FillPatternBackgroundColorArgb);
         }

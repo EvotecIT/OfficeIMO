@@ -141,7 +141,7 @@ namespace OfficeIMO.Tests {
             }
             using (var reopened = ExcelDocument.Load(path)) {
                 ExcelSheet sheet = reopened.Sheets[0];
-                Assert.Equal("Bounded Font", sheet.Cell(256, 2).GetStyle().FontName);
+                Assert.Equal("Bounded Font", sheet.Cell(256, 2).GetStyle().FontFamily);
                 Assert.Equal("0.00\"256\"", sheet.Cell(256, 2).GetStyle().NumberFormatCode);
                 Assert.Equal("FF000100", sheet.Cell(256, 2).GetStyle().FillColorArgb);
                 Assert.Equal("thin", sheet.Cell(256, 2).GetStyle().Border!.Top!.Style);

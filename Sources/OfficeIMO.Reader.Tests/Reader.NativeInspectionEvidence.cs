@@ -44,7 +44,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         using (ExcelDocument workbook = ExcelDocument.Create(stream)) {
             ExcelSheet sheet = workbook.AddSheet("Hidden data");
             sheet.Cell(1, 1).Value(1); sheet.Cell(2, 1).Value(99);
-            sheet.SetComment("A2", "Review cache", "Ada");
+            sheet.AddComment("A2", "Review cache", "Ada");
             var parent = sheet.AddThreadedComment("C4", "Blank-cell parent", "Grace");
             sheet.AddThreadedComment("C4", "Blank-cell reply", "Lin", parent.Id);
             workbook.Save();

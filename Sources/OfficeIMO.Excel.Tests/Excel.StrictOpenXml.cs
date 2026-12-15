@@ -77,7 +77,7 @@ public partial class Excel {
         Assert.Single(sheet.Charts);
         ExcelCommentInfo comment = Assert.Single(sheet.GetComments());
         Assert.Equal(("A6", "Grand total"), (comment.CellReference, comment.Text));
-        Assert.Equal("Data!$B$2:$B$4", document.GetAllNamedRanges()["Revenue"]);
+        Assert.Equal("Data!$B$2:$B$4", document.GetNamedRanges().Single(range => range.Name == "Revenue").Reference);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public partial class Excel {
 
             ExcelSheet added = document.AddSheet("Added");
             added.Cell(1, 1).Value("New");
-            added.SetComment("A1", "Added note", author: "Reviewer");
+            added.AddComment("A1", "Added note", author: "Reviewer");
             document.Save();
         }
 
@@ -122,7 +122,7 @@ public partial class Excel {
             sheet.Cell(6, 2).Formula("SUM(B2:B4)");
             sheet.Cell(6, 2).Bold().FillColor(OfficeColor.Parse("#FFD966")).NumberFormat("0.00");
             sheet.Cell(1, 1).Italic();
-            sheet.SetComment("A6", "Grand total", author: "Reviewer");
+            sheet.AddComment("A6", "Grand total", author: "Reviewer");
             document.SetNamedRange("Revenue", "Data!$B$2:$B$4");
             sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B4");
 
@@ -145,7 +145,7 @@ public partial class Excel {
         Assert.Equal("Sales", Assert.Single(data.GetTables()).DisplayName);
         Assert.Single(data.Charts);
         Assert.Equal("Grand total", Assert.Single(data.GetComments()).Text);
-        Assert.True(reloaded.GetAllNamedRanges().ContainsKey("Revenue"));
+        Assert.True(reloaded.GetNamedRanges().Any(range => range.Name == "Revenue"));
     }
 
     [Fact]

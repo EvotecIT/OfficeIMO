@@ -34,7 +34,7 @@ public sealed class ExcelTableFormatWorkflowTests {
         output.Position = 0;
         using var saved = ExcelDocument.Load(output);
         var reopened = saved.Sheets[0];
-        Assert.NotNull(reopened.GetTableRange("Sales"));
+        Assert.NotNull(reopened.Table("Sales").Range);
         int firstDataRow = noHeader ? 1 : 2;
         Assert.Equal("0.00%", reopened.Cell(firstDataRow, 2).GetStyle().NumberFormatCode);
         Assert.Equal("0.0000", reopened.Cell(20, 2).GetStyle().NumberFormatCode);

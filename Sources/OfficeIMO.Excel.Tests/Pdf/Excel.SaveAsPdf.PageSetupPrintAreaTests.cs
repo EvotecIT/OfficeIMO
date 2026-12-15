@@ -347,7 +347,7 @@ public partial class Excel {
             }
 
             for (int row = 1; row <= 10; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(36D)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(36D));
             }
 
             sheet.PageSetup.FitToWidth = 1U; sheet.PageSetup.FitToHeight = 1U;

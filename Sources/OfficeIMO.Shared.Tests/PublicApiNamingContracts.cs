@@ -52,9 +52,9 @@ public sealed class PublicApiNamingContracts {
             parameter.Name?.Contains("workSheet", StringComparison.Ordinal) == true);
         Assert.Contains(methods, method => method.Name == "AddSheet");
         Assert.Contains(methods, method => method.Name == "RemoveSheet");
-        Assert.Contains(methods, method => method.Name == "CopyWorksheet");
-        Assert.Contains(methods, method => method.Name == "CopyWorksheetFrom");
-        Assert.Contains(methods, method => method.Name == "ReorderWorksheet");
+        Assert.Contains(methods, method => method.Name == "DuplicateSheet");
+        Assert.Contains(methods, method => method.Name == "ImportSheet");
+        Assert.Contains(methods, method => method.Name == "MoveSheet");
     }
 
     [Fact]
@@ -208,7 +208,8 @@ public sealed class PublicApiNamingContracts {
             method.Name == "AddImage" && method.GetParameters().Any(parameter => parameter.ParameterType == typeof(Uri)));
         MethodInfo[] sectionMethods = typeof(ExcelHeaderFooterSection).GetMethods(
             BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
-        Assert.Contains(sectionMethods, static method => method.Name == "SetImageFromUrlAsync");
+        Assert.Contains(sectionMethods, static method =>
+            method.Name == "SetImageAsync" && method.GetParameters().Any(parameter => parameter.ParameterType == typeof(Uri)));
         Assert.DoesNotContain(sectionMethods, static method => method.Name.Contains("Url", StringComparison.Ordinal)
             && !method.Name.EndsWith("Async", StringComparison.Ordinal));
         Assert.DoesNotContain(sheetMethods, static method =>

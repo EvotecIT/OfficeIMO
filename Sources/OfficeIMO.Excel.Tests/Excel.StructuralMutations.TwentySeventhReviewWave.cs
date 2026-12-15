@@ -8,7 +8,7 @@ namespace OfficeIMO.Tests {
         [Fact]
         public void Test_StructuralInsertion_RejectsVmlNoteEndpointsAtWorksheetLimits() {
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Columns").SetComment(1, 2, "Keep", author: "Tester");
+                created.AddSheet("Columns").AddComment(1, 2, "Keep", author: "Tester");
                 using var document = EditSheetPartAndLoad(created, "Columns", part =>
                     SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), "16382, 15, 0, 2, 16383, 15, 3, 4"));
                 ExcelSheet sheet = document["Columns"];
@@ -21,7 +21,7 @@ namespace OfficeIMO.Tests {
             }
 
             using (var created = ExcelDocument.Create(new MemoryStream())) {
-                created.AddSheet("Rows").SetComment(1, 2, "Keep", author: "Tester");
+                created.AddSheet("Rows").AddComment(1, 2, "Keep", author: "Tester");
                 using var document = EditSheetPartAndLoad(created, "Rows", part =>
                     SetCommentVmlAnchor(Assert.Single(part.VmlDrawingParts), $"1, 15, {ExcelA1.MaxRows - 2}, 2, 4, 15, {ExcelA1.MaxRows - 1}, 4"));
                 ExcelSheet sheet = document["Rows"];

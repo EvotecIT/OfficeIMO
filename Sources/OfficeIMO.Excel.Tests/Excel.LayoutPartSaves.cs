@@ -19,7 +19,7 @@ namespace OfficeIMO.Tests {
                 }
                 Func<int> saves = TrackPartSaves(sheet.WorksheetPart);
 
-                for (int row = 2; row <= 40; row++) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+                for (int row = 2; row <= 40; row++) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
                 sheet.RowHidden(40, true);
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(32));
                 sheet.ColumnHidden(3, true);
@@ -66,9 +66,9 @@ namespace OfficeIMO.Tests {
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Rows");
                 foreach (int row in new[] { 2, 5, 9 }) sheet.Cell(row, 1).Value("Row " + row);
-                foreach (int row in new[] { 10, 3, 7, 1, 9, 4, 12, 6 }) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20 + row)));
+                foreach (int row in new[] { 10, 3, 7, 1, 9, 4, 12, 6 }) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(20 + row));
                 sheet.InsertRows(4, 2);
-                foreach (int row in new[] { 4, 15, 8 }) sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50 + row)));
+                foreach (int row in new[] { 4, 15, 8 }) sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(50 + row));
                 document.Save(stream);
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(row, column).Value(row % 7 == 0 && column == 3 ? "Two" + Environment.NewLine + "lines" : "Value " + row);
                 }
                 sheet.Cell(row, 1).FillColor(global::OfficeIMO.OfficeColor.Parse(fills[row % fills.Length])).Bold(true);
-                sheet.Cell(row, 2).Italic(true).Underline(true).Color(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
+                sheet.Cell(row, 2).Italic(true).Underline(true).FontColor(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
                 sheet.Cell(row, 3).Bold(row % 2 == 0);
             }
             (string Worksheet, string Styles, int StyleSaves) Write(bool batch) {
@@ -109,7 +109,7 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Styled");
                     for (int column = 1; column <= 3; column++) {
                         sheet.Cell(1, column).Value("Header " + column);
-                        sheet.Cell(1, column).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).Color(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
+                        sheet.Cell(1, column).Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("D9EAF7")).FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79"));
                     }
                     Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
                     if (batch) {
@@ -152,7 +152,7 @@ namespace OfficeIMO.Tests {
                 summary.Cell(1, 1).Value("Total");
                 summary.Cell(1, 2).Value(5);
                 // The workbook gets its styles part with the first styled cell.
-                summary.Cell(1, 1).Color(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
+                summary.Cell(1, 1).FontColor(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
                 Func<int> saves = TrackPartSaves(document.WorkbookPartRoot.FirstPartOfKind(ExcelPartKind.WorkbookStyles));
 
                 data.Batch(sheet => {

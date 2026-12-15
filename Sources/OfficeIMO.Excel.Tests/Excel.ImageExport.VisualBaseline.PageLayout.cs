@@ -97,7 +97,7 @@ namespace OfficeIMO.Tests {
             string[] headers = { "Region", "Owner", "Status", "Score" };
             for (int column = 1; column <= headers.Length; column++) {
                 sheet.Cell(1, column).Value(headers[column - 1]);
-                sheet.Cell(1, column).FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+                sheet.Cell(1, column).FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
                 sheet.Cell(1, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
                 sheet.Cell(1, column).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
@@ -114,9 +114,9 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(38D));
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(30D));
             sheet.ColumnWidth(4, ExcelColumnWidth.Characters(26D));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32D)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(32D));
             for (int row = 2; row <= 8; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(50D)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(50D));
             }
 
             for (int row = 1; row <= 8; row++) {
@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(row, 4).Value(score);
             sheet.Range("A" + row.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":D" + row.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .FillColor(global::OfficeIMO.OfficeColor.Parse(row == 2 ? "F8FAFC" : "FFFFFF"));
-            sheet.Cell(row, 3).FillColor(global::OfficeIMO.OfficeColor.Parse(statusFill)).Color(global::OfficeIMO.OfficeColor.Parse(statusText)).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+            sheet.Cell(row, 3).FillColor(global::OfficeIMO.OfficeColor.Parse(statusFill)).FontColor(global::OfficeIMO.OfficeColor.Parse(statusText)).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
             sheet.Cell(row, 4).NumberFormat("0%").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
             sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Right);
         }

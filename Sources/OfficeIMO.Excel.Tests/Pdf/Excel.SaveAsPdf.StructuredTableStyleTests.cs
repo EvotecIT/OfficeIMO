@@ -115,7 +115,7 @@ public partial class Excel {
             sheet.Cell(2, 2).Value("Ready");
             sheet.Cell(3, 1).Value("Ignored");
             sheet.Cell(3, 2).Value("Outside limit");
-            sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+            sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
             source.Save();
         }
 
@@ -150,7 +150,7 @@ public partial class Excel {
         ExcelSheet sheet = document.AddSheet("Report");
         sheet.Cell(1, 1).Value("Name");
         sheet.Cell(2, 1).Value("Platform");
-        sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
+        sheet.Range("A1").FillColor(global::OfficeIMO.OfficeColor.Parse("C00000")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold();
 
         PdfCore.PdfDocumentConversionResult conversion = document.ConvertToPdfWithEvidence(new ExcelPdfExportOptions {
             IncludeSheetHeadings = false,
@@ -183,8 +183,8 @@ public partial class Excel {
                 sheet.Cell(2, column).Value(column);
             }
             sheet.Range("B1").Bold();
-            sheet.Range("C1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("00FF00"));
-            sheet.Range("D1").Bold().Color(global::OfficeIMO.OfficeColor.Parse("C00000"));
+            sheet.Range("C1").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("00FF00"));
+            sheet.Range("D1").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("C00000"));
             sheet.AddTable("A1:D2", hasHeader: true, name: "Values", style: ExcelTableStyle.TableStyleMedium2);
             source.Save();
         }

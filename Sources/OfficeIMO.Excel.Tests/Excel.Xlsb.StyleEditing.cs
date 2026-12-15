@@ -39,7 +39,7 @@ public sealed class ExcelXlsbStyleEditingTests {
         var snapshot = reloaded.Sheets[0].Cell(200, 3).GetStyle();
         Assert.True(snapshot.Bold);
         Assert.Equal("0.00000", snapshot.NumberFormatCode);
-        Assert.Equal("solid", snapshot.FillPatternType);
+        Assert.Equal("solid", snapshot.FillPatternToken);
         var loadedStyles = reloaded.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!;
         Assert.Equal(BorderStyleValues.Double, loadedStyles.Borders!.Elements<Border>().ElementAt((int)border).LeftBorder!.Style!.Value);
         using var before = new ZipArchive(new MemoryStream(original), ZipArchiveMode.Read);

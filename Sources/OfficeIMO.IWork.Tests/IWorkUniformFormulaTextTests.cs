@@ -27,7 +27,7 @@ public sealed partial class IWorkBoundaryTests {
         Assert.Equal("Styled", sheet.Cell(1, 1).GetValue<string>());
         var style = sheet.Cell(1, 1).GetStyle();
         Assert.True(style.Bold); Assert.True(style.Italic); Assert.True(style.Underline); Assert.True(style.Strikethrough);
-        Assert.Equal(18, style.FontSize?.ToPoints()); Assert.Equal("Courier New", style.FontName);
+        Assert.Equal(18, style.FontSize?.ToPoints()); Assert.Equal("Courier New", style.FontFamily);
     }
 
     [Fact]
@@ -133,6 +133,6 @@ public sealed partial class IWorkBoundaryTests {
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal("1", reopened.Sheets[0].GetFormulaText(1, 1));
         Assert.Equal(text, reopened.Sheets[0].Cell(1, 1).GetValue<string>());
-        if (!mixedDirections) Assert.Equal("general", reopened.Sheets[0].Cell(1, 1).GetStyle().HorizontalAlignment);
+        if (!mixedDirections) Assert.Equal(ExcelHorizontalAlignment.General, reopened.Sheets[0].Cell(1, 1).GetStyle().HorizontalAlignment);
     }
 }

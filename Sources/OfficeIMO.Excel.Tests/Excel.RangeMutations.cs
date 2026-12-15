@@ -149,13 +149,14 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             ExcelImage source = sheet.AddImage("A1:B2", TinyPng, new OfficeIMO.Excel.ExcelImageOptions {
                 Name = "Logo",
-                Description = "Accessible logo",
-                Title = "Brand",
+                AltText = "Accessible logo",
+                AltTextTitle = "Brand",
                 LockAspectRatio = false,
                 Placement = ExcelDrawingPlacement.MoveOnly,
-                RotationDegrees = 12.5
+                Rotation = 12.5
             });
-            source.CropRatio(0.1, 0.2, 0.05, 0.15).Flip(true, false);
+            source.Crop = new OfficeImageSourceCrop(0.1, 0.2, 0.05, 0.15);
+            source.HorizontalFlip = true;
 
             sheet.Range("A1:B2").CopyTo("D4");
 
@@ -166,16 +167,16 @@ namespace OfficeIMO.Tests {
             Assert.Equal("Logo Copy", copy.Name);
             Assert.Equal(1, sheet.GetImage("Logo")!.RowIndex);
             Assert.NotNull(sheet.GetImage("Logo Copy"));
-            Assert.Equal("Brand", copy.Title);
-            Assert.Equal("Accessible logo", copy.Description);
-            Assert.False(copy.IsAspectRatioLocked);
-            Assert.Equal(12.5, copy.RotationDegrees, 3);
-            Assert.True(copy.FlipHorizontal);
-            Assert.False(copy.FlipVertical);
-            Assert.Equal(0.1, copy.CropLeftRatio, 3);
-            Assert.Equal(0.2, copy.CropTopRatio, 3);
-            Assert.Equal(0.05, copy.CropRightRatio, 3);
-            Assert.Equal(0.15, copy.CropBottomRatio, 3);
+            Assert.Equal("Brand", copy.AltTextTitle);
+            Assert.Equal("Accessible logo", copy.AltText);
+            Assert.False(copy.LockAspectRatio);
+            Assert.Equal(12.5, copy.Rotation, 3);
+            Assert.True(copy.HorizontalFlip);
+            Assert.False(copy.VerticalFlip);
+            Assert.Equal(0.1, copy.Crop.Left, 3);
+            Assert.Equal(0.2, copy.Crop.Top, 3);
+            Assert.Equal(0.05, copy.Crop.Right, 3);
+            Assert.Equal(0.15, copy.Crop.Bottom, 3);
             Xdr.TwoCellAnchor copiedAnchor = sheet.SdkWorksheetPart().DrawingsPart!.WorksheetDrawing!
                 .Elements<Xdr.TwoCellAnchor>().Last();
             Assert.Equal(Xdr.EditAsValues.OneCell, copiedAnchor.EditAs!.Value);

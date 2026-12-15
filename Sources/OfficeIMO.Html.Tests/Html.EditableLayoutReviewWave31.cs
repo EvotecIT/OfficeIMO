@@ -58,7 +58,7 @@ public sealed class HtmlEditableLayoutReviewWave31Tests {
         ExcelImage nativeImage = Assert.Single(Assert.Single(workbook.Sheets).Images);
         Assert.Equal(24, nativeImage.Width.ToPixels());
         Assert.Equal(18, nativeImage.Height.ToPixels());
-        Assert.Equal("Vector marker", nativeImage.Description);
+        Assert.Equal("Vector marker", nativeImage.AltText);
     }
 
     [Fact]
@@ -91,8 +91,8 @@ public sealed class HtmlEditableLayoutReviewWave31Tests {
         ExcelImage excelImage = Assert.Single(Assert.Single(workbook.Sheets).Images);
         Assert.Equal(20, excelImage.Width.ToPixels());
         Assert.Equal(20, excelImage.Height.ToPixels());
-        Assert.Equal(0.25D, excelImage.CropLeftRatio, precision: 3);
-        Assert.Equal(0.25D, excelImage.CropRightRatio, precision: 3);
+        Assert.Equal(0.25D, excelImage.Crop.Left, precision: 3);
+        Assert.Equal(0.25D, excelImage.Crop.Right, precision: 3);
 
         HtmlToPowerPointResult powerPointResult = HtmlConversionDocument.Parse(html)
             .ConvertToPowerPointWithEvidence(new HtmlPowerPointExportOptions { Mode = HtmlImportMode.Generic });

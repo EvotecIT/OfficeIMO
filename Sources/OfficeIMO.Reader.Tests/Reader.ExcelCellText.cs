@@ -107,7 +107,7 @@ public sealed partial class ReaderExcelCellTextTests {
                     sheet.Cell(row, 8).Value(0.1d + 0.2d);
                     sheet.Cell(row, 9).Value(true);
                 }
-                if (withTable) sheet.Range(1, 1, dataRows + 1, Headers.Length).CreateTable("Formats");
+                if (withTable) sheet.AddTable(sheet.Range(1, 1, dataRows + 1, Headers.Length).Address, name: "Formats");
                 document.Save(path);
             }
             return File.ReadAllBytes(path);

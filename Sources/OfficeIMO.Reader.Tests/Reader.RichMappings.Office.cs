@@ -259,10 +259,10 @@ public sealed class ReaderOfficeRichMappingTests {
             sheet.Cell(3, 2).Value(3);
             sheet.AddTable("A1:B3", hasHeader: true, name: "InventoryTable", style: ExcelTableStyle.TableStyleMedium2);
             sheet.SetHyperlink(2, 1, "https://example.test/inside", display: "Bandage");
-            sheet.SetComment(2, 1, "Inside comment");
+            sheet.AddComment(2, 1, "Inside comment");
             sheet.Cell(2, 4).Formula("2+2");
             sheet.SetHyperlink(2, 4, "https://example.test/outside", display: "Outside");
-            sheet.SetComment(2, 4, "Outside comment");
+            sheet.AddComment(2, 4, "Outside comment");
             document.Save();
         }
         stream.Position = 0;

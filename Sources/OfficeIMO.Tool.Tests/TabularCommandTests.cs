@@ -129,7 +129,7 @@ public sealed class TabularCommandTests {
             Assert.ThrowsAny<OperationCanceledException>(() =>
                 SheetNames(
                     workbookPath,
-                    new ExcelReaderOptions { CancellationToken = cancellation.Token }));
+                    cancellationToken: cancellation.Token));
         } finally {
             Directory.Delete(directory, recursive: true);
         }
@@ -594,8 +594,8 @@ public sealed class TabularCommandTests {
         }
     }
 
-    private static IReadOnlyList<string> SheetNames(string path, ExcelReaderOptions? options = null) {
-        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path, options);
+    private static IReadOnlyList<string> SheetNames(string path, ExcelReaderOptions? options = null, CancellationToken cancellationToken = default) {
+        using ExcelWorkbookDataReader reader = ExcelDocument.OpenReader(path, options, cancellationToken);
         return reader.SheetNames;
     }
 

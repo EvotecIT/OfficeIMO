@@ -491,7 +491,6 @@ public class PdfDocumentImageValidationTests {
         using ExcelDocument workbook = ExcelDocument.Create();
         ExcelSheet sheet = workbook.AddSheet("Raster");
         sheet.AddImage(1, 1, CreateMinimalGif(), new OfficeIMO.Excel.ExcelImageOptions {
-            ContentType = "image/gif",
             Width = OfficeIMO.OfficeLength.Pixels(24),
             Height = OfficeIMO.OfficeLength.Pixels(24)
         });

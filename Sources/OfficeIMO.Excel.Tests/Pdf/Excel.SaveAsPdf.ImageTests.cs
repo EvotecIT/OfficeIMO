@@ -69,12 +69,12 @@ public partial class Excel {
                 Width = OfficeIMO.OfficeLength.Pixels(24),
                 Height = OfficeIMO.OfficeLength.Pixels(16),
                 Name = "Pdf Logo",
-                Description = "PDF logo"
+                AltText = "PDF logo"
             });
 
             ExcelImage image = Assert.Single(sheet.Images);
             Assert.Equal("Pdf Logo", image.Name);
-            Assert.Equal("PDF logo", image.Description);
+            Assert.Equal("PDF logo", image.AltText);
             Assert.Equal(2, image.RowIndex);
             Assert.Equal(1, image.ColumnIndex);
             Assert.Equal(24, image.Width.ToPixels());
@@ -147,7 +147,7 @@ public partial class Excel {
                 Width = OfficeIMO.OfficeLength.Pixels(24),
                 Height = OfficeIMO.OfficeLength.Pixels(16),
                 Name = "Hidden Logo",
-                Description = "Hidden logo"
+                AltText = "Hidden logo"
             });
             sheet.RowHidden(2, true);
             document.Save();

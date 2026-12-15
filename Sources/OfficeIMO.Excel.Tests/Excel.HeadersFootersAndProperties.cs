@@ -36,7 +36,7 @@ namespace OfficeIMO.Tests
                 sheet.PageSetup.Header.Center.Text = "Domain Detective";
                 sheet.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (logo != null)
-                    sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                    sheet.PageSetup.Header.Center.Image(logo, width: OfficeLength.Points(96), height: OfficeLength.Points(32));
                 // Save and close
                 doc.Save();
             }
@@ -70,7 +70,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var pngPath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
                 var pngBytes = File.ReadAllBytes(pngPath);
-                sheet.PageSetup.Header.Center.Image(pngBytes, "image/png");
+                sheet.PageSetup.Header.Center.Image(pngBytes);
                 doc.Save();
             }
 
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var jpegPath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var jpegBytes = File.ReadAllBytes(jpegPath);
-                sheet.PageSetup.Header.Center.Image(jpegBytes, " image/jpg; charset=binary ");
+                sheet.PageSetup.Header.Center.Image(jpegBytes);
                 doc.Save();
             }
 
@@ -128,7 +128,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var jpegPath = Path.Combine(_directoryWithImages, "Kulek.jpg");
                 var jpegBytes = File.ReadAllBytes(jpegPath);
-                sheet.PageSetup.Footer.Center.Image(jpegBytes, "image/jpeg");
+                sheet.PageSetup.Footer.Center.Image(jpegBytes);
                 doc.Save();
             }
 
@@ -157,7 +157,7 @@ namespace OfficeIMO.Tests
                 var sheet = doc.AddSheet("Sheet1");
                 var pngPath = Path.Combine(_directoryWithImages, "EvotecLogo.png");
                 var pngBytes = File.ReadAllBytes(pngPath);
-                sheet.PageSetup.Header.Center.Image(pngBytes, "image/png");
+                sheet.PageSetup.Header.Center.Image(pngBytes);
                 sheet.PageSetup.Header.Center.Text = "Plain header";
                 doc.Save();
             }
@@ -197,7 +197,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Header.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Header.Center.SetImageAsync(new Uri(url), remoteOptions: new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {
@@ -234,7 +234,7 @@ namespace OfficeIMO.Tests
                 using (var doc = ExcelDocument.Create(filePath))
                 {
                     var sheet = doc.AddSheet("Sheet1");
-                    await sheet.PageSetup.Footer.Center.SetImageFromUrlAsync(url, new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
+                    await sheet.PageSetup.Footer.Center.SetImageAsync(new Uri(url), remoteOptions: new OfficeRemoteLoadOptions { AllowPrivateNetworkAddresses = true });
                     doc.Save();
                 }
             } finally {

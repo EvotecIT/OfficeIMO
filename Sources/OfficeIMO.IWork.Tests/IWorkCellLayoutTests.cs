@@ -112,8 +112,8 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(clearPadding ? 0 : 4, result.Projection.Sheets[0].Tables[0].GetPadding(1, 1)!.LeftPoints);
             result.Value.Save(saved); saved.Position = 0;
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
-            Assert.Equal("center", reopened.Sheets[0].Cell(1, 1).GetStyle().VerticalAlignment);
-            Assert.Equal("center", reopened.Sheets[0].Cell(1, 2).GetStyle().VerticalAlignment);
+            Assert.Equal(OfficeIMO.Excel.ExcelVerticalAlignment.Center, reopened.Sheets[0].Cell(1, 1).GetStyle().VerticalAlignment);
+            Assert.Equal(OfficeIMO.Excel.ExcelVerticalAlignment.Center, reopened.Sheets[0].Cell(1, 2).GetStyle().VerticalAlignment);
             IWorkTestPolicy.AssertStandardCellPaddingApproximation(result.Report);
             result.Report.RequireCompleteEditableReconstruction();
         } else {

@@ -274,11 +274,11 @@ namespace OfficeIMO.Tests {
                     sheet.Cell(3, 1).Value("Hidden row marker");
                     sheet.Range("A1:C1").Merge();
                     sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(11d));
-                    sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)),hidden: true);
+                    sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18.5d),hidden: true);
                     sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12.5d));
                     sheet.ColumnOutline(2, 2, collapsed: true);
                     sheet.ColumnHidden(3, true);
-                    sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(21d)));
+                    sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(21d));
                     sheet.RowOutline(2, 1, collapsed: true);
                     sheet.RowHidden(3, true);
                     sheet.View.Freeze(2, 1);
@@ -308,7 +308,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.True(loaded.SourceFormat == ExcelFileFormat.Xls);
                 Assert.Equal(ExcelColumnWidth.Characters(11d), loadedSheet.DefaultColumnWidth);
-                Assert.Equal(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18.5d)), loadedSheet.DefaultRowHeight);
+                Assert.Equal(OfficeIMO.OfficeLength.Points(18.5d), loadedSheet.DefaultRowHeight);
                 Assert.True(loadedSheet.DefaultRowsHidden);
 
                 ExcelMergedRangeInfo merge = Assert.Single(loadedSheet.GetMergedRanges());
@@ -827,8 +827,8 @@ namespace OfficeIMO.Tests {
                 Assert.Equal(0.35d, pageSetup.Margins.Right.ToInches(), 6);
                 Assert.Equal(0.45d, pageSetup.Margins.Top.ToInches(), 6);
                 Assert.Equal(0.55d, pageSetup.Margins.Bottom.ToInches(), 6);
-                Assert.Equal(0.2d, pageSetup.Margins.Header.ToInches(), 6);
-                Assert.Equal(0.25d, pageSetup.Margins.Footer.ToInches(), 6);
+                Assert.Equal(0.2d, pageSetup.Margins.HeaderDistance.ToInches(), 6);
+                Assert.Equal(0.25d, pageSetup.Margins.FooterDistance.ToInches(), 6);
 
                 ExcelSheetPageSetup printOptions = loadedSheet.PageSetup;
                 Assert.True(printOptions.PrintGridLines);
@@ -1027,7 +1027,7 @@ namespace OfficeIMO.Tests {
                 Assert.Equal("Even right", headerFooter.EvenHeaderRight);
                 Assert.Equal("Even footer", headerFooter.EvenFooterLeft);
                 Assert.True(headerFooter.DifferentFirstPage);
-                Assert.True(headerFooter.DifferentOddEven);
+                Assert.True(headerFooter.DifferentOddAndEvenPages);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -1083,7 +1083,7 @@ namespace OfficeIMO.Tests {
                     document.AddSheet("First").Cell(1, 1).Value("First");
                     document.AddSheet("Second").Cell(1, 1).Value("Second");
                     document.AddSheet("Third").Cell(1, 1).Value("Third");
-                    document.ActiveWorksheet("Third");
+                    document.ActiveSheet(document.GetSheet("Third"));
                     SaveAfterPackageEdit(document, xlsOutputPath, package => {
                         DocumentFormat.OpenXml.Spreadsheet.WorkbookView workbookView = package.WorkbookPart!.Workbook
                             .GetFirstChild<DocumentFormat.OpenXml.Spreadsheet.BookViews>()!
@@ -1204,7 +1204,7 @@ namespace OfficeIMO.Tests {
                         .Italic()
                         .Underline()
                         .FontFamily("Consolas")
-                        .Color(global::OfficeIMO.OfficeColor.Parse("#123456"));
+                        .FontColor(global::OfficeIMO.OfficeColor.Parse("#123456"));
 
                     document.Save(xlsOutputPath);
                 }
@@ -1232,7 +1232,7 @@ namespace OfficeIMO.Tests {
                 Assert.True(projectedStyle.Bold);
                 Assert.True(projectedStyle.Italic);
                 Assert.True(projectedStyle.Underline);
-                Assert.Equal("Consolas", projectedStyle.FontName);
+                Assert.Equal("Consolas", projectedStyle.FontFamily);
                 Assert.Equal("FF123456", projectedStyle.FontColorArgb);
                 Assert.Equal("0.00", projectedStyle.NumberFormatCode);
             } finally {
@@ -1607,11 +1607,11 @@ namespace OfficeIMO.Tests {
                 Assert.Equal((byte)0, topAlignedCellFormat.VerticalAlignment);
 
                 ExcelCellStyleInfo projectedStyle = result.Document.Sheets[0].Cell(1, 1).GetStyle();
-                Assert.Equal("center", projectedStyle.HorizontalAlignment);
-                Assert.Equal("bottom", projectedStyle.VerticalAlignment);
+                Assert.Equal("center", projectedStyle.HorizontalAlignmentToken);
+                Assert.Equal("bottom", projectedStyle.VerticalAlignmentToken);
                 Assert.True(projectedStyle.WrapText);
                 ExcelCellStyleInfo topProjectedStyle = result.Document.Sheets[0].Cell(2, 1).GetStyle();
-                Assert.Equal("top", topProjectedStyle.VerticalAlignment);
+                Assert.Equal("top", topProjectedStyle.VerticalAlignmentToken);
             } finally {
                 TryDelete(openXmlPath);
                 TryDelete(xlsOutputPath);
@@ -2919,7 +2919,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Protected");
                     sheet.Cell(1, 1).Value("Protected table editing");
-                    sheet.ProtectTableEditing();
+                    sheet.Protect(ExcelSheetProtectionOptions.TableEditing());
 
                     document.Save(xlsOutputPath);
                 }
@@ -3497,8 +3497,8 @@ namespace OfficeIMO.Tests {
                     ExcelSheet sheet = document.AddSheet("Comments");
                     sheet.Cell(1, 1).Value("Review");
                     sheet.Cell(2, 2).Value("Unicode");
-                    sheet.SetComment(1, 1, "Review this cell", author: "Alice", initials: "AK");
-                    sheet.SetComment(2, 2, "Zażółć note", author: "Żaneta");
+                    sheet.AddComment(1, 1, "Review this cell", author: "Alice", initials: "AK");
+                    sheet.AddComment(2, 2, "Zażółć note", author: "Żaneta");
 
                     document.Save(xlsOutputPath);
                 }
@@ -3556,7 +3556,7 @@ namespace OfficeIMO.Tests {
                 using (ExcelDocument document = ExcelDocument.Create(openXmlPath)) {
                     ExcelSheet sheet = document.AddSheet("Rich Comments");
                     sheet.Cell(1, 1).Value("Review");
-                    sheet.SetCommentRichText(
+                    sheet.AddComment(
                         1,
                         1,
                         new[] {

@@ -67,7 +67,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("FF0000FF", shortStyle.Border!.Bottom!.ColorArgb);
             Assert.Equal(Format(styles, shortStyle.StyleIndex).BorderId!.Value, Format(styles, longStyle.StyleIndex).BorderId!.Value);
             Assert.Equal(2U, styles.Borders!.Count!.Value);
-            Assert.Equal(2U, shortStyle.TextIndent);
+            Assert.Equal(2U, shortStyle.Indent);
             Assert.False(shortStyle.Locked);
             Assert.True(longStyle.Locked);
             Assert.Empty(new OpenXmlValidator(DocumentFormat.OpenXml.FileFormatVersions.Microsoft365).Validate(styles));

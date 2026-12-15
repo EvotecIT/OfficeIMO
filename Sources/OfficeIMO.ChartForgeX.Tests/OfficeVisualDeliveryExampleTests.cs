@@ -48,7 +48,7 @@ public sealed class OfficeVisualDeliveryExampleTests : IDisposable {
         Assert.Equal(_specimens.Select(item => item.Name), workbook.Sheets.Select(sheet => sheet.Name));
         for (int index = 0; index < _specimens.Count; index++) {
             ExcelImage picture = Assert.Single(workbook.Sheets[index].Images);
-            Assert.Equal(_specimens[index].Caption, picture.Description);
+            Assert.Equal(_specimens[index].Caption, picture.AltText);
         }
     }
 

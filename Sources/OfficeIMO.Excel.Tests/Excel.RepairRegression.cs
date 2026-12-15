@@ -74,14 +74,14 @@ namespace OfficeIMO.Tests
                 summary.Cell(1, 2).Value("Value");
                 summary.Cell(2, 1).Value("Status");
                 summary.Cell(2, 2).Value("Open");
-                summary.SetComment(2, 2, "Line 1\nLine 2", author: "Tester", initials: "TT");
+                summary.AddComment(2, 2, "Line 1\nLine 2", author: "Tester", initials: "TT");
                 summary.SetHyperlink(3, 1, "https://example.org", display: "Example");
                 summary.SetInternalLink(4, 1, "'Summary'!A1", display: "Back to top");
                 summary.PageSetup.Header.Center.Text = "Repair Regression";
                 summary.PageSetup.Header.Right.Text = "Page &P of &N";
                 if (File.Exists(logoPath))
                 {
-                    summary.PageSetup.Header.Center.Image(File.ReadAllBytes(logoPath), "image/png", width: OfficeLength.Points(96), height: OfficeLength.Points(32));
+                    summary.PageSetup.Header.Center.Image(File.ReadAllBytes(logoPath), width: OfficeLength.Points(96), height: OfficeLength.Points(32));
                 }
 
                 var data = document.AddSheet("Data");

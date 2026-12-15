@@ -112,10 +112,10 @@ namespace OfficeIMO.Tests {
                 sheet.TableStyle("ReportTable", ExcelTableStyle.TableStyleMedium4);
                 sheet.TableStyle("ReportTable", ExcelTableStyle.TableStyleMedium9);
                 sheet.Cell(3, 2).Formula("SUM(B2:B2)");
-                sheet.SetComment(2, 1, "First comment");
+                sheet.AddComment(2, 1, "First comment");
                 Func<int> commentSaves = TrackPartSaves(sheet.WorksheetPart.FirstPartOfKind(ExcelPartKind.WorksheetComments));
-                sheet.SetComment(2, 1, "Replacement");
-                sheet.SetComment(3, 1, "Removed");
+                sheet.AddComment(2, 1, "Replacement");
+                sheet.AddComment(3, 1, "Removed");
                 sheet.ClearComment(3, 1);
                 Assert.Equal(0, worksheetSaves());
                 Assert.Equal(0, tableSaves());
@@ -137,7 +137,7 @@ namespace OfficeIMO.Tests {
             using var reopened = ExcelDocument.Load(stream);
             Assert.Equal("Replacement", reopened.Sheets[0].GetComments().Single().Text);
             reopened.Sheets[0].ClearComment(2, 1);
-            reopened.Sheets[0].SetComment(4, 1, "New part");
+            reopened.Sheets[0].AddComment(4, 1, "New part");
             reopened.Sheets[0].ClearComment(4, 1);
             reopened.Save(stream);
             using var cleared = SpreadsheetDocument.Open(stream, false);
@@ -186,10 +186,10 @@ namespace OfficeIMO.Tests {
             using var document = ExcelDocument.Create(stream);
             ExcelSheet sheet = document.AddSheet("Rollback");
             sheet.Cell(1, 1).Value("Value");
-            sheet.SetComment(1, 1, "Before transaction");
+            sheet.AddComment(1, 1, "Before transaction");
             Assert.Throws<InvalidOperationException>(() => sheet.ApplyTransactionalMutation(_ => {
-                sheet.SetComment(1, 1, "Failed replacement");
-                sheet.SetComment(2, 1, "Failed addition");
+                sheet.AddComment(1, 1, "Failed replacement");
+                sheet.AddComment(2, 1, "Failed addition");
                 throw new InvalidOperationException("Rollback");
             }, 2, new ExcelMutationPlanOptions(), default));
             document.Save(stream, new ExcelSaveOptions { ValidatePackage = true });
@@ -280,7 +280,7 @@ namespace OfficeIMO.Tests {
                 ExcelSheet sheet = document.AddSheet("Native comments");
                 sheet.Batch(target => {
                     target.Cell(1, 1).Value("Move with note");
-                    target.SetComment(1, 1, "Pending note");
+                    target.AddComment(1, 1, "Pending note");
                     target.InsertRows(1);
                     document.Save(native, ExcelFileFormat.Xls);
                 });

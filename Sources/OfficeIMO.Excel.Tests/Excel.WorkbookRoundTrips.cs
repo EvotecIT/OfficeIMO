@@ -41,7 +41,7 @@ public sealed class ExcelWorkbookRoundTrips {
     [InlineData(false)]
     public void ClearingLastNoteKeepsButtonInSameDrawing(bool wrapped) {
         using var seed = ExcelDocument.Create();
-        seed.AddSheet("Sheet").SetComment(1, 1, "Note");
+        seed.AddSheet("Sheet").AddComment(1, 1, "Note");
         byte[] bytes = seed.ToBytes();
         using var zip = new ZipArchive(new MemoryStream(bytes));
         string path = zip.Entries.Single(e => e.FullName.EndsWith(".vml", StringComparison.OrdinalIgnoreCase)).FullName;
@@ -104,7 +104,7 @@ public sealed class ExcelWorkbookRoundTrips {
             else item.ReplaceNodes(new XElement(Main + "r", new XElement(Main + "rPr", new XElement(Main + "b")), new XElement(Main + "t", "Hello")));
         });
         using var doc = ExcelDocument.Load(new MemoryStream(bytes));
-        if (editNotes) doc.Sheets[0].SetComment(1, 1, "Original");
+        if (editNotes) doc.Sheets[0].AddComment(1, 1, "Original");
         doc.Sheets[0].Cell(2, 1).Value("Hello");
         bytes = doc.ToBytes();
         int index = (int)Cell(Read(bytes), "A2").Element(Main + "v")!;

@@ -71,7 +71,7 @@ public sealed class DocumentBarcodePlacementTests : IDisposable {
 
         using ExcelDocument reopened = ExcelDocument.Load(path);
         ExcelImage image = Assert.Single(reopened.Sheets[0].Images);
-        Assert.Equal("Code 128: " + payload, image.Description);
+        Assert.Equal("Code 128: " + payload, image.AltText);
         Assert.Equal(2, image.RowIndex);
         Assert.Equal(2, image.ColumnIndex);
         AssertLength(OfficeLength.Millimeters(60), image.Width);

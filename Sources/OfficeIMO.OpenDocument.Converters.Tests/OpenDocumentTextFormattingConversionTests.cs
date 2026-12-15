@@ -110,7 +110,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelCell cell = source.AddSheet("Data").Cell(1, 1)
             .Value("Styled")
-            .Underline(OfficeTextDecorationStyle.Double)
+            .UnderlineStyle(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript();
 
@@ -128,7 +128,7 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         Assert.Equal("mixed", converted.Value);
         Assert.Equal(OfficeTextDecorationStyle.Double, converted.Style!.UnderlineStyle);
         Assert.True(converted.Style.Strikethrough);
-        Assert.Equal(OfficeTextBaseline.Superscript, converted.Style.VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Superscript, converted.Style.Baseline);
     }
 
     [Fact]

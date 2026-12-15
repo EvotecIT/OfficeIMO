@@ -19,7 +19,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         ExcelSheet sheet = document.AddSheet("Directions");
         for (int row = 1; row <= count; row++) {
             sheet.Cell(row, 1).Value(row - 1);
-            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
         }
         sheet.Range("A1:A" + count).ConditionalFormat().IconSet(iconSet, showValue: false, reverseIconOrder: false, percentThresholds: null, numberThresholds: Enumerable.Range(0, count).Select(value => (double)value).ToArray());
         byte[] bytes = document.ToPdf(new ExcelPdfExportOptions {
@@ -66,7 +66,7 @@ public sealed class ExcelConditionalIconFidelityTests {
         for (int row = 1; row <= 3; row++) {
             sheet.Cell(row, 1).Value(values[row - 1]);
             sheet.Cell(row, 1).HorizontalAlignment(ExcelHorizontalAlignment.Left);
-            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(24));
         }
         sheet.Range("A1:A3").ConditionalFormat().IconSet(ExcelIconSet.ThreeSymbols2, showValue, false, percentThresholds: null, numberThresholds: new[] { 0D, 300D, 600D });
 

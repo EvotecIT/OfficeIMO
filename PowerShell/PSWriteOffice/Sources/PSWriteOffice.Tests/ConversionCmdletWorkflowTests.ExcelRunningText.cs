@@ -18,7 +18,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Report");
             sheet.PageSetup.Header.Left.Text = "Header"; sheet.PageSetup.Footer.Left.Text = "Footer";
-            sheet.PageSetup.DifferentFirstPage = true; sheet.PageSetup.DifferentOddEven = true;
+            sheet.PageSetup.DifferentFirstPage = true; sheet.PageSetup.DifferentOddAndEvenPages = true;
             using var runspace = OpenRunspace();
             runspace.SessionStateProxy.SetVariable("document", document);
             runspace.SessionStateProxy.SetVariable("sheet", sheet);
@@ -41,7 +41,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 var edited = command.EndsWith("Header", StringComparison.Ordinal) ? page.Header : page.Footer;
                 Assert.Equal("Header", page.Header.Left.Text); Assert.Equal("Footer", page.Footer.Left.Text);
                 Assert.Contains("Review", edited.Center.Text, StringComparison.Ordinal);
-                Assert.False(page.DifferentFirstPage); Assert.True(page.DifferentOddEven);
+                Assert.False(page.DifferentFirstPage); Assert.True(page.DifferentOddAndEvenPages);
                 var image = edited.Center.Image;
                 Assert.NotNull(image);
                 Assert.Equal(png, image.Bytes);

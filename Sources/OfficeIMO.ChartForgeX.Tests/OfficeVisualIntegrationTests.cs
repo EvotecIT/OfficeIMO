@@ -402,8 +402,8 @@ public sealed partial class OfficeVisualIntegrationTests {
                 ExcelImage second = sheet.AddVisualArtifact(20, 2, visual);
 
                 Assert.NotEqual(first.Name, second.Name);
-                Assert.Equal(visual.Title, first.Title);
-                Assert.Equal(visual.Title, second.Title);
+                Assert.Equal(visual.Title, first.AltTextTitle);
+                Assert.Equal(visual.Title, second.AltTextTitle);
                 workbook.Save();
             }
 
@@ -411,7 +411,7 @@ public sealed partial class OfficeVisualIntegrationTests {
             ExcelImage[] images = loaded.Sheets[0].Images.ToArray();
             Assert.Equal(2, images.Length);
             Assert.NotEqual(images[0].Name, images[1].Name);
-            Assert.All(images, image => Assert.Equal(visual.Title, image.Title));
+            Assert.All(images, image => Assert.Equal(visual.Title, image.AltTextTitle));
         } finally {
             if (File.Exists(path)) File.Delete(path);
         }

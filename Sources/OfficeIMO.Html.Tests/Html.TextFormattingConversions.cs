@@ -235,8 +235,8 @@ public class HtmlTextFormattingConversionTests {
         using ExcelDocument source = ExcelDocument.Create();
         ExcelSheet sheet = source.AddSheet("Text");
         sheet.Cell(1, 1).Value("Cell").Bold().Italic()
-            .Underline(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
-            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
+            .Superscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
         sheet.Cell(2, 1).RichText(
             new ExcelRichTextRun("Rich") {
                 Bold = true,
@@ -268,8 +268,8 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(cellStyle.Italic);
         Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, cellStyle.UnderlineStyle);
         Assert.True(cellStyle.Strikethrough);
-        Assert.Equal(OfficeTextBaseline.Superscript, cellStyle.VerticalTextAlignment);
-        Assert.Equal("Aptos", cellStyle.FontName);
+        Assert.Equal(OfficeTextBaseline.Superscript, cellStyle.Baseline);
+        Assert.Equal("Aptos", cellStyle.FontFamily);
         Assert.Equal(14D, cellStyle.FontSize?.ToPoints());
         Assert.Equal("336699", cellStyle.FontColorHex);
 
@@ -288,8 +288,8 @@ public class HtmlTextFormattingConversionTests {
         ExcelSheet sheet = source.AddSheet("Template");
         sheet.Cell(1, 1).Value("Anchor");
         sheet.Cell(1, 2).Bold().Italic()
-            .Underline(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
-            .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .UnderlineStyle(OfficeTextDecorationStyle.DoubleAccounting).Strikethrough()
+            .Subscript().FontFamily("Aptos").FontSize(global::OfficeIMO.OfficeLength.Points(14)).FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
         Assert.Contains("data-officeimo-empty=\"true\"", html, StringComparison.Ordinal);
@@ -306,8 +306,8 @@ public class HtmlTextFormattingConversionTests {
         Assert.True(style.Italic);
         Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, style.UnderlineStyle);
         Assert.True(style.Strikethrough);
-        Assert.Equal(OfficeTextBaseline.Subscript, style.VerticalTextAlignment);
-        Assert.Equal("Aptos", style.FontName);
+        Assert.Equal(OfficeTextBaseline.Subscript, style.Baseline);
+        Assert.Equal("Aptos", style.FontFamily);
         Assert.Equal(14D, style.FontSize?.ToPoints());
         Assert.Equal("336699", style.FontColorHex);
     }
@@ -386,12 +386,12 @@ public class HtmlTextFormattingConversionTests {
                 new ExcelRichTextRun("Inherited"),
                 new ExcelRichTextRun(" Override") { Italic = true, Color = global::OfficeIMO.OfficeColor.Parse("CC0000") })
             .Bold()
-            .Underline(OfficeTextDecorationStyle.Double)
+            .UnderlineStyle(OfficeTextDecorationStyle.Double)
             .Strikethrough()
             .Superscript()
             .FontFamily("Aptos")
             .FontSize(global::OfficeIMO.OfficeLength.Points(15))
-            .Color(global::OfficeIMO.OfficeColor.Parse("336699"));
+            .FontColor(global::OfficeIMO.OfficeColor.Parse("336699"));
 
         string html = source.ToHtml(new ExcelHtmlExportOptions());
         using ExcelDocument imported = HtmlConversionDocument
@@ -449,8 +449,8 @@ public class HtmlTextFormattingConversionTests {
         Assert.False(directOff.Underline);
         Assert.False(directOff.Strikethrough);
         Assert.Equal(OfficeTextBaseline.Normal, directOff.VerticalTextAlignment);
-        Assert.Equal(OfficeTextBaseline.Superscript, actual.Cell(1, 1).GetStyle().VerticalTextAlignment);
-        Assert.Equal(OfficeTextBaseline.Subscript, actual.Cell(2, 1).GetStyle().VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Superscript, actual.Cell(1, 1).GetStyle().Baseline);
+        Assert.Equal(OfficeTextBaseline.Subscript, actual.Cell(2, 1).GetStyle().Baseline);
     }
 
     [Fact]
@@ -487,8 +487,8 @@ public class HtmlTextFormattingConversionTests {
         }
 
         Assert.Equal("1+2", sheet.GetFormulaText(1, 2));
-        Assert.Equal(OfficeTextBaseline.Superscript, sheet.Cell(1, 1).GetStyle().VerticalTextAlignment);
-        Assert.Equal(OfficeTextBaseline.Subscript, sheet.Cell(1, 4).GetStyle().VerticalTextAlignment);
+        Assert.Equal(OfficeTextBaseline.Superscript, sheet.Cell(1, 1).GetStyle().Baseline);
+        Assert.Equal(OfficeTextBaseline.Subscript, sheet.Cell(1, 4).GetStyle().Baseline);
     }
 
     [Fact]

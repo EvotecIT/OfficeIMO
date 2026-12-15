@@ -61,7 +61,7 @@ public partial class Excel {
                 sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
             }
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(32));
             workbook.Save();
         }
 

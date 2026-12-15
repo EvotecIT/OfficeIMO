@@ -17,7 +17,7 @@ public partial class Excel {
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
         for (int row = 1; row <= 10; row++) {
             sheet.Cell(row, 2).Value("Row" + row);
-            sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+            sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(30));
         }
         sheet.AddImage(1, 1, CreateMinimalRgbPng(), new OfficeIMO.Excel.ExcelImageOptions {
             ContentType = "image/png",

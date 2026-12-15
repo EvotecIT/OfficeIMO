@@ -13,7 +13,7 @@ public partial class Excel {
     [Fact]
     public void SaveAsPdf_ReportsCellsWithNotesAndThreadedCommentsAsOmittedOnce() {
         using var document = CreateOmissionProbeWorkbook(sheet => {
-            sheet.SetComment(1, 1, "Legacy note");
+            sheet.AddComment(1, 1, "Legacy note");
             sheet.AddThreadedComment("B1", "Thread");
             sheet.AddThreadedComment("B1", "Second thread on the same cell");
         });

@@ -9,7 +9,7 @@ namespace OfficeIMO.Tests {
             using var created = ExcelDocument.Create(new MemoryStream());
             ExcelSheet authored = created.AddSheet("Data");
             authored.Cell(3, 1).Value("Value");
-            authored.SetComment(3, 1, "Duplicate", author: "Tester");
+            authored.AddComment(3, 1, "Duplicate", author: "Tester");
             using ExcelDocument document = ReloadWithDuplicateComment(created);
             ExcelSheet sheet = document["Data"];
 
@@ -33,7 +33,7 @@ namespace OfficeIMO.Tests {
             authored.Cell(2, 2).Value(10D);
             authored.Cell(3, 1).Value("Low");
             authored.Cell(3, 2).Value(1D);
-            authored.SetComment(2, 1, "Duplicate", author: "Tester");
+            authored.AddComment(2, 1, "Duplicate", author: "Tester");
             using ExcelDocument document = ReloadWithDuplicateComment(created);
             ExcelSheet sheet = document["Data"];
 

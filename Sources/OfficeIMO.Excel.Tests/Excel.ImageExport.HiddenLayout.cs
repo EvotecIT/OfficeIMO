@@ -21,9 +21,9 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
-            sheet.RowHeight(3, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(24));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(24));
+            sheet.RowHeight(3, OfficeIMO.OfficeLength.Points(24));
             sheet.ColumnHidden(2, true);
             sheet.RowHidden(2, true);
             sheet.AddImage(1, 2, CreateSolidPng(12, 10, OfficeColor.FromRgb(220, 38, 38)), new OfficeIMO.Excel.ExcelImageOptions {
@@ -77,8 +77,8 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 1).Value("Hidden by default");
             sheet.Cell(2, 1).Value("Visible override");
             sheet.Cell(3, 1).Value("Hidden by default too");
-            sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)),hidden: true);
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18D),hidden: true);
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(18D));
 
             ExcelRange range = sheet.Range("A1:A3");
             ExcelRangeVisualInfo snapshot = range.CreateVisualSnapshot(new ExcelImageExportOptions { Gridlines = null });
@@ -120,8 +120,8 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("DefaultHiddenAnchor");
             sheet.Cell(1, 1).Value("Visible");
-            sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)),hidden: true);
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(18D)));
+            sheet.DefaultRowHeight(OfficeIMO.OfficeLength.Points(18D),hidden: true);
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(18D));
             sheet.AddImage(10, 1, CreateSolidPng(24, 18, OfficeColor.FromRgb(220, 38, 38)), new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),

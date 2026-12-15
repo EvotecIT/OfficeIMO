@@ -75,7 +75,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
         sheet.Cell(15, 1).Value("Cross-sheet");
         sheet.Cell(15, 2).Formula("Lookup!B2*2");
 
-        sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("1F4E79")).Color(OfficeColor.White);
+        sheet.Range("A1:B1").Bold().FillColor(OfficeColor.Parse("1F4E79")).FontColor(OfficeColor.White);
         sheet.Range("A1:B15").Border(ExcelBorderStyle.Thin, OfficeColor.Parse("A6A6A6"));
         sheet.Range("A2:A15").Italic().FontFamily("Calibri").FontSize(OfficeLength.Points(10));
         sheet.Range("B2:B15").HorizontalAlignment(ExcelHorizontalAlignment.Right).VerticalAlignment(ExcelVerticalAlignment.Center);
@@ -88,8 +88,8 @@ public sealed class ExcelOfficeSaveComValidationTests {
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(18));
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(24));
         sheet.ColumnWidth(4, ExcelColumnWidth.Characters(30));
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24)));
-        sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeLength.Points(36)));
+        sheet.RowHeight(1, OfficeLength.Points(24));
+        sheet.RowHeight(2, OfficeLength.Points(36));
 
         ExcelSheet lookup = document.AddSheet("Lookup");
         lookup.Cell(1, 1).Value("Key");
@@ -152,13 +152,13 @@ public sealed class ExcelOfficeSaveComValidationTests {
         sheet.Cell(1, 1).Value("Item");
         sheet.Cell(2, 1).Value("Reviewed");
         sheet.Cell(3, 1).Value("Threaded");
-        sheet.SetComment(2, 1, "Checked against the source system.", "OfficeIMO", "OI");
-        sheet.SetCommentRichText(1, 1, new[] {
+        sheet.AddComment(2, 1, "Checked against the source system.", "OfficeIMO", "OI");
+        sheet.AddComment(1, 1, new[] {
             new ExcelRichTextRun("Note: ") { Bold = true },
             new ExcelRichTextRun("rich text in a legacy note.")
         });
         sheet.AddThreadedComment("A3", "Please confirm the figures.", "Reviewer");
-        sheet.SetHyperlink("B1", "https://officeimo.net/", "OfficeIMO website");
+        sheet.SetHyperlink("B1", new Uri("https://officeimo.net/"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "OfficeIMO website" });
         sheet.SetHyperlink(2, 2, "mailto:info@example.com", "Send mail", true, "Opens the mail client");
         sheet.SetInternalLink(3, 2, "'Details'!A1", "Go to details");
         sheet.AddImage(5, 1, Png(OfficeColor.Parse("1F4E79")), new ExcelImageOptions { ContentType = "image/png" }).AltText("Blue square");
@@ -229,7 +229,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
         report.PageSetup.Header.Center.Text = "Quarterly report";
         report.PageSetup.Header.Right.Text = "Page &P of &N";
         report.PageSetup.Footer.Left.Text = "Generated &D &T";
-        report.PageSetup.Footer.Right.Image(Png(OfficeColor.Parse("1F4E79")), contentType: "image/png",
+        report.PageSetup.Footer.Right.Image(Png(OfficeColor.Parse("1F4E79")),
             width: OfficeLength.Points(48), height: OfficeLength.Points(16));
         report.AddManualRowPageBreak(30);
         report.Protect(new ExcelSheetProtectionOptions { AllowFormatColumns = true, Password = "officeimo" });
@@ -293,7 +293,7 @@ public sealed class ExcelOfficeSaveComValidationTests {
             values.Cell(16, 1).Value("Added after load");
             values.Cell(16, 2).Formula("B5*2");
             values.Range("A16:B16").Bold();
-            values.SetComment(16, 1, "Added while editing.");
+            values.AddComment(16, 1, "Added while editing.");
             ExcelSheet added = document.AddSheet("Added");
             added.Cell(1, 1).Value("Name");
             added.Cell(1, 2).Value("Total");

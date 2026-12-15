@@ -55,8 +55,8 @@ public sealed partial class IWorkBoundaryTests {
                 Assert.Equal(width == 0 ? "none" : width == 1 ? "thin" : "medium", savedSide?.Style ?? "none");
                 Assert.Equal(nativeSide?.Style ?? "none", savedSide?.Style ?? "none");
                 if (width > 0) {
-                    Assert.Equal("FF" + rgb, savedSide!.ColorArgb, ignoreCase: true);
-                    Assert.Equal(nativeSide!.ColorArgb, savedSide.ColorArgb, ignoreCase: true);
+                    Assert.Equal("FF" + rgb, savedSide!.Color?.ToArgbHex(), ignoreCase: true);
+                    Assert.Equal(nativeSide!.Color?.ToArgbHex(), savedSide.Color?.ToArgbHex(), ignoreCase: true);
                 }
                 edges++;
             }

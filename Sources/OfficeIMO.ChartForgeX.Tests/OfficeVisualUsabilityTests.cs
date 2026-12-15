@@ -97,7 +97,7 @@ public sealed partial class OfficeVisualIntegrationTests {
                 var image = Assert.Single(workbook.Sheets[0].Images);
                 Assert.True(image.Width.ToPixels() <= rangeWidth && image.Height.ToPixels() <= rangeHeight);
                 Assert.InRange((double)image.Width.ToPixels() / image.Height.ToPixels(), 1.98D, 2.02D);
-                Assert.Equal("Two measured requests.", image.Description);
+                Assert.Equal("Two measured requests.", image.AltText);
             }
             string slidesPath = Path.Combine(folder, "fit.pptx");
             using (var presentation = PowerPointDocument.Create(slidesPath)) {

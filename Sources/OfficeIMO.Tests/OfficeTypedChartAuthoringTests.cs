@@ -68,9 +68,6 @@ public sealed class OfficeTypedChartAuthoringTests {
     }
 
     [Theory]
-    [InlineData(OfficeChartType.BoxWhisker)]
-    [InlineData(OfficeChartType.Treemap)]
-    [InlineData(OfficeChartType.Sunburst)]
     [InlineData(OfficeChartType.Bubble)]
     public void UnsupportedGeneralExcelChartTypesLeaveTheWorkbookUntouched(OfficeChartType type) {
         using var document = ExcelDocument.Create();

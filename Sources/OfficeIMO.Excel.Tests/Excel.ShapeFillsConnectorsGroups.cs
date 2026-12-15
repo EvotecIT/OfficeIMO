@@ -24,7 +24,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
                 })
             });
             ExcelShape radial = sheet.AddShape("F2:G4", new ExcelShapeOptions {
-                Name = "Radial", Preset = OfficePresetShapeType.Ellipse,
+                Name = "Radial", ShapeType = OfficePresetShapeType.Ellipse,
                 Fill = OfficeShapeFill.PathGradient(OfficeGradientPathShape.Circle, new[] {
                     new OfficeGradientStop(0, OfficeColor.White), new OfficeGradientStop(1, Navy)
                 })
@@ -35,8 +35,8 @@ public sealed class ExcelShapeFillConnectorGroupTests {
             });
             ExcelShape picture = sheet.AddShape("F8:G10", new ExcelShapeOptions { Name = "Picture", Fill = OfficeShapeFill.Picture(Png) });
             sheet.AddConnector(linear, radial, new ExcelConnectorOptions {
-                Name = "Link", Kind = OfficeConnectorKind.Elbow, LineColor = Navy, LineWidth = OfficeLength.Points(1.5),
-                DashStyle = OfficeStrokeDashStyle.Dash, StartArrow = OfficeLineMarkerKind.Oval, EndArrow = OfficeLineMarkerKind.Triangle
+                Name = "Link", Kind = OfficeConnectorKind.Elbow, StrokeColor = Navy, StrokeWidth = OfficeLength.Points(1.5),
+                StrokeDashStyle = OfficeStrokeDashStyle.Dash, StartArrow = OfficeLineMarkerKind.Oval, EndArrow = OfficeLineMarkerKind.Triangle
             });
             ExcelConnector down = sheet.AddConnector(linear, pattern, new ExcelConnectorOptions { Name = "Down", Kind = OfficeConnectorKind.Curved });
             sheet.AddConnector(OfficeLength.Points(20), OfficeLength.Points(250), OfficeLength.Points(200), OfficeLength.Points(220),
@@ -63,10 +63,10 @@ public sealed class ExcelShapeFillConnectorGroupTests {
 
         ExcelConnector link = saved.GetConnector("Link")!;
         Assert.Equal((OfficeConnectorKind.Elbow, Navy, OfficeLength.Points(1.5), OfficeStrokeDashStyle.Dash),
-            (link.Kind, link.LineColor!.Value, link.LineWidth, link.DashStyle));
+            (link.Kind, link.StrokeColor!.Value, link.StrokeWidth, link.StrokeDashStyle));
         Assert.Equal((OfficeLineMarkerKind.Oval, OfficeLineMarkerKind.Triangle), (link.StartArrow, link.EndArrow));
         // The right side of the rectangle faces the left side of the ellipse.
-        Assert.Equal(("Linear", 3, "Radial", 2), (link.StartShape!.Name, link.StartConnectionSite!.Value, link.EndShape!.Name, link.EndConnectionSite!.Value));
+        Assert.Equal(("Linear", 3, "Radial", 2), (link.StartShape!.Name, link.StartSite!.Value, link.EndShape!.Name, link.EndSite!.Value));
         ExcelConnector free = saved.GetConnector("Free")!;
         Assert.Equal((OfficeConnectorKind.Straight, (ExcelDrawingObject?)null), (free.Kind, free.StartShape));
         Assert.Equal((OfficeLength.Points(180), OfficeLength.Points(30)), (free.Width, free.Height));
@@ -114,11 +114,11 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         ExcelConnector elbow = Assert.IsType<ExcelConnector>(flow.Children[2]);
         Assert.Equal(OfficeConnectorKind.Elbow, elbow.Kind);
         Assert.Equal(("From", "To"), (elbow.StartShape!.Name, elbow.EndShape!.Name));
-        Assert.Equal((3, 1), (elbow.StartConnectionSite!.Value, elbow.EndConnectionSite!.Value));
+        Assert.Equal((3, 1), (elbow.StartSite!.Value, elbow.EndSite!.Value));
         Assert.Equal((OfficeColor.FromRgb(0xC0, 0, 0), OfficeLength.Points(2), OfficeLineMarkerKind.None, OfficeLineMarkerKind.Triangle),
-            (elbow.LineColor!.Value, elbow.LineWidth, elbow.StartArrow, elbow.EndArrow));
+            (elbow.StrokeColor!.Value, elbow.StrokeWidth, elbow.StartArrow, elbow.EndArrow));
         ExcelConnector straight = Assert.IsType<ExcelConnector>(flow.Children[3]);
-        Assert.Equal((OfficeConnectorKind.Straight, OfficeStrokeDashStyle.Dash, OfficeLineMarkerKind.Oval), (straight.Kind, straight.DashStyle, straight.StartArrow));
+        Assert.Equal((OfficeConnectorKind.Straight, OfficeStrokeDashStyle.Dash, OfficeLineMarkerKind.Oval), (straight.Kind, straight.StrokeDashStyle, straight.StartArrow));
     }
 
     [Fact]
@@ -236,7 +236,7 @@ public sealed class ExcelShapeFillConnectorGroupTests {
         ExcelShape first = sheet.AddShape("B2:C4", new ExcelShapeOptions { Name = "First", Fill = OfficeShapeFill.LinearGradient(90, Gold, Navy) });
         ExcelShape second = sheet.AddShape("F2:G4", new ExcelShapeOptions { Name = "Second", Fill = Gold });
         ExcelConnector link = sheet.AddConnector(first, second, new ExcelConnectorOptions {
-            Name = "Link", Kind = OfficeConnectorKind.Elbow, LineColor = Navy, EndArrow = OfficeLineMarkerKind.Triangle
+            Name = "Link", Kind = OfficeConnectorKind.Elbow, StrokeColor = Navy, EndArrow = OfficeLineMarkerKind.Triangle
         });
         sheet.GroupShapes(new ExcelDrawingObject[] { first, second, link }, "Flow");
         sheet.AddShape("B8:C10", new ExcelShapeOptions {

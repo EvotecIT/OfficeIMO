@@ -694,8 +694,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             byte[] logo = CreateHeaderFooterLogoPng();
-            sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
-            sheet.PageSetup.Footer.Right.Image(logo, "image/png", width: OfficeLength.Points(24D), height: OfficeLength.Points(12D));
+            sheet.PageSetup.Header.Center.Image(logo, width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Footer.Right.Image(logo, width: OfficeLength.Points(24D), height: OfficeLength.Points(12D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
@@ -727,7 +727,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoPng(), "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoPng(), width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
@@ -749,7 +749,7 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
             byte[] logo = CreateHeaderFooterLogoPng();
-            sheet.PageSetup.Header.Center.Image(logo, "image/png", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(logo, width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddImage(1, 1, logo, new OfficeIMO.Excel.ExcelImageOptions {
                 ContentType = "image/png",
                 Width = OfficeIMO.OfficeLength.Pixels(24),
@@ -776,7 +776,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoBmp(), "image/bmp", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterLogoBmp(), width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             var options = new ExcelImageExportOptions {
@@ -806,7 +806,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.Image(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.SetHeaderImageCore(ExcelHeaderFooterPosition.Center, new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", OfficeLength.Points(36D), OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
 
             OfficeImageExportResult result = sheet.ToImages(new ExcelImageExportOptions {
@@ -829,7 +829,7 @@ namespace OfficeIMO.Tests {
             using ExcelDocument document = ExcelDocument.Create(filePath);
             ExcelSheet sheet = document.AddSheet("Report");
             FillPageBreakGrid(sheet);
-            sheet.PageSetup.Header.Center.Image(new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", width: OfficeLength.Points(36D), height: OfficeLength.Points(16D));
+            sheet.SetHeaderImageCore(ExcelHeaderFooterPosition.Center, new byte[] { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 }, "image/gif", OfficeLength.Points(36D), OfficeLength.Points(16D));
             sheet.AddManualRowPageBreak(2, save: false);
             var codec = new HeaderImageCodec();
 

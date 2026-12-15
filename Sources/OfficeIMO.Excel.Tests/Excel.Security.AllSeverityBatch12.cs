@@ -43,7 +43,7 @@ namespace OfficeIMO.Tests {
             OfficeLimitExceededException exception = await Assert.ThrowsAsync<OfficeLimitExceededException>(() =>
                 ExcelDocument.LoadAsync(
                     new Uri("https://example.test/workbook.xlsx"),                    new ExcelLoadOptions {
-                        HttpMessageHandler = handler,                        MaxBytes = workbook.Length * 2L
+                        HttpMessageHandler = handler,                        Remote = { MaxResponseBytes = workbook.Length * 2L }
 ,                        MaxInputBytes = workbook.Length - 1L
                     }));
 

@@ -79,7 +79,7 @@ public partial class Excel {
         ExcelPageBreak original = sheet.AddManualRowPageBreak(10);
         Assert.True(document.IsPackageDeferred);
 
-        sheet.SetComment(1, 1, "Note");
+        sheet.AddComment(1, 1, "Note");
         Assert.False(document.IsPackageDeferred);
         ExcelSheet alias = document["Data"];
         Assert.NotSame(sheet, alias);

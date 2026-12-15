@@ -121,7 +121,7 @@ public sealed partial class IWorkBoundaryTests {
             using var reopened = OfficeIMO.Excel.ExcelDocument.Load(saved);
             var sheet = reopened.Sheets[0]; Assert.True(sheet.TryGetCellValueSnapshot(1, 1, out var value)); Assert.Equal(OfficeIMO.Excel.ExcelCellValueKind.Number, value!.Kind); Assert.Equal("42", value.RawValue);
             Assert.Equal(18, sheet.Cell(1, 1).GetStyle().FontSize?.ToPoints()); Assert.False(sheet.Cell(1, 1).GetStyle().Bold);
-            Assert.Equal("right", sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
+            Assert.Equal(OfficeIMO.Excel.ExcelHorizontalAlignment.Right, sheet.Cell(1, 1).GetStyle().HorizontalAlignment);
             Assert.Equal(20, sheet.Cell(3, 2).GetStyle().FontSize?.ToPoints());
         } else {
             using var result = source.ConvertToPowerPoint(policy); Assert.False(result.IsVisualFallback);

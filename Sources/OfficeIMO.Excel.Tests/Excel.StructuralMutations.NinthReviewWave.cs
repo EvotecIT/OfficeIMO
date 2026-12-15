@@ -51,8 +51,8 @@ namespace OfficeIMO.Tests {
             ExcelSheet sheet = document.AddSheet("Data");
             sheet.Cell(1, 1).Value("Legacy source");
             sheet.Cell(1, 2).Value("Threaded source");
-            sheet.SetComment("A1", "Keep legacy", "Tester");
-            sheet.SetComment("E1", "Replace legacy", "Tester");
+            sheet.AddComment("A1", "Keep legacy", "Tester");
+            sheet.AddComment("E1", "Replace legacy", "Tester");
             sheet.AddThreadedComment("B1", "Keep threaded", "Tester");
             sheet.AddThreadedComment("F1", "Replace threaded", "Tester");
 

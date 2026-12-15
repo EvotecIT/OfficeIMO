@@ -13,8 +13,8 @@ public partial class Excel {
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(25));
         sheet.ColumnWidth(3, ExcelColumnWidth.Characters(15));
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45)));
-        sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+        sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(45));
+        sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(24));
         sheet.Cell(1, 1).Value("Neighbor1");
         sheet.Cell(1, 2).Value("The quick brown fox jumps over the lazy dog with enough words to wrap.");
         sheet.Cell(1, 3).Value("Amount");

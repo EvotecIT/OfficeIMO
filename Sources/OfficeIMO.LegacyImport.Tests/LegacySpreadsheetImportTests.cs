@@ -42,7 +42,7 @@ public sealed class LegacySpreadsheetImportTests {
         Assert.Contains(imported.Value.Inspect().NamedRanges, name => name.Name == "Input");
         var sheet = Assert.Single(imported.Value.Inspect().Worksheets);
         Assert.Equal("Name", Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1).Value);
-        Assert.Equal("left", Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1).Style?.HorizontalAlignment);
+        Assert.Equal("left", Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 1).Style?.HorizontalAlignmentToken);
         Assert.Equal(OfficeIMO.Excel.ExcelHorizontalAlignment.Left, Assert.Single(imported.Cells, cell => cell.Row == 1 && cell.Column == 1).Alignment);
         Assert.Equal(42, Convert.ToInt32(Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 2).Value));
         var formulaCell = Assert.Single(sheet.Cells, cell => cell.Row == 1 && cell.Column == 3);
@@ -312,7 +312,7 @@ public sealed class LegacySpreadsheetImportTests {
         Assert.Equal("Sheet1", projected.SheetName);
         Assert.Equal(257, projected.FirstColumn);
         Assert.Equal(258, projected.LastColumn);
-        Assert.Contains(imported.Value.ListNamedRanges(), name => name.Name == "Wide" &&
+        Assert.Contains(imported.Value.GetNamedRanges(), name => name.Name == "Wide" &&
             name.Reference.Contains("$IW$1:$IX$1", StringComparison.Ordinal));
     }
 
@@ -339,7 +339,7 @@ public sealed class LegacySpreadsheetImportTests {
         SpreadsheetNameContent name = Assert.Single(imported.Names);
         Assert.Equal("Sheet2", name.SheetName);
         Assert.Equal("Second", name.ProjectedName);
-        Assert.Contains(imported.Value.ListNamedRanges(), range =>
+        Assert.Contains(imported.Value.GetNamedRanges(), range =>
             range.Name == "Second" && range.Reference.Contains("'Sheet2'", StringComparison.Ordinal));
     }
 

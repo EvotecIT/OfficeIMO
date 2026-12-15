@@ -1187,12 +1187,12 @@ namespace OfficeIMO.Tests {
         public void LegacyXls_NativeSave_BlocksHeaderFooterImagesBeforeWriting() {
             AssertNativeXlsSaveNotSupported("header or footer images", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Header image");
-                sheet.PageSetup.Header.Center.Image(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, "image/png", width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
+                sheet.PageSetup.Header.Center.Image(HeaderFooterEscapesTestImage(), width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
             });
 
             AssertNativeXlsSaveNotSupported("header or footer images", (document, sheet) => {
                 sheet.Cell(1, 1).Value("Footer image");
-                sheet.PageSetup.Footer.Center.Image(new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }, "image/jpeg", width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
+                sheet.PageSetup.Footer.Center.Image(HeaderFooterEscapesTestImage(), width: OfficeLength.Points(24D), height: OfficeLength.Points(16D));
             });
         }
 

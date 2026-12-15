@@ -42,9 +42,8 @@ public sealed class IWorkEverydayCorpusTests {
                 var nativeStyle = reference.Cell(row + 1, column).GetStyle();
                 Assert.Equal(nativeStyle.Bold, style.Bold);
                 Assert.Equal(nativeStyle.FontSize, style.FontSize);
-                Assert.True(string.IsNullOrEmpty(nativeStyle.HorizontalAlignment)
-                    || nativeStyle.HorizontalAlignment == "general");
-                Assert.Equal("general", style.HorizontalAlignment);
+                Assert.True(nativeStyle.HorizontalAlignment is null or ExcelHorizontalAlignment.General);
+                Assert.Equal(ExcelHorizontalAlignment.General, style.HorizontalAlignment);
             }
         }
         Assert.Empty(actual.ValidateDocument());

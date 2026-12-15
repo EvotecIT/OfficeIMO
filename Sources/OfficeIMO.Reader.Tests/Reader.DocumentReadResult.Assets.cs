@@ -239,7 +239,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Logo",
-                    Description = "Company logo"
+                    AltText = "Company logo"
                 });
                 ExcelSheet otherSheet = document.AddSheet("Other");
                 otherSheet.Cell(1, 1).Value("Other sheet");
@@ -248,7 +248,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "OtherLogo",
-                    Description = "Other logo"
+                    AltText = "Other logo"
                 });
                 document.Save();
             }
@@ -307,7 +307,7 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Logo",
-                    Description = "Plain logo"
+                    AltText = "Plain logo"
                 });
                 document.Save();
             }
@@ -336,14 +336,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "First",
-                    Description = "First"
+                    AltText = "First"
                 });
                 sheet.AddImage(3, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Second",
-                    Description = "Second"
+                    AltText = "Second"
                 });
                 document.Save();
             }
@@ -374,14 +374,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "First",
-                    Description = "First"
+                    AltText = "First"
                 });
                 sheet.AddImage(3, 1, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "Second",
-                    Description = "Second"
+                    AltText = "Second"
                 });
                 document.Save();
             }
@@ -411,14 +411,14 @@ public sealed class ReaderDocumentReadResultAssetTests {
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "InsideLogo",
-                    Description = "Inside logo"
+                    AltText = "Inside logo"
                 });
                 sheet.AddImage(5, 5, png, new OfficeIMO.Excel.ExcelImageOptions {
                     ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(12),
                     Height = OfficeIMO.OfficeLength.Pixels(10),
                     Name = "OutsideLogo",
-                    Description = "Outside logo"
+                    AltText = "Outside logo"
                 });
                 document.Save();
             }

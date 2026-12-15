@@ -70,7 +70,7 @@ public sealed class SpreadsheetDefaultFontConversionTests {
         Assert.NotNull(restored.Bold);
         Assert.NotNull(restored.Italic);
         var cellStyle = roundTrip.Inspect().Worksheets[0].Cells.Single().Style!;
-        Assert.Equal("Cell Face", cellStyle.FontName);
+        Assert.Equal("Cell Face", cellStyle.FontFamily);
         Assert.False(cellStyle.Bold);
         Assert.False(cellStyle.Italic);
     }

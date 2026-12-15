@@ -227,7 +227,7 @@ public sealed class ExcelXlsbTableTests {
                 ExcelSheet sheet = document.AddSheet("Data");
                 BuildShape(sheet, "HeaderAndFilter");
                 // The table takes the first relationship id; the comment parts are added after it.
-                sheet.SetComment("E1", "Checked", "Alice");
+                sheet.AddComment("E1", "Checked", "Alice");
                 document.Save(path);
                 sheet.Cell(2, 1).Value("West");
                 document.Save();

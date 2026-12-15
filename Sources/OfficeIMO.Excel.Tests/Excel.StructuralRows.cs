@@ -35,7 +35,7 @@ namespace OfficeIMO.Tests
                 summary.SetInternalLink(2, 1, data, "A3", display: "Second value");
                 data.Range("A2:A3").Validation().CustomFormula("A2>0");
                 data.Range("B2:B3").ConditionalFormat().Formula("A2>0");
-                data.SetComment(3, 1, "Second value");
+                data.AddComment(3, 1, "Second value");
                 data.AddThreadedComment("A3", "Threaded second value");
                 data.SetHyperlink(3, 2, "https://example.org", display: "Second");
                 data.Range("D2:D3").Merge();

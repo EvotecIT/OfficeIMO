@@ -90,7 +90,7 @@ namespace OfficeIMO.Tests {
             using var source = ExcelDocument.Create(new MemoryStream());
             ExcelSheet sourceSheet = source.AddSheet("Data");
             sourceSheet.Cell(1, 1).Value("keep");
-            sourceSheet.SetComment(1, 1, "Stationary note", author: "Tester");
+            sourceSheet.AddComment(1, 1, "Stationary note", author: "Tester");
             XNamespace excel = "urn:schemas-microsoft-com:office:excel";
             string originalAnchor = $"1, 0, {ExcelA1.MaxRows - 1}, 0, 3, 0, {ExcelA1.MaxRows}, 0";
             using ExcelDocument document = SdkPackageSnapshot.EditAndLoad(source, package => {

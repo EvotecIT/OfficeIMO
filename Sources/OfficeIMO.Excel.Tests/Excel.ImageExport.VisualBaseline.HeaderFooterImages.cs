@@ -80,7 +80,7 @@ namespace OfficeIMO.Tests {
             string[] headers = { "Area", "Owner", "State", "Score" };
             for (int column = 1; column <= headers.Length; column++) {
                 sheet.Cell(1, column).Value(headers[column - 1]);
-                sheet.Cell(1, column).FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).Color(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+                sheet.Cell(1, column).FillColor(global::OfficeIMO.OfficeColor.Parse("0F172A")).FontColor(global::OfficeIMO.OfficeColor.Parse("FFFFFF")).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
                 sheet.Cell(1, column).HorizontalAlignment(ExcelHorizontalAlignment.Center);
                 sheet.Cell(1, column).VerticalAlignment(ExcelVerticalAlignment.Center);
             }
@@ -93,9 +93,9 @@ namespace OfficeIMO.Tests {
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(38D));
             sheet.ColumnWidth(3, ExcelColumnWidth.Characters(30D));
             sheet.ColumnWidth(4, ExcelColumnWidth.Characters(26D));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32D)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(32D));
             for (int row = 2; row <= 4; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(58D)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(58D));
             }
 
             for (int row = 1; row <= 4; row++) {
@@ -111,8 +111,8 @@ namespace OfficeIMO.Tests {
             sheet.PageSetup.FitToWidth = 1; sheet.PageSetup.FitToHeight = 0; sheet.PageSetup.PaperSize = ExcelPaperSize.Letter;
             sheet.PageSetup.Header.Left.Text = "&BHeader/Footer Image Baseline";
             sheet.PageSetup.Footer.Center.Text = "Rendered on page &P";
-            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterHeaderLogoPng(), "image/png", width: OfficeLength.Points(72D), height: OfficeLength.Points(24D));
-            sheet.PageSetup.Footer.Right.Image(CreateHeaderFooterFooterLogoPng(), "image/png", width: OfficeLength.Points(56D), height: OfficeLength.Points(18D));
+            sheet.PageSetup.Header.Center.Image(CreateHeaderFooterHeaderLogoPng(), width: OfficeLength.Points(72D), height: OfficeLength.Points(24D));
+            sheet.PageSetup.Footer.Right.Image(CreateHeaderFooterFooterLogoPng(), width: OfficeLength.Points(56D), height: OfficeLength.Points(18D));
             sheet.AddManualRowPageBreak(2, save: false);
             return new ExcelBaselineFixture(document, sheet);
         }
@@ -124,7 +124,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(row, 4).Value(score);
             sheet.Range("A" + row.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":D" + row.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .FillColor(global::OfficeIMO.OfficeColor.Parse(row == 2 ? "F8FAFC" : "FFFFFF"));
-            sheet.Cell(row, 3).FillColor(global::OfficeIMO.OfficeColor.Parse(stateFill)).Color(global::OfficeIMO.OfficeColor.Parse(stateText)).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
+            sheet.Cell(row, 3).FillColor(global::OfficeIMO.OfficeColor.Parse(stateFill)).FontColor(global::OfficeIMO.OfficeColor.Parse(stateText)).Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
             sheet.Cell(row, 4).NumberFormat("0%").Bold().FontSize(global::OfficeIMO.OfficeLength.Points(12D));
             sheet.Cell(row, 4).HorizontalAlignment(ExcelHorizontalAlignment.Right);
         }

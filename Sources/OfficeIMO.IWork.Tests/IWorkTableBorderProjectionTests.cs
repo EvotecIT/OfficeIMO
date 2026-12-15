@@ -79,11 +79,11 @@ public sealed partial class IWorkBoundaryTests {
             table = Assert.Single(Assert.Single(result.Projection.Sheets).Tables); result.Value.Save(saved); saved.Position = 0;
             using var reopened = ExcelDocument.Load(saved); var output = Assert.Single(reopened.Sheets);
             Assert.Equal("thick", output.Cell(1, 1).GetStyle().Border!.Bottom!.Style);
-            Assert.Equal("FFFF0000", output.Cell(1, 1).GetStyle().Border!.Bottom!.ColorArgb);
+            Assert.Equal("FFFF0000", output.Cell(1, 1).GetStyle().Border!.Bottom!.Color?.ToArgbHex());
             Assert.Equal("none", output.Cell(1, 2).GetStyle().Border!.Bottom!.Style);
             Assert.Equal("none", output.Cell(2, 2).GetStyle().Border!.Top!.Style);
             Assert.Equal("thin", output.Cell(3, 2).GetStyle().Border!.Bottom!.Style);
-            Assert.Equal("FF000000", output.Cell(3, 2).GetStyle().Border!.Bottom!.ColorArgb);
+            Assert.Equal("FF000000", output.Cell(3, 2).GetStyle().Border!.Bottom!.Color?.ToArgbHex());
         } else {
             using var result = source.ConvertToPowerPoint(policy); Assert.False(result.IsVisualFallback);
             table = Assert.Single(Assert.Single(result.Projection.Slides).Tables); result.Value.Save(saved); saved.Position = 0;
@@ -257,7 +257,7 @@ public sealed partial class IWorkBoundaryTests {
             && diagnostic.LossKind == OfficeConversionLossKind.Approximation);
         using var saved = new MemoryStream(); result.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved); var side = reopened.Sheets[0].Cell(3, 2).GetStyle().Border!.Bottom!;
-        Assert.Equal(expected, side.Style); Assert.Equal("FF000000", side.ColorArgb);
+        Assert.Equal(expected, side.Style); Assert.Equal("FF000000", side.Color?.ToArgbHex());
     }
 
     private static byte[] BorderStroke(float width, float red = 0, float green = 0, float blue = 0, string? defect = null) =>

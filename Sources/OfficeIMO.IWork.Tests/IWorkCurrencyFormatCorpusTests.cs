@@ -55,7 +55,7 @@ public sealed class IWorkCurrencyFormatCorpusTests {
             Assert.Equal(expected.GetProperty("value").GetDouble(), Assert.IsType<double>(cell.Value), 12);
             var visual = Assert.Single(snapshot.Cells, c => c.Row == row);
             Assert.Equal(expected.GetProperty("destinationDisplayText").GetString(), visual.Text);
-            if (expected.GetProperty("negativeStyle").GetInt32() is 1 or 3) Assert.Equal("FF0000", visual.Style.FontColorHex);
+            if (expected.GetProperty("negativeStyle").GetInt32() is 1 or 3) Assert.Equal("FF0000", visual.Style.FontColor?.ToRgbHex());
         }
     }
 }

@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
 
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo before));
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30D));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(45D)));
+            sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(45D));
             Assert.True(chart.TryGetSnapshot(out ExcelChartInfo after));
 
             Assert.True(after.Width.ToPixels() > before.Width.ToPixels());
@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 new Xdr.FromMarker(new Xdr.ColumnId("0"), new Xdr.ColumnOffset("0"), new Xdr.RowId("0"), new Xdr.RowOffset("0")),
                 new Xdr.ToMarker(new Xdr.ColumnId("4"), new Xdr.ColumnOffset("0"), new Xdr.RowId("10"), new Xdr.RowOffset("0")));
             for (int row = 1; row <= 10; row++) {
-                sheet.RowHeight(row, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(14D)));
+                sheet.RowHeight(row, OfficeIMO.OfficeLength.Points(14D));
             }
             ExcelChart chart = Assert.Single(sheet.Charts);
 

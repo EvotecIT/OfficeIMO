@@ -19,8 +19,8 @@ public partial class Excel {
         sheet.Cell(2, 2).Value("Tail");
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
         sheet.ColumnWidth(2, ExcelColumnWidth.Characters(12));
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
-        sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(30)));
+        sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(30));
+        sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(30));
         sheet.PageSetup.Margins(OfficeLength.Inches(0.5), OfficeLength.Inches(1), OfficeLength.Inches(0.75), OfficeLength.Inches(1.25));
         sheet.PageSetup.PaperSize = ExcelPaperSize.Letter; sheet.PageSetup.Scale = 50;
         sheet.Range("A1:B2").FillColor(global::OfficeIMO.OfficeColor.Parse("FFCC33"));

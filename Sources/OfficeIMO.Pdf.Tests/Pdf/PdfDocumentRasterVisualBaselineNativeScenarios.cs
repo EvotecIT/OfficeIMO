@@ -255,27 +255,25 @@ public partial class PdfDocumentRasterVisualBaselineTests {
         try {
             using (ExcelDocument document = ExcelDocument.Create(workbookPath)) {
                 ExcelSheet summary = document.AddSheet("Summary");
-                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().Color(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
+                summary.Cell(1, 1).Value("Daily Excel PDF Gate").Bold().FontColor(global::OfficeIMO.OfficeColor.Parse("1F4E79")).FillColor(global::OfficeIMO.OfficeColor.Parse("DDEEFF"));
                 summary.Range("A1:B1").Merge();
                 summary.Cell(2, 1).Value("Metric").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 2).Value("Value").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(2, 3).Value("Status").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E6F2FF"));
                 summary.Cell(3, 1).Value("Revenue");
                 summary.Cell(3, 2).Value(12345.6).NumberFormat("\"$\"#,##0.00");
-                summary.Cell(3, 3).Value("On track").Color(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
+                summary.Cell(3, 3).Value("On track").FontColor(global::OfficeIMO.OfficeColor.Parse("2F6F3E"));
                 summary.Cell(4, 1).Value("Margin");
                 summary.Cell(4, 2).Value(0.257).NumberFormat("0.0%");
-                summary.SetHyperlink(4, 3, "https://officeimo.net/excel-pdf", display: "External Link");
+                summary.SetHyperlink(4, 3, new Uri("https://officeimo.net/excel-pdf"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "External Link" });
                 summary.Cell(5, 1).Value("Drilldown");
-                summary.SetInternalLink(5, 2, "Details!A1", display: "Open Details");
                 summary.Cell(6, 1).Value("Visual image");
                 summary.Cell(6, 3).Value("logo above grid");
                 summary.AddImage(6, 2, logoBytes, new OfficeIMO.Excel.ExcelImageOptions {
-                    ContentType = "image/png",
                     Width = OfficeIMO.OfficeLength.Pixels(64),
                     Height = OfficeIMO.OfficeLength.Pixels(28),
                     Name = "Summary Logo",
-                    Description = "Summary visual proof"
+                    AltText = "Summary visual proof"
                 });
                 summary.Cell(8, 1).Value("HiddenRowValue");
                 summary.Cell(10, 1).Value("Month");
@@ -294,8 +292,8 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.ColumnWidth(1, ExcelColumnWidth.Characters(16));
                 summary.ColumnWidth(2, ExcelColumnWidth.Characters(18));
                 summary.ColumnWidth(3, ExcelColumnWidth.Characters(28));
-                summary.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(28)));
-                summary.RowHeight(6, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(32)));
+                summary.RowHeight(1, OfficeIMO.OfficeLength.Points(28));
+                summary.RowHeight(6, OfficeIMO.OfficeLength.Points(32));
                 summary.ColumnHidden(4, true);
                 summary.Cell(2, 4).Value("HiddenColumnValue");
                 summary.RowHidden(8, true);
@@ -309,11 +307,12 @@ public partial class PdfDocumentRasterVisualBaselineTests {
                 summary.PageSetup.Header.Right.Text = "Page &P of &N";
                 summary.PageSetup.Footer.Left.Text = "OfficeIMO Excel PDF";
                 summary.PageSetup.Footer.Right.Text = "Visual baseline";
-                summary.PageSetup.Header.Left.Image(logoBytes, "image/png", width: OfficeLength.Points(28), height: OfficeLength.Points(14));
+                summary.PageSetup.Header.Left.Image(logoBytes, width: OfficeLength.Points(28), height: OfficeLength.Points(14));
                 summary.PageSetup.Orientation = OfficePageOrientation.Landscape;
                 summary.PageSetup.Margins(left: OfficeLength.Inches(0.35), right: OfficeLength.Inches(0.35), top: OfficeLength.Inches(0.55), bottom: OfficeLength.Inches(0.55));
 
                 ExcelSheet details = document.AddSheet("Details");
+                summary.SetInternalLink(5, 2, details, "A1", new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Open Details" });
                 details.Cell(1, 1).Value("Details Target").Bold().FillColor(global::OfficeIMO.OfficeColor.Parse("E2F0D9"));
                 details.Cell(2, 1).Value("Owner");
                 details.Cell(2, 2).Value("OfficeIMO");

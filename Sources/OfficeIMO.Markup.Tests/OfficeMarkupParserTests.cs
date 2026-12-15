@@ -868,7 +868,7 @@ Revenue,120,
         Assert.Contains(@"GetOrAddSheet(@""Data"").Cell(2, 3).Formula(@""=B2*2"")", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").NumberFormat(@""#,##0"")", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").FillColor(OfficeIMO.OfficeColor.Parse(@""#D9EAD3""))", code, StringComparison.Ordinal);
-        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Color(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
+        Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").FontColor(OfficeIMO.OfficeColor.Parse(@""#112233""))", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Bold()", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Italic()", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Underline()", code, StringComparison.Ordinal);
@@ -878,7 +878,7 @@ Revenue,120,
         Assert.Contains(@"GetOrAddSheet(@""Data"").Range(@""B2:C2"").Border(ExcelBorderStyle.Thin, OfficeIMO.OfficeColor.Parse(@""#445566""))", code, StringComparison.Ordinal);
         Assert.Contains(@"GetOrAddSheet(@""Data"").AddTable(@""A1:C2""", code, StringComparison.Ordinal);
         Assert.Contains(@"var chartSourceSheet1 = GetOrAddSheet(@""Data"")", code, StringComparison.Ordinal);
-        Assert.Contains(@"chartSourceSheet1.GetTableRange(@""DataTable"")", code, StringComparison.Ordinal);
+        Assert.Contains(@"chartSourceSheet1.Table(@""DataTable"").Range", code, StringComparison.Ordinal);
         Assert.Contains(@"var chart1 = GetOrAddSheet(@""Dashboard"").AddChart(OfficeChartType.ColumnClustered, chartDataRange1, new ExcelChartOptions { Row = 2, Column = 2", code, StringComparison.Ordinal);
     }
 
@@ -910,7 +910,7 @@ Revenue,120,
         Assert.Contains("[OfficeIMO.Excel.ExcelCellFluent]::Formula((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Cell(2, 3), '=B2*2')", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::NumberFormat((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), '#,##0')", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::FillColor((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#D9EAD3'))", code, StringComparison.Ordinal);
-        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Color((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
+        Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::FontColor((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), [OfficeIMO.OfficeColor]::Parse('#112233'))", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Bold((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Italic((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
         Assert.Contains("[OfficeIMO.Excel.ExcelRangeFluent]::Underline((Get-OrAddOfficeExcelWorksheet -Workbook $workbook -Name 'Data').Range('B2:C2'), $true)", code, StringComparison.Ordinal);
@@ -2255,13 +2255,13 @@ Revenue,120
             Assert.True(valueCell.Style.Bold);
             Assert.True(valueCell.Style.Italic);
             Assert.True(valueCell.Style.Underline);
-            Assert.Equal("FF112233", valueCell.Style.FontColorArgb);
-            Assert.Equal("FFD9EAD3", valueCell.Style.FillColorArgb);
-            Assert.Equal("center", valueCell.Style.HorizontalAlignment);
-            Assert.Equal("center", valueCell.Style.VerticalAlignment);
+            Assert.Equal("FF112233", valueCell.Style.FontColor?.ToArgbHex());
+            Assert.Equal("FFD9EAD3", valueCell.Style.FillColor?.ToArgbHex());
+            Assert.Equal(ExcelHorizontalAlignment.Center, valueCell.Style.HorizontalAlignment);
+            Assert.Equal(ExcelVerticalAlignment.Center, valueCell.Style.VerticalAlignment);
             Assert.NotNull(valueCell.Style.Border);
             Assert.Equal("thin", valueCell.Style.Border!.Left!.Style);
-            Assert.Equal("FF445566", valueCell.Style.Border.Left.ColorArgb);
+            Assert.Equal("FF445566", valueCell.Style.Border.Left.Color?.ToArgbHex());
             Assert.Equal("thin", valueCell.Style.Border.Right!.Style);
             Assert.Equal("thin", valueCell.Style.Border.Top!.Style);
             Assert.Equal("thin", valueCell.Style.Border.Bottom!.Style);
@@ -2301,9 +2301,9 @@ Revenue,120
 
             Assert.NotNull(valueCell.Style);
             Assert.False(valueCell.Style!.Bold);
-            Assert.Equal("FF112233", valueCell.Style.FontColorArgb);
-            Assert.Equal("FFD9EAD3", valueCell.Style.FillColorArgb);
-            Assert.Equal("right", valueCell.Style.HorizontalAlignment);
+            Assert.Equal("FF112233", valueCell.Style.FontColor?.ToArgbHex());
+            Assert.Equal("FFD9EAD3", valueCell.Style.FillColor?.ToArgbHex());
+            Assert.Equal(ExcelHorizontalAlignment.Right, valueCell.Style.HorizontalAlignment);
         } finally {
             if (File.Exists(path)) {
                 File.Delete(path);

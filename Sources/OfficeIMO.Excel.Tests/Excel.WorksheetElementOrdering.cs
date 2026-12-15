@@ -143,7 +143,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(2, 2).Value(1);
                 sheet.AddTable("A1:B2", name: "SampleTable");
                 sheet.Range("D1:E1").Merge();
-                sheet.SetComment("C3", "Worksheet note");
+                sheet.AddComment("C3", "Worksheet note");
             }
             byte[] bytes = seed.ToBytes();
             var input = new MemoryStream();

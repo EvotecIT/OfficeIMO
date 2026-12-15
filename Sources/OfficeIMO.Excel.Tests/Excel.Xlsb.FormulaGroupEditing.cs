@@ -203,7 +203,7 @@ public sealed class ExcelXlsbFormulaGroupEditingTests {
 
     [Fact]
     public void Native_sheet_selection_respects_the_explicit_active_sheet_and_does_not_group_new_tabs() {
-        using var seed = ExcelDocument.Create(); seed.AddSheet("First"); seed.AddSheet("Second"); seed.ActiveWorksheet("Second");
+        using var seed = ExcelDocument.Create(); seed.AddSheet("First"); seed.AddSheet("Second"); seed.ActiveSheet(seed.GetSheet("Second"));
         byte[] original = seed.ToBytes(new ExcelSaveOptions { Format = ExcelFileFormat.Xlsb });
         Assert.False(IsSelected(original, "First")); Assert.True(IsSelected(original, "Second"));
         using var document = ExcelDocument.Load(new MemoryStream(original)); document.AddSheet("Added").Cell(1, 1).Value("New tab");

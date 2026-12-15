@@ -15,14 +15,14 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                for (int row = 1; row <= 3; row++) sheet.SetComment(row, 1, $"First {row}");
+                for (int row = 1; row <= 3; row++) sheet.AddComment(row, 1, $"First {row}");
                 document.Save();
 
-                sheet.SetComment(2, 1, "Replaced");
+                sheet.AddComment(2, 1, "Replaced");
                 sheet.ClearComment(1, 1);
-                sheet.SetComment(4, 1, "Fourth");
-                sheet.Batch(batch => batch.SetComment(5, 1, "Fifth"));
-                sheet.SetComment(3, 1, "Third again");
+                sheet.AddComment(4, 1, "Fourth");
+                sheet.Batch(batch => batch.AddComment(5, 1, "Fifth"));
+                sheet.AddComment(3, 1, "Third again");
                 document.Save();
             }
 
@@ -40,8 +40,8 @@ namespace OfficeIMO.Tests {
             using var stream = new MemoryStream();
             using (var document = ExcelDocument.Create(stream)) {
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.SetComment(1, 1, "One");
-                sheet.SetComment(2, 1, "Two");
+                sheet.AddComment(1, 1, "One");
+                sheet.AddComment(2, 1, "Two");
                 document.Save();
             }
 
@@ -50,8 +50,8 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using (var document = ExcelDocument.Load(stream)) {
                 ExcelSheet sheet = document.Sheets[0];
-                sheet.SetComment(3, 1, "Three");
-                sheet.SetComment(1, 1, "One again");
+                sheet.AddComment(3, 1, "Three");
+                sheet.AddComment(1, 1, "One again");
                 document.Save();
             }
 
@@ -138,7 +138,7 @@ namespace OfficeIMO.Tests {
 
             stream.Position = 0;
             using var loaded = ExcelDocument.Load(stream);
-            IReadOnlyDictionary<string, string> names = loaded.GetAllNamedRanges();
+            IReadOnlyDictionary<string, string> names = loaded.GetNamedRanges().ToDictionary(range => range.Name, range => range.Reference);
             Assert.Equal(4, names.Count);
             Assert.Equal("'Data'!$A$4", names["Name1"]);
         }

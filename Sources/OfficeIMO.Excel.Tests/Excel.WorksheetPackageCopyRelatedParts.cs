@@ -20,13 +20,13 @@ namespace OfficeIMO.Tests {
                 if (targetHasCommentedSheet) {
                     ExcelSheet existing = targetDocument.AddSheet("Existing");
                     existing.Cell(1, 1).Value("Existing");
-                    existing.SetComment("A1", "Existing note", "Target Author");
+                    existing.AddComment("A1", "Existing note", "Target Author");
                     existing.AddThreadedComment("B1", "Existing thread", "Target Author");
                 }
 
                 var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy1", ExcelSheetNameValidationMode.Strict, options);
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy2", ExcelSheetNameValidationMode.Strict, options);
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Report"), "Copy1", ExcelSheetNameValidationMode.Strict, options);
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Report"), "Copy2", ExcelSheetNameValidationMode.Strict, options);
 
                 AssertCopiedRelatedFeatures(targetDocument, "Copy1");
                 AssertCopiedRelatedFeatures(targetDocument, "Copy2");
@@ -99,7 +99,7 @@ namespace OfficeIMO.Tests {
             }
             using var editedSource = new MemoryStream();
             using (var source = ExcelDocument.Load(new MemoryStream(withMention))) {
-                source.CopyWorksheet("Report", "Second");
+                source.DuplicateSheet(source.GetSheet("Report"), "Second");
                 source.Save(editedSource);
             }
             editedSource.Position = 0;
@@ -129,8 +129,8 @@ namespace OfficeIMO.Tests {
                     });
                 } else {
                     var options = new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package };
-                    target.CopyWorksheetFrom(source, "Report", "Imported Report", ExcelSheetNameValidationMode.Strict, options);
-                    target.CopyWorksheetFrom(source, "Second", "Imported Second", ExcelSheetNameValidationMode.Strict, options);
+                    target.ImportSheet(source.GetSheet("Report"), "Imported Report", ExcelSheetNameValidationMode.Strict, options);
+                    target.ImportSheet(source.GetSheet("Second"), "Imported Second", ExcelSheetNameValidationMode.Strict, options);
                 }
                 target.Save(targetStream);
             }
@@ -183,7 +183,7 @@ namespace OfficeIMO.Tests {
                     person.Id = missingId;
                     package.WorkbookPart.WorksheetParts.Single().WorksheetThreadedCommentsParts.Single().ThreadedComments!.Elements<Threaded.ThreadedComment>().Single().PersonId = missingId;
                 });
-                target.CopyWorksheetFrom(source, "Report", "Imported", ExcelSheetNameValidationMode.Strict,
+                target.ImportSheet(source.GetSheet("Report"), "Imported", ExcelSheetNameValidationMode.Strict,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save(targetStream);
             }
@@ -197,8 +197,8 @@ namespace OfficeIMO.Tests {
         public void Test_CopyWorksheet_WithinWorkbookCarriesDrawingsCommentsAndHyperlinks() {
             using MemoryStream stream = CreateRelatedPartCopySource();
             using (var document = ExcelDocument.Load(stream)) {
-                document.CopyWorksheet("Report", "Copy1");
-                document.CopyWorksheet("Report", "Copy2");
+                document.DuplicateSheet(document.GetSheet("Report"), "Copy1");
+                document.DuplicateSheet(document.GetSheet("Report"), "Copy2");
 
                 AssertCopiedRelatedFeatures(document, "Report");
                 AssertCopiedRelatedFeatures(document, "Copy1");
@@ -247,8 +247,8 @@ namespace OfficeIMO.Tests {
             using var targetStream = new MemoryStream();
             using (var sourceDocument = ExcelDocument.Load(sourceStream, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var targetDocument = ExcelDocument.Create(targetStream)) {
-                targetDocument.AddSheet("Existing").SetComment("A1", "Existing note", "Target Author");
-                targetDocument.CopyWorksheetFrom(sourceDocument, "Report", "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
+                targetDocument.AddSheet("Existing").AddComment("A1", "Existing note", "Target Author");
+                targetDocument.ImportSheet(sourceDocument.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict, new ExcelSheetImportOptions {
                     CopyMode = ExcelWorksheetCopyMode.Package
                 });
                 targetDocument.Save();
@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests {
                 existing.Cell(1, 1).Value("Sales");
                 existing.Cell(2, 1).Value(1);
                 existing.AddTable("A1:A2", true, "SalesTable", ExcelTableStyle.TableStyleMedium2);
-                target.CopyWorksheetFrom(source, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
+                target.ImportSheet(source.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 target.Save();
             }
@@ -343,7 +343,7 @@ namespace OfficeIMO.Tests {
             }
             using (var source = ExcelDocument.Load(sourcePath, new ExcelLoadOptions { AccessMode = OfficeIMO.DocumentAccessMode.ReadOnly }))
             using (var target = ExcelDocument.Load(targetPath)) {
-                target.CopyWorksheetFrom(source, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
+                target.ImportSheet(source.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict,
                     new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package, CopyExternalWorkbookReferences = true });
                 target.Save();
             }
@@ -373,10 +373,10 @@ namespace OfficeIMO.Tests {
             stream.Position = 0;
             using (var document = ExcelDocument.Load(stream)) {
                 if (useCopyFrom) {
-                    document.CopyWorksheetFrom(document, "Report", "Copy", ExcelSheetNameValidationMode.Strict,
+                    document.ImportSheet(document.GetSheet("Report"), "Copy", ExcelSheetNameValidationMode.Strict,
                         new ExcelSheetImportOptions { CopyMode = ExcelWorksheetCopyMode.Package });
                 } else {
-                    document.CopyWorksheet("Report", "Copy");
+                    document.DuplicateSheet(document.GetSheet("Report"), "Copy");
                 }
                 document.Save();
             }
@@ -411,10 +411,10 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(3, 2).Value(20);
                 sheet.AddImage(5, 1, File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png")), new ExcelImageOptions { ContentType = "image/png", Name = "Logo" });
                 sheet.AddChart(OfficeChartType.ColumnClustered, "A1:B3", new ExcelChartOptions { Row = 5, Column = 4, Title = "Sales" });
-                sheet.SetComment("D1", "Check the totals", "Reviewer");
+                sheet.AddComment("D1", "Check the totals", "Reviewer");
                 ExcelThreadedCommentResult thread = sheet.AddThreadedComment("E1", "Is this final?", "Asker");
                 sheet.AddThreadedComment("E1", "Yes", "Answerer", parentId: thread.Id);
-                sheet.SetHyperlink("F1", "https://example.com/report", "Report link");
+                sheet.SetHyperlink("F1", new Uri("https://example.com/report"), new OfficeIMO.Excel.ExcelHyperlinkOptions { Display = "Report link" });
                 document.Save();
             }
 

@@ -81,7 +81,7 @@ namespace OfficeIMO.Tests {
                 ExcelWorksheetInfo sheet = Assert.Single(document.Inspect().Worksheets);
                 stopwatch.Stop();
                 Assert.Equal(count, sheet.Cells.Count);
-                Assert.Equal($"Font {count}", sheet.Cells.Last().Style!.FontName);
+                Assert.Equal($"Font {count}", sheet.Cells.Last().Style!.FontFamily);
                 return stopwatch.ElapsedTicks;
             }
         }

@@ -47,9 +47,9 @@ namespace OfficeIMO.Tests {
             var httpOptions = new ExcelLoadOptions {
                 SchemePolicy = ExcelUriSchemePolicy.HttpAndHttps,
                 HttpMessageHandler = handler,
-                UserAgent = "OfficeIMO.Tests"
+                Remote = { UserAgent = "OfficeIMO.Tests" }
             };
-            httpOptions.Headers["X-Test"] = "remote-load";
+            httpOptions.Remote.Headers["X-Test"] = "remote-load";
 
             using var reader = await ExcelDocumentReader.OpenAsync(
                 new Uri("http://example.test/workbook.xlsx"),
@@ -104,10 +104,10 @@ namespace OfficeIMO.Tests {
                     new Uri("https://example.test/workbook.xlsx"),
                     httpOptions: new ExcelLoadOptions {
                         HttpMessageHandler = handler,
-                        MaxBytes = workbookBytes.Length - 1
+                        Remote = { MaxResponseBytes = workbookBytes.Length - 1 }
                     }));
 
-            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
+            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxResponseBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
             Assert.Contains("too large", ex.InnerException!.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -123,7 +123,7 @@ namespace OfficeIMO.Tests {
                     new ExcelReaderOptions { MaxInputBytes = workbookBytes.Length - 1 },
                     new ExcelLoadOptions {
                         HttpMessageHandler = handler,
-                        MaxBytes = workbookBytes.Length * 2L
+                        Remote = { MaxResponseBytes = workbookBytes.Length * 2L }
                     }));
 
             Assert.Equal("excel", ex.Owner); Assert.Equal("MaxInputBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
@@ -147,10 +147,10 @@ namespace OfficeIMO.Tests {
                     new Uri("https://example.test/workbook.xlsx"),
                     httpOptions: new ExcelLoadOptions {
                         HttpMessageHandler = handler,
-                        MaxBytes = workbookBytes.Length - 1
+                        Remote = { MaxResponseBytes = workbookBytes.Length - 1 }
                     }));
 
-            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
+            Assert.Equal("excel", ex.Owner); Assert.Equal("MaxResponseBytes", ex.LimitName); Assert.Equal(workbookBytes.Length - 1, ex.Limit);
             Assert.Contains("exceeded", ex.InnerException!.Message, StringComparison.OrdinalIgnoreCase);
         }
 
@@ -204,7 +204,7 @@ namespace OfficeIMO.Tests {
                     new Uri("https://example.test/workbook.xlsx"),
                     httpOptions: new ExcelLoadOptions {
                         HttpMessageHandler = handler,
-                        ValidateContentTypeWhenPresent = true
+                        Remote = { AllowedContentTypes = { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel.sheet.macroEnabled.12" } }
                     }));
 
             Assert.Contains("Content-Type", ex.Message, StringComparison.OrdinalIgnoreCase);
@@ -224,7 +224,7 @@ namespace OfficeIMO.Tests {
                 new Uri("https://example.test/workbook.xlsm"),
                 httpOptions: new ExcelLoadOptions {
                     HttpMessageHandler = handler,
-                    ValidateContentTypeWhenPresent = true
+                    Remote = { AllowedContentTypes = { "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel.sheet.macroEnabled.12" } }
                 });
 
             Assert.Equal(new[] { "Remote" }, reader.GetSheetNames());
@@ -257,7 +257,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelLoadOptions {
                 HttpMessageHandler = handler
             };
-            options.AllowedHosts.Add("allowed.example.test");
+            options.Remote.AllowedHosts.Add("allowed.example.test");
 
             var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
                 ExcelDocumentReader.OpenAsync(
@@ -285,7 +285,7 @@ namespace OfficeIMO.Tests {
             var options = new ExcelLoadOptions {
                 HttpMessageHandler = handler
             };
-            options.AllowedHosts.Add("example.test");
+            options.Remote.AllowedHosts.Add("example.test");
 
             var ex = await Assert.ThrowsAsync<NotSupportedException>(() =>
                 ExcelDocumentReader.OpenAsync(
@@ -315,8 +315,8 @@ namespace OfficeIMO.Tests {
             var options = new ExcelLoadOptions {
                 HttpMessageHandler = handler
             };
-            options.AllowedHosts.Add("example.test");
-            options.AllowedHosts.Add("cdn.example.test");
+            options.Remote.AllowedHosts.Add("example.test");
+            options.Remote.AllowedHosts.Add("cdn.example.test");
 
             using var reader = await ExcelDocumentReader.OpenAsync(
                 new Uri("https://example.test/workbook.xlsx"),
@@ -344,9 +344,9 @@ namespace OfficeIMO.Tests {
 
             var options = new ExcelLoadOptions {
                 HttpMessageHandler = handler,
-                UserAgent = "OfficeIMO.Tests"
+                Remote = { UserAgent = "OfficeIMO.Tests" }
             };
-            options.Headers["X-Api-Key"] = "secret";
+            options.Remote.Headers["X-Api-Key"] = "secret";
 
             using var reader = await ExcelDocumentReader.OpenAsync(
                 new Uri("https://example.test/workbook.xlsx"),

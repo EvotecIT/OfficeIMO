@@ -63,7 +63,7 @@ public partial class Excel {
             using var document = ExcelDocument.Load(package);
             ExcelSheet report = document["Report"];
             Assert.Equal(ExternalLinkFormulas, Enumerable.Range(1, ExternalLinkFormulas.Length).Select(row => report.GetFormulaText(row, 1)));
-            Assert.Equal("[Book2.xlsx]Sheet1!$A$2", document.GetAllNamedRanges()["LinkedTotal"]);
+            Assert.Equal("[Book2.xlsx]Sheet1!$A$2", document.GetNamedRanges().Single(range => range.Name == "LinkedTotal").Reference);
             Assert.Equal(new[] { "Book2.xlsx", "Data/Book2.xlsx" }, document.ExternalLinks.Select(link => link.Target));
         }
     }

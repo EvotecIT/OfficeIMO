@@ -63,8 +63,8 @@ namespace OfficeIMO.ChartForgeX.Tests
                     var image = Assert.Single(document.Sheets[0].Images);
                     Assert.Equal(160D, image.Width.ToPoints(), 6);
                     Assert.Equal(100D, image.Height.ToPoints(), 6);
-                    Assert.Equal(description, image.Description);
-                    Assert.Equal("Service load", image.Title);
+                    Assert.Equal(description, image.AltText);
+                    Assert.Equal("Service load", image.AltTextTitle);
                     Assert.Equal(2, image.RowIndex);
                     Assert.Equal(3, image.ColumnIndex);
                 }

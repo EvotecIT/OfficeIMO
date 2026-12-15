@@ -295,7 +295,7 @@ namespace OfficeIMO.Tests {
             });
             rule.DifferentialFillColorArgb = null;
             rule.DifferentialBorder = new ExcelCellBorderInfo(
-                left: new ExcelBorderSideInfo("Thin", "FFFF0000"));
+                left: ExcelBorderSideInfo.FromArgb("Thin", "FFFF0000"));
             sheet.UpdateConditionalFormattingRule(rule);
 
             ExcelConditionalFormattingInfo bordered = Assert.Single(sheet.GetConditionalFormattingRules());

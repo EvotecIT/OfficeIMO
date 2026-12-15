@@ -15,17 +15,17 @@ public sealed class ExcelColumnWidthTests {
             [1] = ExcelColumnWidth.Characters(12.25),
             [2] = ExcelColumnWidth.Length(OfficeLength.Pixels(70))
         });
-        sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(24.5)));
+        sheet.RowHeight(1, OfficeLength.Points(24.5));
         sheet.DefaultColumnWidth(ExcelColumnWidth.Length(OfficeLength.Pixels(84)));
-        sheet.DefaultRowHeight(ExcelColumnWidth.Length(OfficeLength.Points(18.25)));
-        sheet.RowLayout(2, new ExcelRowLayoutOptions { Height = ExcelColumnWidth.Length(OfficeLength.Points(31)) });
+        sheet.DefaultRowHeight(OfficeLength.Points(18.25));
+        sheet.RowLayout(2, new ExcelRowLayoutOptions { Height = OfficeLength.Points(31) });
 
         using ExcelDocument loaded = ExcelDocument.Load(new MemoryStream(document.ToBytes()));
         ExcelSheet saved = loaded.Sheets[0];
         Assert.Equal(new double?[] { 12.25, 10 }, saved.GetColumnDefinitions().Select(column => (column.Width?.CharacterCount)));
         Assert.Equal(new double?[] { 24.5, 31 }, saved.GetRowDefinitions().Select(row => (row.Height?.PhysicalLength?.ToPoints())));
         Assert.Equal(12, saved.DefaultColumnWidth!.Value.ToCharacters(saved));
-        Assert.Equal(OfficeLength.Points(18.25), saved.DefaultRowHeight!.Value.ToLength(saved));
+        Assert.Equal(OfficeLength.Points(18.25), saved.DefaultRowHeight!.Value);
         Assert.Equal(70, saved.Range("B1:B2").CreateVisualSnapshot().Columns.Single().Width);
     }
 
@@ -40,20 +40,6 @@ public sealed class ExcelColumnWidthTests {
             ExcelColumnWidth stored = ExcelColumnWidth.Characters(physical.ToCharacters(sheet));
             Assert.Equal(OfficeLength.Pixels(pixels), stored.ToLength(sheet));
         }
-    }
-
-    [Fact]
-    public void CharacterRowHeightsUseDigitAdvancesWithoutColumnRounding() {
-        using ExcelDocument created = ExcelDocument.Create();
-        created.AddSheet("Rows");
-        using ExcelDocument document = WithMissingFont(created);
-        ExcelSheet sheet = document.Sheets[0];
-        sheet.RowHeight(1, ExcelColumnWidth.Characters(1.5));
-        sheet.DefaultRowHeight(ExcelColumnWidth.Characters(2));
-        Assert.Equal(7.88, (sheet.GetRowDefinitions().Single().Height?.PhysicalLength?.ToPoints()));
-        Assert.Equal(OfficeLength.Points(10.5), sheet.DefaultRowHeight!.Value.ToLength(sheet));
-        sheet.RowLayout(1, new ExcelRowLayoutOptions { ClearHeight = true });
-        Assert.Empty(sheet.GetRowDefinitions());
     }
 
     [Fact]
@@ -75,7 +61,7 @@ public sealed class ExcelColumnWidthTests {
             ExcelSheet sheet = document.AddSheet("Snapshot");
             sheet.Cell(1, 1).Value("Value");
             sheet.ColumnWidth(1, ExcelColumnWidth.Characters(19.75));
-            sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeLength.Points(23.5)));
+            sheet.RowHeight(1, OfficeLength.Points(23.5));
             snapshot = document.Inspect();
         }
         var worksheet = Assert.Single(snapshot.Worksheets);

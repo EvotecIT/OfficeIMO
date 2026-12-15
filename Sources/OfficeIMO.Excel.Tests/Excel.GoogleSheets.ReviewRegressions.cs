@@ -15,7 +15,7 @@ namespace OfficeIMO.Tests
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value("Value");
-                sheet.RowHeight(2000, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(2000, OfficeIMO.OfficeLength.Points(24));
                 sheet.ColumnWidth(28, ExcelColumnWidth.Characters(16));
                 sheet.Protect();
                 var options = new GoogleSheetsSaveOptions();
@@ -131,7 +131,7 @@ namespace OfficeIMO.Tests
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
                 sheet.Cell(1, 1).Value(0.1D);
-                sheet.RowHeight(1, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(1.23D)));
+                sheet.RowHeight(1, OfficeIMO.OfficeLength.Points(1.23D));
                 sheet.ColumnWidth(1, ExcelColumnWidth.Characters(16.25D));
                 ExcelCellInfo cell = Assert.Single(Assert.Single(document.Inspect().Worksheets).Cells);
                 Assert.Equal("0.10000000000000001", Assert.IsType<double>(cell.Value).ToString("G17", CultureInfo.InvariantCulture));
@@ -240,7 +240,7 @@ namespace OfficeIMO.Tests
                     sheet.Cell(3, 3).Value("B");
                     sheet.Cell(3, 4).Value(2d);
                     sheet.Range(range).AutoFilter().Column(0).Equals(new[] { visibleValue });
-                    sheet.Range("C1:D3").CreateTable("DataTable", includeAutoFilter: true);
+                    sheet.AddTable("C1:D3", name: "DataTable", includeAutoFilter: true);
                     return GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 } finally {
                     if (File.Exists(path)) File.Delete(path);
@@ -263,7 +263,7 @@ namespace OfficeIMO.Tests
             try {
                 using var document = ExcelDocument.Create(path);
                 ExcelSheet sheet = document.AddSheet("Data");
-                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
+                sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(20));
                 sheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
                 sheet.Range("A1:A2").Validation().Date(ExcelDataValidationOperator.Between, new DateTime(2024, 1, 1), new DateTime(2024, 12, 31));
 
@@ -272,7 +272,7 @@ namespace OfficeIMO.Tests
                 string columnPath = "sheet/Data/column/3:3";
                 string validationPath = "sheet/Data/validation/0";
 
-                sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(24)));
+                sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(24));
                 GoogleSheetsSyncCheckpoint resizedRow = GoogleSheetsDiffPlanner.CreateCheckpoint(document);
                 Assert.NotEqual(baseline.ContentHashes[rowPath], resizedRow.ContentHashes[rowPath]);
 
@@ -300,7 +300,7 @@ namespace OfficeIMO.Tests
                 try {
                     using var alternate = ExcelDocument.Create(alternatePath);
                     ExcelSheet alternateSheet = alternate.AddSheet("Data");
-                    alternateSheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(20)));
+                    alternateSheet.RowHeight(2, OfficeIMO.OfficeLength.Points(20));
                     alternateSheet.ColumnWidth(3, ExcelColumnWidth.Characters(12));
                     alternateSheet.Range("A1:A2").Validation().Date(ExcelDataValidationOperator.Between, new DateTime(2024, 1, 1), new DateTime(2025, 12, 31));
                     GoogleSheetsSyncCheckpoint alternateValidation = GoogleSheetsDiffPlanner.CreateCheckpoint(alternate);

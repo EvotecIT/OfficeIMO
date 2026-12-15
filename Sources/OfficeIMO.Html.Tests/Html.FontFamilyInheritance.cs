@@ -72,7 +72,7 @@ public sealed class HtmlFontFamilyInheritanceTests {
         int row = Assert.Single(Enumerable.Range(1, 4), index =>
             sheet.Cell(index, 1).GetValue<string>() == Marker);
         var runs = sheet.Cell(row, 1).GetRichText();
-        string? cellFont = sheet.Cell(row, 1).GetStyle().FontName;
+        string? cellFont = sheet.Cell(row, 1).GetStyle().FontFamily;
         return runs.Count == 0 ? cellFont
             : Assert.Single(runs, run => run.Text == Marker).FontFamily ?? cellFont;
     }

@@ -534,7 +534,7 @@ public sealed class ScopedReportTests {
         plan.Prepare(options).Run().SaveAsTabularXlsx(output);
         output.Position = 0;
         using var workbook = ExcelDocument.Load(output);
-        Assert.Equal("A1:B6", workbook.GetSheet("Sales").GetTableRange("Sales"));
+        Assert.Equal("A1:B6", workbook.GetSheet("Sales").GetTables().Single(table => table.Name == "Sales").Range);
     }
 
     [Fact]

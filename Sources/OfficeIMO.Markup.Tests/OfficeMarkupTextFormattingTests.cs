@@ -297,15 +297,15 @@ public class OfficeMarkupTextFormattingTests {
             ExcelCellStyleInfo style = sheet.Cell(1, 1).GetStyle();
 
             Assert.Equal("mIXED CASE", sheet.Cell(1, 1).GetValue().Value?.ToString());
-            Assert.Equal("Aptos", style.FontName);
+            Assert.Equal("Aptos", style.FontFamily);
             Assert.Equal(17D, style.FontSize?.ToPoints());
             Assert.True(style.Bold);
             Assert.True(style.Italic);
             Assert.Equal(OfficeTextDecorationStyle.DoubleAccounting, style.UnderlineStyle);
             Assert.True(style.Strikethrough);
-            Assert.Equal(OfficeTextBaseline.Subscript, style.VerticalTextAlignment);
-            Assert.Equal("336699", style.FontColorHex);
-            Assert.Equal("FFF2CC", style.FillColorHex);
+            Assert.Equal(OfficeTextBaseline.Subscript, style.Baseline);
+            Assert.Equal("336699", style.FontColor?.ToRgbHex());
+            Assert.Equal("FFF2CC", style.FillColor?.ToRgbHex());
 
             using var output = new MemoryStream();
             OfficeConversionReport streamReport = asynchronous

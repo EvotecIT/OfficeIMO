@@ -33,7 +33,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Report");
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='96' height='16'><rect width='96' height='16' fill='red'/></svg>");
-        sheet.PageSetup.Header.Left.Image(svg, "image/svg+xml", width: OfficeLength.Points(72), height: OfficeLength.Points(12));
+        sheet.PageSetup.Header.Left.Image(svg, width: OfficeLength.Points(72), height: OfficeLength.Points(12));
 
         OfficeImageExportResult result = sheet.ToImages(
             new ExcelImageExportOptions {
@@ -65,14 +65,14 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         ExcelSheet sheet = document.AddSheet("Report");
         byte[] svg = Encoding.UTF8.GetBytes("<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><rect width='48' height='48' fill='red'/></svg>");
         foreach (ExcelHeaderFooterSection section in new[] { sheet.PageSetup.Header.Left, sheet.PageSetup.Header.Center, sheet.PageSetup.Header.Right })
-            section.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
-        sheet.PageSetup.Footer.Left.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
+            section.Image(svg, width: OfficeLength.Points(36), height: OfficeLength.Points(36));
+        sheet.PageSetup.Footer.Left.Image(svg, width: OfficeLength.Points(36), height: OfficeLength.Points(36));
         var options = new ExcelImageExportOptions {
             Scope = ExcelImageExportScope.Range, Range = "A1:A1", Gridlines = null, PageBreaks = ExcelImageExportPageBreaks.Manual, MaxRasterPixels = 10_000,
             TextShapingProvider = new RecordingShaper(), TextShapingLanguage = "ar-SA"
         };
         sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png));
-        sheet.PageSetup.Footer.Center.Image(svg, "image/svg+xml", width: OfficeLength.Points(36), height: OfficeLength.Points(36));
+        sheet.PageSetup.Footer.Center.Image(svg, width: OfficeLength.Points(36), height: OfficeLength.Points(36));
 
         Assert.Throws<OfficeLimitExceededException>(() => sheet.ToImages(options.WithFormat(OfficeImageExportFormat.Png)));
     }
@@ -81,7 +81,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     public void HeaderSvgCallerCodecCancellationStopsExportBeforeDelivery() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.PageSetup.Header.Left.Image(Encoding.UTF8.GetBytes(UnsupportedSvg), "image/svg+xml", OfficeLength.Points(24), OfficeLength.Points(12));
+        sheet.PageSetup.Header.Left.Image(Encoding.UTF8.GetBytes(UnsupportedSvg), OfficeLength.Points(24), OfficeLength.Points(12));
         using var cancellation = new CancellationTokenSource();
         var codec = new CancellingCodec(cancellation);
         var options = new ExcelImageExportOptions {
@@ -95,7 +95,7 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
     public void HeaderSourcePixelLimitReportsOmissionAndStrictPolicyRejectsIt() {
         using ExcelDocument document = ExcelDocument.Create(new MemoryStream());
         ExcelSheet sheet = document.AddSheet("Report");
-        sheet.PageSetup.Header.Left.Image(OfficePngWriter.Encode(new OfficeRasterImage(128, 128, OfficeColor.Red)), "image/png", OfficeLength.Points(12), OfficeLength.Points(12));
+        sheet.PageSetup.Header.Left.Image(OfficePngWriter.Encode(new OfficeRasterImage(128, 128, OfficeColor.Red)), OfficeLength.Points(12), OfficeLength.Points(12));
         var options = new ExcelImageExportOptions {
             Scope = ExcelImageExportScope.Range, Range = "A1:A1", PageBreaks = ExcelImageExportPageBreaks.Manual, MaxRasterPixels = 5_000
         };
@@ -136,8 +136,8 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
             Gridlines = null, TextShapingProvider = anchored, TextShapingLanguage = "ar-SA"
         });
         Assert.Contains("A|ar-SA", anchored.Requests);
-        if (footer) sheet.PageSetup.Footer.Left.Image(svg, "image/svg+xml", OfficeLength.Points(60), OfficeLength.Points(30));
-        else sheet.PageSetup.Header.Left.Image(svg, "image/svg+xml", OfficeLength.Points(60), OfficeLength.Points(30));
+        if (footer) sheet.PageSetup.Footer.Left.Image(svg, OfficeLength.Points(60), OfficeLength.Points(30));
+        else sheet.PageSetup.Header.Left.Image(svg, OfficeLength.Points(60), OfficeLength.Points(30));
         var composed = new RecordingShaper();
 
         sheet.ToImages(new ExcelImageExportOptions {
@@ -154,8 +154,8 @@ public sealed class ExcelHeaderFooterSvgImageExportTests {
         using var stream = new MemoryStream();
         using (ExcelDocument document = ExcelDocument.Create(stream)) {
             ExcelSheet sheet = document.AddSheet("Report");
-            sheet.PageSetup.Header.Left.Image(bytes, contentType, width: OfficeLength.Points(24), height: OfficeLength.Points(12));
-            sheet.PageSetup.Footer.Center.Image(bytes, contentType, width: OfficeLength.Points(24), height: OfficeLength.Points(12));
+            sheet.PageSetup.Header.Left.Image(bytes, width: OfficeLength.Points(24), height: OfficeLength.Points(12));
+            sheet.PageSetup.Footer.Center.Image(bytes, width: OfficeLength.Points(24), height: OfficeLength.Points(12));
             document.Save();
         }
         using ExcelDocument reloaded = ExcelDocument.Load(new MemoryStream(stream.ToArray()));

@@ -50,7 +50,7 @@ public sealed class IWorkLegacyNumbersTests {
         saved.Position = 0;
         using ExcelDocument reopened = ExcelDocument.Load(saved);
         ExcelSheet sheet = Assert.Single(reopened.Sheets);
-        Assert.Equal("FF336699", sheet.Cell(1, 2).GetStyle().FillColorArgb);
+        Assert.Equal("FF336699", sheet.Cell(1, 2).GetStyle().FillColor?.ToArgbHex());
         Assert.True(sheet.Cell(1, 1).GetStyle().Bold);
         Assert.Equal(OfficeLength.Points(14), sheet.Cell(1, 1).GetStyle().FontSize);
         Assert.Equal("\"USD \"#,##0.00;\"USD \"-#,##0.00", sheet.Cell(2, 1).GetStyle().NumberFormatCode);

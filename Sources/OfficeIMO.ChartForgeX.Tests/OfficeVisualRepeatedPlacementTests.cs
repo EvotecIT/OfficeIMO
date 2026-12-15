@@ -61,7 +61,7 @@ public sealed partial class OfficeVisualIntegrationTests {
                 Assert.Equal(expected.Length, images.Length);
                 for (int index = 0; index < expected.Length; index++) {
                     Assert.Equal(expected[index].GetPlacementBytes(), images[index].ToBytes());
-                    Assert.Equal(expected[index].AlternativeText, images[index].Description);
+                    Assert.Equal(expected[index].AlternativeText, images[index].AltText);
                     Assert.Equal(400, images[index].Width.ToPixels());
                     Assert.Equal(240, images[index].Height.ToPixels());
                 }

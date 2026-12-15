@@ -71,7 +71,7 @@ public partial class Excel {
             sheet.Cell(1, 1).Value("TopRow");
             sheet.Cell(2, 1).Value("TallRow");
             sheet.Cell(3, 1).Value("AfterTall");
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(60));
 
             ExcelRowInfo row = Assert.Single(sheet.GetRowDefinitions());
             Assert.Equal(2, row.Index);
@@ -117,7 +117,7 @@ public partial class Excel {
             sheet.Cell(2, 1).Value("A2");
             sheet.Cell(3, 1).Value("A3");
             sheet.ColumnWidth(2, ExcelColumnWidth.Characters(32));
-            sheet.RowHeight(2, ExcelColumnWidth.Length(OfficeIMO.OfficeLength.Points(60)));
+            sheet.RowHeight(2, OfficeIMO.OfficeLength.Points(60));
             document.Save();
 
             var commonOptions = new ExcelPdfExportOptions {
