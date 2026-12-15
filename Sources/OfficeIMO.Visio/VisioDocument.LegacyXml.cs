@@ -23,13 +23,14 @@ public partial class VisioDocument {
         }
     }
 
-    /// <summary>Whether the bytes start like an XML document: an optional byte order mark, white space, then <c>&lt;</c>.</summary>
+    /// <summary>Whether the bytes start like an XML document: an optional byte order mark, white space, then <c>&lt;</c>, or only white space so far.</summary>
     private static bool LooksLikeXml(byte[] bytes, int count) {
         int index = 0;
         if (count >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) index = 3;
         else if (count >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF))) return true;
         while (index < count && bytes[index] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') index++;
-        return index < count && bytes[index] == (byte)'<';
+        // A head that is all whitespace can only be the start of an XML file; the XML reader judges the rest.
+        return index < count ? bytes[index] == (byte)'<' : index > 0;
     }
 
     private static VisioPackageType LegacyXmlFamily(string? path, VisioLoadOptions options) {

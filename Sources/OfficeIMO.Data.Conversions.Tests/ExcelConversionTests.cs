@@ -150,4 +150,17 @@ public class ExcelConversionTests {
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData(DataFormat.Csv, "id,count\n007,12\n")]
+    [InlineData(DataFormat.Tsv, "id\tcount\n007\t12\n")]
+    public void DelimitedDataKeepsNonCanonicalNumbersAsTextWhenTypesAreInferred(DataFormat format, string text) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+
+        sheet.ImportData(new MemoryStream(Encoding.UTF8.GetBytes(text)), format);
+
+        Assert.Equal("007", Assert.IsType<string>(sheet.Cell(2, 1).GetValue().Value));
+        Assert.Equal(12, sheet.Cell(2, 2).GetValue<int>());
+    }
 }

@@ -6,8 +6,10 @@ namespace OfficeIMO.Excel {
         /// <summary>Refuses a conversion destination whose extension Excel output does not cover.</summary>
         internal static void RequireDestination(string path) => OfficeDestinationFormat.Require(path, "Excel", WritableFormats);
 
+        // XML Spreadsheet 2003 sits outside the catalog of Excel file formats but Save and SaveCopy write it for .xml paths.
         private static IEnumerable<OfficeFormatDescriptor> WritableFormats =>
-            ExcelFormatCatalog.All.Where(static format => format.Generation == OfficeFormatGeneration.Modern || format.Extension == ".xls");
+            ExcelFormatCatalog.All.Where(static format => format.Generation == OfficeFormatGeneration.Modern || format.Extension == ".xls")
+                .Append(ExcelFormatCatalog.SpreadsheetMl2003);
 
         /// <summary>The bytes <see cref="Save(string, ExcelSaveOptions?, System.Threading.CancellationToken)"/> would write to <paramref name="path"/>, for a conversion that commits them itself.</summary>
         internal byte[] EncodeForPath(string path, ExcelSaveOptions? options = null) {

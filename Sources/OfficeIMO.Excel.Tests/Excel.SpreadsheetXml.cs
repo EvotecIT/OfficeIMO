@@ -239,6 +239,18 @@ public sealed class ExcelSpreadsheetXmlTests {
             }
             Assert.Equal("Workbook", XDocument.Load(path).Root!.Name.LocalName);
 
+            // A copy of a workbook that was never XML Spreadsheet 2003 can still be written as one.
+            using (var xlsx = ExcelDocument.Create()) {
+                xlsx.AddSheet("Data").Cell(1, 1).Value("Copy");
+                string copyPath = Path.Combine(directory, "copy.xml");
+                xlsx.SaveCopy(copyPath);
+                Assert.Equal("Workbook", XDocument.Load(copyPath).Root!.Name.LocalName);
+                File.Delete(copyPath);
+                xlsx.SaveCopyAsync(copyPath).GetAwaiter().GetResult();
+                using var copied = ExcelDocument.Load(copyPath);
+                Assert.Equal("Copy", copied.Sheets[0].Cell(1, 1).GetValue<string>());
+            }
+
             using (var loaded = ExcelDocument.Load(path)) {
                 Assert.Equal(ExcelFileFormat.SpreadsheetMl2003, loaded.SourceFormat);
                 Assert.Equal(".xml", loaded.SourceFormatDescriptor.Extension);

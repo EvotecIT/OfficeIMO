@@ -24,6 +24,13 @@ public class VisioLegacyXmlTests {
         Assert.Equal(19, reopened.Pages[0].Shapes.Count + reopened.Pages[0].Connectors.Count);
         Assert.DoesNotContain("data-officeimo-stencil-artwork", reopened.Pages[0].ToSvgText());
         Assert.Null(reopened.FilePath);
+        // XML with more leading white space than the signature probe reads is still Visio 2003 XML, from a stream or from bytes.
+        string body = Encoding.UTF8.GetString(exported.Value).TrimStart('\uFEFF');
+        if (body.StartsWith("<?xml", StringComparison.Ordinal)) body = body.Substring(body.IndexOf("?>", StringComparison.Ordinal) + 2);
+        byte[] padded = Encoding.UTF8.GetBytes("\r\n\r\n          " + body.TrimStart());
+        using (VisioDocument fromPadded = VisioDocument.Load(new MemoryStream(padded))) {
+            Assert.Equal(19, fromPadded.Pages[0].Shapes.Count + fromPadded.Pages[0].Connectors.Count);
+        }
         Assert.Equal(untouched, reopened.Pages[0].Shapes.Skip(1).Select(shape => shape.Text));
         XNamespace ns = "http://schemas.microsoft.com/visio/2003/core";
         XDocument xml = XDocument.Load(new MemoryStream(exported.Value), LoadOptions.PreserveWhitespace);
