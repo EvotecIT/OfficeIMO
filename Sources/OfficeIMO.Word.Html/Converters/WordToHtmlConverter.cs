@@ -16,8 +16,9 @@ namespace OfficeIMO.Word.Html {
             lock (document) {
                 ExportInspection exportInspection = InspectExport(document, options);
                 // Finding an imported table of contents can split the paragraph before its field, so it runs
-                // before the list markers are resolved for every paragraph the export writes.
-                _ = document.TableOfContent;
+                // before the list markers are resolved. With revisions, the projection finds it after the
+                // revision policy runs, so an inserted or deleted table of contents follows that policy.
+                if (!exportInspection.HasRevisions) _ = document.TableOfContent;
                 Dictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> listMarkers =
                     ReportKnownExportLimitations(document, options, exportInspection);
                 IReadOnlyList<WordRevisionInfo>? reviewInfo = options.TrackedChangePolicy == WordTrackedChangeExportPolicy.Markup && exportInspection.HasRevisions
