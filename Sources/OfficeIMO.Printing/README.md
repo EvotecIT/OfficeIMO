@@ -16,7 +16,7 @@ dotnet add package OfficeIMO.Printing
 ```csharp
 using OfficeIMO.Printing;
 
-await new PrintService().PrintAsync("report.pdf");
+await new PrintService().PrintAsync(PrintRequest.FromFile("report.pdf"));
 ```
 
 This prints on the default printer. Name another one, and follow the job until it finishes:
@@ -25,7 +25,7 @@ This prints on the default printer. Name another one, and follow the job until i
 using OfficeIMO.Printing;
 
 var printers = new PrintService();
-PrintResult result = await printers.PrintAsync("report.pdf", "Office printer");
+PrintResult result = await printers.PrintAsync(PrintRequest.FromFile("report.pdf", "Office printer"));
 PrintJobStatus status = await printers.WaitForJobAsync(result.Submission, TimeSpan.FromMinutes(5));
 Console.WriteLine(status.State);
 ```
