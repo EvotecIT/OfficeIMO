@@ -19,8 +19,8 @@ public sealed class ReaderOdfAdmissionClassificationTests {
     [InlineData(true, "folder")]
     public async Task InlineAnnotationAdmissionRemainsTerminalAcrossFullReaderRoutes(bool annotationFirst, string route) {
         const int maximum = 16 * 1024 * 1024;
-        OdpPresentation document = OdpPresentation.Create();
-        document.AddSlide("Slide").AddTextBox(OdfRect.FromCentimeters(1, 1, 10, 3)).AddParagraph("a");
+        OdpDocument document = OdpDocument.Create();
+        document.AddSlide("Slide").AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(10), OfficeLength.Centimeters(3))).AddParagraph("a");
         XNamespace text = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
         XNamespace office = "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
         XElement paragraph = document.GetXml("content.xml").Descendants(text + "p").Single();

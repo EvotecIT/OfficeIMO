@@ -55,7 +55,7 @@ public sealed partial class OfficeWorkflowRouteOptions {
     private static OfficeIMO.OpenDocument.OdfLoadOptions? Snapshot(OfficeIMO.OpenDocument.OdfLoadOptions? value) => value == null ? null : new OfficeIMO.OpenDocument.OdfLoadOptions {
             DeferBinaryPayloads = value.DeferBinaryPayloads,
             Password = value.Password,
-            MaxPackageBytes = value.MaxPackageBytes,
+            MaxInputBytes = value.MaxInputBytes,
             MaxEntries = value.MaxEntries,
             MaxEntryUncompressedBytes = value.MaxEntryUncompressedBytes,
             MaxTotalUncompressedBytes = value.MaxTotalUncompressedBytes,

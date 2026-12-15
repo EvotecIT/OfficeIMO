@@ -8,7 +8,7 @@ namespace PSWriteOffice.Cmdlets.OpenDocument;
 
 /// <summary>Loads a native ODT, ODS, ODP, or ODG document.</summary>
 [Cmdlet(VerbsCommon.Open, "OfficeOpenDocument", DefaultParameterSetName = "Path", SupportsShouldProcess = true)]
-[OutputType(typeof(OdfDocument), typeof(OdtDocument), typeof(OdsDocument), typeof(OdpPresentation), typeof(OdgDocument))]
+[OutputType(typeof(OdfDocument), typeof(OdtDocument), typeof(OdsDocument), typeof(OdpDocument), typeof(OdgDocument))]
 public sealed class OpenOfficeOpenDocumentCommand : OfficeLifecycleCmdlet<OdfDocument>
 {
     /// <summary>An optional authoring block; omission returns the live document.</summary>
@@ -102,7 +102,7 @@ public sealed class OpenOfficeOpenDocumentCommand : OfficeLifecycleCmdlet<OdfDoc
     private OdfLoadOptions BuildOptions() {
         var options = new OdfLoadOptions();
         if (Password != null) options.Password = Password.ToPlainText();
-        if (MaxPackageBytes.HasValue) options.MaxPackageBytes = MaxPackageBytes.Value;
+        if (MaxPackageBytes.HasValue) options.MaxInputBytes = MaxPackageBytes.Value;
         if (MaxEntries.HasValue) options.MaxEntries = MaxEntries.Value;
         if (MaxEntryUncompressedBytes.HasValue) options.MaxEntryUncompressedBytes = MaxEntryUncompressedBytes.Value;
         if (MaxTotalUncompressedBytes.HasValue) options.MaxTotalUncompressedBytes = MaxTotalUncompressedBytes.Value;

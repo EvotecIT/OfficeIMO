@@ -17,7 +17,7 @@ internal static partial class OpenDocumentInspectionProjection {
             builder.Coverage("revisions", "native-profile", "Native ODT insertion/deletion declarations; broader review preservation follows the owning format boundary.", new ReaderLocation { Path = path });
         }
         if (document is OdsDocument spreadsheet) AddSpreadsheet(builder, spreadsheet, path, formatOptions, token);
-        if (document is OdpPresentation presentation && builder.Options.IncludeVisibility) AddPresentationVisibility(builder, presentation, path, token);
+        if (document is OdpDocument presentation && builder.Options.IncludeVisibility) AddPresentationVisibility(builder, presentation, path, token);
         if (document is OdgDocument drawing && builder.Options.IncludeVisibility) AddDrawingVisibility(builder, drawing, path, token);
         if (builder.Options.IncludePackageContent) {
             builder.Add(OfficeDocumentInspectionCategories.Coverage, "SourceEncrypted", document.Security.SourceIsEncrypted ? "true" : "false", "boolean",

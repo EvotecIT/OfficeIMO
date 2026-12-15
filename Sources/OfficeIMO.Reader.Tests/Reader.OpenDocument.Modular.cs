@@ -19,8 +19,8 @@ public class ReaderOpenDocumentModularTests {
             spreadsheet.AddSheet("Data").Cell(0, 0).Text(new string('x', 600));
             document = spreadsheet;
         } else if (kind == "odp") {
-            OdpPresentation presentation = OdpPresentation.Create();
-            presentation.AddSlide("Data").AddTable(OdfRect.FromCentimeters(1, 1, 10, 5), 1, 1).Cell(0, 0).Text = new string('x', 600);
+            OdpDocument presentation = OdpDocument.Create();
+            presentation.AddSlide("Data").AddTable(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(10), OfficeLength.Centimeters(5)), 1, 1).Cell(0, 0).Text = new string('x', 600);
             document = presentation;
         } else {
             OdtDocument text = OdtDocument.Create();
@@ -83,8 +83,8 @@ public class ReaderOpenDocumentModularTests {
             sheet.Cell(1, 0).Text(payload);
             document = sheetDocument;
         } else if (kind == "odp") {
-            OdpPresentation slides = OdpPresentation.Create();
-            slides.AddSlide("Title").AddTextBox(OdfRect.FromCentimeters(1, 1, 20, 3), payload);
+            OdpDocument slides = OdpDocument.Create();
+            slides.AddSlide("Title").AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(3)), payload);
             document = slides;
         } else {
             OdtDocument text = OdtDocument.Create();
@@ -173,10 +173,10 @@ public class ReaderOpenDocumentModularTests {
 
     [Fact]
     public void RegisteredAdapterEmitsSlideAlignedOdpChunkWithNotesAndTable() {
-        OdpPresentation document = OdpPresentation.Create();
+        OdpDocument document = OdpDocument.Create();
         OdpSlide slide = document.AddSlide("Summary");
-        slide.AddTextBox(OdfRect.FromCentimeters(1, 1, 20, 3), "Native presentation");
-        OdpTable table = slide.AddTable(OdfRect.FromCentimeters(1, 5, 12, 4), 2, 2, "Metrics");
+        slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(3)), "Native presentation");
+        OdpTable table = slide.AddTable(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(5), OfficeLength.Centimeters(12), OfficeLength.Centimeters(4)), 2, 2, "Metrics");
         table.Cell(0, 0).Text = "Name";
         table.Cell(0, 1).Text = "Value";
         table.Cell(1, 0).Text = "Revenue";
@@ -196,9 +196,9 @@ public class ReaderOpenDocumentModularTests {
 
     [Fact]
     public void RegisteredAdapterReportsOdpColumnTruncationSeparately() {
-        OdpPresentation document = OdpPresentation.Create();
+        OdpDocument document = OdpDocument.Create();
         OdpSlide slide = document.AddSlide("Wide");
-        OdpTable table = slide.AddTable(OdfRect.FromCentimeters(1, 1, 20, 4), 1, 257, "Wide table");
+        OdpTable table = slide.AddTable(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(4)), 1, 257, "Wide table");
         table.Cell(0, 256).Text = "Truncated column";
 
         ReaderChunk chunk = Assert.Single(CreateReader().Enumerate(document.ToBytes(), "wide.odp"));

@@ -65,7 +65,7 @@ internal static class ConversionApiCompileContract {
         OneNoteSection oneNote,
         OdtDocument odt,
         OdsDocument ods,
-        OdpPresentation odp,
+        OdpDocument odp,
         OdgDocument odg,
         PdfDocument pdf,
         PowerPointDocument powerPoint,

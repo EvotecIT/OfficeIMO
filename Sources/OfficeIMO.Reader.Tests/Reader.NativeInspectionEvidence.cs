@@ -108,7 +108,7 @@ public sealed class ReaderNativeInspectionEvidenceTests {
         OdtParagraph paragraph = document.AddParagraph("Body");
         paragraph.AddHyperlink("Target", "https://example.invalid/never-fetched");
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
-        paragraph.AddImage(png, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        paragraph.AddImage(png, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         OfficeDocumentReadResult result = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build().ReadDocument(document.ToBytes(), "rich.odt", Options());
         Assert.Equal("Source title", result.Source.Title);
         Assert.Equal("https://example.invalid/never-fetched", Assert.Single(result.Links).Uri);

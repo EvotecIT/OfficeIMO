@@ -96,8 +96,8 @@ public sealed class ReaderInspectionResourceLimitEvidenceTests {
             PowerPointSlide slide = document.AddSlide(); for (int index = 1; index <= 4; index++) slide.AddTextBox("Hidden source " + index).Hidden = true;
             bytes = document.ToBytes();
         } else if (extension == "odp") {
-            OdpPresentation document = OdpPresentation.Create(); OdpSlide slide = document.AddSlide();
-            for (int index = 1; index <= 4; index++) slide.AddTextBox(OdfRect.FromCentimeters(1, index, 2, 1), "Hidden source " + index).Hidden = true;
+            OdpDocument document = OdpDocument.Create(); OdpSlide slide = document.AddSlide();
+            for (int index = 1; index <= 4; index++) slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(index), OfficeLength.Centimeters(2), OfficeLength.Centimeters(1)), "Hidden source " + index).Hidden = true;
             bytes = document.ToBytes();
         } else bytes = Encoding.ASCII.GetBytes(@"{\rtf1\ansi {\v First}\par {\v Second}\par {\v Third}\par {\v Fourth}}");
         OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddExcelHandler().AddPowerPointHandler().AddOpenDocumentHandler().AddRtfHandler().Build();

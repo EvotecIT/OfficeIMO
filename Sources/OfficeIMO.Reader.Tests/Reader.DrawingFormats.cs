@@ -14,11 +14,11 @@ public class ReaderDrawingFormatTests {
     public void DrawingHandlerExtractsNestedTextAndEnforcesAggregateBudget(string extension) {
         OdgDocument drawing = OdgDocument.Create();
         OdgPage page = drawing.AddPage("Drawing");
-        page.Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 4, 2), "First");
+        page.Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2)), "First");
         OdgShape group = page.Shapes.AddGroup();
-        group.Children.AddRectangle(OdfRect.FromCentimeters(1, 3, 4, 2)).Text = "Nested";
+        group.Children.AddRectangle(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2))).Text = "Nested";
         byte[] image = OfficePngWriter.Encode(new OfficeRasterImage(2, 2, OfficeColor.Blue));
-        group.Children.AddImage(image, "caption.png", OdfRect.FromCentimeters(6, 3, 4, 2)).AddParagraph("Caption");
+        group.Children.AddImage(image, new OfficeRect(OfficeLength.Centimeters(6), OfficeLength.Centimeters(3), OfficeLength.Centimeters(4), OfficeLength.Centimeters(2)), new OdfImageOptions { FileName = "caption.png" }).AddParagraph("Caption");
         using var stream = new MemoryStream();
         if (extension == "fodg") drawing.Save(stream, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(stream);
         var reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();

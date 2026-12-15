@@ -185,7 +185,7 @@ public sealed partial class ConversionCmdletWorkflowTests {
                 return rtf;
             case "Odf":
                 var odf = OfficeIMO.OpenDocument.OdgDocument.Create();
-                odf.AddPage("Evidence").Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 10, 2), text);
+                odf.AddPage("Evidence").Shapes.AddTextBox(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(10), OfficeIMO.OfficeLength.Centimeters(2)), text);
                 return odf;
             case "Epub":
                 var epub = OfficeIMO.Epub.EpubPublication.Create("Evidence");

@@ -41,7 +41,7 @@ public sealed class AddOfficeOpenDocumentTextBoxCommand : OfficeOpenDocumentText
     protected override void ProcessRecord() {
         if (Width.ToPoints() <= 0 || Height.ToPoints() <= 0) throw new PSArgumentOutOfRangeException(nameof(Width), Width, "Text box dimensions must be positive.");
         OdpSlide slide = Slide ?? OpenDocumentDslContext.Require(this).RequireSlide();
-        OdpTextBox textBox = slide.AddTextBox(OdfRect.FromCentimeters(X.ToCentimeters(), Y.ToCentimeters(), Width.ToCentimeters(), Height.ToCentimeters()), Text, Name);
+        OdpTextBox textBox = slide.AddTextBox(new OfficeRect(OfficeLength.Centimeters(X.ToCentimeters()), OfficeLength.Centimeters(Y.ToCentimeters()), OfficeLength.Centimeters(Width.ToCentimeters()), OfficeLength.Centimeters(Height.ToCentimeters())), Text, Name);
         foreach (OdpParagraph paragraph in textBox.Paragraphs) ApplyTextStyle(paragraph);
         if (PassThru.IsPresent) WriteObject(textBox);
     }

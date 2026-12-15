@@ -10,7 +10,7 @@ public sealed class ReaderDrawPageLimitTests {
     [InlineData("fodg")]
     public void BlankPagesCountBeforeTheFirstChunkOrRichResult(string extension) {
         var document = OdgDocument.Create();
-        document.AddPage("First").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 2), "Visible");
+        document.AddPage("First").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(2)), "Visible");
         document.AddPage("Blank");
         using var buffer = new MemoryStream();
         if (extension == "fodg") document.Save(buffer, new OdfSaveOptions { Format = OdfFileFormat.FlatXml, LossPolicy = OfficeLossPolicy.Report });

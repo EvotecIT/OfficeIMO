@@ -20,7 +20,7 @@ public sealed class PdfPostprocessingFailureEvidenceTests {
             string input = Path.Combine(root, "source" + extension), output = Path.Combine(root, "result.pdf");
             if (extension == ".odg") {
                 var source = OdgDocument.Create();
-                source.AddPage("Page").Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 5, 2), "Caption");
+                source.AddPage("Page").Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(5), OfficeLength.Centimeters(2)), "Caption");
                 source.Save(input);
             } else if (extension == ".vdx") {
                 var source = VisioDocument.Create();

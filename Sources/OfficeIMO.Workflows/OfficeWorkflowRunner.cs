@@ -671,7 +671,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 break;
             case ".odp":
                 using (FileStream stream = OpenStagedArtifact(stagingPath))
-                using (OfficeIMO.OpenDocument.OdpPresentation document = await OfficeIMO.OpenDocument.OdpPresentation.LoadAsync(
+                using (OfficeIMO.OpenDocument.OdpDocument document = await OfficeIMO.OpenDocument.OdpDocument.LoadAsync(
                     stream, cancellationToken: cancellationToken).ConfigureAwait(false)) { }
                 break;
             case ".html":

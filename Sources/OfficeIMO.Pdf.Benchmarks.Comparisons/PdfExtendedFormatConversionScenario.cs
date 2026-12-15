@@ -64,7 +64,7 @@ internal sealed record PdfExtendedFormatConversionScenario(
             PdfExtendedFormatConversionKind.OneNote => Serialize(OneNoteSection.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Odt => Serialize(OdtDocument.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Ods => Serialize(OdsDocument.Load(stream).ToPdf()),
-            PdfExtendedFormatConversionKind.Odp => Serialize(OdpPresentation.Load(stream).ToPdf()),
+            PdfExtendedFormatConversionKind.Odp => Serialize(OdpDocument.Load(stream).ToPdf()),
             PdfExtendedFormatConversionKind.Visio => Serialize(VisioDocument.Load(stream).ToPdf()),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
@@ -151,13 +151,13 @@ internal sealed record PdfExtendedFormatConversionScenario(
     }
 
     private static byte[] CreateOdp() {
-        OdpPresentation presentation = OdpPresentation.Create();
+        OdpDocument presentation = OdpDocument.Create();
         for (int slideIndex = 0; slideIndex < 12; slideIndex++) {
             OdpSlide slide = presentation.AddSlide($"Records {slideIndex + 1}");
             int first = (slideIndex * 10) + 1;
             string content = string.Join("\n", Enumerable.Range(first, 10).Select(PdfFormatConversionRecordManifest.RecordLine));
             slide.AddTextBox(
-                OdfRect.FromCentimeters(1.5, 1, 30, 16),
+                new OfficeRect(OfficeLength.Centimeters(1.5), OfficeLength.Centimeters(1), OfficeLength.Centimeters(30), OfficeLength.Centimeters(16)),
                 slideIndex == 0 ? Heading + "\n" + content : content,
                 $"records-{slideIndex + 1}");
         }

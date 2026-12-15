@@ -49,7 +49,7 @@ internal static partial class OpenDocumentReaderAdapter {
         if (document is OdtDocument text) {
             rich.Retain(result.Blocks);
             ProjectTextRich(text, path, options, resources, rich, result, budget, token);
-        } else if (document is OdpPresentation presentation) {
+        } else if (document is OdpDocument presentation) {
             ProjectPresentationRich(presentation, path, options, formatOptions, resources, rich, result, token);
         } else if (document is OdgDocument drawing) {
             ProjectDrawingRich(drawing, path, resources, rich, result, token);

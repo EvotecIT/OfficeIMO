@@ -11,7 +11,7 @@ public sealed partial class OfficeWorkflowRunner {
         token.ThrowIfCancellationRequested();
         using var stream = new MemoryStream(input, writable: false);
         var loadOptions = new OdfLoadOptions {
-            MaxPackageBytes = request.Limits.MaxInputBytes,
+            MaxInputBytes = request.Limits.MaxInputBytes,
             MaxXmlCharacters = request.Limits.MaxXmlCharactersInPart
         };
         bool flat = Path.GetExtension(request.InputPath).Equals(".fodg", StringComparison.OrdinalIgnoreCase);

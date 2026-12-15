@@ -273,8 +273,8 @@ internal static class RealWorldWorkflowShowcase {
         string sourcePath = Path.Combine(output, "project-handover-brief.odt");
 
         #region Excerpt:portable-project-handover
-        OdfColor accent = new(35, 95, 180);
-        OdfColor muted = new(90, 104, 122);
+        OfficeColor accent = OfficeColor.FromRgb(35, 95, 180);
+        OfficeColor muted = OfficeColor.FromRgb(90, 104, 122);
         OdtDocument document = OdtDocument.Create();
 
         // Footer with a live page number.
@@ -283,7 +283,7 @@ internal static class RealWorldWorkflowShowcase {
 
         OdtParagraph title = document.AddHeading("Project handover brief", 1);
         title.Color = accent;
-        title.FontSize = OdfLength.Points(24);
+        title.FontSize = OfficeLength.Points(24);
         OdtParagraph subtitle = document.AddParagraph(
             "Billing platform migration · handover to Service Operations · accepted 14 March");
         subtitle.Color = muted;
@@ -292,7 +292,7 @@ internal static class RealWorldWorkflowShowcase {
         OdtParagraph summary = document.AddParagraph(
             "All four deliverables are accepted. Service Operations owns production monitoring from acceptance; " +
             "the delivery team stays available for four weeks.");
-        summary.BackgroundColor = new OdfColor(240, 245, 252);
+        summary.BackgroundColor = OfficeColor.FromRgb(240, 245, 252);
 
         document.AddHeading("Delivery package", 2).Color = accent;
         string[][] package = {
@@ -310,7 +310,7 @@ internal static class RealWorldWorkflowShowcase {
                 if (row == 0) {
                     cell.Bold = true;
                 } else if (column == 2) {
-                    cell.Color = new OdfColor(22, 101, 52);
+                    cell.Color = OfficeColor.FromRgb(22, 101, 52);
                 }
             }
         }

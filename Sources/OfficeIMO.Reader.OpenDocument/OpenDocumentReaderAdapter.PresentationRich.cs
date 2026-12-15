@@ -3,7 +3,7 @@ using OfficeIMO.OpenDocument;
 namespace OfficeIMO.Reader.OpenDocument;
 
 internal static partial class OpenDocumentReaderAdapter {
-    private static void ProjectPresentationRich(OdpPresentation document, string path, ReaderOptions options,
+    private static void ProjectPresentationRich(OdpDocument document, string path, ReaderOptions options,
         ReaderOpenDocumentOptions formatOptions, OpenDocumentRichResources resources, OpenDocumentRichBlocks blocks,
         OfficeDocumentReadResult result, CancellationToken token) {
         for (int index = 0; index < document.Slides.Count; index++) {

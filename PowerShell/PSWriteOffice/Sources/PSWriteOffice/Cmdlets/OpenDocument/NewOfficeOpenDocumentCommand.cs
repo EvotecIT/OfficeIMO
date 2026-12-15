@@ -48,11 +48,18 @@ public sealed class NewOfficeOpenDocumentCommand : OfficeNewLifecycleCmdlet<OdfD
             return;
         }
         RunDocument(Path, isNew: true, force: Force.IsPresent,
-            path => path == null ? OdfDocument.Create(new OdfCreateOptions { Kind = kind.Value }) : OdfDocument.Create(path, new OdfCreateOptions { Kind = kind.Value }),
+            path => CreateDocument(kind.Value, path),
             (document, path, allowLoss) => {
                 return document.Save(path, new OdfSaveOptions { LossPolicy = allowLoss ? OfficeLossPolicy.Report : OfficeLossPolicy.Fail });
             });
     }
+
+    private static OdfDocument CreateDocument(OdfDocumentKind kind, string? path) => kind switch {
+        OdfDocumentKind.Spreadsheet => path == null ? OdsDocument.Create() : OdsDocument.Create(path),
+        OdfDocumentKind.Presentation => path == null ? OdpDocument.Create() : OdpDocument.Create(path),
+        OdfDocumentKind.Graphics => path == null ? OdgDocument.Create() : OdgDocument.Create(path),
+        _ => path == null ? OdtDocument.Create() : OdtDocument.Create(path)
+    };
 
     /// <inheritdoc />
     protected override void InvokeContent(OdfDocument document) {

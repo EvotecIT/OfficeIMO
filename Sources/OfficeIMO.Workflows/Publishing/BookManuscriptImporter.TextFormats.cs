@@ -48,7 +48,7 @@ public static partial class BookManuscriptImporter {
         } else {
             OdfLoadOptions load = settings?.OpenDocumentLoad ?? new OdfLoadOptions();
             load.Password ??= sourcePassword;
-            load.MaxPackageBytes = Math.Min(load.MaxPackageBytes, MaximumManuscriptBytes);
+            load.MaxInputBytes = Math.Min(load.MaxInputBytes, MaximumManuscriptBytes);
             load.MaxXmlCharacters = Math.Min(load.MaxXmlCharacters, maximumXmlCharacters);
             using OdtDocument source = await OdtDocument.LoadAsync(input, load, token).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(source.Properties.Title)) options.Title ??= source.Properties.Title;

@@ -243,7 +243,7 @@ public sealed class PdfClippedImageImportTests {
 
         using (OdtDocument odt = logical.ToOdt()) {
             OdtImage image = Assert.Single(odt.Paragraphs.SelectMany(static paragraph => paragraph.Images));
-            AssertPixels(image.GetImageBytes(), width, height, left, right);
+            AssertPixels(image.ToBytes(), width, height, left, right);
         }
 
         PdfHtmlConversionResult html = logical.ToHtmlResult(new PdfHtmlExportOptions());

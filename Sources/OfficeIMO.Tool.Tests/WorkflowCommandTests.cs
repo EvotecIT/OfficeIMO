@@ -14,9 +14,9 @@ public sealed class WorkflowCommandTests {
         using var scope = new TestDirectory();
         string input = Path.Combine(scope.Path, "drawing" + extension), output = Path.Combine(scope.Path, "PDF");
         var drawing = OfficeIMO.OpenDocument.OdgDocument.Create();
-        drawing.AddPage("Caption", OfficeIMO.OpenDocument.OdfLength.Points(360), OfficeIMO.OpenDocument.OdfLength.Points(220))
-            .Shapes.AddTextBox(OfficeIMO.OpenDocument.OdfRect.FromCentimeters(1, 1, 5, 2), "ToolCaption");
-        drawing.AddPage("Blank", OfficeIMO.OpenDocument.OdfLength.Points(180), OfficeIMO.OpenDocument.OdfLength.Points(120));
+        drawing.AddPage("Caption", OfficeIMO.OfficeLength.Points(360), OfficeIMO.OfficeLength.Points(220))
+            .Shapes.AddTextBox(new OfficeIMO.OfficeRect(OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(1), OfficeIMO.OfficeLength.Centimeters(5), OfficeIMO.OfficeLength.Centimeters(2)), "ToolCaption");
+        drawing.AddPage("Blank", OfficeIMO.OfficeLength.Points(180), OfficeIMO.OfficeLength.Points(120));
         if (extension == ".fodg") drawing.Save(input, new OfficeIMO.OpenDocument.OdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }); else drawing.Save(input);
         ToolResult result = await RunAsync(["workflow", "batch", input, "--output-directory", output, "--target", "pdf"]);
         Assert.Equal((int)OfficeImoToolExitCode.Success, result.ExitCode);

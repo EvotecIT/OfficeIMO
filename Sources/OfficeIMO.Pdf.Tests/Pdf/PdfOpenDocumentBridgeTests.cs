@@ -99,7 +99,7 @@ public sealed class PdfOpenDocumentBridgeTests {
         byte[] artifact = result.Value.ToBytes();
         Assert.Equal("PK", System.Text.Encoding.ASCII.GetString(artifact, 0, 2));
 
-        OdpPresentation reopened = OdpPresentation.Load(new MemoryStream(artifact));
+        OdpDocument reopened = OdpDocument.Load(new MemoryStream(artifact));
         Assert.Contains(reopened.Slides.SelectMany(slide => slide.Shapes).OfType<OdpTextBox>(),
             textBox => textBox.Paragraphs.Any(paragraph => paragraph.Text.Contains("First page", StringComparison.Ordinal)));
         OdpTable table = Assert.Single(reopened.Slides.SelectMany(slide => slide.Shapes).OfType<OdpTable>());

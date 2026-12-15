@@ -99,7 +99,7 @@ Describe 'Expanded OfficeIMO support' {
         $cases = @(
             @{ Kind = 'Text'; Extension = 'odt'; Type = 'OfficeIMO.OpenDocument.OdtDocument' },
             @{ Kind = 'Spreadsheet'; Extension = 'ods'; Type = 'OfficeIMO.OpenDocument.OdsDocument' },
-            @{ Kind = 'Presentation'; Extension = 'odp'; Type = 'OfficeIMO.OpenDocument.OdpPresentation' },
+            @{ Kind = 'Presentation'; Extension = 'odp'; Type = 'OfficeIMO.OpenDocument.OdpDocument' },
             @{ Kind = 'Graphics'; Extension = 'odg'; Type = 'OfficeIMO.OpenDocument.OdgDocument' }
         )
 

@@ -235,11 +235,8 @@ public sealed class PdfSpreadsheetColumnGeometryTests {
         OdsDocument reopened = OdsDocument.Load(bytes);
         OdsSheet sheet = Assert.Single(reopened.Sheets);
         double[] widths = Enumerable.Range(0, entry.ColumnCount).Select(index => {
-            OdfLength? length = sheet.Column(index).Width;
-            if (length.HasValue) {
-                Assert.True(length.Value.TryToPoints(out double points));
-                return points;
-            }
+            OfficeLength? length = sheet.Column(index).Width;
+            if (length.HasValue) return length.Value.ToPoints();
             // The unchanged no-custom-width route uses the spreadsheet owner's
             // existing default-width approximation when displayed as points.
             return (8.43D * 7D + 5D) * 72D / 96D;

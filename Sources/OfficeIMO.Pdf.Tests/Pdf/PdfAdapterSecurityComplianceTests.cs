@@ -349,10 +349,10 @@ public class PdfAdapterSecurityComplianceTests {
         return document;
     }
 
-    private static OdpPresentation CreateOdp(string route) {
-        OdpPresentation presentation = OdpPresentation.Create();
+    private static OdpDocument CreateOdp(string route) {
+        OdpDocument presentation = OdpDocument.Create();
         presentation.AddSlide("Proof").AddTextBox(
-            OdfRect.FromCentimeters(1, 1, 20, 5),
+            new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(20), OfficeLength.Centimeters(5)),
             Marker(route) + "\nAdapter proof");
         return presentation;
     }

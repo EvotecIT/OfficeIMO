@@ -228,7 +228,7 @@ public sealed class OfficeConversionDestinationFormatTests {
     private static RtfDocument Rtf() => RtfDocument.Parse(@"{\rtf1 Text}");
     private static OdtDocument Odt() { var document = OdtDocument.Create(); document.AddParagraph("Text"); return document; }
     private static OdsDocument Ods() { var document = OdsDocument.Create(); document.AddSheet("Data"); return document; }
-    private static OdpPresentation Odp() { var document = OdpPresentation.Create(); document.AddSlide(); return document; }
+    private static OdpDocument Odp() { var document = OdpDocument.Create(); document.AddSlide(); return document; }
 
     private static void SaveNative(string family, string path) {
         switch (family) {

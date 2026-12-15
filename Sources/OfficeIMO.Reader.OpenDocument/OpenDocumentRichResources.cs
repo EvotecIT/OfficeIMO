@@ -47,13 +47,13 @@ internal sealed class OpenDocumentRichResources {
             if (!_entries.Contains(path)) {
                 AddDiagnostic("ODF_IMAGE_RESOURCE_UNAVAILABLE", "An image reference has no loaded package resource; its descriptor was retained without a payload.", location);
             } else if (!_payloads.TryGetValue(path, out bytes)) {
-                long length = _document.GetPackageEntryByteLength(path);
+                long length = _document.GetPackageEntryLength(path);
                 if (length > _options.MaxImageBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxImageBytes", _options.MaxImageBytes);
                 if (length > _options.MaxTotalImageBytes - _retainedBytes) throw ReaderLimit.Exceeded("OpenDocument.MaxTotalImageBytes", _options.MaxTotalImageBytes);
                 bytes = _document.GetPackageEntryBytes(path, _options.MaxImageBytes);
                 _retainedBytes = checked(_retainedBytes + bytes.LongLength); _payloads.Add(path, bytes);
             }
-            if (_entries.Contains(path)) mediaType = _document.GetPackageEntryMediaType(path);
+            if (_entries.Contains(path)) mediaType = _document.GetPackageEntryContentType(path);
         } else {
             AddDiagnostic("ODF_EXTERNAL_IMAGE_NOT_FETCHED", "External image resource was retained as metadata without accessing its target.", location);
         }
@@ -87,8 +87,8 @@ internal sealed class OpenDocumentRichResources {
         }
     }
 
-    internal static OfficeDocumentRegion Region(OdfRect bounds) => new() {
-        X = bounds.X.ToPoints(), Y = bounds.Y.ToPoints(), Width = bounds.Width.ToPoints(), Height = bounds.Height.ToPoints()
+    internal static OfficeDocumentRegion Region(OfficeRect bounds) => new() {
+        X = bounds.Left.ToPoints(), Y = bounds.Top.ToPoints(), Width = bounds.Width.ToPoints(), Height = bounds.Height.ToPoints()
     };
 
     private static bool Matches(ReaderLocation left, ReaderLocation right) =>

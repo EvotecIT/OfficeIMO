@@ -70,7 +70,7 @@ public sealed class SaveReopenContractTests {
         ["Mhtml"] = saved => new[] { MhtmlDocument.Load(saved).Html },
         ["OneNote"] = saved => OneNoteSection.Load(saved).Pages.Select(page => page.Title),
         ["Odg"] = saved => Use(OdgDocument.Load(saved), drawing => drawing.Pages.Select(page => page.Name)),
-        ["Odp"] = saved => Use(OdpPresentation.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
+        ["Odp"] = saved => Use(OdpDocument.Load(saved), deck => deck.Slides.SelectMany(slide => slide.Shapes).SelectMany(shape => shape.TextParagraphs).Select(paragraph => paragraph.Text)),
         ["Ods"] = saved => Use(OdsDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), workbook => new[] { workbook.Sheets[0].Cell(0, 0).Value.ToString() }),
         ["Odt"] = saved => Use(OdtDocument.Load(saved, new OdfLoadOptions { Password = saved.Password }), document => document.Paragraphs.Select(paragraph => paragraph.Text)),
         ["Opml"] = saved => OpmlDocument.Load(saved).Outlines.Select(outline => outline.Text),

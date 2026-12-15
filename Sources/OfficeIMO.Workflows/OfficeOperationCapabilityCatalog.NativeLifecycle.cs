@@ -46,7 +46,7 @@ public static partial class OfficeOperationCapabilityCatalog {
             limitedSupported: new[] { OfficeOperationKind.Read },
             limitation: "Select the profile explicitly for streams, bytes, Jupytext percent scripts, MyST Markdown, R Notebook HTML, or Zeppelin JSON. Import uses supported source and saved results without executing code or recreating the native input format.");
         AddNativeLifecycle(rows, "opendocument-native", "OfficeIMO.OpenDocument", "OpenDocument.Native",
-            "OdfDocument.Create / Load / Save / Validate",
+            "OdtDocument, OdsDocument and OdpDocument.Create / OdfDocument.Load / Save / Validate",
             "OfficeIMO.OpenDocument.Tests producer-corpus create, load, edit, save, and validation contracts",
             new[] { ".odt", ".ods", ".odp" },
             new[] { OfficeOperationKind.Create, OfficeOperationKind.Read, OfficeOperationKind.Edit, OfficeOperationKind.Preserve, OfficeOperationKind.Inspect, OfficeOperationKind.Validate });

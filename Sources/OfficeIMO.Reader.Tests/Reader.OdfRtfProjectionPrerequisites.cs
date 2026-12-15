@@ -41,7 +41,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
     public void LoadedOpenDocumentProjectionReusesNativeOwnerAndKeepsDeferredPayloadsAvailable() {
         byte[] picture = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
         OdtDocument authored = OdtDocument.Create();
-        authored.AddParagraph("original").AddImage(picture, "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+        authored.AddParagraph("original").AddImage(picture, OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         using var input = new MemoryStream(authored.ToBytes());
         OdtDocument loaded = OdtDocument.Load(input, new OdfLoadOptions { DeferBinaryPayloads = true });
         input.Dispose();
@@ -114,8 +114,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         if (format == "odf") {
             OdtDocument document = OdtDocument.Create(); document.Properties.Title = "Source title";
             document.AddParagraph("visible text").AddImage(Convert.FromBase64String(
-                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-                "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
             bytes = document.ToBytes(); name = "source.odt";
             reader = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         } else {
@@ -149,8 +148,8 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         OdfDocument document;
         if (format == "fodt") { OdtDocument text = OdtDocument.Create(); text.AddParagraph("visible text"); document = text; }
         else if (format is "ods" or "fods") { OdsDocument sheets = OdsDocument.Create(); sheets.AddSheet("Data").Cell(0, 0).Text("visible text"); document = sheets; }
-        else if (format is "odp" or "fodp") { OdpPresentation slides = OdpPresentation.Create(); slides.AddSlide("Data").AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 3), "visible text"); document = slides; }
-        else { OdgDocument drawing = OdgDocument.Create(); drawing.AddPage().Shapes.AddTextBox(OdfRect.FromCentimeters(1, 1, 3, 3), "visible text"); document = drawing; }
+        else if (format is "odp" or "fodp") { OdpDocument slides = OdpDocument.Create(); slides.AddSlide("Data").AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(3)), "visible text"); document = slides; }
+        else { OdgDocument drawing = OdgDocument.Create(); drawing.AddPage().Shapes.AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(3), OfficeLength.Centimeters(3)), "visible text"); document = drawing; }
         byte[] bytes;
         if (format.StartsWith("f", StringComparison.Ordinal)) { using var source = new MemoryStream(); document.ToFlatXml().Save(source); bytes = source.ToArray(); }
         else bytes = document.ToBytes();
@@ -169,8 +168,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.NotEmpty(rtf.ReadDocument(fromHtml, "source.rtf").Assets);
         const string password = "test-odf-password";
         OdtDocument document = OdtDocument.Create(); document.AddParagraph("secret").AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfLength.Centimeters(1), OdfLength.Centimeters(1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), new OdtImageOptions { FileName = "pixel.png" });
         byte[] encrypted = document.ToBytes(new OdfSaveOptions { Encryption = new OdfEncryptionOptions { Password = password } });
         OfficeDocumentReader odf = new OfficeDocumentReaderBuilder().AddOpenDocumentHandler().Build();
         Assert.Equal(OdfEncryptionFailureReason.UnsupportedProfile,
@@ -180,8 +178,7 @@ public sealed class ReaderOdfRtfProjectionPrerequisiteTests {
         Assert.NotEmpty(odf.ReadDocument(encrypted, "source.odt", new ReaderOptions { OpenPassword = password }).Assets);
         OdgDocument drawing = OdgDocument.Create();
         drawing.AddPage().Shapes.AddImage(Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="),
-            "pixel.png", OdfRect.FromCentimeters(1, 1, 1, 1));
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="), new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(1)), new OdfImageOptions { FileName = "pixel.png" });
         using var flat = new MemoryStream(); drawing.ToFlatXml().Save(flat);
         Assert.Throws<NotSupportedException>(() => odf.ReadDocument(flat.ToArray(), "source.fodg", new ReaderOptions { Projection = ReaderProjection.TextAndMetadata }));
         Assert.NotEmpty(odf.ReadDocument(flat.ToArray(), "source.fodg").Assets);

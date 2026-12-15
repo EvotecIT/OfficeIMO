@@ -16,7 +16,7 @@ internal static partial class OpenDocumentInspectionProjection {
             "Native loaded XML feature presence and owner support profile; preserved scripts, objects, media and signatures are inert and not trust-validated.", new ReaderLocation { Path = path });
     }
 
-    private static void AddPresentationVisibility(ReaderInspectionMetadataBuilder builder, OdpPresentation document, string path, CancellationToken token) {
+    private static void AddPresentationVisibility(ReaderInspectionMetadataBuilder builder, OdpDocument document, string path, CancellationToken token) {
         for (int index = 0; index < document.Slides.Count; index++) {
             token.ThrowIfCancellationRequested(); OdpSlide slide = document.Slides[index];
             var location = new ReaderLocation { Path = path, Slide = index + 1, SourceBlockKind = "slide" };

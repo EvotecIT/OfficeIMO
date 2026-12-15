@@ -64,7 +64,7 @@ public sealed class SaveCancellationContractTests {
         ["Mhtml"] = () => new MhtmlDocument("<p>Reopened</p>"),
         ["OneNote"] = () => With(OneNoteSection.Create(), section => section.Pages.Add(new OneNotePage { Title = "Reopened" })),
         ["Odg"] = () => With(OdgDocument.Create(), drawing => drawing.AddPage("Reopened")),
-        ["Odp"] = () => With(OdpPresentation.Create(), deck => deck.AddSlide().AddTextBox(OdfRect.FromCentimeters(1, 1, 8, 2), "Reopened")),
+        ["Odp"] = () => With(OdpDocument.Create(), deck => deck.AddSlide().AddTextBox(new OfficeRect(OfficeLength.Centimeters(1), OfficeLength.Centimeters(1), OfficeLength.Centimeters(8), OfficeLength.Centimeters(2)), "Reopened")),
         ["Ods"] = () => With(OdsDocument.Create(), workbook => workbook.AddSheet("Data").Cell(0, 0).Text("Reopened")),
         ["Odt"] = () => With(OdtDocument.Create(), document => document.AddParagraph("Reopened")),
         ["Opml"] = () => With(OpmlDocument.Create(), outline => outline.AddOutline("Reopened")),
