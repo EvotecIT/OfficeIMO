@@ -145,22 +145,18 @@ namespace OfficeIMO.Word.Html {
         }
 
         /// <summary>
-        /// The width of a section's text column: its share of the text area for equal columns, or the first column's
-        /// width for explicit ones, since the column a drawing is anchored in is known only after layout.
+        /// The width of one column of a section set in columns, as the HTML lays them out: an equal share of the text
+        /// area, since CSS columns share one width and the column a drawing is anchored in is known only after layout.
         /// </summary>
         private static double GetColumnWidthEmus(WordSection section, double textWidth) {
-            IReadOnlyList<WordSectionColumn> definitions;
+            (int Count, long GapTwips, bool Uneven, bool Separator) columns;
             try {
-                definitions = section.ColumnDefinitions;
-            } catch (InvalidDataException) {
+                columns = ReadSectionColumns(section);
+            } catch (Exception exception) when (exception is FormatException or OverflowException or InvalidDataException) {
                 return textWidth;
             }
-            if (definitions.Count > 0) return definitions[0].Width.ToEmus();
-            int count = section.ColumnCount ?? 1;
-            if (count <= 1) return textWidth;
-            // Word's default gap between equal columns is half an inch.
-            double gap = section.ColumnsSpace?.ToEmus() ?? 457200D;
-            double width = (textWidth - gap * (count - 1)) / count;
+            if (columns.Count < 2) return textWidth;
+            double width = GetEqualColumnWidth(textWidth, columns.Count, columns.GapTwips * 635D);
             return width > 0D ? width : textWidth;
         }
 
