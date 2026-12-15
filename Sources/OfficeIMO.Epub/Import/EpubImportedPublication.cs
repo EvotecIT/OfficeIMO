@@ -7,7 +7,7 @@ internal static class EpubImportedPublication {
     internal const int MaximumHtmlNodes = EpubPublication.MaximumContentValidationNodes;
 
     internal static EpubPublication Create(string title, string language, string? identifier) =>
-        EpubPublication.Create(title, language, identifier);
+        EpubPublication.Create(title, language, new EpubPublicationCreateOptions { Identifier = identifier });
 
     private static readonly XNamespace Xhtml = "http://www.w3.org/1999/xhtml";
     internal static EpubDocument Open(EpubPublication publication, CancellationToken token, bool includePresentationResources = false) {

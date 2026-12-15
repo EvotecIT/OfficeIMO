@@ -4,7 +4,7 @@ using System.Xml.Linq;
 
 internal static class MergeStyleFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Merged stylesheet qualification", "en", "urn:officeimo:fixture:merge-styles");
+        var book = EpubPublication.Create("Merged stylesheet qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-styles" });
         book.AddResource("common", "EPUB/styles/common.css", "text/css", Encoding.UTF8.GetBytes(
             "html{font:18px/1.5 sans-serif;color:#202020;background:#fff}body{max-width:44rem;margin:2rem auto;padding:0 1rem}p{color:#222}a{color:#0645ad}section{padding:1rem;border:2px solid #555;margin:1rem 0}"));
         book.AddChapter("one", "EPUB/text/one.xhtml", "First chapter", """

@@ -70,12 +70,13 @@ public sealed partial class EpubPublication {
     }
 
     /// <summary>Creates a publication with stable identity; newly authored packages need at least one linear chapter.</summary>
-    public static EpubPublication Create(string title, string language = "en", string? identifier = null,
-        EpubVersion version = EpubVersion.Epub3, EpubPublicationLoadOptions? retentionLimits = null) {
-        EpubPublicationLoadOptions limits = SnapshotLoadOptions(retentionLimits);
+    public static EpubPublication Create(string title, string language = "en", EpubPublicationCreateOptions? options = null) {
+        EpubPublicationLoadOptions limits = SnapshotLoadOptions(options?.Limits);
+        string? identifier = options?.Identifier;
+        EpubVersion version = options?.Version ?? EpubVersion.Epub3;
         RequireText(title, nameof(title)); RequireText(language, nameof(language));
         EpubLanguageTag.Require(language, nameof(language));
-        if (version != EpubVersion.Epub2 && version != EpubVersion.Epub3) throw new ArgumentOutOfRangeException(nameof(version));
+        if (version != EpubVersion.Epub2 && version != EpubVersion.Epub3) throw new ArgumentOutOfRangeException(nameof(options), "Unknown EPUB version.");
         bool generatedIdentifier = identifier == null;
         identifier ??= "urn:uuid:" + Guid.NewGuid().ToString("D");
         RequireText(identifier, nameof(identifier));

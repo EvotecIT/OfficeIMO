@@ -36,6 +36,7 @@
     "project/project-word-powerpoint-options",
     "reader/reader-materialization-file-conflict",
     "archives/archive-extraction-file-conflict",
-    "conversion/batch-options-save-file-conflict"
+    "conversion/batch-options-save-file-conflict",
+    "other-formats/epub-publication-create-options"
   ]
 }

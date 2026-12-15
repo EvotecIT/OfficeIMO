@@ -57,7 +57,7 @@ public sealed class EpubMediaOverlayPreflightContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("Narrated", "en", "urn:example:overlay-preflight");
+        var book = EpubPublication.Create("Narrated", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:overlay-preflight" });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p id='sentence'>A sentence.</p>");
         book.AddResource("audio", "EPUB/audio.mp3", "audio/mpeg", new byte[] { 1, 2, 3 });
         book.AddMediaOverlay("chapter", "overlay", "EPUB/narration.smil", new EpubMediaOverlay {

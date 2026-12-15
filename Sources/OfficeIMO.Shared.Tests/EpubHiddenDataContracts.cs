@@ -9,7 +9,7 @@ namespace OfficeIMO.Shared.Tests;
 public sealed class EpubHiddenDataContracts {
     [Fact]
     public void RemoveHiddenData_ScrubsIdentityAndImageMetadataAndKeepsDigitalSourceTypeUntilProvenanceIsSelected() {
-        EpubPublication source = EpubPublication.Create("Shared book", identifier: "urn:book:hidden-data");
+        EpubPublication source = EpubPublication.Create("Shared book", options: new EpubPublicationCreateOptions { Identifier = "urn:book:hidden-data" });
         source.Creator = "Private Author";
         source.AddDublinCoreMetadata("contributor", "Private Editor", id: "editor");
         source.AddMetadataProperty("role", "edt", "#editor");

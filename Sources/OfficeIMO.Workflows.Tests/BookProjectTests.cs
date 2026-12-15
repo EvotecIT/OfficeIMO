@@ -63,7 +63,7 @@ public sealed class BookProjectTests {
     [InlineData("remove", EpubVersion.Epub2)]
     [InlineData("batch", EpubVersion.Epub2)]
     public void TruncatedNavigationCannotBeUsedToRewriteThePublication(string operation, EpubVersion version) {
-        var publication = EpubPublication.Create("Book", "en", version: version);
+        var publication = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         publication.AddChapter("two", "EPUB/two.xhtml", "Two", "<p>Two</p>");
         publication.Navigation(new[] { new EpubNavigationEntry("One", "EPUB/one.xhtml"), new EpubNavigationEntry("Two", "EPUB/two.xhtml") }
@@ -82,7 +82,7 @@ public sealed class BookProjectTests {
     [InlineData(EpubVersion.Epub3)]
     [InlineData(EpubVersion.Epub2)]
     public void OversizedNavigationIsRetainedWhenItsProjectionCannotBeEdited(EpubVersion version) {
-        var publication = EpubPublication.Create("Book", "en", version: version);
+        var publication = EpubPublication.Create("Book", "en", new EpubPublicationCreateOptions { Version = version });
         publication.AddChapter("one", "EPUB/one.xhtml", "One", "<p>One</p>");
         XDocument navigation = publication.GetContentXml("navigation");
         navigation.Root!.Add(new XComment(new string('x', 5 * 1024 * 1024)));

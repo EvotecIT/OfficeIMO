@@ -3,7 +3,7 @@ using System.Xml.Linq;
 
 internal static class MergeLanguageFixture {
     internal static EpubPublication Create() {
-        var book = EpubPublication.Create("Multilingual chapter merge qualification", "en", "urn:officeimo:fixture:merge-language");
+        var book = EpubPublication.Create("Multilingual chapter merge qualification", "en", new EpubPublicationCreateOptions { Identifier = "urn:officeimo:fixture:merge-language" });
         book.AddChapter("one", "EPUB/one.xhtml", "English chapter", "<h1 id='english'>English chapter</h1><p>This English paragraph precedes an Arabic chapter.</p><p><a href='two.xhtml#arabic'>Continue to Arabic</a></p>");
         book.AddChapter("two", "EPUB/two.xhtml", "الفصل العربي", "<h1 id='arabic'>الفصل العربي</h1><p>هذه فقرة باللغة العربية.</p><p lang='fr' xml:lang='fr' dir='ltr'>Bonjour, cette phrase reste en français.</p><p><a href='one.xhtml#english'>العودة إلى الفصل الإنجليزي</a></p>");
         var second = book.GetContentXml("two");

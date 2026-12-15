@@ -221,7 +221,7 @@ public sealed class EpubResourceRenameContracts {
     }
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Rename", "en", version: version);
+        var book = EpubPublication.Create("Rename", "en", new EpubPublicationCreateOptions { Version = version });
         book.AddResource("image", "EPUB/images/dot.png", "image/png", Png);
         book.AddChapter("one", "EPUB/text/one.xhtml", "One", "<h1 id='one'>One</h1><p><a href='two.xhtml?view=1#two'>Two</a></p>");
         book.AddChapter("two", "EPUB/text/two.xhtml", "Two", "<h1 id='two'>Two</h1><p><a href='one.xhtml#one'>One</a></p>");

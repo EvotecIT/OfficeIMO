@@ -46,10 +46,10 @@ public sealed class EpubContentBatchContracts {
 
     [Fact]
     public void AggregateRetentionIsEnforcedWhileBatchPayloadsAreStaged() {
-        var book = EpubPublication.Create("Bounded", "en", retentionLimits: new EpubPublicationLoadOptions {
+        var book = EpubPublication.Create("Bounded", "en", new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions {
             MaxExpandedBytes = 12_000,
             MaxEntryBytes = 8_000
-        });
+        } });
         foreach (string id in new[] { "a", "b", "c" })
             book.AddChapter(id, "EPUB/" + id + ".xhtml", id, "<p>Original</p>");
         byte[] before = book.Write().Bytes;

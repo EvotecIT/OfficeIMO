@@ -163,7 +163,7 @@ public sealed class EpubWriterFeedbackContracts {
     [InlineData("metadata")]
     [InlineData("manifest")]
     public void PackageEdits_EnforceMetadataRetentionWithoutCommittingFailedChanges(string operation) {
-        EpubPublication book = EpubPublication.Create("Small", retentionLimits: new EpubPublicationLoadOptions { MaxMetadataBytes = 2048 });
+        EpubPublication book = EpubPublication.Create("Small", options: new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions { MaxMetadataBytes = 2048 } });
         book.AddChapter("chapter", "EPUB/chapter.xhtml", "Chapter", "<p>Body</p>");
         XDocument before = book.GetPackageXml();
         string large = new string('x', 4096);
@@ -187,7 +187,7 @@ public sealed class EpubWriterFeedbackContracts {
 
     [Fact]
     public void FailedChapterEdit_DoesNotRetainPayloadOrPartialNavigation() {
-        EpubPublication book = EpubPublication.Create("Small", retentionLimits: new EpubPublicationLoadOptions { MaxMetadataBytes = 2048 });
+        EpubPublication book = EpubPublication.Create("Small", options: new EpubPublicationCreateOptions { Limits = new EpubPublicationLoadOptions { MaxMetadataBytes = 2048 } });
         book.AddChapter("first", "EPUB/first.xhtml", "First", "<p>Original</p>");
         byte[] before = book.Write().Bytes;
         Assert.Throws<InvalidDataException>(() => book.AddChapter(new string('x', 4096), "EPUB/second.xhtml", "Second", "<p>New</p>"));

@@ -2098,6 +2098,26 @@
           "new": "document.Save(stream, options)"
         }
       ]
+    },
+    {
+      "id": "epub-publication-create-options",
+      "title": "`EpubPublication.Create` takes `EpubPublicationCreateOptions`",
+      "action": "change",
+      "old": [
+        "EpubPublication.Create(string, string, string?, EpubVersion, EpubPublicationLoadOptions?)"
+      ],
+      "new": [
+        "EpubPublication.Create(string, string, EpubPublicationCreateOptions?)",
+        "EpubPublicationCreateOptions.Identifier",
+        "EpubPublicationCreateOptions.Version",
+        "EpubPublicationCreateOptions.Limits"
+      ],
+      "replacement": "The title and language stay as arguments. The identifier, the package version and the retention limits move to `EpubPublicationCreateOptions`, like the create options of the other engines.",
+      "example": {
+        "language": "csharp",
+        "before": "var book = EpubPublication.Create(\"Guide\", \"en\", \"urn:example:guide\", EpubVersion.Epub2);",
+        "after": "var book = EpubPublication.Create(\"Guide\", \"en\", new EpubPublicationCreateOptions { Identifier = \"urn:example:guide\", Version = EpubVersion.Epub2 });"
+      }
     }
   ]
 }

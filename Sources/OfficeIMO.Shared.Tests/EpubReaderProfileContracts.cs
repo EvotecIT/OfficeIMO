@@ -13,7 +13,7 @@ public sealed class EpubReaderProfileContracts {
     [InlineData(EpubVersion.Epub2)]
     [InlineData(EpubVersion.Epub3)]
     public void KoboLocationsPreserveTextFormattingAnchorsAndExistingLocations(EpubVersion version) {
-        using var book = EpubPublication.Create("Weather", version: version);
+        using var book = EpubPublication.Create("Weather", options: new EpubPublicationCreateOptions { Version = version });
         string picture = string.Empty;
         if (version == EpubVersion.Epub3) {
             book.AddResource("map", "EPUB/map.png", "image/png", OfficeRasterImageEncoder.Encode(
@@ -111,7 +111,7 @@ public sealed class EpubReaderProfileContracts {
 
     [Fact]
     public void Epub2VendorFixedLayoutKeepsTheCanvasAndRejectsKoboReflow() {
-        using var book = EpubPublication.Create("Weather", version: EpubVersion.Epub2);
+        using var book = EpubPublication.Create("Weather", options: new EpubPublicationCreateOptions { Version = EpubVersion.Epub2 });
         book.AddChapter("c", "EPUB/chapter.xhtml", "Chapter", "<p>Weather chart</p>");
         using var source = new MemoryStream();
         book.Save(source);

@@ -179,7 +179,7 @@ public sealed class EpubChapterMergeContracts {
     private static string Link(XDocument document, string id) => document.Descendants(Html + "a").Single(element => (string?)element.Attribute("id") == id).Attribute("href")!.Value;
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Merge", "en", version: version);
+        var book = EpubPublication.Create("Merge", "en", new EpubPublicationCreateOptions { Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "One", "<h1>One</h1><p id='first'>First<a id='forward' href='parts/two.xhtml#second'>Next</a></p>");
         book.AddChapter("two", "EPUB/parts/two.xhtml", "Two", "<p id='second'>Second<a href='../one.xhtml#first'>Back</a><a id='top' href=''>Top</a></p>");
         book.AddChapter("other", "EPUB/back/other.xhtml", "Other", "<p><a id='incoming' href='../parts/two.xhtml#second'>Incoming</a></p>");

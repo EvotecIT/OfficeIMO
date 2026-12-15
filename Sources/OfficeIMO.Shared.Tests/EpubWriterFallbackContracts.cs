@@ -51,7 +51,7 @@ public sealed class EpubWriterFallbackContracts {
     }
 
     private static EpubPublication CreateForeignBook(EpubVersion version) {
-        EpubPublication book = EpubPublication.Create("Fallback book", identifier: "urn:book:fallback", version: version);
+        EpubPublication book = EpubPublication.Create("Fallback book", options: new EpubPublicationCreateOptions { Identifier = "urn:book:fallback", Version = version });
         book.AddChapter("fallback", "EPUB/fallback.xhtml", "Fallback chapter", "<p id='start'>Readable fallback.</p>");
         EpubManifestItem foreign = book.AddResource("foreign", "EPUB/foreign.bin", "application/vnd.example.foreign", new byte[] { 1 });
         foreign.FallbackId = "fallback";

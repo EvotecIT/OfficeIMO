@@ -195,7 +195,7 @@ public sealed class EpubChapterSplitContracts {
     private static string Link(XDocument document, string id) => document.Descendants(Html + "a").Single(node => (string?)node.Attribute("id") == id).Attribute("href")!.Value;
 
     private static EpubPublication Book(EpubVersion version = EpubVersion.Epub3) {
-        var book = EpubPublication.Create("Split", "en", version: version);
+        var book = EpubPublication.Create("Split", "en", new EpubPublicationCreateOptions { Version = version });
         book.AddChapter("one", "EPUB/one.xhtml", "First", "<section id='shell' class='chapter'><p id='before'>Before <a id='forward' href='#cut'>next</a></p><h2 id='cut'>Second</h2><p>After <a id='back' href='#before'>back</a><a id='local' href='#shell'>local</a></p></section>");
         book.AddChapter("other", "EPUB/other.xhtml", "Other", "<p><a id='incoming' href='one.xhtml?mode=1#cut'>Incoming</a><a id='whole' href='one.xhtml'>Whole</a></p>");
         return book;

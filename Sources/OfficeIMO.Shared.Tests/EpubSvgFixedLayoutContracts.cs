@@ -61,7 +61,7 @@ public sealed class EpubSvgFixedLayoutContracts {
     }
 
     private static EpubPublication Book() {
-        var book = EpubPublication.Create("SVG page", "en", "urn:example:svg-page");
+        var book = EpubPublication.Create("SVG page", "en", new EpubPublicationCreateOptions { Identifier = "urn:example:svg-page" });
         book.AddResource("page", "EPUB/page.svg", "image/svg+xml", Encoding.UTF8.GetBytes("""
             <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1"
                  width="100%" height="100%" viewBox="-10 -20 400 300" preserveAspectRatio="xMinYMin meet" aria-labelledby="title description">
