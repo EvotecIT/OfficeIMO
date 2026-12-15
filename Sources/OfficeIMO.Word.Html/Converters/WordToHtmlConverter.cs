@@ -1218,7 +1218,7 @@ namespace OfficeIMO.Word.Html {
                 }
                 if (options.IncludeParagraphSpacingStyles && last.LineSpacingAfter is OfficeLength after && after.ToTwips() != 0) {
                     groupStyles.Add($"margin-bottom:{FormatTwips(checked((int)after.ToTwips()))}");
-                } else if (options.IncludeDefaultCss) {
+                } else if (options.DocumentOutput.DefaultStyles != OfficeHtmlStyleDelivery.None) {
                     // The shell gives paragraphs this spacing; it falls below the box.
                     groupStyles.Add("margin-bottom:var(--office-paragraph-after)");
                 }

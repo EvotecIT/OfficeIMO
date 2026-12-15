@@ -10,7 +10,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             document.AddParagraph().AddHorizontalLine(WordBorderStyle.Dashed, OfficeColor.Parse("C00000"), 12);
 
-            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false });
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
 
             var rule = new AngleSharp.Html.Parser.HtmlParser().ParseDocument(html).QuerySelector("hr")!;
             Assert.Equal("border:0;border-top:1.5pt dashed #c00000", rule.GetAttribute("style"), ignoreCase: true);
@@ -78,7 +78,7 @@ namespace OfficeIMO.Tests {
             AddSpacedBoxParagraph(document, "First");
             AddSpacedBoxParagraph(document, "Second");
 
-            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false });
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
             using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             foreach (string text in new[] { "First", "Second" }) {
@@ -108,7 +108,7 @@ namespace OfficeIMO.Tests {
             using var document = WordDocument.Create();
             AddSpacedBoxParagraph(document, "Boxed");
 
-            string html = document.ToHtml(new WordHtmlExportOptions { IncludeDefaultCss = false });
+            string html = document.ToHtml(new WordHtmlExportOptions { DocumentOutput = { DefaultStyles = OfficeHtmlStyleDelivery.None } });
             using var roundTrip = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
 
             var paragraph = Assert.Single(roundTrip.Paragraphs, _ => _.Text == "Boxed");
