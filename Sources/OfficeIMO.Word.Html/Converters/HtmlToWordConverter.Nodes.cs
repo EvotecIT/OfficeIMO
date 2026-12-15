@@ -1084,6 +1084,12 @@ namespace OfficeIMO.Word.Html {
 
             // A new section starts as a copy of the one before it; its page borders come only from its own border box.
             section.Borders.Type = WordBorder.None;
+            // It also copies how the one before it started, so a later section always gets its own start.
+            if (TryParseSectionStart(element.GetAttribute("data-section-start"), out var breakType)) {
+                section.BreakType = breakType;
+            } else if (!ReferenceEquals(section, section._document.Sections[0])) {
+                section.BreakType = WordSectionBreakType.NextPage;
+            }
 
             var pageSizeValue = element.GetAttribute("data-page-size");
             if (Enum.TryParse<WordPageSize>(pageSizeValue, ignoreCase: true, out var pageSize) && pageSize != WordPageSize.Unknown) {
@@ -1112,6 +1118,16 @@ namespace OfficeIMO.Word.Html {
             }
             if (TryGetUInt32Attribute(element, "data-margin-left-twips", out var left)) {
                 section.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points((left) / 20D);
+            }
+        }
+
+        private static bool TryParseSectionStart(string? value, out WordSectionBreakType breakType) {
+            switch (value) {
+                case "continuous": breakType = WordSectionBreakType.Continuous; return true;
+                case "nextColumn": breakType = WordSectionBreakType.NextColumn; return true;
+                case "oddPage": breakType = WordSectionBreakType.OddPage; return true;
+                case "evenPage": breakType = WordSectionBreakType.EvenPage; return true;
+                default: breakType = WordSectionBreakType.NextPage; return false;
             }
         }
 
