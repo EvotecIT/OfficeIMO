@@ -57,11 +57,12 @@ namespace OfficeIMO.Word.Html {
                     }
                     var rPr = def.WChild("rPr");
                     if (rPr.Exists) {
+                        // A style that turns bold or italic off (w:val="0") overrides what it is based on.
                         if (rPr.WChild("b").Exists) {
-                            props["font-weight"] = "bold";
+                            props["font-weight"] = IsEnabled(rPr.WChild("b")) ? "bold" : "normal";
                         }
                         if (rPr.WChild("i").Exists) {
-                            props["font-style"] = "italic";
+                            props["font-style"] = IsEnabled(rPr.WChild("i")) ? "italic" : "normal";
                         }
                         // Decorations are emitted as independent nested wrappers at each style
                         // use site. CSS exposes one text-decoration-style value, so a single rule

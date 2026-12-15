@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Word to HTML style classes follow a style's bold and italic value, so a style that turns them off (`<w:b w:val=\"0\"/>`) is no longer drawn bold or italic, and it turns off the bold or italic of the style it is based on."
+}
