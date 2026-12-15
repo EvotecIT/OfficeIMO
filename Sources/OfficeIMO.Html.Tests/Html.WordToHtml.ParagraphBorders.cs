@@ -22,6 +22,21 @@ namespace OfficeIMO.Tests {
             Assert.Equal(OfficeColor.Parse("C00000"), paragraph.Borders.BottomColor);
         }
 
+        [Theory]
+        [InlineData("border:0;border-top:2px dashed red;border-top-color:blue", "0000FF")]
+        [InlineData("border:0;border-top:2px dashed blue !important", "0000FF")]
+        [InlineData("border-top:2px dashed red;border-top-style:dashed", "FF0000")]
+        public void Test_HtmlToWord_ParagraphBorders_HorizontalRuleResolvesItsBorderDeclarations(string style, string color) {
+            string html = $"<hr style=\"{style}\">";
+
+            using var document = HtmlConversionDocument.Parse(html).ToWord(new HtmlWordExportOptions());
+
+            var paragraph = Assert.Single(document.Paragraphs, _ => _.Borders.BottomStyle != null);
+            Assert.Equal(WordBorderStyle.Dashed, paragraph.Borders.BottomStyle);
+            Assert.Equal(OfficeLength.Points(1.5), paragraph.Borders.BottomSize);
+            Assert.Equal(OfficeColor.Parse(color), paragraph.Borders.BottomColor);
+        }
+
         private static WordParagraph AddSpacedBoxParagraph(WordDocument document, string text) {
             var paragraph = document.AddParagraph(text);
             paragraph.IndentationBefore = OfficeLength.Points(36);

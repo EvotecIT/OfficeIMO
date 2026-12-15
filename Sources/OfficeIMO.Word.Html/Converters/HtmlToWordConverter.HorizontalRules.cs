@@ -4,7 +4,9 @@ namespace OfficeIMO.Word.Html {
     internal partial class HtmlToWordConverter {
         /// <summary>
         /// Reads the line an <c>hr</c> draws from its inline border, so a rule exported from a Word
-        /// paragraph's bottom border comes back with its style, width and colour.
+        /// paragraph's bottom border comes back with its style, width and colour. The border is
+        /// resolved from its shorthand and longhand declarations with their priority, as for any
+        /// other block border.
         /// </summary>
         private static bool TryParseHorizontalRuleBorder(
             IElement element,
@@ -19,21 +21,23 @@ namespace OfficeIMO.Word.Html {
                 return false;
             }
 
-            string? rule = null;
-            foreach (var part in styleText!.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) {
-                var pieces = part.Split(new[] { ':' }, 2);
-                if (pieces.Length != 2) {
-                    continue;
-                }
-                string name = pieces[0].Trim().ToLowerInvariant();
-                if (name == "border-top" || (name == "border-bottom" && rule == null)) {
-                    rule = pieces[1].Trim();
-                }
+            ParseBlockFrameStyles(
+                styleText!,
+                inheritedBackground: null,
+                new Dictionary<BlockBorderSide, BlockBorderState>(),
+                out _,
+                out var sideBorders);
+            BlockBorder? rule = GetBlockBorder(sideBorders, BlockBorderSide.Top) ?? GetBlockBorder(sideBorders, BlockBorderSide.Bottom);
+            if (rule is not { } border || border.Style == WordBorderStyle.None) {
+                return false;
             }
 
-            return rule != null &&
-                TryParseBorder(rule, out style, out size, out color) &&
-                style != WordBorderStyle.None;
+            style = border.Style;
+            size = border.Size;
+            if (border.Color is { } borderColor) {
+                color = borderColor;
+            }
+            return true;
         }
     }
 }
